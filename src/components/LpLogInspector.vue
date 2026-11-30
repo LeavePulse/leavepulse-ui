@@ -6,6 +6,7 @@
  * message, or `value` for a payload the app already has parsed.
  */
 import { computed, ref, watch } from "vue"
+import { toneLook } from "./tone"
 import LpIcon from "./LpIcon.vue"
 import LpInput from "./LpInput.vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -51,7 +52,16 @@ function toggle(path: string) {
   collapsed.value = next
 }
 
-const VALUE_TONE = { string: "text-success", number: "text-accent", boolean: "text-brand", null: "text-muted", object: "text-muted", array: "text-muted" }
+/* A value's colour by its type, in the kit's tones (tone.ts), so a theme recolours them. Strings had a
+   `text-success` class that no token stands behind, and showed uncoloured. */
+const VALUE_TONE = {
+  string: toneLook("success").text,
+  number: toneLook("warning").text,
+  boolean: toneLook("brand").text,
+  null: "text-muted",
+  object: "text-muted",
+  array: "text-muted",
+}
 /* Each level of the tree steps in by this much, in rem. */
 const INDENT_REM = 1
 </script>
