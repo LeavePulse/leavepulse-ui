@@ -359,6 +359,7 @@ export const es: KitLabels = {
   consoleInput: { input: "Comando", placeholder: "Escribe un comando…", send: "Enviar", completions: "Sugerencias: {n}" },
   diff: { summary: "Añadidas: {added}, eliminadas: {removed}", expand: "Líneas sin cambios: {n}", unified: "Unificado", split: "En paralelo", noChanges: "Sin cambios", added: "Añadida", removed: "Eliminada" },
   jsonView: { items: "Elementos: {n}", keys: "Claves: {n}", copyPath: "Copiar ruta", copied: "Copiado {path}", invalid: "No es JSON válido: {error}" },
+  treeSelect: { placeholder: "Selecciona…", search: "Buscar…", empty: "No se encontró nada", selected: "Seleccionados: {count}" },
   select: {
     clear: "Borrar",
     selected: "Seleccionados: {count}",

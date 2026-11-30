@@ -355,7 +355,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-188 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+189 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (39)</summary>
@@ -403,7 +403,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (41)</summary>
+<summary><b>Forms</b> (42)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -441,6 +441,7 @@ from the comment that opens the component.
 - `LpTagsInput`: Free-form list of short values: emails, labels, hostnames.
 - `LpTextarea`: A multi-line text field that can grow with its content.
 - `LpTimeField`: Time-of-day field: hour and minute segments, typed or stepped with the arrow keys (reka TimeField).
+- `LpTreeSelect`: A pick from a tree: a permission node, a region then its node, a category path, a folder.
 - `LpUploadList`: Files being uploaded, each with its own bar: a world, a modpack, a backup.
 - `LpVideoCompress`: Trim and shrink a video on the person's own machine before it is uploaded.
 - `LpVideoPlayer`: A video with the kit's own controls instead of each browser's: the same look in Chromium, Firefox and the launcher's WebKitGTK, in both themes.

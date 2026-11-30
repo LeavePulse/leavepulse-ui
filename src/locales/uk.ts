@@ -97,6 +97,7 @@ import type { UploadListLabels } from "../components/LpUploadList.vue"
 import type { ConsoleInputLabels } from "../components/LpConsoleInput.vue"
 import type { DiffLabels } from "../components/LpDiff.vue"
 import type { JsonViewLabels } from "../components/LpJsonView.vue"
+import type { TreeSelectLabels } from "../components/LpTreeSelect.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -208,6 +209,7 @@ export interface KitLabels {
   consoleInput: FullLabels<ConsoleInputLabels>
   diff: FullLabels<DiffLabels>
   jsonView: FullLabels<JsonViewLabels>
+  treeSelect: FullLabels<TreeSelectLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -582,6 +584,7 @@ export const uk: KitLabels = {
   consoleInput: { input: "Команда", placeholder: "Введіть команду…", send: "Надіслати", completions: "Варіантів: {n}" },
   diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено" },
   jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}" },
+  treeSelect: { placeholder: "Виберіть…", search: "Пошук…", empty: "Нічого не знайдено", selected: "Вибрано: {count}" },
   select: {
     clear: "Очистити",
     selected: "Вибрано: {count}",

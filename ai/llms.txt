@@ -70,6 +70,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 - LpTagsInput: Free-form list of short values.
 - LpTextarea: Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field.
 - LpTimeField: Time of day as hour and minute segments (reka TimeField): type or step with the arrow keys. Model is "HH:mm", like a native time input, but the clock is fixed by `hourCycle` (24 by default) instead of
+- LpTreeSelect: A pick from a tree: region then node, a permission node, a category path. The trigger shows the pick as its path ("Europe › Germany › fra-1"), or the count with `multiple`.
 - LpUploadList: Files on their way up, each with its own bar: worlds, modpacks, plugins, backups. `useUploadQueue({ upload, concurrency })` runs them (a few at a time, progress, cancel through an AbortSignal, retry) 
 - LpVideoCompress: Trim and shrink a video on the person's own machine before it is uploaded, so the upload costs only the part that matters.
 - LpVideoPlayer: A video with the kit's own controls, the same in Chromium, Firefox and WebKitGTK and in every theme.

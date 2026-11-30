@@ -9434,6 +9434,46 @@ Example (Tour):
 </div>
 ```
 
+## LpTreeSelect
+
+import { LpTreeSelect } from "@leavepulse/ui"
+
+Section: Forms
+
+A pick from a tree: a permission node, a region then its node, a category
+path, a folder. The list is a tree under the field, opening where the
+current pick is.
+
+  <LpTreeSelect v-model="node" :items="regions" />
+  <LpTreeSelect v-model="perms" :items="permissionTree" multiple />
+
+- The trigger shows the pick as its path ("Europe › Frankfurt"); with
+  `multiple` the count. `branches` lets a node with children be picked too
+  (off: only leaves are choosable, a branch just opens).
+- Typing in the search box filters to matching nodes and the way to them.
+- A tree to the keyboard: ↑ ↓ move, → opens or goes in, ← closes or goes
+  up, Enter or Space picks, Home End jump, Escape closes the list.
+
+Props:
+- items: TreeSelectNode[]
+- multiple?: boolean = false
+- branches?: boolean = false — Nodes with children can be picked as well as opened.
+- searchable?: boolean = true
+- disabled?: boolean = false
+- labels?: Partial<TreeSelectLabels>
+- modelValue?: string | string[]
+
+Events: update:modelValue [value: string | string[] | undefined]
+
+Example (Tree select):
+```vue
+<div class="flex w-80 flex-col gap-4">
+  <LpTreeSelect v-model="node" :items="regions" aria-label="Node" />
+  <LpTreeSelect v-model="picks" :items="perms" multiple aria-label="Permissions" />
+  <p class="text-xs text-muted">{{ node }} · {{ picks.join(", ") }}</p>
+</div>
+```
+
 ## LpTruncate
 
 import { LpTruncate } from "@leavepulse/ui"

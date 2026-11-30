@@ -14710,6 +14710,57 @@
    }
   ]
  },
+ "LpTreeSelect": {
+  "props": [
+   {
+    "name": "items",
+    "type": "TreeSelectNode[]",
+    "required": true
+   },
+   {
+    "name": "multiple",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "branches",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Nodes with children can be picked as well as opened."
+   },
+   {
+    "name": "searchable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TreeSelectLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "string | string[] | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string | string[] | undefined]"
+   }
+  ],
+  "slots": []
+ },
  "LpTruncate": {
   "props": [
    {

@@ -180,6 +180,7 @@ export const COMPONENT_NAMES = [
   "LpTooltipProvider",
   "LpTopologyCanvas",
   "LpTour",
+  "LpTreeSelect",
   "LpTruncate",
   "LpTypewriter",
   "LpUploadList",

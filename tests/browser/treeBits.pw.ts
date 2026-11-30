@@ -1,0 +1,33 @@
+import { expect, test } from "./fixtures"
+
+test("tree select opens branches with the keyboard, picks a leaf, and shows its path", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=tree-bits")
+  await page.getByRole("button", { name: "Region", exact: true }).click()
+  const tree = page.getByRole("tree")
+  await expect(tree.getByRole("treeitem", { name: "Europe" })).toBeFocused()
+  await page.keyboard.press("ArrowRight")
+  await expect(tree.getByRole("treeitem", { name: "Europe" })).toHaveAttribute("aria-expanded", "true")
+  await page.keyboard.press("ArrowRight")
+  await expect(tree.getByRole("treeitem", { name: "Frankfurt" })).toBeFocused()
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(page.getByTestId("node")).toHaveText("waw")
+  await expect(page.getByRole("tree")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Region", exact: true })).toContainText("Europe › Warsaw")
+})
+
+test("search keeps matches and the way to them; multiple ticks several and skips disabled", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=tree-bits")
+  await page.getByRole("button", { name: "Regions" }).click()
+  await page.getByRole("searchbox").fill("york")
+  const items = page.getByRole("treeitem")
+  await expect(items).toHaveCount(2)
+  await items.filter({ hasText: "New York" }).click()
+  await page.getByRole("searchbox").fill("")
+  await page.getByRole("treeitem", { name: "Europe" }).click()
+  await page.getByRole("treeitem", { name: "Frankfurt" }).click()
+  await expect(page.getByTestId("many")).toHaveText("fra,nyc")
+  await page.getByRole("treeitem", { name: "Americas" }).click()
+  await page.getByRole("treeitem", { name: "Dallas" }).click({ force: true })
+  await expect(page.getByTestId("many")).toHaveText("fra,nyc")
+})

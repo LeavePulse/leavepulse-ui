@@ -363,6 +363,7 @@ export const ru: KitLabels = {
   consoleInput: { input: "Команда", placeholder: "Введите команду…", send: "Отправить", completions: "Вариантов: {n}" },
   diff: { summary: "Добавлено: {added}, удалено: {removed}", expand: "Неизменённых строк: {n}", unified: "Вместе", split: "Рядом", noChanges: "Без изменений", added: "Добавлено", removed: "Удалено" },
   jsonView: { items: "Элементов: {n}", keys: "Ключей: {n}", copyPath: "Копировать путь", copied: "Скопировано {path}", invalid: "Это не JSON: {error}" },
+  treeSelect: { placeholder: "Выберите…", search: "Поиск…", empty: "Ничего не найдено", selected: "Выбрано: {count}" },
   select: {
     clear: "Очистить",
     selected: "Выбрано: {count}",

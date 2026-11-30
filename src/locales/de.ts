@@ -359,6 +359,7 @@ export const de: KitLabels = {
   consoleInput: { input: "Befehl", placeholder: "Befehl eingeben …", send: "Senden", completions: "Vorschläge: {n}" },
   diff: { summary: "{added} hinzugefügt, {removed} entfernt", expand: "{n} unveränderte Zeilen", unified: "Vereint", split: "Nebeneinander", noChanges: "Keine Änderungen", added: "Hinzugefügt", removed: "Entfernt" },
   jsonView: { items: "{n} Einträge", keys: "{n} Schlüssel", copyPath: "Pfad kopieren", copied: "{path} kopiert", invalid: "Kein gültiges JSON: {error}" },
+  treeSelect: { placeholder: "Auswählen …", search: "Suchen …", empty: "Nichts gefunden", selected: "{count} ausgewählt" },
   select: {
     clear: "Leeren",
     selected: "Ausgewählt: {count}",
