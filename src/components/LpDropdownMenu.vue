@@ -8,7 +8,7 @@ export type DropdownMenuPart = "panel" | "item"
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs } from "vue"
+import { computed, ref, useAttrs } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useMenuPalette, type PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -71,7 +71,9 @@ const panelAttrs = computed(() => {
 /* Whether the menu is open, for a host that keeps its own chrome up meanwhile (a player's controls). */
 const emit = defineEmits<{ (e: "update:open", open: boolean): void }>()
 
+const isOpen = ref(false)
 function opened(open: boolean) {
+  isOpen.value = open
   emit("update:open", open)
   if (open && props.rightClickToo) hints.use(HINT_SIGNALS.menuButton)
 }
@@ -86,8 +88,9 @@ useMenuPalette(props)
 </script>
 
 <template>
-  <DropdownMenuRoot :modal="false" @update:open="opened">
-    <DropdownMenuTrigger as-child>
+  <DropdownMenuRoot :open="isOpen" :modal="false" @update:open="opened">
+    <!-- rightClickToo: a right click, Shift+F10 or the menu key on the trigger opens the same menu. -->
+    <DropdownMenuTrigger as-child @contextmenu="rightClickToo && ($event.preventDefault(), opened(true))">
       <slot name="trigger" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal :to="portalTo">

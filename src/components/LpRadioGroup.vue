@@ -91,6 +91,8 @@ usePaletteControl({ disabled: () => field.value.disabled })
           <span :id="`${uid}-${i}-desc`" class="text-xs text-muted">{{ opt.description }}</span>
         </span>
         <template v-else>{{ opt.label }}</template>
+        <!-- Something of the option's own at the end of its row: a preview, a price. -->
+        <span v-if="$slots['option-end']" class="ms-auto flex shrink-0 items-center self-center"><slot name="option-end" :option="opt" /></span>
       </label>
     </slot>
   </RadioGroupRoot>

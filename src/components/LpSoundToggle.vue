@@ -40,7 +40,8 @@ export type SoundToggleLabels = {
  * - The speaker is a toggle button (`aria-pressed`); the panel is a dialog
  *   with a switch, a slider and a radio list of packs.
  */
-import { computed, ref } from "vue"
+import LpRadioGroup from "./LpRadioGroup.vue"
+import { computed, ref, useId } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { SOUND_PACK_DESCRIPTIONS, SOUND_PACK_NAMES } from "../sound/patches"
@@ -95,6 +96,8 @@ function flip() {
   sound.play("toggle-on")
 }
 
+const uid = useId()
+const packOptions = computed(() => SOUND_PACK_NAMES.map((name) => ({ value: name, label: labels.value[name], description: labels.value[`${name}Note`] })))
 function choose(pack: SoundPack) {
   sound.pack.value = pack
   sound.play("success", { force: true })
@@ -213,42 +216,27 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           </div>
         </div>
 
-        <div class="flex flex-col gap-1" role="radiogroup" :aria-label="labels.pack">
-          <span class="text-xs font-medium text-muted">{{ labels.pack }}</span>
-          <div
-            v-for="name in SOUND_PACK_NAMES"
-            :key="name"
-            class="group/pack flex items-center gap-2 rounded-control px-2 py-1.5 transition-colors duration-[var(--duration-fast)]"
-            :class="sound.pack.value === name ? 'bg-brand/12' : 'hover:bg-ink/[0.04]'"
+        <div class="flex flex-col gap-1">
+          <span :id="`${uid}-pack`" class="text-xs font-medium text-muted">{{ labels.pack }}</span>
+          <!-- The kit's radio group: one Tab stop, arrows move and pick. -->
+          <LpRadioGroup
+            :model-value="sound.pack.value"
+            :options="packOptions"
+            :aria-labelledby="`${uid}-pack`"
+            class="gap-1"
+            @update:model-value="(v: string) => choose(v as SoundPack)"
           >
-            <button
-              type="button"
-              role="radio"
-              :aria-checked="sound.pack.value === name ? 'true' : 'false'"
-              class="flex min-w-0 flex-1 items-start gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-inner"
-              @click="choose(name)"
-            >
-              <span
-                class="mt-0.5 grid size-3.5 shrink-0 place-items-center rounded-full border transition-colors duration-[var(--duration-fast)]"
-                :class="sound.pack.value === name ? 'border-brand' : 'border-line-strong'"
-                aria-hidden="true"
+            <template #option-end="{ option }">
+              <button
+                type="button"
+                class="grid size-7 place-items-center rounded-full text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                :aria-label="labels.preview.replace('{pack}', labels[option.value as SoundPack])"
+                @click.prevent.stop="preview(option.value as SoundPack)"
               >
-                <span class="size-1.5 rounded-full bg-brand transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-settle)]" :class="sound.pack.value === name ? 'scale-100' : 'scale-0'" />
-              </span>
-              <span class="flex min-w-0 flex-col">
-                <span class="text-sm font-medium text-ink">{{ labels[name] }}</span>
-                <span class="text-xs leading-snug text-muted">{{ labels[`${name}Note`] }}</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              class="grid size-7 shrink-0 place-items-center rounded-full text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-              :aria-label="labels.preview.replace('{pack}', labels[name])"
-              @click="preview(name)"
-            >
-              <LpIcon name="lucide:play" :size="12" />
-            </button>
-          </div>
+                <LpIcon name="lucide:play" :size="12" />
+              </button>
+            </template>
+          </LpRadioGroup>
         </div>
       </div>
     </LpPopover>
