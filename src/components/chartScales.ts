@@ -84,15 +84,14 @@ export function useChartScales<S extends NormalSeries & { id: string }>(props: R
   const kindOf = (s: S) => s.type ?? props.type
   const zeroBased = computed(() => props.includeZero || props.type === "bar" || allSeries.value.some((s) => kindOf(s) === "bar"))
 
-  /** Stacked bars are measured on their running totals, not on single values. */
-  const stackTotals = computed(() => {
-    if (!(props.type === "bar" && props.stacked) || visible.value.some((s) => kindOf(s) !== "bar")) return null
+  /** Running totals of stacked bars, positive and negative apart. */
+  const stackOf = (bars: S[]) => {
     const pos: number[] = []
     const neg: number[] = []
     for (let i = 0; i < count.value; i++) {
       let p = 0
       let n = 0
-      for (const s of visible.value) {
+      for (const s of bars) {
         const v = s.values[i]
         if (v == null) continue
         if (v >= 0) p += v
@@ -102,7 +101,7 @@ export function useChartScales<S extends NormalSeries & { id: string }>(props: R
       neg.push(n)
     }
     return { pos, neg }
-  })
+  }
 
   /*
    * Which axes EXIST is decided by the series as declared; only their ranges
@@ -142,11 +141,20 @@ export function useChartScales<S extends NormalSeries & { id: string }>(props: R
     return { min, max }
   }
 
+  /*
+   * Stacked bars are measured on their running totals, the other series on an
+   * axis (a line in a combo) on their own values: the range holds both. Taking
+   * single values once a line joined let the stacked columns run off the top.
+   */
   const scaleFor = (members: S[]) => {
-    const totals = stackTotals.value
-    const raw = totals
-      ? { min: Math.min(0, ...totals.neg), max: Math.max(0, ...totals.pos) }
-      : extent(members, zeroBased.value)
+    const bars = props.stacked ? members.filter((s) => kindOf(s) === "bar") : []
+    let raw = extent(members, zeroBased.value)
+    if (bars.length) {
+      const totals = stackOf(bars)
+      const rest = members.filter((s) => kindOf(s) !== "bar")
+      const own = rest.length ? extent(rest, zeroBased.value) : { min: 0, max: 0 }
+      raw = { min: Math.min(0, own.min, ...totals.neg), max: Math.max(0, own.max, ...totals.pos) }
+    }
     const wide = hasData.value ? withThresholds(raw, "left") : raw
     return niceScale(wide.min, wide.max, props.yTicks)
   }

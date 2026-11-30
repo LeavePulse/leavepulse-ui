@@ -14,6 +14,14 @@ const picked = ref("")
       :labels="['a', 'b', 'c']"
       data-testid="combo"
     />
+    <LpChart
+      type="bar"
+      stacked
+      :animate="false"
+      :series="[{ name: 'A', type: 'bar', data: [10, 30, 20] }, { name: 'B', type: 'bar', data: [10, 30, 20] }, { name: 'TPS', type: 'line', axis: 'right', data: [20, 18, 19] }]"
+      :labels="['a', 'b', 'c']"
+      data-testid="stacked-combo"
+    />
     <LpBarList :items="[{ name: 'Small', value: 1 }, { name: 'Big', value: 10 }, { name: 'Mid', value: 5 }]" :limit="2" @select="(i) => (picked = i.name)" />
     <p data-testid="picked">{{ picked }}</p>
     <LpCategoryBar :value="17" :bands="[{ to: 12, tone: 'danger', label: 'lagging' }, { to: 18, tone: 'warning', label: 'strained' }, { to: 20, tone: 'success', label: 'healthy' }]" label="TPS" />

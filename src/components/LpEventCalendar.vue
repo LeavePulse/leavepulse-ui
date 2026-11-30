@@ -20,6 +20,8 @@ export type EventCalendarLabels = {
   today: string
   /** A day's overflow: `{n}` more. */
   more: string
+  /** Said after a day's date when it holds events: `{n}` of them. */
+  events: string
 }
 </script>
 
@@ -44,6 +46,7 @@ import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useNow } from "../composables/useNow"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneLook } from "./tone"
@@ -62,13 +65,17 @@ const month = defineModel<Date>("month", { default: () => new Date() })
 const emit = defineEmits<{ (e: "select", event: CalendarEvent): void; (e: "select-day", day: Date): void }>()
 const labels = useLabels<EventCalendarLabels>(
   "eventCalendar",
-  { previous: "Previous month", next: "Next month", today: "Today", more: "+{n} more" },
+  { previous: "Previous month", next: "Next month", today: "Today", more: "+{n} more", events: "{n} events" },
   () => props.labels,
 )
 const locale = useLocale()
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+/* A day as local midnight. A bare "2026-03-10" is the app's calendar day, not
+   UTC midnight: read by Date it landed on the 9th anywhere west of UTC. */
 const startOfDay = (v: Date | string | number) => {
+  const iso = typeof v === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null
+  if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
   const d = new Date(v)
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
 }
@@ -101,7 +108,9 @@ const byDay = computed(() => {
     const end = startOfDay(e.end ?? e.start)
     for (let d = s; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
       const k = dayKey(d)
-      map.set(k, [...(map.get(k) ?? []), e])
+      const list = map.get(k)
+      if (list) list.push(e)
+      else map.set(k, [e])
     }
   }
   return map
@@ -109,7 +118,9 @@ const byDay = computed(() => {
 const weekdays = computed(() => weeks.value[0]!.map((d) => new Intl.DateTimeFormat(locale.value, { weekday: "short" }).format(d)))
 const title = computed(() => new Intl.DateTimeFormat(locale.value, { month: "long", year: "numeric" }).format(month.value))
 const longDate = (d: Date) => new Intl.DateTimeFormat(locale.value, { dateStyle: "full" }).format(d)
-const today = dayKey(new Date())
+/* Today moves at midnight with a page left open. */
+const now = useNow()
+const today = computed(() => dayKey(new Date(now.value)))
 /* Which way the month moved, for the slide. */
 const direction = ref<1 | -1>(1)
 const monthKey = computed(() => `${month.value.getFullYear()}-${month.value.getMonth()}`)
@@ -137,15 +148,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       :leave-to-class="direction > 0 ? 'opacity-0 -translate-x-6' : 'opacity-0 translate-x-6'"
       leave-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
     >
-    <div :key="monthKey" role="grid" :aria-label="title" class="grid grid-cols-7">
-      <div role="row" class="contents">
-        <div v-for="w in weekdays" :key="w" role="columnheader" class="border-b border-line px-2 py-1 text-[11px] font-medium uppercase text-muted">{{ w }}</div>
+    <div :key="monthKey" class="grid grid-cols-7">
+      <div class="contents" aria-hidden="true">
+        <div v-for="w in weekdays" :key="w" class="border-b border-line px-2 py-1 text-[11px] font-medium uppercase text-muted">{{ w }}</div>
       </div>
-      <div v-for="(week, wi) in weeks" :key="wi" role="row" class="contents">
+      <div v-for="(week, wi) in weeks" :key="wi" class="contents">
         <div
           v-for="day in week"
           :key="dayKey(day)"
-          role="gridcell"
           class="flex min-h-24 flex-col gap-0.5 border-b border-e border-line p-1 [&:nth-child(7n)]:border-e-0"
           :class="day.getMonth() === month.getMonth() ? '' : 'bg-surface-soft/50'"
           :data-day="dayKey(day)"
@@ -155,7 +165,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
             type="button"
             class="grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
             :class="[dayKey(day) === today ? 'bg-brand font-semibold text-ink-inverse' : 'hover:bg-ink/[0.06]', day.getMonth() === month.getMonth() ? 'text-ink' : 'text-muted']"
-            :aria-label="`${longDate(day)}${byDay.get(dayKey(day))?.length ? `, ${byDay.get(dayKey(day))!.length}` : ''}`"
+            :aria-label="`${longDate(day)}${byDay.get(dayKey(day))?.length ? `, ${labels.events.replace('{n}', String(byDay.get(dayKey(day))!.length))}` : ''}`"
             @click="emit('select-day', day)"
           >{{ day.getDate() }}</button>
           </LpContextMenu>

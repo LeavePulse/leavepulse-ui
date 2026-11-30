@@ -9,6 +9,7 @@ const events: CalendarEvent[] = [
   { id: 3, title: "Backup", start: new Date(2026, 10, 3) },
   { id: 4, title: "Event", start: new Date(2026, 10, 3) },
   { id: 5, title: "Maintenance", start: new Date(2026, 10, 10), end: new Date(2026, 10, 11), tone: "warning" },
+  { id: 6, title: "Wipe day", start: "2026-11-20", tone: "danger" },
 ]
 const picked = ref("")
 const range = ref<{ start: string; end: string }>()

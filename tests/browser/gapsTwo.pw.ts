@@ -44,3 +44,14 @@ test("useOnline follows the network", async ({ page, context }) => {
   await context.setOffline(false)
   await expect(page.getByTestId("online")).toHaveText("true")
 })
+
+test("usePolling stops for good when its component unmounts mid-request", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=gaps-two")
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __polls: number }).__polls)).toBeGreaterThan(1)
+  // Unmount while a run is in flight (each takes 150 ms of a 250 ms cycle).
+  await page.waitForTimeout(60)
+  await page.getByRole("button", { name: "Unmount poller" }).click()
+  const at = await page.evaluate(() => (window as unknown as { __polls: number }).__polls)
+  await page.waitForTimeout(900)
+  expect(await page.evaluate(() => (window as unknown as { __polls: number }).__polls)).toBeLessThanOrEqual(at + 1)
+})

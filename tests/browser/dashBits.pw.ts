@@ -33,3 +33,14 @@ test("delta tone follows the good direction", async ({ page }) => {
 test("sparkline bars draw one rect per reading and skip gaps", async ({ page }) => {
   await expect(page.getByRole("img", { name: /Crashes/ }).locator("rect")).toHaveCount(3)
 })
+
+test("stacked bars beside a line stay inside the plot", async ({ page }) => {
+  const svg = page.getByTestId("stacked-combo").locator("svg").first()
+  await expect.poll(() => svg.locator('path[fill="var(--color-brand)"]').count()).toBe(3)
+  const { barTop, plotTop } = await svg.evaluate((el) => {
+    const bars = [...el.querySelectorAll('path[fill^="var(--color-"]')].filter((p) => p.getAttribute("fill") !== "none") as SVGGraphicsElement[]
+    const grid = [...el.querySelectorAll("line")] as SVGGraphicsElement[]
+    return { barTop: Math.min(...bars.map((b) => b.getBBox().y)), plotTop: Math.min(...grid.map((g) => g.getBBox().y)) }
+  })
+  expect(barTop).toBeGreaterThanOrEqual(plotTop - 1)
+})

@@ -73,3 +73,29 @@ test("signature pad: drawing signs it, undo and clear take it back, typing signs
   await page.getByRole("textbox", { name: "Your name" }).fill("Ada Lovelace")
   await expect(page.getByTestId("signed")).toHaveText("yes:0")
 })
+
+test("signature pad exports dark ink whatever the theme it was signed in", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=content-bits")
+  // A light ink on screen, as a dark theme gives.
+  await page.locator("[data-lp-signature-pad]").evaluate((el) => ((el as HTMLElement).style.color = "rgb(240, 240, 240)"))
+  const pad = page.locator("[data-lp-signature-pad] canvas")
+  const b = (await pad.boundingBox())!
+  await page.mouse.move(b.x + 30, b.y + 60)
+  await page.mouse.down()
+  for (let i = 1; i <= 12; i++) await page.mouse.move(b.x + 30 + i * 15, b.y + 60 + (i % 2) * 20)
+  await page.mouse.up()
+  await expect(page.getByTestId("signed")).toHaveText(/^yes/)
+  const darkest = await page.getByTestId("signature-img").evaluate(async (img: HTMLImageElement) => {
+    await img.decode()
+    const c = document.createElement("canvas")
+    c.width = img.naturalWidth
+    c.height = img.naturalHeight
+    const ctx = c.getContext("2d")!
+    ctx.drawImage(img, 0, 0)
+    const d = ctx.getImageData(0, 0, c.width, c.height).data
+    let max = 0
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 200) max = Math.max(max, d[i]!)
+    return max
+  })
+  expect(darkest).toBeLessThan(60)
+})

@@ -131,12 +131,14 @@ export function usePolling<T>(task: (signal: AbortSignal) => Promise<T> | T, opt
   let controller: AbortController | undefined
   let failures = 0
   let missed = false
+  /* Set when the owning scope ends: an aborted run finishing afterwards must not schedule the next. */
+  let disposed = false
 
-  const allowed = () => active.value && (options.whenHidden || visible.value) && (options.whenOffline || online.value)
+  const allowed = () => !disposed && active.value && (options.whenHidden || visible.value) && (options.whenOffline || online.value)
 
   function schedule() {
     clearTimeout(timer)
-    if (!active.value) return
+    if (disposed || !active.value) return
     const factor = Math.min(2 ** failures, options.maxBackoff ?? 8)
     timer = setTimeout(tick, toValue(options.interval) * factor)
   }
@@ -147,21 +149,28 @@ export function usePolling<T>(task: (signal: AbortSignal) => Promise<T> | T, opt
       return
     }
     if (loading.value) return
-    controller = new AbortController()
+    // This run's own controller: a refresh that aborts it starts another, and
+    // only the run still current may write the results or the state.
+    const mine = new AbortController()
+    controller = mine
     loading.value = true
     try {
-      data.value = await task(controller.signal)
+      const value = await task(mine.signal)
+      if (controller !== mine || mine.signal.aborted) return
+      data.value = value
       error.value = null
       failures = 0
       updatedAt.value = Date.now()
     } catch (e) {
-      if (controller.signal.aborted) return
+      if (controller !== mine || mine.signal.aborted) return
       error.value = e
       failures++
     } finally {
-      loading.value = false
-      controller = undefined
-      schedule()
+      if (controller === mine) {
+        loading.value = false
+        controller = undefined
+        schedule()
+      }
     }
   }
 
@@ -169,6 +178,7 @@ export function usePolling<T>(task: (signal: AbortSignal) => Promise<T> | T, opt
   function refresh() {
     clearTimeout(timer)
     controller?.abort()
+    controller = undefined
     loading.value = false
     return tick()
   }
@@ -176,6 +186,8 @@ export function usePolling<T>(task: (signal: AbortSignal) => Promise<T> | T, opt
     active.value = false
     clearTimeout(timer)
     controller?.abort()
+    controller = undefined
+    loading.value = false
   }
   function resume() {
     if (active.value) return
@@ -194,6 +206,7 @@ export function usePolling<T>(task: (signal: AbortSignal) => Promise<T> | T, opt
 
   if (active.value && hasWindow()) void tick()
   cleanup(() => {
+    disposed = true
     clearTimeout(timer)
     controller?.abort()
   })

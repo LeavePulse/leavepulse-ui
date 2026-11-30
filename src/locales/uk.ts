@@ -598,7 +598,7 @@ export const uk: KitLabels = {
   jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}", copyValue: "Копіювати значення", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   treeSelect: { placeholder: "Виберіть…", search: "Пошук…", empty: "Нічого не знайдено", selected: "Вибрано: {count}", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   heatmap: { less: "Менше", more: "Більше" },
-  eventCalendar: { previous: "Попередній місяць", next: "Наступний місяць", today: "Сьогодні", more: "Ще {n}" },
+  eventCalendar: { previous: "Попередній місяць", next: "Наступний місяць", today: "Сьогодні", more: "Ще {n}", events: "подій: {n}" },
   accordion: { expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   checkboxGroup: { selectAll: "Вибрати все", clear: "Очистити" },
   terminal: { copy: "Копіювати команди", replay: "Програти знову" },

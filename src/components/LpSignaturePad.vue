@@ -58,9 +58,16 @@ const props = withDefaults(
     disabled?: boolean
     /** Offer typing the name instead of drawing it. */
     typeable?: boolean
+    /**
+     * The ink of the exported picture (the v-model). The pad draws in the
+     * theme's text colour, which is light in a dark theme: exported as such,
+     * the signature vanished on a white page. The picture is always this ink
+     * on a transparent ground, whatever theme it was signed in.
+     */
+    exportInk?: string
     labels?: Partial<SignaturePadLabels>
   }>(),
-  { height: 180, width: 2.6, typeable: true },
+  { height: 180, width: 2.6, typeable: true, exportInk: "#111111" },
 )
 
 const model = defineModel<string>({ default: "" })
@@ -116,9 +123,9 @@ function widthAt(speed: number, pressure: number) {
   return props.width * (1.25 - 0.6 * fast) * press
 }
 
-function drawStroke(stroke: SignatureStroke) {
-  if (!ctx || !stroke.length) return
-  ctx.fillStyle = ctx.strokeStyle = ink()
+function drawStroke(ctx: CanvasRenderingContext2D, stroke: SignatureStroke, color: string) {
+  if (!stroke.length) return
+  ctx.fillStyle = ctx.strokeStyle = color
   ctx.lineCap = ctx.lineJoin = "round"
   if (stroke.length === 1) {
     const { x, y, p } = stroke[0]!
@@ -141,25 +148,41 @@ function drawStroke(stroke: SignatureStroke) {
   }
 }
 
-function redraw() {
-  const c = canvas.value
-  if (!ctx || !c) return
-  ctx.clearRect(0, 0, c.width, c.height)
+/* Everything on one canvas in one colour: the screen's in the theme's ink, the export's in `exportInk`. */
+function paint(ctx: CanvasRenderingContext2D, width: number, height: number, color: string) {
+  ctx.clearRect(0, 0, width, height)
   if (typing.value) {
     if (typed.value.trim()) {
-      ctx.fillStyle = ink()
+      ctx.fillStyle = color
       ctx.textBaseline = "alphabetic"
       ctx.font = `${Math.round(props.height * 0.32)}px "Segoe Script", "Bradley Hand", "Brush Script MT", "Apple Chancery", cursive`
       ctx.fillText(typed.value.trim(), 24, props.height * 0.66, cssWidth - 48)
     }
     return
   }
-  for (const stroke of strokes.value) drawStroke(stroke)
+  for (const stroke of strokes.value) drawStroke(ctx, stroke, color)
+}
+
+function redraw() {
+  const c = canvas.value
+  if (ctx && c) paint(ctx, c.width, c.height, ink())
 }
 
 function publish() {
   const c = canvas.value
-  model.value = empty.value || !c ? "" : c.toDataURL("image/png")
+  if (empty.value || !c) {
+    model.value = ""
+    return
+  }
+  const out = c.ownerDocument.createElement("canvas")
+  out.width = c.width
+  out.height = c.height
+  const octx = out.getContext("2d")
+  if (!octx) return
+  const dpr = c.width / Math.max(1, cssWidth)
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  paint(octx, out.width, out.height, props.exportInk)
+  model.value = out.toDataURL("image/png")
 }
 
 /* Drawing. */
@@ -198,7 +221,9 @@ const menu = computed<ContextMenuItemDef[]>(() =>
     : [
         { label: labels.value.undo, icon: "lucide:undo-2", disabled: typing.value || !strokes.value.length, onSelect: undo },
         { label: labels.value.clear, icon: "lucide:eraser", disabled: empty.value, onSelect: clear },
-        { label: typing.value ? labels.value.draw : labels.value.type, icon: typing.value ? "lucide:pen-line" : "lucide:keyboard", separatorBefore: true, onSelect: () => (typing.value = !typing.value) },
+        ...(props.typeable
+          ? [{ label: typing.value ? labels.value.draw : labels.value.type, icon: typing.value ? "lucide:pen-line" : "lucide:keyboard", separatorBefore: true, onSelect: () => (typing.value = !typing.value) }]
+          : []),
       ],
 )
 
@@ -238,7 +263,8 @@ watch(strokes, (now, before) => {
   }
 })
 
-/* Redraw on resize and when the theme changes the ink. */
+/* Redraw on resize and when the theme changes the ink; refit when the height changes. */
+watch(() => props.height, () => nextTick(fit))
 let resize: ResizeObserver | null = null
 let themeWatch: MutationObserver | null = null
 onMounted(() => {
@@ -252,10 +278,8 @@ onMounted(() => {
   }
   const doc = box.value?.ownerDocument
   if (doc && view?.MutationObserver) {
-    themeWatch = new view.MutationObserver(() => {
-      redraw()
-      publish()
-    })
+    // The screen follows the theme; the exported picture keeps its own ink, so it is not re-published.
+    themeWatch = new view.MutationObserver(() => redraw())
     themeWatch.observe(doc.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] })
   }
 })

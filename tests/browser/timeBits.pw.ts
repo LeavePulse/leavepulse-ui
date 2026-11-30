@@ -34,3 +34,14 @@ test("a date range with time keeps the times when the days change", async ({ pag
   await expect(page.getByTestId("range")).toHaveText(/T00:00\|.*T23:59$/)
   await expect(page.locator("[data-part=times]")).toBeVisible()
 })
+
+test.describe("west of UTC", () => {
+  test.use({ timezoneId: "America/New_York" })
+  test("a date-only event lands on its own day, and a day names how many events it holds", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=time-bits")
+    const cal = page.locator("[data-lp-event-calendar]")
+    await expect(cal.locator('[data-day="2026-10-20"] [data-part=event]')).toHaveText("Wipe day")
+    await expect(cal.locator('[data-day="2026-10-19"] [data-part=event]')).toHaveCount(0)
+    await expect(cal.locator('[data-day="2026-10-3"] button').first()).toHaveAttribute("aria-label", /4 events$/)
+  })
+})

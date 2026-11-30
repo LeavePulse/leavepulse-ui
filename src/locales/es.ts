@@ -363,7 +363,7 @@ export const es: KitLabels = {
   jsonView: { items: "Elementos: {n}", keys: "Claves: {n}", copyPath: "Copiar ruta", copied: "Copiado {path}", invalid: "No es JSON válido: {error}", copyValue: "Copiar valor", expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   treeSelect: { placeholder: "Selecciona…", search: "Buscar…", empty: "No se encontró nada", selected: "Seleccionados: {count}", expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   heatmap: { less: "Menos", more: "Más" },
-  eventCalendar: { previous: "Mes anterior", next: "Mes siguiente", today: "Hoy", more: "{n} más" },
+  eventCalendar: { previous: "Mes anterior", next: "Mes siguiente", today: "Hoy", more: "{n} más", events: "eventos: {n}" },
   accordion: { expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   checkboxGroup: { selectAll: "Seleccionar todo", clear: "Borrar" },
   terminal: { copy: "Copiar los comandos", replay: "Reproducir de nuevo" },

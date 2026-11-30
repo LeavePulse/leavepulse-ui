@@ -23,5 +23,6 @@ const strokes = ref<SignatureStroke[]>([])
     <LpRating :model-value="3.5" readonly />
     <LpSignaturePad v-model="signature" v-model:strokes="strokes" :height="140" />
     <p data-testid="signed">{{ signature ? "yes" : "no" }}:{{ strokes.length }}</p>
+    <img v-if="signature" :src="signature" alt="" data-testid="signature-img" class="hidden" />
   </div>
 </template>
