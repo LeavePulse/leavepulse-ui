@@ -427,6 +427,12 @@ const fieldCss = computed(() => opaqueCss({ ...hsv.value, s: 1, v: 1 }))
  * Painting all three as layers of one background means the corner clips a
  * finished image: a partially covered pixel fades toward transparent, which is
  * the panel behind it, instead of toward a colour that should never be on show.
+ *
+ * Only if the corner is cut once. A border-radius is not: Firefox antialiases
+ * each background layer along the arc on its own, so in a half-covered pixel
+ * the white ramp, meant to be wholly under the black one, showed through as a
+ * pale fringe round the bottom-left corner. So the field has no radius; its
+ * layers paint square, and a clip-path rounds the finished square in one cut.
  */
 const fieldStyle = computed(() => ({
   background: [
@@ -734,7 +740,7 @@ const guardOutside = useOutsideGuard()
               :aria-valuemax="100"
               :aria-valuenow="Math.round(hsv.s * 100)"
               :aria-valuetext="fill(l.saturationValueText, { s: Math.round(hsv.s * 100), v: Math.round(hsv.v * 100) })"
-              class="relative h-36 w-full cursor-crosshair touch-none overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              class="group/sv relative h-36 w-full cursor-crosshair touch-none overflow-hidden outline-none [clip-path:inset(0_round_var(--radius-control))]"
               :style="fieldStyle"
               @pointerdown="onFieldPointer"
               @keydown="step($event, 'sv')"
@@ -747,6 +753,8 @@ const guardOutside = useOutsideGuard()
                   backgroundColor: previewCss,
                 }"
               />
+              <!-- The focus ring on a layer of its own: the field has no radius to draw it round (see fieldStyle). -->
+              <span class="pointer-events-none absolute inset-0 hidden rounded-control ring-2 ring-inset ring-ring group-focus-visible/sv:block" aria-hidden="true" />
             </div>
 
             <!-- Hue rail. -->
