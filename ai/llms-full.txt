@@ -664,8 +664,7 @@ Props:
 - sort?: "desc" | "asc" | "none" = "desc"
 - limit?: number
 - tone?: string = "brand"
-
-Events: select [item: BarListItem]
+- onSelect?: ((item: BarListItem) => void) — Listening makes the rows buttons (a prop, so the list can tell someone listens).
 
 Example (Bar list):
 ```vue
@@ -9437,6 +9436,38 @@ Example (Typewriter):
   </p>
   <label class="flex items-center gap-2 text-sm"><LpSwitch v-model="loop" /> Loop</label>
   <p class="m-0 text-xs text-muted">Last typed: {{ log || '…' }}</p>
+</div>
+```
+
+## LpUploadList
+
+import { LpUploadList } from "@leavepulse/ui"
+
+Section: Forms
+
+Files being uploaded, each with its own bar: a world, a modpack, a backup.
+Pairs with useUploadQueue (which runs them) and LpDropzone (which takes them).
+
+  <LpUploadList :items="queue.items" @cancel="queue.cancel" @retry="queue.retry" @remove="queue.remove" />
+
+- A row per file: name, size, a bar while it goes ("12 MB of 80 MB"), then
+  done, failed with the reason (and Retry), or canceled.
+- Cancel while queued or uploading, Retry after a failure or a cancel,
+  Remove once it is finished. Each is a named button.
+- A list to a screen reader; a status line says when a file finishes or fails.
+
+Props:
+- items: UploadItem[]
+- labels?: Partial<UploadListLabels>
+
+Events: cancel [id: string]; remove [id: string]; retry [id: string]
+
+Example (Upload list):
+```vue
+<div class="flex w-[28rem] max-w-full flex-col gap-3">
+  <LpDropzone @files="queue.add" />
+  <button type="button" class="self-start text-sm text-brand underline-offset-2 hover:underline" @click="demo">Add three example files</button>
+  <LpUploadList :items="queue.items" @cancel="queue.cancel" @retry="queue.retry" @remove="queue.remove" />
 </div>
 ```
 

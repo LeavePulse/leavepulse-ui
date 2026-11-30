@@ -359,6 +359,7 @@ export const ru: KitLabels = {
     empty: "Не задано",
     hidesIn: "Скроется автоматически",
   },
+  uploadList: { list: "Загрузки", queued: "В очереди", progress: "{loaded} из {total}", done: "Загружено", failed: "Не удалось", canceled: "Отменено", cancel: "Отменить загрузку {name}", retry: "Повторить {name}", remove: "Убрать {name}" },
   select: {
     clear: "Очистить",
     selected: "Выбрано: {count}",

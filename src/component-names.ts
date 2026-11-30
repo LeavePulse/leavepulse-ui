@@ -179,6 +179,7 @@ export const COMPONENT_NAMES = [
   "LpTour",
   "LpTruncate",
   "LpTypewriter",
+  "LpUploadList",
   "LpUptimeBar",
   "LpVideoBackdrop",
   "LpVideoCompress",

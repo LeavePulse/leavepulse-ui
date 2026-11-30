@@ -355,6 +355,7 @@ export const de: KitLabels = {
     empty: "Nicht festgelegt",
     hidesIn: "Wird automatisch ausgeblendet",
   },
+  uploadList: { list: "Uploads", queued: "Wartet", progress: "{loaded} von {total}", done: "Hochgeladen", failed: "Fehlgeschlagen", canceled: "Abgebrochen", cancel: "Upload von {name} abbrechen", retry: "{name} erneut versuchen", remove: "{name} entfernen" },
   select: {
     clear: "Leeren",
     selected: "Ausgewählt: {count}",

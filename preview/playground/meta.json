@@ -1257,14 +1257,15 @@
     "type": "string | undefined",
     "required": false,
     "default": "\"brand\""
-   }
-  ],
-  "events": [
+   },
    {
-    "name": "select",
-    "type": "[item: BarListItem]"
+    "name": "onSelect",
+    "type": "((item: BarListItem) => void) | undefined",
+    "required": false,
+    "description": "Listening makes the rows buttons (a prop, so the list can tell someone listens)."
    }
   ],
+  "events": [],
   "slots": []
  },
  "LpBottomNav": {
@@ -14704,6 +14705,35 @@
    {
     "name": "finished",
     "type": "[]"
+   }
+  ],
+  "slots": []
+ },
+ "LpUploadList": {
+  "props": [
+   {
+    "name": "items",
+    "type": "UploadItem[]",
+    "required": true
+   },
+   {
+    "name": "labels",
+    "type": "Partial<UploadListLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "cancel",
+    "type": "[id: string]"
+   },
+   {
+    "name": "remove",
+    "type": "[id: string]"
+   },
+   {
+    "name": "retry",
+    "type": "[id: string]"
    }
   ],
   "slots": []

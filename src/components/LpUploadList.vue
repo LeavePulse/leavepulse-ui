@@ -1,0 +1,119 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** Wording of LpUploadList. `{loaded}` and `{total}` are sizes. */
+export type UploadListLabels = {
+  list: string
+  queued: string
+  progress: string
+  done: string
+  failed: string
+  canceled: string
+  cancel: string
+  retry: string
+  remove: string
+}
+</script>
+
+<script setup lang="ts">
+/*
+ * Files being uploaded, each with its own bar: a world, a modpack, a backup.
+ * Pairs with useUploadQueue (which runs them) and LpDropzone (which takes them).
+ *
+ *   <LpUploadList :items="queue.items" @cancel="queue.cancel" @retry="queue.retry" @remove="queue.remove" />
+ *
+ * - A row per file: name, size, a bar while it goes ("12 MB of 80 MB"), then
+ *   done, failed with the reason (and Retry), or canceled.
+ * - Cancel while queued or uploading, Retry after a failure or a cancel,
+ *   Remove once it is finished. Each is a named button.
+ * - A list to a screen reader; a status line says when a file finishes or fails.
+ */
+import { computed, ref, watch } from "vue"
+import { useLabels } from "../composables/useLpConfig"
+import { useLocale } from "../composables/useLocale"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import type { UploadItem } from "../composables/useUploadQueue"
+import { formatBytes } from "./format"
+import LpIcon from "./LpIcon.vue"
+
+const props = defineProps<{ items: UploadItem[]; labels?: Partial<UploadListLabels> }>()
+const emit = defineEmits<{ (e: "cancel", id: string): void; (e: "retry", id: string): void; (e: "remove", id: string): void }>()
+
+const labels = useLabels<UploadListLabels>(
+  "uploadList",
+  {
+    list: "Uploads",
+    queued: "Waiting",
+    progress: "{loaded} of {total}",
+    done: "Uploaded",
+    failed: "Failed",
+    canceled: "Canceled",
+    cancel: "Cancel upload of {name}",
+    retry: "Retry {name}",
+    remove: "Remove {name}",
+  },
+  () => props.labels,
+)
+const locale = useLocale()
+const size = (n: number) => formatBytes(n, locale.value)
+const fill = (text: string, name: string) => text.replace("{name}", name)
+
+/* What a screen reader is told: a file finishing or failing, not every percent. */
+const announced = ref("")
+const lastStatus = new Map<string, string>()
+watch(
+  () => props.items.map((i) => [i.id, i.status] as const),
+  (list) => {
+    for (const [id, status] of list) {
+      const was = lastStatus.get(id)
+      lastStatus.set(id, status)
+      if (was === status || (status !== "done" && status !== "error")) continue
+      const item = props.items.find((i) => i.id === id)
+      if (item) announced.value = `${item.name}: ${status === "done" ? labels.value.done : labels.value.failed}`
+    }
+  },
+)
+
+const icon = (i: UploadItem) =>
+  i.status === "done" ? "lucide:circle-check" : i.status === "error" ? "lucide:circle-alert" : i.status === "canceled" ? "lucide:circle-slash" : "lucide:file"
+const tone = (i: UploadItem) => (i.status === "done" ? "text-action" : i.status === "error" ? "text-danger" : "text-muted")
+const pct = (i: UploadItem) => (i.size ? Math.min(100, (i.loaded / i.size) * 100) : 0)
+
+const BTN = "grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-none flex-col gap-1 p-0")
+const empty = computed(() => !props.items.length)
+</script>
+
+<template>
+  <ul v-if="!empty" v-bind="rest" :class="rootClass" :aria-label="labels.list" data-lp-upload-list>
+    <li v-for="item in items" :key="item.id" class="flex items-center gap-3 rounded-control px-2 py-2" :data-status="item.status" data-part="row">
+      <LpIcon :name="icon(item)" :size="18" class="shrink-0" :class="tone(item)" />
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <div class="flex items-baseline justify-between gap-3 text-sm">
+          <span class="truncate text-ink">{{ item.name }}</span>
+          <span class="shrink-0 text-xs tabular-nums text-muted">
+            <template v-if="item.status === 'uploading'">{{ labels.progress.replace("{loaded}", size(item.loaded)).replace("{total}", size(item.size)) }}</template>
+            <template v-else-if="item.status === 'queued'">{{ labels.queued }} · {{ size(item.size) }}</template>
+            <template v-else-if="item.status === 'done'">{{ size(item.size) }}</template>
+            <template v-else-if="item.status === 'canceled'">{{ labels.canceled }}</template>
+          </span>
+        </div>
+        <div v-if="item.status === 'uploading' || item.status === 'queued'" class="h-1 overflow-hidden rounded-pill bg-ink/[0.08]" aria-hidden="true">
+          <div class="h-full rounded-pill bg-brand transition-[width] duration-[var(--duration-medium)] ease-[var(--ease-settle)]" :style="{ width: `${pct(item)}%` }" />
+        </div>
+        <p v-if="item.status === 'error'" class="m-0 truncate text-xs text-danger">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
+      </div>
+      <button v-if="item.status === 'queued' || item.status === 'uploading'" type="button" :class="BTN" :aria-label="fill(labels.cancel, item.name)" :title="fill(labels.cancel, item.name)" @click="emit('cancel', item.id)">
+        <LpIcon name="lucide:x" :size="15" />
+      </button>
+      <button v-if="item.status === 'error' || item.status === 'canceled'" type="button" :class="BTN" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
+        <LpIcon name="lucide:rotate-cw" :size="15" />
+      </button>
+      <button v-if="item.status !== 'queued' && item.status !== 'uploading'" type="button" :class="BTN" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="emit('remove', item.id)">
+        <LpIcon name="lucide:trash-2" :size="15" />
+      </button>
+    </li>
+  </ul>
+  <p class="sr-only" role="status" aria-live="polite">{{ announced }}</p>
+</template>
