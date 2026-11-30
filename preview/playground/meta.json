@@ -424,6 +424,39 @@
    }
   ]
  },
+ "LpApp": {
+  "props": [
+   {
+    "name": "config",
+    "type": "LpConfig | undefined",
+    "required": false
+   },
+   {
+    "name": "toaster",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "toasterPosition",
+    "type": "ToasterPosition | undefined",
+    "required": false
+   },
+   {
+    "name": "confirm",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpAppShell": {
   "props": [
    {
@@ -8130,6 +8163,11 @@
   ],
   "slots": []
  },
+ "LpOverlayHost": {
+  "props": [],
+  "events": [],
+  "slots": []
+ },
  "LpPageScrollbar": {
   "props": [
    {
@@ -14067,15 +14105,15 @@
    },
    {
     "name": "legendPosition",
-    "type": "\"bottom-right\" | \"top-left\" | \"top-right\" | \"bottom-left\" | undefined",
+    "type": "\"top-left\" | \"top-right\" | \"bottom-left\" | \"bottom-right\" | undefined",
     "required": false,
     "default": "\"bottom-left\"",
     "description": "Where the legend sits. Defaults to bottom-left: hosts commonly float a\ntoolbar across the top, which would cover a top-anchored legend, and the\nminimap owns the bottom-right.",
     "choices": [
-     "bottom-right",
      "top-left",
      "top-right",
-     "bottom-left"
+     "bottom-left",
+     "bottom-right"
     ]
    },
    {

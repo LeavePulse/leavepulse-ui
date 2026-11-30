@@ -329,7 +329,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-179 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+181 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (39)</summary>
@@ -546,8 +546,9 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Shell, layout and other</b> (19)</summary>
+<summary><b>Shell, layout and other</b> (21)</summary>
 
+- `LpApp`: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
 - `LpAppShell`: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
 - `LpBottomNav`: A phone app's bottom navigation: the main pages along the bottom edge, each a real link (or a button that emits `select`), the current one marked by a bar that slides between them, and "More" last…
 - `LpCommandScope`: A registry of commands for LpCommandPalette: what the page and its fields offer, nested scopes first.
@@ -559,6 +560,7 @@ from the comment that opens the component.
 - `LpInspector`: The panel beside a table, graph or canvas that shows the selected thing and lets it be edited: one place and one shape for "what is this, and change it".
 - `LpLogInspector`: One log entry read closely: a structured payload as a tree, a stack trace with its frames set apart from the error above them.
 - `LpNotificationFeed`: A notification feed: the list behind LpNotificationBell, usable on its own for a full "All notifications" page.
+- `LpOverlayHost`: Renders the overlays opened through `useOverlay()`.
 - `LpPageScrollbar`: The kit's overlay scrollbar for the document itself, for a page that scrolls the window (LpAppShell's default): the same bar as LpScrollArea's, drawn by the kit over the content instead of the brow…
 - `LpPaletteTheme`: The theme editor inside LpCommandPalette's preview.
 - `LpServiceNode`: Custom Vue Flow node for a SERVICE inside a host frame on LpTopologyCanvas.

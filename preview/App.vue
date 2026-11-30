@@ -8,6 +8,7 @@ import {
   LpCommandPalette,
   LpCommandScope,
   LpConfirmHost,
+  LpOverlayHost,
   LpEmptyState,
   LpIcon,
   LpKeys,
@@ -355,6 +356,7 @@ const SITE_KEYS: ShortcutGroup[] = [
 
     <LpToaster />
     <LpConfirmHost />
+    <LpOverlayHost />
     </template>
   </LpAppShell>
   </LpCommandScope>
