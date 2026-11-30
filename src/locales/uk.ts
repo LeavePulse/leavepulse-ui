@@ -597,6 +597,7 @@ export const uk: KitLabels = {
     pack: "Звучання",
     preview: "Прослухати «{pack}»",
     enabled: "Звуки інтерфейсу",
+    more: "Налаштування звуку…",
     soft: "М'яке",
     glass: "Скло",
     wood: "Дерево",

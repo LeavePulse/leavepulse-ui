@@ -14,8 +14,10 @@ export type SoundToggleLabels = {
   pack: string
   /** A pack's preview button. */
   preview: string
-  /** The panel's on/off switch. */
+  /** The panel's on/off switch, and the menu's first item. */
   enabled: string
+  /** The menu's last item, opening the panel. */
+  more: string
 } & Record<SoundPack, string> & Record<`${SoundPack}Note`, string>
 </script>
 
@@ -31,8 +33,10 @@ export type SoundToggleLabels = {
  *   <LpSoundToggle :panel="false" />   just the speaker
  *
  * - A click on the speaker flips sound and, turning it on, plays a toggle so
- *   the person hears what they just enabled. A right-click on it opens the
- *   panel too.
+ *   the person hears what they just enabled.
+ * - A right-click (or a long press) on the speaker is the quick way, as on the
+ *   theme switcher beside it: a menu with sound on/off, the packs (each heard
+ *   as it is picked), the volume in four steps, and the full panel.
  * - The speaker is a toggle button (`aria-pressed`); the panel is a dialog
  *   with a switch, a slider and a radio list of packs.
  */
@@ -41,6 +45,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { SOUND_PACK_DESCRIPTIONS, SOUND_PACK_NAMES } from "../sound/patches"
 import { useSound } from "../sound/useSound"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpPopover from "./LpPopover.vue"
 import LpSlider from "./LpSlider.vue"
@@ -66,6 +71,7 @@ const labels = useLabels<SoundToggleLabels>(
     pack: "Sound",
     preview: "Play {pack}",
     enabled: "Interface sounds",
+    more: "Sound settings…",
     soft: "Soft",
     glass: "Glass",
     wood: "Wood",
@@ -111,6 +117,45 @@ function onVolume() {
   previewTimer = window.setTimeout(() => sound.play("tap", { force: true }), 180)
 }
 
+/* The right-click menu: the panel's choices, quickly. */
+const VOLUME_STEPS = [25, 50, 75, 100]
+const menu = computed<ContextMenuItemDef[]>(() => [
+  { label: labels.value.enabled, checked: sound.enabled.value, onSelect: flip },
+  ...SOUND_PACK_NAMES.map((name, i) => ({
+    label: labels.value[name],
+    selected: sound.pack.value === name,
+    separatorBefore: i === 0,
+    onSelect: () => choose(name),
+  })),
+  {
+    label: labels.value.volume,
+    icon: "lucide:volume-1",
+    separatorBefore: true,
+    children: VOLUME_STEPS.map((step) => ({
+      label: `${step}%`,
+      // The step the current level rounds to.
+      selected: Math.abs(percent.value - step) < 12.5,
+      onSelect: () => {
+        percent.value = step
+        sound.play("tap", { force: true })
+      },
+    })),
+  },
+  ...(props.panel ? [{ label: labels.value.more, icon: "lucide:sliders-horizontal", onSelect: () => (open.value = true) }] : []),
+])
+
+/*
+ * Opened from the menu, the panel must not take the menu handing focus back
+ * to the speaker (or the menu's own closing layer) for a click outside it.
+ */
+function keepOpen(event: Event) {
+  const original = (event as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent
+  const target = (original ?? event).target as Element | null
+  if (target?.closest?.("[data-lp-sound-toggle]") || target?.closest?.('[data-dismissable-layer][data-state="closed"]')) {
+    event.preventDefault()
+  }
+}
+
 const BOX = { sm: "h-8", md: "h-9" } as const
 const { class: rootClass, attrs: rest } = useMergedAttrs(
   () => `inline-flex items-stretch rounded-control border border-line bg-surface-soft ${BOX[props.size]}`,
@@ -119,6 +164,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-sound-toggle :data-on="sound.enabled.value ? '' : undefined">
+    <LpContextMenu :items="menu">
     <LpTooltip :content="labels.toggle" label>
       <button
         type="button"
@@ -127,7 +173,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :aria-pressed="sound.enabled.value ? 'true' : 'false'"
         data-lp-sound-speaker
         @click="flip"
-        @contextmenu.prevent="panel && (open = true)"
       >
         <span class="relative grid size-4 place-items-center">
           <Transition
@@ -143,8 +188,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         </span>
       </button>
     </LpTooltip>
+    </LpContextMenu>
 
-    <LpPopover v-if="panel" v-model:open="open" align="end" panel-class="w-72 p-3" :aria-label="labels.settings">
+    <LpPopover v-if="panel" v-model:open="open" align="end" panel-class="w-72 p-3" :aria-label="labels.settings" @interact-outside="keepOpen">
       <template #trigger>
         <button
           type="button"

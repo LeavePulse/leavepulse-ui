@@ -76,3 +76,26 @@ test("the sound toggle flips sound, and its panel sets volume and pack, remember
   await expect(page.getByRole("radio", { name: /Glass/ })).toHaveAttribute("aria-checked", "true")
   await expect(page.getByRole("button", { name: "Interface sounds" })).toHaveAttribute("aria-pressed", "true")
 })
+
+test("a right-click on the speaker is a menu: sound on/off, packs, volume steps, and the panel", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=sound-toggle")
+  const speaker = page.getByRole("button", { name: "Interface sounds" })
+  await speaker.click({ button: "right" })
+  // A tick-box item keeps the menu open, to set more than one thing.
+  await page.getByRole("menuitemcheckbox", { name: "Interface sounds" }).click()
+  await expect(page.getByRole("menuitemcheckbox", { name: "Interface sounds" })).toHaveAttribute("aria-checked", "true")
+  await page.keyboard.press("Escape")
+  await expect(speaker).toHaveAttribute("aria-pressed", "true")
+
+  await speaker.click({ button: "right" })
+  await page.getByRole("menuitemradio", { name: "Wood" }).click()
+  await speaker.click({ button: "right" })
+  await expect(page.getByRole("menuitemradio", { name: "Wood" })).toHaveAttribute("aria-checked", "true")
+  await page.getByRole("menuitem", { name: "Volume" }).hover()
+  await page.getByRole("menuitemradio", { name: "25%" }).click()
+
+  await speaker.click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Sound settings…" }).click()
+  await expect(page.getByRole("radio", { name: /Wood/ })).toHaveAttribute("aria-checked", "true")
+  await expect(page.getByRole("slider", { name: "Volume" })).toHaveAttribute("aria-valuenow", "25")
+})
