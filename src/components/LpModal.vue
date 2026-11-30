@@ -220,7 +220,10 @@ const hasAside = computed(() => Boolean(slots.aside || slots.asideEnd))
  */
 watch(() => props.open, (open) => (open ? claim() : release()), { immediate: true })
 const sound = useSound()
-watch(() => props.open, (open) => sound.play(open ? "open" : "close"))
+// Immediate: one mounted already open (by useOverlay, behind a v-if) opens with its sound too.
+watch(() => props.open, (open, was) => {
+  if (open || was) sound.play(open ? "open" : "close")
+}, { immediate: true })
 
 // A dialog torn down while still open would otherwise stay on the stack, holding
 // every dialog under it a step lower than it should be.

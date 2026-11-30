@@ -172,8 +172,12 @@ function voiceAt(c: AudioContext, out: AudioNode, voice: Voice, start: number, l
 export function playPatch(sound: PackSound, volume: number): boolean {
   const c = context()
   if (!c || volume <= 0) return false
-  if (c.state === "suspended") void c.resume().catch(() => {})
-  if (c.state === "closed") return false
+  // Not running yet (no gesture so far): wake it, but play nothing now. Voices
+  // scheduled on a stopped clock all went off together on the first click.
+  if (c.state !== "running") {
+    if (c.state === "suspended") void c.resume().catch(() => {})
+    return false
+  }
   const out = bus(c, sound)
   const level = volume * volume * sound.level
   const start = c.currentTime + 0.005

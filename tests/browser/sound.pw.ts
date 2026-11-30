@@ -99,3 +99,14 @@ test("a right-click on the speaker is a menu: sound on/off, packs, volume steps,
   await expect(page.getByRole("radio", { name: /Wood/ })).toHaveAttribute("aria-checked", "true")
   await expect(page.getByRole("slider", { name: "Volume" })).toHaveAttribute("aria-valuenow", "25")
 })
+
+test("previewing a pack plays it without storing it as the person's choice", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=sound-toggle")
+  await page.evaluate(() => localStorage.removeItem("lp-sound"))
+  await page.reload()
+  await page.getByRole("button", { name: "Sound settings" }).click()
+  await page.getByRole("button", { name: "Play Wood" }).click()
+  await expect.poll(() => voices(page)).toBeGreaterThan(0)
+  const stored = await page.evaluate(() => localStorage.getItem("lp-sound"))
+  expect(stored === null || !JSON.parse(stored).pack).toBe(true)
+})

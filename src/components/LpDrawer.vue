@@ -222,7 +222,10 @@ const contentRef = ref<{ $el: HTMLElement } | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => contentRef.value?.$el })
 watch(() => props.open, (open) => (open ? claim() : release()), { immediate: true })
 const sound = useSound()
-watch(() => props.open, (open) => sound.play(open ? "open" : "close"))
+// Immediate: one mounted already open (by useOverlay, behind a v-if) opens with its sound too.
+watch(() => props.open, (open, was) => {
+  if (open || was) sound.play(open ? "open" : "close")
+}, { immediate: true })
 onBeforeUnmount(release)
 
 const contentClass = computed(() => {

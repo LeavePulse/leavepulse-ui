@@ -99,11 +99,10 @@ function choose(pack: SoundPack) {
   sound.pack.value = pack
   sound.play("success", { force: true })
 }
+/* Heard in that pack, without making it the person's choice (writing the pack
+   and back stored a pack nobody picked, hiding the look's and the config's). */
 function preview(pack: SoundPack) {
-  const was = sound.pack.value
-  sound.pack.value = pack
-  sound.play("success", { force: true })
-  sound.pack.value = was
+  sound.play("success", { force: true, pack })
 }
 
 const percent = computed({

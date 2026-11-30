@@ -83,7 +83,7 @@ export interface UseSound {
   /** The pack heard; writing it remembers the person's choice. */
   pack: WritableComputedRef<SoundPack>
   /** Play a sound if sound is on and it is not muted. `force` plays it even when off (a preview button). */
-  play: (name: SoundName, options?: { force?: boolean }) => void
+  play: (name: SoundName, options?: { force?: boolean; pack?: SoundPack }) => void
 }
 
 export function useSound(): UseSound {
@@ -105,7 +105,8 @@ export function useSound(): UseSound {
     set: (name: SoundPack) => save({ ...prefs.value, pack: name }),
   })
 
-  function play(name: SoundName, options: { force?: boolean } = {}) {
+  /** `pack` plays one sound in another pack (a preview) without changing the person's choice. */
+  function play(name: SoundName, options: { force?: boolean; pack?: SoundPack } = {}) {
     if (!options.force && !enabled.value) return
     if (!SOUND_NAMES.includes(name)) return
     if (name === "tap" && !own().taps && !options.force) return
@@ -114,7 +115,7 @@ export function useSound(): UseSound {
     const now = typeof performance !== "undefined" ? performance.now() : Date.now()
     if (now - (lastPlayed.get(name) ?? -Infinity) < 40) return
     lastPlayed.set(name, now)
-    playPatch(packSound(pack.value, name), volume.value)
+    playPatch(packSound(options.pack ?? pack.value, name), volume.value)
   }
 
   return { enabled, volume, pack, play }
