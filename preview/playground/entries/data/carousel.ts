@@ -21,9 +21,9 @@ export default {
   <LpCarousel v-model="slide" :items="releases" :per-view="1.2" autoplay label="What's new">
     <template #default="{ item, active }">
       <div
-        class="flex h-44 flex-col justify-end gap-1 rounded-card border border-line p-5 transition-opacity duration-[var(--duration-medium)]"
+        class="flex h-44 flex-col justify-end gap-1 rounded-card border border-line bg-origin-border p-5 transition-opacity duration-[var(--duration-medium)]"
         :class="active ? '' : 'opacity-60'"
-        :style="{ background: 'linear-gradient(135deg, hsl(' + item.hue + ' 70% 45% / 0.35), transparent 70%)' }"
+        :style="{ backgroundImage: 'linear-gradient(135deg, hsl(' + item.hue + ' 70% 45% / 0.35), transparent 70%)' }"
       >
         <LpBadge :tone="item.tone" size="sm" class="self-start">v0.110</LpBadge>
         <p class="text-lg font-semibold text-ink">{{ item.title }}</p>

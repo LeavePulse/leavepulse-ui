@@ -128,6 +128,9 @@
     color-mix(in srgb, var(--lp-spot-color, var(--color-brand)) var(--lp-spot-alpha), transparent),
     transparent 70%
   );
+  /* From the border's outer edge: by default the image starts inside the
+     border and repeats under it, so the far side's colour showed as a line. */
+  background-origin: border-box;
   transition: --lp-spot-alpha var(--duration-medium) var(--ease-emphasized);
 }
 
