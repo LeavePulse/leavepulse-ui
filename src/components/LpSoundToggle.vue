@@ -40,6 +40,7 @@ export type SoundToggleLabels = {
  * - The speaker is a toggle button (`aria-pressed`); the panel is a dialog
  *   with a switch, a slider and a radio list of packs.
  */
+import LpButton from "./LpButton.vue"
 import LpRadioGroup from "./LpRadioGroup.vue"
 import { computed, ref, useId } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -227,14 +228,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             @update:model-value="(v: string) => choose(v as SoundPack)"
           >
             <template #option-end="{ option }">
-              <button
-                type="button"
-                class="grid size-7 place-items-center rounded-full text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+              <LpButton
+                variant="ghost" size="xs" square
+                class="rounded-full text-muted hover:text-ink"
                 :aria-label="labels.preview.replace('{pack}', labels[option.value as SoundPack])"
                 @click.prevent.stop="preview(option.value as SoundPack)"
               >
                 <LpIcon name="lucide:play" :size="12" />
-              </button>
+              </LpButton>
             </template>
           </LpRadioGroup>
         </div>

@@ -31,6 +31,7 @@ export type UploadListLabels = {
  * - Rows slide in when added and fold away when removed; the icon turns over
  *   into the outcome. A row's right-click menu holds the same actions.
  */
+import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
@@ -98,7 +99,7 @@ const rowMenu = (i: UploadItem): ContextMenuItemDef[] => [
   ...(i.status !== "queued" && i.status !== "uploading" ? [{ label: fill(labels.value.remove, i.name), icon: "lucide:trash-2", danger: true, onSelect: () => emit("remove", i.id) }] : []),
 ]
 
-const BTN = "grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+const BTN = "shrink-0 text-muted hover:text-ink"
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 const keep = ref<{ $el: HTMLElement } | null>(null)
 useFocusKeeper(() => keep.value?.$el)
@@ -156,15 +157,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
           <p class="m-0 truncate text-xs text-danger">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
         </LpCollapse>
       </div>
-      <button v-if="item.status === 'queued' || item.status === 'uploading'" type="button" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.cancel, item.name)" :title="fill(labels.cancel, item.name)" @click="emit('cancel', item.id)">
+      <LpButton variant="ghost" size="xs" square v-if="item.status === 'queued' || item.status === 'uploading'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.cancel, item.name)" :title="fill(labels.cancel, item.name)" @click="emit('cancel', item.id)">
         <LpIcon name="lucide:x" :size="15" />
-      </button>
-      <button v-if="item.status === 'error' || item.status === 'canceled'" type="button" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
+      </LpButton>
+      <LpButton variant="ghost" size="xs" square v-if="item.status === 'error' || item.status === 'canceled'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
         <LpIcon name="lucide:rotate-cw" :size="15" />
-      </button>
-      <button v-if="item.status !== 'queued' && item.status !== 'uploading'" type="button" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="emit('remove', item.id)">
+      </LpButton>
+      <LpButton variant="ghost" size="xs" square v-if="item.status !== 'queued' && item.status !== 'uploading'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="emit('remove', item.id)">
         <LpIcon name="lucide:trash-2" :size="15" />
-      </button>
+      </LpButton>
     </div>
     </LpContextMenu>
     </li>

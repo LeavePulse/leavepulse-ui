@@ -49,6 +49,8 @@ export interface ChatMessageDraft {
  * - `#toolbar` sits by the clip (a model picker, a mode switch); `#footer`
  *   goes under the box (a disclaimer).
  */
+import IconCloseButton from "./IconCloseButton.vue"
+import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -240,14 +242,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
             <span class="truncate font-medium text-ink">{{ file.name }}</span>
             <span class="text-muted">{{ formatBytes(file.size) }}</span>
           </span>
-          <button
-            type="button"
-            class="absolute end-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-            :aria-label="labels.remove.replace('{name}', file.name)"
+          <IconCloseButton
+            class="absolute end-1 top-1/2 -translate-y-1/2"
+            :label="labels.remove.replace('{name}', file.name)"
             @click="remove(file)"
-          >
-            <LpIcon name="lucide:x" :size="12" />
-          </button>
+          />
         </li>
       </TransitionGroup>
 
@@ -269,15 +268,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         <template v-if="attachments">
           <input ref="picker" type="file" class="hidden" multiple :accept="accept" tabindex="-1" aria-hidden="true" @change="onPick" />
           <LpTooltip :content="labels.attach" label>
-            <button
-              type="button"
-              class="grid size-8 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            <LpButton
+              variant="ghost" size="xs" square
+              class="rounded-full text-muted hover:text-ink"
+              :aria-label="labels.attach"
               :disabled="disabled || files.length >= maxFiles"
               data-lp-chat-attach
               @click="picker?.click()"
             >
               <LpIcon name="lucide:paperclip" :size="16" />
-            </button>
+            </LpButton>
           </LpTooltip>
         </template>
         <slot name="toolbar" />

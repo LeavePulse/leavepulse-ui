@@ -31,6 +31,7 @@ export type PullToRefreshLabels = {
  * - The page's own pull-to-reload is held off inside it, so one pull is one
  *   refresh. The outcome is announced; a failure is the app's to show.
  */
+import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
@@ -160,10 +161,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
         />
       </span>
     </div>
-    <button
+    <LpButton
       v-if="showButton"
-      type="button"
-      class="absolute end-2 top-2 z-[2] grid size-7 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-busy:cursor-progress"
+      variant="ghost" size="xs" square
+      class="absolute end-2 top-2 z-[2] rounded-full text-muted hover:text-ink aria-busy:cursor-progress"
       :aria-label="labels.refresh"
       :disabled="disabled"
       :aria-disabled="busy ? 'true' : undefined"
@@ -172,7 +173,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
       @click="!busy && run()"
     >
       <LpIcon name="lucide:refresh-cw" :size="14" :class="busy ? 'animate-spin motion-reduce:animate-none' : ''" />
-    </button>
+    </LpButton>
     <div
       ref="scroller"
       tabindex="0"

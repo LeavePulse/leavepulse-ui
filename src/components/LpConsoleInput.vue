@@ -39,6 +39,7 @@ export type ConsoleInputLabels = {
  * - Right-click: copy the line, paste at the caret, clear it, pick a recent
  *   command back into the line, or forget the history.
  */
+import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, watch } from "vue"
@@ -295,15 +296,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
         >
           <template #leading><span class="select-none font-mono text-brand" aria-hidden="true">{{ prompt }}</span></template>
           <template #trailing>
-            <button
-              type="button"
-              class="grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+            <LpButton
+              variant="ghost" size="xs" square
+              class="shrink-0 text-muted hover:text-ink"
               :aria-label="labels.send"
               :disabled="disabled || !line.trim()"
               @click="submit"
             >
               <LpIcon name="lucide:corner-down-left" :size="15" />
-            </button>
+            </LpButton>
           </template>
         </LpGhostInput>
         <LpLiveRegion :text="status.text" />

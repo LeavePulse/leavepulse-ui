@@ -34,7 +34,7 @@ const shell = tv({
     "overflow-hidden rounded-control border border-line",
     "transition-colors duration-[var(--duration-fast)]",
     "focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
-    "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55",
+    "has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55",
   ],
   variants: {
     size: CONTROL_SIZE,

@@ -451,7 +451,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         :ref="(c) => (boxEl = (c as { $el?: HTMLElement } | null)?.$el ?? null)"
         :class="
           mergeClass(
-            'flex w-full flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-soft px-2 text-ink transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55',
+            'flex w-full flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-soft px-2 text-ink transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55',
             sizeCls[size],
             field.invalid ? 'border-danger focus-within:border-danger focus-within:ring-danger-soft' : '',
             hasField ? '' : (attrs.class as string),

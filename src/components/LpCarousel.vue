@@ -40,6 +40,7 @@ export type CarouselLabels = {
  *   focus is in it (not in a field), and the slide reached is announced
  *   when the person moved it.
  */
+import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
@@ -316,15 +317,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           />
         </button>
       </div>
-      <button
+      <LpButton
         v-if="every"
-        type="button"
-        class="grid size-6 place-items-center rounded-full text-muted outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+        variant="ghost" size="xs" square
+        class="size-6 rounded-full text-muted hover:text-ink"
         :aria-label="stopped ? labels.play : labels.pause"
         @click="stopped = !stopped"
       >
         <LpIcon :name="stopped ? 'lucide:play' : 'lucide:pause'" :size="12" />
-      </button>
+      </LpButton>
     </div>
     <LpLiveRegion :text="announced.text" />
       </div>
