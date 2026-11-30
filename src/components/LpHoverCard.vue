@@ -44,7 +44,7 @@ import {
 import { computed, mergeProps, useAttrs, watch } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useTouchHold } from "../composables/useTouchHold"
-import { useOutsideGuard, usePortalTarget } from "../composables/useView"
+import { isElement, useOutsideGuard, usePortalTarget } from "../composables/useView"
 import { PANEL_FIT_FRAME, POPOVER_PANEL } from "./dropdown"
 import LpScrollArea from "./LpScrollArea.vue"
 
@@ -119,7 +119,7 @@ const attrs = useAttrs()
 // stopped event never reaches it.
 function quietFocus(event: FocusEvent) {
   const target = event.currentTarget
-  if (target instanceof Element && !target.matches(":focus-visible")) event.stopImmediatePropagation()
+  if (isElement(target) && !target.matches(":focus-visible")) event.stopImmediatePropagation()
 }
 const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers, { onFocusCapture: quietFocus }))
 </script>
