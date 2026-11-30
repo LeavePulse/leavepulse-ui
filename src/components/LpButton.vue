@@ -6,6 +6,12 @@ export default { inheritAttrs: false }
 /** Wording of the button's menu group. */
 export type ButtonLabels = {
   group: string
+  /** Shown on an armed `confirm` button, in place of its label. */
+  confirm: string
+  /** Said to a screen reader when a `confirm` button is armed. */
+  confirmAgain: string
+  /** The tooltip of a `confirm="hold"` button, and what a plain click on it is told. */
+  confirmHold: string
 }
 </script>
 
@@ -14,12 +20,13 @@ import { isElement, isHTMLElement } from "../composables/useView"
 import { useOptionalPaletteAction } from "../composables/paletteAction"
 import type { PaletteControlOptions } from "../composables/usePaletteCommands"
 import { tv, type VariantProps } from "tailwind-variants"
-import { computed, getCurrentInstance, onMounted, onUpdated, ref, useAttrs, type Component, type ComponentPublicInstance } from "vue"
+import { computed, onMounted, onUpdated, ref, useAttrs, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
 import { HINT_SIGNALS, noteHotkeyTarget, reportHintUse } from "../composables/hintSignals"
 import { appleModifierLabel, parseCombo, useAppleKeyboard, useHotkeys } from "../composables/useHotkeys"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
-import { useToast } from "../composables/useToast"
+import { useActionFailure } from "../composables/actionFailure"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useConfirmPress, type ConfirmPressMode } from "../composables/confirmPress"
 import LpLoader from "./LpLoader.vue"
 import { resolveLink, type LinkTarget } from "./link"
 
@@ -61,6 +68,11 @@ const button = tv({
     glow: { true: "" },
     // busy: the label fades out in place (no width jump) and a spinner sits on top
     loading: { true: "relative cursor-progress !text-transparent hover:!text-transparent" },
+    // confirmed on the button itself: room for the hold fill, and a finger held
+    // on it is not a text selection or the system's long-press menu.
+    confirm: { true: "relative isolate overflow-hidden touch-manipulation select-none [-webkit-touch-callout:none]" },
+    // armed: the label gives way to "Confirm?" in place, like the busy label does.
+    armed: { true: "!text-transparent hover:!text-transparent ring-2 ring-ring/60" },
   },
   compoundVariants: [
     { square: true, size: "xs", class: "size-8" },
@@ -138,9 +150,23 @@ const props = withDefaults(
     hotkey?: string
     /** The key reference's section for `hotkey`. */
     hotkeyGroup?: string
+    /**
+     * Confirm on the button itself, for a delete or a reset that a dialog
+     * would make heavy. `again`: the first press turns the label into
+     * "Confirm?" and the second within `confirmTimeout` goes through. `hold`:
+     * the press is held for `holdMs` while a fill crosses the button (Space or
+     * Enter held work too); a plain click nudges and says to hold, and the
+     * `hotkey` confirms the `again` way. Only the confirmed press reaches
+     * `@click`, `action`, a link or a form submit.
+     */
+    confirm?: ConfirmPressMode
+    /** How long `confirm="hold"` takes, ms. */
+    holdMs?: number
+    /** How long an armed `confirm` waits for the second press, ms. */
+    confirmTimeout?: number
     labels?: Partial<ButtonLabels>
   }>(),
-  { palette: undefined, type: "button" },
+  { palette: undefined, type: "button", holdMs: 1000, confirmTimeout: 3000 },
 )
 
 const emit = defineEmits<{
@@ -150,10 +176,18 @@ const emit = defineEmits<{
   (e: "error", error: unknown): void
 }>()
 
-const labels = useLabels<ButtonLabels>("button", { group: "Actions" }, () => props.labels)
-const toast = useToast()
+const labels = useLabels<ButtonLabels>(
+  "button",
+  {
+    group: "Actions",
+    confirm: "Confirm?",
+    confirmAgain: "Press again to confirm",
+    confirmHold: "Press and hold to confirm",
+  },
+  () => props.labels,
+)
 const attrs = useAttrs()
-const instance = getCurrentInstance()
+const fail = useActionFailure(emit)
 
 const running = ref(false)
 const busy = computed(() => props.loading || running.value)
@@ -164,9 +198,7 @@ async function runAction() {
   try {
     emit("done", await props.action())
   } catch (error) {
-    // A listener on `error` means the app reports it its own way.
-    if (instance?.vnode.props?.onError) emit("error", error)
-    else toast.error(error instanceof Error ? error : String(error))
+    fail(error)
   } finally {
     running.value = false
   }
@@ -194,10 +226,11 @@ function readSpoken() {
 }
 
 // The button's words without any loader in it (its own busy overlay, or one an
-// app put in the slot): a loader carries a screen-reader "Loading…" that would
+// app put in the slot) or anything hidden from a screen reader (the armed
+// "Confirm?" that stands in for the label): a loader carries a screen-reader "Loading…" that would
 // otherwise end up in the key reference as part of the button's name.
 function labelText(node: Node): string {
-  if (isElement(node) && node.getAttribute("role") === "status") return ""
+  if (isElement(node) && (node.getAttribute("role") === "status" || node.getAttribute("aria-hidden") === "true")) return ""
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ""
   return Array.from(node.childNodes, labelText).join("")
 }
@@ -231,7 +264,8 @@ const shownCombo = computed(() =>
 )
 // Said by the tooltip unless the app wrote its own title.
 const hotkeyTitle = computed(() => {
-  if (!props.hotkey || attrs.title !== undefined) return undefined
+  if (attrs.title !== undefined) return undefined
+  if (!props.hotkey) return props.confirm === "hold" ? labels.value.confirmHold : undefined
   return spoken.value ? `${spoken.value} (${shownCombo.value})` : shownCombo.value
 })
 
@@ -265,11 +299,49 @@ const isNativeButton = computed(() => resolved.value.is === "button")
  * order and swallow the click. The capture phase runs before a router link's
  * own handler, which skips navigation once the event is default-prevented.
  */
-function blockDisabled(event: MouseEvent) {
-  if (!busy.value && (!props.disabled || isNativeButton.value)) return
+function blockDisabled(event: MouseEvent): boolean {
+  if (!busy.value && (!props.disabled || isNativeButton.value)) return false
   event.preventDefault()
   event.stopImmediatePropagation()
+  return true
 }
+
+const confirmPress = useConfirmPress({
+  mode: () => props.confirm,
+  holdMs: () => props.holdMs,
+  timeout: () => props.confirmTimeout,
+  element: rootEl,
+  blocked: () => props.disabled || busy.value,
+})
+const confirmState = confirmPress.state
+const armed = computed(() => confirmState.value === "armed")
+// A busy or disabled button drops a press it was waiting on.
+watch(() => props.disabled || busy.value || !props.confirm, (off) => off && confirmPress.reset())
+
+function guardClick(event: MouseEvent) {
+  if (!blockDisabled(event)) confirmPress.guard(event, viaKey)
+}
+
+// What a screen reader is told: kept outside the button (teleported), so it
+// never becomes part of the button's own name. Rendered once mounted only, so
+// a server render has no teleport to place.
+const mounted = ref(false)
+onMounted(() => (mounted.value = true))
+const confirmHint = ref("")
+watch(armed, (on) => (confirmHint.value = on ? labels.value.confirmAgain : ""))
+watch(confirmPress.nudged, () => {
+  confirmHint.value = ""
+  requestAnimationFrame(() => (confirmHint.value = labels.value.confirmHold))
+})
+const holdFill = computed(() => {
+  const state = confirmState.value
+  const filling = state === "holding" || state === "done"
+  return {
+    scale: filling ? "1 1" : "0 1",
+    transitionDuration: state === "holding" ? `${props.holdMs}ms` : "var(--duration-fast)",
+    transitionTimingFunction: state === "holding" ? "linear" : "ease-out",
+  }
+})
 
 const SPINNER_TONE: Record<string, string> = {
   solid: "text-ink-inverse",
@@ -294,6 +366,8 @@ const { class: classes, attrs: rest } = useMergedAttrs(() =>
     square: props.square,
     glow: props.glow,
     loading: busy.value,
+    confirm: !!props.confirm,
+    armed: armed.value && !busy.value,
   }),
 )
 
@@ -305,7 +379,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
   <component
     :is="resolved.is"
     ref="root"
-    v-bind="{ ...rest, ...linkProps }"
+    v-bind="mergeProps(rest, linkProps, confirm ? confirmPress.handlers : {})"
     :title="hotkeyTitle ?? rest.title"
     :aria-keyshortcuts="hotkey || undefined"
     :type="isNativeButton ? type : undefined"
@@ -314,10 +388,36 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
     :tabindex="!isNativeButton && disabled ? -1 : undefined"
     :aria-busy="busy ? 'true' : undefined"
     :class="classes"
-    @click.capture="blockDisabled"
+    @click.capture="guardClick"
     @click="onClick"
   >
+    <span
+      v-if="confirm === 'hold'"
+      class="pointer-events-none absolute inset-0 -z-10 origin-left bg-current opacity-25 transition-[scale] rtl:origin-right"
+      :style="holdFill"
+      data-lp-hold-fill
+      aria-hidden="true"
+    />
     <slot />
+    <template v-if="armed && !busy">
+      <span
+        class="pointer-events-none absolute inset-0 flex items-center justify-center px-2 animate-[rise-in_var(--duration-fast)_var(--ease-emphasized)] [--rise:3px] motion-reduce:animate-none"
+        :class="spinnerTone"
+        aria-hidden="true"
+        data-lp-confirm-armed
+      >
+        {{ labels.confirm }}
+      </span>
+      <span
+        class="lp-drain pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-current opacity-60"
+        :class="spinnerTone"
+        :style="{ animationDuration: `${confirmTimeout}ms` }"
+        aria-hidden="true"
+      />
+    </template>
+    <Teleport v-if="confirm && mounted" to="body">
+      <span class="sr-only" role="status" aria-live="polite">{{ confirmHint }}</span>
+    </Teleport>
     <span
       v-if="busy"
       class="pointer-events-none absolute inset-0 flex items-center justify-center animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none"

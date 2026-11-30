@@ -1,0 +1,117 @@
+import { expect, test } from "./fixtures"
+
+const log = (page: import("@playwright/test").Page) => page.getByTestId("log")
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=confirm-press")
+})
+
+test.describe("confirm=again", () => {
+  test("the first click arms, the second goes through", async ({ page }) => {
+    const button = page.getByRole("button", { name: "Delete" })
+    await button.click()
+    await expect(log(page)).toHaveText("")
+    await expect(button.locator("[data-lp-confirm-armed]")).toHaveText("Confirm?")
+    // The armed overlay stays out of the button's name.
+    await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeVisible()
+    await button.click()
+    await expect(log(page)).toHaveText("again")
+    await expect(button.locator("[data-lp-confirm-armed]")).toHaveCount(0)
+  })
+
+  test("an armed button disarms on its own, and on Escape", async ({ page }) => {
+    const button = page.getByRole("button", { name: "Delete" })
+    await button.click()
+    await expect(button.locator("[data-lp-confirm-armed]")).toHaveCount(0, { timeout: 2000 })
+    await button.click()
+    await page.keyboard.press("Escape")
+    await expect(button.locator("[data-lp-confirm-armed]")).toHaveCount(0)
+    await button.click()
+    await expect(log(page)).toHaveText("")
+  })
+})
+
+test.describe("confirm=hold", () => {
+  test("a plain click does nothing", async ({ page }) => {
+    await page.getByRole("button", { name: "Remove" }).click()
+    await page.waitForTimeout(600)
+    await expect(log(page)).toHaveText("")
+  })
+
+  test("holding the pointer for holdMs goes through once", async ({ page }) => {
+    const button = page.getByRole("button", { name: "Remove" })
+    await button.hover()
+    await page.mouse.down()
+    await expect(log(page)).toHaveText("hold", { timeout: 2000 })
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    await expect(log(page)).toHaveText("hold")
+  })
+
+  test("letting go early sends nothing", async ({ page }) => {
+    await page.getByRole("button", { name: "Remove" }).hover()
+    await page.mouse.down()
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+    await page.waitForTimeout(500)
+    await expect(log(page)).toHaveText("")
+  })
+
+  test("holding Space on the focused button goes through", async ({ page }) => {
+    await page.getByRole("button", { name: "Remove" }).focus()
+    await page.keyboard.down(" ")
+    await expect(log(page)).toHaveText("hold", { timeout: 2000 })
+    await page.keyboard.up(" ")
+    await expect(log(page)).toHaveText("hold")
+  })
+
+  test("the hotkey confirms by pressing twice", async ({ page }) => {
+    await page.keyboard.press("Shift+D")
+    await expect(log(page)).toHaveText("")
+    await page.keyboard.press("Shift+D")
+    await expect(log(page)).toHaveText("hold")
+  })
+})
+
+test.describe("LpSlideConfirm", () => {
+  const knob = (page: import("@playwright/test").Page) => page.getByRole("slider", { name: "Slide to wipe" })
+
+  async function slide(page: import("@playwright/test").Page, share: number) {
+    const k = await knob(page).boundingBox()
+    const track = await page.locator("[data-lp-slide-confirm]").boundingBox()
+    if (!k || !track) throw new Error("no slider")
+    const y = k.y + k.height / 2
+    await page.mouse.move(k.x + k.width / 2, y)
+    await page.mouse.down()
+    const to = k.x + k.width / 2 + (track.width - k.width) * share
+    await page.mouse.move(to, y, { steps: 12 })
+    await page.mouse.up()
+  }
+
+  test("sliding to the end confirms and runs the action", async ({ page }) => {
+    await slide(page, 1)
+    await expect(log(page)).toHaveText("slide,done")
+    await expect(page.locator("[data-lp-slide-confirm]")).toHaveAttribute("data-state", "done")
+  })
+
+  test("letting go halfway slides back and sends nothing", async ({ page }) => {
+    await slide(page, 0.5)
+    await expect(knob(page)).toHaveAttribute("aria-valuenow", "0")
+    await expect(log(page)).toHaveText("")
+  })
+
+  test("End on the focused knob confirms", async ({ page }) => {
+    await knob(page).focus()
+    await page.keyboard.press("ArrowRight")
+    await expect(knob(page)).toHaveAttribute("aria-valuenow", "25")
+    await page.keyboard.press("End")
+    await expect(log(page)).toHaveText("slide,done")
+  })
+
+  test("a failed action slides back and reports the error", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=confirm-press&fail")
+    await slide(page, 1)
+    await expect(log(page)).toHaveText("slide,error")
+    await expect(knob(page)).toHaveAttribute("aria-valuenow", "0")
+  })
+})

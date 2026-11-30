@@ -74,6 +74,7 @@ import type { RepeaterLabels } from "../components/LpRepeater.vue"
 import type { SecretFieldLabels } from "../components/LpSecretField.vue"
 import type { SelectLabels } from "../components/LpSelect.vue"
 import type { ShortcutsLabels } from "../components/LpShortcutsDialog.vue"
+import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
 import type { TableLabels } from "../components/LpTable.vue"
@@ -160,6 +161,7 @@ export interface KitLabels {
   select: FullLabels<SelectLabels>
   shortcuts: FullLabels<ShortcutsLabels>
   sidebar: FullLabels<SidebarLabels>
+  slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
   table: FullLabels<TableLabels>
@@ -218,7 +220,12 @@ export const uk: KitLabels = {
   badge: { remove: "Прибрати" },
   bottomNav: { nav: "Головне", more: "Ще" },
   breadcrumbs: { nav: "Навігаційний ланцюжок" },
-  button: { group: "Дії" },
+  button: {
+    group: "Дії",
+    confirm: "Підтвердити?",
+    confirmAgain: "Натисніть ще раз, щоб підтвердити",
+    confirmHold: "Натисніть і утримуйте, щоб підтвердити",
+  },
   calendar: { previous: "Попередній місяць", next: "Наступний місяць" },
   chart: {
     empty: "Немає даних",
@@ -536,6 +543,7 @@ export const uk: KitLabels = {
     group: "Загальні",
     then: "потім",
   },
+  slideConfirm: { slide: "Проведіть, щоб підтвердити", busy: "Виконується…", done: "Готово" },
   sidebar: {
     nav: "Бічна панель",
     search: "Пошук",

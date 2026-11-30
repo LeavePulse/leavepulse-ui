@@ -1,5 +1,5 @@
-import { getCurrentInstance, ref } from "vue"
-import { useToast } from "./useToast"
+import { ref } from "vue"
+import { useActionFailure } from "./actionFailure"
 
 type ToggleEmit = {
   (e: "update:modelValue", value: boolean): void
@@ -23,8 +23,7 @@ export function useOptimisticToggle(
   /** Puts back what a boolean cannot say: a checkbox's mixed state. */
   rolledBack?: () => void,
 ) {
-  const toast = useToast()
-  const instance = getCurrentInstance()
+  const fail = useActionFailure(emit)
   const pending = ref(false)
 
   async function set(value: boolean) {
@@ -39,8 +38,7 @@ export function useOptimisticToggle(
     } catch (error) {
       emit("update:modelValue", !value)
       rolledBack?.()
-      if (instance?.vnode.props?.onError) emit("error", error)
-      else toast.error(error instanceof Error ? error : String(error))
+      fail(error)
     } finally {
       pending.value = false
     }

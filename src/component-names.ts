@@ -111,6 +111,7 @@ export const COMPONENT_NAMES = [
   "LpShortcutsDialog",
   "LpSidebar",
   "LpSkeleton",
+  "LpSlideConfirm",
   "LpSlider",
   "LpSparkline",
   "LpSpotlight",

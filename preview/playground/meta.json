@@ -1131,6 +1131,26 @@
     "description": "The key reference's section for `hotkey`."
    },
    {
+    "name": "confirm",
+    "type": "ConfirmPressMode | undefined",
+    "required": false,
+    "description": "Confirm on the button itself, for a delete or a reset that a dialog\nwould make heavy. `again`: the first press turns the label into\n\"Confirm?\" and the second within `confirmTimeout` goes through. `hold`:\nthe press is held for `holdMs` while a fill crosses the button (Space or\nEnter held work too); a plain click nudges and says to hold, and the\n`hotkey` confirms the `again` way. Only the confirmed press reaches\n`@click`, `action`, a link or a form submit."
+   },
+   {
+    "name": "holdMs",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1000",
+    "description": "How long `confirm=\"hold\"` takes, ms."
+   },
+   {
+    "name": "confirmTimeout",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3000",
+    "description": "How long an armed `confirm` waits for the second press, ms."
+   },
+   {
     "name": "labels",
     "type": "Partial<ButtonLabels> | undefined",
     "required": false
@@ -3400,6 +3420,12 @@
     "description": "Accessible name for a drawer without a visible `title`."
    },
    {
+    "name": "fill",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The body fills the panel's height instead of scrolling as a whole: a\nflex column the content sizes itself in, for content that scrolls on\nits own — a log, an editor, a list beside a preview. Off, the body\nscrolls and its content keeps its natural height."
+   },
+   {
     "name": "history",
     "type": "OverlayHistoryMode | undefined",
     "required": false,
@@ -4575,13 +4601,13 @@
    },
    {
     "name": "touch",
-    "type": "\"none\" | \"hold\" | undefined",
+    "type": "\"hold\" | \"none\" | undefined",
     "required": false,
     "default": "\"hold\"",
     "description": "Touch: `hold` opens on press-and-hold; `none` leaves touch to the trigger.",
     "choices": [
-     "none",
-     "hold"
+     "hold",
+     "none"
     ]
    },
    {
@@ -9822,6 +9848,76 @@
    }
   ]
  },
+ "LpSlideConfirm": {
+  "props": [
+   {
+    "name": "action",
+    "type": "(() => unknown) | undefined",
+    "required": false,
+    "description": "Work the slide confirms. While it runs the knob spins and the slider is locked."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "tone",
+    "type": "ToneName | undefined",
+    "required": false,
+    "default": "\"brand\""
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "sm"
+    ]
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"lucide:chevrons-right\"",
+    "description": "The knob's icon."
+   },
+   {
+    "name": "resetAfter",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2000",
+    "description": "Ms the `done` state stays before the slider is ready again; 0 keeps it done."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SlideConfirmLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "done",
+    "type": "[value: unknown]"
+   },
+   {
+    "name": "error",
+    "type": "[error: unknown]"
+   },
+   {
+    "name": "confirm",
+    "type": "[]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpSlider": {
   "props": [
    {
@@ -11739,13 +11835,13 @@
    },
    {
     "name": "touch",
-    "type": "\"none\" | \"hold\" | undefined",
+    "type": "\"hold\" | \"none\" | undefined",
     "required": false,
     "default": "\"hold\"",
     "description": "Touch has no hover, and a tap is the control's own. With `hold` a\npress-and-hold shows the tip (and that press does not also press the\ncontrol); the next touch anywhere, or Escape, hides it. `none` leaves\ntouch to the trigger. A followed tip (`followCursor`) never holds: its\ntrigger is a chart or canvas with its own touch reading.",
     "choices": [
-     "none",
-     "hold"
+     "hold",
+     "none"
     ]
    }
   ],
