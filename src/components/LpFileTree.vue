@@ -30,6 +30,8 @@ const OVERSCAN_ROWS = 8
  * directory or steps into it, ← collapses or steps out to the parent, Home/End
  * jump to the ends, Enter/Space activates. A roving tabindex keeps the tree a
  * single tab stop. `renamable` adds F2; `multiple` adds Shift+↑/↓ and Ctrl+A.
+ * Shift+F10 or the menu key opens the focused row's `menu`; ↓ in the search
+ * field steps into the tree. `typeIcons` off leaves only the nodes' own icons.
  *
  * Optional, and off unless asked for:
  * - `searchable`, `filter`: only the matches and the folders leading to them.
@@ -150,6 +152,11 @@ const props = withDefaults(
     sort?: boolean
     /** Row icon size in px. */
     iconSize?: number
+    /**
+     * Draw a type-derived icon (folder, file kind) for a node without `icon`.
+     * Off for a tree of things that are not files: only the nodes' own icons show.
+     */
+    typeIcons?: boolean
     /** Skeleton rows while the initial listing loads. */
     loading?: boolean
     skeletonRows?: number
@@ -189,6 +196,7 @@ const props = withDefaults(
     rowHeight: DEFAULT_ROW_HEIGHT,
     sort: true,
     iconSize: 15,
+    typeIcons: true,
     checkable: false,
     showSize: false,
     showModified: false,
@@ -848,6 +856,18 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+/** Focus the row `id` when it is shown, else the tree's tab-stop row (the first, before any). */
+function focus(id?: string) {
+  const target = id !== undefined && visible.value.some((n) => n.id === id) ? id : (focusedId.value ?? visible.value[0]?.id)
+  if (target !== undefined) focusRow(target)
+}
+
+/** Tick or untick `id` and what is under it, as its checkbox does (`checkable`). Omit `value` to flip it. */
+function check(id: string, value?: boolean) {
+  const node = byId.value.get(id)
+  if (node) onCheck(node, value ?? stats.value.get(id)?.state !== "checked")
+}
+
 /** Expand every ancestor of `id`, focus it and make it the selection. */
 function reveal(id: string) {
   const next = new Set(openIds.value)
@@ -858,7 +878,8 @@ function reveal(id: string) {
   requestAnimationFrame(() => focusRow(id))
 }
 
-function expandAll() {
+/** Open every loaded folder, or only `id` and the folders under it. */
+function expandAll(id?: string) {
   const next = new Set(openIds.value)
   function walk(list: FileNode[]) {
     for (const node of list) {
@@ -868,12 +889,19 @@ function expandAll() {
       }
     }
   }
-  walk(source.value)
+  const from = id === undefined ? undefined : byId.value.get(id)
+  walk(id === undefined ? source.value : from ? [from] : [])
   setExpanded(next)
 }
 
-function collapseAll() {
-  setExpanded(new Set())
+/** Close every folder, or only `id` and the folders under it. */
+function collapseAll(id?: string) {
+  const from = id === undefined ? undefined : byId.value.get(id)
+  if (id === undefined) return setExpanded(new Set())
+  if (!from) return
+  const next = new Set(openIds.value)
+  for (const inner of subtreeIds(from)) next.delete(inner)
+  setExpanded(next)
 }
 
 /** Fetch a folder again through `load`. */
@@ -884,7 +912,7 @@ function reload(id: string) {
   void fetchChildren(node)
 }
 
-defineExpose({ reveal, expandAll, collapseAll, checkAll, clearChecked, summary, rename: startRename, reload })
+defineExpose({ reveal, focus, check, expandAll, collapseAll, checkAll, clearChecked, summary, rename: startRename, reload })
 
 // LpBreadcrumbs clicks through a link component; a step here goes nowhere but a row.
 const CrumbButton: FunctionalComponent<{ to?: string }> = (_, { slots }) => h("button", { type: "button" }, slots.default?.())
@@ -904,6 +932,7 @@ const rowProps = computed(() => ({
   focusedId: focusedId.value,
   sort: props.sort,
   iconSize: props.iconSize,
+  typeIcons: props.typeIcons,
   checkable: props.checkable,
   checked: checkedIds.value,
   stats: stats.value,
@@ -975,6 +1004,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       :placeholder="text.search"
       :aria-label="text.search"
       @update:model-value="setQuery($event ?? '')"
+      @keydown.down.prevent="focus()"
     />
     <LpBreadcrumbs
       v-if="crumbs.length"
@@ -993,6 +1023,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       <ul
         ref="root"
         role="tree"
+        :aria-label="rest['aria-label'] as string | undefined"
+        :aria-labelledby="rest['aria-labelledby'] as string | undefined"
         :aria-multiselectable="checkable || multiple"
         class="flex min-w-0 flex-col"
         :class="virtual ? 'relative' : ''"

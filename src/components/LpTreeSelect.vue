@@ -27,8 +27,8 @@ export type TreeSelectLabels = {
 <script setup lang="ts">
 /*
  * A pick from a tree: a permission node, a region then its node, a category
- * path, a folder. The list is a tree under the field, opening where the
- * current pick is.
+ * path, a folder. The list is an LpFileTree under the field, opening where
+ * the current pick is.
  *
  *   <LpTreeSelect v-model="node" :items="regions" />
  *   <LpTreeSelect v-model="perms" :items="permissionTree" multiple />
@@ -36,19 +36,29 @@ export type TreeSelectLabels = {
  * - The trigger shows the pick as its path ("Europe › Frankfurt"); with
  *   `multiple` the count. `branches` lets a node with children be picked too
  *   (off: only leaves are choosable, a branch just opens).
- * - Typing in the search box filters to matching nodes and the way to them.
- * - A tree to the keyboard: ↑ ↓ move, → opens or goes in, ← closes or goes
- *   up, Enter or Space picks, Home End jump, Escape closes the list.
- * - Opening a branch slides its children in; a branch's right-click menu
- *   expands or collapses everything under it.
+ * - Enter, Space, ↓ or ↑ on the trigger open the list. Typing in the search
+ *   box filters to matching nodes and the way to them; ↓ steps into the tree.
+ * - The tree's keyboard (LpFileTree's): ↑ ↓ move, → opens or goes in, ← closes
+ *   or goes up, Home End jump, Enter picks (Space too, or ticks with
+ *   `multiple`), Shift+F10 opens a branch's menu, Escape closes the list and
+ *   Tab moves on from the field.
+ * - A branch's right-click menu expands or collapses everything under it.
+ *
+ * `multiple` uses the tree's checkboxes, which cascade: ticking a branch ticks
+ * what is under it, and a branch reads ticked while all of it is. The model
+ * keeps, in tree order:
+ * - `branches` off: the ticked leaves only. A branch is a way to tick its
+ *   leaves at once, never a value.
+ * - `branches` on: the ticked leaves and every fully ticked branch. A branch
+ *   in the model stands for all of it, so it shows with its leaves ticked.
  */
 import { computed, nextTick, ref, useId, watch } from "vue"
 import { mergeDescribedBy, useOwnField } from "../composables/useField"
 import FieldWrapper from "./FieldWrapper.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import { rowIn, rowOut } from "../composables/listMotion"
-import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { ancestorIds, subtreeIds, type FileNode } from "./fileTree"
+import LpFileTree from "./LpFileTree.vue"
 import LpIcon from "./LpIcon.vue"
 import LpPopover from "./LpPopover.vue"
 
@@ -73,152 +83,147 @@ const labels = useLabels<TreeSelectLabels>(
   () => props.labels,
 )
 
-/* Every node with its ancestors, by value. */
-const index = computed(() => {
-  const map = new Map<string, { node: TreeSelectNode; path: TreeSelectNode[] }>()
-  const walk = (nodes: TreeSelectNode[], path: TreeSelectNode[]) => {
-    for (const n of nodes) {
-      map.set(n.value, { node: n, path })
-      if (n.children) walk(n.children, [...path, n])
-    }
-  }
-  walk(props.items, [])
-  return map
+const tree = ref<InstanceType<typeof LpFileTree> | null>(null)
+
+/* The items as the tree's nodes (a branch carries its menu), and each one by value. */
+const mapped = computed(() => {
+  const byValue = new Map<string, { item: TreeSelectNode; node: FileNode }>()
+  const map = (items: TreeSelectNode[]): FileNode[] =>
+    items.map((item) => {
+      const branch = !!item.children?.length
+      const node: FileNode = {
+        id: item.value,
+        name: item.label,
+        kind: branch ? "dir" : "file",
+        icon: item.icon,
+        disabled: item.disabled,
+        children: branch ? map(item.children!) : undefined,
+        menu: branch
+          ? [
+              { label: labels.value.expandAll, icon: "lucide:chevrons-up-down", onSelect: () => tree.value?.expandAll(item.value) },
+              { label: labels.value.collapseAll, icon: "lucide:chevrons-down-up", onSelect: () => tree.value?.collapseAll(item.value) },
+            ]
+          : undefined,
+      }
+      byValue.set(item.value, { item, node })
+      return node
+    })
+  return { nodes: map(props.items), byValue }
 })
+
 const picked = computed(() => (Array.isArray(model.value) ? model.value : model.value ? [model.value] : []))
-const isPicked = (v: string) => picked.value.includes(v)
 const triggerText = computed(() => {
   if (props.multiple) return picked.value.length ? labels.value.selected.replace("{count}", String(picked.value.length)) : ""
-  const hit = model.value && !Array.isArray(model.value) ? index.value.get(model.value) : undefined
-  return hit ? [...hit.path, hit.node].map((n) => n.label).join(" › ") : ""
+  const value = typeof model.value === "string" ? model.value : undefined
+  if (!value || !mapped.value.byValue.has(value)) return ""
+  return [...ancestorIds(mapped.value.nodes, value), value].map((v) => mapped.value.byValue.get(v)!.item.label).join(" › ")
 })
+
+const isBranch = (value: string) => mapped.value.byValue.get(value)?.node.kind === "dir"
+const choosable = (value: string) => {
+  const hit = mapped.value.byValue.get(value)
+  return !!hit && !hit.item.disabled && (props.branches || hit.node.kind !== "dir")
+}
+
+/* `multiple`: the ticks the tree shows. A branch in the model stands for all of it. */
+const checked = computed(() =>
+  props.multiple
+    ? picked.value.flatMap((v) => {
+        const hit = mapped.value.byValue.get(v)
+        if (!hit) return [v]
+        return hit.node.kind === "dir" ? subtreeIds(hit.node).filter((id) => !mapped.value.byValue.get(id)?.item.disabled) : [v]
+      })
+    : undefined,
+)
+function onChecked(ids: string[]) {
+  const set = new Set(ids)
+  model.value = [...mapped.value.byValue.keys()].filter((v) => set.has(v) && (props.branches || !isBranch(v)))
+}
 
 const open = ref(false)
 const query = ref("")
-const expanded = ref(new Set<string>())
+const expanded = ref<string[]>([])
+const trigger = ref<HTMLButtonElement | null>(null)
+
+/* Opening clears the search, opens the way to every pick and focuses the first. */
 watch(open, (now) => {
   if (!now) return
   query.value = ""
-  // Open the way to the current picks.
   const next = new Set(expanded.value)
-  for (const v of picked.value) index.value.get(v)?.path.forEach((p) => next.add(p.value))
-  expanded.value = next
-  void nextTick(() => focusRow(Math.max(0, rows.value.findIndex((r) => isPicked(r.node.value)))))
+  for (const v of picked.value) ancestorIds(mapped.value.nodes, v).forEach((id) => next.add(id))
+  expanded.value = [...next]
 })
-
-/* What a search keeps: matches and the way to them, all opened. */
-const matching = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return null
-  const keep = new Set<string>()
-  for (const { node, path } of index.value.values()) {
-    if (node.label.toLowerCase().includes(q)) {
-      keep.add(node.value)
-      path.forEach((p) => keep.add(p.value))
-    }
-  }
-  return keep
-})
-
-/* The visible rows, flattened in order. */
-const rows = computed(() => {
-  const out: { node: TreeSelectNode; level: number; parent?: string; open: boolean; hasChildren: boolean }[] = []
-  const walk = (nodes: TreeSelectNode[], level: number, parent?: string) => {
-    for (const node of nodes) {
-      if (matching.value && !matching.value.has(node.value)) continue
-      const hasChildren = !!node.children?.length
-      const isOpen = hasChildren && (matching.value ? true : expanded.value.has(node.value))
-      out.push({ node, level, parent, open: isOpen, hasChildren })
-      if (isOpen) walk(node.children!, level + 1, node.value)
-    }
-  }
-  walk(props.items, 1)
-  return out
-})
-
-const active = ref(0)
-const listGroup = ref<{ $el: HTMLElement } | null>(null)
-function focusRow(i: number) {
-  active.value = Math.max(0, Math.min(rows.value.length - 1, i))
-  void nextTick(() => listGroup.value?.$el.querySelector<HTMLElement>(`[data-row="${active.value}"]`)?.focus())
+function onOpenFocus(event: Event) {
+  // The tree, not the search box above it: the box is a Shift+Tab away.
+  event.preventDefault()
+  const first = [...mapped.value.byValue.keys()].find((v) => picked.value.includes(v))
+  void nextTick(() => tree.value?.focus(first))
 }
-function toggleOpen(value: string, on?: boolean) {
-  const next = new Set(expanded.value)
-  if (on ?? !next.has(value)) next.add(value)
-  else next.delete(value)
-  expanded.value = next
-}
-/* A branch's menu: everything under it open, or shut. */
-function subtree(node: TreeSelectNode): string[] {
-  return node.children?.length ? [node.value, ...node.children.flatMap(subtree)] : []
-}
-function setAll(node: TreeSelectNode, on: boolean) {
-  const next = new Set(expanded.value)
-  for (const v of subtree(node)) on ? next.add(v) : next.delete(v)
-  expanded.value = next
-}
-const rowMenu = (r: { node: TreeSelectNode; hasChildren: boolean }): ContextMenuItemDef[] =>
-  r.hasChildren
-    ? [
-        { label: labels.value.expandAll, icon: "lucide:chevrons-up-down", onSelect: () => setAll(r.node, true) },
-        { label: labels.value.collapseAll, icon: "lucide:chevrons-down-up", onSelect: () => setAll(r.node, false) },
-      ]
-    : []
 
-const choosable = (r: { node: TreeSelectNode; hasChildren: boolean }) => !r.node.disabled && (!r.hasChildren || props.branches)
+/* ↓ or ↑ on the closed trigger opens it, as LpSelect's does. */
+function onTriggerKey(event: KeyboardEvent) {
+  if (open.value || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return
+  event.preventDefault()
+  open.value = true
+}
 
-function choose(i: number) {
-  const r = rows.value[i]
-  if (!r) return
-  if (!choosable(r)) {
-    if (r.hasChildren) toggleOpen(r.node.value)
+/*
+ * Tab past the tree (or Shift+Tab before the search box) leaves from the
+ * trigger, so the browser goes on to the field's neighbour, not the end of
+ * the page where the panel is portalled. The panel then must not pull focus
+ * back to the trigger as it closes.
+ */
+let leftByTab = false
+function onPanelKey(event: KeyboardEvent) {
+  if (event.key !== "Tab") return
+  const target = event.target as HTMLElement
+  const inTree = !!target.closest('[role="tree"]')
+  const leaving = event.shiftKey ? !inTree || !props.searchable : inTree
+  if (!leaving) return
+  leftByTab = true
+  open.value = false
+  trigger.value?.focus({ preventScroll: true })
+}
+function onCloseFocus(event: Event) {
+  if (leftByTab) event.preventDefault()
+  leftByTab = false
+}
+
+/* The tree picked a row: Enter, Space (single) or a click. */
+function onSelected(id: string) {
+  if (props.multiple) return
+  // The current pick again: the tree reads it as "clear", the field as "keep it".
+  if (!id) {
+    open.value = false
     return
   }
-  if (props.multiple) {
-    const set = new Set(picked.value)
-    if (set.has(r.node.value)) set.delete(r.node.value)
-    else set.add(r.node.value)
-    model.value = [...index.value.keys()].filter((v) => set.has(v))
-  } else {
-    model.value = r.node.value
-    open.value = false
-  }
+  if (!choosable(id)) return // a branch only opens
+  model.value = id
+  open.value = false
 }
-
-function onKeydown(event: KeyboardEvent) {
-  const r = rows.value[active.value]
-  const k = event.key
-  if (k === "ArrowDown") focusRow(active.value + 1)
-  else if (k === "ArrowUp") focusRow(active.value - 1)
-  else if (k === "Home") focusRow(0)
-  else if (k === "End") focusRow(rows.value.length - 1)
-  else if (k === "ArrowRight" && r?.hasChildren) {
-    if (!r.open) toggleOpen(r.node.value, true)
-    else focusRow(active.value + 1)
-  } else if (k === "ArrowLeft" && r) {
-    if (r.open && !matching.value) toggleOpen(r.node.value, false)
-    else if (r.parent) focusRow(rows.value.findIndex((x) => x.node.value === r.parent))
-  } else if (k === "Enter" || k === " ") choose(active.value)
-  else return
-  event.preventDefault()
+function onSelect(node: FileNode) {
+  if (props.multiple && choosable(node.id)) tree.value?.check(node.id)
 }
 
 /* Inside LpFormField: named by its label plus the pick, its error linked, the tree named too. */
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 const valueId = `${useId()}-value`
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full", () => ownAttrs())
-/* The active row stays on a row that exists when a search or a fold shortens the list. */
-watch(rows, (list) => {
-  if (active.value > list.length - 1) active.value = Math.max(0, list.length - 1)
-})
 </script>
 
 <template>
   <FieldWrapper v-bind="wrapper">
   <div :class="rootClass" data-lp-tree-select>
-    <LpPopover v-model:open="open" align="start" panel-class="w-(--reka-popover-trigger-width) min-w-56 p-0">
+    <LpPopover
+      v-model:open="open"
+      align="start"
+      panel-class="w-(--reka-popover-trigger-width) min-w-56 p-0"
+      @open-auto-focus="onOpenFocus"
+      @close-auto-focus="onCloseFocus"
+    >
       <template #trigger>
         <button
+          ref="trigger"
           v-bind="rest"
           type="button"
           :id="field.id"
@@ -229,70 +234,35 @@ watch(rows, (list) => {
           :aria-labelledby="field.labelId ? `${field.labelId} ${valueId}` : undefined"
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+          @keydown="onTriggerKey"
         >
           <span :id="valueId" class="min-w-0 flex-1 truncate" :class="triggerText ? '' : 'text-muted'">{{ triggerText || labels.placeholder }}</span>
           <LpIcon name="lucide:chevron-down" :size="16" class="shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]" :class="open ? 'rotate-180' : ''" />
         </button>
       </template>
-      <div class="flex max-h-80 flex-col">
-        <div v-if="searchable" class="border-b border-line p-2">
-          <input
-            v-model="query"
-            type="search"
-            :placeholder="labels.search"
-            :aria-label="labels.search"
-            class="lp-entry h-(--size-control-sm) w-full rounded-md border border-line bg-surface-soft px-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
-            @keydown.down.prevent="focusRow(0)"
-          />
-        </div>
-        <TransitionGroup
-          ref="listGroup"
-          tag="ul"
-          role="tree"
+      <!-- The tree fills the box and scrolls inside it; its root must be allowed to shrink to it. -->
+      <div class="flex max-h-80 flex-col p-1 [&>*]:min-h-0" @keydown="onPanelKey">
+        <LpFileTree
+          ref="tree"
+          v-model:expanded="expanded"
+          v-model:query="query"
+          :nodes="mapped.nodes"
+          :selected="multiple ? undefined : (model as string | undefined)"
+          :checkable="multiple"
+          :checked="checked"
+          :searchable="searchable"
+          :sort="false"
+          :type-icons="false"
+          :icon-size="14"
+          :empty-label="labels.empty"
+          empty-description=""
+          :labels="{ search: labels.search, noMatches: labels.empty }"
           :aria-labelledby="field.labelId || undefined"
           :aria-label="field.labelId ? undefined : (rest['aria-label'] as string | undefined)"
-          :aria-multiselectable="multiple || undefined"
-          class="relative m-0 min-h-0 flex-1 list-none overflow-y-auto p-1"
-          :css="false"
-          @enter="rowIn"
-          @leave="rowOut"
-          @keydown="onKeydown"
-        >
-          <li
-            v-for="(r, i) in rows"
-            :key="r.node.value"
-            role="treeitem"
-            :aria-level="r.level"
-            :aria-expanded="r.hasChildren ? (r.open ? 'true' : 'false') : undefined"
-            :aria-selected="choosable(r) ? (isPicked(r.node.value) ? 'true' : 'false') : undefined"
-            :aria-disabled="r.node.disabled || undefined"
-            :tabindex="i === active ? 0 : -1"
-            :data-row="i"
-            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-inner pe-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none"
-            :class="[
-              isPicked(r.node.value) ? 'bg-brand-soft text-ink' : 'text-ink hover:bg-ink/[0.05]',
-              r.node.disabled ? 'cursor-not-allowed opacity-50' : '',
-            ]"
-            :style="{ paddingInlineStart: `${(r.level - 1) * 16 + 4}px` }"
-            @click="active = i; choose(i)"
-          >
-            <!-- The row is the group's child itself; the menu is inside it, so the row can be animated. -->
-            <LpContextMenu :items="rowMenu(r)" :title="r.node.label">
-            <span class="flex h-full min-w-0 flex-1 items-center gap-1.5">
-            <span class="grid size-4 shrink-0 place-items-center text-muted" @click.stop="r.hasChildren && toggleOpen(r.node.value)">
-              <LpIcon v-if="r.hasChildren" name="lucide:chevron-right" :size="13" class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] rtl:-scale-x-100" :class="r.open ? 'rotate-90' : ''" />
-            </span>
-            <span v-if="multiple && choosable(r)" class="grid size-4 shrink-0 place-items-center rounded-[4px] border transition-colors duration-[var(--duration-fast)]" :class="isPicked(r.node.value) ? 'border-brand bg-brand text-ink-inverse' : 'border-line-strong'" aria-hidden="true">
-              <LpIcon v-if="isPicked(r.node.value)" name="lucide:check" :size="11" class="animate-[indicator-in_140ms_var(--ease-emphasized)]" />
-            </span>
-            <LpIcon v-if="r.node.icon" :name="r.node.icon" :size="14" class="shrink-0 text-muted" />
-            <span class="min-w-0 flex-1 truncate">{{ r.node.label }}</span>
-            <LpIcon v-if="!multiple && isPicked(r.node.value)" name="lucide:check" :size="14" class="shrink-0 text-brand animate-[indicator-in_140ms_var(--ease-emphasized)]" />
-            </span>
-            </LpContextMenu>
-          </li>
-          <li v-if="!rows.length" key="lp-tree-empty" role="none" class="px-3 py-4 text-center text-sm italic text-muted">{{ labels.empty }}</li>
-        </TransitionGroup>
+          @update:selected="onSelected"
+          @select="onSelect"
+          @update:checked="onChecked"
+        />
       </div>
     </LpPopover>
   </div>

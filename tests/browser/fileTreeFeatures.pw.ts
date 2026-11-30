@@ -100,7 +100,7 @@ test("a virtual tree mounts a window, states each row's place and keeps the tab 
   await page.goto(visit("virtual"))
   await expect(page.getByText("file-0", { exact: true })).toBeVisible()
   expect(await page.getByRole("treeitem").count()).toBeLessThan(60)
-  const first = page.locator('[role="treeitem"]:has([data-node-id="big/0"])')
+  const first = page.locator('[role="treeitem"][data-node-id="big/0"]')
   await expect(first).toHaveAttribute("aria-setsize", "5000")
   await expect(first).toHaveAttribute("aria-posinset", "1")
   await expect(first).toHaveAttribute("aria-level", "2")

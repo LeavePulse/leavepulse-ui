@@ -47,6 +47,8 @@ const props = defineProps<{
   sort: boolean
   /** Rendered size of the row's icon, in px. */
   iconSize: number
+  /** Draw the type-derived icon when the node names none. Off: only `node.icon`. */
+  typeIcons?: boolean
   /** Render a tri-state checkbox per row (multi-select mode). */
   checkable: boolean
   checked: Set<string>
@@ -99,6 +101,8 @@ const isLoading = computed(() => props.loading.has(props.node.id))
 const isSelected = computed(() => props.selectedId === props.node.id || !!props.selectedIds?.has(props.node.id))
 const isRenaming = computed(() => props.renamingId === props.node.id)
 const isFocused = computed(() => props.focusedId === props.node.id)
+// Only the caller's own icon when type icons are off (a tree of things that are not files).
+const icon = computed(() => (props.node.icon || props.typeIcons !== false ? fileIcon(props.node, isOpen.value) : undefined))
 
 // A directory with no `children` array hasn't been loaded yet — we can't know if
 // it's empty, so it stays expandable and the caller fills it on `expand`.
@@ -204,16 +208,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 </script>
 
 <template>
+  <!-- The treeitem is the row, the element that takes focus: a reader hears
+       the focused row as a tree item with its state, and its name is the row's
+       own text, not its folder's content. Its level is stated on it, so the
+       list item is only layout. -->
   <li
-    role="treeitem"
+    role="none"
     :class="rootClass"
     v-bind="rest"
-    :aria-level="depth + 1"
-    :aria-selected="isSelected"
-    :aria-expanded="canExpand ? isOpen : undefined"
-    :aria-disabled="node.disabled || undefined"
-    :aria-setsize="flat ? setSize : undefined"
-    :aria-posinset="flat ? posInSet : undefined"
   >
     <!-- Passthrough when the node has no menu, so the row keeps the native one.
          Headed by the entry's own name and icon: in a column of look-alike
@@ -221,12 +223,19 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     <LpContextMenu
       :items="node.menu ?? []"
       :title="node.name"
-      :title-icon="fileIcon(node, isOpen)"
+      :title-icon="icon"
     >
       <!-- The ring is drawn inset, like LpTable's rows: a row spans the full
            width of the branch, and a branch clips its overflow to animate its
            height, so an outset ring loses its left and right edge. -->
       <div
+        role="treeitem"
+        :aria-level="depth + 1"
+        :aria-selected="isSelected"
+        :aria-expanded="canExpand ? isOpen : undefined"
+        :aria-disabled="node.disabled || undefined"
+        :aria-setsize="flat ? setSize : undefined"
+        :aria-posinset="flat ? posInSet : undefined"
         :data-node-id="node.id"
         :tabindex="isFocused ? 0 : -1"
         :draggable="movable && !node.disabled && !isRenaming ? 'true' : undefined"
@@ -279,20 +288,23 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         </span>
 
         <!-- Checkbox is its own hit target: ticking a folder must not also
-             expand it (and vice versa), so the click stops here. -->
+             expand it (and vice versa), so the click stops here. Not a Tab
+             stop: the tree is one, and Space ticks the focused row. -->
         <LpCheckbox
           v-if="checkable"
           :model-value="checkState === 'checked'"
           :indeterminate="checkState === 'indeterminate'"
           :disabled="node.disabled"
           class="shrink-0"
+          tabindex="-1"
           :aria-label="node.name"
           @click.stop
           @update:model-value="emit('check', node, $event)"
         />
 
         <LpIcon
-          :name="fileIcon(node, isOpen)"
+          v-if="icon"
+          :name="icon"
           :size="iconSize"
           class="shrink-0"
           :class="node.disabled ? '' : isDir ? 'text-brand' : 'text-muted'"
@@ -359,6 +371,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :focused-id="focusedId"
           :sort="sort"
           :icon-size="iconSize"
+          :type-icons="typeIcons"
           :checkable="checkable"
           :checked="checked"
           :stats="stats"
