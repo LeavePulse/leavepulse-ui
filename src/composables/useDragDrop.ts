@@ -274,12 +274,12 @@ export function useDragDrop<I = string, Z = string>(options: UseDragDropOptions<
   // its neighbours from where they stood) eases into its new place instead of
   // jumping. Needs the page to show the drop by the next tick: move the item
   // in local state first, then save.
-  function glide(before: Map<string, DOMRect>, dropped: string, landing: DOMRect) {
+  function glide(before: Map<string, DOMRect>, dropped?: string, landing?: DOMRect) {
     if (prefersReducedMotion(hostWindow())) return
     const ms = durationToken("duration-medium", undefined, options.root.value?.ownerDocument)
     for (const el of items()) {
       const key = el.dataset.dragKey ?? ""
-      const from = key === dropped ? landing : before.get(key)
+      const from = dropped !== undefined && key === dropped ? landing : before.get(key)
       if (!from) continue
       const now = el.getBoundingClientRect()
       const dx = from.left - now.left
@@ -338,5 +338,16 @@ export function useDragDrop<I = string, Z = string>(options: UseDragDropOptions<
     { immediate: true, flush: "post" },
   )
 
-  return { dragging: readonly(dragging), over: readonly(over) }
+  /**
+   * A reorder made some other way (keys, a menu) glides like a drop: the items
+   * ease from where they stood. `change` moves them in local state; the page
+   * must show it by the next tick.
+   */
+  function animateReorder(change: () => void) {
+    const before = boxes()
+    change()
+    void nextTick(() => glide(before))
+  }
+
+  return { dragging: readonly(dragging), over: readonly(over), animateReorder }
 }

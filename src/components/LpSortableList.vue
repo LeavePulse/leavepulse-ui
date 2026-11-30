@@ -43,7 +43,6 @@ export type SortableListLabels = {
  *   follows the pointer, the scrolling near an edge.
  */
 import { computed, nextTick, ref, useId } from "vue"
-import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -105,16 +104,19 @@ function say(template: string, item: T, index: number) {
 function moveTo(from: number, to: number, animate: boolean) {
   const list = [...model.value]
   if (from === to || from < 0 || to < 0 || to >= list.length) return
-  const before = animate ? boxes() : null
   const [item] = list.splice(from, 1)
   list.splice(to, 0, item!)
-  model.value = list
-  emit("move", item!, from, to)
-  if (before) void nextTick(() => glide(before))
+  const apply = () => {
+    model.value = list
+    emit("move", item!, from, to)
+  }
+  // Keys and the menu glide the rows as a drop does (useDragDrop's own FLIP).
+  if (animate) animateReorder(apply)
+  else apply()
 }
 
 /* Pointer: useDragDrop with one sorted zone. */
-const { dragging } = useDragDrop<T, string>({
+const { dragging, animateReorder } = useDragDrop<T, string>({
   root,
   enabled: () => !props.disabled,
   item: (raw) => byKey.value.get(raw),
@@ -172,29 +174,6 @@ function onGripKeydown(event: KeyboardEvent, item: T) {
 function onGripBlur(item: T) {
   // Focus went elsewhere: the row is put down where it is.
   if (grabbed.value?.key === keyOf(item)) grabbed.value = null
-}
-
-/* FLIP for keyboard moves: the rows slide instead of jumping. */
-function rows(): HTMLElement[] {
-  return [...(root.value?.querySelectorAll<HTMLElement>("[data-drag-key]") ?? [])]
-}
-function boxes() {
-  return new Map(rows().map((el) => [el.dataset.dragKey!, el.getBoundingClientRect()]))
-}
-function glide(before: Map<string, DOMRect>) {
-  const doc = root.value?.ownerDocument
-  if (!doc || prefersReducedMotion(doc.defaultView ?? window)) return
-  const ms = durationToken("duration-medium", undefined, doc)
-  for (const el of rows()) {
-    const from = before.get(el.dataset.dragKey!)
-    if (!from) continue
-    const dy = from.top - el.getBoundingClientRect().top
-    if (Math.abs(dy) < 1) continue
-    el.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], {
-      duration: ms,
-      easing: easingToken("ease-emphasized", undefined, doc),
-    })
-  }
 }
 
 /*

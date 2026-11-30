@@ -41,9 +41,16 @@ export interface OverlayOptions<P> {
   destroyOnClose?: boolean
 }
 
-let nextId = 0
+/*
+ * Pinned to a global symbol, as the toast queue is: a barrel import and a deep
+ * import can resolve to two copies of this module, and LpOverlayHost would not
+ * see overlays opened through the other one.
+ */
+const STATE_KEY = Symbol.for("@leavepulse/ui:overlay-stack")
+type GlobalWithStack = typeof globalThis & { [STATE_KEY]?: { stack: OverlayEntry[]; nextId: number } }
+const state = ((globalThis as GlobalWithStack)[STATE_KEY] ??= { stack: shallowReactive<OverlayEntry[]>([]), nextId: 0 })
 /** The overlays opened from code, in stacking order. */
-export const overlayStack = shallowReactive<OverlayEntry[]>([])
+export const overlayStack = state.stack
 
 function remove(entry: OverlayEntry) {
   const i = overlayStack.indexOf(entry)
@@ -89,7 +96,7 @@ function create<P extends Record<string, unknown> = Record<string, unknown>, R =
     clearTimeout(removal)
     if (pending) finish(undefined)
     if (!entry) {
-      entry = { id: ++nextId, component: markRaw(component), props: shallowReactive({ ...base }), open: isOpen, destroyOnClose, settle: (v) => close(v as R) }
+      entry = { id: ++state.nextId, component: markRaw(component), props: shallowReactive({ ...base }), open: isOpen, destroyOnClose, settle: (v) => close(v as R) }
       overlayStack.push(entry)
     }
     Object.assign(entry.props, props)
