@@ -42,6 +42,8 @@ export type ChecklistLabels = {
  * - A list of checkboxes to the keyboard and a screen reader; the progress is
  *   a labelled progress bar.
  */
+import { useLinkComponent } from "../composables/useLpConfig"
+import { resolveLink } from "./link"
 import LpProgress from "./LpProgress.vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { confetti } from "../composables/confetti"
@@ -51,6 +53,8 @@ import { useSound } from "../sound/useSound"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
+const linkComponent = useLinkComponent()
+const linkOf = (href: string) => resolveLink(linkComponent.value, { href }) ?? { is: "a", props: { href } }
 const props = withDefaults(
   defineProps<{
     items: ChecklistItem[]
@@ -89,7 +93,7 @@ function toggle(item: ChecklistItem) {
 
 const rowMenu = (item: ChecklistItem): ContextMenuItemDef[] => [
   ...(item.auto ? [] : [{ label: isDone(item) ? labels.value.markUndone : labels.value.markDone, icon: isDone(item) ? "lucide:circle" : "lucide:circle-check", onSelect: () => toggle(item) }]),
-  ...(item.href && !isDone(item) ? [{ label: labels.value.go, icon: "lucide:arrow-right", onSelect: () => (root.value!.ownerDocument.defaultView!.location.href = item.href!) }] : []),
+  ...(item.href && !isDone(item) ? [{ label: labels.value.go, icon: "lucide:arrow-right", onSelect: () => root.value?.querySelector<HTMLElement>(`[data-go="${CSS.escape(item.id)}"]`)?.click() }] : []),
 ]
 
 const root = ref<HTMLElement | null>(null)
@@ -170,13 +174,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           </p>
           <p v-if="item.description && !isDone(item)" class="mt-0.5 text-xs text-muted">{{ item.description }}</p>
         </div>
-        <a
+        <!-- Through the app's router when it has one, as LpLink does; the menu's "Go" presses this. -->
+        <component
+          :is="linkOf(item.href).is"
           v-if="item.href && !isDone(item)"
-          :href="item.href"
+          v-bind="linkOf(item.href).props"
+          :data-go="item.id"
           class="inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-xs font-medium text-brand outline-none transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring"
         >
           {{ labels.go }} <LpIcon name="lucide:arrow-right" :size="12" class="rtl:-scale-x-100" />
-        </a>
+        </component>
       </li>
       </LpContextMenu>
     </ul>

@@ -34,6 +34,8 @@ export interface BarListItem {
  * - Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
  *   a row a right-click menu.
  */
+import { useLinkComponent } from "../composables/useLpConfig"
+import { resolveLink } from "./link"
 import { computed, onMounted, ref } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { useLabels } from "../composables/useLpConfig"
@@ -71,6 +73,9 @@ const locale = useLocale()
 const labels = useLabels<BarListLabels>("barList", { more: "+{n} more" }, () => props.labels)
 const fmt = (v: number) => (props.format ? props.format(v) : formatNumber(v, locale.value))
 
+// Through the app's router when it has one (lpConfig linkComponent), as LpLink does.
+const linkComponent = useLinkComponent()
+const linkOf = (href: string) => resolveLink(linkComponent.value, { href }) ?? { is: "a", props: { href } }
 const colorOf = (item: BarListItem) => toneColor(item.color ?? props.tone)
 
 const grown = ref(false)
@@ -84,8 +89,8 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => "m-0 flex li
     <LpContextMenu v-for="(item, i) in shown" :key="item.name + i" :items="itemMenu ? itemMenu(item) : []" :title="item.name">
     <li class="flex items-center gap-3 text-sm" data-part="row">
       <component
-        :is="item.href ? 'a' : onSelect ? 'button' : 'div'"
-        :href="item.href"
+        :is="item.href ? linkOf(item.href).is : onSelect ? 'button' : 'div'"
+        v-bind="item.href ? linkOf(item.href).props : {}"
         :type="!item.href && onSelect ? 'button' : undefined"
         class="relative flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-inner px-2 text-start text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
         :class="item.href || onSelect ? 'hover:bg-ink/[0.04]' : ''"
