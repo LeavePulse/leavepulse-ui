@@ -18,8 +18,11 @@
  *   trigger usually links to the full page).
  *
  * Behaviour, built on reka's HoverCard:
- * - Opens after `openDelay` on hover, and at once on keyboard focus of the
- *   trigger, so it is not a mouse-only feature.
+ * - Opens after `openDelay` on hover, and on keyboard focus of the trigger,
+ *   so it is not a mouse-only feature. Focus the browser does not show
+ *   (`:focus-visible` off) does not open it: a popover opened with a click
+ *   moves focus to its first control, and a card over that popover was never
+ *   asked for.
  * - Stays open while the pointer travels to the card and over it, so a link
  *   or a button inside can be used; closes `closeDelay` after it leaves.
  * - Touch has no hover. With `touch="hold"` a press-and-hold opens the card
@@ -112,7 +115,13 @@ watch(
 defineOptions({ inheritAttrs: false })
 // The caller's own listeners on the trigger run beside the hold's, not instead of them.
 const attrs = useAttrs()
-const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers))
+// Capture runs before reka's own focus listener on the same element, so a
+// stopped event never reaches it.
+function quietFocus(event: FocusEvent) {
+  const target = event.currentTarget
+  if (target instanceof Element && !target.matches(":focus-visible")) event.stopImmediatePropagation()
+}
+const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers, { onFocusCapture: quietFocus }))
 </script>
 
 <template>

@@ -70,3 +70,18 @@ test("a switch inside a tooltip still says and shows its own state", async ({ pa
   await expect(toggle).toHaveAttribute("data-tooltip-state", /open/)
   await expect(toggle).toHaveAttribute("data-state", "checked")
 })
+
+test("a popover opened with a click does not open the hover card it focuses", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=trigger-nesting")
+  await page.getByRole("button", { name: "Popover with a person", exact: true }).click()
+  await expect(page.getByRole("button", { name: "Person inside", exact: true })).toBeFocused()
+  await page.waitForTimeout(300)
+  await expect(page.getByText("Card of the person")).toBeHidden()
+})
+
+test("a popover opened from the keyboard opens the hover card it focuses", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=trigger-nesting")
+  await page.getByRole("button", { name: "Popover with a person", exact: true }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("Card of the person")).toBeVisible()
+})

@@ -56,6 +56,13 @@ const rowMenu = [{ label: "Row action", onSelect: () => {} }]
         </LpContextMenu>
       </div>
     </LpContextMenu>
+    <LpPopover>
+      <template #trigger><LpButton>Popover with a person</LpButton></template>
+      <LpHoverCard :open-delay="0">
+        <template #trigger><LpButton>Person inside</LpButton></template>
+        <p>Card of the person</p>
+      </LpHoverCard>
+    </LpPopover>
     <LpContextMenu :items="menu" @update:open="menuState = $event"><LpButton>Reports its state</LpButton></LpContextMenu>
     <p data-testid="menu-state">{{ menuState ? "open" : "closed" }}</p>
   </main>
