@@ -5,7 +5,7 @@
 export default { inheritAttrs: false }
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="Multiple extends boolean = false">
 import FieldWrapper from "./FieldWrapper.vue"
 import { CONTROL_SIZE } from "./controlSize"
 import { isHTMLElement } from "../composables/useView"
@@ -16,10 +16,14 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * roving-focus/keyboard wiring; the pill rides motion-v's shared layoutId, the
  * same trick as LpTabs/LpPagination. Use it for short option sets (2–5) where a
  * full Tabs bar is too heavy — view switches, density toggles, on/off-ish picks.
+ *
+ * `multiple` turns it into a bar of independent toggles (log levels to show,
+ * series on a chart): `v-model` is then an array, each segment that is on
+ * carries its own pill, and none has to stay on.
  */
 import { Motion } from "motion-v"
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui"
-import { ref, useId } from "vue"
+import { computed, ref, useId } from "vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePillTransition } from "../composables/usePillTransition"
@@ -42,8 +46,10 @@ const props = withDefaults(
   defineProps<{
     /** Contextual palette metadata; false excludes this control. */
     palette?: PaletteControlOptions
-    modelValue?: string
+    modelValue?: Multiple extends true ? string[] : string
     options: SegmentedOption[]
+    /** Several segments on at once; `v-model` is then the array of values on. */
+    multiple?: Multiple
     size?: "sm" | "md" | "lg"
     /** Stretch to fill the container with equal-width segments. */
     block?: boolean
@@ -57,19 +63,27 @@ const props = withDefaults(
      */
     hoverFollow?: boolean
   }>(),
-  { palette: undefined, size: "md", block: false, hoverFollow: true },
+  { palette: undefined, size: "md", block: false, hoverFollow: true, multiple: undefined },
 )
 
 const emit = defineEmits<{
-  (e: "update:modelValue", value: string): void
+  (e: "update:modelValue", value: Multiple extends true ? string[] : string): void
 }>()
 
 // reka types the payload as AcceptableValue|AcceptableValue[]; in single mode it's
 // the chosen string (or "" on deselect). We keep a value selected — clicking the
 // active segment again shouldn't clear it — so ignore the deselect-to-empty.
+/* `multiple` is typed by the generic, so Vue cannot cast it as a boolean: a bare
+   `multiple` attribute arrives as "". Read both as on. */
+const isMultiple = computed(() => props.multiple === true || (props.multiple as unknown) === "")
+
 function onChange(v: unknown) {
-  if (typeof v === "string" && v) emit("update:modelValue", v)
+  type Value = Multiple extends true ? string[] : string
+  if (isMultiple.value) emit("update:modelValue", (Array.isArray(v) ? v.map(String) : []) as Value)
+  else if (typeof v === "string" && v) emit("update:modelValue", v as Value)
 }
+const isOn = (value: string) =>
+  Array.isArray(props.modelValue) ? props.modelValue.includes(value) : props.modelValue === value
 
 const sizeCls = CONTROL_SIZE
 
@@ -94,7 +108,7 @@ const pillTransition = usePillTransition()
 // a disabled segment never draws it.
 const hovered = ref<string | null>(null)
 function onEnter(opt: SegmentedOption) {
-  if (props.hoverFollow && !opt.disabled && !field.value.disabled) hovered.value = opt.value
+  if (props.hoverFollow && !isMultiple.value && !opt.disabled && !field.value.disabled) hovered.value = opt.value
 }
 function pillUnder(value: string): boolean {
   return hovered.value ? hovered.value === value : value === props.modelValue
@@ -118,8 +132,8 @@ usePaletteControl({ disabled: () => field.value.disabled })
 <template>
   <FieldWrapper v-bind="wrapper">
   <ToggleGroupRoot
-    :model-value="modelValue"
-    type="single"
+    :model-value="isMultiple ? (Array.isArray(modelValue) ? modelValue : []) : modelValue"
+    :type="isMultiple ? 'multiple' : 'single'"
     :disabled="field.disabled"
     :aria-labelledby="field.labelId"
     :rovingFocus="true"
@@ -140,9 +154,16 @@ usePaletteControl({ disabled: () => field.value.disabled })
       @pointerenter="onEnter(opt)"
       @pointerup="releaseFocusAfterPointer"
     >
+      <!-- Several on: each carries its own pill, which fades in place. -->
+      <span
+        v-if="isMultiple"
+        class="absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-emphasized)]"
+        :class="isOn(opt.value) ? 'opacity-100' : 'opacity-0'"
+        aria-hidden="true"
+      />
       <!-- Sliding pill behind the active (or hovered) segment. -->
       <Motion
-        v-if="pillUnder(opt.value)"
+        v-else-if="pillUnder(opt.value)"
         :layout-id="pillId"
         :transition="pillTransition"
         class="absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm"

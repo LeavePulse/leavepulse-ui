@@ -25,7 +25,12 @@ export interface RadioOption extends LpOptionBase<string> {
 // they share the same RadioGroupRoot, so selection still flows through v-model.
 const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelValue?: string; options?: RadioOption[]; disabled?: boolean
   /** A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
-  error?: string }>(), { palette: undefined })
+  error?: string
+  /**
+   * `cards` lays the options out as selectable cards (icon, title, description),
+   * for a choice that deserves a look at each: a server type, a plan, a runtime.
+   */
+  variant?: "list" | "cards" }>(), { palette: undefined, variant: "list" })
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
@@ -33,7 +38,7 @@ const uid = useId()
 
 // A radio group stacks with a fixed gap; a dense settings list needs it smaller, and a horizontal layout needs it gone.
 const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex flex-col gap-2", () => ownAttrs())
+  () => (props.variant === "cards" ? "grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2" : "flex flex-col gap-2"), () => ownAttrs())
 
 usePaletteControl({ disabled: () => field.value.disabled })
 </script>
@@ -59,7 +64,10 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :key="opt.value"
         class="group/radio inline-flex gap-2 text-sm text-ink"
         :class="[
-          opt.description ? 'items-start' : 'items-center',
+          variant === 'cards'
+            ? 'items-start rounded-card border p-3 transition-[border-color,background-color] duration-[var(--duration-fast)] has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ' + (opt.disabled ? 'border-line' : 'border-line hover:border-line-strong')
+            : '',
+          opt.description || variant === 'cards' ? 'items-start' : 'items-center',
           opt.disabled ? 'cursor-not-allowed text-muted' : field.disabled ? 'cursor-not-allowed' : 'cursor-pointer',
         ]"
       >

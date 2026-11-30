@@ -11,7 +11,7 @@ export type InputLabels = {
 import { CONTROL_SIZE } from "./controlSize"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { tv, type VariantProps } from "tailwind-variants"
-import { computed, ref, useAttrs, useSlots } from "vue"
+import { computed, ref, useAttrs, useId, useSlots } from "vue"
 import { fieldWrapperBinds, isAttrOn, mergeDescribedBy, useField, useFieldControl, wrapsItself } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useInputFilter } from "../composables/useInputFilter"
@@ -19,6 +19,7 @@ import { DEFAULT_MASK_TOKENS, useInputMask, type MaskSpec, type MaskTokens } fro
 import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
 import FieldLeading from "./FieldLeading.vue"
+import CharCounter from "./CharCounter.vue"
 import LpIcon from "./LpIcon.vue"
 
 // Single source of truth for the field shell — bare input and adorned input
@@ -92,6 +93,16 @@ const props = withDefaults(
     mask?: MaskSpec
     /** Extra or replacement mask tokens, one-character RegExps by key. */
     maskTokens?: MaskTokens
+    /**
+     * Fixed text attached to the start or end of the field, inside its border:
+     * "https://", ".leavepulse.net", "MB". The `#prefix`/`#suffix` slots take a
+     * control instead (a unit select, a Test button); they sit flush, sharing
+     * the field's border and focus ring.
+     */
+    prefix?: string
+    suffix?: string
+    /** Count characters as they are typed, "n/max" with the `maxlength` attribute. */
+    counter?: boolean
   }>(),
   { palette: undefined, type: "text", size: "md" },
 )
@@ -171,6 +182,15 @@ const inputAttrs = computed(() => {
   return rest
 })
 
+const maxLength = computed(() => {
+  const raw = attrs.maxlength ?? attrs.maxLength
+  const n = Number(raw)
+  return raw != null && Number.isFinite(n) && n > 0 ? n : undefined
+})
+const counterId = `${useId()}-counter`
+const hasPrefix = computed(() => !!props.prefix || !!slots.prefix)
+const hasSuffix = computed(() => !!props.suffix || !!slots.suffix)
+
 const inputEl = ref<HTMLInputElement | null>(null)
 function clear() {
   if (!showClear.value) return
@@ -194,10 +214,18 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
   >
     <div
       data-lp-ring-owner
-      :class="mergeClass(shellClass, hasLeading ? 'pl-2.5' : '', hasTrailing ? 'pr-1.5' : '', hasField ? '' : (attrs.class as string))"
+      :class="mergeClass(shellClass, hasLeading && !hasPrefix ? 'pl-2.5' : '', (hasTrailing || counter) && !hasSuffix ? 'pr-1.5' : '', hasField ? '' : (attrs.class as string))"
       :style="hasField ? undefined : attrs.style"
     >
-      <FieldLeading :icon="icon">
+      <div
+        v-if="hasPrefix"
+        class="flex shrink-0 items-center self-stretch border-e border-line bg-surface text-muted"
+        :class="prefix ? padX[size ?? 'md'] : ''"
+        data-part="prefix"
+      >
+        <slot name="prefix">{{ prefix }}</slot>
+      </div>
+      <FieldLeading v-if="!hasPrefix || hasLeading" :icon="icon">
         <template v-if="$slots.leading" #default><slot name="leading" /></template>
       </FieldLeading>
       <input
@@ -210,12 +238,12 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         :disabled="field.disabled"
         :required="field.required || undefined"
         :aria-invalid="isInvalidState || undefined"
-        :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy)"
+        :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy, counter ? counterId : undefined)"
         :class="[
           'lp-autofill lp-entry min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted',
           clearable && '[&::-webkit-search-cancel-button]:hidden',
           hasLeading ? 'pl-2' : padX[size ?? 'md'],
-          hasTrailing ? '' : padX[size ?? 'md'],
+          hasTrailing || counter ? '' : padX[size ?? 'md'],
         ]"
         @beforeinput="onBefore"
         @paste="onPaste"
@@ -226,6 +254,15 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       <button v-if="showClear" type="button" :aria-label="text.clear" class="lp-tap shrink-0 rounded-inner p-1 text-muted outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" @pointerdown.prevent @click="clear">
         <LpIcon name="lucide:x" :size="size === 'sm' ? 12 : 16" />
       </button>
+      <CharCounter v-if="counter" :id="counterId" :value="modelValue" :max="maxLength" class="px-1.5" />
+      <div
+        v-if="hasSuffix"
+        class="flex shrink-0 items-center self-stretch border-s border-line bg-surface text-muted"
+        :class="suffix ? padX[size ?? 'md'] : ''"
+        data-part="suffix"
+      >
+        <slot name="suffix">{{ suffix }}</slot>
+      </div>
     </div>
   </FieldWrapper>
 </template>

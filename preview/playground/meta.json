@@ -1,4 +1,44 @@
 {
+ "LpAccordion": {
+  "props": [
+   {
+    "name": "items",
+    "type": "AccordionItem[]",
+    "required": true
+   },
+   {
+    "name": "multiple",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "collapsible",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Single mode: whether the open section can be closed, leaving none."
+   },
+   {
+    "name": "modelValue",
+    "type": "string | string[] | null | undefined",
+    "required": false,
+    "default": "null"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string | string[] | null]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{ item: AccordionItem; }"
+   }
+  ]
+ },
  "LpActionBar": {
   "props": [
    {
@@ -643,12 +683,12 @@
   ],
   "events": [
    {
-    "name": "update:open",
-    "type": "[value: boolean]"
-   },
-   {
     "name": "update:modelValue",
     "type": "[id: string]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
    },
    {
     "name": "update:collapsed",
@@ -1083,6 +1123,74 @@
    }
   ]
  },
+ "LpBanner": {
+  "props": [
+   {
+    "name": "id",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Remembers a dismissal under this id."
+   },
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "description",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "tone",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"brand\""
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "dismissible",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<BannerLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   }
+  ],
+  "events": [
+   {
+    "name": "dismiss",
+    "type": "[]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   },
+   {
+    "name": "actions",
+    "type": "{}"
+   }
+  ]
+ },
  "LpBottomNav": {
   "props": [
    {
@@ -1353,6 +1461,27 @@
     "type": "[error: unknown]"
    }
   ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpButtonGroup": {
+  "props": [
+   {
+    "name": "orientation",
+    "type": "\"horizontal\" | \"vertical\" | undefined",
+    "required": false,
+    "default": "\"horizontal\"",
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   }
+  ],
+  "events": [],
   "slots": [
    {
     "name": "default",
@@ -2055,12 +2184,12 @@
     "type": "[value: boolean]"
    },
    {
-    "name": "error",
-    "type": "[error: unknown]"
-   },
-   {
     "name": "update:modelValue",
     "type": "[value: boolean]"
+   },
+   {
+    "name": "error",
+    "type": "[error: unknown]"
    },
    {
     "name": "update:indeterminate",
@@ -2077,6 +2206,58 @@
     "type": "{}"
    }
   ]
+ },
+ "LpCheckboxGroup": {
+  "props": [
+   {
+    "name": "options",
+    "type": "CheckboxGroupOption[]",
+    "required": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "error",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "variant",
+    "type": "\"list\" | \"cards\" | undefined",
+    "required": false,
+    "default": "\"list\"",
+    "choices": [
+     "list",
+     "cards"
+    ]
+   },
+   {
+    "name": "orientation",
+    "type": "\"horizontal\" | \"vertical\" | undefined",
+    "required": false,
+    "default": "\"vertical\"",
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "name": "modelValue",
+    "type": "string[] | undefined",
+    "required": false,
+    "default": "[]"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string[]]"
+   }
+  ],
+  "slots": []
  },
  "LpChecklist": {
   "props": [
@@ -3288,14 +3469,14 @@
    },
    {
     "name": "layout",
-    "type": "\"auto\" | \"stacked\" | \"horizontal\" | undefined",
+    "type": "\"auto\" | \"horizontal\" | \"stacked\" | undefined",
     "required": false,
     "default": "\"auto\"",
     "description": "`auto` (default) is side by side, stacking when the list itself is\nnarrower than ~20rem. `horizontal` and `stacked` fix one.",
     "choices": [
      "auto",
-     "stacked",
-     "horizontal"
+     "horizontal",
+     "stacked"
     ]
    },
    {
@@ -4295,16 +4476,16 @@
   ],
   "events": [
    {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   },
+   {
     "name": "error",
     "type": "[error: unknown]"
    },
    {
     "name": "cancel",
     "type": "[]"
-   },
-   {
-    "name": "update:modelValue",
-    "type": "[value: string]"
    },
    {
     "name": "edit",
@@ -4776,8 +4957,12 @@
   ],
   "events": [
    {
+    "name": "toggle",
+    "type": "[node: FileNode]"
+   },
+   {
     "name": "pick",
-    "type": "[node: FileNode, mode: \"range\" | \"toggle\"]"
+    "type": "[node: FileNode, mode: \"toggle\" | \"range\"]"
    },
    {
     "name": "select",
@@ -4785,10 +4970,6 @@
    },
    {
     "name": "focus",
-    "type": "[node: FileNode]"
-   },
-   {
-    "name": "toggle",
     "type": "[node: FileNode]"
    },
    {
@@ -4875,13 +5056,13 @@
    },
    {
     "name": "layout",
-    "type": "\"stacked\" | \"horizontal\" | undefined",
+    "type": "\"horizontal\" | \"stacked\" | undefined",
     "required": false,
     "default": "\"stacked\"",
     "description": "`stacked`: the label above the control (the default). `horizontal`: the\nlabel in a column beside it, the settings-page form, from `sm` up; the\ncolumn's width is `--lp-field-label` (12rem).",
     "choices": [
-     "stacked",
-     "horizontal"
+     "horizontal",
+     "stacked"
     ]
    },
    {
@@ -5862,6 +6043,23 @@
     "type": "MaskTokens | undefined",
     "required": false,
     "description": "Extra or replacement mask tokens, one-character RegExps by key."
+   },
+   {
+    "name": "prefix",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Fixed text attached to the start or end of the field, inside its border:\n\"https://\", \".leavepulse.net\", \"MB\". The `#prefix`/`#suffix` slots take a\ncontrol instead (a unit select, a Test button); they sit flush, sharing\nthe field's border and focus ring."
+   },
+   {
+    "name": "suffix",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "counter",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute."
    }
   ],
   "events": [
@@ -5876,11 +6074,19 @@
   ],
   "slots": [
    {
+    "name": "prefix",
+    "type": "{}"
+   },
+   {
     "name": "leading",
     "type": "{}"
    },
    {
     "name": "trailing",
+    "type": "{}"
+   },
+   {
+    "name": "suffix",
     "type": "{}"
    }
   ]
@@ -7280,12 +7486,12 @@
   ],
   "events": [
    {
-    "name": "update:open",
-    "type": "[value: boolean]"
-   },
-   {
     "name": "update:modelValue",
     "type": "[value: string]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
    }
   ],
   "slots": [
@@ -9134,6 +9340,17 @@
     "type": "string | undefined",
     "required": false,
     "description": "A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
+   },
+   {
+    "name": "variant",
+    "type": "\"list\" | \"cards\" | undefined",
+    "required": false,
+    "default": "\"list\"",
+    "description": "`cards` lays the options out as selectable cards (icon, title, description),\nfor a choice that deserves a look at each: a server type, a plan, a runtime.",
+    "choices": [
+     "list",
+     "cards"
+    ]
    }
   ],
   "events": [
@@ -10130,13 +10347,20 @@
    },
    {
     "name": "modelValue",
-    "type": "string | undefined",
+    "type": "(Multiple extends true ? string[] : string) | undefined",
     "required": false
    },
    {
     "name": "options",
     "type": "SegmentedOption[]",
     "required": true
+   },
+   {
+    "name": "multiple",
+    "type": "Multiple | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Several segments on at once; `v-model` is then the array of values on."
    },
    {
     "name": "size",
@@ -10178,7 +10402,7 @@
   "events": [
    {
     "name": "update:modelValue",
-    "type": "[value: string]"
+    "type": "[Multiple extends true ? string[] : string]"
    }
   ],
   "slots": []
@@ -10983,12 +11207,12 @@
   ],
   "events": [
    {
-    "name": "update:open",
-    "type": "[value: boolean]"
-   },
-   {
     "name": "update:modelValue",
     "type": "[id: string]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
    },
    {
     "name": "update:collapsed",
@@ -11709,6 +11933,75 @@
   "events": [],
   "slots": []
  },
+ "LpSplitButton": {
+  "props": [
+   {
+    "name": "label",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "items",
+    "type": "ContextMenuItemDef[]",
+    "required": true
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "variant",
+    "type": "\"danger\" | \"action\" | \"soft\" | \"muted\" | \"outline\" | \"solid\" | \"light\" | \"ghost\" | undefined",
+    "required": false,
+    "default": "\"solid\"",
+    "choices": [
+     "danger",
+     "action",
+     "soft",
+     "muted",
+     "outline",
+     "solid",
+     "light",
+     "ghost"
+    ]
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | \"lg\" | \"xs\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "sm",
+     "lg",
+     "xs"
+    ]
+   },
+   {
+    "name": "action",
+    "type": "(() => unknown) | undefined",
+    "required": false
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SplitButtonLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "click",
+    "type": "[event: MouseEvent]"
+   }
+  ],
+  "slots": []
+ },
  "LpSplitPane": {
   "props": [
    {
@@ -12253,12 +12546,12 @@
     "type": "[value: boolean]"
    },
    {
-    "name": "error",
-    "type": "[error: unknown]"
-   },
-   {
     "name": "update:modelValue",
     "type": "[value: boolean]"
+   },
+   {
+    "name": "error",
+    "type": "[error: unknown]"
    }
   ],
   "slots": [
@@ -13216,6 +13509,12 @@
     "type": "number | undefined",
     "required": false,
     "default": "8"
+   },
+   {
+    "name": "counter",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute, under the box."
    }
   ],
   "events": [
@@ -13564,6 +13863,28 @@
    }
   ],
   "slots": []
+ },
+ "LpTimeline": {
+  "props": [
+   {
+    "name": "items",
+    "type": "TimelineItem[]",
+    "required": true
+   },
+   {
+    "name": "pending",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A trailing event still underway (\"Deploying…\")."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "item",
+    "type": "{ item: TimelineItem; index: number; }"
+   }
+  ]
  },
  "LpToaster": {
   "props": [

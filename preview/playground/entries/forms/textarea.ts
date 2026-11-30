@@ -9,6 +9,7 @@ export default {
   state: () => reactive({ value: "" }),
   template: `<div class="w-80">
   <LpTextarea v-model="value" label="Billing address" hint="Street, building, apt." placeholder="Multi-line…" />
+  <LpTextarea v-model="value" label="Broadcast" counter maxlength="200" placeholder="Server restarts in 5 minutes…" />
 </div>`,
   thumb: `<div class="w-64">
   <LpTextarea model-value="12 Long Street, apt. 4" label="Billing address" :rows="2" />

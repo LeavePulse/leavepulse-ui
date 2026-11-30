@@ -5,10 +5,11 @@ export default { inheritAttrs: false }
 <script setup lang="ts">
 import { nodeWindow } from "../composables/realm"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
-import { computed, nextTick, onMounted, ref, useAttrs, watch } from "vue"
+import { computed, nextTick, onMounted, ref, useAttrs, useId, watch } from "vue"
 import { wrapsItself, useField, fieldWrapperBinds, useFieldControl, mergeDescribedBy } from "../composables/useField"
 import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
+import CharCounter from "./CharCounter.vue"
 
 const props = withDefaults(defineProps<{
     /** Contextual palette metadata; false excludes this control. */
@@ -33,6 +34,8 @@ const props = withDefaults(defineProps<{
    */
   autosize?: boolean
   maxRows?: number
+  /** Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box. */
+  counter?: boolean
 }>(), { palette: undefined, maxRows: 8 })
 
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
@@ -57,6 +60,13 @@ const field = useFieldControl(() => ({
   required: props.required,
   disabled: props.disabled,
 }))
+
+const maxLength = computed(() => {
+  const raw = attrs.maxlength ?? attrs.maxLength
+  const n = Number(raw)
+  return raw != null && Number.isFinite(n) && n > 0 ? n : undefined
+})
+const counterId = `${useId()}-counter`
 
 const box = ref<HTMLTextAreaElement | null>(null)
 
@@ -105,10 +115,13 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :disabled="field.disabled"
       :required="field.required || undefined"
       :aria-invalid="field.invalid || undefined"
-      :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy)"
+      :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy, counter ? counterId : undefined)"
       :class="textareaClass"
       :style="hasField ? undefined : (attrs.style as never)"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value); fit()"
     />
+    <div v-if="counter" class="mt-1 flex justify-end">
+      <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
+    </div>
   </FieldWrapper>
 </template>

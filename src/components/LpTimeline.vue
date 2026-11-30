@@ -1,0 +1,83 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** One event on an LpTimeline. */
+export interface TimelineItem {
+  id: string | number
+  title: string
+  description?: string
+  /** When: a Date, ISO string or epoch ms reads as relative time ("3 min ago"); any other string is shown as written. */
+  time?: Date | string | number
+  icon?: string
+  /** The dot's tone: success, warning, danger, brand, neutral (or the kit's aliases). */
+  tone?: string
+}
+</script>
+
+<script setup lang="ts">
+/*
+ * What happened, in order: a server's restarts and deploys, an audit log, a
+ * backup history, the launcher's patch notes.
+ *
+ *   <LpTimeline :items="events" />
+ *   <LpTimeline :items="events"><template #item="{ item }">…the body…</template></LpTimeline>
+ *
+ * - A line down the side with a dot (or an icon) per event in its tone, the
+ *   time beside the title, an optional description, and `#item` for a body
+ *   of the app's own (a diff, a link, a button).
+ * - An ordered list to a screen reader; times are <time> elements.
+ * - `pending` adds a last event still in progress, its dot pulsing.
+ */
+import { useMergedAttrs } from "../composables/useMergedClass"
+import LpIcon from "./LpIcon.vue"
+import LpRelativeTime from "./LpRelativeTime.vue"
+import { toneLook } from "./tone"
+
+defineProps<{
+  items: TimelineItem[]
+  /** A trailing event still underway ("Deploying…"). */
+  pending?: string
+}>()
+
+const isMoment = (t: TimelineItem["time"]) =>
+  t instanceof Date || typeof t === "number" || (typeof t === "string" && /^\d{4}-\d{2}-\d{2}/.test(t))
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative m-0 flex list-none flex-col p-0")
+</script>
+
+<template>
+  <ol v-bind="rest" :class="rootClass" data-lp-timeline>
+    <li v-for="(item, i) in items" :key="item.id" class="relative flex gap-3 pb-5 last:pb-0" data-part="item">
+      <!-- The line runs from this dot to the next. -->
+      <span v-if="i < items.length - 1 || pending" class="absolute bottom-0 start-[11px] top-6 w-px bg-line" aria-hidden="true" />
+      <span
+        class="relative z-[1] mt-0.5 grid size-6 shrink-0 place-items-center rounded-full"
+        :class="item.icon ? [toneLook(item.tone).softBg, toneLook(item.tone).text] : ''"
+        aria-hidden="true"
+        data-part="marker"
+      >
+        <LpIcon v-if="item.icon" :name="item.icon" :size="13" />
+        <span v-else class="size-2.5 rounded-full ring-4 ring-surface" :class="toneLook(item.tone).bg" />
+      </span>
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5" data-part="content">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <p class="m-0 text-sm font-medium text-ink">{{ item.title }}</p>
+          <template v-if="item.time !== undefined">
+            <LpRelativeTime v-if="isMoment(item.time)" :date="item.time" class="shrink-0 text-xs text-muted" />
+            <span v-else class="shrink-0 text-xs text-muted">{{ item.time }}</span>
+          </template>
+        </div>
+        <p v-if="item.description" class="m-0 text-sm text-muted">{{ item.description }}</p>
+        <slot name="item" :item="item" :index="i" />
+      </div>
+    </li>
+    <li v-if="pending" class="relative flex gap-3" data-part="pending">
+      <span class="relative z-[1] mt-0.5 grid size-6 shrink-0 place-items-center" aria-hidden="true">
+        <span class="absolute size-2.5 animate-ping rounded-full bg-brand/60 motion-reduce:animate-none" />
+        <span class="size-2.5 rounded-full bg-brand" />
+      </span>
+      <p class="m-0 text-sm text-muted">{{ pending }}</p>
+    </li>
+  </ol>
+</template>

@@ -329,16 +329,18 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-173 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+179 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (36)</summary>
+<summary><b>Basics</b> (39)</summary>
 
+- `LpAccordion`: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form.
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
 - `LpAvatar`: A person's picture, or their initials on a colour of their own when there is none.
 - `LpAvatarGroup`: A few faces standing for a crowd: who is in a team, on a call, watching a server.
 - `LpBadge`: A short label or count on a tone: a status, a tag, a number of new items.
 - `LpButton`: The button, in solid, soft, outline, ghost and danger looks, with loading, an icon-only square and a link mode.
+- `LpButtonGroup`: Buttons joined into one control: Start · Stop · Restart, a split button (LpSplitButton), a field with its button.
 - `LpCard`: The surface most content sits on, with an optional header, footer and right-click menu.
 - `LpChecklist`: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps, an account's setup.
 - `LpCodeBlock`: Code block with lightweight, theme-aware syntax highlighting (codeHighlight.ts — zero deps, synchronous).
@@ -365,6 +367,7 @@ from the comment that opens the component.
 - `LpSkeleton`: Loading placeholder, in two shapes.
 - `LpSkeletonMorph`: The skeleton turns into the content instead of being swapped for it: the placeholder blurs away where it stood, the content sharpens in over it, and the box grows or shrinks to the content's height…
 - `LpSlideConfirm`: Slide to confirm: the knob has to be carried the length of the track before anything happens.
+- `LpSplitButton`: The usual action, with its variants a click away: "Start ▾" (start, safe mode, with the console open), "Backup ▾", "Deploy ▾".
 - `LpSplitPane`: Two panes side by side (or one above the other) with a divider dragged between them: a list and its detail, code and its preview, a log and the filters on it.
 - `LpStatus`: What state something is in, as a light and a word: a server online, a bot starting, a region degraded.
 - `LpTooltip`: Tooltip for controls whose meaning is not written on them — an icon button, a truncated value, a disabled action that owes an explanation.
@@ -374,12 +377,13 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (39)</summary>
+<summary><b>Forms</b> (40)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
 - `LpCalendar`: Inline month calendar (reka Calendar).
 - `LpCheckbox`: A checkbox with a label, including the indeterminate state.
+- `LpCheckboxGroup`: Several checkboxes as one value: permissions on a role, flags on a server, the channels a notification goes to.
 - `LpCodeDisplay`: A short code a person reads off the screen, types somewhere else or writes down: a one-time sign-in code, a pairing code for a device, a recovery key, a licence key.
 - `LpColorPicker`: Colour picker — a trigger showing the current colour, and a popover holding a saturation/value field, a hue rail, an optional alpha rail, a hex field and a row of presets.
 - `LpDatePicker`: Date field + calendar popover.
@@ -419,7 +423,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (26)</summary>
+<summary><b>Data</b> (27)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpCarousel`: A row of slides seen a few at a time: screenshots of a release, plans side by side, a gallery of servers, onboarding cards.
@@ -446,6 +450,7 @@ from the comment that opens the component.
 - `LpStepMark`: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.
 - `LpSwipeDeck`: One decision at a time, from a stack of cards: triage alerts, review suggestions, sort an import, onboarding "is this you?".
 - `LpTable`: A data table: sorting, column filters, selection, row menus, a toolbar with the page's controls, export and paging.
+- `LpTimeline`: What happened, in order: a server's restarts and deploys, an audit log, a backup history, the launcher's patch notes.
 - `LpUptimeBar`: Uptime over a period as a row of slices, each coloured by the state it was in.
 
 </details>
@@ -483,8 +488,9 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Overlays and feedback</b> (7)</summary>
+<summary><b>Overlays and feedback</b> (8)</summary>
 
+- `LpBanner`: A strip across the top of the app for something everyone on it should know: maintenance tonight, a new version ready, a payment that failed.
 - `LpConfirmDialog`: A dialog that asks to confirm an action, with a danger look for destructive ones.
 - `LpDrawer`: Side / bottom panel built on vaul-vue (drag-driven drawer over reka's Dialog primitive — same base as the rest of the kit, so accessibility and the token theming carry over).
 - `LpHoverCard`: A preview card that opens when the pointer rests on something: a username that shows the profile, a server name that shows its status, a link that shows where it goes.

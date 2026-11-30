@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Segmented",
   description:
-    "Compact mutually-exclusive control with a sliding pill (reka ToggleGroup). For short option sets where Tabs is too heavy — view/density toggles. icon and/or label per option, a `dot` to ask for attention, `disabled` per option; block stretches it full-width; size sm, md or lg. The pill follows the hovered segment and springs back (`:hover-follow=\"false\"` pins it); a mouse pick hands the arrow keys back to the page.",
+    "Compact mutually-exclusive control with a sliding pill (reka ToggleGroup). For short option sets where Tabs is too heavy — view/density toggles. icon and/or label per option, a `dot` to ask for attention, `disabled` per option; block stretches it full-width; size sm, md or lg. `multiple` makes it a bar of independent toggles (log levels, chart series): v-model is an array and each segment that is on has its own pill. The pill follows the hovered segment and springs back (`:hover-follow=\"false\"` pins it); a mouse pick hands the arrow keys back to the page.",
   components: { LpSegmented },
   state: () =>
     reactive({
@@ -22,6 +22,13 @@ export default {
         { value: "archived", label: "Archived", disabled: true },
       ],
       inbox: "all",
+      levels: ["warn", "error"],
+      levelOpts: [
+        { value: "debug", label: "Debug" },
+        { value: "info", label: "Info" },
+        { value: "warn", label: "Warn" },
+        { value: "error", label: "Error" },
+      ],
       densityOpts: [
         { value: "compact", label: "Compact" },
         { value: "default", label: "Default" },
@@ -34,6 +41,8 @@ export default {
   <LpSegmented v-model="view" :options="viewOpts" block class="w-80" />
   <LpSegmented v-model="inbox" :options="inboxOpts" size="lg" />
   <LpSegmented v-model="inbox" :options="inboxOpts" :hover-follow="false" />
+  <p class="mt-2 text-xs text-muted">\`multiple\`: independent toggles, v-model is an array ({{ levels.join(", ") || "none" }})</p>
+  <LpSegmented v-model="levels" :options="levelOpts" multiple size="sm" aria-label="Log levels" />
 </div>`,
   thumb: `<div class="flex flex-col items-center gap-3">
   <LpSegmented :model-value="tView" :options="viewOpts" />

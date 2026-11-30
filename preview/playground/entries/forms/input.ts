@@ -5,9 +5,12 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Input",
   description:
-    "Text field with sizes and invalid state. Optional `label`/`hint`/`error` wrap it in a form field; `icon` (or the `leading`/`trailing` slots) adorn it. `pattern`/`restrict` validate or hard-block input; exposes `focus()`/`select()`/`blur()` for imperative focus (e.g. Enter → next field).",
+    "Text field with sizes and invalid state. Optional `label`/`hint`/`error` wrap it in a form field; `icon` (or the `leading`/`trailing` slots) adorn it. `pattern`/`restrict` validate or hard-block input; exposes `focus()`/`select()`/`blur()` for imperative focus (e.g. Enter → next field).\n\n`prefix`/`suffix` attach fixed text inside the border (\"https://\", \"MB\"); the `#prefix`/`#suffix` slots take a select or a button. `counter` shows n/max from `maxlength`, turning warning in the last tenth and danger at the limit.",
   components: { LpInput, LpIcon },
-  state: () => reactive({
+  state: () =>
+    reactive({
+      subdomain: "survival",
+      motd: "Welcome to the survival server",
     value: "",
     email: "",
     digits: "",
@@ -16,6 +19,8 @@ export default {
     digitsOnly: /[0-9]/,
   }),
   template: `<div class="flex w-72 flex-col gap-3">
+  <LpInput v-model="subdomain" label="Address" prefix="https://" suffix=".leavepulse.net" placeholder="my-server" />
+  <LpInput v-model="motd" label="MOTD" counter maxlength="60" placeholder="Welcome!" />
   <LpInput v-model="value" label="Email" icon="lucide:mail" placeholder="you@example.com" />
   <LpInput v-model="value" label="Password" hint="At least 8 characters." placeholder="••••••••" />
   <LpInput v-model="value" label="Username" error="Already taken" placeholder="taken" />
