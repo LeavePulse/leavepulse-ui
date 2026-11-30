@@ -45,6 +45,7 @@ import { computed, ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useSound } from "../sound/useSound"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpPopover from "./LpPopover.vue"
@@ -78,12 +79,14 @@ const labels = useLabels<ReactionsLabels>(
 const shown = computed(() => props.items.filter((r) => r.count > 0))
 const canAdd = computed(() => !props.disabled && shown.value.length < props.max)
 const pickerOpen = ref(false)
+const sound = useSound()
 
 function toggle(emoji: string, origin: HTMLElement | null) {
   if (props.disabled) return
   const current = props.items.find((r) => r.emoji === emoji)
   const on = !current?.mine
   if (on && origin) float(emoji, origin)
+  if (on) sound.play("pop")
   emit("toggle", emoji, on)
 }
 

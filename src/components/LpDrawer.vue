@@ -29,6 +29,7 @@ export type DrawerLabels = {
  * solid background) for vaul to find and transform. Without it the drawer still
  * works — the background just doesn't scale.
  */
+import { useSound } from "../sound/useSound"
 import {
   DrawerClose,
   DrawerContent,
@@ -206,6 +207,8 @@ const SIZES = { sm: 22, md: 28, lg: 36, xl: 48 } // rem along the main axis
 const contentRef = ref<{ $el: HTMLElement } | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => contentRef.value?.$el })
 watch(() => props.open, (open) => (open ? claim() : release()), { immediate: true })
+const sound = useSound()
+watch(() => props.open, (open) => sound.play(open ? "open" : "close"))
 onBeforeUnmount(release)
 
 const contentClass = computed(() => {

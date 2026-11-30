@@ -1,0 +1,113 @@
+import { computed, ref, type Ref, type WritableComputedRef } from "vue"
+import { useLook } from "../looks/look"
+import { useLpConfig } from "../composables/useLpConfig"
+import { useKitStorage } from "../composables/usePersisted"
+import type { KitStorage } from "../composables/useLpConfig"
+import { playPatch } from "./engine"
+import { SOUND_NAMES, SOUND_PACKS, type SoundName, type SoundPack } from "./patches"
+
+/*
+ * Interface sounds: a toggle that clicks, a toast that chimes, a sent message
+ * that whooshes. Off until the person turns them on: a sound nobody asked for
+ * is the fastest way to have a tab muted. The app may set a default with the
+ * kit config, and the person's own choice (on/off, volume) wins over it and is
+ * remembered across visits, for every component at once.
+ *
+ *   app.use(lpConfig({ sound: { pack: "crisp" } }))
+ *   const sound = useSound()
+ *   <LpSwitch v-model="sound.enabled.value" label="Interface sounds" />
+ *   sound.play("success")
+ *
+ * Kit components play their own sounds when sound is on (a switch flipping, a
+ * toast arriving, a slide confirmed, a message sent, a reaction added); `tap`
+ * on every button press is extra and opt-in (`taps: true`), since a click is
+ * already heard. `muted` leaves out sounds by name.
+ *
+ * The pack (soft, crisp, retro) comes from the config, else from the look
+ * (the pixel look plays retro), else soft. Nothing sounds while the page is
+ * hidden, and a sound repeated faster than 40ms is played once.
+ */
+export interface SoundConfig {
+  /** On by default for this app; the person's own choice still wins. */
+  enabled?: boolean
+  /** 0–1, the default level; the person's own choice still wins. */
+  volume?: number
+  pack?: SoundPack
+  /** Play `tap` on every LpButton press. */
+  taps?: boolean
+  /** Sounds never played, by name. */
+  muted?: SoundName[]
+}
+
+interface Prefs {
+  enabled?: boolean
+  volume?: number
+}
+
+const KEY = "lp-sound"
+/* One copy of the person's choice for the page, so every component hears a change at once. */
+const prefs = ref<Prefs | null>(null) as Ref<Prefs | null>
+let store: KitStorage | null = null
+
+function load(storage: KitStorage) {
+  if (store) return
+  store = storage
+  try {
+    const raw = JSON.parse(storage.get(KEY) ?? "null")
+    if (raw && typeof raw === "object") {
+      prefs.value = {
+        enabled: typeof raw.enabled === "boolean" ? raw.enabled : undefined,
+        volume: typeof raw.volume === "number" && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : undefined,
+      }
+    }
+  } catch {
+    // Unreadable: nothing remembered.
+  }
+}
+function save(next: Prefs) {
+  prefs.value = next
+  store?.set(KEY, JSON.stringify(next))
+}
+
+const lastPlayed = new Map<SoundName, number>()
+
+export interface UseSound {
+  /** Whether sounds play; writing it remembers the person's choice. */
+  enabled: WritableComputedRef<boolean>
+  /** 0–1; writing it remembers the person's choice. */
+  volume: WritableComputedRef<number>
+  pack: Readonly<Ref<SoundPack>>
+  /** Play a sound if sound is on and it is not muted. `force` plays it even when off (a preview button). */
+  play: (name: SoundName, options?: { force?: boolean }) => void
+}
+
+export function useSound(): UseSound {
+  const config = useLpConfig()
+  const look = useLook()
+  load(useKitStorage())
+
+  const own = () => config.value.sound ?? {}
+  const enabled = computed({
+    get: () => prefs.value?.enabled ?? own().enabled ?? false,
+    set: (on: boolean) => save({ ...prefs.value, enabled: on }),
+  })
+  const volume = computed({
+    get: () => prefs.value?.volume ?? own().volume ?? 0.6,
+    set: (level: number) => save({ ...prefs.value, volume: Math.min(1, Math.max(0, level)) }),
+  })
+  const pack = computed<SoundPack>(() => own().pack ?? look.value.sound ?? "soft")
+
+  function play(name: SoundName, options: { force?: boolean } = {}) {
+    if (!options.force && !enabled.value) return
+    if (!SOUND_NAMES.includes(name)) return
+    if (name === "tap" && !own().taps && !options.force) return
+    if (own().muted?.includes(name) && !options.force) return
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now()
+    if (now - (lastPlayed.get(name) ?? -Infinity) < 40) return
+    lastPlayed.set(name, now)
+    playPatch(SOUND_PACKS[pack.value][name], volume.value)
+  }
+
+  return { enabled, volume, pack, play }
+}

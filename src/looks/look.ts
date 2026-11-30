@@ -3,6 +3,7 @@ import type { IconifyJSON } from "@iconify/vue"
 import { useLpConfig } from "../composables/useLpConfig"
 import type { LoaderVariant } from "../components/LpLoader.vue"
 import type { ShaderPreset } from "../components/shaderBackdrop"
+import type { SoundPack } from "../sound/patches"
 
 /*
  * A look is the part of a style the theme's tokens cannot carry: which icons
@@ -44,6 +45,8 @@ export interface Look {
   progress?: "bar" | "ring" | "ascii"
   /** LpShaderBackdrop's preset when none is given. */
   backdrop?: ShaderPreset
+  /** The interface sound pack when the config names none (see `useSound`). */
+  sound?: SoundPack
 }
 
 /** The look in effect for the caller, from the kit config; the empty look when none is set. */

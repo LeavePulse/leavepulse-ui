@@ -28,6 +28,7 @@ export const pixelLook: Look = {
   loader: "grid",
   progress: "ascii",
   backdrop: "dither",
+  sound: "retro",
 }
 
 export const pixelTheme: TokenSet = defineTheme(dark, {

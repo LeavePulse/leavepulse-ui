@@ -16,6 +16,7 @@ export type ButtonLabels = {
 </script>
 
 <script setup lang="ts">
+import { useSound } from "../sound/useSound"
 import { isElement, isHTMLElement } from "../composables/useView"
 import { useOptionalPaletteAction } from "../composables/paletteAction"
 import type { PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -269,7 +270,11 @@ const hotkeyTitle = computed(() => {
   return spoken.value ? `${spoken.value} (${shownCombo.value})` : shownCombo.value
 })
 
+const sound = useSound()
+
 function onClick(event: MouseEvent) {
+  // Only with `taps` on in the sound config: a click is already heard.
+  sound.play("tap")
   if (props.hotkey) {
     if (viaKey) reportHintUse(HINT_SIGNALS.hotkey)
     else if (event.detail > 0) {

@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, type Ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "./easing"
+import { useSound } from "../sound/useSound"
 
 /*
  * A press that has to be meant: the button for a delete, a reset, a revoke,
@@ -70,6 +71,7 @@ const PRESS_KEYS = new Set(["Enter", " "])
 export function useConfirmPress(options: ConfirmPressOptions): ConfirmPress {
   const state = ref<ConfirmPressState>("idle")
   const nudged = ref(0)
+  const sound = useSound()
   let passing = false
   let swallowUntil = 0
   let timer = 0
@@ -130,6 +132,7 @@ export function useConfirmPress(options: ConfirmPressOptions): ConfirmPress {
     if (mode === "again" || remote) {
       if (state.value === "armed") {
         reset()
+        sound.play("confirm")
         return true
       }
       arm()
@@ -150,6 +153,7 @@ export function useConfirmPress(options: ConfirmPressOptions): ConfirmPress {
     after(options.holdMs(), () => {
       state.value = "done"
       swallowUntil = performance.now() + RELEASE_CLICK_MS
+      sound.play("confirm")
       pass()
       after(DONE_MS, reset)
     })

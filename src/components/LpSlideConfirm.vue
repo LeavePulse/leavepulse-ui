@@ -35,6 +35,8 @@ import { computed, ref, useId, useSlots } from "vue"
 import { useActionFailure } from "../composables/actionFailure"
 import { clamp } from "../composables/clamp"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
+import { useSound } from "../sound/useSound"
+
 import { useGesture } from "../composables/useGesture"
 import { nodeWindow } from "../composables/useView"
 import { useLabels } from "../composables/useLpConfig"
@@ -137,9 +139,12 @@ function nudge() {
   })
 }
 
+const sound = useSound()
+
 async function commit() {
   progress.value = 1
   phase.value = "busy"
+  sound.play("confirm")
   emit("confirm")
   try {
     const value = props.action ? await props.action() : undefined

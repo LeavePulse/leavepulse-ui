@@ -48,6 +48,7 @@ export interface ChatMessageDraft {
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useSound } from "../sound/useSound"
 import { formatBytes } from "./format"
 import LpIcon from "./LpIcon.vue"
 import LpTextarea from "./LpTextarea.vue"
@@ -100,6 +101,7 @@ const canSend = computed(
   () => !props.disabled && !props.busy && !over.value && (text.value.trim().length > 0 || files.value.length > 0),
 )
 
+const sound = useSound()
 const area = ref<InstanceType<typeof LpTextarea> | null>(null)
 function focus() {
   area.value?.el?.focus()
@@ -107,6 +109,7 @@ function focus() {
 
 function send() {
   if (!canSend.value) return
+  sound.play("send")
   emit("send", { text: text.value.trim(), files: [...files.value] })
   text.value = ""
   files.value = []

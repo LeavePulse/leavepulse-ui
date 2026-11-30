@@ -28,6 +28,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import { clamp } from "../composables/clamp"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useSound } from "../sound/useSound"
 
 const props = withDefaults(
   defineProps<{
@@ -44,6 +45,7 @@ const props = withDefaults(
 )
 
 const model = defineModel<T>()
+const sound = useSound()
 const id = useId()
 
 const rows = computed(() =>
@@ -93,7 +95,10 @@ function settle() {
   if (index < 0) return
   if (index !== at) turnTo(index)
   const value = rows.value[index]!.value
-  if (value !== model.value) model.value = value
+  if (value !== model.value) {
+    model.value = value
+    sound.play("tick")
+  }
 }
 
 function turnTo(index: number, smooth = !prefersReducedMotion()) {

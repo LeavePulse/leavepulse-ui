@@ -2,12 +2,17 @@ import { computed, defineComponent, h, onBeforeUnmount, reactive, ref, watch, ty
 import {
   LpButton,
   LpModal,
+  LpSlider,
+  LpSwitch,
+  SOUND_NAMES,
   provideLpConfig,
+  useSound,
   useField,
   useHotkeys,
   useModalLayer,
   type LabelScope,
   type Look,
+  type SoundConfig,
 } from "../../src"
 import { href, navigate, parse } from "./router"
 
@@ -44,9 +49,10 @@ export const ConfigScope = defineComponent({
   props: {
     labels: { type: Object as PropType<Partial<Record<string, Partial<LabelScope>>>>, default: undefined },
     look: { type: Object as PropType<Look>, default: undefined },
+    sound: { type: Object as PropType<SoundConfig>, default: undefined },
   },
   setup(props, { slots }) {
-    provideLpConfig(() => ({ labels: props.labels, look: props.look }))
+    provideLpConfig(() => ({ labels: props.labels, look: props.look, sound: props.sound }))
     return () => h("div", { class: "contents", "data-lp-motion": props.look?.motion }, slots.default?.())
   },
 })
@@ -179,6 +185,43 @@ export const LayerKeys = defineComponent({
               h("p", { class: "text-muted" }, "K sets overLayers, so it still counts."),
               h("p", { class: "font-mono text-ink" }, summary.value),
             ]),
+        ),
+      ])
+  },
+})
+
+/*
+ * The person's sound settings and a pad of every sound, for the preview's
+ * Sounds page. Inside a ConfigScope it plays that scope's pack. The pad
+ * previews with `force`, so a sound can be heard before sound is turned on.
+ */
+export const SoundBoard = defineComponent({
+  name: "SoundBoard",
+  setup() {
+    const sound = useSound()
+    return () =>
+      h("div", { class: "flex flex-col gap-3" }, [
+        h("div", { class: "flex flex-wrap items-center gap-4" }, [
+          h(LpSwitch, { modelValue: sound.enabled.value, "onUpdate:modelValue": (v: boolean) => (sound.enabled.value = v), label: "Interface sounds" }),
+          h("label", { class: "flex items-center gap-2 text-xs text-muted" }, [
+            "Volume",
+            h(LpSlider, {
+              modelValue: Math.round(sound.volume.value * 100),
+              "onUpdate:modelValue": (v: number) => (sound.volume.value = v / 100),
+              min: 0,
+              max: 100,
+              "aria-label": "Volume",
+              class: "w-32",
+            }),
+          ]),
+          h("span", { class: "text-xs text-muted" }, `pack: ${sound.pack.value}`),
+        ]),
+        h(
+          "div",
+          { class: "grid grid-cols-3 gap-1.5 sm:grid-cols-5" },
+          SOUND_NAMES.map((name) =>
+            h(LpButton, { key: name, size: "sm", variant: "outline", onClick: () => sound.play(name, { force: true }) }, () => name),
+          ),
         ),
       ])
   },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSound } from "../sound/useSound"
 import { isElement } from "../composables/realm"
 import {
   DialogClose,
@@ -202,6 +203,8 @@ const hasAside = computed(() => Boolean(slots.aside || slots.asideEnd))
  * paint, or its scrim lands on the default one for a frame.
  */
 watch(() => props.open, (open) => (open ? claim() : release()), { immediate: true })
+const sound = useSound()
+watch(() => props.open, (open) => sound.play(open ? "open" : "close"))
 
 // A dialog torn down while still open would otherwise stay on the stack, holding
 // every dialog under it a step lower than it should be.

@@ -11,6 +11,7 @@ import {
   watchEffect,
 } from "vue"
 import type { Look } from "../looks/look"
+import type { SoundConfig } from "../sound/useSound"
 import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
 
 /*
@@ -47,6 +48,8 @@ export interface LpConfig {
   pseudoLocale?: boolean | PseudoOptions
   /** How things are drawn: icon set, motion, default variants. See `Look` (looks/look.ts). */
   look?: Look
+  /** Interface sounds: off unless turned on, by the person or here. See `useSound`. */
+  sound?: SoundConfig
 }
 
 /**
@@ -106,6 +109,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     storage: inner.storage ?? outer.storage,
     pseudoLocale: inner.pseudoLocale ?? outer.pseudoLocale,
     look: inner.look ?? outer.look,
+    sound: outer.sound || inner.sound ? { ...outer.sound, ...inner.sound } : undefined,
     labels,
   }
 }

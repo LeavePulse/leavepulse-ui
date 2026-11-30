@@ -15,6 +15,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useToast, type ToastItem } from "../composables/useToast"
+import { useSound } from "../sound/useSound"
 import { CLOSE_ICON } from "./dropdown"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
@@ -32,6 +33,11 @@ const props = defineProps<{ labels?: Partial<ToasterLabels> }>()
 const text = useLabels<ToasterLabels>("toast", { dismiss: "Dismiss", copy: "Copy message", copied: "Copied" }, () => props.labels)
 
 const { queue, dismiss } = useToast()
+
+/* A toast that arrives while the toaster is up chimes by its kind; the ones already queued at mount do not. */
+const sound = useSound()
+const TOAST_SOUND = { success: "success", error: "error", warning: "warning", info: "notify" } as const
+const heard = new Set<string>()
 
 /*
  * The stack slides rather than jumps. A new toast lands at the bottom and the
@@ -83,6 +89,19 @@ onBeforeUnmount(() => observer?.disconnect())
 // A toast replaced through its `key` keeps its id and gets a new revision, so
 // everything tied to one rendered toast goes by both.
 const tag = (t: ToastItem) => `${t.id}:${t.rev}`
+
+watch(
+  () => queue.map((t) => t.id).join("|"),
+  (_, before) => {
+    const fresh = queue.filter((t) => !heard.has(String(t.id)))
+    for (const t of queue) heard.add(String(t.id))
+    for (const id of [...heard]) if (!queue.some((t) => String(t.id) === id)) heard.delete(id)
+    // The first run only learns what is already there.
+    if (before === undefined || !fresh.length) return
+    sound.play(TOAST_SOUND[fresh[fresh.length - 1]!.variant])
+  },
+  { immediate: true },
+)
 
 // Toasts that are playing their exit animation. We don't splice them out of the
 // queue immediately on close — that would unmount before `toast-out` can run.

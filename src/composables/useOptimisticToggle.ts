@@ -1,5 +1,6 @@
 import { ref } from "vue"
 import { useActionFailure } from "./actionFailure"
+import { useSound } from "../sound/useSound"
 
 type ToggleEmit = {
   (e: "update:modelValue", value: boolean): void
@@ -25,12 +26,20 @@ export function useOptimisticToggle(
 ) {
   const fail = useActionFailure(emit)
   const pending = ref(false)
+  const sound = useSound()
+
+  // Played after the new value is out, so the switch that turns sound on is heard.
+  const click = (value: boolean) => sound.play(value ? "toggle-on" : "toggle-off")
 
   async function set(value: boolean) {
     const work = action()
-    if (!work) return emit("update:modelValue", value)
+    if (!work) {
+      emit("update:modelValue", value)
+      return click(value)
+    }
     if (pending.value) return
     emit("update:modelValue", value)
+    click(value)
     pending.value = true
     try {
       await work(value)
