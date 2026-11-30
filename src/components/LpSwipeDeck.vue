@@ -1,0 +1,233 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** Wording of LpSwipeDeck. */
+export type SwipeDeckLabels = {
+  /** The button that sends the top card left: skip, reject, later. */
+  left: string
+  /** The button that sends it right: keep, accept, yes. */
+  right: string
+  /** Read out when a card is decided: "{item} — {choice}". */
+  decided: string
+  /** What shows once every card is decided. */
+  done: string
+  /** The deck's name. */
+  deck: string
+}
+</script>
+
+<script setup lang="ts" generic="T">
+/*
+ * One decision at a time, from a stack of cards: triage alerts, review
+ * suggestions, sort an import, onboarding "is this you?". The top card is
+ * flung left or right; the next one comes up from behind.
+ *
+ *   <LpSwipeDeck :items="alerts" :item-label="(a) => a.title" @swipe="(a, dir) => …">
+ *     <template #default="{ item }">…the card…</template>
+ *   </LpSwipeDeck>
+ *
+ * - Drag the top card: it leans with the pull, and let go past a third of its
+ *   width (or flicked fast) it flies off that way; short of that it springs
+ *   back. A finger scrolling the page up and down is left alone.
+ * - The buttons below and ← → on the focused deck do the same, for a mouse
+ *   that would rather not drag and for the keyboard.
+ * - `swipe(item, "left" | "right")` per card; `v-model` is how many are done.
+ *   The card's tint hints the side while it is dragged (`labels.left/right`
+ *   name it).
+ * - `#empty` once all are decided. Under reduced motion cards leave at once.
+ */
+import { computed, ref } from "vue"
+import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
+import { startPointerDrag } from "../composables/pointerDrag"
+import { useLabels } from "../composables/useLpConfig"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useSound } from "../sound/useSound"
+import LpIcon from "./LpIcon.vue"
+
+const props = withDefaults(
+  defineProps<{
+    items: T[]
+    /** What a screen reader calls a card. */
+    itemLabel?: (item: T) => string
+    /** Cards visible in the stack behind the top one. */
+    depth?: number
+    /** Hide the buttons under the deck. */
+    hideButtons?: boolean
+    labels?: Partial<SwipeDeckLabels>
+  }>(),
+  { depth: 2, hideButtons: false },
+)
+
+const done = defineModel<number>({ default: 0 })
+const emit = defineEmits<{ (e: "swipe", item: T, direction: "left" | "right"): void }>()
+
+const labels = useLabels<SwipeDeckLabels>(
+  "swipeDeck",
+  { left: "Skip", right: "Keep", decided: "{item}: {choice}", done: "All done", deck: "Cards" },
+  () => props.labels,
+)
+const sound = useSound()
+
+const remaining = computed(() => props.items.slice(done.value))
+const visible = computed(() => remaining.value.slice(0, props.depth + 1))
+const top = ref<HTMLElement | null>(null)
+const dx = ref(0)
+const dy = ref(0)
+const dragging = ref(false)
+const leaving = ref<"left" | "right" | null>(null)
+const announced = ref("")
+
+const nameOf = (item: T) => (props.itemLabel ? props.itemLabel(item) : String(item))
+
+function decide(direction: "left" | "right") {
+  const item = remaining.value[0]
+  if (item === undefined || leaving.value) return
+  leaving.value = direction
+  const el = top.value
+  const finish = () => {
+    leaving.value = null
+    dx.value = 0
+    dy.value = 0
+    announced.value = labels.value.decided.replace("{item}", nameOf(item)).replace("{choice}", direction === "left" ? labels.value.left : labels.value.right)
+    emit("swipe", item, direction)
+    done.value += 1
+  }
+  sound.play(direction === "right" ? "toggle-on" : "toggle-off")
+  if (!el || prefersReducedMotion()) return finish()
+  const width = el.offsetWidth
+  const from = `translate(${dx.value}px, ${dy.value}px) rotate(${dx.value / 18}deg)`
+  const to = `translate(${(direction === "right" ? 1 : -1) * width * 1.4}px, ${dy.value + 40}px) rotate(${direction === "right" ? 24 : -24}deg)`
+  el.animate([{ transform: from, opacity: 1 }, { transform: to, opacity: 0 }], {
+    duration: durationToken("duration-slow", 320, el),
+    easing: easingToken("ease-emphasized", undefined, el),
+    fill: "forwards",
+  }).finished.then(finish, finish)
+}
+
+function onPointerdown(event: PointerEvent) {
+  if (event.button !== 0 || leaving.value) return
+  const x0 = event.clientX
+  const y0 = event.clientY
+  let t0 = performance.now()
+  let lastX = x0
+  let velocity = 0
+  let decidedAxis: "x" | "y" | null = event.pointerType === "mouse" ? "x" : null
+  dragging.value = true
+  startPointerDrag(event, {
+    cursor: "grabbing",
+    move(e) {
+      const ddx = e.clientX - x0
+      const ddy = e.clientY - y0
+      // A finger that moves up or down first is scrolling the page, not swiping.
+      if (!decidedAxis && Math.hypot(ddx, ddy) > 8) decidedAxis = Math.abs(ddx) > Math.abs(ddy) ? "x" : "y"
+      if (decidedAxis !== "x") return
+      const now = performance.now()
+      velocity = (e.clientX - lastX) / Math.max(1, now - t0)
+      lastX = e.clientX
+      t0 = now
+      dx.value = ddx
+      dy.value = ddy * 0.3
+    },
+    end() {
+      dragging.value = false
+      const width = top.value?.offsetWidth ?? 300
+      if (decidedAxis === "x" && (Math.abs(dx.value) > width / 3 || Math.abs(velocity) > 0.8)) decide(dx.value > 0 ? "right" : "left")
+      else {
+        dx.value = 0
+        dy.value = 0
+      }
+    },
+  })
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "ArrowLeft") decide("left")
+  else if (event.key === "ArrowRight") decide("right")
+  else return
+  event.preventDefault()
+}
+
+/* How sure the drag is about a side, 0–1, for the tint and the label. */
+const lean = computed(() => Math.max(-1, Math.min(1, dx.value / 140)))
+
+function cardStyle(i: number) {
+  if (i === 0) {
+    return {
+      transform: `translate(${dx.value}px, ${dy.value}px) rotate(${dx.value / 18}deg)`,
+      transition: dragging.value ? "none" : undefined,
+      zIndex: 10,
+    }
+  }
+  // Behind: smaller and lower, coming forward as the top card is pulled away.
+  const pull = Math.min(1, Math.abs(dx.value) / 160)
+  const step = Math.max(0, i - pull)
+  return { transform: `translateY(${step * 10}px) scale(${1 - step * 0.05})`, opacity: String(1 - step * 0.25), zIndex: 10 - i }
+}
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-w-sm flex-col items-center gap-4")
+</script>
+
+<template>
+  <div v-bind="rest" :class="rootClass" data-lp-swipe-deck>
+    <div
+      class="relative grid w-full outline-none [&>*]:col-start-1 [&>*]:row-start-1 focus-visible:[&>[data-top]]:ring-2 focus-visible:[&>[data-top]]:ring-ring"
+      role="group"
+      :aria-label="labels.deck"
+      :aria-roledescription="labels.deck"
+      tabindex="0"
+      @keydown="onKeydown"
+    >
+      <div
+        v-for="(item, i) in visible"
+        :key="done + i"
+        :ref="(el) => i === 0 && (top = el as HTMLElement | null)"
+        class="relative select-none overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel transition-[transform,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+        :class="i === 0 ? 'cursor-grab touch-pan-y active:cursor-grabbing' : 'pointer-events-none'"
+        :style="cardStyle(i)"
+        :data-top="i === 0 ? '' : undefined"
+        :aria-hidden="i === 0 ? undefined : 'true'"
+        data-lp-swipe-card
+        @pointerdown="i === 0 && onPointerdown($event)"
+      >
+        <slot :item="item" :index="done + i" :lean="i === 0 ? lean : 0" />
+        <!-- The side the card is leaning toward, said on the card as it is dragged. -->
+        <template v-if="i === 0">
+          <span
+            class="pointer-events-none absolute start-4 top-4 rounded-control border-2 border-danger px-2 py-0.5 text-sm font-bold uppercase text-danger"
+            :style="{ opacity: Math.max(0, -lean), rotate: '-12deg' }"
+            aria-hidden="true"
+          >{{ labels.left }}</span>
+          <span
+            class="pointer-events-none absolute end-4 top-4 rounded-control border-2 border-action px-2 py-0.5 text-sm font-bold uppercase text-action"
+            :style="{ opacity: Math.max(0, lean), rotate: '12deg' }"
+            aria-hidden="true"
+          >{{ labels.right }}</span>
+        </template>
+      </div>
+      <div v-if="!remaining.length" class="grid min-h-40 place-items-center rounded-card border border-dashed border-line p-6 text-sm text-muted">
+        <slot name="empty">{{ labels.done }}</slot>
+      </div>
+    </div>
+    <div v-if="!hideButtons && remaining.length" class="flex items-center gap-4">
+      <button
+        type="button"
+        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-danger shadow-sm outline-none transition-[scale,background-color] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:bg-danger-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
+        :aria-label="labels.left"
+        @click="decide('left')"
+      >
+        <LpIcon name="lucide:x" :size="20" />
+      </button>
+      <span class="text-xs tabular-nums text-muted" aria-hidden="true">{{ done + 1 }} / {{ items.length }}</span>
+      <button
+        type="button"
+        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-action shadow-sm outline-none transition-[scale,background-color] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:bg-action-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
+        :aria-label="labels.right"
+        @click="decide('right')"
+      >
+        <LpIcon name="lucide:check" :size="20" />
+      </button>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ announced }}</p>
+  </div>
+</template>

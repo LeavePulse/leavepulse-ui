@@ -1,0 +1,169 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** Wording of LpPullToRefresh. */
+export type PullToRefreshLabels = {
+  pull: string
+  release: string
+  refreshing: string
+  /** A button for the pointer and the keyboard, which cannot pull. */
+  refresh: string
+}
+</script>
+
+<script setup lang="ts">
+/*
+ * Pull a list down from its top to load what is new: a feed, an inbox, a
+ * list of servers, on a phone above all.
+ *
+ *   <LpPullToRefresh :refresh="reload" class="h-full">…the list…</LpPullToRefresh>
+ *
+ * - It scrolls its own content. A finger pulling down while the
+ *   list is at its top draws the indicator down with growing resistance; let
+ *   go past `threshold` and `refresh()` runs with a spinner, then the list
+ *   settles back. Short of it, it springs back with nothing done.
+ * - A mouse does not pull; `button` (on by default on a fine pointer) puts a
+ *   small refresh button at the top instead, which the keyboard reaches too.
+ * - The page's own pull-to-reload is held off inside it, so one pull is one
+ *   refresh. The outcome is announced; a failure is the app's to show.
+ */
+import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { useLabels } from "../composables/useLpConfig"
+import { useMediaQuery } from "../composables/useMediaQuery"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useSound } from "../sound/useSound"
+import LpIcon from "./LpIcon.vue"
+import LpLoader from "./LpLoader.vue"
+
+const props = withDefaults(
+  defineProps<{
+    refresh: () => unknown | Promise<unknown>
+    /** How far to pull, px, before letting go refreshes. */
+    threshold?: number
+    disabled?: boolean
+    /** A refresh button at the top for a mouse and the keyboard: `auto` where the pointer is fine. */
+    button?: boolean | "auto"
+    labels?: Partial<PullToRefreshLabels>
+  }>(),
+  { threshold: 72, button: "auto" },
+)
+
+const labels = useLabels<PullToRefreshLabels>(
+  "pullToRefresh",
+  { pull: "Pull to refresh", release: "Release to refresh", refreshing: "Refreshing…", refresh: "Refresh" },
+  () => props.labels,
+)
+const sound = useSound()
+const fine = useMediaQuery("(hover: hover) and (pointer: fine)")
+const showButton = computed(() => props.button === true || (props.button === "auto" && fine.value))
+
+const scroller = ref<HTMLElement | null>(null)
+const pull = ref(0)
+const pulling = ref(false)
+const busy = ref(false)
+const status = ref("")
+const armed = computed(() => pull.value >= props.threshold)
+
+/*
+ * Touch events, not pointer events: the browser takes a vertical swipe for its
+ * own scrolling and cancels the pointer, so only a non-passive touchmove can
+ * hold the list still at its top and draw the pull instead.
+ */
+let startY = 0
+let tracking = false
+function onTouchstart(event: TouchEvent) {
+  if (props.disabled || busy.value || event.touches.length !== 1) return
+  if ((scroller.value?.scrollTop ?? 0) > 0) return
+  startY = event.touches[0]!.clientY
+  tracking = true
+}
+function onTouchmove(event: TouchEvent) {
+  if (!tracking) return
+  const raw = event.touches[0]!.clientY - startY
+  if (raw <= 0 || (scroller.value?.scrollTop ?? 0) > 0) {
+    // Going up, or the list moved: it is a scroll after all.
+    if (pulling.value) pull.value = 0
+    pulling.value = false
+    return
+  }
+  event.preventDefault()
+  // Rubber band: the further it goes, the harder it pulls back.
+  pull.value = props.threshold * 1.6 * (1 - Math.exp(-raw / (props.threshold * 1.6)))
+  pulling.value = true
+}
+async function onTouchend() {
+  if (!tracking) return
+  tracking = false
+  pulling.value = false
+  if (armed.value) await run()
+  else pull.value = 0
+}
+onMounted(() => scroller.value?.addEventListener("touchmove", onTouchmove, { passive: false }))
+onBeforeUnmount(() => scroller.value?.removeEventListener("touchmove", onTouchmove))
+
+async function run() {
+  if (busy.value) return
+  busy.value = true
+  pull.value = props.threshold * 0.75
+  status.value = labels.value.refreshing
+  try {
+    await props.refresh()
+    sound.play("pop")
+  } finally {
+    busy.value = false
+    pull.value = 0
+    status.value = ""
+  }
+}
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex min-h-0 flex-col overflow-hidden")
+</script>
+
+<template>
+  <div v-bind="rest" :class="rootClass" data-lp-pull-to-refresh :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'">
+    <!-- The indicator rides down with the pull and turns as it nears the threshold. -->
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center"
+      :style="{ transform: `translateY(${pull - 40}px)`, opacity: Math.min(1, pull / (threshold * 0.6)) }"
+      :class="pulling ? '' : 'transition-[transform,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none'"
+      aria-hidden="true"
+    >
+      <span class="grid size-9 place-items-center rounded-full border border-line bg-surface-raised text-muted shadow-md">
+        <LpLoader v-if="busy" size="inline" :delay="0" class="text-[18px] text-brand" />
+        <LpIcon
+          v-else
+          name="lucide:arrow-down"
+          :size="17"
+          class="transition-[rotate,color] duration-[var(--duration-fast)]"
+          :class="armed ? 'rotate-180 text-brand' : ''"
+          :style="armed ? undefined : { rotate: `${Math.min(1, pull / threshold) * 150}deg` }"
+        />
+      </span>
+    </div>
+    <button
+      v-if="showButton"
+      type="button"
+      class="absolute end-2 top-2 z-[2] grid size-7 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      :aria-label="labels.refresh"
+      :disabled="disabled || busy"
+      data-lp-refresh-button
+      @click="run"
+    >
+      <LpIcon name="lucide:refresh-cw" :size="14" :class="busy ? 'animate-spin motion-reduce:animate-none' : ''" />
+    </button>
+    <div
+      ref="scroller"
+      tabindex="0"
+      class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      :class="pulling ? '' : 'transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none'"
+      :style="{ transform: pull ? `translateY(${pull}px)` : undefined }"
+      @touchstart.passive="onTouchstart"
+      @touchend="onTouchend"
+      @touchcancel="onTouchend"
+    >
+      <slot />
+    </div>
+    <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
+  </div>
+</template>

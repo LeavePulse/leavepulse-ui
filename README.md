@@ -329,10 +329,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-165 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+168 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (34)</summary>
+<summary><b>Basics</b> (35)</summary>
 
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
 - `LpAvatar`: A person's picture, or their initials on a colour of their own when there is none.
@@ -340,6 +340,7 @@ from the comment that opens the component.
 - `LpBadge`: A short label or count on a tone: a status, a tag, a number of new items.
 - `LpButton`: The button, in solid, soft, outline, ghost and danger looks, with loading, an icon-only square and a link mode.
 - `LpCard`: The surface most content sits on, with an optional header, footer and right-click menu.
+- `LpChecklist`: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps, an account's setup.
 - `LpCodeBlock`: Code block with lightweight, theme-aware syntax highlighting (codeHighlight.ts — zero deps, synchronous).
 - `LpCopyButton`: The one copy button: an icon that turns into a tick for a moment, a tip that says "Copy" and then "Copied", and nothing thrown when the clipboard refuses.
 - `LpDivider`: A rule between blocks, optionally with a label in the middle.
@@ -416,7 +417,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (24)</summary>
+<summary><b>Data</b> (26)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpCarousel`: A row of slides seen a few at a time: screenshots of a release, plans side by side, a gallery of servers, onboarding cards.
@@ -434,12 +435,14 @@ from the comment that opens the component.
 - `LpPie`: Shares of a whole, as a pie or a donut.
 - `LpPipeline`: A run of jobs and the state each one is in: a deploy, a CI workflow, a server being provisioned.
 - `LpProgress`: One determinate value, drawn as a bar or as a ring.
+- `LpPullToRefresh`: Pull a list down from its top to load what is new: a feed, an inbox, a list of servers, on a phone above all.
 - `LpQuota`: "Used of limit": storage, seats, API calls.
 - `LpRollingText`: Text that CHANGES rather than being replaced.
 - `LpSortableList`: A list put in order by dragging: steps of a pipeline, rules by priority, favourites, the columns of a view.
 - `LpSparkline`: A trend, inline.
 - `LpStat`: One headline figure with its label, a change against before and an optional sparkline.
 - `LpStepMark`: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.
+- `LpSwipeDeck`: One decision at a time, from a stack of cards: triage alerts, review suggestions, sort an import, onboarding "is this you?".
 - `LpTable`: A data table: sorting, column filters, selection, row menus, a toolbar with the page's controls, export and paging.
 - `LpUptimeBar`: Uptime over a period as a row of slices, each coloured by the state it was in.
 

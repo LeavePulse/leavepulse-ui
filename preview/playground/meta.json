@@ -2078,6 +2078,54 @@
    }
   ]
  },
+ "LpChecklist": {
+  "props": [
+   {
+    "name": "items",
+    "type": "ChecklistItem[]",
+    "required": true
+   },
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "celebrate",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Confetti from the list when the last step is done."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ChecklistLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "string[] | undefined",
+    "required": false,
+    "default": "[]"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string[]]"
+   },
+   {
+    "name": "complete",
+    "type": "[]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "label",
+    "type": "{ item: ChecklistItem; done: boolean; }"
+   }
+  ]
+ },
  "LpCodeBlock": {
   "props": [
    {
@@ -8729,6 +8777,46 @@
   "events": [],
   "slots": []
  },
+ "LpPullToRefresh": {
+  "props": [
+   {
+    "name": "refresh",
+    "type": "() => unknown",
+    "required": true
+   },
+   {
+    "name": "threshold",
+    "type": "number | undefined",
+    "required": false,
+    "default": "72",
+    "description": "How far to pull, px, before letting go refreshes."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "button",
+    "type": "boolean | \"auto\" | undefined",
+    "required": false,
+    "default": "\"auto\"",
+    "description": "A refresh button at the top for a mouse and the keyboard: `auto` where the pointer is fine."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<PullToRefreshLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpQuota": {
   "props": [
    {
@@ -11825,6 +11913,66 @@
   "slots": [
    {
     "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpSwipeDeck": {
+  "props": [
+   {
+    "name": "items",
+    "type": "T[]",
+    "required": true
+   },
+   {
+    "name": "itemLabel",
+    "type": "((item: T) => string) | undefined",
+    "required": false,
+    "description": "What a screen reader calls a card."
+   },
+   {
+    "name": "depth",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2",
+    "description": "Cards visible in the stack behind the top one."
+   },
+   {
+    "name": "hideButtons",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Hide the buttons under the deck."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SwipeDeckLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0"
+   }
+  ],
+  "events": [
+   {
+    "name": "swipe",
+    "type": "[T, \"left\" | \"right\"]"
+   },
+   {
+    "name": "update:modelValue",
+    "type": "[value: number]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{ item: T; index: number; lean: number; }"
+   },
+   {
+    "name": "empty",
     "type": "{}"
    }
   ]

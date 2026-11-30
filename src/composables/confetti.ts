@@ -29,7 +29,7 @@ export interface ConfettiOptions {
   velocity?: number
   /** CSS colours, in place of the theme's. */
   colors?: string[]
-  /** The window to burst in (an LpFrame's, for a component inside one). */
+  /** The window to burst in; defaults to the `from` element's own, else the page's. */
   view?: Window
 }
 
@@ -140,7 +140,9 @@ function tick(stage: Stage, win: Window, now: number) {
 
 /** Burst confetti. Returns whether anything flew (false under reduced motion or without a window). */
 export function confetti(options: ConfettiOptions = {}): boolean {
-  const win = options.view ?? (typeof window === "undefined" ? undefined : window)
+  // An element bursts in its own window: a component inside an LpFrame lives in the frame's.
+  const fromElement = options.from && "getBoundingClientRect" in options.from ? options.from : null
+  const win = options.view ?? fromElement?.ownerDocument.defaultView ?? (typeof window === "undefined" ? undefined : window)
   if (!win || prefersReducedMotion(win)) return false
   const stage = stageFor(win)
   if (!stage) return false

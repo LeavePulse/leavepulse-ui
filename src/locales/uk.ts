@@ -87,6 +87,9 @@ import type { SoundToggleLabels } from "../components/LpSoundToggle.vue"
 import type { CarouselLabels } from "../components/LpCarousel.vue"
 import type { RatingLabels } from "../components/LpRating.vue"
 import type { SignaturePadLabels } from "../components/LpSignaturePad.vue"
+import type { SwipeDeckLabels } from "../components/LpSwipeDeck.vue"
+import type { PullToRefreshLabels } from "../components/LpPullToRefresh.vue"
+import type { ChecklistLabels } from "../components/LpChecklist.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -188,6 +191,9 @@ export interface KitLabels {
   carousel: FullLabels<CarouselLabels>
   rating: FullLabels<RatingLabels>
   signaturePad: FullLabels<SignaturePadLabels>
+  swipeDeck: FullLabels<SwipeDeckLabels>
+  pullToRefresh: FullLabels<PullToRefreshLabels>
+  checklist: FullLabels<ChecklistLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -612,6 +618,9 @@ export const uk: KitLabels = {
     play: "Відтворити",
   },
   rating: { rating: "Оцінка", value: "{value} з {max}", readonly: "Оцінка {value} з {max}" },
+  swipeDeck: { left: "Пропустити", right: "Залишити", decided: "{item}: {choice}", done: "Усе розібрано", deck: "Картки" },
+  pullToRefresh: { pull: "Потягніть, щоб оновити", release: "Відпустіть, щоб оновити", refreshing: "Оновлення…", refresh: "Оновити" },
+  checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти" },
   signaturePad: {
     placeholder: "Підпишіть тут",
     pad: "Поле для підпису",
