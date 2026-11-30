@@ -6,6 +6,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+import { CHOICE_CARD, CHOICE_GRID } from "./options"
 import FieldWrapper from "./FieldWrapper.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from "reka-ui"
@@ -38,7 +39,7 @@ const uid = useId()
 
 // A radio group stacks with a fixed gap; a dense settings list needs it smaller, and a horizontal layout needs it gone.
 const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => (props.variant === "cards" ? "grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2" : "flex flex-col gap-2"), () => ownAttrs())
+  () => (props.variant === "cards" ? CHOICE_GRID : "flex flex-col gap-2"), () => ownAttrs())
 
 usePaletteControl({ disabled: () => field.value.disabled })
 </script>
@@ -65,7 +66,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         class="group/radio inline-flex gap-2 text-sm text-ink"
         :class="[
           variant === 'cards'
-            ? 'items-start rounded-card border p-3 transition-[border-color,background-color] duration-[var(--duration-fast)] has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ' + (opt.disabled ? 'border-line' : 'border-line hover:border-line-strong')
+            ? CHOICE_CARD
             : '',
           opt.description || variant === 'cards' ? 'items-start' : 'items-center',
           opt.disabled ? 'cursor-not-allowed text-muted' : field.disabled ? 'cursor-not-allowed' : 'cursor-pointer',

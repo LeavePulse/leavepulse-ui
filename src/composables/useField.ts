@@ -31,6 +31,15 @@ export function provideField(context: ComputedRef<FieldContext>): void {
   provide(LP_FIELD, context)
 }
 
+/**
+ * Controls rendered inside another control (the boxes of LpCheckboxGroup)
+ * belong to it, not to the LpFormField around both: they must not take the
+ * field's id, label or message.
+ */
+export function detachField(): void {
+  provide(LP_FIELD, null as unknown as ComputedRef<FieldContext>)
+}
+
 /** The nearest LpFormField's context, or null outside one. */
 export function useField(): ComputedRef<FieldContext> | null {
   return inject(LP_FIELD, null)

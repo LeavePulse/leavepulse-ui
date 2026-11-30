@@ -28,3 +28,9 @@ export interface OptionSelection {
   hint?: string
   image?: string
 }
+
+/* A group of choices laid out as cards (LpRadioGroup and LpCheckboxGroup, variant="cards"). */
+export const CHOICE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2"
+/** One choice card: a bordered tile tinted when its control inside is checked. */
+export const CHOICE_CARD =
+  "items-start rounded-card border border-line p-3 transition-[border-color,background-color] duration-[var(--duration-fast)] has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:enabled]:hover:border-line-strong"
