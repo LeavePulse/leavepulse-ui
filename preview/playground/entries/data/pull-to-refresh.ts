@@ -26,6 +26,9 @@ export default {
     <li v-for="row in rows" :key="row" class="border-b border-line px-4 py-3 text-sm">{{ row }}</li>
   </ul>
 </LpPullToRefresh>`,
-  thumb: `<div class="flex w-48 flex-col items-center gap-2"><span class="grid size-8 place-items-center rounded-full border border-line bg-surface-raised">↓</span><div class="h-3 w-full rounded bg-surface-raised" /><div class="h-3 w-full rounded bg-surface-raised" /></div>`,
+  thumb: `<div class="relative h-40 w-44 overflow-hidden rounded-card border border-line bg-surface-raised">
+  <div class="absolute inset-x-0 top-2 flex justify-center"><span class="grid size-8 place-items-center rounded-full border border-line bg-surface shadow-md"><span class="size-4 animate-spin rounded-full border-2 border-brand border-t-transparent motion-reduce:animate-none" /></span></div>
+  <div class="translate-y-12"><div class="flex items-center gap-2 border-b border-line px-3 py-2"><span class="size-5 shrink-0 rounded-full" style="background:var(--color-brand)" /><div class="flex flex-1 flex-col gap-1"><div class="h-2 rounded bg-ink/20" style="width:70%" /><div class="h-1.5 w-1/3 rounded bg-ink/10" /></div></div><div class="flex items-center gap-2 border-b border-line px-3 py-2"><span class="size-5 shrink-0 rounded-full" style="background:var(--color-action)" /><div class="flex flex-1 flex-col gap-1"><div class="h-2 rounded bg-ink/20" style="width:58%" /><div class="h-1.5 w-1/3 rounded bg-ink/10" /></div></div><div class="flex items-center gap-2 border-b border-line px-3 py-2"><span class="size-5 shrink-0 rounded-full" style="background:var(--color-accent)" /><div class="flex flex-1 flex-col gap-1"><div class="h-2 rounded bg-ink/20" style="width:46%" /><div class="h-1.5 w-1/3 rounded bg-ink/10" /></div></div></div>
+</div>`,
   thumbState: false,
 } satisfies EntryDef

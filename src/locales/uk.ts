@@ -90,6 +90,7 @@ import type { SignaturePadLabels } from "../components/LpSignaturePad.vue"
 import type { SwipeDeckLabels } from "../components/LpSwipeDeck.vue"
 import type { PullToRefreshLabels } from "../components/LpPullToRefresh.vue"
 import type { ChecklistLabels } from "../components/LpChecklist.vue"
+import type { RadialMenuLabels } from "../components/LpRadialMenu.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -194,6 +195,7 @@ export interface KitLabels {
   swipeDeck: FullLabels<SwipeDeckLabels>
   pullToRefresh: FullLabels<PullToRefreshLabels>
   checklist: FullLabels<ChecklistLabels>
+  radialMenu: FullLabels<RadialMenuLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -621,6 +623,7 @@ export const uk: KitLabels = {
   swipeDeck: { left: "Пропустити", right: "Залишити", decided: "{item}: {choice}", done: "Усе розібрано", deck: "Картки" },
   pullToRefresh: { pull: "Потягніть, щоб оновити", release: "Відпустіть, щоб оновити", refreshing: "Оновлення…", refresh: "Оновити" },
   checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти" },
+  radialMenu: { open: "Дії" },
   signaturePad: {
     placeholder: "Підпишіть тут",
     pad: "Поле для підпису",

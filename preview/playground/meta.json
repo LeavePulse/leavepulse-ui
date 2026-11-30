@@ -4181,6 +4181,32 @@
    }
   ]
  },
+ "LpDynamicIsland": {
+  "props": [
+   {
+    "name": "view",
+    "type": "string | null | undefined",
+    "required": false,
+    "default": "null",
+    "description": "The slot to show; null or a missing one is the bare pill."
+   },
+   {
+    "name": "idleWidth",
+    "type": "number | undefined",
+    "required": false,
+    "default": "120",
+    "description": "The bare pill's size, px."
+   },
+   {
+    "name": "idleHeight",
+    "type": "number | undefined",
+    "required": false,
+    "default": "34"
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpEditable": {
   "props": [
    {
@@ -5561,6 +5587,56 @@
   ],
   "slots": []
  },
+ "LpImageTrail": {
+  "props": [
+   {
+    "name": "images",
+    "type": "string[]",
+    "required": true
+   },
+   {
+    "name": "spacing",
+    "type": "number | undefined",
+    "required": false,
+    "default": "90",
+    "description": "Travel, px, between two images."
+   },
+   {
+    "name": "lifetime",
+    "type": "number | undefined",
+    "required": false,
+    "default": "900",
+    "description": "How long one image stays, ms."
+   },
+   {
+    "name": "size",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"8rem\"",
+    "description": "Width of an image, any CSS length."
+   },
+   {
+    "name": "max",
+    "type": "number | undefined",
+    "required": false,
+    "default": "12",
+    "description": "Most images out at once."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpInfraNode": {
   "props": [
    {
@@ -6266,6 +6342,39 @@
    }
   ],
   "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpLiquidToggle": {
+  "props": [
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "modelValue",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: boolean]"
+   }
+  ],
   "slots": [
    {
     "name": "default",
@@ -8891,6 +9000,86 @@
   "events": [],
   "slots": []
  },
+ "LpRadialMenu": {
+  "props": [
+   {
+    "name": "items",
+    "type": "RadialMenuItem[]",
+    "required": true
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The trigger's accessible name and title."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"lucide:plus\"",
+    "description": "The trigger's icon."
+   },
+   {
+    "name": "radius",
+    "type": "number | undefined",
+    "required": false,
+    "default": "76",
+    "description": "Distance from the centre to a choice, px."
+   },
+   {
+    "name": "start",
+    "type": "number | undefined",
+    "required": false,
+    "default": "-90",
+    "description": "Where the first choice sits, degrees: −90 is straight up."
+   },
+   {
+    "name": "sweep",
+    "type": "number | undefined",
+    "required": false,
+    "default": "360",
+    "description": "How much of the circle the choices share, degrees: 360 for a full ring, 180 for a fan."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<RadialMenuLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
+   },
+   {
+    "name": "select",
+    "type": "[item: RadialMenuItem]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "item",
+    "type": "{ item: RadialMenuItem; active: boolean; }"
+   },
+   {
+    "name": "trigger",
+    "type": "{ open: boolean; }"
+   }
+  ]
+ },
  "LpRadio": {
   "props": [
    {
@@ -11159,6 +11348,33 @@
   ],
   "events": [],
   "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpSkeletonMorph": {
+  "props": [
+   {
+    "name": "loading",
+    "type": "boolean",
+    "required": true
+   },
+   {
+    "name": "immediate",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Show the skeleton at once rather than after LpSkeleton's short wait."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "skeleton",
+    "type": "{}"
+   },
    {
     "name": "default",
     "type": "{}"

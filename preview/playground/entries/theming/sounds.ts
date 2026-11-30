@@ -52,6 +52,9 @@ export default {
     </div>
   </div>
 </ConfigScope>`,
-  thumb: `<div class="flex items-center gap-3 text-muted"><span class="text-3xl">🔊</span><span class="text-sm">soft · glass · wood · minimal · retro</span></div>`,
+  thumb: `<div class="flex flex-col items-center gap-4">
+  <div class="flex h-14 items-center gap-1"><span class="w-1.5 rounded-full bg-ink/20" style="height:6px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:10px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:16px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:12px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:22px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:30px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:18px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:26px" /><span class="w-1.5 rounded-full bg-brand" style="height:40px" /><span class="w-1.5 rounded-full bg-brand" style="height:52px" /><span class="w-1.5 rounded-full bg-brand" style="height:34px" /><span class="w-1.5 rounded-full bg-brand" style="height:46px" /><span class="w-1.5 rounded-full bg-brand" style="height:28px" /><span class="w-1.5 rounded-full bg-brand" style="height:20px" /><span class="w-1.5 rounded-full bg-brand" style="height:14px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:24px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:12px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:8px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:14px" /><span class="w-1.5 rounded-full bg-ink/20" style="height:6px" /></div>
+  <div class="flex flex-wrap justify-center gap-1.5 text-[11px]"><span class="rounded-pill bg-brand px-2 py-0.5 text-ink-inverse">soft</span><span class="rounded-pill border border-line px-2 py-0.5 text-muted">glass</span><span class="rounded-pill border border-line px-2 py-0.5 text-muted">wood</span><span class="rounded-pill border border-line px-2 py-0.5 text-muted">minimal</span><span class="rounded-pill border border-line px-2 py-0.5 text-muted">retro</span></div>
+</div>`,
   thumbState: false,
 } satisfies EntryDef

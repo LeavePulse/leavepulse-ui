@@ -232,15 +232,16 @@ let resize: ResizeObserver | null = null
 let themeWatch: MutationObserver | null = null
 onMounted(() => {
   fit()
-  if (typeof ResizeObserver !== "undefined" && box.value) {
-    resize = new ResizeObserver(() => {
+  const view = box.value ? nodeWindow(box.value) : null
+  if (view?.ResizeObserver && box.value) {
+    resize = new view.ResizeObserver(() => {
       if (box.value && Math.abs(box.value.clientWidth - cssWidth) > 0.5) fit()
     })
     resize.observe(box.value)
   }
   const doc = box.value?.ownerDocument
-  if (doc && typeof MutationObserver !== "undefined") {
-    themeWatch = new MutationObserver(() => {
+  if (doc && view?.MutationObserver) {
+    themeWatch = new view.MutationObserver(() => {
       redraw()
       publish()
     })

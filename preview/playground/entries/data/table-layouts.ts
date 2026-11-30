@@ -53,4 +53,9 @@ export default {
     </LpTable>
   </div>
 </div>`,
+  thumb: `<div class="flex gap-3">
+  <div class="w-32 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-raised"><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-action" /><div class="h-1.5 rounded bg-ink/20" style="width:40px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-action" /><div class="h-1.5 rounded bg-ink/20" style="width:52px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-danger" /><div class="h-1.5 rounded bg-ink/20" style="width:34px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-action" /><div class="h-1.5 rounded bg-ink/20" style="width:46px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div></div>
+  <div class="flex w-24 flex-col gap-1.5"><div class="rounded-control border border-line bg-surface-raised p-2"><div class="h-1.5 w-12 rounded bg-ink/25" /><div class="mt-1.5 h-1.5 w-8 rounded bg-ink/10" /></div><div class="rounded-control border border-line bg-surface-raised p-2"><div class="h-1.5 w-12 rounded bg-ink/25" /><div class="mt-1.5 h-1.5 w-8 rounded bg-ink/10" /></div><div class="rounded-control border border-line bg-surface-raised p-2"><div class="h-1.5 w-12 rounded bg-ink/25" /><div class="mt-1.5 h-1.5 w-8 rounded bg-ink/10" /></div></div>
+</div>`,
+  thumbState: false,
 } satisfies EntryDef

@@ -329,10 +329,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-168 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+173 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (35)</summary>
+<summary><b>Basics</b> (36)</summary>
 
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
 - `LpAvatar`: A person's picture, or their initials on a colour of their own when there is none.
@@ -363,6 +363,7 @@ from the comment that opens the component.
 - `LpShellMain`: The page, in an LpShell: the scrolling region in `scroll="region"`, the body of the card when `inset`.
 - `LpShellSidebar`: The frame's side column, in an LpShell: the full height of the window beside the header, or the height under it in `header-first`, in view while the window scrolls.
 - `LpSkeleton`: Loading placeholder, in two shapes.
+- `LpSkeletonMorph`: The skeleton turns into the content instead of being swapped for it: the placeholder blurs away where it stood, the content sharpens in over it, and the box grows or shrinks to the content's height…
 - `LpSlideConfirm`: Slide to confirm: the knob has to be carried the length of the track before anything happens.
 - `LpSplitPane`: Two panes side by side (or one above the other) with a divider dragged between them: a list and its detail, code and its preview, a log and the filters on it.
 - `LpStatus`: What state something is in, as a light and a word: a server online, a bot starting, a region degraded.
@@ -373,7 +374,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (38)</summary>
+<summary><b>Forms</b> (39)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -388,6 +389,7 @@ from the comment that opens the component.
 - `LpFormField`: Form-control wrapper: label + the control (default slot) + hint/error.
 - `LpImageEditor`: Straighten-and-crop for a picture on its way to being uploaded.
 - `LpInput`: A text field with a label, hint, error, icons, a clear button and leading or trailing slots.
+- `LpLiquidToggle`: A switch with some give: the thumb stretches as it runs across, wobbles as it lands, and the colour pours in behind it from the side it left.
 - `LpMapPicker`: Point picker on a raster tile map — drag to pan, wheel or the buttons to zoom, click to drop the pin, arrows and +/−/0 from the keyboard.
 - `LpNumberField`: A number field with steppers, limits and locale-aware formatting.
 - `LpOtpInput`: One-time-code input (TOTP / 2FA).
@@ -449,7 +451,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Navigation</b> (16)</summary>
+<summary><b>Navigation</b> (17)</summary>
 
 - `LpActionBar`: A bar that rises from the bottom of the window to ask for one decision, then leaves.
 - `LpBreadcrumbs`: Where the page sits in the app, as a trail of links.
@@ -462,6 +464,7 @@ from the comment that opens the component.
 - `LpPalettePreview`: The body of LpCommandPalette's `#preview` slot.
 - `LpPaletteStats`: A few figures in a palette preview, as tiles: mods and worlds in an instance, downloads and follows of a project, members online.
 - `LpPaletteSwatches`: A theme's colours as a strip of swatches on its own surface, for a palette preview of a theme picker: the row says the name, this shows what picking it would look like.
+- `LpRadialMenu`: A handful of actions laid out in a ring around the button that opened them: a canvas tool's quick actions, a game's emotes, the "add" button of a board.
 - `LpScrollStrip`: A row that scrolls sideways and can be reached with any input: tabs, chips, branch pills, a filmstrip.
 - `LpSidebar`: App-shell side navigation.
 - `LpStepper`: The steps of a flow, with where the person is and which are done.
@@ -493,11 +496,13 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Motion</b> (16)</summary>
+<summary><b>Motion</b> (18)</summary>
 
 - `LpCollapse`: Shows and hides content by folding it open and shut: the box grows from nothing to the content's own height (or width), and back.
 - `LpDisclosure`: Collapsible "show more" section built on reka Collapsible.
+- `LpDynamicIsland`: A small dark pill that grows into whatever is going on and shrinks back when it is over: an upload's progress, a call, a timer, "deployed".
 - `LpGlowBorder`: A gradient that runs round the edge of whatever it wraps.
+- `LpImageTrail`: Images left behind the pointer as it crosses an area: a landing page's hero, a gallery's cover, a "made with" wall.
 - `LpMagnetic`: Leans what it wraps toward a nearby pointer and lets it spring back when the pointer leaves.
 - `LpProgressiveBlur`: An edge where content dissolves instead of being cut: the top of a list under a sticky header, the foot of a feed above a floating composer, the end of a row of cards.
 - `LpRevealOnScroll`: Content that arrives when it is first scrolled into view.

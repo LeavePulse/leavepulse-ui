@@ -1,0 +1,93 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+</script>
+
+<script setup lang="ts">
+/*
+ * A switch with some give: the thumb stretches as it runs across, wobbles as
+ * it lands, and the colour pours in behind it from the side it left. For the
+ * one switch a page is about (a feature flag on its own card, "go live"),
+ * not for a settings list; LpSwitch is the everyday one.
+ *
+ *   <LpLiquidToggle v-model="live" label="Go live" />
+ *
+ * - A button with role switch: Space and Enter flip it, a screen reader hears
+ *   on and off. `label` (or the default slot) names it and sits beside it;
+ *   without one, pass `aria-label`.
+ * - The stretch is a script animation of the thumb's scale only, so it never
+ *   fights the travel; under reduced motion the thumb just moves.
+ * - Plays the toggle sound when sound is on.
+ */
+import { computed, ref, useId, useSlots } from "vue"
+import { durationToken, prefersReducedMotion } from "../composables/easing"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useSound } from "../sound/useSound"
+
+const props = withDefaults(
+  defineProps<{
+    label?: string
+    disabled?: boolean
+  }>(),
+  { disabled: false },
+)
+const on = defineModel<boolean>({ default: false })
+const sound = useSound()
+const slots = useSlots()
+const labelled = computed(() => Boolean(props.label || slots.default))
+const labelId = useId()
+
+const thumb = ref<HTMLElement | null>(null)
+
+function flip() {
+  if (props.disabled) return
+  on.value = !on.value
+  sound.play(on.value ? "toggle-on" : "toggle-off")
+  const el = thumb.value
+  if (!el || prefersReducedMotion(el.ownerDocument.defaultView ?? undefined)) return
+  el.animate(
+    [
+      { scale: "1 1" },
+      { scale: "1.55 0.8", offset: 0.35 },
+      { scale: "0.9 1.08", offset: 0.68 },
+      { scale: "1.04 0.97", offset: 0.85 },
+      { scale: "1 1" },
+    ],
+    { duration: durationToken("duration-slow", 320, el) * 1.5, easing: "ease-out" },
+  )
+}
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex items-center gap-3 text-sm text-ink")
+</script>
+
+<template>
+  <span :class="rootClass" data-lp-liquid-toggle :data-state="on ? 'on' : 'off'">
+    <button
+      v-bind="rest"
+      type="button"
+      role="switch"
+      :aria-checked="on ? 'true' : 'false'"
+      :aria-labelledby="labelled ? labelId : undefined"
+      :disabled="disabled"
+      class="group/liquid relative h-8 w-14 shrink-0 overflow-hidden rounded-pill border border-line bg-surface-soft outline-none transition-[border-color] duration-[var(--duration-medium)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55"
+      :class="on ? 'border-transparent' : ''"
+      @click="flip"
+    >
+      <!-- The colour, poured in from where the thumb started. -->
+      <span
+        class="absolute inset-0 bg-brand transition-[clip-path] duration-[var(--duration-slow)] ease-[var(--ease-travel)] motion-reduce:transition-none"
+        :style="{ clipPath: on ? 'circle(150% at 1rem 50%)' : 'circle(0% at 1rem 50%)' }"
+        aria-hidden="true"
+      />
+      <span
+        ref="thumb"
+        class="absolute left-1 top-1/2 size-6 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25),inset_0_-2px_4px_rgb(0_0_0/0.08),inset_0_2px_3px_rgb(255_255_255/0.9)] transition-[translate] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:left-auto rtl:right-1"
+        :class="on ? 'translate-x-[1.375rem] rtl:-translate-x-[1.375rem]' : ''"
+        aria-hidden="true"
+      />
+    </button>
+    <span v-if="labelled" :id="labelId" class="select-none" @click="flip">
+      <slot>{{ label }}</slot>
+    </span>
+  </span>
+</template>

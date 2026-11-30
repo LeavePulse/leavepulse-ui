@@ -35,9 +35,16 @@ export default {
   </LpSwipeDeck>
   <ul class="w-80 text-xs text-muted"><li v-for="(line, i) in log" :key="i">{{ line }}</li></ul>
 </div>`,
-  thumb: `<div class="relative h-28 w-48">
-  <div class="absolute inset-x-3 top-3 h-24 rounded-card border border-line bg-surface-raised opacity-60" />
-  <div class="absolute inset-x-0 top-0 h-24 rotate-[-6deg] rounded-card border border-line bg-surface-raised shadow-panel" />
+  thumb: `<div class="flex flex-col items-center gap-2">
+  <div class="relative h-28 w-44">
+    <div class="absolute inset-x-3 top-3 h-24 rounded-card border border-line bg-surface-raised opacity-60" />
+    <div class="absolute inset-0 h-24 translate-x-4 rotate-[8deg] rounded-card border border-line bg-surface-raised p-3 shadow-panel">
+      <span class="absolute end-3 top-3 rotate-12 rounded-control border-2 border-action px-1.5 text-[10px] font-bold uppercase text-action">Keep</span>
+      <div class="mt-7 h-2.5 w-24 rounded bg-ink/25" /><div class="mt-2 h-2 w-16 rounded bg-ink/10" />
+      <span class="mt-3 inline-block rounded-pill bg-danger-soft px-2 text-[10px] text-danger">CPU 92%</span>
+    </div>
+  </div>
+  <div class="flex items-center gap-3"><span class="grid size-8 place-items-center rounded-full border border-line text-danger">✕</span><span class="grid size-8 place-items-center rounded-full border border-line text-action">✓</span></div>
 </div>`,
   thumbState: false,
 } satisfies EntryDef

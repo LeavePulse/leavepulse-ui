@@ -189,8 +189,9 @@ onMounted(() => {
   if (!el) return
   for (const type of ["keyup", "click", "select", "focus", "scroll"]) el.addEventListener(type, trackCaret)
   el.ownerDocument.addEventListener("selectionchange", trackCaret)
-  if (typeof ResizeObserver !== "undefined") {
-    observer = new ResizeObserver(measure)
+  const Observer = nodeWindow(el).ResizeObserver
+  if (Observer) {
+    observer = new Observer(measure)
     observer.observe(el)
   }
 })

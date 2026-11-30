@@ -46,4 +46,10 @@ export default {
     </LpTable>
   </div>
 </div>`,
+  thumb: `<div class="w-56 overflow-hidden rounded-card border border-line bg-surface-raised text-[10px]">
+  <div class="flex items-center gap-1 bg-surface-soft px-2 py-1 font-semibold text-muted">▾ Services <span class="ms-auto">2</span></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-action" /><div class="h-1.5 rounded bg-ink/20" style="width:60px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-action" /><div class="h-1.5 rounded bg-ink/20" style="width:44px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div>
+  <div class="flex items-center gap-1 bg-surface-soft px-2 py-1 font-semibold text-muted">▾ Data <span class="ms-auto">1</span></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-danger" /><div class="h-1.5 rounded bg-ink/20" style="width:70px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div>
+  <div class="flex items-center gap-1 bg-surface-soft px-2 py-1 font-semibold text-muted">▸ Edge <span class="ms-auto">3</span></div>
+</div>`,
+  thumbState: false,
 } satisfies EntryDef

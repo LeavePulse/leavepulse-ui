@@ -50,4 +50,9 @@ export default {
     </LpTable>
   </div>
 </div>`,
+  thumb: `<div class="w-56 overflow-hidden rounded-card border border-line bg-surface-raised">
+  <div class="flex gap-2 border-b border-line bg-surface-soft px-2 py-1.5"><div class="h-1.5 w-10 rounded bg-ink/30" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/30" /></div>
+  <div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-action" /><div class="h-1.5 rounded bg-ink/20" style="width:70px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div><div class="border-y border-brand bg-brand-soft/50"><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-brand" /><div class="h-1.5 rounded bg-ink/20" style="width:54px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-action" /><div class="h-1.5 rounded bg-ink/20" style="width:62px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div><div class="flex items-center gap-2 px-2 py-1.5"><span class="size-1.5 rounded-full bg-danger" /><div class="h-1.5 rounded bg-ink/20" style="width:40px" /><div class="ms-auto h-1.5 w-6 rounded bg-ink/10" /></div>
+</div>`,
+  thumbState: false,
 } satisfies EntryDef

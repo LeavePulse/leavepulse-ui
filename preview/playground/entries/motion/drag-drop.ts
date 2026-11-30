@@ -40,4 +40,10 @@ export default {
   </div>
   <p class="text-xs text-muted">Dragging: {{ dragging ?? "nothing" }} · over: {{ over ?? "no zone" }}. A full team refuses a drop; Escape cancels.</p>
 </DragBoard>`,
+  thumb: `<div class="relative flex gap-3">
+  <div class="flex w-28 flex-col gap-1.5 rounded-card border border-line p-2"><span class="text-[10px] font-semibold uppercase text-muted">Red</span><div class="flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-1.5 text-xs "><span class="size-4 rounded-full bg-brand/60" />Ana</div><div class="flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-1.5 text-xs "><span class="size-4 rounded-full bg-brand/60" />Bo</div></div>
+  <div class="flex w-28 flex-col gap-1.5 rounded-card border border-dashed border-brand bg-brand-soft/40 p-2"><span class="text-[10px] font-semibold uppercase text-muted">Blue</span><div class="flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-1.5 text-xs "><span class="size-4 rounded-full bg-brand/60" />Kai</div><div class="h-7 rounded-control border border-dashed border-brand/60" /></div>
+  <div class="absolute left-20 top-16 w-28 rotate-[-5deg] shadow-panel"><div class="flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-1.5 text-xs border-brand"><span class="size-4 rounded-full bg-brand/60" />Mia</div></div>
+</div>`,
+  thumbState: false,
 } satisfies EntryDef
