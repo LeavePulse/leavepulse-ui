@@ -112,5 +112,34 @@ For a frame LpAppShell does not cover, compose it on the same grid:
 The parts' order does not matter, a part left out takes no room, and each
 merges its class with its own.
 
+## Also in 0.111.0: behaviour to check
+
+None of these needs a code change in most apps; each is worth a look.
+
+- **Labels:** `agentStatus.elapsed` is gone (the elapsed time uses the kit's
+  `time` units, "2m 5s"). A pack that still sets it gets an excess-property
+  error: delete the key.
+- **Sounds:** `SoundName` gained `done`, `drop`, `remove` and `info`. A
+  `Record<SoundName, …>` in the app needs the four keys. Info toasts now play
+  the quieter `info` (was `notify`); a toast replaced in place or a settled
+  `toast.promise` is heard, its loading toast is not. `sound.taps` gates
+  LpButton's tap only. Copies anywhere play `done`, and a copy toast is quiet.
+- **LpFileTree:** `role="treeitem"` and its ARIA state moved from the `<li>` to
+  the focusable row (`data-node-id`); the `<li>` is `role="none"`. Tests or
+  styles that matched `li[role=treeitem]` need the row instead.
+- **LpTreeSelect** is an LpFileTree in the popover: the pick shows as the row's
+  highlight (no tick), search also matches a node's path, and `multiple` ticks
+  cascade (with `branches=false` the model keeps the ticked leaves).
+- **LpRadioGroup:** an arrow key selects the radio it moves to (it only moved
+  focus when the key was tapped quickly).
+- **LpStat:** its delta uses LpDelta's rule: a `"+5"` string reads as up, the
+  sign is a true minus, numbers follow the locale.
+- **LpChatComposer:** files picked, dropped or pasted now honour `accept`;
+  `maxBytes` and a `rejected` event are new.
+- **LpInput / LpTagsInput:** a disabled button inside the field no longer dims
+  the whole field.
+- **New:** LpLiveRegion and `useAnnounce()`, `useFocusKeeper()` / `focusAfter()`,
+  `useFileDrop()`, `arrowFocus()`, `toneColor()`, `formatNumber()`.
+
 Known consumers at the time: Cursio, BotEco panel (`contentClass` / `asideClass`
 usages need the change above).
