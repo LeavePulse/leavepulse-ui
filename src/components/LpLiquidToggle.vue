@@ -69,11 +69,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
       :aria-checked="on ? 'true' : 'false'"
       :aria-labelledby="labelled ? labelId : undefined"
       :disabled="disabled"
-      class="group/liquid relative h-8 w-14 shrink-0 overflow-hidden rounded-pill border border-line bg-surface-soft outline-none transition-[border-color] duration-[var(--duration-medium)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55"
-      :class="on ? 'border-transparent' : ''"
+      class="group/liquid relative h-8 w-14 shrink-0 overflow-hidden rounded-pill border border-line outline-none transition-[background-color] duration-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55"
+      :class="on ? 'border-transparent bg-brand delay-[var(--duration-slow)] motion-reduce:delay-0' : 'bg-surface-soft'"
       @click="flip"
     >
-      <!-- The colour, poured in from where the thumb started. -->
+      <!-- The colour, poured in from where the thumb started. Once it is in,
+           the track takes the colour too, so the rounded ends have no dark
+           track under their antialiased edge to show as a rim. -->
       <span
         class="absolute inset-0 bg-brand transition-[clip-path] duration-[var(--duration-slow)] ease-[var(--ease-travel)] motion-reduce:transition-none"
         :style="{ clipPath: on ? 'circle(150% at 1rem 50%)' : 'circle(0% at 1rem 50%)' }"

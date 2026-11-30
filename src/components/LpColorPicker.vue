@@ -460,6 +460,13 @@ const fieldStyle = computed(() => ({
 const CHECKERBOARD =
   "repeating-conic-gradient(var(--color-line-strong) 0% 25%, transparent 0% 50%) 0 0 / 12px 12px"
 
+/* A swatch has the checkerboard under it only when its colour lets it through.
+   Under an opaque colour it showed anyway, at the rounded corner: the colour's
+   own edge is antialiased, and its half-covered pixels let the light squares
+   through as a pale rim (most of all in Firefox, which cuts each layer's
+   corner on its own). */
+const underlay = (css: string) => ((parseColor(css)?.a ?? 1) < 1 ? { background: CHECKERBOARD } : undefined)
+
 /* ── recent colours ───────────────────────────────
    Persisted per `recentKey`, newest first, de-duplicated by hex so the same
    colour picked twice moves to the front instead of filling the row. Kept in
@@ -669,7 +676,7 @@ const guardOutside = useOutsideGuard()
           :title="current"
           class="relative shrink-0 overflow-hidden rounded-full outline-none ring-2 ring-offset-2 ring-offset-surface-raised transition-[box-shadow,scale] duration-(--duration-fast) hover:scale-110 focus-visible:ring-ring data-[state=open]:ring-brand disabled:cursor-not-allowed disabled:opacity-55"
           :class="[SWATCH_SIZE[size], selected ? 'ring-ink' : 'ring-line']"
-          :style="{ background: CHECKERBOARD }"
+          :style="selected ? underlay(previewCss) : undefined"
         >
           <span class="block size-full" :style="{ background: selected ? previewCss : ANY_COLOUR }" />
           <LpIcon v-if="!selected" name="lucide:pipette" :size="12" class="absolute inset-0 m-auto text-white drop-shadow" />
@@ -696,7 +703,7 @@ const guardOutside = useOutsideGuard()
                white, would show it through as a see-through outline. -->
           <span
             class="relative size-5 shrink-0 overflow-hidden rounded-inner"
-            :style="{ background: CHECKERBOARD }"
+            :style="underlay(previewCss)"
           >
             <span class="block size-full" :style="{ backgroundColor: previewCss }" />
             <span class="pointer-events-none absolute inset-0 rounded-inner ring-1 ring-inset ring-line" />
@@ -861,7 +868,7 @@ const guardOutside = useOutsideGuard()
                   :aria-pressed="isActiveSwatch(c)"
                   class="relative flex items-center justify-center overflow-hidden rounded-inner outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed motion-reduce:hover:scale-100 motion-reduce:active:scale-95"
                   :class="row.size"
-                  :style="{ background: CHECKERBOARD }"
+                  :style="underlay(c)"
                   @click="pickSwatch(c)"
                 >
                   <!-- On the checkerboard in both rows: a preset is opaque and
