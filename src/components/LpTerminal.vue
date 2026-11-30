@@ -90,6 +90,8 @@ function step() {
   }, line.type === "command" ? 250 : (line.delay ?? 180))
 }
 watch(revealed, (now) => now && play(), { immediate: true })
+// A script that arrives (or changes) after it came into view plays then.
+watch(() => props.lines, () => revealed.value && play(), { deep: true })
 onBeforeUnmount(() => clearTimeout(timer))
 
 const labels = useLabels<TerminalLabels>("terminal", { copy: "Copy the commands", replay: "Play again" }, () => props.labels)

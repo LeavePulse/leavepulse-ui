@@ -371,6 +371,7 @@ export const ru: KitLabels = {
   accordion: { expandAll: "Развернуть всё", collapseAll: "Свернуть всё" },
   checkboxGroup: { selectAll: "Выбрать все", clear: "Очистить" },
   terminal: { copy: "Копировать команды", replay: "Проиграть снова" },
+  marquee: { label: "Прокручивающаяся лента — фокус ставит на паузу" },
   select: {
     clear: "Очистить",
     selected: "Выбрано: {count}",

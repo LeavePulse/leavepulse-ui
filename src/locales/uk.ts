@@ -103,6 +103,7 @@ import type { EventCalendarLabels } from "../components/LpEventCalendar.vue"
 import type { AccordionLabels } from "../components/LpAccordion.vue"
 import type { CheckboxGroupLabels } from "../components/LpCheckboxGroup.vue"
 import type { TerminalLabels } from "../components/LpTerminal.vue"
+import type { MarqueeLabels } from "../components/LpMarquee.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -220,6 +221,7 @@ export interface KitLabels {
   accordion: FullLabels<AccordionLabels>
   checkboxGroup: FullLabels<CheckboxGroupLabels>
   terminal: FullLabels<TerminalLabels>
+  marquee: FullLabels<MarqueeLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -602,6 +604,7 @@ export const uk: KitLabels = {
   accordion: { expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   checkboxGroup: { selectAll: "Вибрати все", clear: "Очистити" },
   terminal: { copy: "Копіювати команди", replay: "Програти знову" },
+  marquee: { label: "Стрічка, що прокручується — фокус ставить на паузу" },
   select: {
     clear: "Очистити",
     selected: "Вибрано: {count}",

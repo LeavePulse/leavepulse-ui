@@ -25,7 +25,7 @@ export interface StickyStep {
  * - `#step` draws a step's text instead of the title and description.
  * - On a phone the media sits above each step instead of beside them.
  */
-import { onBeforeUnmount, onMounted, ref } from "vue"
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 
 const props = defineProps<{ steps: StickyStep[] }>()
@@ -34,10 +34,12 @@ const active = ref(0)
 const list = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | undefined
 
-onMounted(() => {
+function observeSteps() {
   const host = list.value
-  if (!host || typeof IntersectionObserver === "undefined") return
+  if (!host) return
   const win = host.ownerDocument.defaultView ?? window
+  if (!("IntersectionObserver" in win)) return
+  observer?.disconnect()
   observer = new win.IntersectionObserver(
     (entries) => {
       for (const e of entries) {
@@ -53,7 +55,10 @@ onMounted(() => {
     { rootMargin: "-45% 0px -45% 0px" },
   )
   host.querySelectorAll("[data-index]").forEach((el) => observer!.observe(el))
-})
+}
+onMounted(observeSteps)
+// Steps that load or change later are watched too.
+watch(() => props.steps.map((s) => s.id).join("\u0000"), () => nextTick(observeSteps))
 onBeforeUnmount(() => observer?.disconnect())
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "grid gap-8 md:grid-cols-2")
@@ -61,7 +66,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "grid gap-8 md:gr
 
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-sticky-scroll>
-    <ol ref="list" class="m-0 flex list-none flex-col gap-[30vh] p-0 py-[20vh]">
+    <ol ref="list" class="m-0 flex list-none flex-col gap-[min(30svh,16rem)] p-0 py-[min(20svh,10rem)]">
       <li
         v-for="(step, i) in steps"
         :key="step.id"

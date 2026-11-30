@@ -19,11 +19,12 @@ export default { inheritAttrs: false }
  *   changing it morphs the pill to the new size (width, height and corner
  *   together) while the old content blurs out and the new one in.
  * - A view of `null` or one with no slot collapses it to the bare pill.
- * - It is a live region: a screen reader hears each new view's text. The
- *   content is the app's: buttons in it work as anywhere.
+ * - A screen reader hears each new view once, as it arrives (its text then),
+ *   not every change inside it (an upload's percent). The content is the
+ *   app's: buttons in it work as anywhere.
  * - Under reduced motion it changes size at once.
  */
-import { computed, ref, useSlots } from "vue"
+import { computed, nextTick, ref, useSlots, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useResizeObserver } from "../composables/useResizeObserver"
 
@@ -61,6 +62,13 @@ const height = computed(() => (current.value && size.value ? size.value.h : prop
 /* A short pill is fully round; a tall card keeps a generous, not a half-height, corner. */
 const radius = computed(() => Math.min(height.value / 2, 28))
 
+/* Said once per view, from the view's text as it first shows. */
+const said = ref("")
+watch(current, async (view) => {
+  await nextTick()
+  said.value = view ? (inner.value?.textContent ?? "").replace(/\s+/g, " ").trim() : ""
+})
+
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   "relative overflow-hidden bg-[oklch(0.16_0_0)] text-white shadow-panel ring-1 ring-white/10 transition-[width,height,border-radius] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none",
 )
@@ -71,8 +79,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     v-bind="rest"
     :class="rootClass"
     :style="{ width: `${width}px`, height: `${height}px`, borderRadius: `${radius}px` }"
-    role="status"
-    aria-live="polite"
     data-lp-dynamic-island
     :data-view="current ?? 'idle'"
   >
@@ -87,5 +93,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         <slot :name="current" />
       </div>
     </Transition>
+    <span class="sr-only" role="status">{{ said }}</span>
   </div>
 </template>

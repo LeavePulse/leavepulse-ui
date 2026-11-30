@@ -872,6 +872,11 @@
   --duration-fast: 120ms;
   --duration-medium: 160ms;
   --duration-slow: 230ms;
+  /* Redeclared here too: on a wrapper other than <html>, the short duration-*
+     utilities read these, which :root resolved against the smooth values. */
+  --transition-duration-fast: 120ms;
+  --transition-duration-medium: 160ms;
+  --transition-duration-slow: 230ms;
   --ease-emphasized: steps(5, end);
   --ease-travel: steps(7, end);
   --ease-settle: steps(5, end);

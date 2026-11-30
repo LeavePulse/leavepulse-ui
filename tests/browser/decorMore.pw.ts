@@ -52,12 +52,14 @@ test("radial menu: press, move toward a choice and let go picks it", async ({ pa
 test("dynamic island takes its view's size and goes back to the bare pill", async ({ page }) => {
   await page.goto("/tests/browser/?scenario=decor-more")
   const island = page.getByTestId("island")
-  await expect(island).toHaveAttribute("role", "status")
+  // The pill itself is not live (a percent ticking inside would be read every time): a status line says each view once.
+  await expect(island).not.toHaveAttribute("role", "status")
   expect(Math.round((await island.boundingBox())!.width)).toBe(120)
   await page.getByRole("button", { name: "Wide" }).click()
   await expect(island).toHaveAttribute("data-view", "wide")
   await expect.poll(async () => Math.round((await island.boundingBox())!.width)).toBe(256)
   await expect(island).toContainText("Uploading build")
+  await expect(island.getByRole("status")).toHaveText("Uploading build")
   await page.getByRole("button", { name: "Bare" }).click()
   await expect.poll(async () => Math.round((await island.boundingBox())!.width)).toBe(120)
 })

@@ -367,6 +367,7 @@ export const es: KitLabels = {
   accordion: { expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   checkboxGroup: { selectAll: "Seleccionar todo", clear: "Borrar" },
   terminal: { copy: "Copiar los comandos", replay: "Reproducir de nuevo" },
+  marquee: { label: "Cinta en movimiento: el foco la detiene" },
   select: {
     clear: "Borrar",
     selected: "Seleccionados: {count}",

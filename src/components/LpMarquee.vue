@@ -1,6 +1,12 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** Wording of LpMarquee. */
+export type MarqueeLabels = {
+  /** The row's name; it also says how to stop it. */
+  label: string
+}
 </script>
 
 <script setup lang="ts">
@@ -16,7 +22,11 @@ export default { inheritAttrs: false }
  * - The edges fade (`fade=false` drops it). The copy that makes the loop
  *   seamless is hidden from screen readers and the keyboard.
  * - Under reduced motion it stands still and scrolls by hand instead.
+ * - The row itself takes focus (named by `labels.label`), and focus stops it:
+ *   content that moves for longer than five seconds must be stoppable by
+ *   keyboard too (WCAG 2.2.2), even when nothing in it is focusable.
  */
+import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 
 const props = withDefaults(
@@ -28,13 +38,16 @@ const props = withDefaults(
     fade?: boolean
     /** Space between items, any CSS length. */
     gap?: string
+    labels?: Partial<MarqueeLabels>
   }>(),
   { duration: 30, reverse: false, vertical: false, pauseOnHover: true, fade: true, gap: "2.5rem" },
 )
 
+const labels = useLabels<MarqueeLabels>("marquee", { label: "Scrolling list — focus to pause" }, () => props.labels)
+
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   [
-    "lp-marquee group/marquee relative flex overflow-hidden motion-reduce:overflow-auto",
+    "lp-marquee group/marquee relative flex overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:overflow-auto",
     props.vertical ? "flex-col" : "flex-row",
     props.fade ? (props.vertical ? "[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]" : "[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]") : "",
   ].join(" "),
@@ -49,6 +62,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     :data-vertical="vertical || undefined"
     :data-reverse="reverse || undefined"
     :data-pause="pauseOnHover || undefined"
+    tabindex="0"
+    role="region"
+    :aria-label="labels.label"
     data-lp-marquee
   >
     <div v-for="copy in 2" :key="copy" class="lp-marquee__track" :aria-hidden="copy === 2 ? 'true' : undefined" :inert="copy === 2 || undefined">
@@ -84,7 +100,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   animation-direction: reverse;
 }
 .lp-marquee[data-pause]:hover .lp-marquee__track,
-.lp-marquee[data-pause]:focus-within .lp-marquee__track {
+.lp-marquee:focus-within .lp-marquee__track {
   animation-play-state: paused;
 }
 @keyframes lp-marquee-x {

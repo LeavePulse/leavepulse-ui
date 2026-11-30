@@ -29,7 +29,7 @@ export interface Beam {
  * - Decoration only (hidden from screen readers); under reduced motion the
  *   lines stay and the light does not run.
  */
-import { onMounted, ref } from "vue"
+import { onBeforeUnmount, onMounted, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { toneLook } from "./tone"
@@ -61,6 +61,16 @@ function layout() {
   })
 }
 useResizeObserver(root, layout)
+/* An end can move without the root changing size (a box growing inside it): watch the ends too. */
+let ends: ResizeObserver | undefined
+onMounted(() => {
+  const host = root.value
+  const RO = host?.ownerDocument.defaultView?.ResizeObserver
+  if (!host || !RO) return
+  ends = new RO(() => layout())
+  host.querySelectorAll("[data-beam]").forEach((el) => ends!.observe(el))
+})
+onBeforeUnmount(() => ends?.disconnect())
 onMounted(() => requestAnimationFrame(layout))
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative isolate")

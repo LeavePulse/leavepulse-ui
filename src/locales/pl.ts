@@ -370,6 +370,7 @@ export const pl: KitLabels = {
   accordion: { expandAll: "Rozwiń wszystko", collapseAll: "Zwiń wszystko" },
   checkboxGroup: { selectAll: "Zaznacz wszystko", clear: "Wyczyść" },
   terminal: { copy: "Kopiuj polecenia", replay: "Odtwórz ponownie" },
+  marquee: { label: "Przewijany pasek — fokus go zatrzymuje" },
   select: {
     clear: "Wyczyść",
     selected: "Wybrano: {count}",

@@ -47,15 +47,17 @@ watch(
     await nextTick()
     const to = el.offsetHeight
     if (Math.abs(to - from) < 1) return
+    // Clipped only while the height travels: at rest a focus ring or a shadow at the edge shows whole.
+    el.style.overflow = "hidden"
     el.animate([{ height: `${from}px` }, { height: `${to}px` }], {
       duration: durationToken("duration-slow", 320, el),
       easing: easingToken("ease-travel", undefined, el),
-    })
+    }).finished.finally(() => (el.style.overflow = ""))
   },
   { flush: "pre" },
 )
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative overflow-hidden")
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
 </script>
 
 <template>

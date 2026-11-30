@@ -367,6 +367,7 @@ export const de: KitLabels = {
   accordion: { expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },
   checkboxGroup: { selectAll: "Alle auswählen", clear: "Leeren" },
   terminal: { copy: "Befehle kopieren", replay: "Erneut abspielen" },
+  marquee: { label: "Laufband – Fokus hält es an" },
   select: {
     clear: "Leeren",
     selected: "Ausgewählt: {count}",
