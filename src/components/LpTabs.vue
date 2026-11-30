@@ -1,5 +1,12 @@
+<script lang="ts">
+/** The tabs' parts, for their `ui` prop, `lpConfig({ ui: { tabs } })` and `[data-part]` CSS. */
+export type TabsPart = "list" | "trigger" | "indicator" | "panel"
+</script>
+
 <script setup lang="ts">
 import { isHTMLElement } from "../composables/useView"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { mergeClass } from "../composables/useMergedClass"
 import { usePaletteCommands, usePaletteScope } from "../composables/usePaletteCommands"
 import { Motion } from "motion-v"
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui"
@@ -76,6 +83,8 @@ const props = withDefaults(
      * an overlay, `true` opts in on a page that keeps no URL of its own.
      */
     history?: boolean
+    /** Classes for the parts: list (the strip's frame), trigger, indicator (the sliding marker), panel. */
+    ui?: UiOverrides<TabsPart>
   }>(),
   { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined },
 )
@@ -201,6 +210,29 @@ function releaseFocusAfterPointer(event: PointerEvent) {
   if (isHTMLElement(target)) target.blur()
 }
 
+const ui = useUi<TabsPart>(
+  "tabs",
+  () => ({
+    list: props.variant === "contained" && !bottom.value ? "rounded-control border border-line bg-surface-soft" : "",
+    trigger: [
+      "relative inline-flex items-center justify-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45",
+      bottom.value ? BOTTOM_ITEM : "shrink-0 gap-1.5 whitespace-nowrap text-sm",
+      props.block && !bottom.value ? "flex-1" : "",
+      props.variant === "underline" ? "rounded-t-inner px-3 pt-1.5 pb-2" : "",
+      props.variant === "contained" || props.variant === "plain" ? "rounded-inner px-3 py-1.5" : "",
+      props.accent ? "data-[state=active]:text-brand" : "data-[state=active]:text-ink",
+    ].join(" "),
+    indicator:
+      props.variant === "underline"
+        ? ["absolute inset-x-0 -bottom-px z-0 h-0.5 rounded-full", props.accent ? "bg-brand" : "bg-ink"].join(" ")
+        : bottom.value
+          ? [BOTTOM_MARKER, props.accent ? "bg-brand" : "bg-ink"].join(" ")
+          : ["absolute inset-0 z-0 rounded-inner shadow-sm", props.accent ? "border border-brand/35 bg-brand/12" : "border border-line bg-surface-raised"].join(" "),
+    panel: "mt-3 overflow-hidden",
+  }),
+  () => props.ui,
+)
+
 const paletteScope = usePaletteScope()
 usePaletteCommands(() => props.items.map(item => ({
   id: `${paletteScope?.id}/tabs/${pillId}/${item.value}`, label: props.label ? `${props.label}: ${item.label}` : item.label,
@@ -218,7 +250,8 @@ usePaletteCommands(() => props.items.map(item => ({
       ref="strip"
       v-bind="bottom ? {} : {
         inline: !block,
-        class: variant === 'contained' ? 'rounded-control border border-line bg-surface-soft' : undefined,
+        class: ui.list || undefined,
+        'data-part': 'list',
         contentClass: variant === 'contained' ? 'p-1' : undefined,
       }"
     >
@@ -246,17 +279,8 @@ usePaletteCommands(() => props.items.map(item => ({
         :value="item.value"
         :disabled="item.disabled"
         :title="compact && item.icon && !bottom ? item.label : undefined"
-        class="relative inline-flex items-center justify-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45"
-        :class="[
-          bottom
-            ? BOTTOM_ITEM
-            : 'shrink-0 gap-1.5 whitespace-nowrap text-sm',
-          block && !bottom ? 'flex-1' : '',
-          variant === 'underline' ? 'rounded-t-inner px-3 pt-1.5 pb-2' : '',
-          variant === 'contained' || variant === 'plain' ? 'rounded-inner px-3 py-1.5' : '',
-          accent ? 'data-[state=active]:text-brand' : 'data-[state=active]:text-ink',
-          hovered === item.value && !bottom ? 'text-ink' : !hoverFollow && !bottom ? 'text-muted hover:text-ink' : 'text-muted',
-        ]"
+        :class="mergeClass(hovered === item.value && !bottom ? 'text-ink' : !hoverFollow && !bottom ? 'text-muted hover:text-ink' : 'text-muted', ui.trigger)"
+        data-part="trigger"
         @pointerenter="hoverFollow && !item.disabled && (hovered = item.value)"
         @pointerup="releaseFocusAfterPointer"
         @click="clickPick(item)"
@@ -268,21 +292,13 @@ usePaletteCommands(() => props.items.map(item => ({
           v-if="pillUnder(item.value, current)"
           :layout-id="pillId"
           :transition="pillTransition"
-          :class="variant === 'underline'
-            ? [
-                'absolute inset-x-0 -bottom-px z-0 h-0.5 rounded-full',
-                accent ? 'bg-brand' : 'bg-ink',
-              ]
-            : bottom
-              ? [BOTTOM_MARKER, accent ? 'bg-brand' : 'bg-ink']
-              : [
-                  'absolute inset-0 z-0 rounded-inner shadow-sm',
-                  accent
-                    ? 'border border-brand/35 bg-brand/12'
-                    : 'border border-line bg-surface-raised',
-                ]"
+          :class="ui.indicator"
+          data-part="indicator"
         />
-        <LpTabFace :item="item" :bottom="bottom" :compact="compact" :active="current === item.value" />
+        <!-- #tab draws the tab's face; the trigger (its role, keys and marker) stays the kit's. -->
+        <slot name="tab" :item="item" :active="current === item.value">
+          <LpTabFace :item="item" :bottom="bottom" :compact="compact" :active="current === item.value" />
+        </slot>
       </TabsTrigger>
       </LpContextMenu>
       <!-- Items that arrive later (counts from a server, tabs from a route)
@@ -304,7 +320,8 @@ usePaletteCommands(() => props.items.map(item => ({
       v-if="$slots.panel"
       :layout="true"
       :transition="panelLayoutTransition"
-      class="mt-3 overflow-hidden"
+      :class="ui.panel"
+      data-part="panel"
     >
       <TabsContent
         v-for="item in items"

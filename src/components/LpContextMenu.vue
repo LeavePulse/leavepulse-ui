@@ -13,9 +13,13 @@ import { computed } from "vue"
 import { hints } from "../composables/useHints"
 import { HINT_SIGNALS, noteContextTarget } from "../composables/hintSignals"
 import ContextMenuItems from "./ContextMenuItems.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import MenuTitle from "./MenuTitle.vue"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import { useOutsideGuard, usePortalTarget, useView, viewDocument } from "../composables/useView"
+
+/** The menu's parts, for its `ui` prop, `lpConfig({ ui: { contextMenu } })` and `[data-part]` CSS. */
+export type ContextMenuPart = "panel" | "item"
 
 export interface ContextMenuItemDef {
   label: string
@@ -78,6 +82,8 @@ const props = withDefaults(defineProps<{
   /** An icon beside the title, or `titleImage` for a picture (an avatar, a logo). */
   titleIcon?: string
   titleImage?: string
+  /** Classes for the parts: panel, item. */
+  ui?: UiOverrides<ContextMenuPart>
   /**
    * Do not count this element as "has a right-click menu" for hint tips: for
    * menus that only hold generic items (a whole table without row actions).
@@ -96,7 +102,12 @@ const emit = defineEmits<{ "update:open": [open: boolean] }>()
 const enabled = computed(() => props.always || props.items.length > 0)
 const hinted = computed(() => enabled.value && !props.noHint)
 
-const PANEL = `${POPOVER_PANEL} ${PANEL_FIT} z-(--z-popover) min-w-48 p-1 outline-none`
+const ui = useUi<ContextMenuPart>(
+  "contextMenu",
+  () => ({ panel: `${POPOVER_PANEL} ${PANEL_FIT} z-(--z-popover) min-w-48 p-1 outline-none`, item: "" }),
+  () => props.ui,
+)
+const PANEL = computed(() => ui.value.panel)
 
 // A menu opened over a text field takes focus, and on close reka hands it to the
 // trigger, so the caret and the selection the user right-clicked are gone — the
@@ -212,11 +223,17 @@ defineOptions({ inheritAttrs: false })
         @escape-key-down="guardOutside"
         :collision-padding="8"
         :class="PANEL"
+        data-lp-context-menu-panel
+        data-part="panel"
         :aria-label="title"
         @close-auto-focus="returnFocus"
       >
         <MenuTitle v-if="title" :title="title" :subtitle="subtitle" :icon="titleIcon" :image="titleImage" />
-        <ContextMenuItems :items="items" :panel="PANEL" />
+        <slot name="header" />
+        <ContextMenuItems :items="items" :panel="PANEL" :item-class="ui.item || undefined">
+          <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
+        </ContextMenuItems>
+        <slot name="footer" />
       </ContextMenuContent>
     </ContextMenuPortal>
   </ContextMenuRoot>

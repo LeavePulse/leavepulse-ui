@@ -123,3 +123,34 @@ test("empty state, form field, section and alert: parts, slots and their new opt
   await expect(alert.locator('[data-part="body"]')).toHaveClass(/italic/)
   await expect(alert.getByRole("button", { name: "Clean up" })).toBeVisible()
 })
+
+test("tabs, dropdown and context menus, autocomplete: parts, placement and slots", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=menu-parts")
+  await expect(page.getByTestId("own-tab")).toHaveText(["Alpha •", "Beta"])
+  await expect(page.getByRole("tab", { name: "Alpha" })).toHaveClass(/uppercase/)
+  await page.getByRole("tab", { name: "Beta" }).click()
+  await expect(page.getByTestId("own-tab")).toHaveText(["Alpha", "Beta •"])
+
+  await page.getByRole("button", { name: "Menu" }).click()
+  const panel = page.locator("[data-lp-dropdown-menu]")
+  await expect(panel).toHaveClass(/w-64/)
+  await expect(panel.getByTestId("menu-header")).toBeVisible()
+  await expect(panel.getByTestId("own-item")).toHaveText(["» Rename", "» Delete"])
+  await expect(panel.locator('[data-part="item"]').first()).toHaveClass(/py-3/)
+  const trigger = (await page.getByRole("button", { name: "Menu" }).boundingBox())!
+  expect((await panel.boundingBox())!.x).toBeGreaterThan(trigger.x + trigger.width - 1)
+  await page.keyboard.press("Escape")
+
+  await page.getByTestId("ctx-target").click({ button: "right" })
+  const ctx = page.locator("[data-lp-context-menu-panel]")
+  await expect(ctx).toHaveClass(/min-w-80/)
+  await expect(ctx.getByTestId("ctx-footer")).toBeVisible()
+  await page.keyboard.press("Escape")
+
+  const city = page.getByRole("combobox", { name: "City" })
+  await city.fill("v")
+  await expect(page.getByTestId("own-city").first()).toContainText("🏙")
+  await expect(page.locator('[data-part="panel"]').last()).toHaveClass(/w-96/)
+  await city.fill("zzz")
+  await expect(page.getByTestId("own-city-empty")).toHaveText("No “zzz”")
+})

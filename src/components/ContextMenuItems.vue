@@ -42,9 +42,16 @@ const props = withDefaults(
     panel: string
     /** Which reka menu family the rows belong to. */
     kind?: "context" | "dropdown"
+    /** The menu's `ui.item`, merged over each row's own. */
+    itemClass?: string
   }>(),
   { kind: "context" },
 )
+
+defineSlots<{
+  /** A plain row's content, passed down into submenus. */
+  item?: (props: { item: ContextMenuItemDef }) => unknown
+}>()
 
 const PRIMITIVES = {
   context: {
@@ -85,7 +92,8 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
     <component :is="P.Sub" v-if="item.children?.length">
       <component
         :is="P.SubTrigger"
-        :class="[ITEM, 'justify-between text-ink data-[highlighted]:text-brand data-[state=open]:bg-brand-soft data-[state=open]:text-brand']"
+        :class="[ITEM, 'justify-between text-ink data-[highlighted]:text-brand data-[state=open]:bg-brand-soft data-[state=open]:text-brand', itemClass]"
+        data-part="item"
         :disabled="item.disabled"
       >
         <span class="flex items-center gap-2">
@@ -96,7 +104,9 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       </component>
       <component :is="P.Portal" :to="portalTo">
         <component :is="P.SubContent" @interact-outside="guardOutside" @focus-outside="guardOutside" @escape-key-down="guardOutside" :collision-padding="8" :class="panel" :side-offset="2" :align-offset="-4">
-          <ContextMenuItems :items="item.children" :panel="panel" :kind="kind" />
+          <ContextMenuItems :items="item.children" :panel="panel" :kind="kind" :item-class="itemClass">
+            <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
+          </ContextMenuItems>
         </component>
       </component>
     </component>
@@ -109,7 +119,8 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       :is="P.CheckboxItem"
       v-else-if="item.checked !== undefined"
       :model-value="item.checked"
-      :class="[ITEM, 'justify-between text-ink data-[highlighted]:text-brand']"
+      :class="[ITEM, 'justify-between text-ink data-[highlighted]:text-brand', itemClass]"
+      data-part="item"
       :disabled="item.disabled"
       @select.prevent="item.onSelect?.()"
     >
@@ -131,7 +142,8 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       v-else-if="item.selected !== undefined"
       role="menuitemradio"
       :aria-checked="item.selected"
-      :class="[ITEM, 'justify-between text-ink data-[highlighted]:text-brand']"
+      :class="[ITEM, 'justify-between text-ink data-[highlighted]:text-brand', itemClass]"
+      data-part="item"
       :disabled="item.disabled"
       @select="item.onSelect?.()"
     >
@@ -151,16 +163,20 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
     <component
       :is="P.Item"
       v-else
-      :class="[ITEM, 'justify-between', item.danger ? 'text-danger data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger' : 'text-ink data-[highlighted]:text-brand']"
+      :class="[ITEM, 'justify-between', item.danger ? 'text-danger data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger' : 'text-ink data-[highlighted]:text-brand', itemClass]"
+      data-part="item"
       :disabled="item.disabled"
       @select="item.onSelect?.()"
     >
+      <!-- #item draws a plain row's content; the row (its role, keys, select) stays the menu's. -->
+      <slot name="item" :item="item">
       <span class="flex items-center gap-2">
         <span v-if="item.swatch" :class="SWATCH" :style="{ background: item.swatch }" />
         <LpIcon v-else-if="item.icon" :name="item.icon" :size="15" :class="ICON" />
         <span :style="item.labelStyle">{{ item.label }}</span>
       </span>
       <MenuShortcut v-if="item.shortcut" :combo="item.shortcut" />
+      </slot>
     </component>
   </template>
 </template>

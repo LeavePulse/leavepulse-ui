@@ -1,4 +1,16 @@
+<script lang="ts">
+// The root is DropdownMenuRoot, which renders nothing: the consumer's class and
+// attributes go on the panel.
+export default { inheritAttrs: false }
+
+/** The menu's parts, for its `ui` prop, `lpConfig({ ui: { dropdownMenu } })` and `[data-part]` CSS. */
+export type DropdownMenuPart = "panel" | "item"
+</script>
+
 <script setup lang="ts">
+import { computed, useAttrs } from "vue"
+import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useMenuPalette, type PaletteControlOptions } from "../composables/usePaletteCommands"
 /*
  * A menu opened from a button (usually a row's "…"). Its items are the same
@@ -31,9 +43,27 @@ const props = withDefaults(defineProps<{
    * menu). Opening it then counts toward the hint system's right-click tip.
    */
   rightClickToo?: boolean
-}>(), { palette: undefined })
+  /** Which side of the trigger the menu opens on; it flips when there is no room. */
+  side?: "top" | "right" | "bottom" | "left"
+  /** How it lines up with the trigger: its end (the default, for a row's "…"), centre or start. */
+  align?: "start" | "center" | "end"
+  sideOffset?: number
+  /** Classes for the parts: panel, item. */
+  ui?: UiOverrides<DropdownMenuPart>
+}>(), { palette: undefined, side: "bottom", align: "end", sideOffset: 6 })
 
-const PANEL = `${POPOVER_PANEL} ${PANEL_FIT} z-(--z-popover) min-w-44 p-1 outline-none`
+const ui = useUi<DropdownMenuPart>(
+  "dropdownMenu",
+  () => ({ panel: `${POPOVER_PANEL} ${PANEL_FIT} z-(--z-popover) min-w-44 p-1 outline-none`, item: "" }),
+  () => props.ui,
+)
+/* The panel's classes, the instance's class over all: submenus open in the same panel. */
+const attrs = useAttrs()
+const PANEL = computed(() => mergeClass(ui.value.panel, attrs.class as string | undefined))
+const panelAttrs = computed(() => {
+  const { class: _class, ...rest } = attrs
+  return rest
+})
 // reka names the menu after its trigger, and aria-labelledby beats aria-label:
 // a `title` only names the menu with that link taken off. MenuTitle itself is
 // hidden from assistive tech, so nothing is announced twice.
@@ -65,13 +95,21 @@ useMenuPalette(props)
         @interact-outside="guardOutside"
         @escape-key-down="guardOutside"
         :collision-padding="8"
-        :side-offset="6"
-        align="end"
+        :side="side"
+        :side-offset="sideOffset"
+        :align="align"
         :class="PANEL"
-        v-bind="title ? { 'aria-label': title, 'aria-labelledby': undefined } : {}"
+        data-lp-dropdown-menu
+        data-part="panel"
+        v-bind="{ ...panelAttrs, ...(title ? { 'aria-label': title, 'aria-labelledby': undefined } : {}) }"
       >
         <MenuTitle v-if="title" :title="title" :subtitle="subtitle" :icon="titleIcon" :image="titleImage" />
-        <ContextMenuItems :items="items" :panel="PANEL" kind="dropdown" />
+        <!-- #header and #footer stand in the panel around the items: a search, an account line, a "Manage…" link. -->
+        <slot name="header" />
+        <ContextMenuItems :items="items" :panel="PANEL" kind="dropdown" :item-class="ui.item || undefined">
+          <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
+        </ContextMenuItems>
+        <slot name="footer" />
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>

@@ -7,10 +7,14 @@ export type AutocompleteLabels = {
   empty: string
   loading: string
 }
+
+/** The autocomplete's parts, for its `ui` prop, `lpConfig({ ui: { autocomplete } })` and `[data-part]` CSS. */
+export type AutocompletePart = "panel" | "list" | "option" | "empty"
 </script>
 
 <script setup lang="ts">
 import FieldWrapper from "./FieldWrapper.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import IconCloseButton from "./IconCloseButton.vue"
 import { CONTROL_SIZE } from "./controlSize"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -92,6 +96,8 @@ const props = withDefaults(
      */
     selected?: AutocompleteSelection | null
     labels?: Partial<AutocompleteLabels>
+    /** Classes for the parts: panel (`w-96` unpins it from the field's width), list, option, empty. */
+    ui?: UiOverrides<AutocompletePart>
   }>(),
   { palette: undefined,
     size: "md",
@@ -271,6 +277,17 @@ const portalTo = usePortalTarget()
 const guardOutside = useOutsideGuard()
 
 usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.value.invalid })
+
+const ui = useUi<AutocompletePart>(
+  "autocomplete",
+  () => ({
+    panel: `${POPOVER_PANEL} z-(--z-popover) w-(--reka-combobox-trigger-width) overflow-hidden ${COMBOBOX_FIT}`,
+    list: "max-h-72 min-h-0 flex-1 overflow-y-auto p-1",
+    option: `${OPTION_ITEM} justify-between data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50`,
+    empty: "px-3 py-4 text-center text-sm italic text-muted",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
@@ -388,16 +405,17 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
         @interact-outside="guardOutside"
         @escape-key-down="guardOutside"
         v-bind="COMBOBOX_PANEL"
-        :class="[POPOVER_PANEL, 'z-(--z-popover) w-(--reka-combobox-trigger-width) overflow-hidden', COMBOBOX_FIT]"
+        :class="ui.panel"
+        data-part="panel"
         @open-auto-focus.prevent
         @mousedown.prevent
       >
-        <ComboboxViewport class="max-h-72 min-h-0 flex-1 overflow-y-auto p-1">
-          <div v-if="loading" class="px-3 py-4 text-center text-sm italic text-muted">
+        <ComboboxViewport :class="ui.list" data-part="list">
+          <div v-if="loading" :class="ui.empty" data-part="empty">
             {{ loadingText ?? labels.loading }}
           </div>
-          <ComboboxEmpty v-else class="px-3 py-4 text-center text-sm italic text-muted">
-            {{ emptyText ?? labels.empty }}
+          <ComboboxEmpty v-else :class="ui.empty" data-part="empty">
+            <slot name="empty" :query="modelValue ?? ''">{{ emptyText ?? labels.empty }}</slot>
           </ComboboxEmpty>
 
           <ComboboxItem
@@ -406,10 +424,13 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
             :value="opt.value"
             :disabled="opt.disabled"
             :style="optionStagger(i)"
-            :class="[OPTION_ITEM, 'justify-between data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50']"
+            :class="ui.option"
+            data-part="option"
             @select.prevent="choose(opt)"
           >
-            <OptionContent :option="opt" />
+            <slot name="option" :option="opt">
+              <OptionContent :option="opt" />
+            </slot>
           </ComboboxItem>
         </ComboboxViewport>
       </ComboboxContent>
