@@ -42,6 +42,7 @@ export type ChecklistLabels = {
  * - A list of checkboxes to the keyboard and a screen reader; the progress is
  *   a labelled progress bar.
  */
+import LpProgress from "./LpProgress.vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { confetti } from "../composables/confetti"
 import { useLabels } from "../composables/useLpConfig"
@@ -125,20 +126,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           </Transition>
         </span>
       </div>
-      <div
-        class="h-1.5 overflow-hidden rounded-full bg-ink/[0.08]"
-        role="progressbar"
-        :aria-valuemin="0"
-        :aria-valuemax="total"
-        :aria-valuenow="count"
+      <LpProgress
+        :value="count"
+        :max="Math.max(total, 1)"
+        :tone="allDone ? 'success' : 'brand'"
         :aria-label="labels.progress.replace('{done}', String(count)).replace('{total}', String(total))"
-      >
-        <div
-          class="h-full origin-left rounded-full transition-[scale,background-color] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:origin-right"
-          :class="allDone ? 'bg-action' : 'bg-brand'"
-          :style="{ scale: `${total ? count / total : 0} 1` }"
-        />
-      </div>
+      />
     </header>
     <ul class="flex flex-col gap-1">
       <LpContextMenu v-for="item in items" :key="item.id" :items="rowMenu(item)" :title="item.label">

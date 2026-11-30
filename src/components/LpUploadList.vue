@@ -31,6 +31,7 @@ export type UploadListLabels = {
  * - Rows slide in when added and fold away when removed; the icon turns over
  *   into the outcome. A row's right-click menu holds the same actions.
  */
+import LpProgress from "./LpProgress.vue"
 import { ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
@@ -142,9 +143,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
         </div>
         <!-- The bar folds away once the file is through (it fills first), the error folds in. -->
         <LpCollapse :open="item.status === 'uploading' || item.status === 'queued'" fade>
-          <div class="h-1 overflow-hidden rounded-pill bg-ink/[0.08]" aria-hidden="true">
-            <div class="h-full rounded-pill bg-brand transition-[width] duration-[var(--duration-medium)] ease-[var(--ease-settle)]" :style="{ width: `${pct(item)}%` }" />
-          </div>
+          <LpProgress :value="pct(item)" class="h-1" :animate-on-mount="false" aria-hidden="true" />
         </LpCollapse>
         <LpCollapse :open="item.status === 'error'" fade>
           <p class="m-0 truncate text-xs text-danger">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
