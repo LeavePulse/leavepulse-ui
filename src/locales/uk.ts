@@ -265,6 +265,8 @@ export const uk: KitLabels = {
     confirm: "Підтвердити?",
     confirmAgain: "Натисніть ще раз, щоб підтвердити",
     confirmHold: "Натисніть і утримуйте, щоб підтвердити",
+    done: "Готово",
+    failed: "Не вдалося",
   },
   calendar: { previous: "Попередній місяць", next: "Наступний місяць" },
   chart: {

@@ -12,6 +12,10 @@ export type ButtonLabels = {
   confirmAgain: string
   /** The tooltip of a `confirm="hold"` button, and what a plain click on it is told. */
   confirmHold: string
+  /** Said when an `action` finished (with `feedback`). */
+  done: string
+  /** Said when an `action` failed (with `feedback`). */
+  failed: string
 }
 </script>
 
@@ -21,7 +25,7 @@ import { isElement, isHTMLElement } from "../composables/useView"
 import { useOptionalPaletteAction } from "../composables/paletteAction"
 import type { PaletteControlOptions } from "../composables/usePaletteCommands"
 import { tv, type VariantProps } from "tailwind-variants"
-import { computed, onMounted, onUpdated, ref, useAttrs, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
 import { HINT_SIGNALS, noteHotkeyTarget, reportHintUse } from "../composables/hintSignals"
 import { appleModifierLabel, parseCombo, useAppleKeyboard, useHotkeys } from "../composables/useHotkeys"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
@@ -29,6 +33,8 @@ import { useActionFailure } from "../composables/actionFailure"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useConfirmPress, type ConfirmPressMode } from "../composables/confirmPress"
 import LpLoader from "./LpLoader.vue"
+import LpIcon from "./LpIcon.vue"
+import { prefersReducedMotion } from "../composables/easing"
 import { resolveLink, type LinkTarget } from "./link"
 
 const button = tv({
@@ -166,8 +172,15 @@ const props = withDefaults(
     /** How long an armed `confirm` waits for the second press, ms. */
     confirmTimeout?: number
     labels?: Partial<ButtonLabels>
+    /**
+     * After an `action`, the button says how it went before going back to its
+     * label: a tick when it worked, a cross and a shake when it failed (the
+     * error toast still comes). On by default; false for an action whose
+     * result shows elsewhere at once (a dialog that closes, a page that changes).
+     */
+    feedback?: boolean
   }>(),
-  { palette: undefined, type: "button", holdMs: 1000, confirmTimeout: 3000 },
+  { palette: undefined, type: "button", holdMs: 1000, confirmTimeout: 3000, feedback: true },
 )
 
 const emit = defineEmits<{
@@ -184,6 +197,8 @@ const labels = useLabels<ButtonLabels>(
     confirm: "Confirm?",
     confirmAgain: "Press again to confirm",
     confirmHold: "Press and hold to confirm",
+    done: "Done",
+    failed: "Failed",
   },
   () => props.labels,
 )
@@ -193,13 +208,36 @@ const fail = useActionFailure(emit)
 const running = ref(false)
 const busy = computed(() => props.loading || running.value)
 
+/* How the last action ended, shown on the button for a moment. */
+const outcome = ref<"done" | "failed" | null>(null)
+let outcomeTimer: ReturnType<typeof setTimeout> | undefined
+function show(result: "done" | "failed") {
+  if (!props.feedback) return
+  clearTimeout(outcomeTimer)
+  outcome.value = result
+  outcomeTimer = setTimeout(() => (outcome.value = null), result === "done" ? 1100 : 1400)
+  const el = rootEl()
+  if (result === "failed" && el && !prefersReducedMotion(el.ownerDocument.defaultView ?? undefined)) {
+    el.animate(
+      [{ translate: "0" }, { translate: "-4px" }, { translate: "4px" }, { translate: "-3px" }, { translate: "2px" }, { translate: "0" }],
+      { duration: 360, easing: "ease-out" },
+    )
+  }
+}
+onBeforeUnmount(() => clearTimeout(outcomeTimer))
+
 async function runAction() {
   if (!props.action || busy.value || props.disabled) return
   running.value = true
+  outcome.value = null
   try {
     emit("done", await props.action())
+    running.value = false
+    show("done")
   } catch (error) {
+    running.value = false
     fail(error)
+    show("failed")
   } finally {
     running.value = false
   }
@@ -370,7 +408,7 @@ const { class: classes, attrs: rest } = useMergedAttrs(() =>
     block: props.block,
     square: props.square,
     glow: props.glow,
-    loading: busy.value,
+    loading: busy.value || !!outcome.value,
     confirm: !!props.confirm,
     armed: armed.value && !busy.value,
   }),
@@ -433,5 +471,17 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
            delay would only leave the button blank. -->
       <LpLoader size="inline" tone="current" :delay="0" class="text-[1.15em]" />
     </span>
+    <span
+      v-else-if="outcome"
+      class="pointer-events-none absolute inset-0 flex items-center justify-center animate-[rise-in_var(--duration-medium)_var(--ease-settle)] [--rise:4px] motion-reduce:animate-none"
+      :class="spinnerTone"
+      aria-hidden="true"
+      :data-lp-outcome="outcome"
+    >
+      <LpIcon :name="outcome === 'done' ? 'lucide:check' : 'lucide:x'" :size="16" />
+    </span>
+    <Teleport v-if="action && feedback && mounted" to="body">
+      <span class="sr-only" role="status" aria-live="polite">{{ outcome === "done" ? labels.done : outcome === "failed" ? labels.failed : "" }}</span>
+    </Teleport>
   </component>
 </template>

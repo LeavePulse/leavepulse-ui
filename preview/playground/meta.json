@@ -1449,6 +1449,13 @@
     "name": "labels",
     "type": "Partial<ButtonLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "feedback",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "After an `action`, the button says how it went before going back to its\nlabel: a tick when it worked, a cross and a shake when it failed (the\nerror toast still comes). On by default; false for an action whose\nresult shows elsewhere at once (a dialog that closes, a page that changes)."
    }
   ],
   "events": [
