@@ -332,16 +332,17 @@
     transform: scale(0.85);
   }
 }
+/* From the side the toaster stands on: LpToaster sets the shift by its position. */
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translate(var(--lp-toast-dx, 16px), var(--lp-toast-dy, 0));
   }
 }
 @keyframes toast-out {
   to {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translate(var(--lp-toast-dx, 16px), var(--lp-toast-dy, 0));
   }
 }
 @keyframes drawer-in-right {

@@ -13,6 +13,9 @@ export type SelectLabels = {
   empty: string
   loading: string
 }
+
+/** The select's parts, for its `ui` prop, `lpConfig({ ui: { select } })` and `[data-part]` CSS. */
+export type SelectPart = "trigger" | "value" | "chip" | "panel" | "search" | "list" | "option" | "empty"
 </script>
 
 <script setup lang="ts" generic="V extends SelectValue = string">
@@ -43,6 +46,7 @@ import FieldWrapper from "./FieldWrapper.vue"
 import { useFieldBlur, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { COMBOBOX_FIT, OPTION_ITEM, optionStagger, POPOVER_PANEL } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
 import OptionContent from "./OptionContent.vue"
@@ -97,6 +101,12 @@ const props = withDefaults(
      */
     selected?: SelectSelection | (SelectSelection | null | undefined)[] | null
     labels?: Partial<SelectLabels>
+    /**
+     * Classes for the select's parts: trigger, value, chip, panel, search,
+     * list, option, empty. `panel: 'w-80'` unpins the list from the field's
+     * width; `list: 'max-h-96'` lets it grow taller.
+     */
+    ui?: UiOverrides<SelectPart>
   }>(),
   { palette: undefined,
     searchable: false,
@@ -136,6 +146,26 @@ const loadingLabel = computed(() => props.loadingText ?? labels.value.loading)
 
 // The consumer's `class="w-40"` has to beat the root's own layout.
 const { class: rootClass, attrs: rootAttrs } = useMergedAttrs("relative", ownAttrs)
+
+/* Whether a value is picked, for the #option slot. */
+function isSelected(value: unknown): boolean {
+  return modelList.value.some((v) => v === value)
+}
+
+const ui = useUi<SelectPart>(
+  "select",
+  () => ({
+    trigger: "group flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2",
+    value: "flex min-w-0 items-center gap-2",
+    chip: "inline-flex max-w-40 min-w-0 items-center gap-1 rounded-pill bg-surface-raised py-0.5 pr-2 text-xs font-medium text-ink",
+    panel: `${POPOVER_PANEL} z-(--z-popover) w-(--reka-combobox-trigger-width) overflow-hidden ${COMBOBOX_FIT}`,
+    search: "border-b border-line p-2",
+    list: "max-h-56 min-h-0 flex-1 overflow-y-auto p-1",
+    option: `${OPTION_ITEM} justify-between data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50`,
+    empty: "px-3 py-4 text-center text-sm italic text-muted",
+  }),
+  () => props.ui,
+)
 
 const emit = defineEmits<{
   // Full v-model state (single value, array for multiple, or empty).
@@ -466,9 +496,10 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
     <ComboboxAnchor
       :data-lp-field-part="partId"
       @focusout="onFocusOut"
+      data-part="trigger"
       :class="[
         anchorHeight,
-        'group flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2',
+        ui.trigger,
         field.disabled && 'cursor-not-allowed opacity-55',
         field.invalid
           ? 'border-danger focus-within:border-danger focus-within:ring-danger-soft'
@@ -507,12 +538,14 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
               v-for="(chip, i) in shownChips"
               :key="String(chip.value)"
               aria-hidden="true"
-              class="inline-flex max-w-40 min-w-0 items-center gap-1 rounded-pill bg-surface-raised py-0.5 pr-2 text-xs font-medium text-ink"
-              :class="[chip.image || chip.icon ? 'pl-0.5' : 'pl-2', i === shownChips.length - 1 ? '' : 'shrink-0']"
+              data-part="chip"
+              :class="[ui.chip, chip.image || chip.icon ? 'pl-0.5' : 'pl-2', i === shownChips.length - 1 ? '' : 'shrink-0']"
             >
+              <slot name="chip" :option="chip">
               <img v-if="chip.image" :src="chip.image" alt="" class="size-4 shrink-0 rounded-full object-cover" />
               <LpIcon v-else-if="chip.icon" :name="chip.icon" :size="12" class="ml-1 shrink-0 text-muted" />
               <span class="truncate">{{ chip.label }}</span>
+              </slot>
             </span>
             <span
               v-if="hiddenCount"
@@ -549,7 +582,9 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
                they ran at three speeds, and for a moment the old hint stood
                beside the new one and shoved the row. -->
           <LpRollingText :value="rollKey" align="start" class="min-w-0 flex-1">
-            <span class="flex min-w-0 items-center gap-2">
+            <span :class="ui.value" data-part="value">
+              <!-- #selected draws the pick; `option` is undefined while nothing is picked. -->
+              <slot name="selected" :option="current" :placeholder="placeholderText">
               <img
                 v-if="current?.image"
                 :src="current.image"
@@ -559,6 +594,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
               <LpIcon v-else-if="current?.icon" :name="current.icon" :size="16" class="block shrink-0 text-muted" />
               <span class="min-w-0 truncate" :class="displayLabel ? '' : 'text-muted'">{{ displayLabel || placeholderText }}</span>
               <span v-if="current?.hint" class="min-w-0 truncate text-muted">{{ current.hint }}</span>
+              </slot>
             </span>
           </LpRollingText>
         </template>
@@ -599,9 +635,10 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
         @escape-key-down="guardOutside"
         position="popper"
         :side-offset="6"
-        :class="[POPOVER_PANEL, 'z-(--z-popover) w-(--reka-combobox-trigger-width) overflow-hidden', COMBOBOX_FIT]"
+        :class="ui.panel"
+        data-part="panel"
       >
-        <div v-if="searchable || serverSide" class="border-b border-line p-2">
+        <div v-if="searchable || serverSide" :class="ui.search" data-part="search">
           <ComboboxInput
             v-model="query"
             :placeholder="searchPlaceholderText"
@@ -610,12 +647,12 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
           />
         </div>
 
-        <ComboboxViewport class="max-h-56 min-h-0 flex-1 overflow-y-auto p-1">
-          <div v-if="loading" class="px-3 py-4 text-center text-sm italic text-muted">
+        <ComboboxViewport :class="ui.list" data-part="list">
+          <div v-if="loading" :class="ui.empty" data-part="empty">
             {{ loadingLabel }}
           </div>
-          <ComboboxEmpty v-else class="px-3 py-4 text-center text-sm italic text-muted">
-            {{ emptyLabel }}
+          <ComboboxEmpty v-else :class="ui.empty" data-part="empty">
+            <slot name="empty" :query="query">{{ emptyLabel }}</slot>
           </ComboboxEmpty>
 
           <ComboboxItem
@@ -624,9 +661,12 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
             :value="encode(opt.value)"
             :disabled="opt.disabled"
             :style="optionStagger(i)"
-            :class="[OPTION_ITEM, 'justify-between data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50']"
+            :class="ui.option"
+            data-part="option"
           >
-            <OptionContent :option="opt" />
+            <slot name="option" :option="opt" :selected="isSelected(opt.value)">
+              <OptionContent :option="opt" />
+            </slot>
             <ComboboxItemIndicator class="flex shrink-0 items-center text-brand">
               <LpIcon name="lucide:check" :size="16" />
             </ComboboxItemIndicator>

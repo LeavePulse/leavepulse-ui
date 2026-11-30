@@ -11,7 +11,8 @@ import {
   ToastTitle,
   ToastViewport,
 } from "reka-ui"
-import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useToast, type ToastItem } from "../composables/useToast"
@@ -29,7 +30,23 @@ export type ToasterLabels = {
   copied: string
 }
 
-const props = defineProps<{ labels?: Partial<ToasterLabels> }>()
+/** Where the toasts stand. */
+export type ToasterPosition = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right"
+/** The toaster's parts, for its `ui` prop, `lpConfig({ ui: { toaster } })` and `[data-part]` CSS. */
+export type ToasterPart = "viewport" | "toast" | "icon" | "title" | "message" | "actions" | "action" | "close" | "progress"
+
+const props = withDefaults(
+  defineProps<{
+    labels?: Partial<ToasterLabels>
+    /** Where the toasts stand. They slide in from that side and swipe away toward it. */
+    position?: ToasterPosition
+    /** Icons by kind, over the kit's. */
+    icons?: Partial<Record<ToastItem["variant"], string>>
+    /** Classes for the toaster's parts: viewport, toast, icon, title, message, actions, action, close, progress. */
+    ui?: UiOverrides<ToasterPart>
+  }>(),
+  { position: "bottom-right" },
+)
 const text = useLabels<ToasterLabels>("toast", { dismiss: "Dismiss", copy: "Copy message", copied: "Copied" }, () => props.labels)
 
 const { queue, dismiss } = useToast()
@@ -132,12 +149,40 @@ function onAnimEnd(e: AnimationEvent, t: ToastItem) {
   if (e.animationName === "toast-out") finishClose(t.id, tag(t))
 }
 
-const variantIcon: Record<ToastItem["variant"], string> = {
+const VARIANT_ICON: Record<ToastItem["variant"], string> = {
   info: "lucide:info",
   success: "lucide:circle-check",
   warning: "lucide:triangle-alert",
   error: "lucide:circle-x",
 }
+const variantIcon = computed(() => ({ ...VARIANT_ICON, ...props.icons }))
+
+/* Where the viewport stands, which way a toast arrives from, and which way it is swiped off. */
+const PLACE: Record<ToasterPosition, { box: string; shift: string; swipe: "left" | "right" | "up" | "down" }> = {
+  "top-left": { box: "top-0 left-0 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))]", shift: "--lp-toast-dx:-16px", swipe: "left" },
+  "top-center": { box: "top-0 left-1/2 -translate-x-1/2 pt-[max(1rem,env(safe-area-inset-top))]", shift: "--lp-toast-dx:0;--lp-toast-dy:-16px", swipe: "up" },
+  "top-right": { box: "top-0 right-0 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))]", shift: "--lp-toast-dx:16px", swipe: "right" },
+  "bottom-left": { box: "bottom-0 left-0 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]", shift: "--lp-toast-dx:-16px", swipe: "left" },
+  "bottom-center": { box: "bottom-0 left-1/2 -translate-x-1/2 pb-[max(1rem,env(safe-area-inset-bottom))]", shift: "--lp-toast-dx:0;--lp-toast-dy:16px", swipe: "down" },
+  "bottom-right": { box: "bottom-0 right-0 pb-[max(1rem,env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]", shift: "--lp-toast-dx:16px", swipe: "right" },
+}
+const place = computed(() => PLACE[props.position] ?? PLACE["bottom-right"])
+
+const ui = useUi<ToasterPart>(
+  "toaster",
+  () => ({
+    viewport: `fixed z-(--z-toast) flex w-[min(92vw,22rem)] flex-col gap-2 p-4 outline-none ${place.value.box}`,
+    toast: "pointer-events-auto relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel data-[state=open]:animate-[toast-in_200ms_var(--ease-emphasized)] data-[state=closed]:animate-[toast-out_140ms_ease]",
+    icon: "mt-0.5 shrink-0",
+    title: "text-sm font-semibold text-ink",
+    message: "cursor-text select-text break-words text-xs text-muted",
+    actions: "mt-2 flex flex-wrap gap-2",
+    action: "inline-flex items-center gap-1.5 rounded-control disabled:opacity-60 border border-line bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink outline-none transition-[border-color,background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:border-line-strong hover:bg-surface-soft/70 active:scale-95 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring",
+    close: "group -mr-1 -mt-1 rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink",
+    progress: "lp-drain absolute inset-x-0 bottom-0 h-0.5",
+  }),
+  () => props.ui,
+)
 
 
 /*
@@ -251,15 +296,16 @@ const portalTo = usePortalTarget()
 </script>
 
 <template>
-  <ToastProvider>
+  <ToastProvider :swipe-direction="place.swipe">
     <ToastRoot
       v-for="t in queue"
       :key="tag(t)"
       :open="!closing.has(tag(t))"
       :duration="t.duration"
       :type="t.variant === 'error' || t.variant === 'warning' ? 'foreground' : 'background'"
-      class="pointer-events-auto relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel data-[state=open]:animate-[toast-in_200ms_var(--ease-emphasized)] data-[state=closed]:animate-[toast-out_140ms_ease]"
-      :class="{ 'cursor-pointer': t.onClick }"
+      :class="[ui.toast, { 'cursor-pointer': t.onClick }]"
+      data-part="toast"
+      :data-variant="t.variant"
       @update:open="(open) => !open && beginClose(t)"
       @animationend="(e: AnimationEvent) => onAnimEnd(e, t)"
       @swipe-end="onSwipeDone(t)"
@@ -268,19 +314,24 @@ const portalTo = usePortalTarget()
       @resume="onResume(t)"
       @click="runClick(t)"
     >
+      <!-- #toast is the app's own layout for a toast; the root (its swipe, its
+           timer, its announcement) and the countdown stay the kit's. -->
+      <slot name="toast" :toast="t" :close="() => beginClose(t)" :run-action="(action: NonNullable<ToastItem['actions']>[number]) => runAction(t, action)">
       <div class="flex items-start gap-3 p-3.5">
         <LpIcon
           :name="variantIcon[t.variant]"
           :size="18"
-          class="mt-0.5 shrink-0"
-          :class="toneLook(t.variant).text"
+          :class="[ui.icon, toneLook(t.variant).text]"
+          data-part="icon"
+          :data-icon="variantIcon[t.variant]"
         />
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <ToastTitle v-if="t.title" class="text-sm font-semibold text-ink">
+          <ToastTitle v-if="t.title" :class="ui.title" data-part="title">
             {{ t.title }}
           </ToastTitle>
           <ToastDescription
-            class="cursor-text select-text break-words text-xs text-muted"
+            :class="ui.message"
+            data-part="message"
             @pointerdown.stop
           >
             {{ t.message }}
@@ -288,7 +339,8 @@ const portalTo = usePortalTarget()
 
           <div
             v-if="t.actions?.length"
-            class="mt-2 flex flex-wrap gap-2"
+            :class="ui.actions"
+            data-part="actions"
             @click.stop
           >
             <button
@@ -297,7 +349,8 @@ const portalTo = usePortalTarget()
               type="button"
               :disabled="busy.has(tag(t))"
               :aria-busy="busy.has(tag(t)) || undefined"
-              class="inline-flex items-center gap-1.5 rounded-control disabled:opacity-60 border border-line bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink outline-none transition-[border-color,background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:border-line-strong hover:bg-surface-soft/70 active:scale-95 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring"
+              :class="ui.action"
+              data-part="action"
               @click="runAction(t, action)"
             >
               <LpIcon v-if="action.icon" :name="action.icon" :size="14" />
@@ -320,7 +373,8 @@ const portalTo = usePortalTarget()
         />
         <button
           type="button"
-          class="group -mr-1 -mt-1 rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink"
+          :class="ui.close"
+          data-part="close"
           :aria-label="text.dismiss"
           @click.stop="beginClose(t)"
         >
@@ -331,12 +385,13 @@ const portalTo = usePortalTarget()
           />
         </button>
       </div>
+      </slot>
 
       <!-- Countdown progress bar -->
       <div
         v-if="t.dismissAt"
-        class="lp-drain absolute inset-x-0 bottom-0 h-0.5"
-        :class="toneLook(t.variant).bg"
+        :class="[ui.progress, toneLook(t.variant).bg]"
+        data-part="progress"
         :style="drainStyle(t)"
         :data-paused="paused.has(tag(t)) || undefined"
       />
@@ -349,7 +404,10 @@ const portalTo = usePortalTarget()
     <Teleport :to="portalTo">
       <ToastViewport
         :data-lp-toasts="viewportId"
-        class="fixed bottom-0 right-0 z-(--z-toast) flex w-[min(92vw,22rem)] flex-col gap-2 p-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] outline-none"
+        :class="ui.viewport"
+        :style="place.shift"
+        data-part="viewport"
+        :data-position="position"
       />
     </Teleport>
   </ToastProvider>

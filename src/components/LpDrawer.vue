@@ -8,6 +8,13 @@ const EDGE_KEY = Symbol.for("@leavepulse/ui:drawer-edge-owner")
 type GlobalWithEdge = typeof globalThis & { [EDGE_KEY]?: Ref<symbol | null> }
 const edgeOwner = ((globalThis as GlobalWithEdge)[EDGE_KEY] ??= sharedRef<symbol | null>(null))
 
+// The root is DrawerRoot, which renders nothing of its own: the consumer's
+// class and attributes go on the panel.
+export default { inheritAttrs: false }
+
+/** The drawer's parts, for its `ui` prop, `lpConfig({ ui: { drawer } })` and `[data-part]` CSS. */
+export type DrawerPart = "panel" | "handle" | "header" | "title" | "description" | "close" | "body" | "footer"
+
 /** Wording of the drawer's close button. */
 export type DrawerLabels = {
   close: string
@@ -40,7 +47,9 @@ import {
   DrawerRoot,
   DrawerTitle,
 } from "vaul-vue"
-import { computed, onBeforeUnmount, ref, useSlots, watch } from "vue"
+import { computed, onBeforeUnmount, ref, useAttrs, useSlots, watch } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { mergeClass } from "../composables/useMergedClass"
 import { CLOSE_ICON } from "./dropdown"
 import { prefersReducedMotion } from "../composables/easing"
 import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
@@ -163,8 +172,13 @@ const props = withDefaults(
      */
     history?: OverlayHistoryMode
     labels?: Partial<DrawerLabels>
+    /** Show the close button in the header (the default). */
+    closable?: boolean
+    /** Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer. */
+    ui?: UiOverrides<DrawerPart>
   }>(),
   {
+    closable: true,
     history: undefined,
     side: "right",
     size: "sm",
@@ -330,7 +344,7 @@ function startResize(e: PointerEvent) {
 onBeforeUnmount(() => endResize?.())
 
 const slots = useSlots()
-const hasHeader = computed(() => Boolean(props.title || slots.title))
+const hasHeader = computed(() => Boolean(props.title || slots.title || slots.header))
 
 // Body padding. The handle or the header already own the top edge, so drop the
 // body's top padding when either is present; otherwise pad evenly.
@@ -344,6 +358,28 @@ const padClass = computed(() => {
 // padClass, which left side drawers with no horizontal inset). Always inset
 // horizontally + separate from the body; trim the top when a handle sits above.
 const headerClass = computed(() => (showHandle.value ? "px-5 pb-4 pt-1" : "px-5 pb-4 pt-5"))
+
+const ui = useUi<DrawerPart>(
+  "drawer",
+  () => ({
+    panel: (contentClass.value as string[]).join(" "),
+    handle: "mx-auto my-2 h-1.5 w-12 shrink-0 cursor-grab rounded-pill bg-line-strong transition-colors hover:bg-muted active:cursor-grabbing",
+    header: `flex items-start justify-between gap-4 ${headerClass.value}`,
+    title: "text-base font-semibold text-ink",
+    description: "text-sm text-muted",
+    close: "group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    body: `min-w-0 ${padClass.value}`,
+    footer: "flex justify-end gap-2 px-5 pb-5 pt-4",
+  }),
+  () => props.ui,
+)
+/* The consumer's class wins over everything on the panel; other attributes land there too. */
+const attrs = useAttrs()
+const panelAttrs = computed(() => {
+  const { class: _class, style: _style, ...rest } = attrs
+  return rest
+})
+const panelClass = computed(() => mergeClass(ui.value.panel, attrs.class as string | undefined))
 
 // vaul aborts a drag whose pointerdown lands on (or inside) a [data-vaul-no-drag]
 // element. We tag interactive descendants so the drawer can't be dragged off a
@@ -684,9 +720,11 @@ const guardOutside = useOutsideGuard()
         @interact-outside="guardOutside"
         @escape-key-down="guardOutside"
         ref="contentRef"
-        v-bind="{ ...(description ? {} : { 'aria-describedby': undefined }), ...panelSwipe.handlers }"
-        :class="contentClass"
-        :style="[sizeStyle, { zIndex: layer.panel }, shutStyle]"
+        v-bind="{ ...panelAttrs, ...(description || $slots.description ? {} : { 'aria-describedby': undefined }), ...panelSwipe.handlers }"
+        :class="panelClass"
+        data-lp-drawer
+        data-part="panel"
+        :style="[sizeStyle, { zIndex: layer.panel }, shutStyle, attrs.style as never]"
         :data-vaul-animate="handingOff || skipOpenSlide ? 'false' : undefined"
         @keydown.escape="guardEscape"
       >
@@ -708,29 +746,27 @@ const guardOutside = useOutsideGuard()
           />
         </div>
 
-        <DrawerTitle v-if="!hasHeader && ariaLabel" class="sr-only">{{ ariaLabel }}</DrawerTitle>
+        <DrawerTitle v-if="!(title || $slots.title) && ariaLabel" class="sr-only">{{ ariaLabel }}</DrawerTitle>
 
         <!-- Drag handle: a pill the user grabs; vaul wires the drag to it. -->
-        <DrawerHandle
-          v-if="showHandle"
-          class="mx-auto my-2 h-1.5 w-12 shrink-0 cursor-grab rounded-pill bg-line-strong transition-colors hover:bg-muted active:cursor-grabbing"
-        />
+        <DrawerHandle v-if="showHandle" :class="ui.handle" data-part="handle" />
 
-        <header
-          v-if="hasHeader"
-          class="flex items-start justify-between gap-4"
-          :class="headerClass"
-        >
+        <header v-if="hasHeader" :class="ui.header" data-part="header">
+          <!-- #header replaces the title block; the close button stays beside it. -->
+          <slot name="header" :close="requestClose" :title-component="DrawerTitle" :description-component="DrawerDescription">
           <div class="flex flex-col gap-1">
-            <DrawerTitle class="text-base font-semibold text-ink">
+            <DrawerTitle :class="ui.title" data-part="title">
               <slot name="title">{{ title }}</slot>
             </DrawerTitle>
-            <DrawerDescription v-if="description" class="text-sm text-muted">
-              {{ description }}
+            <DrawerDescription v-if="description || $slots.description" :class="ui.description" data-part="description">
+              <slot name="description">{{ description }}</slot>
             </DrawerDescription>
           </div>
+          </slot>
           <DrawerClose
-            class="group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+            v-if="closable"
+            :class="ui.close"
+            data-part="close"
             :aria-label="text.close"
             @click.capture="guardClose"
           >
@@ -761,15 +797,15 @@ const guardOutside = useOutsideGuard()
           <!-- min-w-0 on the body + scroll content so a wide child (e.g. a log
                viewer's min-w-max rows with wrap off) scrolls INSIDE itself
                instead of stretching the whole panel into a horizontal scroll. -->
-          <div v-if="fill" class="flex min-h-0 min-w-0 flex-1 flex-col" :class="padClass">
+          <div v-if="fill" class="flex min-h-0 min-w-0 flex-1 flex-col" :class="ui.body" data-part="body">
             <slot :close="requestClose" />
           </div>
-          <LpScrollArea v-else class="min-h-0 min-w-0 flex-1" :content-class="`min-w-0 ${padClass}`">
-            <slot :close="requestClose" />
+          <LpScrollArea v-else class="min-h-0 min-w-0 flex-1" content-class="min-w-0">
+            <div :class="ui.body" data-part="body"><slot :close="requestClose" /></div>
           </LpScrollArea>
         </div>
 
-        <footer v-if="$slots.footer" class="flex justify-end gap-2 px-5 pb-5 pt-4">
+        <footer v-if="$slots.footer" :class="ui.footer" data-part="footer">
           <slot name="footer" :close="requestClose" />
         </footer>
       </DrawerContent>

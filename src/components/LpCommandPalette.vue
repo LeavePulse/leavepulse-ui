@@ -1,3 +1,12 @@
+<script lang="ts">
+// The root is DialogRoot: the consumer's class and attributes go on the dialog.
+export default { inheritAttrs: false }
+
+/** The palette's parts, for its `ui` prop, `lpConfig({ ui: { commandPalette } })` and `[data-part]` CSS. */
+export type CommandPalettePart = "dialog" | "search" | "input" | "list" | "group" | "item" | "empty" | "pane" | "footer"
+export type { Command, CommandFetcher, CommandImage, CommandPrompt, PaletteLabels } from "./commandPaletteTypes"
+</script>
+
 <script setup lang="ts">
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { nodeWindow } from "../composables/realm"
@@ -39,7 +48,9 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui"
-import { computed, h, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from "vue"
+import { computed, h, nextTick, onBeforeUnmount, ref, shallowRef, useAttrs, useId, watch } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { mergeClass } from "../composables/useMergedClass"
 import { mergePaletteCommands, suppressPaletteDiscovery, usePaletteScope } from "../composables/usePaletteCommands"
 import { useToast } from "../composables/useToast"
 import LpButton from "./LpButton.vue"
@@ -88,7 +99,6 @@ import { usePaletteViewport } from "./paletteViewport"
 import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../composables/useView"
 
 // The public types live in commandPaletteTypes.ts; re-exported so imports from the SFC keep working.
-export type { Command, CommandFetcher, CommandImage, CommandPrompt, PaletteLabels } from "./commandPaletteTypes"
 
 const props = withDefaults(
   defineProps<{
@@ -202,8 +212,18 @@ const props = withDefaults(
      * `provideGlass`, and without one it is off.
      */
     glass?: boolean
+    /** Show the footer with its key hints (the default). */
+    footer?: boolean
+    /**
+     * Classes for the palette's parts: dialog, search, input, list, group,
+     * item, empty, pane, footer. The dialog's width is the `--lp-cmd-list`
+     * variable (`dialog: '[--lp-cmd-list:min(92vw,48rem)]'`), its place from
+     * the top a `top-*` class.
+     */
+    ui?: UiOverrides<CommandPalettePart>
   }>(),
   {
+    footer: true,
     history: undefined,
     placeholder: "Type a command or search…",
     emptyText: "No results",
@@ -221,6 +241,29 @@ const props = withDefaults(
     glass: undefined,
   },
 )
+
+const ui = useUi<CommandPalettePart>(
+  "commandPalette",
+  () => ({
+    dialog: "lp-cmd-dialog fixed left-1/2 top-[12vh] flex max-h-[76dvh] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-line shadow-panel outline-none data-[state=open]:animate-[pop-in_160ms_var(--ease-emphasized)] data-[state=closed]:animate-[pop-out_130ms_ease]",
+    search: "relative flex shrink-0 items-center gap-2.5 border-b border-line px-4",
+    input: "lp-entry h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted",
+    list: "p-2",
+    group: "px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted",
+    item: "",
+    empty: "px-2 py-10 text-center text-sm text-muted",
+    pane: "px-5 py-4",
+    footer: "",
+  }),
+  () => props.ui,
+)
+/* The consumer's class wins over everything on the dialog; other attributes land there too. */
+const attrs = useAttrs()
+const dialogAttrs = computed(() => {
+  const { class: _class, ...rest } = attrs
+  return rest
+})
+const dialogClass = computed(() => mergeClass(ui.value.dialog, attrs.class as string | undefined))
 
 const paletteScope = usePaletteScope()
 suppressPaletteDiscovery()
@@ -703,6 +746,16 @@ const slots = defineSlots<{
    * `query` is the parsed box for anything else.
    */
   preview?: (props: { command: Command; highlight: (text: string) => HighlightPart[]; query: PaletteQuery }) => unknown
+  /** What a row shows, in place of the icon, label, description and hint. The option around it stays the palette's. */
+  item?: (props: { command: Command; selected: boolean; highlight: (value: string, extra?: string[]) => HighlightPart[] }) => unknown
+  /** A group's heading. */
+  group?: (props: { label: string }) => unknown
+  /** What shows when nothing matches (or while the first search is out). */
+  empty?: (props: { query: string; searching: boolean }) => unknown
+  /** Beside the search box, before the Esc hint. */
+  "search-end"?: (props: { query: string }) => unknown
+  /** In place of the footer with its key hints. */
+  footer?: (props: { command: Command | undefined }) => unknown
 }>()
 
 const active = computed<Command | undefined>(() => {
@@ -1121,8 +1174,10 @@ const guardOutside = useOutsideGuard()
         @escape-key-down="event => { guardOutside(event); if (!event.defaultPrevented) onEscape(event) }"
         @close-auto-focus="onCloseAutoFocus"
         ref="contentRef"
-        class="lp-cmd-dialog fixed left-1/2 top-[12vh] flex max-h-[76dvh] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-line shadow-panel outline-none data-[state=open]:animate-[pop-in_160ms_var(--ease-emphasized)] data-[state=closed]:animate-[pop-out_130ms_ease]"
-        :class="[frosted ? (layer.nested ? 'lp-glass-overlay lp-glass-overlay--nested' : 'lp-glass-overlay') : 'bg-surface-raised', previewPane && 'lp-cmd-split']"
+        v-bind="dialogAttrs"
+        data-lp-command-palette
+        data-part="dialog"
+        :class="[dialogClass, frosted ? (layer.nested ? 'lp-glass-overlay lp-glass-overlay--nested' : 'lp-glass-overlay') : 'bg-surface-raised', previewPane && 'lp-cmd-split']"
         :style="{ zIndex: layer.panel, ...viewport }"
         :data-pane="paneOpen ? 'open' : undefined"
         :data-editing="editing ? '' : undefined"
@@ -1135,7 +1190,7 @@ const guardOutside = useOutsideGuard()
         <!-- Filter. The trail sits inside the box as chips, the way a scoped
              search reads everywhere else: what you type is filtered by what is
              to its left. -->
-        <div class="relative flex shrink-0 items-center gap-2.5 border-b border-line px-4">
+        <div :class="ui.search" data-part="search">
           <LpIcon
             v-if="!executing && !validating"
             name="lucide:search"
@@ -1194,12 +1249,15 @@ const guardOutside = useOutsideGuard()
             :aria-controls="listShown ? listId : undefined"
             :aria-activedescendant="activeId"
             :placeholder="promptCommand?.prompt?.placeholder ?? mode?.childPlaceholder ?? placeholder"
-            class="lp-entry h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+            :class="ui.input"
+            data-part="input"
             @keydown.enter.prevent="runSelected"
             @keydown.backspace="onBackspace"
             @keydown.esc="onEscape"
             @keydown.tab="onTab"
           />
+          <!-- Beside the box: a scope picker, a filter, an "Ask AI" button. -->
+          <slot name="search-end" :query="inputQuery" />
           <kbd class="shrink-0 rounded-small border border-line px-1.5 py-0.5 text-[10px] text-muted [@media(hover:none)_and_(pointer:coarse)]:hidden">{{ text.esc }}</kbd>
           <!-- A finger has no Esc, and tapping the dim edge is not there when
                the palette fills the screen: the way out is a button. -->
@@ -1227,12 +1285,14 @@ const guardOutside = useOutsideGuard()
         </div>
         <!-- Results -->
         <div class="flex min-h-0 flex-1" @pointermove="onPointerMove">
-          <LpScrollArea v-show="!editing && !promptCommand" ref="scrollRef" class="lp-cmd-list min-h-0 min-w-0 flex-1" content-class="p-2">
+          <LpScrollArea v-show="!editing && !promptCommand" ref="scrollRef" class="lp-cmd-list min-h-0 min-w-0 flex-1" :content-class="ui.list" data-part="list">
             <!-- While a request is out there is nothing to say yet: "no results"
                  under a spinner reads as an answer, and it is not one. -->
-            <p v-if="flat.length === 0 && !failed" class="px-2 py-10 text-center text-sm text-muted">
-              {{ searching ? text.searching : emptyText }}
-            </p>
+            <div v-if="flat.length === 0 && !failed" :class="ui.empty" data-part="empty">
+              <slot name="empty" :query="inputQuery" :searching="searching">
+                {{ searching ? text.searching : emptyText }}
+              </slot>
+            </div>
 
             <div :id="listId" role="listbox">
               <div
@@ -1244,9 +1304,10 @@ const guardOutside = useOutsideGuard()
                 <div
                   v-if="group.name"
                   :id="`${listId}-g${gi}`"
-                  class="px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted"
+                  :class="ui.group"
+                  data-part="group"
                 >
-                  {{ group.name }}
+                  <slot name="group" :label="group.name">{{ group.name }}</slot>
                 </div>
                 <PaletteRow
                   v-for="c in group.items"
@@ -1259,11 +1320,16 @@ const guardOutside = useOutsideGuard()
                   :href="linkOf(c)"
                   :excerpt-lines="excerptLines"
                   :highlight="highlight"
+                  :item-class="ui.item"
                   @click="onRowClick($event, c)"
                   @contextmenu="onRowContextMenu($event, c)"
                   @pointerenter="onPointerEnter(c)"
                   @pointerleave="onPointerLeave"
-                />
+                >
+                  <template v-if="$slots.item" #default>
+                    <slot name="item" :command="c" :selected="flatIndexOf(c) === selectedIndex" :highlight="highlight" />
+                  </template>
+                </PaletteRow>
               </div>
             </div>
             <!-- Below what was found: the static matches are still worth
@@ -1293,7 +1359,7 @@ const guardOutside = useOutsideGuard()
               class="lp-cmd-pane min-h-0 flex-col"
               :class="editing ? 'flex min-w-0 flex-1' : 'hidden shrink-0 border-l border-line md:flex'"
             >
-              <LpScrollArea ref="previewRef" class="min-h-0 flex-1" content-class="px-5 py-4">
+              <LpScrollArea ref="previewRef" class="min-h-0 flex-1" :content-class="ui.pane" data-part="pane">
                 <!-- Keyed by the row, so moving the highlight replays the
                      entrance rather than swapping text in place. -->
                 <div v-if="paneBody" :key="paneBody.id">
@@ -1314,7 +1380,10 @@ const guardOutside = useOutsideGuard()
         </div>
 
         <!-- Footer hints. -->
+        <slot v-if="footer" name="footer" :command="active">
         <PaletteFooter
+          :class="ui.footer"
+          data-part="footer"
           :text="text"
           :actions="!!(selectedActions.length && active)"
           :lit-actions="showActionsKey"
@@ -1324,6 +1393,7 @@ const guardOutside = useOutsideGuard()
           @actions="active && openActions(active)"
           @pin="togglePin(active)"
         />
+        </slot>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

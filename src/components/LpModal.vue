@@ -503,10 +503,8 @@ const guardOutside = useOutsideGuard()
           v-else
           class="min-h-0 flex-1 text-sm text-ink/90"
           :class="resizing ? '[&_[data-scrollbarimpl]]:invisible' : ''"
-          :content-class="ui.body"
-          data-part="body"
         >
-          <slot :close="close" />
+          <div :class="ui.body" data-part="body"><slot :close="close" /></div>
         </LpScrollArea>
 
         <footer v-if="$slots.footer" :class="ui.footer" data-part="footer">

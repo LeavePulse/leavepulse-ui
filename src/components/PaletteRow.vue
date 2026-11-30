@@ -5,6 +5,7 @@
  * owns the list, the highlight and every handler; the row only draws.
  */
 import { computed } from "vue"
+import { mergeClass } from "../composables/useMergedClass"
 import LpAvatar from "./LpAvatar.vue"
 import LpIcon from "./LpIcon.vue"
 import MenuShortcut from "./MenuShortcut.vue"
@@ -23,7 +24,16 @@ const props = defineProps<{
   href?: string
   excerptLines: number
   highlight: (value: string, extra?: string[]) => HighlightPart[]
+  /** The palette's `ui.item`, merged over the row's own. */
+  itemClass?: string
 }>()
+
+const rowClass = computed(() =>
+  mergeClass(
+    "lp-cmd-item flex w-full gap-3 rounded-inner px-2.5 py-2 text-left text-sm outline-none transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45",
+    props.itemClass,
+  ),
+)
 
 const image = computed(() => imageOf(props.command))
 </script>
@@ -42,8 +52,8 @@ const image = computed(() => imageOf(props.command))
     :aria-disabled="command.disabled || undefined"
     :data-cmd-index="index"
     :disabled="href ? undefined : command.disabled"
-    class="lp-cmd-item flex w-full gap-3 rounded-inner px-2.5 py-2 text-left text-sm outline-none transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45"
     :class="[
+      rowClass,
       command.excerpt ? 'items-start' : 'items-center',
       selected
         ? 'bg-brand-soft text-brand'
@@ -51,7 +61,12 @@ const image = computed(() => imageOf(props.command))
           ? 'text-muted hover:bg-surface-soft/60'
           : 'text-ink hover:bg-surface-soft/60',
     ]"
+    data-part="item"
+    :data-selected="selected ? '' : undefined"
   >
+    <!-- The palette's #item replaces what the row shows; the option itself
+         (its role, name, selection and handlers) stays the palette's. -->
+    <slot>
     <!-- Named from label and description, not from content: split
          into <mark> parts, a row's text was not always read as its
          name (BotEco's palette showed nameless options), and the
@@ -115,6 +130,7 @@ const image = computed(() => imageOf(props.command))
       :size="14"
       class="shrink-0 text-muted"
     />
+    </slot>
   </component>
 </template>
 

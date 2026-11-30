@@ -25,3 +25,58 @@ test("modal: the instance's ui and class reach their parts, the config's default
   await bare.getByRole("button", { name: "Done" }).click()
   await expect(bare).toHaveCount(0)
 })
+
+test("drawer: class and ui reach the panel and its parts, closable hides the close button", async ({ page }) => {
+  await page.getByRole("button", { name: "Open drawer" }).click()
+  const panel = page.getByTestId("drawer-panel")
+  await expect(panel).toHaveAttribute("data-part", "panel")
+  await expect(panel).toHaveClass(/w-\[30rem\]/)
+  await expect(panel.locator('[data-part="header"]')).toHaveClass(/border-b/)
+  await expect(panel.locator('[data-part="body"]').first()).toHaveClass(/p-8/)
+  await expect(panel.getByRole("button", { name: "Close" })).toHaveCount(0)
+  await expect(page.getByRole("dialog", { name: "Drawer parts" })).toHaveAccessibleDescription("Described by a slot")
+})
+
+test("toaster: position places the viewport, ui reaches each toast's parts, icons swap", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=toaster-parts")
+  await page.getByRole("button", { name: "Toast" }).click()
+  const viewport = page.locator('[data-part="viewport"]')
+  await expect(viewport).toHaveAttribute("data-position", "top-center")
+  const box = (await viewport.boundingBox())!
+  expect(box.y).toBeLessThan(40)
+  const toast = page.locator('[data-part="toast"]')
+  await expect(toast).toHaveClass(/rounded-none/)
+  await expect(toast.locator('[data-part="title"]')).toHaveClass(/uppercase/)
+  await expect(toast.locator('[data-part="action"]')).toHaveText("Undo")
+  await expect(toast.locator('[data-part="icon"]')).toHaveAttribute("data-icon", /party-popper/)
+})
+
+test("command palette: class and ui reach the dialog and its parts, slots replace rows, groups, the empty state and the footer", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=palette-parts")
+  await page.getByRole("button", { name: "Open palette" }).click()
+  const dialog = page.locator("[data-lp-command-palette]")
+  await expect(dialog).toHaveClass(/border-4/)
+  await expect(dialog.locator('[data-part="group"]').first()).toHaveText("— Actions —")
+  await expect(dialog.locator('[data-part="item"]').first()).toHaveClass(/py-3/)
+  await expect(dialog.getByRole("option", { name: "Deploy" })).toBeVisible()
+  await expect(dialog.getByTestId("own-row").first()).toHaveText("Deploy ◀")
+  await expect(dialog.getByTestId("own-search-end")).toBeVisible()
+  await expect(dialog.locator('[data-part="footer"]')).toHaveCount(0)
+  await page.keyboard.type("zzz")
+  await expect(dialog.getByTestId("own-empty")).toHaveText("Nothing for “zzz”")
+})
+
+test("select: slots draw the pick, the options and the empty list; ui sizes the panel", async ({ page }) => {
+  await expect(page.getByTestId("own-selected")).toHaveText("Pro plan")
+  await page.getByRole("button", { name: /^Plan/ }).click()
+  const panel = page.locator('[data-part="panel"]')
+  await expect(panel).toHaveClass(/w-80/)
+  await expect(panel.locator('[data-part="list"]')).toHaveClass(/max-h-96/)
+  await expect(panel.getByTestId("own-option")).toHaveText(["Free · $0", "Pro · $12 ✓", "Team · $40"])
+  await panel.getByRole("option").first().click()
+  // The pick rolls over: old and new stand together for a moment, then the new one alone.
+  await expect(page.getByTestId("own-selected")).toHaveText(["Free plan"])
+  await page.getByRole("button", { name: /^Plan/ }).click()
+  await page.keyboard.type("zzz")
+  await expect(page.getByTestId("own-select-empty")).toHaveText("No plan “zzz”")
+})
