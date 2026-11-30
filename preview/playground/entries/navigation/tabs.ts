@@ -1,0 +1,73 @@
+import { reactive } from "vue"
+import { LpButton, LpSkeleton, LpTabs } from "../../../../src"
+import { tabItems, bottomTabItems } from "../shared"
+import type { EntryDef } from "../shared"
+
+export default {
+  name: "Tabs",
+  description:
+    "Tabs with a sliding indicator and animated panels.\n\n- Variants: `variant=\"plain\"` drops the bar chrome for nav rows; `variant=\"bottom\"` is a phone's bottom navigation (equal-share tabs, icon over label, a sliding bar along the top edge, safe-area padding), where an item's `dot` flags a tab that wants a look and `label` names the tab list.\n- Overflow: a row wider than its container scrolls sideways (an LpScrollStrip: the wheel, a mouse drag and edge buttons reach the tabs past the edge, the clipped edges fade) and keeps the active tab in view (the narrow box below). A mouse picks a tab on click, so a drag across the row does not pick the tab it started on.\n- Hover: by default the marker glides under the hovered tab; `:hover-follow=\"false\"` (the row under the full-width one) pins it to the selected one for a dense header the pointer keeps crossing, and hover then only tints the tab.\n- Items: an item can carry a `badge` count (rolls when it changes), be `disabled` (skipped by arrows and hover), and take a right-click `menu` headed by its label.\n- Without v-model the tabs pick the first enabled item when `items` arrive late or the current one disappears (the row with \"Reload items\").",
+  components: { LpTabs, LpButton, LpSkeleton },
+  state: () => {
+    const loaded = () => [
+      {
+        value: "open",
+        label: "Open",
+        icon: "lucide:circle-dot",
+        badge: 12,
+        menu: [
+          { label: "Mark all read", icon: "lucide:check-check" },
+          { label: "Copy link", icon: "lucide:link", shortcut: "Ctrl+L" },
+        ],
+      },
+      { value: "review", label: "In review", icon: "lucide:eye", badge: 3 },
+      { value: "archived", label: "Archived", icon: "lucide:archive", disabled: true },
+    ]
+    const s = reactive({
+      tab: "a",
+      items: tabItems,
+      nav: "home",
+      navItems: bottomTabItems,
+      late: [] as ReturnType<typeof loaded>,
+      reload() {
+        s.late = []
+        setTimeout(() => (s.late = loaded()), 700)
+      },
+      bump() {
+        const first = s.late[0]
+        if (first) first.badge = (first.badge ?? 0) + 1
+      },
+    })
+    s.reload()
+    return s
+  },
+  template: `<div class="flex w-full max-w-2xl flex-col gap-3">
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="flex h-11 w-[360px] max-w-full items-center">
+      <LpSkeleton v-if="!late.length" class="h-[42px] w-full" />
+      <LpTabs v-show="late.length" :items="late" />
+    </div>
+    <LpButton size="sm" variant="ghost" :loading="!late.length" @click="reload">Reload items</LpButton>
+    <LpButton size="sm" variant="ghost" :disabled="!late.length" @click="bump">+1 open</LpButton>
+  </div>
+  <LpTabs v-model="tab" :items="items" />
+  <div class="w-[180px] rounded-control border border-dashed border-line p-2">
+    <LpTabs v-model="tab" :items="items" />
+  </div>
+  <LpTabs v-model="tab" :items="items" block />
+  <LpTabs v-model="tab" :items="items" :hover-follow="false" />
+  <LpTabs v-model="tab" :items="items" variant="plain" />
+  <LpTabs v-model="tab" :items="items" variant="plain" accent />
+  <div class="flex h-48 w-[360px] max-w-full flex-col overflow-hidden rounded-card border border-line">
+    <div class="flex-1 p-3 text-sm text-muted">Page: {{ nav }}</div>
+    <LpTabs v-model="nav" :items="navItems" variant="bottom" accent label="Main" />
+  </div>
+</div>`,
+  thumb: `<div class="flex w-72 flex-col gap-3">
+  <LpTabs :model-value="tTab" :items="items" />
+  <div class="overflow-hidden rounded-card border border-line">
+    <LpTabs :model-value="tNav" :items="navItems" variant="bottom" accent label="Main" />
+  </div>
+</div>`,
+  thumbLoop: { every: 1600, frames: [{ tTab: "a", tNav: "inbox" }, { tTab: "b", tNav: "search" }, { tTab: "a", tNav: "settings" }, { tTab: "b", tNav: "home" }] }
+} satisfies EntryDef

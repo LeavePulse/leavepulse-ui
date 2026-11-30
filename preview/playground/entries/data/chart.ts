@@ -1,0 +1,156 @@
+import { reactive } from "vue"
+import { LpButton, LpChart, LpSwitch } from "../../../../src"
+import type { EntryDef } from "../shared"
+
+export default {
+  name: "Chart",
+  description:
+    "Line, area and bar charts off one data shape.\n\n- Hover snaps a crosshair to the nearest point and reads every series at once; the legend toggles series.\n- Annotations: `thresholds` draws reference lines or bands (`to`); `markers` pins events to an x position.\n- Accessibility: the plot is keyboard reachable (arrows, Home, End, Enter), reads out a generated summary, and `data-table` adds a visually hidden table of the values.\n- Loading: `loading` keeps the plot's height and pulses a stand-in of the chart's type (bars, or a line; tick stubs on the axes), then swaps to the marks. An empty chart shows LpEmptyState.",
+  components: { LpChart, LpButton, LpSwitch },
+  state: () =>
+    reactive({
+      loading: false,
+      hours: Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, "0")}:00`),
+      traffic: [
+        {
+          name: "Requests",
+          data: [120, 138, 131, 160, 210, 260, 340, 420, 480, 520, 505, 540,
+                 610, 590, 560, 520, 480, 505, 470, 400, 330, 260, 190, 150],
+        },
+        {
+          name: "Errors",
+          axis: "right",
+          color: "var(--color-danger)",
+          data: [2, 1, 3, 2, 4, 3, 6, 8, 5, 12, 9, 7,
+                 22, 18, 9, 6, 5, 4, 6, 3, 2, 2, 1, 1],
+        },
+      ],
+      latency: [
+        {
+          name: "p95",
+          data: [42, 45, 39, 51, 48, 62, 58, 71, 66, 59, 54, 47],
+        },
+        { name: "Budget", data: Array(12).fill(60), dashed: true, color: "var(--color-danger)" },
+      ],
+      months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      spend: [
+        { name: "Compute", data: [320, 340, 310, 380, 420, 460] },
+        { name: "Storage", data: [90, 95, 120, 118, 140, 160] },
+        { name: "Egress", data: [40, 62, 55, 80, 74, 96] },
+      ],
+      quarters: ["W1", "W2", "W3", "W4", "W5", "W6"],
+      gapped: [
+        { name: "Sensor", data: [12, 15, null, null, 22, 19, 24, 30, null, 27, 31, 28] },
+      ],
+      netFlow: [
+        { name: "Net change", data: [18, -7, 24, -12, 9, 31, -4, 15] },
+      ],
+      weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
+      slo: [
+        { value: 60, label: "SLO 60 ms", color: "var(--color-danger)" },
+        { value: 40, to: 50, label: "Target band", color: "var(--color-action)" },
+      ],
+      releases: [
+        { at: "Mar", label: "v2.1" },
+        { at: "Aug", label: "Incident", color: "var(--color-danger)" },
+      ],
+      picked: "right-click a point →",
+      pointMenu: (point: { label: string; values: (number | null)[] }) => [
+        { label: `Inspect ${point.label}`, icon: "lucide:search" },
+        { label: "Compare with last week", icon: "lucide:git-compare" },
+        {
+          label: "Copy value",
+          icon: "lucide:copy",
+          shortcut: "⌘C",
+          separatorBefore: true,
+        },
+      ],
+    }),
+  template: `<div class="flex w-full max-w-3xl flex-col gap-10">
+  <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
+  <LpChart
+    type="area"
+    :loading="loading"
+    :series="traffic"
+    :labels="hours"
+    title="Edge traffic"
+    subtitle="Errors sit on their own axis — a shared one would flatten them"
+    right-unit=" err"
+    :height="220"
+    :menu-items="pointMenu"
+    ref="edge"
+    @point-click="picked = 'clicked ' + $event.label"
+  >
+    <template #actions>
+      <div class="flex gap-1">
+        <LpButton size="xs" variant="ghost" @click="$refs.edge.exportCsv()">CSV</LpButton>
+        <LpButton size="xs" variant="ghost" @click="$refs.edge.exportPng()">PNG</LpButton>
+      </div>
+    </template>
+  </LpChart>
+  <span class="-mt-6 text-xs text-muted">{{ picked }} · right-click the plot for a point menu</span>
+
+  <LpChart
+    type="line"
+    :loading="loading"
+    :series="latency"
+    :labels="months"
+    title="Response time"
+    unit=" ms"
+    show-points
+    :height="200"
+  />
+
+  <LpChart
+    type="bar"
+    :loading="loading"
+    :series="spend"
+    :labels="quarters"
+    stacked
+    title="Infrastructure spend"
+    unit=" €"
+    :height="200"
+  />
+
+  <LpChart
+    type="bar"
+    :series="netFlow"
+    :labels="weeks"
+    title="Net flow"
+    subtitle="Bars below the baseline round downward"
+    unit=" GB"
+    :height="180"
+  />
+
+  <!-- Reference lines and bands sit over the data; markers pin events to an x
+       label. Tab into the plot and use the arrow keys: the live readout is what
+       a screen reader hears. data-table adds a visually hidden table. -->
+  <LpChart
+    type="line"
+    :series="[latency[0]]"
+    :labels="months"
+    :thresholds="slo"
+    :markers="releases"
+    title="Thresholds and markers"
+    subtitle="Tab into the plot, then use the arrow keys, Home and End"
+    unit=" ms"
+    show-points
+    data-table
+    :height="200"
+  />
+
+  <LpChart
+    type="line"
+    :series="gapped"
+    :labels="months"
+    title="Gaps stay gaps"
+    subtitle="null breaks the line instead of drawing through it"
+    show-points
+    :height="180"
+  />
+</div>`,
+  thumb: `<div class="w-72">
+  <LpChart type="area" :series="[{ ...traffic[0], data: [...traffic[0].data.slice(tShift), ...traffic[0].data.slice(0, tShift)] }]" :labels="hours" :height="140" :show-legend="false" :y-ticks="3" />
+</div>`,
+  thumbLoop: { every: 2200, frames: [{ tShift: 0 }, { tShift: 4 }, { tShift: 8 }] },
+} satisfies EntryDef

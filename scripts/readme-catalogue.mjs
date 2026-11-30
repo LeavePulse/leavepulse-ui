@@ -14,45 +14,27 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const components = join(root, "src/components")
 const entries = join(root, "preview/playground/entries")
 
-/* Preview groups in their order, and the entry files or export suffixes that feed each. */
-const GROUPS = [
-  { title: "Basics", file: "basics", suffix: "Basics" },
-  { title: "Forms", file: "forms", suffix: "Forms" },
-  { title: "Data", file: "data", suffix: "Data" },
-  { title: "Navigation", file: "navigation" },
-  { title: "Overlays and feedback", file: "overlays", suffix: "Overlays" },
-  { title: "Motion", file: "motion", suffix: "Motion" },
-  { title: "Tours and hints", file: "onboarding" },
-  { title: "Theming", file: "theming" },
-]
-const EXTRA_FILES = ["status", "process", "fields", "looks", "text", "layout"]
+/* The preview's sections in their order (the ones the catalogue groups by), and the group for the rest. */
+const SECTIONS = JSON.parse(readFileSync(join(root, "preview/playground/sections.json"), "utf8")).filter((s) => s.catalogue !== false)
 const OTHER = "Shell, layout and other"
 
-/** The entries of one preview list: each entry's name and the components it puts in scope. */
-function entriesOf(source) {
-  const out = []
-  const blocks = source.split(/\n  \{\n/).slice(1)
-  for (const block of blocks) {
-    const name = block.match(/^\s*name:\s*"([^"]+)"/m)?.[1] ?? ""
-    const scope = block.match(/components:\s*\{([^}]*)\}/)?.[1] ?? ""
-    out.push({ name, components: [...scope.matchAll(/\bLp[A-Za-z]+/g)].map((m) => m[0]) })
-  }
-  return out
+/** One entry file's name and the components it puts in scope. */
+function entryOf(source) {
+  const name = source.match(/^\s*name:\s*"([^"]+)"/m)?.[1] ?? ""
+  const scope = source.match(/components:\s*\{([^}]*)\}/)?.[1] ?? ""
+  return { name, components: [...scope.matchAll(/\bLp[A-Za-z]+/g)].map((m) => m[0]) }
 }
 
-/** Every preview list, as [group title, entries], in the preview's order. */
+/** Every preview section, as [title, entries]: the files of entries/<section>/, by name as the preview lists them. */
 function previewLists() {
-  const lists = GROUPS.map((g) => [g.title, entriesOf(readFileSync(join(entries, `${g.file}.ts`), "utf8"))])
-  for (const file of EXTRA_FILES) {
-    const source = readFileSync(join(entries, `${file}.ts`), "utf8")
-    const sections = source.split(/\nexport const /).slice(1)
-    for (const section of sections) {
-      const suffix = section.match(/^[a-z]+([A-Z][a-z]+)\b/)?.[1]
-      const group = GROUPS.find((g) => g.suffix && g.suffix === suffix)
-      if (group) lists.push([group.title, entriesOf(section)])
-    }
-  }
-  return lists
+  return SECTIONS.map((section) => {
+    const dir = join(entries, section.id)
+    const list = readdirSync(dir)
+      .filter((f) => f.endsWith(".ts"))
+      .map((f) => entryOf(readFileSync(join(dir, f), "utf8")))
+      .sort((a, b) => a.name.localeCompare(b.name, "en"))
+    return [section.title, list]
+  })
 }
 
 /** The group a component belongs to: the one whose entry is named after it, else the first that shows it. */
@@ -130,7 +112,7 @@ function summaryOf(file) {
 
 export function catalogue() {
   const lists = previewLists()
-  const byGroup = new Map([...GROUPS.map((g) => [g.title, []]), [OTHER, []]])
+  const byGroup = new Map([...SECTIONS.map((g) => [g.title, []]), [OTHER, []]])
   const index = readFileSync(join(root, "src/index.ts"), "utf8")
   const exported = new Set([...index.matchAll(/default as (Lp[A-Za-z]+)\b/g)].map((m) => m[1]))
   const files = readdirSync(components).filter((f) => /^Lp.*\.vue$/.test(f) && exported.has(f.replace(/\.vue$/, ""))).sort()

@@ -1,0 +1,67 @@
+import { reactive } from "vue"
+import { LpSelect } from "../../../../src"
+import avatarSample from "../../../assets/avatar-sample.png"
+import avatarSunny from "../../../assets/avatar-sunny.png"
+import { selectOpts } from "../shared"
+import type { EntryDef } from "../shared"
+
+export default {
+  name: "Select",
+  description:
+    "Searchable or multiple select on reka-ui.\n\n- Options: values may be string OR number; an option can carry an `image` or `icon` and be `disabled`.\n- Trigger: shows the pick with its picture and a muted hint; `multiple` shows chips that collapse to \"+N\" when the row is full, and `@change` carries the value just toggled.\n- Server-side search: v-model:searchTerm + :loading; a pick stays named after it drops out of the results (remembered for the session, or told through `selected`).\n- Placeholder and list texts come from the `select` labels.",
+  components: { LpSelect },
+  state: () => reactive({
+    people: [
+      { value: "1090027634693525664", label: "Sunny", description: "@sunnyxoo.", image: avatarSunny },
+      { value: "770091071811092481", label: "THÉROËR", description: "@theroer", image: avatarSample },
+      { value: "3", label: "Ada", description: "@ada", icon: "lucide:user" },
+      { value: "4", label: "Grace", description: "@grace", icon: "lucide:user" },
+      { value: "5", label: "Linus", description: "@linus", icon: "lucide:user", disabled: true },
+    ],
+    person: "1090027634693525664",
+    team: ["1090027634693525664", "770091071811092481", "3"],
+    toggled: "",
+    value: undefined,
+    options: selectOpts,
+    pageSize: 30,
+    sizes: [
+      { value: 20, label: "20" },
+      { value: 30, label: "30" },
+      { value: 50, label: "50" },
+    ],
+    remoteValue: undefined,
+    remoteTerm: "",
+    get remoteOptions() {
+      const q = this.remoteTerm.trim().toLowerCase()
+      return q ? selectOpts.filter((o) => o.label.toLowerCase().includes(q)) : selectOpts
+    },
+  }),
+  template: `<div class="flex w-72 flex-col gap-3">
+  <LpSelect v-model="person" :options="people" searchable />
+  <LpSelect v-model="team" :options="people" multiple clearable @change="toggled = $event" />
+  <p class="text-xs text-muted">last toggled: {{ toggled || "\u2014" }}</p>
+  <LpSelect v-model="value" :options="options" searchable clearable placeholder="Pick a region" />
+  <LpSelect v-model="pageSize" :options="sizes" />
+  <p class="text-xs text-muted">numeric value: {{ pageSize }} ({{ typeof pageSize }})</p>
+  <LpSelect
+    v-model="remoteValue"
+    v-model:search-term="remoteTerm"
+    :options="remoteOptions"
+    placeholder="Server-side search"
+    search-placeholder="Type to query…"
+  />
+  <p class="text-xs text-muted">searchTerm: "{{ remoteTerm }}" (pick, then search for something else: the pick keeps its name)</p>
+</div>`,
+  thumb: `<div class="flex w-64 flex-col gap-2">
+  <LpSelect :model-value="tPerson" :options="people" />
+  <LpSelect :model-value="tTeam" :options="people" multiple />
+</div>`,
+  thumbLoop: {
+    every: 2000,
+    frames: [
+      { tPerson: "1090027634693525664", tTeam: ["1090027634693525664", "770091071811092481", "3"] },
+      { tPerson: "770091071811092481", tTeam: ["1090027634693525664", "770091071811092481"] },
+      { tPerson: "4", tTeam: ["770091071811092481", "3", "4"] },
+    ],
+  },
+} satisfies EntryDef

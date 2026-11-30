@@ -6,6 +6,7 @@ import {
 } from "../../../src"
 
 export interface ComponentEntry {
+  /** The entry's file name: entries/<section>/<id>.ts. */
   id: string
   name: string
   description: string
@@ -30,6 +31,9 @@ export interface ComponentEntry {
   /** Reactive state the template can bind to. */
   state?: () => Record<string, unknown>
 }
+
+/** What an entry file exports: an entry without its id, which is the file's name. */
+export type EntryDef = Omit<ComponentEntry, "id">
 
 /*
  * Stands in for a screen with keys of its own: while it is mounted, its

@@ -1,24 +1,12 @@
-import { basics } from "./entries/basics"
-import { data } from "./entries/data"
-import { editor } from "./entries/editor"
-import { forms } from "./entries/forms"
-import { motion } from "./entries/motion"
-import { navigation } from "./entries/navigation"
-import { onboarding } from "./entries/onboarding"
-import { overlays } from "./entries/overlays"
-import type { ComponentEntry } from "./entries/shared"
-import { theming } from "./entries/theming"
-import { patterns } from "./entries/patterns"
-import * as fields from "./entries/fields"
-import * as looks from "./entries/looks"
-import * as process from "./entries/process"
-import * as status from "./entries/status"
-import * as layout from "./entries/layout"
-import * as text from "./entries/text"
+import type { ComponentEntry, EntryDef } from "./entries/shared"
+import sectionTable from "./sections.json"
 
-const groups = [status, process, fields, looks, text, layout]
-const extra = (key: "Basics" | "Forms" | "Data" | "Overlays" | "Motion") =>
-  groups.flatMap((g) => Object.entries(g).filter(([name]) => name.endsWith(key)).flatMap(([, list]) => list))
+/*
+ * The preview's catalogue, read off the file tree: every entry is its own file,
+ * entries/<section>/<id>.ts, so adding one is adding a file. The section is the
+ * folder (described once, in sections.json, which the README catalogue reads
+ * too), the id is the file name, and a section lists its entries by name.
+ */
 
 export type { ComponentEntry } from "./entries/shared"
 
@@ -31,18 +19,26 @@ export interface Section {
   entries: ComponentEntry[]
 }
 
-export const sections: Section[] = [
-  { id: "patterns", title: "Patterns", icon: "lucide:combine", lead: "Choose between similar components and try useful combinations with shared state.", entries: patterns },
-  { id: "basics", title: "Basics", icon: "lucide:shapes", lead: "Buttons, cards, badges and the small pieces every screen is made of.", entries: [...basics, ...extra("Basics")] },
-  { id: "forms", title: "Forms", icon: "lucide:text-cursor-input", lead: "Fields, pickers and uploads, each with its own validation and notices.", entries: [...forms, ...extra("Forms")] },
-  { id: "editor", title: "Editor", icon: "lucide:file-pen-line", lead: "A block editor built from plugins, alone or with others in one document.", entries: editor },
-  { id: "data", title: "Data", icon: "lucide:chart-column", lead: "Charts, tables, stats and logs that load, empty and update without jumping.", entries: [...data, ...extra("Data")] },
-  { id: "navigation", title: "Navigation", icon: "lucide:compass", lead: "Tabs, menus, the command palette and keyboard and gamepad movement.", entries: navigation },
-  { id: "overlays", title: "Overlays and feedback", icon: "lucide:layers", lead: "Dialogs, drawers, toasts and the notification bell.", entries: [...overlays, ...extra("Overlays")] },
-  { id: "motion", title: "Motion", icon: "lucide:wand-sparkles", lead: "Helpers that make size and content changes glide instead of jump.", entries: [...motion, ...extra("Motion")] },
-  { id: "onboarding", title: "Tours and hints", icon: "lucide:graduation-cap", lead: "Guided tours, new-feature dots and samples for what is not there yet.", entries: onboarding },
-  { id: "theming", title: "Theming", icon: "lucide:palette", lead: "Token-driven themes, switched with a reveal.", entries: theming },
-]
+const files = import.meta.glob<EntryDef>("./entries/*/*.ts", { eager: true, import: "default" })
+
+const bySection = new Map<string, ComponentEntry[]>()
+for (const [path, def] of Object.entries(files)) {
+  const [, section, id] = /^\.\/entries\/([^/]+)\/([^/]+)\.ts$/.exec(path)!
+  if (!sectionTable.some((s) => s.id === section)) console.error(`preview: entries/${section}/ has no row in sections.json`)
+  const list = bySection.get(section!) ?? []
+  list.push({ ...def, id: id! })
+  bySection.set(section!, list)
+}
+
+const byName = (a: ComponentEntry, b: ComponentEntry) => a.name.localeCompare(b.name, "en")
+
+export const sections: Section[] = sectionTable.map(({ id, title, icon, lead }) => ({
+  id,
+  title,
+  icon,
+  lead,
+  entries: (bySection.get(id) ?? []).sort(byName),
+}))
 
 export const sectionOf = new Map(sections.flatMap((s) => s.entries.map((e) => [e.id, s] as const)))
 
