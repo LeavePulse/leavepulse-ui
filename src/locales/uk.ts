@@ -180,6 +180,7 @@ export interface KitLabels {
   passwordStrength: FullLabels<PasswordStrengthLabels>
   sortableList: FullLabels<SortableListLabels>
   splitPane: FullLabels<SplitPaneLabels>
+  layoutCanvas: { closeTab: string }
   agentStatus: FullLabels<AgentStatusLabels>
   chatComposer: FullLabels<ChatComposerLabels>
   ghostInput: FullLabels<GhostInputLabels>
@@ -641,6 +642,7 @@ export const uk: KitLabels = {
     retroNote: "8-бітні сигнали, приглушені фільтром, щоб не дзижчали. Для піксельного вигляду.",
   },
   ghostInput: { suggestion: "Підказка: {text}. Натисніть Tab, щоб прийняти." },
+  layoutCanvas: { closeTab: "Закрити {title}" },
   splitPane: { divider: "Змінити розмір панелей", reset: "Скинути розмір", collapse: "Згорнути", expand: "Розгорнути" },
   avatarGroup: { group: "Люди", more: "ще {n}" },
   imageCompare: {

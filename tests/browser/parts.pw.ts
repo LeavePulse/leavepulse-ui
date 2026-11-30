@@ -169,3 +169,18 @@ test("sidebar nav, breadcrumbs, inspector: sections, rows, pill, crumbs and head
   await expect(page.getByTestId("own-inspector-header")).toBeVisible()
   await expect(page.getByTestId("own-section-title")).toHaveText("Facts:")
 })
+
+test("pagination, bottom nav, notification feed, workspace switcher, window: slots and parts", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=rest-parts")
+  await expect(page.getByTestId("own-page").filter({ hasText: "[3]" })).toBeVisible()
+  await expect(page.locator('[data-part="pill"]').first()).toHaveClass(/bg-action/)
+  const bottom = page.locator("[data-lp-bottom-nav]")
+  await expect(bottom).toHaveClass(/w-80/)
+  await expect(bottom.getByTestId("own-bottom")).toHaveText(["Home!", "Alerts!"])
+  await expect(bottom.locator('[data-part="marker"]')).toHaveClass(/bg-action/)
+  await expect(page.locator('[data-part="item"][data-lp-notification]')).toHaveClass(/border-l-2/)
+  await expect(page.getByTestId("own-notif")).toHaveText("Deploy finished ✉")
+  await expect(page.getByTestId("own-ws")).toBeVisible()
+  await expect(page.getByTestId("own-titlebar")).toBeVisible()
+  await expect(page.locator('[data-part="body"]').filter({ hasText: "Tail" })).toHaveClass(/p-4/)
+})

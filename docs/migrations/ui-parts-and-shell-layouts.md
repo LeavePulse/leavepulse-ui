@@ -26,9 +26,13 @@ app.use(lpConfig({ ui: { modal: { header: "border-b border-line" }, table: { row
 Order, each winning where they conflict: the kit, `look.ui`, `lpConfig({ ui })`,
 the instance's `ui`, and the instance's `class` on the root.
 
-Components with parts so far: LpModal, LpDrawer, LpToaster, LpCommandPalette,
-LpSelect, LpTable, LpSidebar, LpAppShell. Each exports its part names
-(`ModalPart`, `TablePart`, …).
+Components with parts: LpModal, LpDrawer, LpToaster, LpCommandPalette,
+LpSelect, LpAutocomplete, LpTable, LpSidebar (its nav's section, row and pill
+too), LpAppShell, LpTabs, LpDropdownMenu, LpContextMenu, LpInspector,
+LpBreadcrumbs, LpEmptyState, LpFormField, LpSection, LpAlert, LpPagination,
+LpBottomNav, LpNotificationFeed, LpWindow. Each exports its part names
+(`ModalPart`, `TablePart`, …), and most gained slots for the pieces an app
+draws its own way (a row, a tab, an option, an empty state, a header).
 
 ## 2. `class` lands where it should
 

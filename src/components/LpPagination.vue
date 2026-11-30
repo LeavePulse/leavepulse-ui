@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The pager's parts, for its `ui` prop, `lpConfig({ ui: { pagination } })` and `[data-part]` CSS. */
+export type PaginationPart = "root" | "arrow" | "page" | "current" | "gap" | "pill"
 </script>
 
 <script setup lang="ts">
@@ -23,7 +26,8 @@ import { Motion } from "motion-v"
 import { computed, ref, useId } from "vue"
 import { usePillTransition } from "../composables/usePillTransition"
 import LpIcon from "./LpIcon.vue"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
 
@@ -47,6 +51,8 @@ const props = withDefaults(
     siblings?: number
     disabled?: boolean
     labels?: Partial<PaginationLabels>
+    /** Classes for the parts: root, arrow, page, current (the page you are on), gap (the "…"), pill. */
+    ui?: UiOverrides<PaginationPart>
   }>(),
   { page: 1, pageSize: 10, siblings: 1 },
 )
@@ -172,9 +178,19 @@ const pillId = `lp-page-indicator-${useId()}`
 const pillTransition = usePillTransition()
 
 // Pagination is a nav row with its own spacing, which a compact table footer has to tighten.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex items-center gap-1.5",
+const ui = useUi<PaginationPart>(
+  "pagination",
+  () => ({
+    root: "flex items-center gap-1.5",
+    arrow: `${navBase} ${navArrow}`,
+    page: `${navBase} min-w-(--size-control-sm) px-2 border border-line text-muted hover:border-line-strong hover:text-ink`,
+    current: `${navBase} min-w-(--size-control-sm) px-2 text-ink-inverse`,
+    gap: "flex size-(--size-control-sm) items-center justify-center text-sm text-muted select-none",
+    pill: "absolute inset-0 z-0 rounded-control bg-brand",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -184,7 +200,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     v-bind="rest" :aria-label="text.nav">
     <button
       type="button"
-      :class="[navBase, navArrow]"
+      :class="ui.arrow"
+      data-part="arrow"
       :disabled="disabled || current === 1"
       :aria-label="text.previous"
       @click="go(current - 1)"
@@ -198,20 +215,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     <template v-for="(slot, i) in slots" :key="`slot-${i}`">
       <span
         v-if="slot.kind === 'gap'"
-        class="flex size-(--size-control-sm) items-center justify-center text-sm text-muted select-none"
+        :class="ui.gap"
+        data-part="gap"
         aria-hidden="true"
-        >…</span
+        ><slot name="gap">…</slot></span
       >
       <button
         v-else
         type="button"
-        :class="[
-          navBase,
-          'min-w-(--size-control-sm) px-2',
-          slot.page === current
-            ? 'text-ink-inverse'
-            : 'border border-line text-muted hover:border-line-strong hover:text-ink',
-        ]"
+        :class="slot.page === current ? ui.current : ui.page"
+        :data-part="slot.page === current ? 'current' : 'page'"
         :disabled="disabled"
         :aria-current="slot.page === current ? 'page' : undefined"
         @click="go(slot.page)"
@@ -220,15 +233,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           v-if="slot.page === current"
           :layout-id="pillId"
           :transition="pillTransition"
-          class="absolute inset-0 z-0 rounded-control bg-brand"
+          :class="ui.pill"
+          data-part="pill"
         />
-        <span class="relative z-10">{{ slot.page }}</span>
+        <span class="relative z-10"><slot name="page" :page="slot.page" :current="slot.page === current">{{ slot.page }}</slot></span>
       </button>
     </template>
 
     <button
       type="button"
-      :class="[navBase, navArrow]"
+      :class="ui.arrow"
+      data-part="arrow"
       :disabled="disabled || current === count"
       :aria-label="text.next"
       @click="go(current + 1)"

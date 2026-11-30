@@ -1,3 +1,11 @@
+<script lang="ts">
+// Classes merge with the bar's own (it was a fragment of fixed constants).
+export default { inheritAttrs: false }
+
+/** The bar's parts, for its `ui` prop, `lpConfig({ ui: { bottomNav } })` and `[data-part]` CSS. */
+export type BottomNavPart = "bar" | "item" | "marker"
+</script>
+
 <script setup lang="ts">
 /*
  * A phone app's bottom navigation: the main pages along the bottom edge, each
@@ -18,6 +26,8 @@ import { resolveLink, type ResolvedLink } from "./link"
 import LpTabFace from "./LpTabFace.vue"
 import type { SidebarItem } from "./sidebar"
 import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER } from "./tabs"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 /** Wording of the bottom navigation. */
 export type BottomNavLabels = {
@@ -41,6 +51,8 @@ const props = withDefaults(
     moreControls?: string
     label?: string
     labels?: Partial<BottomNavLabels>
+    /** Classes for the parts: bar, item, marker (the sliding bar over the current page). */
+    ui?: UiOverrides<BottomNavPart>
   }>(),
   { more: false, moreActive: false, moreExpanded: false },
 )
@@ -65,21 +77,32 @@ function rowOf(item: SidebarItem): ResolvedLink {
 }
 
 const ROW = "relative flex items-center justify-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
+
+const ui = useUi<BottomNavPart>(
+  "bottomNav",
+  () => ({ bar: BOTTOM_BAR, item: `${ROW} ${BOTTOM_ITEM}`, marker: `${BOTTOM_MARKER} bg-brand` }),
+  () => props.ui,
+)
+const { class: barClass, attrs: rest } = useMergedAttrs(() => ui.value.bar)
 </script>
 
 <template>
-  <nav :aria-label="label ?? text.nav" :class="BOTTOM_BAR">
+  <nav v-bind="rest" :aria-label="label ?? text.nav" :class="barClass" data-lp-bottom-nav data-part="bar">
     <component
       :is="rowOf(item).is"
       v-for="item in items"
       :key="item.id"
       v-bind="rowOf(item).props"
       :aria-current="active(item) ? 'page' : undefined"
-      :class="[ROW, BOTTOM_ITEM, item.disabled ? 'cursor-not-allowed opacity-45' : active(item) ? 'text-brand' : 'text-muted']"
+      :class="[ui.item, item.disabled ? 'cursor-not-allowed opacity-45' : active(item) ? 'text-brand' : 'text-muted']"
+      data-part="item"
       @click="emit('select', item)"
     >
-      <Motion v-if="active(item)" :layout-id="markerId" :transition="pillTransition" :class="[BOTTOM_MARKER, 'bg-brand']" />
-      <LpTabFace :item="item" bottom :active="active(item)" />
+      <Motion v-if="active(item)" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
+      <!-- #item draws the tab's face; the link around it stays the bar's. -->
+      <slot name="item" :item="item" :active="active(item)">
+        <LpTabFace :item="item" bottom :active="active(item)" />
+      </slot>
     </component>
     <button
       v-if="more"
@@ -88,10 +111,11 @@ const ROW = "relative flex items-center justify-center outline-none transition-[
       :aria-expanded="moreExpanded"
       :aria-controls="moreControls"
       :aria-current="moreActive ? 'true' : undefined"
-      :class="[ROW, BOTTOM_ITEM, moreActive ? 'text-brand' : 'text-muted']"
+      :class="[ui.item, moreActive ? 'text-brand' : 'text-muted']"
+      data-part="item"
       @click="emit('more')"
     >
-      <Motion v-if="moreActive" :layout-id="markerId" :transition="pillTransition" :class="[BOTTOM_MARKER, 'bg-brand']" />
+      <Motion v-if="moreActive" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
       <LpTabFace :item="{ label: text.more, icon: 'lucide:menu' }" bottom :active="moreActive" />
     </button>
   </nav>

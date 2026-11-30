@@ -42,6 +42,8 @@ defineEmits<{ (e: "update:modelValue", value: Split): void }>()
 
 defineSlots<{
   block(props: { block: string; leafId: string; edit: boolean }): unknown
+  /** A tab's face in place of its icon and title. */
+  tab?(props: { block: string; active: boolean; title: string; icon: string | undefined }): unknown
 }>()
 
 const dragId = ref<string | null>(null)
@@ -91,6 +93,9 @@ function onResize(parent: Split, index: number, delta: number) {
       @resize-start="edits.beginResize()"
       @resize-end="edits.endResize()"
     >
+      <template v-if="$slots.tab" #tab="tabProps">
+        <slot name="tab" v-bind="tabProps" />
+      </template>
       <template #block="slotProps">
         <slot name="block" v-bind="slotProps" />
       </template>

@@ -7,6 +7,7 @@ import type { LayoutNode, Leaf, Side, Split } from "../layout/tree"
 import type { BlockRegistry } from "../layout/registry"
 import { blockTitle } from "../layout/registry"
 import LpIcon from "./LpIcon.vue"
+import { useLabels } from "../composables/useLpConfig"
 
 // The kit's layout spring, the same as LpTabs' panel height; instant under
 // reduced motion, which motion-v does not apply on its own.
@@ -34,6 +35,8 @@ const emit = defineEmits<{
 // Explicit slot shape so the recursive #block pass-through types cleanly.
 defineSlots<{
   block(props: { block: string; leafId: string; edit: boolean }): unknown
+  /** A tab's face in place of its icon and title. */
+  tab?(props: { block: string; active: boolean; title: string; icon: string | undefined }): unknown
 }>()
 
 const hoverSide = ref<Side | null>(null)
@@ -130,6 +133,9 @@ function startSplitter(ev: PointerEvent, parent: Split, index: number) {
     },
   })
 }
+
+/* The canvas's wording: LpLayoutCanvas's `labels` reach here through the config scope "layoutCanvas". */
+const text = useLabels<{ closeTab: string }>("layoutCanvas", { closeTab: "Close {title}" })
 </script>
 
 <template>
@@ -156,6 +162,9 @@ function startSplitter(ev: PointerEvent, parent: Split, index: number) {
         @resize-start="emit('resize-start')"
         @resize-end="emit('resize-end')"
       >
+        <template v-if="$slots.tab" #tab="tabProps">
+          <slot name="tab" v-bind="tabProps" />
+        </template>
         <template #block="slotProps">
           <slot name="block" v-bind="slotProps" />
         </template>
@@ -220,14 +229,17 @@ function startSplitter(ev: PointerEvent, parent: Split, index: number) {
           @dragstart.stop="onTabDragStart(i, $event)"
           @dragend="onTabDragEnd"
         >
-          <LpIcon v-if="tabIcon(block)" :name="tabIcon(block)!" :size="13" />
-          <span class="truncate">{{ tabTitle(block) }}</span>
+          <!-- #tab is a tab's face (a status dot, a count); the tab stays the canvas's to drag and pick. -->
+          <slot name="tab" :block="block" :active="i === leaf.active" :title="tabTitle(block)" :icon="tabIcon(block)">
+            <LpIcon v-if="tabIcon(block)" :name="tabIcon(block)!" :size="13" />
+            <span class="truncate">{{ tabTitle(block) }}</span>
+          </slot>
         </button>
         <button
           v-if="edit && tabClosable(block)"
           type="button"
           class="mr-1 grid size-3.5 shrink-0 place-items-center rounded-pill pointer-coarse:size-6 text-muted outline-none hover:bg-line hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-          :aria-label="`Close ${tabTitle(block)}`"
+          :aria-label="text.closeTab.replace('{title}', tabTitle(block))"
           @click="emit('remove-block', node.id, i)"
         >
           <LpIcon name="lucide:x" :size="11" />

@@ -1,4 +1,10 @@
+<script lang="ts">
+/** The feed's parts, for its `ui` prop, `lpConfig({ ui: { notificationFeed } })` and `[data-part]` CSS. */
+export type NotificationFeedPart = "item" | "day"
+</script>
+
 <script setup lang="ts">
+import { useUi, type UiOverrides } from "../composables/useUi"
 /*
  * A notification feed: the list behind LpNotificationBell, usable on its own
  * for a full "All notifications" page.
@@ -83,6 +89,8 @@ const props = withDefaults(
      * in the app's locale ("now", "5m ago", "3h ago").
      */
     formatTime?: (iso: string) => string
+    /** Classes for the parts: item (a row), day (a day's heading). */
+    ui?: UiOverrides<NotificationFeedPart>
   }>(),
   { items: () => [], groupByDay: true, maxHeight: "min(28rem, 70dvh)" },
 )
@@ -224,6 +232,15 @@ function onListKeydown(event: KeyboardEvent) {
 
 const QUICK =
   "relative z-1 grid size-7 place-items-center rounded-inner text-muted outline-none transition-colors hover:bg-ink/[0.07] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+
+const ui = useUi<NotificationFeedPart>(
+  "notificationFeed",
+  () => ({
+    item: "group/notif relative flex gap-3 rounded-control px-2.5 py-2.5 transition-colors hover:bg-surface-soft focus-within:bg-surface-soft",
+    day: "px-4 pb-1 pt-2.5 text-[11px] font-medium uppercase tracking-wide text-muted",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
@@ -267,12 +284,15 @@ const QUICK =
         </div>
       </div>
 
-      <LpEmptyState
-        v-else-if="!shown.length"
-        :icon="filter === 'unread' && items.length ? 'lucide:check-check' : 'lucide:bell-off'"
-        :title="emptyTitle"
-        class="px-3 py-10"
-      />
+      <div v-else-if="!shown.length" data-part="empty">
+        <slot name="empty" :filter="filter">
+          <LpEmptyState
+            :icon="filter === 'unread' && items.length ? 'lucide:check-check' : 'lucide:bell-off'"
+            :title="emptyTitle"
+            class="px-3 py-10"
+          />
+        </slot>
+      </div>
 
       <component
         :is="maxHeight === false ? 'div' : LpScrollArea"
@@ -281,17 +301,19 @@ const QUICK =
       >
         <div ref="listEl" @keydown="onListKeydown">
           <section v-for="group in groups" :key="group.key" :aria-label="group.day ? l[group.day] : undefined">
-            <h3 v-if="group.day" class="px-4 pb-1 pt-2.5 text-[11px] font-medium uppercase tracking-wide text-muted">
+            <h3 v-if="group.day" :class="ui.day" data-part="day">
               {{ l[group.day] }}
             </h3>
             <ul class="flex flex-col gap-px px-1.5">
               <LpContextMenu v-for="item in group.items" :key="item.id" :items="rowMenu(item)">
                 <li
-                  class="group/notif relative flex gap-3 rounded-control px-2.5 py-2.5 transition-colors hover:bg-surface-soft focus-within:bg-surface-soft"
-                  :class="item.read ? '' : 'bg-brand-soft/30'"
+                  :class="[ui.item, item.read ? '' : 'bg-brand-soft/30']"
+                  data-part="item"
                   :data-lp-notification="item.id"
                   :data-read="item.read ? '' : undefined"
                 >
+                  <!-- #item draws a row's content; the row (its menu, keys and read state) stays the feed's. -->
+                  <slot name="item" :item="item" :mark-read="() => emit('markRead', item.id)" :dismiss="() => emit('dismiss', item.id)">
                   <!-- Leading: who it is from, else what kind of thing it is. A
                        read row's icon goes muted: kind only competes for
                        attention while it is news. -->
@@ -379,6 +401,7 @@ const QUICK =
                       </button>
                     </LpTooltip>
                   </span>
+                  </slot>
                 </li>
               </LpContextMenu>
             </ul>

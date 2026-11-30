@@ -104,7 +104,10 @@ const items = computed<MenuItem[]>(() => {
 <template>
   <LpDropdownMenu :items="items" :palette="false">
     <template #trigger>
-      <LpButton variant="ghost" size="sm" :aria-label="`${text.menu}: ${activeName}`">{{ activeName }}</LpButton>
+      <!-- #trigger is the app's own button (a pill, an avatar); it must be one element that takes the menu's trigger props. -->
+      <slot name="trigger" :workspace="activeName" :label="`${text.menu}: ${activeName}`">
+        <LpButton variant="ghost" size="sm" :aria-label="`${text.menu}: ${activeName}`">{{ activeName }}</LpButton>
+      </slot>
     </template>
   </LpDropdownMenu>
   <LpModal :open="naming !== null" :title="naming === 'create' ? text.create : text.rename" size="sm" @update:open="naming = null">

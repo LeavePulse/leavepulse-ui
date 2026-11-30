@@ -1,6 +1,9 @@
 <script lang="ts">
 export default { inheritAttrs: false }
 
+/** The window's parts, for its `ui` prop, `lpConfig({ ui: { window } })` and `[data-part]` CSS. */
+export type WindowPart = "titlebar" | "title" | "body"
+
 /** Wording of the window's controls. */
 export type WindowLabels = {
   close: string
@@ -39,6 +42,7 @@ import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
 import { useGlass } from "../composables/useGlass"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { usePersisted } from "../composables/usePersisted"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { usePortalTarget, useView, viewWindow } from "../composables/useView"
@@ -100,6 +104,8 @@ const props = withDefaults(
     /** Frosted glass instead of a solid panel. Unset follows `provideGlass`. */
     glass?: boolean
     labels?: Partial<WindowLabels>
+    /** Classes for the parts: titlebar, title, body (`overflow-hidden` for content that scrolls itself). */
+    ui?: UiOverrides<WindowPart>
   }>(),
   {
     minWidth: 240,
@@ -303,6 +309,15 @@ onBeforeUnmount(() => {
 
 const reduced = usePrefersReducedMotion()
 const animate = computed(() => !moving.value && !reduced.value)
+const ui = useUi<WindowPart>(
+  "window",
+  () => ({
+    titlebar: "flex shrink-0 cursor-move touch-none select-none items-center gap-2 rounded-t-card px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    title: "min-w-0 flex-1 truncate text-sm font-semibold text-ink",
+    body: "min-h-0 min-w-0 flex-1 overflow-auto",
+  }),
+  () => props.ui,
+)
 const { class: panelClass, attrs: rest } = useMergedAttrs(() =>
   [
     "fixed flex min-h-0 min-w-0 flex-col rounded-card border border-line shadow-panel outline-none",
@@ -349,18 +364,22 @@ const px = (rect: WindowRect) => ({
       <header
         tabindex="0"
         :aria-label="`${text.move}: ${title ?? ariaLabel ?? ''}`"
-        class="flex shrink-0 cursor-move touch-none select-none items-center gap-2 rounded-t-card px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        :class="ui.titlebar"
+        data-part="titlebar"
         @pointerdown="onTitlePointerDown"
         @dblclick="toggleFull"
         @keydown="onTitleKeydown"
       >
-        <span :id="titleId" class="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+        <!-- #titlebar is the bar's content, the app's own; the bar still moves the window and holds the close button. -->
+        <slot name="titlebar" :close="close" :title-id="titleId">
+        <span :id="titleId" :class="ui.title" data-part="title">
           <slot name="title">{{ title }}</slot>
         </span>
         <slot name="actions" />
+        </slot>
         <IconCloseButton v-if="closable" :label="text.close" @click="close" />
       </header>
-      <div class="min-h-0 min-w-0 flex-1 overflow-auto">
+      <div :class="ui.body" data-part="body">
         <slot :close="close" />
       </div>
       <template v-if="resizable">
