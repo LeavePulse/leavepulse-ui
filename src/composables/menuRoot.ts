@@ -1,3 +1,5 @@
+import { nodeWindow } from "./realm"
+
 /*
  * A component that keeps one element at its root (so a Transition, v-show and
  * $el work on it) carries its LpContextMenu inside that root, on a
@@ -13,11 +15,15 @@
 export function forwardContextMenu(event: MouseEvent): void {
   if (event.target !== event.currentTarget) return
   const root = event.currentTarget as HTMLElement
-  const trigger = root.querySelector<HTMLElement>(":scope > .contents, :scope > [data-lp-context-menu]")
+  const trigger =
+    root.querySelector<HTMLElement>(":scope > .contents, :scope > [data-lp-context-menu]") ?? (root.firstElementChild as HTMLElement | null)
   if (!trigger) return
   event.preventDefault()
-  const view = root.ownerDocument.defaultView ?? window
-  trigger.dispatchEvent(
-    new view.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY, button: 2 }),
-  )
+  const view = nodeWindow(root)
+  // From the keyboard (Shift+F10, the menu key) there is no pointer: the menu opens at the element's corner.
+  const keyboard = event.clientX === 0 && event.clientY === 0
+  const box = root.getBoundingClientRect()
+  const x = keyboard ? box.left + Math.min(24, box.width / 2) : event.clientX
+  const y = keyboard ? box.top + Math.min(24, box.height / 2) : event.clientY
+  trigger.dispatchEvent(new view.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }))
 }

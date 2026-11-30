@@ -32,6 +32,7 @@ export interface TimelineItem {
  *   later rises in on its own. `itemMenu(item)` gives an event a right-click
  *   menu (open the deploy, copy its id…).
  */
+import { forwardContextMenu } from "../composables/menuRoot"
 import { onMounted, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -69,7 +70,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative m-0 fle
     data-lp-timeline
   >
     <!-- The item is the group's child itself; the menu sits inside it (a wrapper is not one element to animate). -->
-    <li v-for="(item, i) in items" :key="item.id" class="relative pb-5 last:pb-0" :style="{ transitionDelay: firstShow ? `${Math.min(i, 8) * 45}ms` : undefined }" data-part="item">
+    <!-- With an item menu each event is a stop, so Shift+F10 / the menu key reach it. -->
+    <li
+      v-for="(item, i) in items"
+      :key="item.id"
+      :tabindex="itemMenu ? 0 : undefined"
+      @contextmenu="forwardContextMenu"
+      class="relative rounded-control pb-5 outline-none last:pb-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+      :style="{ transitionDelay: firstShow ? `${Math.min(i, 8) * 45}ms` : undefined }" data-part="item">
       <LpContextMenu :items="itemMenu ? itemMenu(item) : []" :title="item.title">
       <div class="flex gap-3">
         <!-- The line runs from this marker to the next. -->

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* One key/value of LpJsonView, recursing into objects and arrays. */
+import { forwardContextMenu } from "../composables/menuRoot"
 import { computed, inject, ref, watch, type Ref } from "vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -72,6 +73,7 @@ const literal = computed(() => (circular.value ? "[Circular]" : typeof props.val
     :aria-level="depth + 1"
     class="group/json list-none rounded-inner outline-none focus-visible:[&>div:first-of-type]:ring-2 focus-visible:[&>div:first-of-type]:ring-inset focus-visible:[&>div:first-of-type]:ring-ring"
     :data-path="path"
+    @contextmenu="forwardContextMenu"
   >
     <LpContextMenu :items="menu" :title="path || '$'">
     <div class="flex min-h-6 items-center gap-1 rounded-inner pe-1 transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.04]">
@@ -93,9 +95,11 @@ const literal = computed(() => (circular.value ? "[Circular]" : typeof props.val
         <span v-if="!open" class="text-muted">… {{ isArray ? "]" : "}" }} <span class="text-[10px]">{{ countLabel(value as object) }}</span></span>
       </template>
       <span v-else class="min-w-0 break-all" :class="tone">{{ literal }}</span>
+      <!-- Not a Tab stop: the tree is one; from the keyboard Ctrl+C on the node or its menu copy. Shown on the focused node too. -->
       <button
         type="button"
-        class="ms-auto grid size-5 shrink-0 place-items-center rounded-inner text-muted opacity-0 outline-none transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/json:opacity-100"
+        tabindex="-1"
+        class="ms-auto grid size-5 shrink-0 place-items-center rounded-inner text-muted opacity-0 outline-none transition-opacity hover:text-ink group-hover/json:opacity-100 [li:focus-visible>div>&]:opacity-100"
         :aria-label="`${labels.copyPath}: ${path || '$'}`"
         :title="path || '$'"
         @click.stop="emit('copy', path)"

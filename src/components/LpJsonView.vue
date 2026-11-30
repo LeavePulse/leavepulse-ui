@@ -105,6 +105,12 @@ function onTreeKeydown(event: KeyboardEvent) {
   if (at < 0) return
   const el = list[at]!
   const expanded = el.getAttribute("aria-expanded")
+  // Ctrl/⌘+C on a node copies its path (the row's copy button is not a Tab stop of its own).
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c" && !el.ownerDocument.getSelection()?.toString()) {
+    event.preventDefault()
+    void copy(el.dataset.path ?? "")
+    return
+  }
   switch (event.key) {
     case "ArrowDown":
       focusItem(list[at + 1])
