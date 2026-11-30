@@ -31,8 +31,10 @@ export type AgentStatusLabels = Record<AgentState, string> & { elapsed: string }
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useInView } from "../composables/useInView"
 import LpIcon from "./LpIcon.vue"
 import LpShinyText from "./LpShinyText.vue"
+import { toneLook } from "./tone"
 
 const props = withDefaults(
   defineProps<{
@@ -88,16 +90,21 @@ watch(
 )
 onBeforeUnmount(() => window.clearInterval(timer))
 
+/* Each state speaks in one of the kit's tones; the classes come from tone.ts, so a theme recolours them. */
 const TONE: Record<AgentState, string> = {
   idle: "text-muted",
-  thinking: "text-brand",
-  searching: "text-brand",
-  writing: "text-brand",
-  waiting: "text-warning",
-  done: "text-action",
-  error: "text-danger",
+  thinking: toneLook("brand").text,
+  searching: toneLook("brand").text,
+  writing: toneLook("brand").text,
+  waiting: toneLook("warning").text,
+  done: toneLook("success").text,
+  error: toneLook("danger").text,
 }
 const ORB = { sm: "size-4", md: "size-5", lg: "size-7" } as const
+const ICON = { sm: 10, md: 12, lg: 16 } as const
+
+/* The orb only moves while it can be seen. */
+const { el: orb, inView } = useInView()
 const TEXT = { sm: "text-xs", md: "text-sm", lg: "text-base" } as const
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => `inline-flex items-center gap-2 ${TEXT[props.size]}`)
@@ -106,32 +113,42 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `inline-flex item
 <template>
   <span v-bind="rest" :class="rootClass" :data-state="state" data-lp-agent-status>
     <span
-      class="lp-agent-orb relative grid shrink-0 place-items-center rounded-full transition-colors duration-[var(--duration-medium)]"
+      ref="orb"
+      class="lp-agent-orb relative grid shrink-0 place-items-center"
       :class="[ORB[size], TONE[state]]"
       :data-state="state"
+      :data-paused="inView ? undefined : ''"
       role="img"
       :aria-label="orbOnly ? line : undefined"
       :aria-hidden="orbOnly ? undefined : 'true'"
     >
-      <span class="lp-agent-orb__glow absolute inset-0 rounded-full" />
-      <span class="lp-agent-orb__core absolute inset-[18%] rounded-full" />
+      <!-- A sphere with two soft lights drifting inside it and a sheen on top;
+           done and error flood it with their colour. Only transform and
+           opacity move, so it never repaints. -->
+      <span class="lp-agent-orb__body">
+        <span class="lp-agent-orb__light lp-agent-orb__light--a" />
+        <span class="lp-agent-orb__light lp-agent-orb__light--b" />
+        <span class="lp-agent-orb__sweep" />
+        <span class="lp-agent-orb__fill" />
+        <span class="lp-agent-orb__sheen" />
+      </span>
       <Transition
-        enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)]"
+        enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
         enter-from-class="scale-50 opacity-0"
-        leave-active-class="transition-opacity duration-[var(--duration-fast)]"
-        leave-to-class="opacity-0"
+        leave-active-class="transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
+        leave-to-class="scale-75 opacity-0"
       >
-        <LpIcon v-if="state === 'done'" key="done" name="lucide:check" class="relative text-ink-inverse" :size="size === 'lg' ? 16 : 11" />
-        <LpIcon v-else-if="state === 'error'" key="error" name="lucide:x" class="relative text-ink-inverse" :size="size === 'lg' ? 16 : 11" />
+        <LpIcon v-if="state === 'done'" key="done" name="lucide:check" class="relative text-ink-inverse" :size="ICON[size]" />
+        <LpIcon v-else-if="state === 'error'" key="error" name="lucide:x" class="relative text-ink-inverse" :size="ICON[size]" />
         <span v-else-if="state === 'writing'" key="writing" class="relative flex gap-[2px]">
-          <span v-for="i in 3" :key="i" class="lp-agent-orb__dot size-[3px] rounded-full bg-ink-inverse" :style="{ animationDelay: `${i * 140}ms` }" />
+          <span v-for="i in 3" :key="i" class="lp-agent-orb__dot size-[3px] rounded-full bg-white" :style="{ animationDelay: `${i * 140}ms` }" />
         </span>
       </Transition>
     </span>
     <span v-if="!orbOnly" class="flex min-w-0 items-baseline gap-1.5" role="status" aria-live="polite">
       <LpShinyText v-if="working" tone="neutral" class="truncate font-medium">{{ line }}</LpShinyText>
       <span v-else class="truncate font-medium" :class="state === 'idle' ? 'text-muted' : 'text-ink'">{{ line }}</span>
-      <span v-if="elapsed && (working || seconds > 0)" class="shrink-0 text-xs tabular-nums text-muted" aria-hidden="true">
+      <span v-if="elapsed && state !== 'idle' && (working || seconds > 0)" class="shrink-0 text-xs tabular-nums text-muted" aria-hidden="true">
         {{ labels.elapsed.replace("{s}", String(seconds)) }}
       </span>
     </span>
@@ -139,85 +156,140 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `inline-flex item
 </template>
 
 <style>
-.lp-agent-orb__glow {
-  background: conic-gradient(from 0deg, currentColor, transparent 40%, currentColor 70%, transparent);
-  filter: blur(1.5px);
-  opacity: 0.55;
-}
-.lp-agent-orb__core {
-  background: currentColor;
-  box-shadow: 0 0 10px currentColor;
-}
-.lp-agent-orb[data-state="thinking"] .lp-agent-orb__glow {
-  animation: lp-agent-spin 1.4s linear infinite;
-}
-.lp-agent-orb[data-state="thinking"] .lp-agent-orb__core {
-  animation: lp-agent-morph 1.8s ease-in-out infinite;
-}
-.lp-agent-orb[data-state="searching"] .lp-agent-orb__glow {
-  animation: lp-agent-spin 0.8s var(--ease-travel) infinite;
-}
-.lp-agent-orb[data-state="writing"] .lp-agent-orb__core {
-  inset: 6%;
-}
-.lp-agent-orb[data-state="writing"] .lp-agent-orb__glow,
-.lp-agent-orb[data-state="done"] .lp-agent-orb__glow,
-.lp-agent-orb[data-state="error"] .lp-agent-orb__glow,
-.lp-agent-orb[data-state="idle"] .lp-agent-orb__glow {
-  opacity: 0;
-}
-.lp-agent-orb[data-state="done"] .lp-agent-orb__core,
-.lp-agent-orb[data-state="error"] .lp-agent-orb__core {
+.lp-agent-orb__body {
+  position: absolute;
   inset: 0;
-  box-shadow: none;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklab, currentColor 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 45%, transparent);
+  transition: scale var(--duration-slow) var(--ease-emphasized), opacity var(--duration-medium) var(--ease-emphasized);
 }
-.lp-agent-orb[data-state="idle"] .lp-agent-orb__core {
-  inset: 30%;
-  box-shadow: none;
+.lp-agent-orb__light {
+  position: absolute;
+  inset: -15%;
+  border-radius: 9999px;
+  will-change: transform;
+  transition: opacity var(--duration-medium) var(--ease-emphasized);
 }
-.lp-agent-orb[data-state="waiting"] .lp-agent-orb__core {
-  animation: lp-agent-breathe 2.4s ease-in-out infinite;
+.lp-agent-orb__light--a {
+  background: radial-gradient(circle at 50% 50%, currentColor 0 18%, transparent 52%);
+  animation: lp-agent-drift-a 3.2s ease-in-out infinite;
 }
-.lp-agent-orb__core {
-  transition: inset var(--duration-medium) var(--ease-emphasized), box-shadow var(--duration-medium) var(--ease-emphasized);
+.lp-agent-orb__light--b {
+  background: radial-gradient(circle at 50% 50%, color-mix(in oklab, currentColor 55%, white) 0 12%, transparent 44%);
+  animation: lp-agent-drift-b 4.4s ease-in-out infinite;
+}
+.lp-agent-orb__sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in oklab, currentColor 50%, white) 88%, transparent 100%);
+  opacity: 0;
+  will-change: transform;
+  transition: opacity var(--duration-medium) var(--ease-emphasized);
+}
+.lp-agent-orb__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  scale: 0;
+  transition: scale var(--duration-slow) var(--ease-settle);
+}
+.lp-agent-orb__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.55), transparent 38%);
+  pointer-events: none;
+}
+
+/* Thinking: the lights wander. Searching: faster, and a beam sweeps round. */
+.lp-agent-orb[data-state="searching"] .lp-agent-orb__light--a {
+  animation-duration: 1.6s;
+}
+.lp-agent-orb[data-state="searching"] .lp-agent-orb__light--b {
+  animation-duration: 2.2s;
+}
+.lp-agent-orb[data-state="searching"] .lp-agent-orb__sweep {
+  opacity: 1;
+  animation: lp-agent-turn 1.1s linear infinite;
+}
+/* Writing: the lights slow down under the dots. */
+.lp-agent-orb[data-state="writing"] .lp-agent-orb__light {
+  animation-duration: 6s;
+  opacity: 0.7;
+}
+/* Waiting: the whole sphere breathes. */
+.lp-agent-orb[data-state="waiting"] .lp-agent-orb__body {
+  animation: lp-agent-breathe 2.6s ease-in-out infinite;
+}
+/* Done, error: flooded with colour, still. */
+.lp-agent-orb:is([data-state="done"], [data-state="error"]) .lp-agent-orb__fill {
+  scale: 1;
+}
+.lp-agent-orb:is([data-state="done"], [data-state="error"], [data-state="idle"]) .lp-agent-orb__light {
+  animation-play-state: paused;
+}
+/* Idle: dim and still. */
+.lp-agent-orb[data-state="idle"] .lp-agent-orb__body {
+  opacity: 0.55;
+  scale: 0.8;
+}
+.lp-agent-orb[data-paused] *,
+.lp-agent-orb[data-paused] {
+  animation-play-state: paused !important;
 }
 .lp-agent-orb__dot {
   animation: lp-agent-dot 1s ease-in-out infinite;
 }
-@keyframes lp-agent-spin {
-  to {
-    rotate: 1turn;
-  }
-}
-@keyframes lp-agent-morph {
+@keyframes lp-agent-drift-a {
   0%,
   100% {
-    border-radius: 50%;
-    scale: 1;
+    transform: translate(-22%, -14%);
   }
   33% {
-    border-radius: 42% 58% 55% 45%;
-    scale: 0.86;
+    transform: translate(18%, -20%);
   }
   66% {
-    border-radius: 58% 42% 45% 55%;
-    scale: 1.06;
+    transform: translate(6%, 22%);
+  }
+}
+@keyframes lp-agent-drift-b {
+  0%,
+  100% {
+    transform: translate(20%, 18%);
+  }
+  40% {
+    transform: translate(-18%, 10%);
+  }
+  75% {
+    transform: translate(4%, -22%);
+  }
+}
+@keyframes lp-agent-turn {
+  to {
+    transform: rotate(1turn);
   }
 }
 @keyframes lp-agent-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
   50% {
-    scale: 0.78;
-    opacity: 0.7;
+    scale: 0.82;
   }
 }
 @keyframes lp-agent-dot {
   0%,
   100% {
-    translate: 0 0;
+    transform: translateY(0);
     opacity: 0.55;
   }
   40% {
-    translate: 0 -2px;
+    transform: translateY(-2px);
     opacity: 1;
   }
 }
