@@ -29,10 +29,11 @@ import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
+import IconCloseButton from "./IconCloseButton.vue"
+import LpAlert from "./LpAlert.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu from "./LpContextMenu.vue"
-import LpIcon from "./LpIcon.vue"
-import { toneLook } from "./tone"
+import { toneLook, toneOf } from "./tone"
 
 const props = withDefaults(
   defineProps<{
@@ -53,10 +54,13 @@ const labels = useLabels<BannerLabels>("banner", { dismiss: "Dismiss" }, () => p
 
 const dismissed = usePersisted<boolean>(() => (props.id ? `lp-banner:${props.id}` : false), false)
 const shown = computed(() => open.value && !dismissed.value)
+
+/* An LpAlert drawn as a strip: its icons, live region and message swap; the banner's own tint for brand and neutral. */
+const variant = computed(() => {
+  const t = toneOf(props.tone, "brand")
+  return t === "success" || t === "warning" || t === "danger" ? t : "info"
+})
 const look = computed(() => toneLook(props.tone, "brand"))
-const icon = computed(
-  () => props.icon ?? ({ success: "lucide:circle-check", warning: "lucide:triangle-alert", danger: "lucide:octagon-alert" } as Record<string, string>)[props.tone] ?? "lucide:info",
-)
 
 function dismiss() {
   if (props.id) dismissed.value = true
@@ -64,31 +68,31 @@ function dismiss() {
   emit("dismiss")
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex w-full items-center gap-3 border-b px-4 py-2 text-sm ${look.value.panel}`)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => `w-full items-center rounded-none border-x-0 border-t-0 px-4 py-2 ${look.value.panel}`)
 </script>
 
 <template>
-  <div role="status" class="contents">
-    <LpCollapse :open="shown" fade>
-      <LpContextMenu :items="dismissible ? [{ label: labels.dismiss, icon: 'lucide:x', onSelect: dismiss }] : []" :title="title">
-        <div v-bind="rest" :class="rootClass" data-lp-banner :data-tone="tone">
-          <LpIcon :name="icon" :size="16" class="shrink-0" :class="look.text" />
-          <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-            <span v-if="title" class="font-medium text-ink">{{ title }}</span>
-            <span v-if="description || $slots.default" class="text-muted-strong"><slot>{{ description }}</slot></span>
+  <LpCollapse :open="shown" fade>
+    <LpContextMenu :items="dismissible ? [{ label: labels.dismiss, icon: 'lucide:x', onSelect: dismiss }] : []" :title="title">
+      <LpAlert
+        v-bind="rest"
+        :class="rootClass"
+        :variant="variant"
+        :title="title"
+        :icon="icon"
+        live="polite"
+        :ui="{ icon: `mt-0 ${look.text}`, title: 'mr-2 inline font-medium', body: 'inline' }"
+        data-lp-banner
+        :data-tone="tone"
+      >
+        <slot>{{ description }}</slot>
+        <template v-if="$slots.actions || dismissible" #actions>
+          <div class="flex items-center gap-2">
+            <slot name="actions" />
+            <IconCloseButton v-if="dismissible" :label="labels.dismiss" @click="dismiss" />
           </div>
-          <div v-if="$slots.actions" class="flex shrink-0 items-center gap-2"><slot name="actions" /></div>
-          <button
-            v-if="dismissible"
-            type="button"
-            class="grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-            :aria-label="labels.dismiss"
-            @click="dismiss"
-          >
-            <LpIcon name="lucide:x" :size="15" />
-          </button>
-        </div>
-      </LpContextMenu>
-    </LpCollapse>
-  </div>
+        </template>
+      </LpAlert>
+    </LpContextMenu>
+  </LpCollapse>
 </template>
