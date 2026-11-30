@@ -6,6 +6,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+import { nodeWindow } from "../composables/realm"
 import FieldWrapper from "./FieldWrapper.vue"
 import { CONTROL_SIZE } from "./controlSize"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -96,7 +97,8 @@ function passEscape(event: KeyboardEvent) {
   if (event.key !== "Escape" || !event.isTrusted) return
   event.stopImmediatePropagation()
   const root = event.currentTarget as HTMLElement
-  root.parentElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }))
+  const Key = nodeWindow(root).KeyboardEvent
+  root.parentElement?.dispatchEvent(new Key("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }))
 }
 </script>
 

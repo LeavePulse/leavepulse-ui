@@ -294,7 +294,9 @@ function moveInList(event: KeyboardEvent) {
     event.preventDefault()
     event.stopPropagation()
     const key = event.key === "PageDown" ? "ArrowDown" : "ArrowUp"
-    for (let i = 0; i < PAGE; i++) event.target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    const target = event.target as HTMLElement
+    const Key = nodeWindow(target).KeyboardEvent
+    for (let i = 0; i < PAGE; i++) target.dispatchEvent(new Key("keydown", { key, bubbles: true, cancelable: true }))
     return
   }
   if (props.searchable || serverSide.value || !LIST_KEYS.includes(event.key)) return
