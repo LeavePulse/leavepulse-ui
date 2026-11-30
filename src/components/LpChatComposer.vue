@@ -1,0 +1,322 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** Wording of LpChatComposer. */
+export type ChatComposerLabels = {
+  placeholder: string
+  send: string
+  stop: string
+  attach: string
+  /** A file chip's remove button: "Remove {name}". */
+  remove: string
+  /** Shown over the box while files are dragged onto it. */
+  drop: string
+  /** The field's name for a screen reader. */
+  field: string
+}
+
+/** What a send hands the app. */
+export interface ChatMessageDraft {
+  text: string
+  files: File[]
+}
+</script>
+
+<script setup lang="ts">
+/*
+ * Where a message to an assistant (or a person) is written: a box that grows
+ * with the text, files attached by the clip, a paste or a drop, and a send
+ * button that turns into stop while the answer is coming.
+ *
+ *   <LpChatComposer v-model="draft" :busy="streaming" @send="ask" @stop="abort" />
+ *
+ * - Enter sends and Shift+Enter breaks the line (`submit="mod-enter"` swaps
+ *   them: Ctrl/⌘+Enter sends). A key pressed while an input method is
+ *   composing never sends.
+ * - `send({ text, files })` fires with the trimmed text and the files, then
+ *   the box empties itself; nothing sends while it is empty, `busy` or
+ *   `disabled`.
+ * - Files: the clip opens the picker (`accept`, `maxFiles`), a pasted image
+ *   or file attaches itself, and files dragged over the box show where they
+ *   will land. Each is a chip with a thumbnail for an image, its size and a
+ *   remove button. `v-model:files` binds them.
+ * - `maxLength` counts down near the end and stops sending past it.
+ * - `#toolbar` sits by the clip (a model picker, a mode switch); `#footer`
+ *   goes under the box (a disclaimer).
+ */
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import { useLabels } from "../composables/useLpConfig"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { formatBytes } from "./format"
+import LpIcon from "./LpIcon.vue"
+import LpTextarea from "./LpTextarea.vue"
+import LpTooltip from "./LpTooltip.vue"
+
+const props = withDefaults(
+  defineProps<{
+    placeholder?: string
+    /** An answer is on its way: send turns into stop. */
+    busy?: boolean
+    disabled?: boolean
+    /** Which key sends: Enter (Shift+Enter breaks the line) or Ctrl/⌘+Enter. */
+    submit?: "enter" | "mod-enter"
+    /** Allow attaching files. */
+    attachments?: boolean
+    accept?: string
+    maxFiles?: number
+    maxLength?: number
+    /** Rows the box grows to before it scrolls. */
+    maxRows?: number
+    labels?: Partial<ChatComposerLabels>
+  }>(),
+  { submit: "enter", attachments: true, maxFiles: 10, maxRows: 10 },
+)
+
+const text = defineModel<string>({ default: "" })
+const files = defineModel<File[]>("files", { default: () => [] })
+const emit = defineEmits<{
+  (e: "send", draft: ChatMessageDraft): void
+  (e: "stop"): void
+}>()
+
+const labels = useLabels<ChatComposerLabels>(
+  "chatComposer",
+  {
+    placeholder: "Message…",
+    send: "Send",
+    stop: "Stop",
+    attach: "Attach files",
+    remove: "Remove {name}",
+    drop: "Drop files to attach",
+    field: "Message",
+  },
+  () => props.labels,
+)
+
+const over = computed(() => !!props.maxLength && text.value.length > props.maxLength)
+const left = computed(() => (props.maxLength ? props.maxLength - text.value.length : Infinity))
+const canSend = computed(
+  () => !props.disabled && !props.busy && !over.value && (text.value.trim().length > 0 || files.value.length > 0),
+)
+
+const area = ref<InstanceType<typeof LpTextarea> | null>(null)
+function focus() {
+  area.value?.el?.focus()
+}
+
+function send() {
+  if (!canSend.value) return
+  emit("send", { text: text.value.trim(), files: [...files.value] })
+  text.value = ""
+  files.value = []
+  void nextTick(focus)
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return
+  const mod = event.ctrlKey || event.metaKey
+  const sends = props.submit === "enter" ? !event.shiftKey && !mod : mod
+  if (!sends) return
+  event.preventDefault()
+  send()
+}
+
+/* Attachments. */
+const picker = ref<HTMLInputElement | null>(null)
+function add(list: Iterable<File>) {
+  if (!props.attachments || props.disabled) return
+  const room = props.maxFiles - files.value.length
+  const fresh = [...list].filter((f) => !files.value.some((g) => g.name === f.name && g.size === f.size && g.lastModified === f.lastModified))
+  if (room > 0 && fresh.length) files.value = [...files.value, ...fresh.slice(0, room)]
+}
+function remove(file: File) {
+  files.value = files.value.filter((f) => f !== file)
+  void nextTick(focus)
+}
+function onPick(event: Event) {
+  const input = event.target as HTMLInputElement
+  if (input.files) add(input.files)
+  input.value = ""
+}
+function onPaste(event: ClipboardEvent) {
+  const pasted = [...(event.clipboardData?.files ?? [])]
+  if (!pasted.length || !props.attachments) return
+  event.preventDefault()
+  add(pasted)
+}
+
+const dragDepth = ref(0)
+const carriesFiles = (event: DragEvent) => [...(event.dataTransfer?.types ?? [])].includes("Files")
+function onDragenter(event: DragEvent) {
+  if (!props.attachments || props.disabled || !carriesFiles(event)) return
+  event.preventDefault()
+  dragDepth.value++
+}
+function onDragover(event: DragEvent) {
+  if (!props.attachments || props.disabled || !carriesFiles(event)) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "copy"
+}
+function onDragleave() {
+  dragDepth.value = Math.max(0, dragDepth.value - 1)
+}
+function onDrop(event: DragEvent) {
+  if (!dragDepth.value) return
+  event.preventDefault()
+  dragDepth.value = 0
+  add(event.dataTransfer?.files ?? [])
+}
+
+/* Thumbnails for images, released when their file goes. */
+const previews = new Map<File, string>()
+function preview(file: File): string | undefined {
+  if (!file.type.startsWith("image/") || typeof URL === "undefined" || !URL.createObjectURL) return undefined
+  let url = previews.get(file)
+  if (!url) {
+    url = URL.createObjectURL(file)
+    previews.set(file, url)
+  }
+  return url
+}
+watch(files, (now) => {
+  for (const [file, url] of previews) {
+    if (!now.includes(file)) {
+      URL.revokeObjectURL(url)
+      previews.delete(file)
+    }
+  }
+})
+onBeforeUnmount(() => previews.forEach((url) => URL.revokeObjectURL(url)))
+
+defineExpose({ focus, send })
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col gap-1.5")
+</script>
+
+<template>
+  <div v-bind="rest" :class="rootClass" data-lp-chat-composer>
+    <div
+      class="relative flex flex-col rounded-card border bg-surface-soft transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring"
+      :class="[over ? 'border-danger' : 'border-line', disabled ? 'opacity-60' : '']"
+      @dragenter="onDragenter"
+      @dragover="onDragover"
+      @dragleave="onDragleave"
+      @drop="onDrop"
+    >
+      <TransitionGroup
+        v-if="files.length"
+        tag="ul"
+        class="flex flex-wrap gap-1.5 px-2.5 pt-2.5"
+        enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+        enter-from-class="scale-90 opacity-0"
+        leave-active-class="transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
+        leave-to-class="scale-90 opacity-0"
+        move-class="transition-transform duration-[var(--duration-medium)]"
+        data-lp-chat-files
+      >
+        <li
+          v-for="file in files"
+          :key="`${file.name}:${file.size}:${file.lastModified}`"
+          class="group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs"
+        >
+          <img v-if="preview(file)" :src="preview(file)" alt="" class="size-8 shrink-0 rounded-inner object-cover" />
+          <span v-else class="grid size-8 shrink-0 place-items-center rounded-inner bg-ink/[0.06] text-muted" aria-hidden="true">
+            <LpIcon name="lucide:file" :size="14" />
+          </span>
+          <span class="flex min-w-0 flex-col">
+            <span class="truncate font-medium text-ink">{{ file.name }}</span>
+            <span class="text-muted">{{ formatBytes(file.size) }}</span>
+          </span>
+          <button
+            type="button"
+            class="absolute end-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+            :aria-label="labels.remove.replace('{name}', file.name)"
+            @click="remove(file)"
+          >
+            <LpIcon name="lucide:x" :size="12" />
+          </button>
+        </li>
+      </TransitionGroup>
+
+      <LpTextarea
+        ref="area"
+        v-model="text"
+        autosize
+        :rows="1"
+        :max-rows="maxRows"
+        :disabled="disabled"
+        :placeholder="placeholder ?? labels.placeholder"
+        :aria-label="labels.field"
+        class="!rounded-none !border-0 !bg-transparent px-3.5 pb-1 pt-3 !shadow-none !ring-0"
+        @keydown="onKeydown"
+        @paste="onPaste"
+      />
+
+      <div class="flex items-center gap-1 px-2 pb-2">
+        <template v-if="attachments">
+          <input ref="picker" type="file" class="hidden" multiple :accept="accept" tabindex="-1" aria-hidden="true" @change="onPick" />
+          <LpTooltip :content="labels.attach" label>
+            <button
+              type="button"
+              class="grid size-8 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              :disabled="disabled || files.length >= maxFiles"
+              data-lp-chat-attach
+              @click="picker?.click()"
+            >
+              <LpIcon name="lucide:paperclip" :size="16" />
+            </button>
+          </LpTooltip>
+        </template>
+        <slot name="toolbar" />
+
+        <span
+          v-if="maxLength && left <= Math.max(20, maxLength * 0.1)"
+          class="ms-auto text-xs tabular-nums"
+          :class="over ? 'text-danger' : 'text-muted'"
+          aria-live="polite"
+        >{{ left }}</span>
+
+        <LpTooltip :content="busy ? labels.stop : labels.send" label>
+          <button
+            type="button"
+            class="relative grid size-8 place-items-center overflow-hidden rounded-full outline-none transition-[background-color,color,scale] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring active:scale-90 motion-reduce:active:scale-100"
+            :class="[
+              maxLength && left <= Math.max(20, maxLength * 0.1) ? '' : 'ms-auto',
+              busy ? 'bg-ink text-surface hover:bg-ink/85' : canSend ? 'bg-brand text-ink-inverse hover:bg-brand/90' : 'bg-ink/[0.08] text-muted',
+            ]"
+            :aria-disabled="!busy && !canSend ? 'true' : undefined"
+            :data-lp-chat-send="busy ? 'stop' : 'send'"
+            @click="busy ? emit('stop') : send()"
+          >
+            <Transition
+              mode="out-in"
+              enter-active-class="transition-[opacity,scale,rotate] duration-[var(--duration-fast)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+              enter-from-class="scale-50 opacity-0 rotate-45"
+              leave-active-class="transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
+              leave-to-class="scale-50 opacity-0"
+            >
+              <span v-if="busy" key="stop" class="size-2.5 rounded-[2px] bg-current" aria-hidden="true" />
+              <LpIcon v-else key="send" name="lucide:arrow-up" :size="16" />
+            </Transition>
+          </button>
+        </LpTooltip>
+      </div>
+
+      <Transition
+        enter-active-class="transition-opacity duration-[var(--duration-fast)]"
+        enter-from-class="opacity-0"
+        leave-active-class="transition-opacity duration-[var(--duration-fast)]"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="dragDepth > 0"
+          class="pointer-events-none absolute inset-0 grid place-items-center rounded-card border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]"
+        >
+          <span class="flex items-center gap-2"><LpIcon name="lucide:upload" :size="16" /> {{ labels.drop }}</span>
+        </div>
+      </Transition>
+    </div>
+    <slot name="footer" />
+  </div>
+</template>

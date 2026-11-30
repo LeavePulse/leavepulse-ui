@@ -80,6 +80,9 @@ import type { ReactionsLabels } from "../components/LpReactions.vue"
 import type { PasswordStrengthLabels } from "../components/passwordStrength"
 import type { SortableListLabels } from "../components/LpSortableList.vue"
 import type { SplitPaneLabels } from "../components/LpSplitPane.vue"
+import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
+import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
+import type { GhostInputLabels } from "../components/LpGhostInput.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -173,6 +176,9 @@ export interface KitLabels {
   passwordStrength: FullLabels<PasswordStrengthLabels>
   sortableList: FullLabels<SortableListLabels>
   splitPane: FullLabels<SplitPaneLabels>
+  agentStatus: FullLabels<AgentStatusLabels>
+  chatComposer: FullLabels<ChatComposerLabels>
+  ghostInput: FullLabels<GhostInputLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -563,6 +569,26 @@ export const uk: KitLabels = {
     dropped: "{item} покладено на позицію {position} з {total}.",
     cancelled: "Переміщення скасовано. {item} знову на позиції {position} з {total}.",
   },
+  agentStatus: {
+    idle: "Готово до роботи",
+    thinking: "Думає",
+    searching: "Шукає",
+    writing: "Пише",
+    waiting: "Чекає на вас",
+    done: "Готово",
+    error: "Щось пішло не так",
+    elapsed: "{s} с",
+  },
+  chatComposer: {
+    placeholder: "Повідомлення…",
+    send: "Надіслати",
+    stop: "Зупинити",
+    attach: "Додати файли",
+    remove: "Прибрати {name}",
+    drop: "Відпустіть, щоб додати файли",
+    field: "Повідомлення",
+  },
+  ghostInput: { suggestion: "Підказка: {text}. Натисніть Tab, щоб прийняти." },
   splitPane: { divider: "Змінити розмір панелей" },
   avatarGroup: { group: "Люди", more: "ще {n}" },
   imageCompare: { before: "До", after: "Після", divider: "Розділювач між «до» і «після»" },

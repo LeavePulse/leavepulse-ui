@@ -273,6 +273,52 @@
    }
   ]
  },
+ "LpAgentStatus": {
+  "props": [
+   {
+    "name": "state",
+    "type": "AgentState | undefined",
+    "required": false,
+    "default": "\"thinking\""
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The line, in place of the state's own word."
+   },
+   {
+    "name": "elapsed",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Count the seconds since the agent started working."
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "sm",
+     "lg"
+    ]
+   },
+   {
+    "name": "orbOnly",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Only the orb; the line is still the orb's accessible name."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<AgentStatusLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpAlert": {
   "props": [
    {
@@ -1658,6 +1704,112 @@
    },
    {
     "name": "empty",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpChatComposer": {
+  "props": [
+   {
+    "name": "placeholder",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "busy",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "An answer is on its way: send turns into stop."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "submit",
+    "type": "\"enter\" | \"mod-enter\" | undefined",
+    "required": false,
+    "default": "\"enter\"",
+    "description": "Which key sends: Enter (Shift+Enter breaks the line) or Ctrl/⌘+Enter.",
+    "choices": [
+     "enter",
+     "mod-enter"
+    ]
+   },
+   {
+    "name": "attachments",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Allow attaching files."
+   },
+   {
+    "name": "accept",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "maxFiles",
+    "type": "number | undefined",
+    "required": false,
+    "default": "10"
+   },
+   {
+    "name": "maxLength",
+    "type": "number | undefined",
+    "required": false
+   },
+   {
+    "name": "maxRows",
+    "type": "number | undefined",
+    "required": false,
+    "default": "10",
+    "description": "Rows the box grows to before it scrolls."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ChatComposerLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   },
+   {
+    "name": "files",
+    "type": "File[] | undefined",
+    "required": false,
+    "default": "[]"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   },
+   {
+    "name": "send",
+    "type": "[draft: ChatMessageDraft]"
+   },
+   {
+    "name": "stop",
+    "type": "[]"
+   },
+   {
+    "name": "update:files",
+    "type": "[value: File[]]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "toolbar",
+    "type": "{}"
+   },
+   {
+    "name": "footer",
     "type": "{}"
    }
   ]
@@ -3660,12 +3812,12 @@
     "type": "[url: string]"
    },
    {
-    "name": "update:linking",
-    "type": "[value: boolean]"
-   },
-   {
     "name": "files",
     "type": "[files: File[]]"
+   },
+   {
+    "name": "update:linking",
+    "type": "[value: boolean]"
    },
    {
     "name": "rejected",
@@ -4218,11 +4370,11 @@
     "type": "[node: FileNode]"
    },
    {
-    "name": "toggle",
+    "name": "focus",
     "type": "[node: FileNode]"
    },
    {
-    "name": "focus",
+    "name": "toggle",
     "type": "[node: FileNode]"
    },
    {
@@ -4464,6 +4616,101 @@
    }
   ],
   "events": [],
+  "slots": []
+ },
+ "LpGhostInput": {
+  "props": [
+   {
+    "name": "suggest",
+    "type": "GhostSuggest",
+    "required": true
+   },
+   {
+    "name": "debounce",
+    "type": "number | undefined",
+    "required": false,
+    "default": "200",
+    "description": "Milliseconds of quiet before asking."
+   },
+   {
+    "name": "minChars",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Characters typed before asking."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<GhostInputLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "hint",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "error",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "placeholder",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "choices": [
+     "md",
+     "sm",
+     "lg"
+    ]
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "required",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   },
+   {
+    "name": "accept",
+    "type": "[taken: string]"
+   }
+  ],
   "slots": []
  },
  "LpGlowBorder": {
@@ -4836,7 +5083,7 @@
   "props": [
    {
     "name": "file",
-    "type": "string | Blob | File",
+    "type": "string | File | Blob",
     "required": true,
     "description": "The picture to work on: a file, or an http(s)/data address."
    },

@@ -329,7 +329,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-151 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+154 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (28)</summary>
@@ -455,6 +455,15 @@ from the comment that opens the component.
 - `LpStepper`: The steps of a flow, with where the person is and which are done.
 - `LpTableOfContents`: On-this-page table of contents with scroll-spy.
 - `LpTabs`: Tabs with a sliding indicator, counts and dots, and keyboard movement.
+
+</details>
+
+<details>
+<summary><b>AI</b> (3)</summary>
+
+- `LpAgentStatus`: What an assistant is up to, as an orb and a line: thinking, searching, writing, waiting on the person, done or failed.
+- `LpChatComposer`: Where a message to an assistant (or a person) is written: a box that grows with the text, files attached by the clip, a paste or a drop, and a send button that turns into stop while the answer is c…
+- `LpGhostInput`: A field that offers the rest of the line as you type, greyed after the caret: a search that knows the common queries, a commit message, a command, a prompt to an assistant.
 
 </details>
 

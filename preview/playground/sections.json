@@ -1,12 +1,13 @@
 [
-  { "id": "patterns", "title": "Patterns", "icon": "lucide:combine", "lead": "Choose between similar components and try useful combinations with shared state.", "catalogue": false },
-  { "id": "basics", "title": "Basics", "icon": "lucide:shapes", "lead": "Buttons, cards, badges and the small pieces every screen is made of." },
-  { "id": "forms", "title": "Forms", "icon": "lucide:text-cursor-input", "lead": "Fields, pickers and uploads, each with its own validation and notices." },
-  { "id": "editor", "title": "Editor", "icon": "lucide:file-pen-line", "lead": "A block editor built from plugins, alone or with others in one document.", "catalogue": false },
-  { "id": "data", "title": "Data", "icon": "lucide:chart-column", "lead": "Charts, tables, stats and logs that load, empty and update without jumping." },
-  { "id": "navigation", "title": "Navigation", "icon": "lucide:compass", "lead": "Tabs, menus, the command palette and keyboard and gamepad movement." },
-  { "id": "overlays", "title": "Overlays and feedback", "icon": "lucide:layers", "lead": "Dialogs, drawers, toasts and the notification bell." },
-  { "id": "motion", "title": "Motion", "icon": "lucide:wand-sparkles", "lead": "Helpers that make size and content changes glide instead of jump." },
-  { "id": "onboarding", "title": "Tours and hints", "icon": "lucide:graduation-cap", "lead": "Guided tours, new-feature dots and samples for what is not there yet." },
-  { "id": "theming", "title": "Theming", "icon": "lucide:palette", "lead": "Token-driven themes, switched with a reveal." }
+  {"id": "patterns", "title": "Patterns", "icon": "lucide:combine", "lead": "Choose between similar components and try useful combinations with shared state.", "catalogue": false},
+  {"id": "basics", "title": "Basics", "icon": "lucide:shapes", "lead": "Buttons, cards, badges and the small pieces every screen is made of."},
+  {"id": "forms", "title": "Forms", "icon": "lucide:text-cursor-input", "lead": "Fields, pickers and uploads, each with its own validation and notices."},
+  {"id": "editor", "title": "Editor", "icon": "lucide:file-pen-line", "lead": "A block editor built from plugins, alone or with others in one document.", "catalogue": false},
+  {"id": "data", "title": "Data", "icon": "lucide:chart-column", "lead": "Charts, tables, stats and logs that load, empty and update without jumping."},
+  {"id": "navigation", "title": "Navigation", "icon": "lucide:compass", "lead": "Tabs, menus, the command palette and keyboard and gamepad movement."},
+  {"id": "ai", "title": "AI", "icon": "lucide:sparkles", "lead": "An assistant's turn: what it is doing, where the message is written, the rest of a line offered while typing."},
+  {"id": "overlays", "title": "Overlays and feedback", "icon": "lucide:layers", "lead": "Dialogs, drawers, toasts and the notification bell."},
+  {"id": "motion", "title": "Motion", "icon": "lucide:wand-sparkles", "lead": "Helpers that make size and content changes glide instead of jump."},
+  {"id": "onboarding", "title": "Tours and hints", "icon": "lucide:graduation-cap", "lead": "Guided tours, new-feature dots and samples for what is not there yet."},
+  {"id": "theming", "title": "Theming", "icon": "lucide:palette", "lead": "Token-driven themes, switched with a reveal."}
 ]
