@@ -84,7 +84,8 @@ const text = computed(() => {
 const fill = (i: number) => Math.max(0, Math.min(1, shown.value - (i - 1)))
 
 function valueAt(event: PointerEvent | MouseEvent, i: number) {
-  if (!props.half) return i
+  // A click made by Space or Enter (detail 0) has no position: it is the whole star.
+  if (!props.half || (event.type === "click" && event.detail === 0)) return i
   const el = event.currentTarget as HTMLElement
   const box = el.getBoundingClientRect()
   const rtl = nodeWindow(el).getComputedStyle(el).direction === "rtl"
@@ -102,7 +103,12 @@ function set(value: number) {
   model.value = next
   landed.value = Math.ceil(next)
   wave.value++
+  // The pop plays now, not when the pointer leaves: the hover preview steps
+  // aside until the pointer moves on to another star.
+  hover.value = null
+  settledAt = value
 }
+let settledAt: number | null = null
 
 function onKeydown(event: KeyboardEvent) {
   if (!interactive.value) return
@@ -156,7 +162,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
       :aria-disabled="disabled ? 'true' : undefined"
       class="inline-flex items-center gap-0.5"
       :class="disabled ? 'opacity-55' : ''"
-      @pointerleave="hover = null"
+      @pointerleave="(hover = null), (settledAt = null)"
       @keydown="onKeydown"
     >
       <button
@@ -171,7 +177,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
         :disabled="disabled"
         class="relative inline-grid rounded-inner p-0.5 outline-none transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
         :class="interactive ? 'cursor-pointer hover:scale-110 active:scale-95' : ''"
-        @pointermove="interactive && (hover = valueAt($event, i))"
+        @pointermove="interactive && valueAt($event, i) !== settledAt && ((settledAt = null), (hover = valueAt($event, i)))"
         @click="set(valueAt($event, i))"
       >
         <!-- Sized to the icon, so a half fill is half the star, not half the button. -->

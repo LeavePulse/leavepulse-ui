@@ -99,3 +99,11 @@ test("signature pad exports dark ink whatever the theme it was signed in", async
   })
   expect(darkest).toBeLessThan(60)
 })
+
+test("a half-star rating takes a whole star from Space, not the first half", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=content-bits")
+  const group = page.getByRole("radiogroup", { name: "Half" })
+  await group.getByRole("radio", { name: /^3 of 5/ }).focus()
+  await page.keyboard.press("Space")
+  await expect(page.getByTestId("half")).toHaveText("3")
+})

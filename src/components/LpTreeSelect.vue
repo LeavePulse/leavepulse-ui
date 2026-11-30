@@ -42,7 +42,9 @@ export type TreeSelectLabels = {
  * - Opening a branch slides its children in; a branch's right-click menu
  *   expands or collapses everything under it.
  */
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, nextTick, ref, useId, watch } from "vue"
+import { mergeDescribedBy, useOwnField } from "../composables/useField"
+import FieldWrapper from "./FieldWrapper.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { rowIn, rowOut } from "../composables/listMotion"
@@ -58,6 +60,8 @@ const props = withDefaults(
     branches?: boolean
     searchable?: boolean
     disabled?: boolean
+    /** A message under the field, as on LpInput (what `form.field()` hands it). */
+    error?: string
     labels?: Partial<TreeSelectLabels>
   }>(),
   { multiple: false, branches: false, searchable: true, disabled: false },
@@ -199,22 +203,35 @@ function onKeydown(event: KeyboardEvent) {
   event.preventDefault()
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
+/* Inside LpFormField: named by its label plus the pick, its error linked, the tree named too. */
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const valueId = `${useId()}-value`
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full", () => ownAttrs())
+/* The active row stays on a row that exists when a search or a fold shortens the list. */
+watch(rows, (list) => {
+  if (active.value > list.length - 1) active.value = Math.max(0, list.length - 1)
+})
 </script>
 
 <template>
+  <FieldWrapper v-bind="wrapper">
   <div :class="rootClass" data-lp-tree-select>
     <LpPopover v-model:open="open" align="start" panel-class="w-(--reka-popover-trigger-width) min-w-56 p-0">
       <template #trigger>
         <button
           v-bind="rest"
           type="button"
-          :disabled="disabled"
-          class="flex h-(--size-control-md) w-full items-center gap-2 rounded-control border border-line bg-surface-soft px-3 text-start text-sm text-ink outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55"
+          :id="field.id"
+          :disabled="field.disabled"
+          class="flex h-(--size-control-md) w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-start text-sm text-ink outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55"
+          :class="field.invalid ? 'border-danger' : 'border-line'"
           aria-haspopup="tree"
+          :aria-labelledby="field.labelId ? `${field.labelId} ${valueId}` : undefined"
+          :aria-invalid="field.invalid || undefined"
+          :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
         >
-          <span class="min-w-0 flex-1 truncate" :class="triggerText ? '' : 'text-muted'">{{ triggerText || labels.placeholder }}</span>
-          <LpIcon name="lucide:chevron-down" :size="16" class="shrink-0 text-muted transition-transform" :class="open ? 'rotate-180' : ''" />
+          <span :id="valueId" class="min-w-0 flex-1 truncate" :class="triggerText ? '' : 'text-muted'">{{ triggerText || labels.placeholder }}</span>
+          <LpIcon name="lucide:chevron-down" :size="16" class="shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]" :class="open ? 'rotate-180' : ''" />
         </button>
       </template>
       <div class="flex max-h-80 flex-col">
@@ -232,6 +249,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
           ref="listGroup"
           tag="ul"
           role="tree"
+          :aria-labelledby="field.labelId || undefined"
+          :aria-label="field.labelId ? undefined : (rest['aria-label'] as string | undefined)"
           :aria-multiselectable="multiple || undefined"
           class="relative m-0 min-h-0 flex-1 list-none overflow-y-auto p-1"
           :css="false"
@@ -277,4 +296,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
       </div>
     </LpPopover>
   </div>
+  </FieldWrapper>
 </template>

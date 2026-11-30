@@ -21,7 +21,7 @@ export type ButtonLabels = {
 
 <script setup lang="ts">
 import { useSound } from "../sound/useSound"
-import { isElement, isHTMLElement } from "../composables/useView"
+import { isElement, isHTMLElement, usePortalTarget } from "../composables/useView"
 import { useOptionalPaletteAction } from "../composables/paletteAction"
 import type { PaletteControlOptions } from "../composables/usePaletteCommands"
 import { tv, type VariantProps } from "tailwind-variants"
@@ -34,7 +34,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useConfirmPress, type ConfirmPressMode } from "../composables/confirmPress"
 import LpLoader from "./LpLoader.vue"
 import LpIcon from "./LpIcon.vue"
-import { prefersReducedMotion } from "../composables/easing"
+import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { resolveLink, type LinkTarget } from "./link"
 
 const button = tv({
@@ -220,7 +220,7 @@ function show(result: "done" | "failed") {
   if (result === "failed" && el && !prefersReducedMotion(el.ownerDocument.defaultView ?? undefined)) {
     el.animate(
       [{ translate: "0" }, { translate: "-4px" }, { translate: "4px" }, { translate: "-3px" }, { translate: "2px" }, { translate: "0" }],
-      { duration: 360, easing: "ease-out" },
+      { duration: durationToken("duration-slow", 320, el), easing: easingToken("ease-settle", undefined, el) },
     )
   }
 }
@@ -369,6 +369,8 @@ function guardClick(event: MouseEvent) {
 // never becomes part of the button's own name. Rendered once mounted only, so
 // a server render has no teleport to place.
 const mounted = ref(false)
+/* Said in this button's own document (an LpFrame's, inside one), not the host page's. */
+const portalTo = usePortalTarget()
 onMounted(() => (mounted.value = true))
 const confirmHint = ref("")
 watch(armed, (on) => (confirmHint.value = on ? labels.value.confirmAgain : ""))
@@ -458,7 +460,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
         aria-hidden="true"
       />
     </template>
-    <Teleport v-if="confirm && mounted" to="body">
+    <Teleport v-if="confirm && mounted" :to="portalTo">
       <span class="sr-only" role="status" aria-live="polite">{{ confirmHint }}</span>
     </Teleport>
     <span
@@ -480,7 +482,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
     >
       <LpIcon :name="outcome === 'done' ? 'lucide:check' : 'lucide:x'" :size="16" />
     </span>
-    <Teleport v-if="action && feedback && mounted" to="body">
+    <Teleport v-if="action && feedback && mounted" :to="portalTo">
       <span class="sr-only" role="status" aria-live="polite">{{ outcome === "done" ? labels.done : outcome === "failed" ? labels.failed : "" }}</span>
     </Teleport>
   </component>

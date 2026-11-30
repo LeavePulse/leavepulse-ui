@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpTreeSelect, type TreeSelectNode } from "../../src"
+import { LpFormField, LpTreeSelect, type TreeSelectNode } from "../../src"
 
 const items: TreeSelectNode[] = [
   { value: "eu", label: "Europe", children: [{ value: "fra", label: "Frankfurt" }, { value: "waw", label: "Warsaw" }] },
@@ -16,5 +16,6 @@ const many = ref<string[]>([])
     <p data-testid="node">{{ node }}</p>
     <LpTreeSelect v-model="many" :items="items" multiple aria-label="Regions" />
     <p data-testid="many">{{ many.join(",") }}</p>
+    <LpFormField label="Home node" error="Pick a node"><LpTreeSelect :items="items" /></LpFormField>
   </div>
 </template>

@@ -33,3 +33,12 @@ test("search keeps matches and the way to them; multiple ticks several and skips
   await page.getByRole("treeitem", { name: "Dallas" }).click({ force: true })
   await expect(page.getByTestId("many")).toHaveText("fra,nyc")
 })
+
+test("inside a form field the tree select is named by its label and carries its error", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=tree-bits")
+  const trigger = page.getByRole("button", { name: /^Home node/ })
+  await expect(trigger).toHaveAttribute("aria-invalid", "true")
+  await expect(trigger).toHaveAccessibleDescription(/Pick a node/)
+  await trigger.click()
+  await expect(page.getByRole("tree", { name: "Home node" })).toBeVisible()
+})

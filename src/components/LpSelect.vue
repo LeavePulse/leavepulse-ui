@@ -754,7 +754,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
             :estimate-size="36"
             :text-content="(o: SelectOption<V>) => o.label"
           >
-            <ComboboxItem :value="encode(opt.value)" :disabled="opt.disabled" :class="[ui.option, 'w-full']" data-part="option">
+            <ComboboxItem :value="encode(opt.value)" :disabled="opt.disabled" :class="[ui.option, 'w-full !animate-none']" data-part="option">
               <slot name="option" :option="opt" :selected="isSelected(opt.value)">
                 <OptionContent :option="opt" />
               </slot>
