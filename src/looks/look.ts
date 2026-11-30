@@ -4,6 +4,7 @@ import { useLpConfig } from "../composables/useLpConfig"
 import type { LoaderVariant } from "../components/LpLoader.vue"
 import type { ShaderPreset } from "../components/shaderBackdrop"
 import type { SoundPack } from "../sound/patches"
+import type { UiParts } from "../composables/useUi"
 
 /*
  * A look is the part of a style the theme's tokens cannot carry: which icons
@@ -47,6 +48,8 @@ export interface Look {
   backdrop?: ShaderPreset
   /** The interface sound pack when the config names none (see `useSound`). */
   sound?: SoundPack
+  /** Classes for components' parts that come with the look: under the app's config, over the kit's own. See `useUi`. */
+  ui?: UiParts
 }
 
 /** The look in effect for the caller, from the kit config; the empty look when none is set. */

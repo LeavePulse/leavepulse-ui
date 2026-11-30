@@ -1,5 +1,21 @@
+<script lang="ts">
+// The root is DialogRoot, which renders nothing of its own: the consumer's
+// class and attributes go on the panel, the box the dialog actually is.
+export default { inheritAttrs: false }
+
+/** The modal's parts, for its `ui` prop, `lpConfig({ ui: { modal } })` and `[data-part]` CSS. */
+export type ModalPart = "panel" | "header" | "title" | "description" | "actions" | "close" | "body" | "footer" | "aside"
+
+/** Wording of the modal's close button. */
+export type ModalLabels = {
+  close: string
+}
+</script>
+
 <script setup lang="ts">
 import { useSound } from "../sound/useSound"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { mergeClass } from "../composables/useMergedClass"
 import { isElement } from "../composables/realm"
 import {
   DialogClose,
@@ -10,7 +26,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui"
-import { computed, onBeforeUnmount, ref, useSlots, watch } from "vue"
+import { computed, onBeforeUnmount, ref, useAttrs, useSlots, watch } from "vue"
 import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
 import { useGlass } from "../composables/useGlass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
@@ -42,10 +58,6 @@ import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 const panelRef = ref<HTMLElement | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => panelRef.value?.parentElement })
 
-/** Wording of the modal's close button. */
-export type ModalLabels = {
-  close: string
-}
 
 const props = withDefaults(
   defineProps<{
@@ -111,8 +123,12 @@ const props = withDefaults(
      */
     history?: OverlayHistoryMode
     labels?: Partial<ModalLabels>
+    /** Show the close button in the header (the default). Escape and the scrim still close it unless `dismissible` is false. */
+    closable?: boolean
+    /** Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside. */
+    ui?: UiOverrides<ModalPart>
   }>(),
-  { size: "md", autoFocus: "auto", glass: undefined, dismissible: true, guard: undefined, history: undefined },
+  { size: "md", autoFocus: "auto", glass: undefined, dismissible: true, guard: undefined, history: undefined, closable: true },
 )
 
 const text = useLabels<ModalLabels>("modal", { close: "Close" }, () => props.labels)
@@ -170,8 +186,9 @@ const onInteractOutside = (event: Event) => {
   }
 }
 
+const slots = useSlots()
 const describedByAttrs = computed(() => ({
-  ...(props.description ? {} : { "aria-describedby": undefined }),
+  ...(props.description || slots.description ? {} : { "aria-describedby": undefined }),
   ...(props.role ? { role: props.role } : {}),
 }))
 
@@ -191,7 +208,6 @@ const widthClass = computed(() => {
 // Body padding, shared by the fillBody flex path and the scroll path. Always
 // inset horizontally; top only when there's no header, bottom only when there's
 // no footer (header/footer own those edges).
-const slots = useSlots()
 
 // Dialog and aside only form a pair when something fills the slot.
 const hasAside = computed(() => Boolean(slots.aside || slots.asideEnd))
@@ -210,15 +226,39 @@ watch(() => props.open, (open) => sound.play(open ? "open" : "close"))
 // every dialog under it a step lower than it should be.
 onBeforeUnmount(release)
 
+const hasHeader = computed(() => Boolean(props.title || slots.title || slots.header))
 const bodyPad = computed(() =>
   [
     "px-5",
-    props.title || slots.title ? "pt-1" : "pt-5",
+    hasHeader.value ? "pt-1" : "pt-5",
     slots.footer ? "" : "pb-5",
   ]
     .filter(Boolean)
     .join(" "),
 )
+
+const ui = useUi<ModalPart>(
+  "modal",
+  () => ({
+    panel: "relative flex min-h-0 flex-col overflow-hidden rounded-card border border-line shadow-panel",
+    header: "flex shrink-0 items-start justify-between gap-4 p-5 pb-3",
+    title: "text-base font-semibold text-ink",
+    description: "text-sm text-muted",
+    actions: "flex shrink-0 flex-wrap items-center justify-end gap-2",
+    close: "group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    body: `text-sm text-ink/90 ${bodyPad.value}`,
+    footer: "flex shrink-0 justify-end gap-2 p-5 pt-4",
+    aside: "flex min-h-0 flex-col",
+  }),
+  () => props.ui,
+)
+/* The consumer's class wins over everything on the panel; other attributes land there too. */
+const attrs = useAttrs()
+const panelAttrs = computed(() => {
+  const { class: _class, style: _style, ...rest } = attrs
+  return rest
+})
+const panelClass = computed(() => mergeClass(ui.value.panel, attrs.class as string | undefined))
 
 /*
  * Height is content-derived, so a body that arrives late — a placeholder swapped
@@ -392,39 +432,49 @@ const guardOutside = useOutsideGuard()
       <aside
         v-if="$slots.aside"
         data-lp-modal-aside
-        class="flex min-h-0 flex-col"
+        data-part="aside"
+        :class="ui.aside"
       >
         <slot name="aside" />
       </aside>
       <div
         ref="panelRef"
-        class="relative flex min-h-0 flex-col overflow-hidden rounded-card border border-line shadow-panel"
-        :class="[frosted ? (layer.nested ? 'lp-glass-overlay lp-glass-overlay--nested' : 'lp-glass-overlay') : 'bg-surface-raised', widthClass, tweening ? 'transition-[height] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none' : '']"
-        :style="{ maxHeight: MODAL_MAX_HEIGHT, ...(width ? { width } : {}), ...(hasAside ? { alignSelf: 'stretch' } : {}) }"
+        v-bind="panelAttrs"
+        data-lp-modal
+        data-part="panel"
+        :class="[panelClass, frosted ? (layer.nested ? 'lp-glass-overlay lp-glass-overlay--nested' : 'lp-glass-overlay') : 'bg-surface-raised', widthClass, tweening ? 'transition-[height] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none' : '']"
+        :style="[{ maxHeight: MODAL_MAX_HEIGHT, ...(width ? { width } : {}), ...(hasAside ? { alignSelf: 'stretch' } : {}) }, attrs.style as never]"
       >
         <DialogTitle v-if="!(title || $slots.title) && ariaLabel" class="sr-only">
           {{ ariaLabel }}
         </DialogTitle>
-        <header v-if="title || $slots.title" class="flex shrink-0 items-start justify-between gap-4 p-5 pb-3">
+        <header v-if="hasHeader" :class="ui.header" data-part="header">
+          <!-- #header replaces the title block (and keeps the actions and the
+               close button beside it); it must still name the dialog, so it
+               gets the DialogTitle to put its heading in. -->
+          <slot name="header" :close="close" :title-component="DialogTitle" :description-component="DialogDescription">
           <div class="flex min-w-0 flex-1 flex-col gap-1">
-            <DialogTitle class="text-base font-semibold text-ink">
+            <DialogTitle :class="ui.title" data-part="title">
               <slot name="title">{{ title }}</slot>
             </DialogTitle>
-            <DialogDescription v-if="description" class="text-sm text-muted">
-              {{ description }}
+            <DialogDescription v-if="description || $slots.description" :class="ui.description" data-part="description">
+              <slot name="description">{{ description }}</slot>
             </DialogDescription>
           </div>
+          </slot>
           <!-- Controls that act on the whole dialog (a period, a filter) sit
                beside the close button, not inside the title: the title is a
                heading, and a button in it would be read out as part of it. -->
-          <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div v-if="$slots.actions" :class="ui.actions" data-part="actions">
             <slot name="actions" />
           </div>
           <!-- Marked so the auto-focus pass skips it: it is first in the DOM
                and last in usefulness. Still reachable by Tab and Escape. -->
           <DialogClose
+            v-if="closable"
             data-lp-dialog-close
-            class="group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+            data-part="close"
+            :class="ui.close"
             :aria-label="text.close"
           >
             <LpIcon
@@ -439,8 +489,9 @@ const guardOutside = useOutsideGuard()
              Otherwise the body scrolls itself via LpScrollArea's overlay bar. -->
         <div
           v-if="fillBody"
-          class="flex min-h-0 flex-1 flex-col overflow-hidden text-sm text-ink/90"
-          :class="bodyPad"
+          class="flex min-h-0 flex-1 flex-col overflow-hidden"
+          :class="ui.body"
+          data-part="body"
         >
           <slot :close="close" />
         </div>
@@ -452,19 +503,21 @@ const guardOutside = useOutsideGuard()
           v-else
           class="min-h-0 flex-1 text-sm text-ink/90"
           :class="resizing ? '[&_[data-scrollbarimpl]]:invisible' : ''"
-          :content-class="bodyPad"
+          :content-class="ui.body"
+          data-part="body"
         >
           <slot :close="close" />
         </LpScrollArea>
 
-        <footer v-if="$slots.footer" class="flex shrink-0 justify-end gap-2 p-5 pt-4">
+        <footer v-if="$slots.footer" :class="ui.footer" data-part="footer">
           <slot name="footer" :close="close" />
         </footer>
       </div>
       <aside
         v-if="$slots.asideEnd"
         data-lp-modal-aside
-        class="flex min-h-0 flex-col"
+        data-part="aside"
+        :class="ui.aside"
       >
         <slot name="asideEnd" />
       </aside>

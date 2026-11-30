@@ -12,6 +12,7 @@ import {
 } from "vue"
 import type { Look } from "../looks/look"
 import type { SoundConfig } from "../sound/useSound"
+import { mergeUiConfig, type UiParts } from "./useUi"
 import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
 
 /*
@@ -50,6 +51,12 @@ export interface LpConfig {
   look?: Look
   /** Interface sounds: off unless turned on, by the person or here. See `useSound`. */
   sound?: SoundConfig
+  /**
+   * Classes for components' parts, app-wide: `{ modal: { header: "border-b" } }`.
+   * They go over the kit's and the look's and under an instance's own `ui`
+   * prop. See `useUi`.
+   */
+  ui?: UiParts
 }
 
 /**
@@ -110,6 +117,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     pseudoLocale: inner.pseudoLocale ?? outer.pseudoLocale,
     look: inner.look ?? outer.look,
     sound: outer.sound || inner.sound ? { ...outer.sound, ...inner.sound } : undefined,
+    ui: mergeUiConfig(outer.ui, inner.ui),
     labels,
   }
 }
