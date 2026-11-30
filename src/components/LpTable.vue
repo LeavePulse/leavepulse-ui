@@ -6,6 +6,8 @@ export default { inheritAttrs: false }
 
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, useId, useSlots, watch } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { mergeClass } from "../composables/useMergedClass"
 import { suppressPaletteDiscovery, usePaletteCommands, usePaletteScope } from "../composables/usePaletteCommands"
 import { menuPaletteCommands } from "./commandPalette"
 import LpDataList from "./LpDataList.vue"
@@ -154,7 +156,14 @@ export interface TableColumn<Row> {
   /** A message rejects the text and keeps the cell open. */
   validateEdit?: (value: string, row: Row) => string | true | void
   parseEdit?: (value: string, row: Row) => unknown
+  /** Classes for this column's cells, over the table's `ui.cell`. */
+  class?: string
+  /** Classes for this column's header cell, over the table's `ui.headCell`. */
+  headerClass?: string
 }
+
+/** The table's parts, for its `ui` prop, `lpConfig({ ui: { table } })` and `[data-part]` CSS. */
+export type TablePart = "root" | "head" | "headCell" | "row" | "cell" | "empty"
 
 /** A saved inline edit. The table holds no rows of its own to change: apply it to yours. */
 export interface TableCellEdit<Row> {
@@ -478,6 +487,10 @@ const props = withDefaults(
     headerCase?: LabelCase
     /** The narrowest a card may get in the `cards` layout; the grid fits as many as fit. */
     cardWidth?: string
+    /** Classes for one row, from the row: a failed job in red, an archived one dimmed. Over `ui.row`. */
+    rowClass?: (row: T, index: number) => string | undefined
+    /** Classes for the table's parts: root, head, headCell, row, cell, empty. */
+    ui?: UiOverrides<TablePart>
   }>(),
   { palette: undefined,
     rows: () => [],
@@ -586,7 +599,21 @@ const text = computed<TableLabels>(() => ({
  * `max-height` keeps capping the scrolling part.
  */
 const attrs = useAttrs()
-const rootClass = computed(() => attrs.class)
+const ui = useUi<TablePart>(
+  "table",
+  () => ({
+    root: "flex flex-col gap-3",
+    head: "border-b border-line bg-surface-soft",
+    // The density's padding is part of the base, so an app's `py-*` wins over it.
+    headCell: `${props.density === "compact" ? "py-1.5" : "py-3"} px-4 text-[11px] font-semibold text-muted [letter-spacing:var(--lp-table-header-tracking,0.08em)] [text-transform:var(--lp-table-header-transform,uppercase)]`,
+    row: "group border-b border-line/60 outline-none transition-colors last:border-0 hover:bg-surface-soft/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[active]:bg-surface-soft/40",
+    cell: `px-4 text-ink ${props.density === "compact" ? "py-1.5" : "py-3"}`,
+    empty: "",
+  }),
+  () => props.ui,
+)
+/* Merged, so the page's class wins over the table's own where they conflict (it was appended before). */
+const rootClass = computed(() => mergeClass(ui.value.root, attrs.class as string | undefined))
 const scrollAttrs = computed(() => {
   const { class: _class, ...rest } = attrs
   return rest
@@ -1863,7 +1890,7 @@ usePaletteCommands(() => {
 <template>
   <!-- No top fade: a sticky header sits in the masked band and would be dimmed
        by it. The bottom edge is left crisp with it for symmetry. -->
-  <div ref="frameEl" class="flex flex-col gap-3" :class="rootClass">
+  <div ref="frameEl" :class="rootClass" data-lp-table data-part="root">
   <!-- What the table is showing right now: the filters in force, each one
        a chip that clears it, the row count, and what is selected with room
        for the consumer's bulk actions. Eased in and out (LpShift), so the
@@ -2053,7 +2080,7 @@ usePaletteCommands(() => {
         :class="stickyHeader ? 'sticky top-0 z-10 bg-surface-soft' : ''"
         :style="labelCaseVars('lp-table-header', headerCase)"
       >
-        <tr class="border-b border-line bg-surface-soft">
+        <tr :class="ui.head" data-part="head">
           <th v-if="expansionOn" class="w-px p-0" :style="fixedLayout ? { width: EXPAND_COLUMN_WIDTH } : undefined" :class="cellY" />
           <th
             v-if="selectable"
@@ -2073,8 +2100,8 @@ usePaletteCommands(() => {
             v-for="col in shownColumns"
             :key="col.key"
             :style="headStyle(col)"
-            class="px-4 text-[11px] font-semibold text-muted [letter-spacing:var(--lp-table-header-tracking,0.08em)] [text-transform:var(--lp-table-header-transform,uppercase)]"
-            :class="[alignClass(col.align), cellY, col.pin ? PIN_HEAD : '', canResize(col) && !col.pin ? 'relative' : '']"
+            :class="[ui.headCell, alignClass(col.align), col.pin ? PIN_HEAD : '', canResize(col) && !col.pin ? 'relative' : '', col.headerClass]"
+            data-part="headCell"
             :data-lp-col="measuredCol(col)"
             :aria-sort="
               sortOf(col)
@@ -2101,7 +2128,7 @@ usePaletteCommands(() => {
               ]"
               @click="toggleSort(col, $event)"
             >
-              {{ col.label }}
+              <slot :name="`header-${col.key}`" :column="col">{{ col.label }}</slot>
               <LpIcon
                 v-if="col.sortable"
                 :name="sortIcon(col)"
@@ -2116,7 +2143,7 @@ usePaletteCommands(() => {
               <span v-if="sortPosition(col)" class="tabular-nums text-brand">{{ sortPosition(col) }}</span>
             </button>
             </LpContextMenu>
-            <template v-else>{{ col.label }}</template>
+            <template v-else><slot :name="`header-${col.key}`" :column="col">{{ col.label }}</slot></template>
             <LpPopover
               v-if="col.filterable"
               align="start"
@@ -2210,6 +2237,8 @@ usePaletteCommands(() => {
         </template>
         <tr v-else-if="displayRows.length === 0" key="lp-table-empty" class="lp-row-empty">
           <td :colspan="colSpan" class="p-0">
+            <div :class="ui.empty" data-part="empty">
+            <slot name="empty" :failed="failed" :filtered-out="filteredOut" :reset-filters="resetFilters">
             <LpEmptyState
               compact
               :icon="failed ? 'lucide:circle-alert' : filteredOut ? 'lucide:filter-x' : emptyIcon"
@@ -2219,6 +2248,8 @@ usePaletteCommands(() => {
                 {{ text.resetFilters }}
               </LpButton>
             </LpEmptyState>
+            </slot>
+            </div>
           </td>
         </tr>
         <!-- A plain <tr>, because TransitionGroup animates element children and
@@ -2257,8 +2288,8 @@ usePaletteCommands(() => {
           <tr
             v-else
             @contextmenu="onRowContextMenu(entry.row)"
-            class="group border-b border-line/60 outline-none transition-colors last:border-0 hover:bg-surface-soft/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[active]:bg-surface-soft/40"
-            :class="isSelected(keyFor(entry.row, entry.index)) ? 'bg-brand-soft/40' : ''"
+            :class="mergeClass(ui.row, rowClass?.(entry.row, entry.index), isSelected(keyFor(entry.row, entry.index)) ? 'bg-brand-soft/40' : '')"
+            data-part="row"
             :style="rowStyle"
             :aria-rowindex="virtualRowHeight ? rowOffset(entry) : undefined"
             v-bind="roving.itemProps(String(keyFor(entry.row, entry.index)))"
@@ -2297,8 +2328,8 @@ usePaletteCommands(() => {
             <td
               v-for="col in shownColumns"
               :key="col.key"
-              class="px-4 text-ink"
-              :class="[alignClass(col.align), cellY, col.nowrap ? 'whitespace-nowrap' : '', col.pin ? PIN_CELL : '']"
+              :class="mergeClass(alignClass(col.align), col.nowrap ? 'whitespace-nowrap' : '', col.pin ? PIN_CELL : '', ui.cell, col.class)"
+              data-part="cell"
               :style="pinStyle(col)"
             >
               <slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu">
@@ -2373,6 +2404,8 @@ usePaletteCommands(() => {
         class="lp-row-empty"
         :class="activeLayout === 'cards' ? 'col-span-full rounded-card border border-line bg-surface' : ''"
       >
+        <div :class="ui.empty" data-part="empty">
+        <slot name="empty" :failed="failed" :filtered-out="filteredOut" :reset-filters="resetFilters">
         <LpEmptyState
           compact
           :icon="failed ? 'lucide:circle-alert' : filteredOut ? 'lucide:filter-x' : emptyIcon"
@@ -2382,6 +2415,8 @@ usePaletteCommands(() => {
             {{ text.resetFilters }}
           </LpButton>
         </LpEmptyState>
+        </slot>
+        </div>
       </div>
       <template v-for="entry in allEntries" :key="entry.id">
         <div
@@ -2521,13 +2556,11 @@ usePaletteCommands(() => {
     </TransitionGroup>
   </LpContextMenu>
   </LpShift>
-  <LpPagination
-    v-if="load && total > pageSize"
-    v-model:page="page"
-    :total="total"
-    :page-size="pageSize"
-    :disabled="busy"
-  />
+  <template v-if="load && total > pageSize">
+    <slot name="pagination" :page="page" :total="total" :page-size="pageSize" :busy="busy" :set-page="(p: number) => (page = p)">
+      <LpPagination v-model:page="page" :total="total" :page-size="pageSize" :disabled="busy" />
+    </slot>
+  </template>
   </div>
 </template>
 
