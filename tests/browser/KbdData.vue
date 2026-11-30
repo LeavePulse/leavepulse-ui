@@ -132,7 +132,7 @@ async function ask() {
 /* Toasts */
 const toast = useToast()
 function showToast() {
-  toast.success("Saved", { title: "Done", duration: 60_000, actions: [{ label: "Undo", onClick: () => (log.value = "undo") }] })
+  toast.success("Saved", { title: "Done", duration: 60_000, actions: [{ label: "Undo", onClick: () => { log.value = "undo" } }] })
 }
 
 /* Accordion */
