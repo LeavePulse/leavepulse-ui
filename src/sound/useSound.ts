@@ -4,7 +4,7 @@ import { useLpConfig } from "../composables/useLpConfig"
 import { useKitStorage } from "../composables/usePersisted"
 import type { KitStorage } from "../composables/useLpConfig"
 import { playPatch } from "./engine"
-import { SOUND_NAMES, SOUND_PACKS, type SoundName, type SoundPack } from "./patches"
+import { packSound, SOUND_NAMES, type SoundName, type SoundPack } from "./patches"
 
 /*
  * Interface sounds: a toggle that clicks, a toast that chimes, a sent message
@@ -23,7 +23,7 @@ import { SOUND_NAMES, SOUND_PACKS, type SoundName, type SoundPack } from "./patc
  * on every button press is extra and opt-in (`taps: true`), since a click is
  * already heard. `muted` leaves out sounds by name.
  *
- * The pack (soft, crisp, retro) comes from the config, else from the look
+ * The pack (soft, glass, wood, minimal, retro) comes from the config, else from the look
  * (the pixel look plays retro), else soft. Nothing sounds while the page is
  * hidden, and a sound repeated faster than 40ms is played once.
  */
@@ -92,7 +92,7 @@ export function useSound(): UseSound {
     set: (on: boolean) => save({ ...prefs.value, enabled: on }),
   })
   const volume = computed({
-    get: () => prefs.value?.volume ?? own().volume ?? 0.6,
+    get: () => prefs.value?.volume ?? own().volume ?? 0.5,
     set: (level: number) => save({ ...prefs.value, volume: Math.min(1, Math.max(0, level)) }),
   })
   const pack = computed<SoundPack>(() => own().pack ?? look.value.sound ?? "soft")
@@ -106,7 +106,7 @@ export function useSound(): UseSound {
     const now = typeof performance !== "undefined" ? performance.now() : Date.now()
     if (now - (lastPlayed.get(name) ?? -Infinity) < 40) return
     lastPlayed.set(name, now)
-    playPatch(SOUND_PACKS[pack.value][name], volume.value)
+    playPatch(packSound(pack.value, name), volume.value)
   }
 
   return { enabled, volume, pack, play }

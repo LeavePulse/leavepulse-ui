@@ -1,22 +1,19 @@
 import { reactive } from "vue"
-import { LpButton, LpChatComposer, LpReactions, LpSegmented, LpSlideConfirm, LpSwitch, LpWheelPicker, useToast } from "../../../../src"
+import { LpButton, LpChatComposer, LpReactions, LpSegmented, LpSlideConfirm, LpSwitch, LpWheelPicker, SOUND_PACK_DESCRIPTIONS, SOUND_PACK_NAMES, useToast } from "../../../../src"
 import { ConfigScope, SoundBoard } from "../../demos"
 import type { EntryDef } from "../shared"
 
 export default {
   name: "Sounds",
   description:
-    "Interface sounds, synthesised on the spot (no audio files): a switch that clicks, a toast that chimes, a slide that confirms, a message that whooshes. Off until the person turns them on; their choice and volume are remembered and shared by every component.\n\n- `useSound()` gives `enabled`, `volume`, `pack` and `play(name)`; put its `enabled` on a switch in the app's settings.\n- The app sets defaults with `lpConfig({ sound: { pack, volume, enabled, taps, muted } })`; the person's own choice wins.\n- Packs: `soft` (default), `crisp` (clicks with a bit of noise), `retro` (square waves; the pixel look's default).\n- Kit components play their own: LpSwitch/LpCheckbox, toasts by kind, LpButton confirm and LpSlideConfirm, LpModal/LpDrawer open and close, LpWheelPicker, LpReactions, LpChatComposer. `tap` on every button press is opt-in (`taps: true`).\n- Nothing plays while the page is hidden or before the person has interacted with it (the browser's rule).",
+    "Interface sounds, synthesised on the spot (no audio files): a switch that clicks, a toast that chimes, a slide that confirms, a message that whooshes. Off until the person turns them on; their choice and volume are remembered and shared by every component.\n\n- `useSound()` gives `enabled`, `volume`, `pack` and `play(name)`; put its `enabled` on a switch in the app's settings.\n- The app sets defaults with `lpConfig({ sound: { pack, volume, enabled, taps, muted } })`; the person's own choice wins.\n- Packs: `soft` (warm rounded tones, the default), `glass` (small FM bells, airy), `wood` (a soft mallet on a marimba, dry), `minimal` (short quiet blips for tools in constant use), `retro` (filtered 8-bit chirps; the pixel look's default). Every pack says the same things the same way: rising is on and good, falling is off and wrong, all notes from one pentatonic scale, frequent sounds quieter than important ones.\n- Kit components play their own: LpSwitch/LpCheckbox, toasts by kind, LpButton confirm and LpSlideConfirm, LpModal/LpDrawer open and close, LpWheelPicker, LpReactions, LpChatComposer. `tap` on every button press is opt-in (`taps: true`).\n- Nothing plays while the page is hidden or before the person has interacted with it (the browser's rule).",
   components: { ConfigScope, SoundBoard, LpButton, LpSwitch, LpSlideConfirm, LpWheelPicker, LpReactions, LpChatComposer, LpSegmented },
   state: () => {
     const toast = useToast()
     const s = reactive({
       pack: "soft",
-      packs: [
-        { value: "soft", label: "Soft" },
-        { value: "crisp", label: "Crisp" },
-        { value: "retro", label: "Retro" },
-      ],
+      packs: SOUND_PACK_NAMES.map((value) => ({ value, label: value[0]!.toUpperCase() + value.slice(1) })),
+      descriptions: SOUND_PACK_DESCRIPTIONS,
       taps: false,
       wifi: true,
       hour: 9,
@@ -41,6 +38,7 @@ export default {
       <LpSegmented v-model="pack" :options="packs" size="sm" aria-label="Sound pack" />
       <LpSwitch v-model="taps" label="Tap on every button" />
     </div>
+    <p class="-mt-3 text-xs text-muted">{{ descriptions[pack] }}</p>
     <SoundBoard />
     <div class="grid gap-4 rounded-card border border-line bg-surface-raised p-4 sm:grid-cols-2">
       <LpSwitch v-model="wifi" label="Wi-Fi" />
@@ -57,6 +55,6 @@ export default {
     </div>
   </div>
 </ConfigScope>`,
-  thumb: `<div class="flex items-center gap-3 text-muted"><span class="text-3xl">🔊</span><span class="text-sm">soft · crisp · retro</span></div>`,
+  thumb: `<div class="flex items-center gap-3 text-muted"><span class="text-3xl">🔊</span><span class="text-sm">soft · glass · wood · minimal · retro</span></div>`,
   thumbState: false,
 } satisfies EntryDef

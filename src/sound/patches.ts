@@ -1,13 +1,24 @@
 /*
  * The kit's interface sounds, as data. Nothing is recorded: every sound is a
- * few short voices (a tone or a burst of noise, an envelope, maybe a filter
- * and a glide) that the engine synthesises on the spot, so the whole set
- * weighs a few hundred bytes and a pack is a table, not a folder of files.
+ * few short voices that the engine synthesises on the spot, so the whole set
+ * weighs a few kilobytes and a pack is a recipe, not a folder of files.
  *
- * Sounds are named for what happened, not for how they sound: a component
- * plays "toggle-on", and the pack decides whether that is a soft blip or an
- * 8-bit chirp. Keep them short (under a quarter second, a success chord
- * aside) and quiet: they confirm, they do not announce.
+ * How the set is built, after the guidance of the platforms (Windows' sound
+ * guide, Material) and of the open UI sound systems (Tiks, UI SFX, audx):
+ *
+ * - One grammar, many voices. What a sound says is fixed for every pack:
+ *   up is good and on (toggle-on rises, success climbs a chord), down is off
+ *   and wrong (toggle-off and error fall), a warning repeats one note, a
+ *   notification is an open interval. A pack only chooses the instrument that
+ *   says it, so switching packs never changes what a sound means.
+ * - Every note of a pack comes from one major pentatonic scale on the pack's
+ *   root, so any two sounds that overlap are in tune with each other and the
+ *   set reads as a family rather than a collection.
+ * - Pitches sit roughly in 400 Hz to 2 kHz (low enough not to pierce, high
+ *   enough to sit above speech and music), attacks are soft enough not to
+ *   click, tails fade exponentially, and a little room puts air around them.
+ * - The more often a sound plays, the quieter it is (`ROLE_LEVEL`): a tick is
+ *   barely there, an error is the loudest but not by much.
  */
 
 /** What a sound says happened. */
@@ -45,127 +56,273 @@ export const SOUND_NAMES: readonly SoundName[] = [
 /** One voice of a sound. Times are in milliseconds from the sound's start. */
 export interface Voice {
   wave: OscillatorType | "noise"
-  /** Hz; a pair glides from the first to the second over the voice. Ignored for noise. */
+  /** Hz; a pair glides from the first to the second (over `glide` ms, else the whole voice). Ignored for noise. */
   freq?: number | readonly [number, number]
+  glide?: number
+  /** Overtones 2, 3, … as fractions of the fundamental: body for a sine. */
+  harmonics?: readonly number[]
+  /** Frequency modulation: a bell's shimmer, dying away over `decay` ms. */
+  fm?: { ratio: number; index: number; decay?: number }
   /** When the voice starts. */
   at?: number
   /** How long it sounds, release included. */
   dur: number
-  /** Peak level, 0–1, before the master volume. */
+  /** Peak level, 0–1, before the role level and the master volume. */
   gain: number
-  /** Rise to the peak. */
+  /** Rise to the peak, ms. Under ~4 ms it clicks. */
   attack?: number
-  /** A filter over the voice (noise needs one to have a colour). */
-  filter?: { type: BiquadFilterType; freq: number; q?: number }
+  /** A filter over the voice; a pair of frequencies sweeps. Noise needs one to have a colour. */
+  filter?: { type: BiquadFilterType; freq: number | readonly [number, number]; q?: number }
+  /** -1 (left) to 1 (right). */
+  pan?: number
 }
 
 export type Patch = readonly Voice[]
 
 /** The sets of sounds a theme or a look can pick. */
-export type SoundPack = "soft" | "crisp" | "retro"
+export type SoundPack = "soft" | "glass" | "wood" | "minimal" | "retro"
 
-/* Notes, so the chords below read as music rather than as numbers. */
-const C5 = 523.25
-const E5 = 659.25
-const G5 = 783.99
-const C6 = 1046.5
-const A4 = 440
-const F4 = 349.23
+export const SOUND_PACK_NAMES: readonly SoundPack[] = ["soft", "glass", "wood", "minimal", "retro"]
 
-/** Rounded sines and triangles: the default, meant to be heard a hundred times a day. */
-const soft: Record<SoundName, Patch> = {
-  tap: [{ wave: "sine", freq: [520, 440], dur: 50, gain: 0.18, attack: 2 }],
-  "toggle-on": [{ wave: "sine", freq: [520, 780], dur: 90, gain: 0.22, attack: 4 }],
-  "toggle-off": [{ wave: "sine", freq: [700, 460], dur: 90, gain: 0.2, attack: 4 }],
-  tick: [{ wave: "triangle", freq: 1400, dur: 22, gain: 0.08, attack: 1 }],
-  success: [
-    { wave: "sine", freq: C5, dur: 160, gain: 0.2, attack: 6 },
-    { wave: "sine", freq: E5, at: 70, dur: 170, gain: 0.18, attack: 6 },
-    { wave: "sine", freq: G5, at: 140, dur: 240, gain: 0.16, attack: 6 },
-  ],
-  error: [
-    { wave: "triangle", freq: [A4, 330], dur: 150, gain: 0.24, attack: 4 },
-    { wave: "triangle", freq: [330, 260], at: 120, dur: 200, gain: 0.22, attack: 4 },
-  ],
-  warning: [
-    { wave: "triangle", freq: 620, dur: 110, gain: 0.2, attack: 4 },
-    { wave: "triangle", freq: 620, at: 140, dur: 110, gain: 0.18, attack: 4 },
-  ],
-  notify: [
-    { wave: "sine", freq: G5, dur: 120, gain: 0.18, attack: 4 },
-    { wave: "sine", freq: C6, at: 90, dur: 200, gain: 0.15, attack: 4 },
-  ],
-  confirm: [
-    { wave: "sine", freq: [440, 880], dur: 140, gain: 0.2, attack: 6 },
-    { wave: "sine", freq: C6, at: 110, dur: 200, gain: 0.14, attack: 6 },
-  ],
-  send: [
-    { wave: "noise", dur: 120, gain: 0.12, attack: 10, filter: { type: "bandpass", freq: 2400, q: 1.2 } },
-    { wave: "sine", freq: [600, 1100], dur: 110, gain: 0.12, attack: 6 },
-  ],
-  pop: [{ wave: "sine", freq: [900, 1500], dur: 70, gain: 0.2, attack: 2 }],
-  open: [{ wave: "sine", freq: [380, 620], dur: 120, gain: 0.12, attack: 10 }],
-  close: [{ wave: "sine", freq: [600, 360], dur: 110, gain: 0.11, attack: 6 }],
+/** How loud each kind of sound is relative to the others: frequent ones quiet, important ones a little louder. */
+export const ROLE_LEVEL: Readonly<Record<SoundName, number>> = {
+  tick: 0.35,
+  tap: 0.45,
+  open: 0.45,
+  close: 0.4,
+  "toggle-on": 0.6,
+  "toggle-off": 0.55,
+  pop: 0.6,
+  send: 0.65,
+  confirm: 0.75,
+  notify: 0.8,
+  success: 0.85,
+  warning: 0.85,
+  error: 0.9,
 }
 
-/** Shorter and brighter: clicks with a bit of noise, for dense tools. */
-const crisp: Record<SoundName, Patch> = {
-  tap: [{ wave: "noise", dur: 18, gain: 0.25, attack: 1, filter: { type: "highpass", freq: 3200 } }],
-  "toggle-on": [
-    { wave: "noise", dur: 16, gain: 0.25, attack: 1, filter: { type: "bandpass", freq: 4200, q: 2 } },
-    { wave: "triangle", freq: 1320, at: 10, dur: 40, gain: 0.12, attack: 1 },
-  ],
-  "toggle-off": [
-    { wave: "noise", dur: 16, gain: 0.22, attack: 1, filter: { type: "bandpass", freq: 2600, q: 2 } },
-    { wave: "triangle", freq: 880, at: 10, dur: 40, gain: 0.1, attack: 1 },
-  ],
-  tick: [{ wave: "noise", dur: 10, gain: 0.16, attack: 1, filter: { type: "highpass", freq: 5000 } }],
-  success: [
-    { wave: "triangle", freq: E5, dur: 80, gain: 0.18, attack: 2 },
-    { wave: "triangle", freq: C6, at: 60, dur: 140, gain: 0.16, attack: 2 },
-  ],
-  error: [{ wave: "square", freq: [220, 180], dur: 160, gain: 0.08, attack: 2, filter: { type: "lowpass", freq: 1800 } }],
-  warning: [{ wave: "triangle", freq: 880, dur: 70, gain: 0.16, attack: 2 }, { wave: "triangle", freq: 880, at: 100, dur: 70, gain: 0.14, attack: 2 }],
-  notify: [{ wave: "triangle", freq: 1320, dur: 60, gain: 0.14, attack: 1 }, { wave: "triangle", freq: 1760, at: 60, dur: 90, gain: 0.12, attack: 1 }],
-  confirm: [{ wave: "triangle", freq: [880, 1760], dur: 90, gain: 0.16, attack: 2 }],
-  send: [{ wave: "noise", dur: 70, gain: 0.16, attack: 4, filter: { type: "bandpass", freq: 3600, q: 1.5 } }],
-  pop: [{ wave: "triangle", freq: [1200, 1900], dur: 40, gain: 0.16, attack: 1 }],
-  open: [{ wave: "noise", dur: 60, gain: 0.08, attack: 8, filter: { type: "bandpass", freq: 1800, q: 0.8 } }],
-  close: [{ wave: "noise", dur: 50, gain: 0.08, attack: 4, filter: { type: "bandpass", freq: 1200, q: 0.8 } }],
+/** A note the instrument plays: where, how long, how loud, and how hard it is struck (0 soft – 1 firm). */
+interface Note {
+  freq: number | readonly [number, number]
+  at?: number
+  dur: number
+  gain: number
+  strike?: number
+  glide?: number
+  pan?: number
 }
 
-/** Square waves in steps: the pixel look's chiptune. */
-const retro: Record<SoundName, Patch> = {
-  tap: [{ wave: "square", freq: 660, dur: 30, gain: 0.07, attack: 0 }],
-  "toggle-on": [
-    { wave: "square", freq: 523, dur: 40, gain: 0.08, attack: 0 },
-    { wave: "square", freq: 784, at: 40, dur: 50, gain: 0.08, attack: 0 },
-  ],
-  "toggle-off": [
-    { wave: "square", freq: 784, dur: 40, gain: 0.08, attack: 0 },
-    { wave: "square", freq: 523, at: 40, dur: 50, gain: 0.08, attack: 0 },
-  ],
-  tick: [{ wave: "square", freq: 1760, dur: 14, gain: 0.05, attack: 0 }],
-  success: [
-    { wave: "square", freq: C5, dur: 60, gain: 0.08, attack: 0 },
-    { wave: "square", freq: E5, at: 60, dur: 60, gain: 0.08, attack: 0 },
-    { wave: "square", freq: G5, at: 120, dur: 60, gain: 0.08, attack: 0 },
-    { wave: "square", freq: C6, at: 180, dur: 140, gain: 0.08, attack: 0 },
-  ],
-  error: [
-    { wave: "square", freq: A4, dur: 80, gain: 0.08, attack: 0 },
-    { wave: "square", freq: F4, at: 90, dur: 160, gain: 0.08, attack: 0 },
-  ],
-  warning: [{ wave: "square", freq: 988, dur: 60, gain: 0.07, attack: 0 }, { wave: "square", freq: 988, at: 100, dur: 60, gain: 0.07, attack: 0 }],
-  notify: [{ wave: "square", freq: 1319, dur: 50, gain: 0.07, attack: 0 }, { wave: "square", freq: 1568, at: 60, dur: 90, gain: 0.07, attack: 0 }],
-  confirm: [{ wave: "square", freq: [660, 1320], dur: 120, gain: 0.08, attack: 0 }],
-  send: [{ wave: "square", freq: [440, 1320], dur: 90, gain: 0.07, attack: 0 }],
-  pop: [{ wave: "square", freq: 1568, dur: 30, gain: 0.07, attack: 0 }],
-  open: [{ wave: "square", freq: [330, 660], dur: 70, gain: 0.06, attack: 0 }],
-  close: [{ wave: "square", freq: [660, 330], dur: 70, gain: 0.06, attack: 0 }],
+/** A pack: an instrument, the root its scale stands on, a pace and the space around it. */
+interface PackRecipe {
+  /** What the pack sounds like, for a settings list. */
+  description: string
+  /** Root of the major pentatonic scale, Hz. */
+  root: number
+  /** Stretches every duration and gap: under 1 is snappier, over 1 rings longer. */
+  pace: number
+  /** How much room the sounds sit in, 0–1. */
+  room: number
+  /** The bus lowpass, Hz: lower is warmer. */
+  brightness: number
+  /** The voices one note becomes. */
+  play: (note: Note) => Voice[]
+  /** Air moving, for send/open/close: noise swept through a band. */
+  breath: (from: number, to: number, at: number, dur: number, gain: number) => Voice[]
 }
 
-export const SOUND_PACKS: Readonly<Record<SoundPack, Record<SoundName, Patch>>> = { soft, crisp, retro }
+const PENTATONIC = [0, 2, 4, 7, 9]
+/** The scale's step `degree` above (or below, when negative) the root, in Hz. */
+function step(root: number, degree: number): number {
+  const octave = Math.floor(degree / PENTATONIC.length)
+  const index = ((degree % PENTATONIC.length) + PENTATONIC.length) % PENTATONIC.length
+  return root * 2 ** (octave + PENTATONIC[index]! / 12)
+}
+
+const breathOf =
+  (q: number, level: number) =>
+  (from: number, to: number, at: number, dur: number, gain: number): Voice[] => [
+    { wave: "noise", at, dur, gain: gain * level, attack: dur * 0.35, filter: { type: "bandpass", freq: [from, to], q } },
+  ]
+
+const RECIPES: Readonly<Record<SoundPack, PackRecipe>> = {
+  // A sine with a little body: warm, rounded, the default.
+  soft: {
+    description: "Warm, rounded tones. Meant to be heard a hundred times a day.",
+    root: 587.33, // D5
+    pace: 1,
+    room: 0.16,
+    brightness: 3600,
+    play: (n) => [
+      {
+        wave: "sine",
+        harmonics: [0.14, 0.05],
+        freq: n.freq,
+        glide: n.glide,
+        at: n.at,
+        dur: n.dur,
+        gain: n.gain,
+        attack: 14 - 8 * (n.strike ?? 0.3),
+        pan: n.pan,
+      },
+    ],
+    breath: breathOf(0.8, 0.55),
+  },
+  // FM bells: bright, airy, ringing a little longer.
+  glass: {
+    description: "Small glass bells: airy and bright, ringing a little longer.",
+    root: 880, // A5
+    pace: 1.1,
+    room: 0.3,
+    brightness: 7000,
+    play: (n) => [
+      {
+        wave: "sine",
+        freq: n.freq,
+        glide: n.glide,
+        at: n.at,
+        dur: n.dur * 1.4,
+        gain: n.gain * 0.8,
+        attack: 3,
+        fm: { ratio: 3.5, index: 0.6 + 0.8 * (n.strike ?? 0.3), decay: 70 },
+        pan: n.pan,
+      },
+      // The octave partial a struck glass carries, fading first.
+      { wave: "sine", freq: Array.isArray(n.freq) ? [n.freq[0] * 2.76, n.freq[1] * 2.76] : (n.freq as number) * 2.76, at: n.at, dur: n.dur * 0.6, gain: n.gain * 0.12, attack: 2 },
+    ],
+    breath: breathOf(1.4, 0.4),
+  },
+  // A marimba: a soft mallet on wood, short and dry.
+  wood: {
+    description: "A soft mallet on wood: short, dry and organic.",
+    root: 392, // G4
+    pace: 0.85,
+    room: 0.08,
+    brightness: 4200,
+    play: (n) => {
+      const f = Array.isArray(n.freq) ? n.freq[0] : (n.freq as number)
+      return [
+        { wave: "sine", freq: n.freq, glide: n.glide, at: n.at, dur: n.dur * 0.9, gain: n.gain, attack: 2, pan: n.pan },
+        // The bar's fourth partial, gone in a breath: what makes it wood.
+        { wave: "sine", freq: f * 3.9, at: n.at, dur: 35, gain: n.gain * 0.16, attack: 1 },
+        // The mallet touching.
+        { wave: "noise", at: n.at, dur: 10, gain: n.gain * 0.14 * (0.5 + (n.strike ?? 0.3)), attack: 1, filter: { type: "bandpass", freq: f * 2.5, q: 3 } },
+      ]
+    },
+    breath: breathOf(0.7, 0.45),
+  },
+  // Single short blips, nearly not there: for tools in constant use.
+  minimal: {
+    description: "Short, quiet blips, nearly not there. For tools in constant use.",
+    root: 659.25, // E5
+    pace: 0.6,
+    room: 0,
+    brightness: 2600,
+    play: (n) => [{ wave: "sine", freq: n.freq, glide: n.glide, at: n.at, dur: Math.min(n.dur, 90), gain: n.gain * 0.7, attack: 5, pan: n.pan }],
+    breath: breathOf(1, 0.3),
+  },
+  // Square waves, filtered so they chirp rather than buzz: the pixel look's.
+  retro: {
+    description: "8-bit chirps, filtered so they never buzz. The pixel look's.",
+    root: 523.25, // C5
+    pace: 0.8,
+    room: 0.04,
+    brightness: 3000,
+    play: (n) => [
+      {
+        wave: "square",
+        freq: n.freq,
+        glide: n.glide,
+        at: n.at,
+        dur: n.dur,
+        gain: n.gain * 0.32,
+        attack: 3,
+        filter: { type: "lowpass", freq: 1900, q: 0.4 },
+        pan: n.pan,
+      },
+    ],
+    breath: (from, to, at, dur, gain) => [
+      { wave: "square", freq: [from / 4, to / 4], at, dur, gain: gain * 0.2, attack: 3, filter: { type: "lowpass", freq: 1600 } },
+    ],
+  },
+}
+
+/* The grammar: what every sound says, in scale degrees and beats. One table for all packs. */
+function grammar(r: PackRecipe): Record<SoundName, Patch> {
+  const p = (degree: number) => step(r.root, degree)
+  const t = (ms: number) => ms * r.pace
+  const play = (notes: Note[]) => notes.flatMap((n) => r.play({ ...n, at: n.at === undefined ? undefined : t(n.at), dur: t(n.dur) }))
+  return {
+    // A single soft touch.
+    tap: play([{ freq: p(2), dur: 70, gain: 0.7, strike: 0.5 }]),
+    // Smaller and higher still: a detent passing.
+    tick: play([{ freq: p(7), dur: 35, gain: 0.5, strike: 0.6 }]),
+    // Two steps up / down: on and off are each other's mirror.
+    "toggle-on": play([
+      { freq: p(1), dur: 80, gain: 0.7 },
+      { freq: p(3), at: 55, dur: 120, gain: 0.8 },
+    ]),
+    "toggle-off": play([
+      { freq: p(3), dur: 80, gain: 0.7 },
+      { freq: p(1), at: 55, dur: 120, gain: 0.7 },
+    ]),
+    // A bubble: a quick lift in pitch.
+    pop: play([{ freq: [p(1), p(5)], glide: 45, dur: 110, gain: 0.8, strike: 0.6 }]),
+    // Something arriving: a soft swell and a note above it; leaving is the mirror.
+    open: [...r.breath(500, 1800, 0, t(170), 0.5), ...play([{ freq: p(4), at: 70, dur: 150, gain: 0.45, strike: 0 }])],
+    close: [...r.breath(1600, 450, 0, t(150), 0.45), ...play([{ freq: p(2), at: 40, dur: 120, gain: 0.4, strike: 0 }])],
+    // Off it goes: air rising, and a small note leaving with it.
+    send: [...r.breath(600, 2600, 0, t(200), 0.7), ...play([{ freq: [p(3), p(5)], glide: 120, at: 60, dur: 160, gain: 0.5 }])],
+    // An open interval: a fourth, unresolved, asking to be looked at.
+    notify: play([
+      { freq: p(5), dur: 200, gain: 0.75, pan: -0.15 },
+      { freq: p(8), at: 120, dur: 320, gain: 0.7, pan: 0.15 },
+    ]),
+    // Locked in: a firm note and its octave.
+    confirm: play([
+      { freq: p(0), dur: 110, gain: 0.8, strike: 0.8 },
+      { freq: p(5), at: 70, dur: 260, gain: 0.75, strike: 0.6 },
+    ]),
+    // Up the major chord: done, and done well.
+    success: play([
+      { freq: p(0), dur: 160, gain: 0.7, pan: -0.2 },
+      { freq: p(2), at: 85, dur: 180, gain: 0.7 },
+      { freq: p(5), at: 170, dur: 360, gain: 0.8, pan: 0.2 },
+    ]),
+    // The same note twice: look, look.
+    warning: play([
+      { freq: p(3), dur: 120, gain: 0.8, strike: 0.6 },
+      { freq: p(3), at: 170, dur: 170, gain: 0.75, strike: 0.6 },
+    ]),
+    // Down, and a little sour: two notes falling, the second a touch flat against the first.
+    error: play([
+      { freq: p(2), dur: 150, gain: 0.85, strike: 0.6 },
+      { freq: p(-1) * 0.985, at: 120, dur: 280, gain: 0.85, strike: 0.6 },
+    ]),
+  }
+}
+
+/** Every pack's sounds, built from its recipe and the shared grammar. */
+export const SOUND_PACKS: Readonly<Record<SoundPack, Record<SoundName, Patch>>> = Object.fromEntries(
+  SOUND_PACK_NAMES.map((name) => [name, grammar(RECIPES[name])]),
+) as Record<SoundPack, Record<SoundName, Patch>>
+
+/** What a pack sounds like, for a settings list. */
+export const SOUND_PACK_DESCRIPTIONS: Readonly<Record<SoundPack, string>> = Object.fromEntries(
+  SOUND_PACK_NAMES.map((name) => [name, RECIPES[name].description]),
+) as Record<SoundPack, string>
+
+/** One sound of one pack, with what the engine needs to place it: its level and the pack's space. */
+export interface PackSound {
+  patch: Patch
+  level: number
+  room: number
+  brightness: number
+}
+
+export function packSound(pack: SoundPack, name: SoundName): PackSound {
+  const recipe = RECIPES[pack] ?? RECIPES.soft
+  return { patch: SOUND_PACKS[pack]?.[name] ?? SOUND_PACKS.soft[name], level: ROLE_LEVEL[name], room: recipe.room, brightness: recipe.brightness }
+}
 
 /** How long a patch lasts, release included, in ms. */
 export function patchLength(patch: Patch): number {

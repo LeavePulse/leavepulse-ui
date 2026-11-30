@@ -13,11 +13,15 @@ test.beforeEach(async ({ page }) => {
       sampleRate = 8000
       destination = node()
       resume() { return Promise.resolve() }
-      createOscillator() { return { ...node(), type: "sine", frequency: param(), start() { w.__voices++ }, stop() {} } }
+      createOscillator() { return { ...node(), type: "sine", frequency: param(), setPeriodicWave() {}, start() { w.__voices++ }, stop() {} } }
       createBufferSource() { return { ...node(), buffer: null, start() { w.__voices++ }, stop() {} } }
       createBuffer(_c: number, n: number) { return { sampleRate: 8000, getChannelData: () => new Float32Array(n) } }
       createGain() { return { ...node(), gain: param() } }
       createBiquadFilter() { return { ...node(), type: "lowpass", frequency: param(), Q: param() } }
+      createDynamicsCompressor() { return { ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() } }
+      createConvolver() { return { ...node(), buffer: null } }
+      createStereoPanner() { return { ...node(), pan: param() } }
+      createPeriodicWave() { return {} }
     }
     ;(window as unknown as { AudioContext: unknown }).AudioContext = FakeContext
   })

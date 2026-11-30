@@ -1,13 +1,20 @@
-import type { Patch } from "./patches"
+import type { PackSound, Voice } from "./patches"
 
 /*
  * Plays a patch through Web Audio. One AudioContext for the page, made on the
  * first sound: browsers only let it start inside a user gesture, so a sound a
  * click causes plays, and one with no gesture behind it yet (a toast on page
  * load) is quietly skipped rather than queued to blurt out later.
+ *
+ * Every voice goes through the pack's bus: a little of a short room (a sound
+ * with no space around it reads as a click in the ear, not as an object), a
+ * gentle lowpass that takes the edge off, and a compressor that keeps sounds
+ * landing on top of each other from clipping.
  */
 let ctx: AudioContext | null = null
 let noise: AudioBuffer | null = null
+let room: AudioBuffer | null = null
+const buses = new Map<string, AudioNode>()
 
 function context(): AudioContext | null {
   if (ctx) return ctx
@@ -34,51 +41,142 @@ function noiseBuffer(c: AudioContext): AudioBuffer {
   return buffer
 }
 
-/** Synthesise `patch` at `volume` (0–1). Returns whether it was sent to the speakers. */
-export function playPatch(patch: Patch, volume: number): boolean {
+/* A small, bright room: 0.7s of noise falling away fast, a little different in each ear. */
+function roomBuffer(c: AudioContext): AudioBuffer {
+  if (room && room.sampleRate === c.sampleRate) return room
+  const length = Math.floor(c.sampleRate * 0.7)
+  const buffer = c.createBuffer(2, length, c.sampleRate)
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buffer.getChannelData(ch)
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 4)
+  }
+  room = buffer
+  return buffer
+}
+
+/* The pack's bus, built once per pack: dry + room → lowpass → compressor → speakers. */
+function bus(c: AudioContext, pack: PackSound): AudioNode {
+  const key = `${pack.room}:${pack.brightness}`
+  const existing = buses.get(key)
+  if (existing) return existing
+  const input = c.createGain()
+  const tone = c.createBiquadFilter()
+  tone.type = "lowpass"
+  tone.frequency.value = pack.brightness
+  tone.Q.value = 0.5
+  const limiter = c.createDynamicsCompressor()
+  limiter.threshold.value = -18
+  limiter.knee.value = 12
+  limiter.ratio.value = 4
+  limiter.attack.value = 0.003
+  limiter.release.value = 0.12
+  input.connect(tone)
+  if (pack.room > 0) {
+    const verb = c.createConvolver()
+    verb.buffer = roomBuffer(c)
+    const wet = c.createGain()
+    wet.gain.value = pack.room
+    input.connect(verb)
+    verb.connect(wet)
+    wet.connect(tone)
+  }
+  tone.connect(limiter)
+  limiter.connect(c.destination)
+  buses.set(key, input)
+  return input
+}
+
+const waves = new Map<string, PeriodicWave>()
+/* A sine with a few quiet overtones: the body that a bare sine lacks. */
+function periodic(c: AudioContext, harmonics: readonly number[]): PeriodicWave {
+  const key = harmonics.join(",")
+  let wave = waves.get(key)
+  if (!wave) {
+    const real = new Float32Array(harmonics.length + 2)
+    const imag = new Float32Array(harmonics.length + 2)
+    imag[1] = 1
+    harmonics.forEach((amp, i) => (imag[i + 2] = amp))
+    wave = c.createPeriodicWave(real, imag)
+    waves.set(key, wave)
+  }
+  return wave
+}
+
+function voiceAt(c: AudioContext, out: AudioNode, voice: Voice, start: number, level: number) {
+  const at = start + (voice.at ?? 0) / 1000
+  const end = at + voice.dur / 1000
+  const attack = Math.min((voice.attack ?? 8) / 1000, voice.dur / 2000)
+
+  let source: AudioScheduledSourceNode
+  const extra: AudioScheduledSourceNode[] = []
+  if (voice.wave === "noise") {
+    const buffer = c.createBufferSource()
+    buffer.buffer = noiseBuffer(c)
+    source = buffer
+  } else {
+    const osc = c.createOscillator()
+    if (voice.harmonics?.length) osc.setPeriodicWave(periodic(c, voice.harmonics))
+    else osc.type = voice.wave
+    const [from, to] = Array.isArray(voice.freq) ? voice.freq : [voice.freq ?? 440, voice.freq ?? 440]
+    osc.frequency.setValueAtTime(from, at)
+    if (to !== from) osc.frequency.exponentialRampToValueAtTime(to, at + (voice.glide ?? voice.dur) / 1000)
+    // FM: a modulator whose depth dies away, the shimmer at the start of a bell.
+    if (voice.fm) {
+      const mod = c.createOscillator()
+      mod.frequency.setValueAtTime(from * voice.fm.ratio, at)
+      const depth = c.createGain()
+      depth.gain.setValueAtTime(from * voice.fm.index, at)
+      depth.gain.exponentialRampToValueAtTime(0.01, at + (voice.fm.decay ?? voice.dur * 0.5) / 1000)
+      mod.connect(depth)
+      depth.connect(osc.frequency)
+      mod.start(at)
+      mod.stop(end + 0.02)
+      extra.push(mod)
+    }
+    source = osc
+  }
+
+  // Starts and ends at silence, so no voice clicks; the fall is exponential, the way a struck thing fades.
+  const amp = c.createGain()
+  amp.gain.setValueAtTime(0.0001, at)
+  amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, voice.gain * level), at + Math.max(attack, 0.002))
+  amp.gain.exponentialRampToValueAtTime(0.0001, end)
+
+  let tail: AudioNode = source
+  if (voice.filter) {
+    const filter = c.createBiquadFilter()
+    filter.type = voice.filter.type
+    const [f0, f1] = Array.isArray(voice.filter.freq) ? voice.filter.freq : [voice.filter.freq, voice.filter.freq]
+    filter.frequency.setValueAtTime(f0, at)
+    if (f1 !== f0) filter.frequency.exponentialRampToValueAtTime(f1, end)
+    if (voice.filter.q !== undefined) filter.Q.value = voice.filter.q
+    tail.connect(filter)
+    tail = filter
+  }
+  tail.connect(amp)
+  if (voice.pan) {
+    const pan = c.createStereoPanner()
+    pan.pan.value = voice.pan
+    amp.connect(pan)
+    pan.connect(out)
+  } else amp.connect(out)
+  source.start(at)
+  source.stop(end + 0.02)
+}
+
+/**
+ * Synthesise a pack's sound at `volume` (0–1, heard as loudness: it is squared
+ * on the way, so half the slider sounds like half as loud). Returns whether it
+ * was sent to the speakers.
+ */
+export function playPatch(sound: PackSound, volume: number): boolean {
   const c = context()
   if (!c || volume <= 0) return false
   if (c.state === "suspended") void c.resume().catch(() => {})
-  if (c.state !== "running" && c.state !== "suspended") return false
+  if (c.state === "closed") return false
+  const out = bus(c, sound)
+  const level = volume * volume * sound.level
   const start = c.currentTime + 0.005
-  for (const voice of patch) {
-    const at = start + (voice.at ?? 0) / 1000
-    const end = at + voice.dur / 1000
-    const attack = Math.min((voice.attack ?? 4) / 1000, voice.dur / 2000)
-
-    let source: AudioScheduledSourceNode
-    if (voice.wave === "noise") {
-      const buffer = c.createBufferSource()
-      buffer.buffer = noiseBuffer(c)
-      source = buffer
-    } else {
-      const osc = c.createOscillator()
-      osc.type = voice.wave
-      const [from, to] = Array.isArray(voice.freq) ? voice.freq : [voice.freq ?? 440, voice.freq ?? 440]
-      osc.frequency.setValueAtTime(from, at)
-      if (to !== from) osc.frequency.exponentialRampToValueAtTime(to, end)
-      source = osc
-    }
-
-    // An envelope that starts and ends at silence, so no voice clicks.
-    const amp = c.createGain()
-    amp.gain.setValueAtTime(0, at)
-    amp.gain.linearRampToValueAtTime(voice.gain * volume, at + Math.max(attack, 0.001))
-    amp.gain.exponentialRampToValueAtTime(0.0001, end)
-
-    let tail: AudioNode = source
-    if (voice.filter) {
-      const filter = c.createBiquadFilter()
-      filter.type = voice.filter.type
-      filter.frequency.value = voice.filter.freq
-      if (voice.filter.q !== undefined) filter.Q.value = voice.filter.q
-      tail.connect(filter)
-      tail = filter
-    }
-    tail.connect(amp)
-    amp.connect(c.destination)
-    source.start(at)
-    source.stop(end + 0.02)
-  }
+  for (const voice of sound.patch) voiceAt(c, out, voice, start, level)
   return true
 }
