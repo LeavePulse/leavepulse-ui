@@ -368,6 +368,7 @@ export const de: KitLabels = {
   checkboxGroup: { selectAll: "Alle auswählen", clear: "Leeren" },
   terminal: { copy: "Befehle kopieren", replay: "Erneut abspielen" },
   marquee: { label: "Laufband – Fokus hält es an" },
+  barList: { more: "+{n} weitere" },
   select: {
     clear: "Leeren",
     selected: "Ausgewählt: {count}",
@@ -426,7 +427,7 @@ export const de: KitLabels = {
   },
   rating: { rating: "Bewertung", value: "{value} von {max}", readonly: "Bewertung {value} von {max}", clear: "Bewertung entfernen" },
   swipeDeck: { left: "Überspringen", right: "Behalten", decided: "{item}: {choice}", done: "Alles erledigt", deck: "Karten" },
-  pullToRefresh: { pull: "Zum Aktualisieren ziehen", release: "Zum Aktualisieren loslassen", refreshing: "Wird aktualisiert …", refresh: "Aktualisieren" },
+  pullToRefresh: { pull: "Zum Aktualisieren ziehen", release: "Zum Aktualisieren loslassen", refreshing: "Wird aktualisiert …", refresh: "Aktualisieren", done: "Aktualisiert", failed: "Aktualisierung fehlgeschlagen" },
   checklist: { progress: "{done} von {total} erledigt", complete: "Alles erledigt", go: "Los", markDone: "Als erledigt markieren", markUndone: "Als offen markieren" },
   radialMenu: { open: "Aktionen" },
   banner: { dismiss: "Schließen" },

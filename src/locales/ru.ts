@@ -372,6 +372,7 @@ export const ru: KitLabels = {
   checkboxGroup: { selectAll: "Выбрать все", clear: "Очистить" },
   terminal: { copy: "Копировать команды", replay: "Проиграть снова" },
   marquee: { label: "Прокручивающаяся лента — фокус ставит на паузу" },
+  barList: { more: "Ещё {n}" },
   select: {
     clear: "Очистить",
     selected: "Выбрано: {count}",
@@ -430,7 +431,7 @@ export const ru: KitLabels = {
   },
   rating: { rating: "Оценка", value: "{value} из {max}", readonly: "Оценка {value} из {max}", clear: "Сбросить оценку" },
   swipeDeck: { left: "Пропустить", right: "Оставить", decided: "{item}: {choice}", done: "Всё разобрано", deck: "Карточки" },
-  pullToRefresh: { pull: "Потяните, чтобы обновить", release: "Отпустите, чтобы обновить", refreshing: "Обновление…", refresh: "Обновить" },
+  pullToRefresh: { pull: "Потяните, чтобы обновить", release: "Отпустите, чтобы обновить", refreshing: "Обновление…", refresh: "Обновить", done: "Обновлено", failed: "Не удалось обновить" },
   checklist: { progress: "Выполнено {done} из {total}", complete: "Всё выполнено", go: "Перейти", markDone: "Отметить выполненным", markUndone: "Отметить невыполненным" },
   radialMenu: { open: "Действия" },
   banner: { dismiss: "Закрыть" },

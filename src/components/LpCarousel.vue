@@ -189,6 +189,10 @@ const focused = ref(false)
 const { el: root, inView } = useInView()
 const reduced = ref(false)
 onMounted(() => (reduced.value = prefersReducedMotion()))
+// A starting v-model other than the first slide: the track goes there at once, so it matches the dots.
+onMounted(() => {
+  if (index.value > 0) goTo(index.value, { smooth: false })
+})
 const playing = computed(
   () => every.value > 0 && !stopped.value && !hovering.value && !focused.value && inView.value && !reduced.value && props.items.length > 1,
 )

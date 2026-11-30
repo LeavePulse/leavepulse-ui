@@ -118,6 +118,8 @@ const menu = computed<ContextMenuItemDef[]>(() =>
 
 function onPointerdown(event: PointerEvent) {
   if (event.button !== 0 || leaving.value) return
+  // A button, link or field on the card keeps its click: capturing the pointer for a drag took it.
+  if ((event.target as Element | null)?.closest?.("a, button, input, select, textarea, [data-no-drag]")) return
   const x0 = event.clientX
   const y0 = event.clientY
   let t0 = performance.now()

@@ -17,9 +17,12 @@ export interface DiffLine {
 
 const LIMIT = 4_000_000
 
+/* Lines of a text: CRLF read as LF (or every line differs from a Windows file), and nothing as no lines (a new file is all additions). */
+const linesOf = (text: string) => (text === "" ? [] : text.replace(/\r\n?/g, "\n").split("\n"))
+
 export function diffLines(before: string, after: string): DiffLine[] {
-  const a = before.split("\n")
-  const b = after.split("\n")
+  const a = linesOf(before)
+  const b = linesOf(after)
   let head = 0
   while (head < a.length && head < b.length && a[head] === b[head]) head++
   let tail = 0

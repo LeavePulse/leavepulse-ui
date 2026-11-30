@@ -42,7 +42,7 @@ export type ChecklistLabels = {
  * - A list of checkboxes to the keyboard and a screen reader; the progress is
  *   a labelled progress bar.
  */
-import { computed, ref, watch } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { confetti } from "../composables/confetti"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -75,11 +75,15 @@ const count = computed(() => props.items.filter(isDone).length)
 const total = computed(() => props.items.length)
 const allDone = computed(() => total.value > 0 && count.value === total.value)
 
+/* Whether the person changed anything here: a list that loads already complete is not a moment. */
+let touched = false
 function toggle(item: ChecklistItem) {
   if (item.auto) return
-  done.value = isDone(item) ? done.value.filter((id) => id !== item.id) : [...done.value, item.id]
-  if (!isDone(item)) return
-  sound.play("toggle-on")
+  // Read before writing: with a bound v-model the prop catches up only after the parent renders.
+  const on = !isDone(item)
+  done.value = on ? [...done.value, item.id] : done.value.filter((id) => id !== item.id)
+  touched = true
+  if (on) sound.play("toggle-on")
 }
 
 const rowMenu = (item: ChecklistItem): ContextMenuItemDef[] => [
@@ -88,8 +92,13 @@ const rowMenu = (item: ChecklistItem): ContextMenuItemDef[] => [
 ]
 
 const root = ref<HTMLElement | null>(null)
+/* Set a moment after mount: a list whose items and done ids arrive together with the page counts as loaded, not completed. */
+let mountedAt = 0
+onMounted(() => setTimeout(() => (mountedAt = Date.now()), 600))
 watch(allDone, (now, before) => {
-  if (!now || before) return
+  // Completion is celebrated when it happens on screen: a toggle here, or an
+  // auto step landing while the list is in use, not when data arrives complete.
+  if (!now || before || (!touched && !mountedAt)) return
   emit("complete")
   sound.play("success")
   if (props.celebrate && root.value) confetti({ from: root.value, count: 80, spread: 100 })

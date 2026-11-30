@@ -371,6 +371,7 @@ export const pl: KitLabels = {
   checkboxGroup: { selectAll: "Zaznacz wszystko", clear: "Wyczyść" },
   terminal: { copy: "Kopiuj polecenia", replay: "Odtwórz ponownie" },
   marquee: { label: "Przewijany pasek — fokus go zatrzymuje" },
+  barList: { more: "Jeszcze {n}" },
   select: {
     clear: "Wyczyść",
     selected: "Wybrano: {count}",
@@ -429,7 +430,7 @@ export const pl: KitLabels = {
   },
   rating: { rating: "Ocena", value: "{value} z {max}", readonly: "Ocena {value} z {max}", clear: "Wyczyść ocenę" },
   swipeDeck: { left: "Pomiń", right: "Zachowaj", decided: "{item}: {choice}", done: "Wszystko przejrzane", deck: "Karty" },
-  pullToRefresh: { pull: "Pociągnij, aby odświeżyć", release: "Puść, aby odświeżyć", refreshing: "Odświeżanie…", refresh: "Odśwież" },
+  pullToRefresh: { pull: "Pociągnij, aby odświeżyć", release: "Puść, aby odświeżyć", refreshing: "Odświeżanie…", refresh: "Odśwież", done: "Odświeżono", failed: "Nie udało się odświeżyć" },
   checklist: { progress: "Ukończono {done} z {total}", complete: "Wszystko ukończone", go: "Przejdź", markDone: "Oznacz jako zrobione", markUndone: "Oznacz jako niezrobione" },
   radialMenu: { open: "Akcje" },
   banner: { dismiss: "Zamknij" },

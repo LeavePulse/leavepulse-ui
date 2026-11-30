@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** Wording of LpBarList. */
+export type BarListLabels = { more: string }
+
 /** One row of an LpBarList. */
 export interface BarListItem {
   name: string
@@ -32,6 +35,8 @@ export interface BarListItem {
  *   a row a right-click menu.
  */
 import { computed, onMounted, ref } from "vue"
+import { useLocale } from "../composables/useLocale"
+import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -47,6 +52,7 @@ const props = withDefaults(
     /** Listening makes the rows buttons (a prop, so the list can tell someone listens). */
     onSelect?: (item: BarListItem) => void
     itemMenu?: (item: BarListItem) => ContextMenuItemDef[]
+    labels?: Partial<BarListLabels>
   }>(),
   { sort: "desc", tone: "brand" },
 )
@@ -60,7 +66,9 @@ const sorted = computed(() => {
 const shown = computed(() => (props.limit ? sorted.value.slice(0, props.limit) : sorted.value))
 const rest = computed(() => sorted.value.length - shown.value.length)
 const max = computed(() => Math.max(0, ...props.items.map((i) => i.value)) || 1)
-const fmt = (v: number) => (props.format ? props.format(v) : v.toLocaleString())
+const locale = useLocale()
+const labels = useLabels<BarListLabels>("barList", { more: "+{n} more" }, () => props.labels)
+const fmt = (v: number) => (props.format ? props.format(v) : new Intl.NumberFormat(locale.value).format(v))
 
 const colorOf = (item: BarListItem) => {
   const c = item.color
@@ -100,6 +108,6 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => "m-0 flex li
       <span class="w-16 shrink-0 text-end tabular-nums text-muted-strong" aria-hidden="true">{{ fmt(item.value) }}</span>
     </li>
     </LpContextMenu>
-    <li v-if="rest > 0" class="px-2 text-xs text-muted">+{{ rest }}</li>
+    <li v-if="rest > 0" class="px-2 text-xs text-muted">{{ labels.more.replace("{n}", String(rest)) }}</li>
   </ul>
 </template>

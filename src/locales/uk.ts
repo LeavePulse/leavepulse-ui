@@ -104,6 +104,7 @@ import type { AccordionLabels } from "../components/LpAccordion.vue"
 import type { CheckboxGroupLabels } from "../components/LpCheckboxGroup.vue"
 import type { TerminalLabels } from "../components/LpTerminal.vue"
 import type { MarqueeLabels } from "../components/LpMarquee.vue"
+import type { BarListLabels } from "../components/LpBarList.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -222,6 +223,7 @@ export interface KitLabels {
   checkboxGroup: FullLabels<CheckboxGroupLabels>
   terminal: FullLabels<TerminalLabels>
   marquee: FullLabels<MarqueeLabels>
+  barList: FullLabels<BarListLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -605,6 +607,7 @@ export const uk: KitLabels = {
   checkboxGroup: { selectAll: "Вибрати все", clear: "Очистити" },
   terminal: { copy: "Копіювати команди", replay: "Програти знову" },
   marquee: { label: "Стрічка, що прокручується — фокус ставить на паузу" },
+  barList: { more: "Ще {n}" },
   select: {
     clear: "Очистити",
     selected: "Вибрано: {count}",
@@ -663,7 +666,7 @@ export const uk: KitLabels = {
   },
   rating: { rating: "Оцінка", value: "{value} з {max}", readonly: "Оцінка {value} з {max}", clear: "Скинути оцінку" },
   swipeDeck: { left: "Пропустити", right: "Залишити", decided: "{item}: {choice}", done: "Усе розібрано", deck: "Картки" },
-  pullToRefresh: { pull: "Потягніть, щоб оновити", release: "Відпустіть, щоб оновити", refreshing: "Оновлення…", refresh: "Оновити" },
+  pullToRefresh: { pull: "Потягніть, щоб оновити", release: "Відпустіть, щоб оновити", refreshing: "Оновлення…", refresh: "Оновити", done: "Оновлено", failed: "Не вдалося оновити" },
   checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти", markDone: "Позначити виконаним", markUndone: "Позначити невиконаним" },
   radialMenu: { open: "Дії" },
   banner: { dismiss: "Закрити" },

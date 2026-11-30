@@ -9,6 +9,9 @@ export type PullToRefreshLabels = {
   refreshing: string
   /** A button for the pointer and the keyboard, which cannot pull. */
   refresh: string
+  /** Said when a refresh ends. */
+  done: string
+  failed: string
 }
 </script>
 
@@ -53,7 +56,7 @@ const props = withDefaults(
 
 const labels = useLabels<PullToRefreshLabels>(
   "pullToRefresh",
-  { pull: "Pull to refresh", release: "Release to refresh", refreshing: "Refreshing…", refresh: "Refresh" },
+  { pull: "Pull to refresh", release: "Release to refresh", refreshing: "Refreshing…", refresh: "Refresh", done: "Refreshed", failed: "Couldn't refresh" },
   () => props.labels,
 )
 const sound = useSound()
@@ -114,10 +117,13 @@ async function run() {
   try {
     await props.refresh()
     sound.play("pop")
+    status.value = labels.value.done
+  } catch {
+    // The app shows its own error; here a failed pull is said, not thrown on (the touch path awaited it unhandled).
+    status.value = labels.value.failed
   } finally {
     busy.value = false
     pull.value = 0
-    status.value = ""
   }
 }
 

@@ -47,7 +47,8 @@ const props = withDefaults(
 const labels = useLabels<HeatmapLabels>("heatmap", { less: "Less", more: "More" }, () => props.labels)
 
 const flat = computed(() => props.values.flat().filter((v): v is number => v != null))
-const lo = computed(() => props.min ?? Math.min(...flat.value, 0))
+// The data's own range (900–1000 has contrast too); 0 only when there is no data.
+const lo = computed(() => props.min ?? (flat.value.length ? Math.min(...flat.value) : 0))
 const hi = computed(() => props.max ?? Math.max(...flat.value, lo.value + 1))
 const level = (v: number | null) => (v == null ? -1 : Math.min(props.steps - 1, Math.floor(((v - lo.value) / (hi.value - lo.value || 1)) * props.steps)))
 const color = computed(() => toneLook(props.tone).color)

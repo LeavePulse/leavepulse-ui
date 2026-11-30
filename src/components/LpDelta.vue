@@ -16,6 +16,7 @@ export default { inheritAttrs: false }
  * - `variant="badge"` (default) is a tinted pill, `plain` just coloured text.
  */
 import { computed } from "vue"
+import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { deltaDirection, deltaTone, formatDelta, type DeltaDirection } from "./delta"
 import LpIcon from "./LpIcon.vue"
@@ -36,6 +37,7 @@ const props = withDefaults(
   { trend: "auto", variant: "badge", invert: false, noIcon: false },
 )
 
+const locale = useLocale()
 const dir = computed(() => deltaDirection(props.value, props.trend))
 const look = computed(() => TONES[deltaTone(dir.value, props.invert)])
 const icon = computed(() => (dir.value === "up" ? "lucide:arrow-up-right" : dir.value === "down" ? "lucide:arrow-down-right" : "lucide:minus"))
@@ -51,6 +53,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
 <template>
   <span v-bind="rest" :class="rootClass" data-lp-delta :data-direction="dir">
     <LpIcon v-if="!noIcon" :name="icon" :size="12" aria-hidden="true" />
-    {{ formatDelta(value, suffix) }}
+    {{ formatDelta(value, suffix, locale) }}
   </span>
 </template>

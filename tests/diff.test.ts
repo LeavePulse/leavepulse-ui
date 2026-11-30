@@ -23,3 +23,10 @@ describe("foldUnchanged", () => {
     expect(gap.count).toBe(12)
   })
 })
+
+describe("diffLines edges", () => {
+  test("a new file is all additions, and CRLF matches LF", () => {
+    expect(diffLines("", "a\nb").map((l) => l.op)).toEqual(["add", "add"])
+    expect(diffLines("a\r\nb", "a\nb").every((l) => l.op === "same")).toBe(true)
+  })
+})

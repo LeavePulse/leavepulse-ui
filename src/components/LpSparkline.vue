@@ -152,9 +152,17 @@ const barRects = computed(() => {
   const h = props.height - PAD * 2
   const slot = w / Math.max(1, values.length)
   const bw = Math.max(1, slot * 0.66)
-  return values.flatMap((v, i) =>
-    v == null ? [] : [{ x: PAD + slot * i + (slot - bw) / 2, y: PAD + h - Math.max(v, 0.02) * h, w: bw, h: Math.max(v, 0.02) * h, i }],
-  )
+  // Bars stand on the zero line (heights are 0–1 across min..max), down for negatives.
+  const { min, max } = bounds.value
+  const zero = Math.min(1, Math.max(0, (0 - min) / (max - min || 1)))
+  let last = -1
+  values.forEach((v, i) => v != null && (last = i))
+  return values.flatMap((v, i) => {
+    if (v == null) return []
+    const top = Math.max(v, zero)
+    const size = Math.max(Math.abs(v - zero), 0.02)
+    return [{ x: PAD + slot * i + (slot - bw) / 2, y: PAD + h - top * h, w: bw, h: size * h, i, last: i === last }]
+  })
 })
 
 /*
@@ -340,7 +348,7 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
         :height="b.h"
         rx="1"
         :fill="stroke"
-        :opacity="b.i === barRects.length - 1 ? 1 : 0.7"
+        :opacity="b.last ? 1 : 0.7"
         class="lp-spark__dot"
         :class="revealClass"
         :style="revealStyle"

@@ -37,7 +37,7 @@ export type DiffLabels = {
  * - Unfolded lines and a switch of view fade in. The right-click menu copies
  *   either side, shows every line, and switches the view.
  */
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { diffLines, foldUnchanged, type DiffLine } from "./diff"
@@ -102,6 +102,12 @@ const pairs = computed(() => {
 
 const clipboard = useClipboard()
 const allShown = ref(false)
+// New texts, new gaps: what was unfolded belonged to the old ones.
+watch(() => [props.before, props.after], () => {
+  opened.value = new Set()
+  allShown.value = false
+})
+watch(() => props.mode, (m) => (shownMode.value = m))
 const menu = computed<ContextMenuItemDef[]>(() => [
   { label: labels.value.copyBefore, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.before) },
   { label: labels.value.copyAfter, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.after) },

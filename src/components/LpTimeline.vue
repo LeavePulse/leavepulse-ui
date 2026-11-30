@@ -32,6 +32,7 @@ export interface TimelineItem {
  *   later rises in on its own. `itemMenu(item)` gives an event a right-click
  *   menu (open the deploy, copy its id…).
  */
+import { onMounted, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -45,6 +46,10 @@ defineProps<{
   /** An event's right-click menu. */
   itemMenu?: (item: TimelineItem) => ContextMenuItemDef[]
 }>()
+
+/* The cascade is for the first show: kept, it delayed every later move and arrival. */
+const firstShow = ref(true)
+onMounted(() => setTimeout(() => (firstShow.value = false), 900))
 
 const isMoment = (t: TimelineItem["time"]) =>
   t instanceof Date || typeof t === "number" || (typeof t === "string" && /^\d{4}-\d{2}-\d{2}/.test(t))
@@ -64,7 +69,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative m-0 fle
     data-lp-timeline
   >
     <!-- The item is the group's child itself; the menu sits inside it (a wrapper is not one element to animate). -->
-    <li v-for="(item, i) in items" :key="item.id" class="relative pb-5 last:pb-0" :style="{ transitionDelay: `${Math.min(i, 8) * 45}ms` }" data-part="item">
+    <li v-for="(item, i) in items" :key="item.id" class="relative pb-5 last:pb-0" :style="{ transitionDelay: firstShow ? `${Math.min(i, 8) * 45}ms` : undefined }" data-part="item">
       <LpContextMenu :items="itemMenu ? itemMenu(item) : []" :title="item.title">
       <div class="flex gap-3">
         <!-- The line runs from this marker to the next. -->
