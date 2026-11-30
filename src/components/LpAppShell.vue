@@ -645,6 +645,35 @@ function onBottom(item: SidebarItem) {
   onSelect(item)
 }
 
+/*
+ * A group's panel in the topbar is a list of links: ↑ ↓ Home End walk them,
+ * Tab past either end closes it and goes on from the group's button (no trap),
+ * and following a link closes it with focus back on the button.
+ */
+const openGroup = ref<string | null>(null)
+const groupTriggers = new Map<string, HTMLElement | null>()
+function leaveGroup(id: string) {
+  openGroup.value = null
+  groupTriggers.get(id)?.focus()
+}
+function onGroupKeydown(event: KeyboardEvent, id: string) {
+  const nav = event.currentTarget as HTMLElement
+  const links = [...nav.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")]
+  const at = links.indexOf(nav.ownerDocument.activeElement as HTMLElement)
+  const go = (i: number) => {
+    event.preventDefault()
+    links[(i + links.length) % links.length]?.focus()
+  }
+  if (event.key === "ArrowDown") go(at + 1)
+  else if (event.key === "ArrowUp") go(at - 1)
+  else if (event.key === "Home") go(0)
+  else if (event.key === "End") go(links.length - 1)
+  else if (event.key === "Tab" && ((event.shiftKey && at === 0) || (!event.shiftKey && at === links.length - 1))) {
+    // Focus goes to the button now; the browser's own Tab then moves on from it.
+    leaveGroup(id)
+  }
+}
+
 // Expose the burger trigger so a host can omit its own header entirely.
 const _openDrawer = () => (drawerOpen.value = true)
 defineExpose({ openDrawer: _openDrawer, navMode })
@@ -823,9 +852,16 @@ const backToTopClass = computed(() =>
         <nav v-if="layout === 'topbar'" :class="ui.nav" :aria-label="text.topNav" data-part="nav">
           <template v-for="item in topItems" :key="item.id">
             <!-- A group opens its pages in a panel under it: the rail is hidden in topbar, so they had no way in. -->
-            <LpPopover v-if="item.children?.length" align="start" panel-class="w-56 p-1">
+            <LpPopover
+              v-if="item.children?.length"
+              :open="openGroup === item.id"
+              align="start"
+              panel-class="w-56 p-1"
+              @update:open="(o?: boolean) => (openGroup = o ? item.id : null)"
+            >
               <template #trigger>
                 <button
+                  :ref="(el) => groupTriggers.set(item.id, el as HTMLElement | null)"
                   type="button"
                   :disabled="item.disabled"
                   class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55 data-[state=open]:bg-ink/[0.05]"
@@ -836,7 +872,7 @@ const backToTopClass = computed(() =>
                   <LpIcon name="lucide:chevron-down" :size="13" class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] [[data-state=open]>&]:rotate-180" />
                 </button>
               </template>
-              <nav class="flex flex-col" :aria-label="item.label">
+              <nav class="flex flex-col" :aria-label="item.label" @keydown="onGroupKeydown($event, item.id)">
                 <component
                   :is="child.disabled ? 'span' : topLink(child).is"
                   v-bind="child.disabled ? { 'aria-disabled': 'true' } : topLink(child).props"
@@ -845,7 +881,7 @@ const backToTopClass = computed(() =>
                   class="flex h-8 items-center gap-2 rounded-inner px-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
                   :class="child.disabled ? 'cursor-not-allowed text-muted opacity-55' : activeTest(child) ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-ink/[0.05]'"
                   :aria-current="activeTest(child) ? 'page' : undefined"
-                  @click="!child.disabled && onBottom(child)"
+                  @click="!child.disabled && (onBottom(child), leaveGroup(item.id))"
                 >
                   <LpIcon v-if="child.icon" :name="child.icon" :size="14" class="text-muted" />
                   {{ child.label }}

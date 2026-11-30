@@ -42,6 +42,21 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
   () => (props.variant === "cards" ? CHOICE_GRID : "flex flex-col gap-2"), () => ownAttrs())
 
 usePaletteControl({ disabled: () => field.value.disabled })
+
+/*
+ * Selection follows focus on the arrows, as native radios do. reka does it only
+ * while the arrow is still held when its focus lands, so a quick tap (or a
+ * key event sent by a tool) moved focus without picking.
+ */
+const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
+function followFocus(event: KeyboardEvent) {
+  if (!ARROWS.includes(event.key)) return
+  const root = event.currentTarget as HTMLElement
+  setTimeout(() => {
+    const el = root.ownerDocument.activeElement as HTMLElement | null
+    if (el && root.contains(el) && el.getAttribute("role") === "radio" && el.getAttribute("aria-checked") !== "true") el.click()
+  }, 0)
+}
 </script>
 
 <template>
@@ -56,6 +71,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     @update:model-value="(v) => $emit('update:modelValue', v as string)"
+    @keydown="followFocus"
   >
     <slot>
       <!-- With a description the radio lines up with the label's first line,

@@ -25,6 +25,7 @@ export interface StickyStep {
  * - `#step` draws a step's text instead of the title and description.
  * - On a phone the media sits above each step instead of beside them.
  */
+import { prefersReducedMotion } from "../composables/easing"
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 
@@ -33,6 +34,20 @@ const emit = defineEmits<{ (e: "change", step: StickyStep): void }>()
 const active = ref(0)
 const list = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | undefined
+
+function activate(i: number) {
+  if (i === active.value) return
+  active.value = i
+  const step = props.steps[i]
+  if (step) emit("change", step)
+}
+/* Focus inside a step (Tab to its link) makes it the step shown, and brings it to the middle as scrolling would. */
+function onFocusIn(event: FocusEvent, i: number) {
+  activate(i)
+  const li = event.currentTarget as HTMLElement
+  const smooth = !prefersReducedMotion(li.ownerDocument.defaultView ?? undefined)
+  li.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" })
+}
 
 function observeSteps() {
   const host = list.value
@@ -44,12 +59,7 @@ function observeSteps() {
     (entries) => {
       for (const e of entries) {
         if (!e.isIntersecting) continue
-        const i = Number((e.target as HTMLElement).dataset.index)
-        if (i !== active.value) {
-          active.value = i
-          const step = props.steps[i]
-          if (step) emit("change", step)
-        }
+        activate(Number((e.target as HTMLElement).dataset.index))
       }
     },
     { rootMargin: "-45% 0px -45% 0px" },
@@ -71,6 +81,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "grid gap-8 md:gr
         v-for="(step, i) in steps"
         :key="step.id"
         :data-index="i"
+        @focusin="onFocusIn($event, i)"
         :aria-current="i === active ? 'step' : undefined"
         class="transition-opacity duration-[var(--duration-medium)]"
         :class="i === active ? 'opacity-100' : 'opacity-40'"
