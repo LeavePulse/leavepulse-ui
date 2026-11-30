@@ -97,15 +97,22 @@ function settle(want: number): number {
   return clamp(want, props.min, props.max)
 }
 
+/* Whether the last press dragged: two quick drags make a double click to the browser, which must not fold the pane. */
+let pressMoved = false
+
 function onPointerdown(event: PointerEvent) {
   if (props.disabled || event.button !== 0 || !root.value) return
   event.preventDefault()
+  const x0 = event.clientX
+  const y0 = event.clientY
+  pressMoved = false
   dragging.value = true
   emit("resize-start")
   const rtl = isRtl()
   startPointerDrag(event, {
     cursor: vertical.value ? "row-resize" : "col-resize",
     move(e) {
+      if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 3) pressMoved = true
       const box = root.value!.getBoundingClientRect()
       const span = vertical.value ? box.height : box.width
       if (!span) return
@@ -203,10 +210,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       ref="startEl"
       class="min-h-0 min-w-0 shrink-0 grow-0"
       :class="[
-        dragging && !folding ? '' : 'transition-[flex-basis] motion-reduce:transition-none',
+        // Timing only with the property: a duration alone transitions everything, and the pane would trail a drag.
         folding
-          ? 'overflow-hidden duration-[var(--duration-slow)] ease-[var(--ease-travel)]'
-          : 'overflow-auto duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]',
+          ? 'overflow-hidden transition-[flex-basis] duration-[var(--duration-slow)] ease-[var(--ease-travel)] motion-reduce:transition-none'
+          : dragging
+            ? 'overflow-auto'
+            : 'overflow-auto transition-[flex-basis] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none',
         collapsed ? 'overflow-hidden' : '',
       ]"
       :style="startStyle"
@@ -235,7 +244,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       ]"
       data-lp-split-divider
       @pointerdown="onPointerdown"
-      @dblclick="toggle"
+      @dblclick="!pressMoved && toggle()"
       @keydown="onKeydown"
     >
       <!-- A hit area wider than the hairline, and a grip that shows on hover and focus. -->
