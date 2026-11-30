@@ -2126,6 +2126,11 @@ The model is `{ start, end }` of ISO days, like LpDatePicker's single day.
 Picking the second end or a preset fills the field and closes the popover.
 Two months sit side by side where there is room, one on a phone.
 
+With `time`, each end carries a minute too ("YYYY-MM-DDTHH:mm"): a row of
+two time fields sits under the calendar, picking days keeps the times
+already set (the start defaults to 00:00, the end to 23:59), and the field
+shows both. For log and metric queries, ban windows, maintenance slots.
+
 Props:
 - clearable?: boolean
 - disabled?: boolean
@@ -2143,6 +2148,7 @@ Props:
 - presets?: DateRangePreset[] — Shortcut ranges; an empty list hides them. Defaults to the built-in set.
 - format?: Intl.DateTimeFormatOptions — Intl format for the displayed ends.
 - labels?: Partial<DateRangePickerLabels & CalendarLabels> — The picker's own text, plus `previous` / `next` handed on to the calendar inside (whose app-wide scope is "rangeCalendar").
+- time?: boolean = false — Each end carries a time of day too.
 
 Events: update:modelValue [value: DateRange | undefined]; blur [event: FocusEvent]
 
@@ -2721,6 +2727,41 @@ Example (EmptyState):
 </LpEmptyState>
 ```
 
+## LpEventCalendar
+
+import { LpEventCalendar } from "@leavepulse/ui"
+
+Section: Data
+
+A month with what is planned in it: scheduled restarts, backups, wipes,
+events, maintenance. LpCalendar picks a date; this shows a month of them.
+
+  <LpEventCalendar v-model:month="month" :events="schedule" @select="open" @select-day="plan" />
+
+- Weeks start on the locale's first day; days outside the month are dimmed.
+  Each day shows up to `maxPerDay` events in their tone, then "+N more"
+  (which selects the day).
+- `select` with an event, `select-day` with a Date. Arrows in the header
+  change the month; Today comes back. `v-model:month` is any date in it.
+- A grid to a screen reader: each day a button named by its date and how
+  many events it holds.
+
+Props:
+- events: CalendarEvent[]
+- maxPerDay?: number = 3
+- labels?: Partial<EventCalendarLabels>
+- month?: Date = new Date()
+
+Events: select [event: CalendarEvent]; update:month [value: Date]; select-day [day: Date]
+
+Example (Event calendar):
+```vue
+<div class="flex w-[44rem] max-w-full flex-col gap-2">
+  <LpEventCalendar v-model:month="month" :events="events" @select="(e) => picked = e.title" @select-day="(d) => picked = d.toDateString()" />
+  <p class="text-xs text-muted">{{ picked || 'Click an event or a day.' }}</p>
+</div>
+```
+
 ## LpFieldNotice
 
 import { LpFieldNotice } from "@leavepulse/ui"
@@ -3125,6 +3166,41 @@ Example (Glow border):
     <LpButton class="rounded-pill">Update available</LpButton>
   </LpGlowBorder>
 </div>
+```
+
+## LpHeatmap
+
+import { LpHeatmap } from "@leavepulse/ui"
+
+Section: Data
+
+Values on a grid, as shades: players online by hour × weekday, incidents a
+day, requests per node per hour. Where the busy hours are reads at a glance.
+
+  <LpHeatmap :rows="['Mon', …]" :columns="hours" :values="matrix" :format="(v) => `${v} players`" />
+
+- `values[row][column]`; `null` is no data (an empty cell). Shades run from
+  the surface to `tone` between `min` and `max` (the data's own range unless
+  given), in `steps` levels with a legend under the grid.
+- A table to a screen reader, each cell named "row, column: value"; the
+  tooltip on hover says the same.
+
+Props:
+- rows: string[]
+- columns: string[]
+- values: (number | null)[][]
+- min?: number
+- max?: number
+- tone?: string = "brand"
+- steps?: number = 5
+- format?: ((value: number) => string)
+- columnLabelEvery?: number = 1 — Show every n-th column label (for 24 hours, 3 or 6).
+- caption?: string
+- labels?: Partial<HeatmapLabels>
+
+Example (Heatmap):
+```vue
+<LpHeatmap :rows="days" :columns="hours" :values="values" :format="(v) => v + ' players'" :column-label-every="3" caption="Players online by hour" />
 ```
 
 ## LpHintExample
@@ -3633,6 +3709,7 @@ Props:
 - id: string — unique node id
 - label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component
 - position: XYPosition
+- events: NodeEventsOn<object>
 - connectable: HandleConnectable — can node handles be connected, you need to forward this to your handles for this prop to have any effect
 - dimensions: Dimensions — dom element dimensions (width, height)
 - isValidTargetPos?: ValidConnectionFunc
@@ -3646,7 +3723,6 @@ Props:
 - sourcePosition?: Position — handle position
 - dragHandle?: string — drag handle query selector
 - data: InfraNodeData — additional data of node
-- events: NodeEventsOn<object>
 - selected?: boolean
 - roles?: Record<string, InfraRoleStyle> — Extra/overriding role styles, merged over the defaults below.
 
@@ -6786,6 +6862,7 @@ Props:
 - id: string — unique node id
 - label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component
 - position: XYPosition
+- events: NodeEventsOn<object>
 - connectable: HandleConnectable — can node handles be connected, you need to forward this to your handles for this prop to have any effect
 - dimensions: Dimensions — dom element dimensions (width, height)
 - isValidTargetPos?: ValidConnectionFunc
@@ -6799,7 +6876,6 @@ Props:
 - sourcePosition?: Position — handle position
 - dragHandle?: string — drag handle query selector
 - data: ServiceNodeData — additional data of node
-- events: NodeEventsOn<object>
 - selected?: boolean
 
 ## LpShaderBackdrop

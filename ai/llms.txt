@@ -93,8 +93,10 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 - LpDataList: Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeh
 - LpDelta: A change at a glance, for a table cell, a list row or a KPI card's corner: "+12%" in green, "−30 ms" in green when lower is better.
 - LpDiff: What changed between two texts, line by line: a config before and after an edit, an entry in the audit log, a migration's preview before Apply.
+- LpEventCalendar: A month with what is planned in it: scheduled restarts, backups, wipes, events. LpCalendar picks a date; this shows a month of them.
 - LpFileTree: File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `
 - LpGauge: One reading within a range, as a dial: CPU load, disk, a score.
+- LpHeatmap: Values on a grid as shades: players online by hour × weekday, incidents a day, requests per node per hour. Where the busy hours are reads at a glance.
 - LpImageCompare: Two pictures of the same thing split by a divider dragged across: a theme before and after, a compressed image against the original. A press anywhere moves the divider there and drags it; on touch onl
 - LpJsonView: A JSON value as a tree to read: an API reply, a player's data, a webhook's body. Objects and arrays fold (`expand-depth` levels start open, folded ones say how many items or keys they hold); each valu
 - LpLightbox: Full-screen image viewer: arrows or swipe to page, wheel zooms toward the cursor over the picture and pages through the set off it, drag pans, double-click toggles fit/2x, pinch on touch, rotate, down

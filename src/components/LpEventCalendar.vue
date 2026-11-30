@@ -1,0 +1,161 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** One entry on an LpEventCalendar. */
+export interface CalendarEvent {
+  id: string | number
+  title: string
+  start: Date | string | number
+  /** Inclusive last day, for an event over several days. */
+  end?: Date | string | number
+  /** success, warning, danger, brand, neutral, or any of the kit's aliases. */
+  tone?: string
+}
+
+/** Wording of LpEventCalendar. */
+export type EventCalendarLabels = {
+  previous: string
+  next: string
+  today: string
+  /** A day's overflow: `{n}` more. */
+  more: string
+}
+</script>
+
+<script setup lang="ts">
+/*
+ * A month with what is planned in it: scheduled restarts, backups, wipes,
+ * events, maintenance. LpCalendar picks a date; this shows a month of them.
+ *
+ *   <LpEventCalendar v-model:month="month" :events="schedule" @select="open" @select-day="plan" />
+ *
+ * - Weeks start on the locale's first day; days outside the month are dimmed.
+ *   Each day shows up to `maxPerDay` events in their tone, then "+N more"
+ *   (which selects the day).
+ * - `select` with an event, `select-day` with a Date. Arrows in the header
+ *   change the month; Today comes back. `v-model:month` is any date in it.
+ * - A grid to a screen reader: each day a button named by its date and how
+ *   many events it holds.
+ */
+import { computed } from "vue"
+import { useLabels } from "../composables/useLpConfig"
+import { useLocale } from "../composables/useLocale"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import LpIcon from "./LpIcon.vue"
+import { toneLook } from "./tone"
+
+const props = withDefaults(
+  defineProps<{
+    events: CalendarEvent[]
+    maxPerDay?: number
+    labels?: Partial<EventCalendarLabels>
+  }>(),
+  { maxPerDay: 3 },
+)
+const month = defineModel<Date>("month", { default: () => new Date() })
+const emit = defineEmits<{ (e: "select", event: CalendarEvent): void; (e: "select-day", day: Date): void }>()
+const labels = useLabels<EventCalendarLabels>(
+  "eventCalendar",
+  { previous: "Previous month", next: "Next month", today: "Today", more: "+{n} more" },
+  () => props.labels,
+)
+const locale = useLocale()
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+const startOfDay = (v: Date | string | number) => {
+  const d = new Date(v)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+}
+const firstDay = computed(() => {
+  try {
+    const info = (new Intl.Locale(locale.value ?? "en") as unknown as { weekInfo?: { firstDay: number }; getWeekInfo?: () => { firstDay: number } })
+    const fd = info.getWeekInfo?.().firstDay ?? info.weekInfo?.firstDay ?? 1
+    return fd % 7
+  } catch {
+    return 1
+  }
+})
+const weeks = computed(() => {
+  const m = month.value
+  const first = new Date(m.getFullYear(), m.getMonth(), 1)
+  const offset = (first.getDay() - firstDay.value + 7) % 7
+  const start = new Date(first.getFullYear(), first.getMonth(), 1 - offset)
+  const out: Date[][] = []
+  for (let w = 0; w < 6; w++) {
+    const week = Array.from({ length: 7 }, (_, d) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d))
+    if (w > 3 && week[0]!.getMonth() !== m.getMonth()) break
+    out.push(week)
+  }
+  return out
+})
+const byDay = computed(() => {
+  const map = new Map<string, CalendarEvent[]>()
+  for (const e of props.events) {
+    const s = startOfDay(e.start)
+    const end = startOfDay(e.end ?? e.start)
+    for (let d = s; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const k = dayKey(d)
+      map.set(k, [...(map.get(k) ?? []), e])
+    }
+  }
+  return map
+})
+const weekdays = computed(() => weeks.value[0]!.map((d) => new Intl.DateTimeFormat(locale.value, { weekday: "short" }).format(d)))
+const title = computed(() => new Intl.DateTimeFormat(locale.value, { month: "long", year: "numeric" }).format(month.value))
+const longDate = (d: Date) => new Intl.DateTimeFormat(locale.value, { dateStyle: "full" }).format(d)
+const today = dayKey(new Date())
+const shift = (n: number) => (month.value = new Date(month.value.getFullYear(), month.value.getMonth() + n, 1))
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col overflow-hidden rounded-card border border-line bg-surface-raised")
+</script>
+
+<template>
+  <div v-bind="rest" :class="rootClass" data-lp-event-calendar>
+    <div class="flex items-center gap-2 border-b border-line px-3 py-2">
+      <h3 class="m-0 flex-1 text-sm font-semibold capitalize text-ink" aria-live="polite">{{ title }}</h3>
+      <button type="button" class="rounded-control px-2 py-1 text-xs text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" @click="month = new Date()">{{ labels.today }}</button>
+      <button type="button" class="grid size-7 place-items-center rounded-control text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
+      <button type="button" class="grid size-7 place-items-center rounded-control text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
+    </div>
+    <div role="grid" :aria-label="title" class="grid grid-cols-7">
+      <div role="row" class="contents">
+        <div v-for="w in weekdays" :key="w" role="columnheader" class="border-b border-line px-2 py-1 text-[11px] font-medium uppercase text-muted">{{ w }}</div>
+      </div>
+      <div v-for="(week, wi) in weeks" :key="wi" role="row" class="contents">
+        <div
+          v-for="day in week"
+          :key="dayKey(day)"
+          role="gridcell"
+          class="flex min-h-24 flex-col gap-0.5 border-b border-e border-line p-1 [&:nth-child(7n)]:border-e-0"
+          :class="day.getMonth() === month.getMonth() ? '' : 'bg-surface-soft/50'"
+          :data-day="dayKey(day)"
+        >
+          <button
+            type="button"
+            class="grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :class="[dayKey(day) === today ? 'bg-brand font-semibold text-ink-inverse' : 'hover:bg-ink/[0.06]', day.getMonth() === month.getMonth() ? 'text-ink' : 'text-muted']"
+            :aria-label="`${longDate(day)}${byDay.get(dayKey(day))?.length ? `, ${byDay.get(dayKey(day))!.length}` : ''}`"
+            @click="emit('select-day', day)"
+          >{{ day.getDate() }}</button>
+          <button
+            v-for="ev in (byDay.get(dayKey(day)) ?? []).slice(0, maxPerDay)"
+            :key="ev.id"
+            type="button"
+            class="truncate rounded-[4px] px-1.5 py-0.5 text-start text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :class="toneLook(ev.tone, 'brand').chip"
+            :title="ev.title"
+            data-part="event"
+            @click="emit('select', ev)"
+          >{{ ev.title }}</button>
+          <button
+            v-if="(byDay.get(dayKey(day))?.length ?? 0) > maxPerDay"
+            type="button"
+            class="px-1.5 text-start text-[11px] text-muted hover:text-ink"
+            @click="emit('select-day', day)"
+          >{{ labels.more.replace("{n}", String(byDay.get(dayKey(day))!.length - maxPerDay)) }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,36 @@
+import { expect, test } from "./fixtures"
+
+test.beforeEach(async ({ page }) => page.goto("/tests/browser/?scenario=time-bits"))
+
+test("heatmap is a table of shaded cells, each named with its value", async ({ page }) => {
+  const map = page.locator("[data-lp-heatmap] table")
+  await expect(map.getByRole("rowheader", { name: "Mon" })).toBeVisible()
+  const cells = map.locator("td[data-level]")
+  await expect(cells).toHaveCount(6)
+  await expect(cells.nth(0)).toHaveAttribute("data-level", "0")
+  await expect(cells.nth(2)).toHaveAttribute("data-level", "4")
+  await expect(cells.nth(3)).toHaveAttribute("data-level", "-1")
+  await expect(cells.nth(1)).toHaveAttribute("title", "Mon, 01: 5 players")
+})
+
+test("event calendar shows a month, caps a busy day with +N more, spans multi-day events, and moves", async ({ page }) => {
+  const cal = page.locator("[data-lp-event-calendar]")
+  await expect(cal.getByRole("heading")).toContainText("2026")
+  await expect(cal.locator('[data-day="2026-10-3"] [data-part=event]')).toHaveCount(3)
+  await cal.locator('[data-day="2026-10-3"]').getByRole("button", { name: "+1 more" }).click()
+  await expect(page.getByTestId("picked")).toHaveText("day 3")
+  await expect(cal.locator('[data-day="2026-10-11"] [data-part=event]')).toHaveText("Maintenance")
+  await cal.locator('[data-day="2026-10-10"]').getByRole("button", { name: "Maintenance" }).click()
+  await expect(page.getByTestId("picked")).toHaveText("Maintenance")
+  await cal.getByRole("button", { name: "Next month" }).click()
+  await expect(cal.locator('[data-day="2026-11-15"]')).toBeVisible()
+})
+
+test("a date range with time keeps the times when the days change", async ({ page }) => {
+  await page.getByRole("button", { name: /Window/ }).first().click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: / 10, \d{4}$/ }).first().click()
+  await dialog.getByRole("button", { name: / 12, \d{4}$/ }).first().click()
+  await expect(page.getByTestId("range")).toHaveText(/T00:00\|.*T23:59$/)
+  await expect(page.locator("[data-part=times]")).toBeVisible()
+})

@@ -8,9 +8,16 @@ export default { inheritAttrs: false }
  * The model is `{ start, end }` of ISO days, like LpDatePicker's single day.
  * Picking the second end or a preset fills the field and closes the popover.
  * Two months sit side by side where there is room, one on a phone.
+ *
+ * With `time`, each end carries a minute too ("YYYY-MM-DDTHH:mm"): a row of
+ * two time fields sits under the calendar, picking days keeps the times
+ * already set (the start defaults to 00:00, the end to 23:59), and the field
+ * shows both. For log and metric queries, ban windows, maintenance slots.
  */
 import FieldWrapper from "./FieldWrapper.vue"
 import { computed, ref, useAttrs } from "vue"
+import LpIcon from "./LpIcon.vue"
+import LpTimeField from "./LpTimeField.vue"
 import { useOwnField } from "../composables/useField"
 import { useLocale } from "../composables/useLocale"
 import { useLabels } from "../composables/useLpConfig"
@@ -37,6 +44,9 @@ export interface DateRangePickerLabels extends Record<string, string> {
   last30: string
   thisMonth: string
   lastMonth: string
+  /** The time fields' names, with `time`. */
+  startTime: string
+  endTime: string
 }
 
 const props = withDefaults(
@@ -59,8 +69,10 @@ const props = withDefaults(
      * calendar inside (whose app-wide scope is "rangeCalendar").
      */
     labels?: Partial<DateRangePickerLabels & CalendarLabels>
+    /** Each end carries a time of day too. */
+    time?: boolean
   }>(),
-  { size: "md" },
+  { size: "md", time: false },
 )
 
 const emit = defineEmits<{
@@ -79,14 +91,34 @@ const text = useLabels<DateRangePickerLabels>(
     last30: "Last 30 days",
     thisMonth: "This month",
     lastMonth: "Last month",
+    startTime: "Start time",
+    endTime: "End time",
   },
   () => props.labels,
 )
 
 const open = ref(false)
-const value = computed(() => normalizeRange(props.modelValue))
+/* The day halves, which the calendar and presets work on; the minutes ride beside them. */
+const dayOf = (v?: string) => (v ?? "").slice(0, 10)
+const minuteOf = (v: string | undefined, fallback: string) => {
+  const at = (v ?? "").slice(11, 16)
+  return /^\d{2}:\d{2}$/.test(at) ? at : fallback
+}
+const value = computed(() => normalizeRange(props.modelValue ? { start: dayOf(props.modelValue.start), end: dayOf(props.modelValue.end) } : undefined))
+const startMinute = computed(() => minuteOf(props.modelValue?.start, "00:00"))
+const endMinute = computed(() => minuteOf(props.modelValue?.end, "23:59"))
 const locale = useLocale(() => props.locale)
-const display = computed(() => (value.value ? formatRange(value.value, locale.value, props.format) : ""))
+const display = computed(() => {
+  if (!value.value) return ""
+  if (!props.time) return formatRange(value.value, locale.value, props.format)
+  const day = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number)
+    return new Intl.DateTimeFormat(locale.value, props.format ?? { day: "numeric", month: "short" }).format(new Date(y!, m! - 1, d!))
+  }
+  return `${day(value.value.start)} ${startMinute.value} – ${day(value.value.end)} ${endMinute.value}`
+})
+const withTimes = (range: DateRange, start = startMinute.value, end = endMinute.value): DateRange =>
+  props.time ? { start: `${range.start}T${start}`, end: `${range.end}T${end}` } : range
 
 const presetList = computed<DateRangePreset[]>(() => {
   return props.presets ?? defaultRangePresets(text.value)
@@ -99,8 +131,13 @@ const presetList = computed<DateRangePreset[]>(() => {
  * answer, so it closes.
  */
 function pick(range: DateRange, change?: RangeChange) {
-  emit("update:modelValue", range)
-  if (!change) open.value = false
+  emit("update:modelValue", withTimes(range))
+  // With time, the popover stays for the time row; a preset is still a whole answer.
+  if (!change && !props.time) open.value = false
+}
+function onTime(which: "start" | "end", at: string | undefined) {
+  if (!value.value) return
+  emit("update:modelValue", withTimes(value.value, which === "start" ? at || "00:00" : startMinute.value, which === "end" ? at || "23:59" : endMinute.value))
 }
 
 const rules = computed(() => ({
@@ -165,6 +202,12 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
       class="border-0 bg-transparent"
       @update:model-value="pick"
     />
+    <div v-if="time" class="flex items-center gap-2 border-t border-line px-3 py-2" data-part="times">
+      <LpIcon name="lucide:clock" :size="15" class="shrink-0 text-muted" />
+      <LpTimeField :model-value="startMinute" :disabled="!value" :icon="false" :locale="locale" size="sm" class="flex-1" :aria-label="text.startTime" @update:model-value="(at) => onTime('start', at)" />
+      <span class="text-muted">–</span>
+      <LpTimeField :model-value="endMinute" :disabled="!value" :icon="false" :locale="locale" size="sm" class="flex-1" :aria-label="text.endTime" @update:model-value="(at) => onTime('end', at)" />
+    </div>
   </PickerField>
   </FieldWrapper>
 </template>

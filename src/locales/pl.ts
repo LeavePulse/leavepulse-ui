@@ -130,6 +130,8 @@ export const pl: KitLabels = {
     last30: "Ostatnie 30 dni",
     thisMonth: "Ten miesiąc",
     lastMonth: "Poprzedni miesiąc",
+    startTime: "Godzina początku",
+    endTime: "Godzina końca",
   },
   drawer: { close: "Zamknij" },
   dropzone: {
@@ -363,6 +365,8 @@ export const pl: KitLabels = {
   diff: { summary: "Dodano: {added}, usunięto: {removed}", expand: "Niezmienione wiersze: {n}", unified: "Razem", split: "Obok siebie", noChanges: "Bez zmian", added: "Dodano", removed: "Usunięto" },
   jsonView: { items: "Elementy: {n}", keys: "Klucze: {n}", copyPath: "Kopiuj ścieżkę", copied: "Skopiowano {path}", invalid: "To nie jest poprawny JSON: {error}" },
   treeSelect: { placeholder: "Wybierz…", search: "Szukaj…", empty: "Nic nie znaleziono", selected: "Wybrano: {count}" },
+  heatmap: { less: "Mniej", more: "Więcej" },
+  eventCalendar: { previous: "Poprzedni miesiąc", next: "Następny miesiąc", today: "Dzisiaj", more: "Jeszcze {n}" },
   select: {
     clear: "Wyczyść",
     selected: "Wybrano: {count}",

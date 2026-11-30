@@ -3909,6 +3909,13 @@
     "type": "Partial<DateRangePickerLabels & CalendarLabels> | undefined",
     "required": false,
     "description": "The picker's own text, plus `previous` / `next` handed on to the\ncalendar inside (whose app-wide scope is \"rangeCalendar\")."
+   },
+   {
+    "name": "time",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Each end carries a time of day too."
    }
   ],
   "events": [
@@ -4847,6 +4854,47 @@
    }
   ]
  },
+ "LpEventCalendar": {
+  "props": [
+   {
+    "name": "events",
+    "type": "CalendarEvent[]",
+    "required": true
+   },
+   {
+    "name": "maxPerDay",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<EventCalendarLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "month",
+    "type": "Date | undefined",
+    "required": false,
+    "default": "new Date()"
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[event: CalendarEvent]"
+   },
+   {
+    "name": "update:month",
+    "type": "[value: Date]"
+   },
+   {
+    "name": "select-day",
+    "type": "[day: Date]"
+   }
+  ],
+  "slots": []
+ },
  "LpFieldNotice": {
   "props": [
    {
@@ -5663,6 +5711,71 @@
    }
   ]
  },
+ "LpHeatmap": {
+  "props": [
+   {
+    "name": "rows",
+    "type": "string[]",
+    "required": true
+   },
+   {
+    "name": "columns",
+    "type": "string[]",
+    "required": true
+   },
+   {
+    "name": "values",
+    "type": "(number | null)[][]",
+    "required": true
+   },
+   {
+    "name": "min",
+    "type": "number | undefined",
+    "required": false
+   },
+   {
+    "name": "max",
+    "type": "number | undefined",
+    "required": false
+   },
+   {
+    "name": "tone",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"brand\""
+   },
+   {
+    "name": "steps",
+    "type": "number | undefined",
+    "required": false,
+    "default": "5"
+   },
+   {
+    "name": "format",
+    "type": "((value: number) => string) | undefined",
+    "required": false
+   },
+   {
+    "name": "columnLabelEvery",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Show every n-th column label (for 24 hours, 3 or 6)."
+   },
+   {
+    "name": "caption",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "labels",
+    "type": "Partial<HeatmapLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpHintExample": {
   "props": [
    {
@@ -6118,6 +6231,11 @@
     "required": true
    },
    {
+    "name": "events",
+    "type": "NodeEventsOn<object>",
+    "required": true
+   },
+   {
     "name": "connectable",
     "type": "HandleConnectable",
     "required": true,
@@ -6191,11 +6309,6 @@
     "type": "InfraNodeData",
     "required": true,
     "description": "additional data of node"
-   },
-   {
-    "name": "events",
-    "type": "NodeEventsOn<object>",
-    "required": true
    },
    {
     "name": "selected",
@@ -10931,6 +11044,11 @@
     "required": true
    },
    {
+    "name": "events",
+    "type": "NodeEventsOn<object>",
+    "required": true
+   },
+   {
     "name": "connectable",
     "type": "HandleConnectable",
     "required": true,
@@ -11004,11 +11122,6 @@
     "type": "ServiceNodeData",
     "required": true,
     "description": "additional data of node"
-   },
-   {
-    "name": "events",
-    "type": "NodeEventsOn<object>",
-    "required": true
    },
    {
     "name": "selected",

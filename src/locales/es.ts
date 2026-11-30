@@ -128,6 +128,8 @@ export const es: KitLabels = {
     last30: "Últimos 30 días",
     thisMonth: "Este mes",
     lastMonth: "Mes pasado",
+    startTime: "Hora de inicio",
+    endTime: "Hora de fin",
   },
   drawer: { close: "Cerrar" },
   dropzone: {
@@ -360,6 +362,8 @@ export const es: KitLabels = {
   diff: { summary: "Añadidas: {added}, eliminadas: {removed}", expand: "Líneas sin cambios: {n}", unified: "Unificado", split: "En paralelo", noChanges: "Sin cambios", added: "Añadida", removed: "Eliminada" },
   jsonView: { items: "Elementos: {n}", keys: "Claves: {n}", copyPath: "Copiar ruta", copied: "Copiado {path}", invalid: "No es JSON válido: {error}" },
   treeSelect: { placeholder: "Selecciona…", search: "Buscar…", empty: "No se encontró nada", selected: "Seleccionados: {count}" },
+  heatmap: { less: "Menos", more: "Más" },
+  eventCalendar: { previous: "Mes anterior", next: "Mes siguiente", today: "Hoy", more: "{n} más" },
   select: {
     clear: "Borrar",
     selected: "Seleccionados: {count}",

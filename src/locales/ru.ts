@@ -131,6 +131,8 @@ export const ru: KitLabels = {
     last30: "Последние 30 дней",
     thisMonth: "Этот месяц",
     lastMonth: "Прошлый месяц",
+    startTime: "Время начала",
+    endTime: "Время окончания",
   },
   drawer: { close: "Закрыть" },
   dropzone: {
@@ -364,6 +366,8 @@ export const ru: KitLabels = {
   diff: { summary: "Добавлено: {added}, удалено: {removed}", expand: "Неизменённых строк: {n}", unified: "Вместе", split: "Рядом", noChanges: "Без изменений", added: "Добавлено", removed: "Удалено" },
   jsonView: { items: "Элементов: {n}", keys: "Ключей: {n}", copyPath: "Копировать путь", copied: "Скопировано {path}", invalid: "Это не JSON: {error}" },
   treeSelect: { placeholder: "Выберите…", search: "Поиск…", empty: "Ничего не найдено", selected: "Выбрано: {count}" },
+  heatmap: { less: "Меньше", more: "Больше" },
+  eventCalendar: { previous: "Предыдущий месяц", next: "Следующий месяц", today: "Сегодня", more: "Ещё {n}" },
   select: {
     clear: "Очистить",
     selected: "Выбрано: {count}",

@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures"
  * landmarks, title or heading outline to speak of. Colour contrast is left out
  * too: it depends on the app's theme, not on the component.
  */
-const SCENARIOS = ["contracts", "fields", "table", "shell-features", "file-tree", "log-tools", "chart-toolkit", "data", "notifications", "confirm-press", "people-bits", "order-bits", "agent-bits", "sound-toggle", "content-bits", "small-parts", "mobile-bits", "decor-more", "gaps-one", "dash-bits", "data-bits"]
+const SCENARIOS = ["contracts", "fields", "table", "shell-features", "file-tree", "log-tools", "chart-toolkit", "data", "notifications", "confirm-press", "people-bits", "order-bits", "agent-bits", "sound-toggle", "content-bits", "small-parts", "mobile-bits", "decor-more", "gaps-one", "dash-bits", "data-bits", "time-bits"]
 const PAGE_RULES = ["region", "landmark-one-main", "page-has-heading-one", "document-title", "html-has-lang", "color-contrast"]
 /*
  * axe joins the text of side-by-side chips with no space between them
