@@ -329,10 +329,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-149 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+151 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (27)</summary>
+<summary><b>Basics</b> (28)</summary>
 
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
 - `LpAvatar`: A person's picture, or their initials on a colour of their own when there is none.
@@ -357,6 +357,7 @@ from the comment that opens the component.
 - `LpSection`: A section heading with no default slot: a title, an optional line under it and actions on the right; the section's content goes after it, not inside.
 - `LpSkeleton`: Loading placeholder, in two shapes.
 - `LpSlideConfirm`: Slide to confirm: the knob has to be carried the length of the track before anything happens.
+- `LpSplitPane`: Two panes side by side (or one above the other) with a divider dragged between them: a list and its detail, code and its preview, a log and the filters on it.
 - `LpStatus`: What state something is in, as a light and a word: a server online, a bot starting, a region degraded.
 - `LpTooltip`: Tooltip for controls whose meaning is not written on them — an icon button, a truncated value, a disabled action that owes an explanation.
 - `LpTooltipProvider`: Shared timing for every LpTooltip below it: once one tip is showing, moving to the next opens it without waiting the delay again.
@@ -407,7 +408,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (22)</summary>
+<summary><b>Data</b> (23)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpChart`: Token-driven SVG chart: line, area and bar off one data shape.
@@ -426,6 +427,7 @@ from the comment that opens the component.
 - `LpProgress`: One determinate value, drawn as a bar or as a ring.
 - `LpQuota`: "Used of limit": storage, seats, API calls.
 - `LpRollingText`: Text that CHANGES rather than being replaced.
+- `LpSortableList`: A list put in order by dragging: steps of a pipeline, rules by priority, favourites, the columns of a view.
 - `LpSparkline`: A trend, inline.
 - `LpStat`: One headline figure with its label, a change against before and an optional sparkline.
 - `LpStepMark`: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.

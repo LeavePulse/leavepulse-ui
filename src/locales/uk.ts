@@ -78,6 +78,8 @@ import type { AvatarGroupLabels } from "../components/LpAvatarGroup.vue"
 import type { ImageCompareLabels } from "../components/LpImageCompare.vue"
 import type { ReactionsLabels } from "../components/LpReactions.vue"
 import type { PasswordStrengthLabels } from "../components/passwordStrength"
+import type { SortableListLabels } from "../components/LpSortableList.vue"
+import type { SplitPaneLabels } from "../components/LpSplitPane.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -169,6 +171,8 @@ export interface KitLabels {
   imageCompare: FullLabels<ImageCompareLabels>
   reactions: FullLabels<ReactionsLabels>
   passwordStrength: FullLabels<PasswordStrengthLabels>
+  sortableList: FullLabels<SortableListLabels>
+  splitPane: FullLabels<SplitPaneLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -551,6 +555,15 @@ export const uk: KitLabels = {
     group: "Загальні",
     then: "потім",
   },
+  sortableList: {
+    handle: "Перемістити {item}",
+    instructions: "Пробіл — взяти, стрілки — пересунути, пробіл — покласти, Escape — скасувати.",
+    grabbed: "{item} взято, позиція {position} з {total}.",
+    moved: "{item} на позиції {position} з {total}.",
+    dropped: "{item} покладено на позицію {position} з {total}.",
+    cancelled: "Переміщення скасовано. {item} знову на позиції {position} з {total}.",
+  },
+  splitPane: { divider: "Змінити розмір панелей" },
   avatarGroup: { group: "Люди", more: "ще {n}" },
   imageCompare: { before: "До", after: "Після", divider: "Розділювач між «до» і «після»" },
   reactions: { add: "Додати реакцію", count: "{emoji} {count}", mine: "разом із вами", group: "Реакції" },

@@ -10179,6 +10179,61 @@
   ],
   "slots": []
  },
+ "LpSortableList": {
+  "props": [
+   {
+    "name": "itemKey",
+    "type": "((item: T) => string | number) | undefined",
+    "required": false,
+    "description": "A stable key per item. Defaults to the item itself (for strings and numbers)."
+   },
+   {
+    "name": "itemLabel",
+    "type": "((item: T) => string) | undefined",
+    "required": false,
+    "description": "What a screen reader calls the item. Defaults to its key."
+   },
+   {
+    "name": "handle",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Pick rows up by a grip at the start; false makes the whole row the grip."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SortableListLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "T[]",
+    "required": true
+   }
+  ],
+  "events": [
+   {
+    "name": "move",
+    "type": "[T, number, number]",
+    "description": "An item moved from one place to another (after `update:modelValue`)."
+   },
+   {
+    "name": "update:modelValue",
+    "type": "[value: T[]]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{ item: T; index: number; dragging: boolean; }"
+   }
+  ]
+ },
  "LpSparkline": {
   "props": [
    {
@@ -10284,6 +10339,92 @@
   ],
   "events": [],
   "slots": []
+ },
+ "LpSplitPane": {
+  "props": [
+   {
+    "name": "direction",
+    "type": "\"horizontal\" | \"vertical\" | undefined",
+    "required": false,
+    "default": "\"horizontal\"",
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "name": "defaultSize",
+    "type": "number | undefined",
+    "required": false,
+    "default": "50",
+    "description": "The start pane's share when nothing is bound or remembered, in percent."
+   },
+   {
+    "name": "min",
+    "type": "number | undefined",
+    "required": false,
+    "default": "10",
+    "description": "Smallest share of the start pane, in percent."
+   },
+   {
+    "name": "max",
+    "type": "number | undefined",
+    "required": false,
+    "default": "90",
+    "description": "Largest share of the start pane, in percent."
+   },
+   {
+    "name": "collapsible",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The start pane may fold away (double click or Enter on the divider)."
+   },
+   {
+    "name": "persist",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Remember the share under this key."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SplitPaneLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "number | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: number | undefined]"
+   },
+   {
+    "name": "resize-start",
+    "type": "[]"
+   },
+   {
+    "name": "resize-end",
+    "type": "[size: number]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "start",
+    "type": "{}"
+   },
+   {
+    "name": "end",
+    "type": "{}"
+   }
+  ]
  },
  "LpSpotlight": {
   "props": [
