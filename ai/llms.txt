@@ -1,0 +1,231 @@
+# @leavepulse/ui 0.110.0
+
+> A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
+
+Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-mcp` (tools: search_components, get_component, get_example, list_components, get_migration).
+
+## Basics
+
+- LpAccordion: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form. LpDisclosure is one such section alone.
+- LpAlert: Inline callout with info, success, warning and danger variants, an automatic icon (overridable) and an optional title.
+- LpAvatar: User image with an initials fallback, in three sizes.
+- LpAvatarGroup: A few faces standing for a crowd: the first `max` overlap, the rest fold into "+N" (with one too many the last face shows instead). Each face names itself in a tooltip and the chip's tooltip lists who
+- LpBadge: Status pills in tonal variants.
+- LpButton: Variants, sizes (xs–lg), block, square (icon-only), glow, and `as` (render as a link). `action` runs the work the click starts: the button shows its spinner until it settles and a failure becomes an e
+- LpButtonGroup: Buttons joined into one control. Inner corners square off, neighbours share one border line, and the hovered or focused one rises so its ring is whole. `orientation="vertical"` stacks them; it is a gr
+- LpCard: Surface container in raised, flat or ghost.
+- LpChecklist: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps.
+- LpCodeBlock: Code with lightweight, theme-aware highlighting (zero-dep tokenizer; ts/js/json/bash/python/rust). Line numbers, wrap, copy, language label. locked=true is read-only; lockToggle adds an editable mode 
+- LpCopyButton: The kit's one copy button: the icon morphs into a tick and back, the tip says Copy then Copied, and a refused clipboard is a state, not an exception. Copies a string or what a (possibly async) functio
+- LpDivider: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 
+- LpDock: A bar of icon buttons that swell under the mouse, the neighbours less with distance, for aiming at small targets in a dense quick bar (the launcher's apps, instances, tools).
+- LpEmptyState: Placeholder for empty lists.
+- LpIdenticon: A face for whatever has no picture: a mirrored pixel pattern and a colour derived from a string. The same seed always draws the same identicon, and the colour stays in a band that reads on dark and li
+- LpLoader: The kit's loading indicator: spinner, dots, an indeterminate bar or a 3×3 grid lit corner to corner, in four sizes (`inline` follows the font) and the kit tones. It waits `delay` ms before appearing, 
+- LpMasonry: Items of different heights packed into columns without the gaps a grid leaves: memo cards, screenshots, mod tiles.
+- LpPopover: Anchored overlays. Popover takes side/align, `side-offset`, `panel-class` (width/padding/overflow, merged so `w-72 p-0` replaces the default width and padding) and a controllable `v-model:open`; left 
+- LpReactions: Reactions under a message or a post: a pill per emoji with its count, the viewer's own lit. Controlled: a press emits `toggle(emoji, on)` and the app updates `items`. A new pill pops in, counts roll, 
+- LpRelativeTime: A date said the way people say it ("3 minutes ago", "in 2 hours") that keeps itself true: every instance shares one clock, and each sleeps until its own text would change, so a page of two hundred tim
+- LpScrollArea: Drawn overlay scrollbar, themed, that grows on hover.
+- LpSection: A section heading: a title, an optional line under it, actions on the right. It draws NO container. The cards below are LpCard, and the heading is only the top line inside each. That is deliberate: th
+- LpShell: An application frame of the app's own, from parts on the same grid LpAppShell stands on: LpShell with LpShellHeader, LpShellSidebar, LpShellMain, LpShellAside and LpShellBottom.
+- LpSkeleton: Loading placeholders, in two shapes. Bare, it is one pulsing block sized by your classes. Given content it becomes a WRAPPER and lends its pulse to any `.lp-skeleton-item` inside, at any depth, so a s
+- LpSkeletonMorph: The skeleton turns into the content instead of being swapped for it: the placeholder blurs away where it stood, the content sharpens in over it, and the box grows or shrinks to the content's height in
+- LpSlideConfirm: Slide to confirm: the knob has to be carried the length of the track before anything happens, for an action a click undersells (wipe a server, send a payout). Let go early and it slides back; a tap nu
+- LpSplitPane: Two panes with a divider dragged between them: a list and its detail, code and its preview. Nest one in a pane for three.
+- LpStatus: What state something is in, as a light and a word: online, offline, degraded, down, maintenance, starting, unknown.
+- LpTooltip: Themed replacement for the native `title` attribute, which the OS draws (so it looks different on every platform), delays about a second, cannot wrap, and is read inconsistently by screen readers.
+- LpTruncate: Cuts text with an ellipsis (one line or several) and shows the whole of it in a tip only when something was actually cut, measured as the box resizes. Middle mode keeps both ends of ids, paths and has
+
+## Forms
+
+- LpAddressInput: Postal address form with live suggestions on the street and city fields, plus a map to drop a pin when typing won't do.
+- LpAutocomplete: Free-text field that suggests as you type but never forces a choice — the typed text is the model. Unlike Select, you can submit a value that isn't in the list. Supports client filtering, server-side 
+- LpCalendar: Inline month calendar and a field with a popover date picker (reka Calendar and @internationalized/date).
+- LpCheckboxGroup: Several checkboxes as one value: permissions on a role, flags on a server, the channels a notification goes to.
+- LpCodeDisplay: A short code shown to be read or typed elsewhere: big grouped monospace characters, copy without separators, optional masking, a countdown to expiry and an "I've saved this" confirmation. Not an input
+- LpColorPicker: Colour field with a popover: a saturation/brightness area over a hue rail, an optional alpha rail, a hex/CSS text field and preset swatches.
+- LpDateRangePicker: Date range field with a popover (reka RangeCalendar).
+- LpDropzone: Drop files, click to browse, or paste from the clipboard: three routes to the same intent, because a zone that takes only one of them is the one people call broken.
+- LpEditable: Text edited where it stands: click, Enter or F2 to edit, Enter or leaving commits, Escape cancels. Saving is optimistic; a failed save reopens the field with what was typed and the error under it. `si
+- LpFormField: Label, control and hint/error wrapper.
+- LpImageEditor: Straighten and crop a picture on the way to an upload: quarter turns, wheel/pinch zoom, drag to pan.
+- LpInput: Text field with sizes and invalid state. Optional `label`/`hint`/`error` wrap it in a form field; `icon` (or the `leading`/`trailing` slots) adorn it. `pattern`/`restrict` validate or hard-block input
+- LpLiquidToggle: A switch with some give: the thumb stretches as it runs across, wobbles as it lands, and the colour pours in from the side it left. For the one switch a page is about (go live, a feature flag on its o
+- LpMapPicker: The picker on its own: drag to pan, wheel or the buttons to zoom, click to drop the pin. v-model is { lat, lon }. Raster {z}/{x}/{y} tiles from any server via `tiles` — no mapping library, so nothing 
+- LpNumberField: Numeric input with stepper buttons, min/max/step, optional unit, and `size` (sm/md/lg) as on LpInput. The stepper buttons are named through `labels` (scope "numberField") instead of reka's built-in En
+- LpOtpInput: One-time-code (TOTP, 2FA) input: a row of cells with auto-advance, backspace (a phone's on-screen one too) and full-code paste.
+- LpPasswordInput: Password field with show/hide toggle. `size` (sm/md/lg) as on LpInput; the toggle's names go through `labels` (scope "passwordInput").
+- LpPasswordStrength: How strong the password being typed reads: four segments filling and changing colour, the level's word, and with `checklist` the rules ticking off as they are met. Sits under any password field. The r
+- LpPhoneInput: Phone field with a country picker (flag and dial code).
+- LpRangeSlider: Two thumbs on one track for a range rather than a value: a price from-to, a stretch of a clip, a span of years. The thumbs cannot cross, minGap keeps them apart, and format puts a label over a thumb w
+- LpRating: A score out of a few stars. The stars fill up to the pointer while it hovers, so the score is seen before it is given; when it lands the stars fill in a quick wave and the chosen one pops.
+- LpRepeater: Repeatable form rows with stable identity, add/remove controls and a slot for each row. Ports and volumes use the same list shell; their fields and validation stay in the application. itemKey preserve
+- LpSecretField: An API key, token or recovery code: masked by default, revealed with a blur-in, copyable while hidden, optionally hiding itself again after N seconds (or when the tab goes to the background), with a r
+- LpSegmented: Compact mutually-exclusive control with a sliding pill (reka ToggleGroup). For short option sets where Tabs is too heavy — view/density toggles. icon and/or label per option, a `dot` to ask for attent
+- LpSelect: Searchable or multiple select on reka-ui.
+- LpSignaturePad: A signature drawn with a finger, a pen or a mouse.
+- LpSlider: Single-value slider, min/max/step.
+- LpSwitch: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
+- LpTagsInput: Free-form list of short values.
+- LpTextarea: Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field.
+- LpTimeField: Time of day as hour and minute segments (reka TimeField): type or step with the arrow keys. Model is "HH:mm", like a native time input, but the clock is fixed by `hourCycle` (24 by default) instead of
+- LpVideoCompress: Trim and shrink a video on the person's own machine before it is uploaded, so the upload costs only the part that matters.
+- LpVideoPlayer: A video with the kit's own controls, the same in Chromium, Firefox and WebKitGTK and in every theme.
+- LpVideoTrim: Pick a stretch of a video, and optionally an area of its picture, for a server to cut (ffmpeg) or blur.
+- LpWheelPicker: A drum of choices turned to the one wanted: an hour, a minute, a count, on a phone above all. The browser's own scrolling turns it (finger, wheel, trackpad) with row-by-row snapping; rows curve away l
+
+## Editor
+
+- LpRichEditor: A block editor assembled from plugins (`@leavepulse/ui/editor`).
+
+## Data
+
+- LpActivityLine: A hairline over the edge of a card, table or page saying "something is happening here": a sweep while the length of the work is unknown, a fill once `value` is known, and on `active` going false a run
+- LpCarousel: Slides seen a few at a time: screenshots of a release, plans side by side, onboarding cards.
+- LpChart: Line, area and bar charts off one data shape.
+- LpCountdown: Time left until a moment (`to`) or for a wait (`seconds`).
+- LpDataList: Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeh
+- LpFileTree: File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `
+- LpGauge: One reading within a range, as a dial: CPU load, disk, a score.
+- LpImageCompare: Two pictures of the same thing split by a divider dragged across: a theme before and after, a compressed image against the original. A press anywhere moves the divider there and drags it; on touch onl
+- LpLightbox: Full-screen image viewer: arrows or swipe to page, wheel zooms toward the cursor over the picture and pages through the set off it, drag pans, double-click toggles fit/2x, pinch on touch, rotate, down
+- LpLogViewer: Terminal-flavoured log stream with a tonal level rail, timestamps, source chips and search highlighting.
+- LpMediaGallery: Thumbnail grid that opens into the Lightbox.
+- LpNumberFlow: A figure that travels to its new value, and text that moves aside for its replacement. Both exist so a change is visible as a change — in place, an updated value tells the reader nothing about where i
+- LpPagination: Windowed page navigator (prev/next + ellipses). v-model:page (1-based); size it via total+pageSize or pageCount. Pairs with Table. Below it: every built-in string in the kit comes from a label scope, 
+- LpPie: Shares of a whole, as a pie or a donut.
+- LpPipeline: A run of jobs and the state each is in: pending, running, success, failed, skipped, cancelled.
+- LpProgress: One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant="ring"` for KPI dials, where a percentage should read at a glance; `variant="ascii"` for terminal-styled pages, fi
+- LpPullToRefresh: Pull a list down from its top to load what is new, on a phone above all. Switch the preview to a phone width (or open it on one) to pull.
+- LpQuota: "Used of limit": a label, a reading in its unit, a bar, and what is left.
+- LpSortableList: A list put in order by dragging: pipeline steps, rules by priority, favourites, columns of a view.
+- LpSparkline: A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws i
+- LpStat: Metric tile: label, mono value, hint, and an optional delta/trend badge. Numeric delta auto-derives direction & sign; invertTrend flips colours for "lower is better" metrics (latency, errors). `loadin
+- LpSwipeDeck: One decision at a time from a stack of cards: triage alerts, review suggestions, sort an import.
+- LpTable: Data-driven table: typed columns, a row key, cell slots and an empty state, with sorting, selection, filters and a row menu built in.
+- LpTimeline: What happened, in order: a server's restarts and deploys, an audit log, backups, a launcher's patch notes.
+- LpUptimeBar: Status-page uptime scale.
+
+## Navigation
+
+- LpActionBar: A bar that rises from the bottom of the viewport to ask for ONE decision and stays until something resolves it: unsaved changes, a cookie notice, a bulk action on a selection.
+- LpBreadcrumbs: Hierarchical navigation trail, an ordered list with the last crumb marked as the current page. A crumb with `to` (or an app-relative `href`) renders the link component from `provideLpConfig`, so it na
+- LpCommandPalette: ⌘K command palette (reka Dialog and Listbox): grouped, searchable commands with icons, shortcut hints and keyboard navigation.
+- LpContextMenu: Right-click menu (reka ContextMenu) with icons, shortcut hints, danger items, separators and nested submenus.
+- LpDropdownMenu: Action menu with icons and danger items.
+- LpPalettePreview: Blocks for CommandPalette's `#preview` slot, so an app's previews match the kit and each other without restyling the same eyebrow, title and rows.
+- LpRadialMenu: A handful of actions in a ring around the button that opened them: a canvas's quick tools, a board's add button, emotes. Every choice is the same short distance away, so the hand learns the direction.
+- LpScrollStrip: A row that scrolls sideways and can be reached with any input: branch pills, chips, a filmstrip. LpTabs uses it for an overflowing tab row.
+- LpSidebar: App-shell side navigation: icon and label items, labelled sections, badge counts, a sliding brand pill for the active item, a loading skeleton, and header/footer/actions slots (logo, user chip, logout
+- LpStepper: Multi-step progress indicator. `current` takes an index or a step key; pass `completed` when a flow finishes steps out of order. Moving on fills the connector and turns the number into a tick.
+- LpTableOfContents: On-this-page rail with scroll-spy: nested heading links, an indicator that slides to the section in view, and smooth-scroll on click. The indicator follows the hovered link as in Tabs; `:hover-follow=
+- LpTabs: Tabs with a sliding indicator and animated panels.
+
+## AI
+
+- LpAgentStatus: What an assistant or a background agent is up to, as an orb and a line: thinking, searching, writing, waiting on the person, done or failed.
+- LpChatComposer: Where a message to an assistant (or a person) is written.
+- LpGhostInput: A field that offers the rest of the line greyed after the caret: a search that knows the common queries, a command, a prompt.
+
+## Overlays and feedback
+
+- LpBanner: A strip across the top of the app for what everyone on it should know: maintenance tonight, a new version ready, a failed payment. LpAlert is a message inside a page; a toast leaves by itself.
+- LpConfirmDialog: Confirm/cancel dialog over Modal. Pass `action` and the dialog runs it: the button shows a loading state, a rejection keeps the dialog open with the error's message, and it closes only on success. For
+- LpDrawer: Drag-driven panel on vaul-vue: drag to dismiss with inertia, snap points, a grab handle and an optional scaled background.
+- LpHoverCard: A preview that opens when the pointer rests on a name or a link: a profile, a server's status, where a link goes.
+- LpModal: Dialog with an overlay, a title and a footer; long content scrolls inside.
+- LpModalNav: A dialog whose sections stand beside it: settings, a profile, a wizard you can skip around in. Takes LpSidebar's `items` or grouped `sections`; `navSide` moves the rail to the other side. Below `mobil
+- LpNotificationBell: Icon button with an unread badge that opens the notification feed (LpNotificationFeed) in a popover; right-click the bell for quick actions.
+- LpShortcutsDialog: Keyboard reference, conventionally on F1: `hotkey="F1"` binds it (and lists it).
+
+## Motion
+
+- LpCollapse: Content that comes and goes by folding open and shut, with no chrome of its own: fields that a switch reveals, a details row, a toolbar group sliding out sideways (`axis="width"`). Toggling mid-way re
+- LpDisclosure: Collapsible "show more" section. label/icon or a #trigger slot; height + fade animate on toggle. scroll-into-view smooth-scrolls the block into view on open so revealed content isn't left below the fo
+- LpDynamicIsland: A small dark pill that grows into whatever is going on and shrinks back when it is over: an upload, a call, a timer, "deployed". One place on screen for live activity instead of a toast per event.
+- LpGlowBorder: A gradient running round the edge, for the one item that must be noticed first: a new release, the recommended option.
+- LpImageTrail: Images left behind the pointer as it crosses an area: a landing page's hero, a gallery cover, a wall of screenshots. Each pops up where the pointer is, then shrinks and fades.
+- LpMagnetic: Leans what it wraps toward a nearby mouse and springs back when it leaves, so the one primary action of a screen (the launcher's Play) meets the cursor a little way. Keep it to one or two per screen. 
+- LpProgressiveBlur: An edge where content dissolves instead of being cut: the top of a list under a sticky header, the foot of a feed above a floating composer. Six backdrop blurs, each twice the one before and masked to
+- LpRevealOnScroll: Content that arrives the first time it is scrolled into view: a block of cards, a section further down a long page.
+- LpScramble: A value that decrypts into place: each character churns through random glyphs and settles.
+- LpShaderBackdrop: A slowly moving background drawn with WebGL in the theme's colours: aurora, silk, grain, dots, dither, contours, drift or vortex. A CSS still of the same look sits underneath and takes over where WebG
+- LpShift: Eases a box whose size comes from its content, so what sits around it glides instead of jumping.
+- LpShinyText: Accent text with light moving through it, pure CSS.
+- LpSpotlight: A soft glow that follows the mouse inside a surface, so the tile about to be clicked is lit without a hover border shouting it. On a card it is the `spotlight` prop of LpCard; LpSpotlight wraps anythi
+- LpSwap: One piece of content standing in for another: the section picked in a side nav, a wizard step, the view chosen in a segmented control. The outgoing content fades out, the incoming one rises in like Lp
+- LpTextReveal: Text that arrives word by word or letter by letter: each piece fades in, rises a little and comes into focus.
+- LpTilt: Pointer-tracking 3D tilt wrapper — rotates toward the cursor with an optional glare sweep and hover lift. Wrap any card.
+- LpTypewriter: Text typed a character at a time, optionally cycling strings: type, hold, erase, next.
+- LpVideoBackdrop: A muted looping video behind something, filling the positioned box it sits in.
+
+## Tours and hints
+
+- LpHintLayer: Quiet "new" dots over `v-hint` controls: something changed here, or the user just gained access to it. Nothing pops up by itself; the note opens when the pointer or focus reaches the control, and `rea
+- LpHints: The whole onboarding in one component: hand <LpHints> a system made by createHintSystem (features tied to `v-hint` elements, the current page, a storage) and it offers a first-visit tour, shows quiet 
+- LpTour: A guided walk over the real interface: each step lights its target through the scrim and explains it in a card beside it.
+
+## Theming
+
+- LpThemeSwitcher: Theme picker wired to the token engine, with swatch, icon and pill triggers, a circular-reveal transition on change, and the choice persisted across reloads.
+
+## Other
+
+- LpApp: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
+- LpAppShell: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
+- LpBottomNav: A phone app's bottom navigation: the main pages along the bottom edge, each a real link (or a button that emits `select`), the current one marked by a bar that slides between them, and "More" last for
+- LpCheckbox: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
+- LpCommandScope: 
+- LpConfirmHost: Renders the requests made through `confirm()` / `useConfirm()`. Mount one near the app root, next to LpToaster.
+- LpContextSwitcher: Which of an app's contexts the rail is showing — a server, a workspace, a machine, a part of the product — and the menu to change it. Every app used to draw this into the rail's header slot itself, ea
+- LpDatePicker: Date field + calendar popover. The model is an ISO date string ("YYYY-MM-DD", v-model), same as LpCalendar (which it embeds). The trigger shows a formatted date; picking a day fills the field and clos
+- LpFieldNotice: The floating note from useFieldNotice: anchored under the nearest `relative` box, over whatever sits below it (usually the hint), so it never moves the layout. It slides in, slides out, and nudges sid
+- LpFileTreeNode: One row of LpFileTree plus its recursively rendered children. Split out so the tree can recurse without LpFileTree importing itself, and so the row's indent/expand/selection logic lives in one place. 
+- LpFrame: A window of its own inside the page, as LpThemeProvider is a theme of its own: what is rendered in it behaves as if it were the whole screen. It is an iframe the slot is teleported into, so the conten
+- LpHintExample: A sample of something that is absent right now, for the tour and "what changed" to point at: nobody left the server, no flag to show. Works like LpSkeleton: the app puts its own markup inside (the rea
+- LpIcon: Icon — wrapper over @iconify/vue. Names follow iconify convention (e.g. "lucide:check"), matching the frontend's icon usage. lucide is bundled offline (see icons.ts) so it works without network — impo
+- LpInfraNode: 
+- LpInspector: The panel beside a table, graph or canvas that shows the selected thing and lets it be edited: one place and one shape for "what is this, and change it".
+- LpKeys: A key combination drawn as keycaps: "Ctrl+K" is two caps, "G I" is G then I. Written the way LpShortcutsDialog reads combos, and drawn the same way, so a hint in a palette preview, a tooltip or a menu
+- LpLaneNode: 
+- LpLink: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 
+- LpLogInspector: One log entry read closely: a structured payload as a tree, a stack trace with its frames set apart from the error above them. LpLogViewer shows it under the stream for the selected line (`inspector`)
+- LpNotificationFeed: 
+- LpOverlayHost: Renders the overlays opened through `useOverlay()`. Mount one near the app root, beside LpToaster and LpConfirmHost (LpApp mounts all three).
+- LpPageScrollbar: The kit's overlay scrollbar for the document itself, for a page that scrolls the window (LpAppShell's default): the same bar as LpScrollArea's, drawn by the kit over the content instead of the browser
+- LpPaletteFacts: A short list of facts in a palette preview: a label, and what it is set to now. The tabs of a page, the fields of a settings section, a person's standing, the instance a world belongs to. An icon or a
+- LpPaletteHeader: The head of a palette preview: what kind of thing this is (eyebrow), its name, a line under the name, and a lead paragraph. A picture or an icon sits beside the name; badges and other extras go in the
+- LpPaletteStats: A few figures in a palette preview, as tiles: mods and worlds in an instance, downloads and follows of a project, members online. A number turns to a new value through LpNumberFlow, text rolls through
+- LpPaletteSwatches: A theme's colours as a strip of swatches on its own surface, for a palette preview of a theme picker: the row says the name, this shows what picking it would look like. Any CSS colour works.
+- LpPaletteTheme: 
+- LpRadio: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
+- LpRadioGroup: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
+- LpRangeCalendar: Inline range calendar (reka RangeCalendar). Like LpCalendar the model is ISO strings, here `{ start, end }`, both inclusive. A range is emitted only once both ends are picked: the half-picked state li
+- LpRollingText: Text that CHANGES rather than being replaced.
+- LpServiceNode: 
+- LpShellAside: An application frame of the app's own, from parts on the same grid LpAppShell stands on: LpShell with LpShellHeader, LpShellSidebar, LpShellMain, LpShellAside and LpShellBottom.
+- LpShellBottom: An application frame of the app's own, from parts on the same grid LpAppShell stands on: LpShell with LpShellHeader, LpShellSidebar, LpShellMain, LpShellAside and LpShellBottom.
+- LpShellHeader: An application frame of the app's own, from parts on the same grid LpAppShell stands on: LpShell with LpShellHeader, LpShellSidebar, LpShellMain, LpShellAside and LpShellBottom.
+- LpShellMain: An application frame of the app's own, from parts on the same grid LpAppShell stands on: LpShell with LpShellHeader, LpShellSidebar, LpShellMain, LpShellAside and LpShellBottom.
+- LpShellSidebar: The frame's side column, in an LpShell: the full height of the window beside the header, or the height under it in `header-first`, in view while the window scrolls. Put LpSidebar in it, or anything of
+- LpSidebarNav: Inner body of LpSidebar: the section/item list plus the loading skeleton and the sliding active pill. Split out so LpSidebar can render the exact same nav in two shells — the static desktop rail and t
+- LpSidebarRow: One row of LpSidebarNav: the link or button, its active pill, icon, label, count and keys, its right-click menu and the card beside it. A page, a page under another and a pinned page are drawn by this
+- LpSoundToggle: The person's switch for interface sounds, for a header or a settings page: a speaker that turns sound on and off, and beside it a chevron that opens the rest (the volume, and which pack, each with a p
+- LpSplitButton: The usual action, with its variants a click away: "Start ▾" (start, safe mode, with the console open), "Backup ▾", "Deploy ▾".
+- LpStepMark: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.
+- LpTabFace: What a tab shows: its icon with a dot or a count on the corner, its label, and a trailing dot or count where there is no icon to carry them. Shared by LpTabs and LpBottomNav, so a section tab and a pa
+- LpTableFilter: The value filter of one LpTable column, opened from the funnel in its header. Built for columns with many values: a search narrows the LIST without touching what is ticked, "Only" next to a value show
+- LpThemeProvider: Applies a theme to a subtree instead of the whole page: a dark sidebar in a light app, a live preview of a theme being edited, an embedded widget that keeps its own look. Every token is declared on th
+- LpThemeStudio: Theme picker wired to the token engine, with swatch, icon and pill triggers, a circular-reveal transition on change, and the choice persisted across reloads.
+- LpThemeStudioSection: One row of LpThemeStudio: a label and its controls. The studio builds its own rows with it, and an app adding its own (a font, a density of its own, a layout switch) through the studio's slots uses it
+- LpToaster: Mount once near the app root. Renders the shared toast queue on the top z-layer (--z-toast) — above modals on purpose. Minimalist look: icon + text + a countdown progress bar. Colors come from tokens,
+- LpTooltipProvider: Shared timing for every LpTooltip below it: once one tip is showing, moving to the next opens it without waiting the delay again. Mount once near the app root; tooltips outside any provider keep worki
+- LpTopologyCanvas: 
+- LpWaypointEdge: 
+- LpWindow: A floating panel over the page that the page keeps working under: a log tail beside a dashboard, a console, a reference next to a form. Move it by its title bar, resize it by its edges, drop it on a s
+- LpWorkspaceSwitcher: The menu for useWorkspaces: which layout is showing, the others, and making, copying, renaming and deleting them.
+
+## Composables and helpers
+
+confetti, confirm, defineTheme, lpConfig, useActionFailure, useAppUpdate, useAppleKeyboard, useAsyncTask, useChartSync, useClipboard, useCloseGuard, useCommands, useConfirm, useConfirmPress, useDocumentTitle, useDocumentVisible, useDragDrop, useField, useFieldControl, useFieldNotice, useForm, useFormDraft, useGamepadNav, useGesture, useGlass, useHintSystem, useHotkeys, useIdle, useInView, useInputFilter, useInputMask, useKitStorage, useLabels, useLayout, useLinkComponent, useLinkedView, useLoadingGate, useLook, useLpConfig, useMediaQuery, useMergedAttrs, useMergedClass, useModalLayer, useNow, useOnline, useOptimisticToggle, useOverlay, useOverlayHistory, usePaintSelect, usePaletteCommands, usePaletteTheme, usePersisted, usePointerFrame, usePolling, usePortalTarget, usePrefersReducedMotion, useResizeObserver, useReveal, useRevealedValue, useRovingFocus, useScramble, useScrollStrip, useSettled, useShift, useSound, useSpotlight, useStepHistory, useTableFilterChoice, useTheme, useThemeStudio, useTilt, useToast, useUi, useVideoMedia, useView, useWindowLayer, useWorkspaces, useZoomPan, vBusy, vHint, vPalette

@@ -10,7 +10,8 @@
   "license": "MIT",
   "files": [
     "dist",
-    "src"
+    "src",
+    "ai"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -67,7 +68,7 @@
     "gen:names": "node scripts/gen-component-names.mjs",
     "build": "node scripts/gen-component-names.mjs && node scripts/gen-kit-icons.mjs && node scripts/gen-pixel-look.mjs && vue-tsc --noEmit -p tsconfig.build.json && vite build --config vite.lib.config.ts && vue-tsc --declaration --emitDeclarationOnly --noEmit false -p tsconfig.build.json --outDir dist",
     "dev:dist": "vite build --watch --config vite.lib.config.ts",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "npm run build && node scripts/gen-llms.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "bun test",
     "test:browser": "playwright test",
@@ -81,7 +82,8 @@
     "test:coverage": "bun test --coverage",
     "gen:icons": "node scripts/gen-kit-icons.mjs && node scripts/gen-pixel-look.mjs",
     "gen:meta": "node scripts/gen-preview-meta.mjs",
-    "gen:readme": "node scripts/readme-catalogue.mjs"
+    "gen:readme": "node scripts/readme-catalogue.mjs",
+    "gen:ai": "node scripts/gen-llms.mjs"
   },
   "peerDependencies": {
     "@iconify-json/lucide": "^1.2.0",
@@ -158,5 +160,8 @@
     "y-protocols": "1.0.6",
     "y-websocket": "3.1.0",
     "yjs": "13.6.27"
+  },
+  "bin": {
+    "leavepulse-ui-mcp": "./ai/mcp.mjs"
   }
 }

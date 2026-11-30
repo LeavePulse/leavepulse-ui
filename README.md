@@ -10,6 +10,7 @@ JSON token sets), and a composable block-layout canvas.
 - [Configuration](#configuration): theme, labels and languages, icons, Nuxt, overlays and Back, prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
 - [Guides](#guides): linked views, workspaces, forms, tables, clipboard, video, gestures and sideways rows, command palette
+- [For AI agents](#for-ai-agents): an MCP server and llms.txt
 - [Develop](#develop) and [Releasing](#releasing)
 
 ## Install
@@ -51,6 +52,31 @@ Apps using the topology canvas (`LpTopologyCanvas`) also import its stylesheet:
 ```css
 @import "@leavepulse/ui/canvas.css";
 ```
+
+### The app's root
+
+`<LpApp>` mounts what the kit's app-wide pieces need in one tag: the config,
+tooltips, the toaster, the `confirm()` host and the `useOverlay()` host.
+
+```vue
+<LpApp :config="{ labels: uk }" toaster-position="bottom-right">
+  <RouterView />
+</LpApp>
+```
+
+### For AI agents
+
+The package ships a description of itself for an agent writing code against
+it: `ai/llms.txt` (an index), `ai/llms-full.txt` (every component's props,
+events, slots and an example) and an MCP server over the same catalogue:
+
+```sh
+claude mcp add leavepulse-ui -- npx leavepulse-ui-mcp
+```
+
+Its tools: `search_components`, `get_component`, `get_example`,
+`list_components`, `get_migration`. The catalogue is generated from the
+components' own types and the preview's pages (`npm run gen:meta && npm run gen:ai`).
 
 ### Module format
 
