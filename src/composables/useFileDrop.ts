@@ -1,5 +1,6 @@
 import { computed, ref, toValue, type MaybeRefOrGetter } from "vue"
 import { isNode } from "./realm"
+import { useSound } from "../sound/useSound"
 
 /*
  * Files arriving at a place by a drop, a paste or a picker: whether a drag is
@@ -67,6 +68,7 @@ export function pastedFiles(event: ClipboardEvent): File[] {
 }
 
 export function useFileDrop(options: FileDropOptions) {
+  const sound = useSound()
   const disabled = () => !!toValue(options.disabled)
   const wanted = (event: DragEvent) => !disabled() && (!toValue(options.filesOnly) || dragCarriesFiles(event))
 
@@ -129,7 +131,11 @@ export function useFileDrop(options: FileDropOptions) {
   function take(list: FileList | Iterable<File> | null | undefined) {
     if (disabled() || !list) return
     const { kept, refused } = sort(list)
-    if (refused.length) options.onRejected?.(refused)
+    // A file turned away is heard (the app shows why); taken files are the app's to answer for.
+    if (refused.length) {
+      sound.play(kept.length ? "warning" : "error")
+      options.onRejected?.(refused)
+    }
     if (kept.length) options.onFiles(kept)
   }
 

@@ -1,5 +1,6 @@
 import { getCurrentInstance } from "vue"
 import { useToast } from "./useToast"
+import { useSound } from "../sound/useSound"
 
 /**
  * How a control that runs its own `action` reports a failure: as the
@@ -11,8 +12,12 @@ import { useToast } from "./useToast"
 export function useActionFailure(emit: (e: "error", error: unknown) => void): (error: unknown) => void {
   const toast = useToast()
   const instance = getCurrentInstance()
+  const sound = useSound()
   return (error) => {
-    if (instance?.vnode.props?.onError) emit("error", error)
-    else toast.error(error instanceof Error ? error : String(error))
+    // Reported the app's way, it is still heard: the toast's own sound is the error otherwise.
+    if (instance?.vnode.props?.onError) {
+      sound.play("error")
+      emit("error", error)
+    } else toast.error(error instanceof Error ? error : String(error))
   }
 }

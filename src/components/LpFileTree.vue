@@ -47,6 +47,7 @@ const OVERSCAN_ROWS = 8
  *   The focused row always stays mounted, so the tab stop never goes. Rows need
  *   one height (`rowHeight`), and folders open at once, with no fold.
  */
+import { useSound } from "../sound/useSound"
 import { clamp } from "../composables/clamp"
 import { computed, h, nextTick, onBeforeUnmount, ref, shallowRef, watch, type FunctionalComponent } from "vue"
 import { useLocale } from "../composables/useLocale"
@@ -115,6 +116,8 @@ export interface FileTreeSummary {
   sizeLabel: string
 }
 
+// Rows dropped on a folder land with the kit's `drop`.
+const treeSound = useSound()
 const props = withDefaults(
   defineProps<{
     nodes: FileNode[]
@@ -718,6 +721,7 @@ function onMoveEnd() {
 function onMoveDrop(node: FileNode) {
   const target = byId.value.get(node.id)
   if (target && canDrop(moving, target, index.value.parentOfId)) {
+    treeSound.play("drop")
     emit("move", { nodes: moving.flatMap((id) => byId.value.get(id) ?? []), target })
   }
   onMoveEnd()

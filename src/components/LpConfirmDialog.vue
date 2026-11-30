@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Confirmation dialog built on LpModal. Resolves an action via confirm/cancel.
+import { useSound } from "../sound/useSound"
 import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import LpButton from "./LpButton.vue"
@@ -95,6 +96,10 @@ watch(
   },
 )
 
+/* What a confirmed answer sounds like: a destructive one is a removal, the rest a firm confirm. */
+const sound = useSound()
+const confirmedSound = () => sound.play(props.danger ? "remove" : "confirm")
+
 async function confirm() {
   if (busy.value) return
   error.value = ""
@@ -105,13 +110,17 @@ async function confirm() {
       await props.action()
     } catch (e) {
       error.value = e instanceof Error && e.message ? e.message : text.value.failed
+      sound.play("error")
       return
     } finally {
       running.value = false
     }
+    // Heard when it is done, not when it was asked.
+    confirmedSound()
     emit("update:open", false)
     return
   }
+  confirmedSound()
   // A handler that sets `loading` does so through the parent, whose new props
   // reach this component only on the next render.
   await nextTick()

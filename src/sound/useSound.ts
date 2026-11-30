@@ -4,7 +4,7 @@ import { useLpConfig } from "../composables/useLpConfig"
 import { useKitStorage } from "../composables/usePersisted"
 import type { KitStorage } from "../composables/useLpConfig"
 import { playPatch } from "./engine"
-import { packSound, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPack } from "./patches"
+import { packSound, ROLE_LEVEL, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPack } from "./patches"
 
 /*
  * Interface sounds: a toggle that clicks, a toast that chimes, a sent message
@@ -74,6 +74,13 @@ function save(next: Prefs) {
 }
 
 const lastPlayed = new Map<SoundName, number>()
+/* The last sound heard, for the priority rule below. */
+let lastAny: { name: SoundName; at: number } | null = null
+/** How soon the same sound may play again: a detent ticks quickly, the rest not in a stutter. */
+const MIN_GAP: Partial<Record<SoundName, number>> = { tick: 70 }
+const DEFAULT_GAP = 100
+/** A quieter sound this soon after a more important one is left out: one action, one sound. */
+const PRIORITY_WINDOW = 120
 
 export interface UseSound {
   /** Whether sounds play; writing it remembers the person's choice. */
@@ -109,12 +116,16 @@ export function useSound(): UseSound {
   function play(name: SoundName, options: { force?: boolean; pack?: SoundPack } = {}) {
     if (!options.force && !enabled.value) return
     if (!SOUND_NAMES.includes(name)) return
-    if (name === "tap" && !own().taps && !options.force) return
     if (own().muted?.includes(name) && !options.force) return
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return
     const now = typeof performance !== "undefined" ? performance.now() : Date.now()
-    if (now - (lastPlayed.get(name) ?? -Infinity) < 40) return
+    if (!options.force) {
+      if (now - (lastPlayed.get(name) ?? -Infinity) < (MIN_GAP[name] ?? DEFAULT_GAP)) return
+      // A checkbox completing a list plays success, not toggle-on over it; a modal closing under an error toast, the error.
+      if (lastAny && lastAny.name !== name && now - lastAny.at < PRIORITY_WINDOW && ROLE_LEVEL[lastAny.name] > ROLE_LEVEL[name]) return
+    }
     lastPlayed.set(name, now)
+    lastAny = { name, at: now }
     playPatch(packSound(options.pack ?? pack.value, name), volume.value)
   }
 

@@ -1,6 +1,7 @@
 import { onScopeDispose, ref } from "vue"
 import { useLabels } from "./useLpConfig"
 import { useToast } from "./useToast"
+import { useSound } from "../sound/useSound"
 
 /*
  * "Copy this text, tell the person it worked, and don't throw if it didn't."
@@ -155,6 +156,7 @@ export interface UseClipboard {
 export function useClipboard(): UseClipboard {
   const copied = ref(false)
   const { success, error } = useToast()
+  const sound = useSound()
   const labels = useLabels("copyButton", COPY_LABELS)
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -168,9 +170,12 @@ export function useClipboard(): UseClipboard {
       copied.value = true
       clearTimeout(timer)
       timer = setTimeout(() => (copied.value = false), COPIED_MS)
-      if (toast) success(toast === true ? labels.value.copied : toast)
+      // A copy is frequent: one quiet note wherever it happens, and its toast (if any) stays silent, not a success chord.
+      sound.play("done")
+      if (toast) success(toast === true ? labels.value.copied : toast, { quiet: true })
       return true
     } catch {
+      sound.play("error")
       if (errorToast) error(errorToast === true ? labels.value.failed : errorToast)
       return false
     }

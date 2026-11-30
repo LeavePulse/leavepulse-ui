@@ -7,7 +7,7 @@ JSON token sets), and a composable block-layout canvas.
 ## Contents
 
 - [Install](#install) and [Usage](#usage)
-- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, overlays and Back, prop check, WebKitGTK glass, scrollbars
+- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
 - [Guides](#guides): linked views, workspaces, forms, tables, clipboard, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
@@ -235,6 +235,37 @@ export default defineNuxtConfig({
 The module registers every exported component, paints the saved theme during
 SSR (from the `lp-theme` cookie, no flash), and provides `NuxtLink` as the link
 component. `theme: false`, `link: false` and `exclude: ["Name"]` opt out.
+
+### Sound
+
+Interface sounds are synthesised (no files), off until the person turns them on
+(`LpSoundToggle`, or `lpConfig({ sound: { enabled: true } })`), and come in five
+packs: `soft` (default), `glass`, `wood`, `minimal`, `retro`. Every pack says
+the same thing with a different instrument:
+
+| Sound | Means | Played by |
+| --- | --- | --- |
+| `toggle-on` / `toggle-off` | a state turned on / off | LpSwitch, LpCheckbox, LpLiquidToggle, LpChecklist, LpSwipeDeck, a rating cleared |
+| `tick` | a detent passed | LpWheelPicker, LpRadialMenu and LpRating keys, a held sortable row moving, a button arming its confirm |
+| `pop` | something small added | LpReactions, a star landing in LpRating |
+| `done` | finished in place, quietly | a copy (any), LpButton `action` with `feedback`, LpEditable save, LpPullToRefresh, a file done mid-batch |
+| `success` | a milestone | a checklist or swipe deck completed, an upload batch finished, a success toast |
+| `confirm` | committed after a confirm | LpButton `confirm`, LpSlideConfirm, LpConfirmDialog |
+| `remove` | taken away | a `danger` LpConfirmDialog, an upload row removed |
+| `drop` | set down | LpSortableList, LpFileTree move |
+| `send` | sent | LpChatComposer |
+| `open` / `close` | a surface appearing / leaving | LpModal, LpDrawer, LpLightbox, LpRadialMenu |
+| `info` / `notify` | something to know / something arrived | an info toast / LpNotificationBell's count going up (`chime`) |
+| `warning` / `error` | look at this / that failed | warning and error toasts; failed actions, saves, refreshes, uploads, copies, palette commands; rejected files and tags; a form submit the rules stopped |
+| `tap` | a press | LpButton only with `sound: { taps: true }` |
+
+Rules every component follows: a sound marks an outcome, not an attempt (an
+action is heard when it resolves); nothing plays at mount or for a value set by
+code; keyboard and pointer sound the same; one action makes one sound (a
+quieter sound within 120 ms of a more important one is left out, and the same
+sound repeats at most every 100 ms, a tick every 70 ms). `muted: ["tick"]` in
+the config silences a sound app-wide; `useSound().play(name)` plays one from an
+app's own component.
 
 ### Back and Forward for overlays
 

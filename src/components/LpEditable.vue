@@ -32,6 +32,7 @@ export interface EditableLabels extends Record<string, string> {
  * editing too (an empty spacer of its width), so the row stays where it was. What does change size (a longer name) eases
  * through LpShift.
  */
+import { useSound } from "../sound/useSound"
 import { computed, nextTick, ref, watch } from "vue"
 import { useFieldNotice } from "../composables/useFieldNotice"
 import { useLabels } from "../composables/useLpConfig"
@@ -43,6 +44,7 @@ import LpLoader from "./LpLoader.vue"
 import LpRollingText from "./LpRollingText.vue"
 import LpShift from "./LpShift.vue"
 
+const sound = useSound()
 const props = withDefaults(
   defineProps<{
     modelValue?: string
@@ -145,6 +147,7 @@ async function commit(refocus: boolean) {
     // The field stays open with the reason under it. Focus is not pulled
     // back: after a blur the person has moved on to something else.
     notice.show(problem, { tone: "danger" })
+    sound.play("error")
     return
   }
   notice.clear()
@@ -155,7 +158,10 @@ async function commit(refocus: boolean) {
     await props.save?.(value)
     emit("update:modelValue", value)
     emit("saved", value)
+    // A save that went somewhere is heard; an edit with nowhere to save is just the text changing.
+    if (props.save) sound.play("done")
   } catch (error) {
+    sound.play("error")
     emit("error", error)
     draft.value = value
     editing.value = true

@@ -42,6 +42,7 @@ export type SortableListLabels = {
  * - Rows and their drag are useDragDrop's: the line in the gap, the copy that
  *   follows the pointer, the scrolling near an edge.
  */
+import { useSound } from "../sound/useSound"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, useId } from "vue"
@@ -96,7 +97,13 @@ const byKey = computed(() => new Map(model.value.map((item) => [keyOf(item), ite
 
 const root = ref<HTMLElement | null>(null)
 const message = useAnnounce()
+/*
+ * Heard as well as said: a row put down lands (`drop`), and while one is held
+ * on the keyboard each step ticks. A move from the menu is put down at once.
+ */
+const sound = useSound()
 function say(template: string, item: T, index: number) {
+  if (template === labels.value.dropped) sound.play("drop")
   message.say(
     template
       .replace("{item}", labelOf(item))
@@ -115,6 +122,7 @@ function moveTo(from: number, to: number, animate: boolean) {
     emit("move", item!, from, to)
   }
   // Keys and the menu glide the rows as a drop does (useDragDrop's own FLIP).
+  if (animate) sound.play(grabbed.value ? "tick" : "drop")
   if (animate) animateReorder(apply)
   else apply()
 }

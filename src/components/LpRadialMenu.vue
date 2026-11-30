@@ -100,6 +100,8 @@ function show(focusFirst: boolean) {
 }
 function close(refocus = true) {
   if (!open.value) return
+  // Leaving without a pick is heard as the ring closing (after a pick, the pick's tap stands for it).
+  sound.play("close")
   open.value = false
   active.value = -1
   if (refocus) trigger.value?.focus()
@@ -114,6 +116,8 @@ function pick(i: number) {
 
 /* Focus follows the active choice at once, so a quick arrow then Enter picks what was reached. */
 function focusItem(i: number) {
+  // Keys tick past each choice as a drag does.
+  if (i >= 0 && i !== active.value) sound.play("tick")
   active.value = i
   if (i < 0) return
   root.value?.querySelector<HTMLElement>(`[data-lp-radial-item][data-index="${i}"]`)?.focus()

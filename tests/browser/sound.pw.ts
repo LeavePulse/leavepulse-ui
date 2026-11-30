@@ -40,6 +40,8 @@ test("sounds are off until turned on, then a switch and a toast are heard", asyn
   const afterOn = await voices(page)
   expect(afterOn).toBeGreaterThan(0) // the switch that turned them on is the first one heard
 
+  // A human pace: the same sound repeats at most every 100 ms.
+  await page.waitForTimeout(150)
   await page.getByRole("switch", { name: "Wi-Fi" }).click()
   await expect.poll(() => voices(page)).toBeGreaterThan(afterOn)
   const afterToggle = await voices(page)
@@ -109,4 +111,22 @@ test("previewing a pack plays it without storing it as the person's choice", asy
   await expect.poll(() => voices(page)).toBeGreaterThan(0)
   const stored = await page.evaluate(() => localStorage.getItem("lp-sound"))
   expect(stored === null || !JSON.parse(stored).pack).toBe(true)
+})
+
+test("one action makes one sound: the same sound twice within 100 ms plays once", async ({ page }) => {
+  await page.getByRole("switch", { name: "Interface sounds" }).click()
+  await page.waitForTimeout(150)
+  const before = await voices(page)
+  await page.evaluate(() => {
+    const wifi = document.querySelector<HTMLElement>('[role="switch"][aria-label="Wi-Fi"]') ?? [...document.querySelectorAll<HTMLElement>('[role="switch"]')].find((e) => e.textContent?.includes("Wi-Fi") || e.closest("label")?.textContent?.includes("Wi-Fi"))
+    wifi?.click()
+    wifi?.click()
+  })
+  await page.waitForTimeout(100)
+  const one = (await voices(page)) - before
+  expect(one).toBeGreaterThan(0)
+  await page.waitForTimeout(150)
+  const mid = await voices(page)
+  await page.getByRole("switch", { name: "Wi-Fi" }).click()
+  await expect.poll(() => voices(page)).toBe(mid + one)
 })

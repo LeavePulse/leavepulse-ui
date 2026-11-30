@@ -88,7 +88,9 @@ function toggle(item: ChecklistItem) {
   const on = !isDone(item)
   done.value = on ? [...done.value, item.id] : done.value.filter((id) => id !== item.id)
   touched = true
-  if (on) sound.play("toggle-on")
+  // The step that completes the list is heard as the list's success (below), not a toggle under it.
+  const completes = on && props.items.every((i) => i.id === item.id || isDone(i))
+  if (!completes) sound.play(on ? "toggle-on" : "toggle-off")
 }
 
 const rowMenu = (item: ChecklistItem): ContextMenuItemDef[] => [
@@ -100,10 +102,12 @@ const root = ref<HTMLElement | null>(null)
 /* Set a moment after mount: a list whose items and done ids arrive together with the page counts as loaded, not completed. */
 let mountedAt = 0
 onMounted(() => setTimeout(() => (mountedAt = Date.now()), 600))
-watch(allDone, (now, before) => {
+watch([allDone, () => props.items.length], ([now, count], [before, countBefore]) => {
   // Completion is celebrated when it happens on screen: a toggle here, or an
-  // auto step landing while the list is in use, not when data arrives complete.
+  // auto step landing while the list is in use, not when data arrives
+  // complete (the items changing with it is a load, unless the person ticked).
   if (!now || before || (!touched && !mountedAt)) return
+  if (!touched && count !== countBefore) return
   emit("complete")
   sound.play("success")
   if (props.celebrate && root.value) confetti({ from: root.value, count: 80, spread: 100 })

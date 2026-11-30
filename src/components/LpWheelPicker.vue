@@ -89,7 +89,7 @@ function nearestEnabled(index: number): number {
   return -1
 }
 
-function settle() {
+function settle(event?: Event | { silent: true }) {
   window.clearTimeout(settleTimer)
   const el = scroller.value
   if (!el) return
@@ -100,7 +100,8 @@ function settle() {
   const value = rows.value[index]!.value
   if (value !== model.value) {
     model.value = value
-    sound.play("tick")
+    // Not for the value the drum takes as it appears: nobody turned it.
+    if (!(event && "silent" in event)) sound.play("tick")
   }
 }
 
@@ -119,7 +120,10 @@ function step(by: number) {
   while (rows.value[index]?.disabled && index + dir >= 0 && index + dir < rows.value.length) index += dir
   index = nearestEnabled(index)
   if (index < 0) return
-  model.value = rows.value[index]!.value
+  const value = rows.value[index]!.value
+  // Keys tick as the drum does under a finger (the settle that follows finds the value already set).
+  if (value !== model.value) sound.play("tick")
+  model.value = value
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -158,7 +162,7 @@ onMounted(() => {
   scrollTop.value = el.scrollTop
   el.addEventListener("scrollend", settle)
   // No value yet: the drum shows the first enabled row, so that is the value.
-  if (selectedIndex.value < 0) settle()
+  if (selectedIndex.value < 0) settle({ silent: true })
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)

@@ -41,8 +41,10 @@ const thumb = ref<HTMLElement | null>(null)
 
 function flip() {
   if (props.disabled) return
-  on.value = !on.value
-  sound.play(on.value ? "toggle-on" : "toggle-off")
+  // The sound follows the new state, read before the model writes back (with v-model it does on the parent's render).
+  const next = !on.value
+  on.value = next
+  sound.play(next ? "toggle-on" : "toggle-off")
   const el = thumb.value
   if (!el || prefersReducedMotion(el.ownerDocument.defaultView ?? undefined)) return
   el.animate(

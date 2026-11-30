@@ -8,6 +8,7 @@ export type { Command, CommandFetcher, CommandImage, CommandPrompt, PaletteLabel
 </script>
 
 <script setup lang="ts">
+import { useSound } from "../sound/useSound"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { nodeWindow } from "../composables/realm"
 /*
@@ -100,6 +101,8 @@ import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../compos
 
 // The public types live in commandPaletteTypes.ts; re-exported so imports from the SFC keep working.
 
+// The palette opens silently (Cmd+K is too frequent for a chime, as in Linear and Raycast); a failed command is heard.
+const paletteSound = useSound()
 const props = withDefaults(
   defineProps<{
     open?: boolean
@@ -1047,7 +1050,11 @@ async function execute(command: Command, action: () => unknown | Promise<unknown
     if (command.undo) toast.success(command.label, { duration: 8000, actions: [{ label: text.value.undo, onClick: async () => { await command.undo!(result) } }] })
     return epoch === executionEpoch
   } catch (error) {
-    if (epoch === executionEpoch) actionError.value = error instanceof Error ? error.message : text.value.actionFailed
+    if (epoch === executionEpoch) {
+      actionError.value = error instanceof Error ? error.message : text.value.actionFailed
+      // Shown inside the palette rather than as a toast, so heard here.
+      paletteSound.play("error")
+    }
     return false
   } finally { executing.value = false }
 }

@@ -99,9 +99,12 @@ function flip() {
 
 const uid = useId()
 const packOptions = computed(() => SOUND_PACK_NAMES.map((name) => ({ value: name, label: labels.value[name], description: labels.value[`${name}Note`] })))
+// Arrows through the packs pick each one in turn: the new pack is heard once the arrows stop, not a chord per step.
+let packTimer = 0
 function choose(pack: SoundPack) {
   sound.pack.value = pack
-  sound.play("success", { force: true })
+  window.clearTimeout(packTimer)
+  packTimer = window.setTimeout(() => sound.play("success", { force: true }), 220)
 }
 /* Heard in that pack, without making it the person's choice (writing the pack
    and back stored a pack nobody picked, hiding the look's and the config's). */

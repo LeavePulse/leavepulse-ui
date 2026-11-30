@@ -120,9 +120,11 @@ async function run() {
   status.say(labels.value.refreshing)
   try {
     await props.refresh()
-    sound.play("pop")
+    // Done in place, as a save or a copy: not the reaction's pop.
+    sound.play("done")
     status.say(labels.value.done)
   } catch {
+    sound.play("error")
     // The app shows its own error; here a failed pull is said, not thrown on (the touch path awaited it unhandled).
     status.say(labels.value.failed)
   } finally {

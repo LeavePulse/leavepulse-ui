@@ -28,6 +28,11 @@ function context(): AudioContext | null {
   } catch {
     return null
   }
+  // A context made before any gesture starts suspended: the first press or key wakes it, so the sound that press makes is heard.
+  const wake = () => {
+    if (ctx?.state === "suspended") void ctx.resume().catch(() => {})
+  }
+  for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, wake, { capture: true, once: true, passive: true })
   return ctx
 }
 
@@ -172,15 +177,27 @@ function voiceAt(c: AudioContext, out: AudioNode, voice: Voice, start: number, l
 export function playPatch(sound: PackSound, volume: number): boolean {
   const c = context()
   if (!c || volume <= 0) return false
-  // Not running yet (no gesture so far): wake it, but play nothing now. Voices
-  // scheduled on a stopped clock all went off together on the first click.
+  const schedule = () => {
+    const out = bus(c, sound)
+    const level = volume * volume * sound.level
+    const start = c.currentTime + 0.005
+    for (const voice of sound.patch) voiceAt(c, out, voice, start, level)
+  }
+  // Not running yet: wake it and play once it is, if that is soon. Scheduling
+  // on the stopped clock made voices go off together on the first click; and
+  // a context made inside a gesture can still report suspended for a moment
+  // (Firefox), which lost the very sound that turned sound on.
   if (c.state !== "running") {
-    if (c.state === "suspended") void c.resume().catch(() => {})
+    if (c.state !== "suspended") return false
+    const asked = performance.now()
+    void c
+      .resume()
+      .then(() => {
+        if (performance.now() - asked < 150) schedule()
+      })
+      .catch(() => {})
     return false
   }
-  const out = bus(c, sound)
-  const level = volume * volume * sound.level
-  const start = c.currentTime + 0.005
-  for (const voice of sound.patch) voiceAt(c, out, voice, start, level)
+  schedule()
   return true
 }

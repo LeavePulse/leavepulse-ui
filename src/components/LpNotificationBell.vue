@@ -10,7 +10,8 @@
  * (`item.actions`), senders (`item.actor`), tabs (`categories`, `v-model:filter`),
  * Load more, a link to the whole feed, a settings button.
  */
-import { computed, getCurrentInstance } from "vue"
+import { computed, getCurrentInstance, watch } from "vue"
+import { useSound } from "../sound/useSound"
 import { useLabels } from "../composables/useLpConfig"
 import LpBadge from "./LpBadge.vue"
 import LpButton from "./LpButton.vue"
@@ -64,8 +65,13 @@ const props = withDefaults(
     labels?: NotificationLabels
     /** Formats `item.createdAt`; defaults to a narrow relative time in the app's locale. */
     formatTime?: (iso: string) => string
+    /**
+     * Chime (`notify`) when the unread count goes up while the feed is shut.
+     * Off for an app that already toasts each notification as it arrives.
+     */
+    chime?: boolean
   }>(),
-  { items: () => [], maxBadge: 9, groupByDay: true },
+  { items: () => [], maxBadge: 9, groupByDay: true, chime: true },
 )
 
 // A defineModel (not a plain prop) gives a local fallback, so the bell still
@@ -95,6 +101,12 @@ const l = computed(() => {
 
 const unread = computed(() => props.unreadCount ?? props.items.filter((n) => !n.read).length)
 const hasUnread = computed(() => unread.value > 0)
+
+/* Something new arrived: the bell is the kit's notification surface, so it is what chimes. Not at mount, not while read. */
+const sound = useSound()
+watch(unread, (now, before) => {
+  if (props.chime && now > before && !open.value) sound.play("notify")
+})
 const badgeLabel = computed(() => (unread.value > props.maxBadge ? `${props.maxBadge}+` : String(unread.value)))
 
 // The badge is drawn, not read: its count goes into the button's own name.

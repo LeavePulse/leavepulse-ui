@@ -98,7 +98,8 @@ function decide(direction: "left" | "right") {
     emit("swipe", item, direction)
     done.value += 1
   }
-  sound.play(direction === "right" ? "toggle-on" : "toggle-off")
+  // The last card decided finishes the deck: heard as done, like a checklist completing.
+  sound.play(remaining.value.length === 1 ? "success" : direction === "right" ? "toggle-on" : "toggle-off")
   if (!el || prefersReducedMotion()) return finish()
   const width = el.offsetWidth
   const from = `translate(${dx.value}px, ${dy.value}px) rotate(${dx.value / 18}deg)`

@@ -135,6 +135,8 @@ export function useConfirmPress(options: ConfirmPressOptions): ConfirmPress {
         sound.play("confirm")
         return true
       }
+      // The button turns into "Confirm?": a light detent says it did.
+      sound.play("tick")
       arm()
       return block()
     }

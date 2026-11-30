@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSound } from "../sound/useSound"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 /*
  * Full-screen image viewer — the Discord-style lightbox: click a thumbnail, the
@@ -138,6 +139,11 @@ const position = (i: number) =>
 const contentRef = ref<{ $el: HTMLElement } | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => contentRef.value?.$el })
 watch(() => props.open, (open) => (open ? claim() : release()), { immediate: true })
+// Opens and closes with the sound LpModal and LpDrawer make.
+const sound = useSound()
+watch(() => props.open, (open, was) => {
+  if (open || was) sound.play(open ? "open" : "close")
+})
 onBeforeUnmount(release)
 
 defineSlots<{

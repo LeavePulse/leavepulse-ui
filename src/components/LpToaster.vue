@@ -73,7 +73,10 @@ useFocusKeeper(() => viewportRef.value?.$el, { fallback: () => (origin?.isConnec
 
 /* A toast that arrives while the toaster is up chimes by its kind; the ones already queued at mount do not. */
 const sound = useSound()
-const TOAST_SOUND = { success: "success", error: "error", warning: "warning", info: "notify" } as const
+// Info is something to know, not an arrival: the quiet `info` note, not `notify` (kept for a bell, a message coming in).
+const TOAST_SOUND = { success: "success", error: "error", warning: "warning", info: "info" } as const
+/** Several toasts in one moment make one sound: the most serious one's. */
+const SEVERITY: Record<ToastItem["variant"], number> = { error: 3, warning: 2, success: 1, info: 0 }
 const heard = new Set<string>()
 
 /*
@@ -127,15 +130,30 @@ onBeforeUnmount(() => observer?.disconnect())
 // everything tied to one rendered toast goes by both.
 const tag = (t: ToastItem) => `${t.id}:${t.rev}`
 
+/*
+ * Keyed by id AND revision: a toast replaced in place ("Saving…" → "Saved", a
+ * promise settling) is an outcome too, and used to be silent while the
+ * loading toast before it chimed. A replacement of the same kind (a progress
+ * update) stays silent, and so does a `quiet` toast.
+ */
+const heardVariant = new Map<string, ToastItem["variant"]>()
 watch(
-  () => queue.map((t) => t.id).join("|"),
+  () => queue.map(tag).join("|"),
   (_, before) => {
-    const fresh = queue.filter((t) => !heard.has(String(t.id)))
-    for (const t of queue) heard.add(String(t.id))
-    for (const id of [...heard]) if (!queue.some((t) => String(t.id) === id)) heard.delete(id)
+    const sounding: ToastItem[] = []
+    for (const t of queue) {
+      const id = String(t.id)
+      const was = heardVariant.get(id)
+      if (!heard.has(tag(t)) && !t.quiet && was !== t.variant) sounding.push(t)
+      heard.add(tag(t))
+      heardVariant.set(id, t.variant)
+    }
+    for (const key of [...heard]) if (!queue.some((t) => tag(t) === key)) heard.delete(key)
+    for (const id of [...heardVariant.keys()]) if (!queue.some((t) => String(t.id) === id)) heardVariant.delete(id)
     // The first run only learns what is already there.
-    if (before === undefined || !fresh.length) return
-    sound.play(TOAST_SOUND[fresh[fresh.length - 1]!.variant])
+    if (before === undefined || !sounding.length) return
+    const loudest = sounding.reduce((a, b) => (SEVERITY[b.variant] > SEVERITY[a.variant] ? b : a))
+    sound.play(TOAST_SOUND[loudest.variant])
   },
   { immediate: true },
 )

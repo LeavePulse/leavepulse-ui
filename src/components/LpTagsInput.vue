@@ -13,6 +13,7 @@ export type TagsInputLabels = {
 </script>
 
 <script setup lang="ts">
+import { useSound } from "../sound/useSound"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { isNode, isInputElement } from "../composables/realm"
@@ -58,6 +59,7 @@ import type { LpOptionBase, OptionSelection } from "./options"
 import { addTags, splitTags, type TagDuplicates, type TagRejection, type TagValidator } from "./tags"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
+const tagSound = useSound()
 const props = withDefaults(
   defineProps<{
     /** Contextual palette metadata; false excludes this control. */
@@ -259,6 +261,8 @@ function add(raw: string, whole = false): string {
   const first = rejected[0]
   if (first) {
     say(explain(first), { tone: first.reason === "invalid" ? "danger" : "info", duration: 0 })
+    // Not allowed is an error; too many or a repeat is a warning.
+    tagSound.play(first.reason === "invalid" ? "error" : "warning")
     emit("reject", rejected)
   } else if (ignored.length) {
     say(text.value.duplicate.replace("{tag}", ignored[0]!))

@@ -31,6 +31,7 @@ export type UploadListLabels = {
  * - Rows slide in when added and fold away when removed; the icon turns over
  *   into the outcome. A row's right-click menu holds the same actions.
  */
+import { useSound } from "../sound/useSound"
 import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
@@ -74,18 +75,39 @@ const announced = useAnnounce()
 const lastStatus = new Map<string, string>()
 /* Two files finishing together are both said: what the watch collects is read out as one line. */
 const said: string[] = []
+/*
+ * Heard too: a failure as an error; the batch finishing (nothing left in
+ * flight) as a success; a file done while others still go, quietly. Rows that
+ * arrive already finished (a list restored with the page) are neither said
+ * nor heard: the first run only learns them.
+ */
+const sound = useSound()
+/* Taking a file off the list is heard as a removal, distinct from a panel closing. */
+function removeRow(id: string) {
+  sound.play("remove")
+  emit("remove", id)
+}
 watch(
   () => props.items.map((i) => [i.id, i.status] as const),
-  (list) => {
+  (list, before) => {
+    let failed = false
+    let finished = false
     for (const [id, status] of list) {
       const was = lastStatus.get(id)
       lastStatus.set(id, status)
+      if (before === undefined || was === undefined) continue
       if (was === status || (status !== "done" && status !== "error")) continue
+      if (status === "error") failed = true
+      else finished = true
       const item = props.items.find((i) => i.id === id)
       if (item) said.push(`${item.name}: ${status === "done" ? labels.value.done : labels.value.failed}`)
     }
     if (said.length) announced.say(said.splice(0).join(". "))
+    const inFlight = props.items.some((i) => i.status === "queued" || i.status === "uploading")
+    if (failed) sound.play("error")
+    else if (finished) sound.play(inFlight ? "done" : "success")
   },
+  { immediate: true },
 )
 
 const icon = (i: UploadItem) =>
@@ -96,7 +118,7 @@ const pct = (i: UploadItem) => (i.size ? Math.min(100, (i.loaded / i.size) * 100
 const rowMenu = (i: UploadItem): ContextMenuItemDef[] => [
   ...(i.status === "queued" || i.status === "uploading" ? [{ label: fill(labels.value.cancel, i.name), icon: "lucide:x", onSelect: () => emit("cancel", i.id) }] : []),
   ...(i.status === "error" || i.status === "canceled" ? [{ label: fill(labels.value.retry, i.name), icon: "lucide:rotate-cw", onSelect: () => emit("retry", i.id) }] : []),
-  ...(i.status !== "queued" && i.status !== "uploading" ? [{ label: fill(labels.value.remove, i.name), icon: "lucide:trash-2", danger: true, onSelect: () => emit("remove", i.id) }] : []),
+  ...(i.status !== "queued" && i.status !== "uploading" ? [{ label: fill(labels.value.remove, i.name), icon: "lucide:trash-2", danger: true, onSelect: () => removeRow(i.id) }] : []),
 ]
 
 const BTN = "shrink-0 text-muted hover:text-ink"
@@ -163,7 +185,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
       <LpButton variant="ghost" size="xs" square v-if="item.status === 'error' || item.status === 'canceled'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
         <LpIcon name="lucide:rotate-cw" :size="15" />
       </LpButton>
-      <LpButton variant="ghost" size="xs" square v-if="item.status !== 'queued' && item.status !== 'uploading'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="emit('remove', item.id)">
+      <LpButton variant="ghost" size="xs" square v-if="item.status !== 'queued' && item.status !== 'uploading'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="removeRow(item.id)">
         <LpIcon name="lucide:trash-2" :size="15" />
       </LpButton>
     </div>

@@ -29,7 +29,7 @@ import { tv, type VariantProps } from "tailwind-variants"
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
 import { HINT_SIGNALS, noteHotkeyTarget, reportHintUse } from "../composables/hintSignals"
 import { appleModifierLabel, parseCombo, useAppleKeyboard, useHotkeys } from "../composables/useHotkeys"
-import { useLabels, useLinkComponent } from "../composables/useLpConfig"
+import { useLabels, useLinkComponent, useLpConfig } from "../composables/useLpConfig"
 import { useActionFailure } from "../composables/actionFailure"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useConfirmPress, type ConfirmPressMode } from "../composables/confirmPress"
@@ -216,6 +216,8 @@ function show(result: "done" | "failed") {
   if (!props.feedback) return
   clearTimeout(outcomeTimer)
   outcome.value = result
+  // The tick is heard with it; a failure is heard through useActionFailure (its toast, or the error event).
+  if (result === "done") sound.play("done")
   outcomeTimer = setTimeout(() => (outcome.value = null), result === "done" ? 1100 : 1400)
   const el = rootEl()
   if (result === "failed" && el && !prefersReducedMotion(el.ownerDocument.defaultView ?? undefined)) {
@@ -310,10 +312,12 @@ const hotkeyTitle = computed(() => {
 })
 
 const sound = useSound()
+const lpConfig = useLpConfig()
 
 function onClick(event: MouseEvent) {
-  // Only with `taps` on in the sound config: a click is already heard.
-  sound.play("tap")
+  // Only with `taps` on in the sound config: a click is already heard. (Checked here, not in useSound,
+  // so other components' own taps are not muted by a setting about buttons.)
+  if (lpConfig.value.sound?.taps) sound.play("tap")
   if (props.hotkey) {
     if (viaKey) reportHintUse(HINT_SIGNALS.hotkey)
     else if (event.detail > 0) {

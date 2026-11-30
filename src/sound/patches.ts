@@ -36,6 +36,10 @@ export type SoundName =
   | "pop"
   | "open"
   | "close"
+  | "done"
+  | "drop"
+  | "remove"
+  | "info"
 
 export const SOUND_NAMES: readonly SoundName[] = [
   "tap",
@@ -51,6 +55,10 @@ export const SOUND_NAMES: readonly SoundName[] = [
   "pop",
   "open",
   "close",
+  "done",
+  "drop",
+  "remove",
+  "info",
 ]
 
 /** One voice of a sound. Times are in milliseconds from the sound's start. */
@@ -88,6 +96,10 @@ export const SOUND_PACK_NAMES: readonly SoundPack[] = ["soft", "glass", "wood", 
 export const ROLE_LEVEL: Readonly<Record<SoundName, number>> = {
   tick: 0.35,
   tap: 0.45,
+  drop: 0.5,
+  info: 0.5,
+  remove: 0.55,
+  done: 0.6,
   open: 0.45,
   close: 0.4,
   "toggle-on": 0.6,
@@ -170,10 +182,11 @@ const RECIPES: Readonly<Record<SoundPack, PackRecipe>> = {
   // FM bells: bright, airy, ringing a little longer.
   glass: {
     description: "Small glass bells: airy and bright, ringing a little longer.",
-    root: 880, // A5
-    pace: 1.1,
-    room: 0.3,
-    brightness: 7000,
+    // E5, not A5: on A5 the high notes (tick, notify) sat above 2 kHz and their partial near 7 kHz pierced.
+    root: 659.25, // E5
+    pace: 1.05,
+    room: 0.26,
+    brightness: 5500,
     play: (n) => [
       {
         wave: "sine",
@@ -186,8 +199,10 @@ const RECIPES: Readonly<Record<SoundPack, PackRecipe>> = {
         fm: { ratio: 3.5, index: 0.6 + 0.8 * (n.strike ?? 0.3), decay: 70 },
         pan: n.pan,
       },
-      // The octave partial a struck glass carries, fading first.
-      { wave: "sine", freq: Array.isArray(n.freq) ? [n.freq[0] * 2.76, n.freq[1] * 2.76] : (n.freq as number) * 2.76, at: n.at, dur: n.dur * 0.6, gain: n.gain * 0.12, attack: 2 },
+      // The partial a struck glass carries, fading first; left out on high notes, where it would whistle.
+      ...((Array.isArray(n.freq) ? n.freq[0] : (n.freq as number)) < 1500
+        ? [{ wave: "sine" as const, freq: Array.isArray(n.freq) ? ([n.freq[0] * 2.76, n.freq[1] * 2.76] as const) : (n.freq as number) * 2.76, at: n.at, dur: n.dur * 0.6, gain: n.gain * 0.1, attack: 3 }]
+        : []),
     ],
     breath: breathOf(1.4, 0.4),
   },
@@ -293,6 +308,14 @@ function grammar(r: PackRecipe): Record<SoundName, Patch> {
       { freq: p(3), dur: 120, gain: 0.8, strike: 0.6 },
       { freq: p(3), at: 170, dur: 170, gain: 0.75, strike: 0.6 },
     ]),
+    // Finished, quietly, in place (a save, a refresh, a copy): one short rising note, lighter than success.
+    done: play([{ freq: [p(2), p(4)], glide: 60, dur: 140, gain: 0.6, strike: 0.4 }]),
+    // Set down: a low, short note, as a thing landing in its place.
+    drop: play([{ freq: p(-2), dur: 90, gain: 0.75, strike: 0.7 }]),
+    // Taken away: air falling and a low note going with it, distinct from close.
+    remove: [...r.breath(1400, 420, 0, t(160), 0.45), ...play([{ freq: [p(1), p(-2)], glide: 120, at: 30, dur: 150, gain: 0.5, strike: 0.3 }])],
+    // Something to know, not to act on: one soft note, quieter than notify.
+    info: play([{ freq: p(4), dur: 180, gain: 0.55, strike: 0.2 }]),
     // Down, and a little sour: two notes falling, the second a touch flat against the first.
     error: play([
       { freq: p(2), dur: 150, gain: 0.85, strike: 0.6 },

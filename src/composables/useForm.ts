@@ -1,5 +1,6 @@
 import {
   computed,
+  getCurrentInstance,
   reactive,
   ref,
   toValue,
@@ -10,6 +11,7 @@ import {
   type UnwrapRef,
 } from "vue"
 import { cloneRaw as clone } from "./clone"
+import { useSound } from "../sound/useSound"
 
 /*
  * Form state that every form ends up writing by hand: the values, which
@@ -149,6 +151,8 @@ function message(result: FormErrorMessage): string | undefined {
 }
 
 export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T> {
+  // Only inside a component's setup: a form built elsewhere (a store, a test) stays silent.
+  const sound = getCurrentInstance() ? useSound() : null
   let baseline = clone(toValue(options.initial))
   const values = reactive(clone(baseline)) as UnwrapRef<T>
   const plain = () => values as unknown as T
@@ -359,7 +363,11 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T
         let submitted: T
         do {
           submitted = clone(plain())
-          if (!(await validate())) return
+          if (!(await validate())) {
+            // A submit the rules stopped is heard once, as the fields turn red.
+            sound?.play("error")
+            return
+          }
         } while (!deepEqual(plain(), submitted))
         await fn(submitted)
         if (deepEqual(plain(), submitted)) {

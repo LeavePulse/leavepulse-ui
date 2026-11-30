@@ -27,6 +27,8 @@ export interface ToastItem {
   details?: string
   /** Page and moment an error toast came up, copied last: "it broke" rarely says where or when. */
   context?: string
+  /** Comes up without a sound (a promise's "loading", a progress update). */
+  quiet?: boolean
 }
 
 export interface ToastOptions {
@@ -44,6 +46,8 @@ export interface ToastOptions {
   details?: string
   /** The error behind a hand-written message ("Not saved: " + e.message): its `details` ride along. */
   cause?: unknown
+  /** No sound for this toast: a step of something under way, not an outcome. */
+  quiet?: boolean
 }
 
 /*
@@ -120,6 +124,7 @@ function push(
     actions: options.actions,
     onClick: options.onClick,
     details: options.details,
+    quiet: options.quiet,
     context: variant === "error" ? [globalThis.location?.href, new Date().toISOString()].filter(Boolean).join(" · ") : undefined,
   }
 
@@ -157,7 +162,8 @@ function promise<T>(
   options: ToastOptions = {},
 ): Promise<T> {
   const key = options.key ?? `@leavepulse/ui:promise-${promiseKey++}`
-  push("info", messages.loading, { ...options, key, duration: 0, actions: undefined })
+  // The loading toast is silent: the sound is for how it ends.
+  push("info", messages.loading, { ...options, key, duration: 0, actions: undefined, quiet: true })
   task.then(
     (value) => {
       const text = typeof messages.success === "function" ? messages.success(value) : messages.success

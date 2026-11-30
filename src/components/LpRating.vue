@@ -35,6 +35,7 @@ export type RatingLabels = {
  *   and End go to the ends, 0 clears. Read-only, it is one image with the
  *   score as its name. `name` adds a hidden input for a form.
  */
+import { useSound } from "../sound/useSound"
 import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -97,10 +98,13 @@ function valueAt(event: PointerEvent | MouseEvent, i: number) {
 
 /* The star that just landed pops; the stars before it fill in a quick wave. */
 const landed = ref(0)
+const sound = useSound()
 const wave = ref(0)
 function set(value: number) {
   if (!interactive.value) return
   const next = props.clearable && value === model.value ? 0 : value
+  // A star landing pops, as a reaction does; taking the rating back is the toggle going off.
+  sound.play(next ? "pop" : "toggle-off")
   model.value = next
   landed.value = Math.ceil(next)
   wave.value++
@@ -125,6 +129,8 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === "0" || event.key === "Delete" || event.key === "Backspace") next = 0
   if (next === null) return
   event.preventDefault()
+  // Keys step through the stars as detents.
+  if (next !== model.value) sound.play(next ? "tick" : "toggle-off")
   model.value = next
   landed.value = Math.ceil(next)
   wave.value++
