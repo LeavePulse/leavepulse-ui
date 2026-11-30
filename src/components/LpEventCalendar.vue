@@ -37,16 +37,18 @@ export type EventCalendarLabels = {
  *   (which selects the day).
  * - `select` with an event, `select-day` with a Date. Arrows in the header
  *   change the month; Today comes back. `v-model:month` is any date in it.
- * - A grid to a screen reader: each day a button named by its date and how
- *   many events it holds.
+ * - Each day is a button named by its date and how many events it holds; the
+ *   days are one tab stop, walked with the arrows (a week with ↑ ↓, the
+ *   week's ends with Home End, a month with PageUp PageDown).
  * - A new month slides in from the side it came from. `eventMenu(event)` and
  *   `dayMenu(day)` give events and days a right-click menu of the app's.
  */
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useNow } from "../composables/useNow"
+import { nodeWindow } from "../composables/realm"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneLook } from "./tone"
@@ -129,6 +131,49 @@ watch(month, (now, before) => {
 })
 const shift = (n: number) => (month.value = new Date(month.value.getFullYear(), month.value.getMonth() + n, 1))
 
+/* ── keyboard: the days are one tab stop, the arrows walk them ──
+   ← → a day, ↑ ↓ a week, Home End the week's ends, PageUp PageDown a month;
+   walking off the month turns it. Enter picks the day (select-day). */
+const focusDay = ref<Date>(new Date(month.value.getFullYear(), month.value.getMonth(), Math.min(new Date().getDate(), 28)))
+watch(monthKey, () => {
+  if (focusDay.value.getMonth() !== month.value.getMonth() || focusDay.value.getFullYear() !== month.value.getFullYear())
+    focusDay.value = new Date(month.value.getFullYear(), month.value.getMonth(), Math.min(focusDay.value.getDate(), 28))
+})
+const grid = ref<HTMLElement | null>(null)
+function moveFocus(next: Date) {
+  focusDay.value = next
+  if (next.getMonth() !== month.value.getMonth() || next.getFullYear() !== month.value.getFullYear()) month.value = new Date(next.getFullYear(), next.getMonth(), 1)
+  // A new month mounts after the old one has slid out: wait for its day to exist, frame by frame.
+  const key = dayKey(next)
+  let tries = 0
+  const land = () => {
+    const btn = grid.value?.querySelector<HTMLElement>(`[data-day="${key}"] [data-day-button]`)
+    if (btn && grid.value?.isConnected) btn.focus()
+    else if (tries++ < 60) requestAnimationFrame(land)
+  }
+  void nextTick(land)
+}
+function onDayKeydown(event: KeyboardEvent, day: Date) {
+  const el = event.currentTarget as HTMLElement
+  const rtl = nodeWindow(el).getComputedStyle(el).direction === "rtl"
+  const at = (n: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate() + n)
+  const weekday = (day.getDay() - firstDay.value + 7) % 7
+  const map: Record<string, () => Date> = {
+    ArrowRight: () => at(rtl ? -1 : 1),
+    ArrowLeft: () => at(rtl ? 1 : -1),
+    ArrowDown: () => at(7),
+    ArrowUp: () => at(-7),
+    Home: () => at(-weekday),
+    End: () => at(6 - weekday),
+    PageDown: () => new Date(day.getFullYear(), day.getMonth() + 1, Math.min(day.getDate(), 28)),
+    PageUp: () => new Date(day.getFullYear(), day.getMonth() - 1, Math.min(day.getDate(), 28)),
+  }
+  const go = map[event.key]
+  if (!go) return
+  event.preventDefault()
+  moveFocus(go())
+}
+
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col overflow-hidden rounded-card border border-line bg-surface-raised")
 </script>
 
@@ -148,7 +193,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       :leave-to-class="direction > 0 ? 'opacity-0 -translate-x-6' : 'opacity-0 translate-x-6'"
       leave-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
     >
-    <div :key="monthKey" class="grid grid-cols-7">
+    <div :key="monthKey" ref="grid" class="grid grid-cols-7">
       <div class="contents" aria-hidden="true">
         <div v-for="w in weekdays" :key="w" class="border-b border-line px-2 py-1 text-[11px] font-medium uppercase text-muted">{{ w }}</div>
       </div>
@@ -163,10 +208,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           <LpContextMenu :items="dayMenu ? dayMenu(day) : []" :title="longDate(day)">
           <button
             type="button"
+            :tabindex="dayKey(day) === dayKey(focusDay) ? 0 : -1"
+            data-day-button
             class="grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
             :class="[dayKey(day) === today ? 'bg-brand font-semibold text-ink-inverse' : 'hover:bg-ink/[0.06]', day.getMonth() === month.getMonth() ? 'text-ink' : 'text-muted']"
             :aria-label="`${longDate(day)}${byDay.get(dayKey(day))?.length ? `, ${labels.events.replace('{n}', String(byDay.get(dayKey(day))!.length))}` : ''}`"
-            @click="emit('select-day', day)"
+            @click="(focusDay = day), emit('select-day', day)"
+            @keydown="onDayKeydown($event, day)"
           >{{ day.getDate() }}</button>
           </LpContextMenu>
           <LpContextMenu v-for="ev in (byDay.get(dayKey(day)) ?? []).slice(0, maxPerDay)" :key="ev.id" :items="eventMenu ? eventMenu(ev) : []" :title="ev.title">

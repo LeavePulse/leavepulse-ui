@@ -45,3 +45,18 @@ test.describe("west of UTC", () => {
     await expect(cal.locator('[data-day="2026-10-3"] button').first()).toHaveAttribute("aria-label", /4 events$/)
   })
 })
+
+test("the calendar's days are one tab stop walked with the arrows, turning the month at its edge", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=time-bits")
+  const cal = page.locator("[data-lp-event-calendar]")
+  const tabbable = cal.locator("[data-day-button][tabindex='0']")
+  await expect(tabbable).toHaveCount(1)
+  await cal.locator('[data-day="2026-10-3"] [data-day-button]').click()
+  await page.keyboard.press("ArrowRight")
+  await expect(cal.locator('[data-day="2026-10-4"] [data-day-button]')).toBeFocused()
+  await page.keyboard.press("ArrowDown")
+  await expect(cal.locator('[data-day="2026-10-11"] [data-day-button]')).toBeFocused()
+  await page.keyboard.press("PageDown")
+  await expect(cal.getByRole("heading")).toContainText(/December|грудня|декабр/i)
+  await expect(cal.locator('[data-day="2026-11-11"] [data-day-button]')).toBeFocused()
+})
