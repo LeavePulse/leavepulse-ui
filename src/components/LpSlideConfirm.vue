@@ -34,7 +34,7 @@ export type SlideConfirmLabels = {
 import { computed, ref, useId, useSlots } from "vue"
 import { useActionFailure } from "../composables/actionFailure"
 import { clamp } from "../composables/clamp"
-import { prefersReducedMotion } from "../composables/easing"
+import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useGesture } from "../composables/useGesture"
 import { nodeWindow } from "../composables/useView"
 import { useLabels } from "../composables/useLpConfig"
@@ -132,8 +132,8 @@ function nudge() {
   measure()
   const shift = `${forward * 14}px 0`
   knob.value.animate([{ translate: "0" }, { translate: shift }, { translate: "0" }], {
-    duration: 420,
-    easing: "cubic-bezier(0.22, 1.12, 0.36, 1)",
+    duration: durationToken("duration-slow", 320, knob.value),
+    easing: easingToken("ease-settle", undefined, knob.value),
   })
 }
 

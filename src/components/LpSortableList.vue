@@ -38,7 +38,7 @@ export type SortableListLabels = {
  *   follows the pointer, the scrolling near an edge.
  */
 import { computed, nextTick, ref, useId } from "vue"
-import { durationToken, prefersReducedMotion } from "../composables/easing"
+import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -180,7 +180,7 @@ function glide(before: Map<string, DOMRect>) {
     if (Math.abs(dy) < 1) continue
     el.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], {
       duration: ms,
-      easing: "cubic-bezier(0.2, 0, 0, 1)",
+      easing: easingToken("ease-emphasized", undefined, doc),
     })
   }
 }

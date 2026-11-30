@@ -42,7 +42,7 @@ export interface Reaction {
  *   buttons in a popover.
  */
 import { computed, ref } from "vue"
-import { prefersReducedMotion } from "../composables/easing"
+import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import LpIcon from "./LpIcon.vue"
@@ -122,7 +122,8 @@ function float(emoji: string, origin: HTMLElement) {
         { transform: `translate(${drift / 2}px, -22px) scale(1.35)`, opacity: 1, offset: 0.45 },
         { transform: `translate(${drift}px, -42px) scale(0.9)`, opacity: 0 },
       ],
-      { duration: 700, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      // Twice the slow step: the emoji has to be seen leaving, not just gone.
+      { duration: durationToken("duration-slow", 320, host) * 2, easing: easingToken("ease-emphasized", undefined, host) },
     )
     .finished.finally(() => ghost.remove())
 }

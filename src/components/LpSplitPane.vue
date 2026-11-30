@@ -35,6 +35,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
+import { durationToken } from "../composables/easing"
 import { nodeWindow } from "../composables/useView"
 
 const props = withDefaults(
@@ -151,12 +152,12 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 /*
- * Folding and unfolding glide, a drag's snap shut included, and slower than a
- * step: the pane travels its whole width. Its content keeps the width it had
+ * Folding and unfolding glide, a drag's snap shut included, on the slow step
+ * and the travel curve: the pane crosses its whole width and the eye follows
+ * it, the way a drawer slides. Its content keeps the width it had
  * open and slides under the divider while it fades, instead of being squeezed
  * into a sliver and rewrapping on the way.
  */
-const FOLD_MS = 420
 const folding = ref(false)
 const openPx = ref<number | null>(null)
 const startEl = ref<HTMLElement | null>(null)
@@ -174,17 +175,19 @@ watch(size, (next, prev) => {
   foldTimer = window.setTimeout(() => {
     folding.value = false
     if (!collapsed.value) openPx.value = null
-  }, FOLD_MS + 40)
+  }, durationToken("duration-slow", 320, root.value) + 40)
 })
 
-const startStyle = computed(() => ({ flexBasis: `${size.value}%`, transitionDuration: folding.value ? `${FOLD_MS}ms` : undefined }))
+const startStyle = computed(() => ({ flexBasis: `${size.value}%` }))
 const contentStyle = computed(() => {
   const keep = (folding.value || collapsed.value) && openPx.value ? `${openPx.value}px` : undefined
   return {
     [vertical.value ? "minHeight" : "minWidth"]: keep,
     opacity: collapsed.value ? "0" : "1",
     // Out quickly as it folds; back in once there is room to read it.
-    transition: `opacity ${collapsed.value ? 200 : 260}ms ease ${collapsed.value ? 0 : 120}ms`,
+    transition: collapsed.value
+      ? "opacity var(--duration-fast) var(--ease-emphasized)"
+      : "opacity var(--duration-medium) var(--ease-emphasized) var(--duration-fast)",
   }
 })
 
@@ -200,8 +203,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       ref="startEl"
       class="min-h-0 min-w-0 shrink-0 grow-0"
       :class="[
-        dragging && !folding ? '' : 'transition-[flex-basis] duration-[var(--duration-medium)] motion-reduce:transition-none',
-        folding ? 'ease-[cubic-bezier(0.65,0,0.35,1)] overflow-hidden' : 'ease-[var(--ease-emphasized)] overflow-auto',
+        dragging && !folding ? '' : 'transition-[flex-basis] motion-reduce:transition-none',
+        folding
+          ? 'overflow-hidden duration-[var(--duration-slow)] ease-[var(--ease-travel)]'
+          : 'overflow-auto duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]',
         collapsed ? 'overflow-hidden' : '',
       ]"
       :style="startStyle"

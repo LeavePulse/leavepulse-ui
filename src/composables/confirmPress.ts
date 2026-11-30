@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, type Ref } from "vue"
-import { prefersReducedMotion } from "./easing"
+import { durationToken, easingToken, prefersReducedMotion } from "./easing"
 
 /*
  * A press that has to be meant: the button for a delete, a reset, a revoke,
@@ -102,7 +102,7 @@ export function useConfirmPress(options: ConfirmPressOptions): ConfirmPress {
     if (!el || prefersReducedMotion()) return
     el.animate(
       [{ translate: "0" }, { translate: "-3px 0" }, { translate: "3px 0" }, { translate: "0" }],
-      { duration: 240, easing: "ease-out" },
+      { duration: durationToken("duration-medium", 220, el), easing: easingToken("ease-emphasized", undefined, el) },
     )
   }
 
