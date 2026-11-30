@@ -186,12 +186,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       <button type="button" class="grid size-7 place-items-center rounded-control text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
     </div>
     <div class="relative overflow-hidden">
+    <!-- The new month comes in while the old one leaves over it (inert): Tab right after the change already reaches the new grid. -->
     <Transition
-      mode="out-in"
       :enter-from-class="direction > 0 ? 'opacity-0 translate-x-6' : 'opacity-0 -translate-x-6'"
       enter-active-class="transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       :leave-to-class="direction > 0 ? 'opacity-0 -translate-x-6' : 'opacity-0 translate-x-6'"
-      leave-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      leave-active-class="absolute inset-x-0 top-0 transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      @before-leave="(el) => (el as HTMLElement).setAttribute('inert', '')"
     >
     <div :key="monthKey" ref="grid" class="grid grid-cols-7">
       <div class="contents" aria-hidden="true">
@@ -218,8 +219,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           >{{ day.getDate() }}</button>
           </LpContextMenu>
           <LpContextMenu v-for="ev in (byDay.get(dayKey(day)) ?? []).slice(0, maxPerDay)" :key="ev.id" :items="eventMenu ? eventMenu(ev) : []" :title="ev.title">
+          <!-- Events are Tab stops of the focused day only: the grid stays one stop, Tab from a day goes through its events. -->
           <button
             type="button"
+            :tabindex="dayKey(day) === dayKey(focusDay) ? 0 : -1"
             class="truncate rounded-[4px] px-1.5 py-0.5 text-start text-[11px] font-medium outline-none transition-[filter] duration-[var(--duration-fast)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
             :class="toneLook(ev.tone, 'brand').chip"
             :title="ev.title"
@@ -230,7 +233,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           <button
             v-if="(byDay.get(dayKey(day))?.length ?? 0) > maxPerDay"
             type="button"
-            class="px-1.5 text-start text-[11px] text-muted hover:text-ink"
+            :tabindex="dayKey(day) === dayKey(focusDay) ? 0 : -1"
+            class="rounded-[4px] px-1.5 text-start text-[11px] text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
             @click="emit('select-day', day)"
           >{{ labels.more.replace("{n}", String(byDay.get(dayKey(day))!.length - maxPerDay)) }}</button>
         </div>
