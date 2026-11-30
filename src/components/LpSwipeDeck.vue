@@ -37,6 +37,8 @@ export type SwipeDeckLabels = {
  *   name it).
  * - `#empty` once all are decided. Under reduced motion cards leave at once.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
@@ -79,7 +81,7 @@ const dx = ref(0)
 const dy = ref(0)
 const dragging = ref(false)
 const leaving = ref<"left" | "right" | null>(null)
-const announced = ref("")
+const announced = useAnnounce()
 
 const nameOf = (item: T) => (props.itemLabel ? props.itemLabel(item) : String(item))
 
@@ -92,7 +94,7 @@ function decide(direction: "left" | "right") {
     leaving.value = null
     dx.value = 0
     dy.value = 0
-    announced.value = labels.value.decided.replace("{item}", nameOf(item)).replace("{choice}", direction === "left" ? labels.value.left : labels.value.right)
+    announced.say(labels.value.decided.replace("{item}", nameOf(item)).replace("{choice}", direction === "left" ? labels.value.left : labels.value.right))
     emit("swipe", item, direction)
     done.value += 1
   }
@@ -248,7 +250,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
         <LpIcon name="lucide:check" :size="20" />
       </button>
     </div>
-    <p class="sr-only" aria-live="polite">{{ announced }}</p>
+    <LpLiveRegion :text="announced.text" />
       </div>
     </LpContextMenu>
   </div>

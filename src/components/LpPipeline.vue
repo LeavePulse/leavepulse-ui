@@ -25,6 +25,8 @@ export default { inheritAttrs: false }
  * Each change of state is announced politely ("Deploy: failed"), so a screen
  * reader user learns about the run the way a sighted one glances at it.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, useId, useSlots, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { isElement } from "../composables/useView"
@@ -165,7 +167,7 @@ const statusText = (step: PipelineStep) => {
 }
 
 /* ── Announcements and auto-expansion: both react to a step CHANGING state. */
-const announcement = ref("")
+const announcement = useAnnounce()
 let seen = new Map<string, StepStatus>()
 /* Steps the pipeline opened itself — the only ones it may close again. */
 const autoOpened = new Set<string>()
@@ -193,7 +195,7 @@ watch(
         if ((step.status === "running" || step.status === "failed") && expandable(step)) opened.push(key)
         else if (connectorFilled(step.status) && autoOpened.has(key)) closed.push(key)
       })
-      if (said.length && props.announce) announcement.value = said.join(". ")
+      if (said.length && props.announce) announcement.say(said.join(". "))
       const fresh = opened.filter((k) => !expanded.value.includes(k))
       fresh.forEach((k) => autoOpened.add(k))
       closed.forEach((k) => autoOpened.delete(k))
@@ -373,7 +375,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         </template>
       </li>
     </ol>
-    <span v-if="announce" class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
+    <LpLiveRegion v-if="announce" :text="announcement.text" />
   </div>
 </template>
 

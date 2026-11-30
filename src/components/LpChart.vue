@@ -16,6 +16,7 @@ export default { inheritAttrs: false }
  * every series at that index at once, so comparing series is one hover, not one
  * hover per line.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { clamp } from "../composables/clamp"
 import { computed, nextTick, ref, shallowRef, useId, watch, onMounted } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -967,7 +968,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           {{ strings.resetZoom }}
         </button>
 
-        <span class="sr-only" aria-live="polite">{{ readout }}</span>
+        <LpLiveRegion :text="readout" />
       </div>
     </LpContextMenu>
 

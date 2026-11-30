@@ -20,6 +20,7 @@ export type ButtonLabels = {
 </script>
 
 <script setup lang="ts">
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { useSound } from "../sound/useSound"
 import { isElement, isHTMLElement, usePortalTarget } from "../composables/useView"
 import { useOptionalPaletteAction } from "../composables/paletteAction"
@@ -461,7 +462,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
       />
     </template>
     <Teleport v-if="confirm && mounted" :to="portalTo">
-      <span class="sr-only" role="status" aria-live="polite">{{ confirmHint }}</span>
+      <LpLiveRegion :text="confirmHint" />
     </Teleport>
     <span
       v-if="busy"
@@ -483,7 +484,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
       <LpIcon :name="outcome === 'done' ? 'lucide:check' : 'lucide:x'" :size="16" />
     </span>
     <Teleport v-if="action && feedback && mounted" :to="portalTo">
-      <span class="sr-only" role="status" aria-live="polite">{{ outcome === "done" ? labels.done : outcome === "failed" ? labels.failed : "" }}</span>
+      <LpLiveRegion :text="outcome === 'done' ? labels.done : outcome === 'failed' ? labels.failed : ''" />
     </Teleport>
   </component>
 </template>

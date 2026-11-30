@@ -39,6 +39,7 @@ export type GhostSuggest = (text: string, signal: AbortSignal) => string | null 
  *   (the one picked in a list it shows, as a console's completions), and the
  *   field draws it, takes it on Tab or →, and announces it as with `suggest`.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAsyncTask } from "../composables/useAsyncTask"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
@@ -265,6 +266,6 @@ const announced = computed(() => (rest.value ? labels.value.suggestion.replace("
         >{{ rest }}</span>
       </span>
     </div>
-    <span class="sr-only" role="status" aria-live="polite">{{ announced }}</span>
+    <LpLiveRegion :text="announced" />
   </div>
 </template>

@@ -13,6 +13,8 @@ export type TagsInputLabels = {
 </script>
 
 <script setup lang="ts">
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { isNode, isInputElement } from "../composables/realm"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 /*
@@ -165,7 +167,7 @@ function unsay(): void {
 }
 /** A refusal the user still has to act on: the text stays typed and the field reads invalid. */
 const stuck = ref(false)
-const announcement = ref("")
+const announcement = useAnnounce()
 const noticeId = `${useId()}-notice`
 
 const field = useFieldControl(() => ({
@@ -250,7 +252,7 @@ function add(raw: string, whole = false): string {
   })
   if (tags.length !== props.modelValue.length) {
     const added = tags.slice(props.modelValue.length)
-    announcement.value = added.map((t) => text.value.added.replace("{tag}", t)).join(", ")
+    announcement.say(added.map((t) => text.value.added.replace("{tag}", t)).join(", "))
     emit("update:modelValue", tags)
   }
   stuck.value = rejected.length > 0
@@ -415,7 +417,7 @@ const sizeCls = {
 function onModel(value: (string | Record<string, unknown>)[] | null): void {
   const next = (value ?? []).map(String)
   const removed = props.modelValue.filter((t) => !next.includes(t))
-  if (removed.length) announcement.value = removed.map((t) => text.value.removed.replace("{tag}", t)).join(", ")
+  if (removed.length) announcement.say(removed.map((t) => text.value.removed.replace("{tag}", t)).join(", "))
   stuck.value = false
   unsay()
   emit("update:modelValue", next)
@@ -567,6 +569,6 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         </PopoverPortal>
       </PopoverRoot>
     </div>
-    <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+    <LpLiveRegion :text="announcement.text" />
   </FieldWrapper>
 </template>

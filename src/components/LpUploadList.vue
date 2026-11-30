@@ -31,6 +31,8 @@ export type UploadListLabels = {
  * - Rows slide in when added and fold away when removed; the icon turns over
  *   into the outcome. A row's right-click menu holds the same actions.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import LpProgress from "./LpProgress.vue"
 import { ref, watch } from "vue"
@@ -67,7 +69,7 @@ const size = (n: number) => formatBytes(n, locale.value)
 const fill = (text: string, name: string) => text.replace("{name}", name)
 
 /* What a screen reader is told: a file finishing or failing, not every percent. */
-const announced = ref("")
+const announced = useAnnounce()
 const lastStatus = new Map<string, string>()
 /* Two files finishing together are both said: what the watch collects is read out as one line. */
 const said: string[] = []
@@ -81,7 +83,7 @@ watch(
       const item = props.items.find((i) => i.id === id)
       if (item) said.push(`${item.name}: ${status === "done" ? labels.value.done : labels.value.failed}`)
     }
-    if (said.length) announced.value = said.splice(0).join(". ")
+    if (said.length) announced.say(said.splice(0).join(". "))
   },
 )
 
@@ -167,5 +169,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
     </LpContextMenu>
     </li>
   </TransitionGroup>
-  <p class="sr-only" role="status" aria-live="polite">{{ announced }}</p>
+  <LpLiveRegion :text="announced.text" />
 </template>

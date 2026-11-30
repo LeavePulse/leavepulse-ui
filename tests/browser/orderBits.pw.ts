@@ -29,13 +29,13 @@ test("sortable list: the row text is not a grip", async ({ page }) => {
 test("sortable list: keyboard picks up, moves, drops and cancels", async ({ page }) => {
   await page.getByRole("button", { name: "Reorder Build" }).focus()
   await page.keyboard.press("Space")
-  await expect(page.getByRole("status").filter({ hasText: "Build picked up, position 1 of 4." })).toHaveCount(1)
+  await expect(page.getByRole("alert").filter({ hasText: "Build picked up, position 1 of 4." })).toHaveCount(1)
   await page.keyboard.press("ArrowDown")
   await page.keyboard.press("ArrowDown")
   await expect(page.getByTestId("order")).toHaveText("Test,Deploy,Build,Notify")
   await expect(page.getByRole("button", { name: "Reorder Build" })).toBeFocused()
   await page.keyboard.press("Space")
-  await expect(page.getByRole("status").filter({ hasText: "Build dropped at 3 of 4." })).toHaveCount(1)
+  await expect(page.getByRole("alert").filter({ hasText: "Build dropped at 3 of 4." })).toHaveCount(1)
 
   await page.keyboard.press("Space")
   await page.keyboard.press("End")

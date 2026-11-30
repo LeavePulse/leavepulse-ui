@@ -355,7 +355,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-202 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+203 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (44)</summary>
@@ -593,7 +593,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Shell, layout and other</b> (21)</summary>
+<summary><b>Shell, layout and other</b> (22)</summary>
 
 - `LpApp`: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
 - `LpAppShell`: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
@@ -605,6 +605,7 @@ from the comment that opens the component.
 - `LpFrame`: A window of its own inside the page, as LpThemeProvider is a theme of its own: what is rendered in it behaves as if it were the whole screen.
 - `LpInfraNode`: A host or service card on LpTopologyCanvas.
 - `LpInspector`: The panel beside a table, graph or canvas that shows the selected thing and lets it be edited: one place and one shape for "what is this, and change it".
+- `LpLiveRegion`: The kit's one way to speak to a screen reader without showing anything: a hidden status region that reads `text` when it changes.
 - `LpLogInspector`: One log entry read closely: a structured payload as a tree, a stack trace with its frames set apart from the error above them.
 - `LpNotificationFeed`: A notification feed: the list behind LpNotificationBell, usable on its own for a full "All notifications" page.
 - `LpOverlayHost`: Renders the overlays opened through `useOverlay()`.

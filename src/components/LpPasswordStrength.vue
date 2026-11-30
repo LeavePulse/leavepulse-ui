@@ -18,6 +18,7 @@ export default { inheritAttrs: false }
  *
  * A screen reader hears the level when it changes, not every keystroke.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -68,7 +69,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex flex-col ga
       </div>
       <span class="min-w-12 text-end font-medium transition-colors duration-[var(--duration-fast)]" :style="{ color }" aria-hidden="true">{{ word }}</span>
     </div>
-    <span class="sr-only" role="status" aria-live="polite">{{ word ? labels.summary.replace("{level}", word) : "" }}</span>
+    <LpLiveRegion :text="word ? labels.summary.replace('{level}', word) : ''" />
     <ul v-if="checklist" class="flex flex-col gap-1">
       <li
         v-for="check in strength.checks"

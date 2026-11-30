@@ -4,6 +4,10 @@
 
 Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepulse/ui leavepulse-ui-mcp` (tools: search_components, get_component, get_example, list_components, get_migration).
 
+## Patterns
+
+- LpLiveRegion: What a component says to a screen reader without showing it: a slide reached, a path copied, a row moved. Every kit component that announces uses it, so they behave alike.
+
 ## Basics
 
 - LpAccordion: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form. LpDisclosure is one such section alone.
@@ -249,4 +253,4 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 
 ## Composables and helpers
 
-confetti, confirm, defineTheme, lpConfig, useActionFailure, useAppUpdate, useAppleKeyboard, useAsyncTask, useChartSync, useClipboard, useCloseGuard, useCommands, useConfirm, useConfirmPress, useDocumentTitle, useDocumentVisible, useDragDrop, useField, useFieldControl, useFieldNotice, useForm, useFormDraft, useGamepadNav, useGesture, useGlass, useHintSystem, useHotkeys, useIdle, useInView, useInputFilter, useInputMask, useKitStorage, useLabels, useLayout, useLinkComponent, useLinkedView, useLoadingGate, useLook, useLpConfig, useMediaQuery, useMergedAttrs, useMergedClass, useModalLayer, useNow, useOnline, useOptimisticToggle, useOverlay, useOverlayHistory, usePaintSelect, usePaletteCommands, usePaletteTheme, usePersisted, usePointerFrame, usePolling, usePortalTarget, usePrefersReducedMotion, useResizeObserver, useReveal, useRevealedValue, useRovingFocus, useScramble, useScrollStrip, useSettled, useShift, useSound, useSpotlight, useStepHistory, useTableFilterChoice, useTheme, useThemeStudio, useTilt, useToast, useUi, useUploadQueue, useVideoMedia, useView, useWindowLayer, useWorkspaces, useZoomPan, vBusy, vHint, vPalette
+confetti, confirm, defineTheme, lpConfig, useActionFailure, useAnnounce, useAppUpdate, useAppleKeyboard, useAsyncTask, useChartSync, useClipboard, useCloseGuard, useCommands, useConfirm, useConfirmPress, useDocumentTitle, useDocumentVisible, useDragDrop, useField, useFieldControl, useFieldNotice, useFileDrop, useFocusKeeper, useForm, useFormDraft, useGamepadNav, useGesture, useGlass, useHintSystem, useHotkeys, useIdle, useInView, useInputFilter, useInputMask, useKitStorage, useLabels, useLayout, useLinkComponent, useLinkedView, useLoadingGate, useLook, useLpConfig, useMediaQuery, useMergedAttrs, useMergedClass, useModalLayer, useNow, useOnline, useOptimisticToggle, useOverlay, useOverlayHistory, usePaintSelect, usePaletteCommands, usePaletteTheme, usePersisted, usePointerFrame, usePolling, usePortalTarget, usePrefersReducedMotion, useResizeObserver, useReveal, useRevealedValue, useRovingFocus, useScramble, useScrollStrip, useSettled, useShift, useSound, useSpotlight, useStepHistory, useTableFilterChoice, useTheme, useThemeStudio, useTilt, useToast, useUi, useUploadQueue, useVideoMedia, useView, useWindowLayer, useWorkspaces, useZoomPan, vBusy, vHint, vPalette

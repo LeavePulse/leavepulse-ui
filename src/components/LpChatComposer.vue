@@ -49,6 +49,7 @@ export interface ChatMessageDraft {
  * - `#toolbar` sits by the clip (a model picker, a mode switch); `#footer`
  *   goes under the box (a disclaimer).
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -287,7 +288,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           :class="over ? 'text-danger' : 'text-muted'"
           aria-hidden="true"
         >{{ left }}</span>
-        <span class="sr-only" role="status">{{ overNote }}</span>
+        <LpLiveRegion :text="overNote" />
 
         <LpTooltip :content="busy ? labels.stop : labels.send" label>
           <button

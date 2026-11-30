@@ -42,6 +42,8 @@ export type SortableListLabels = {
  * - Rows and their drag are useDragDrop's: the line in the gap, the copy that
  *   follows the pointer, the scrolling near an edge.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, useId } from "vue"
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
@@ -93,12 +95,14 @@ const labelOf = (item: T) => (props.itemLabel ? props.itemLabel(item) : keyOf(it
 const byKey = computed(() => new Map(model.value.map((item) => [keyOf(item), item])))
 
 const root = ref<HTMLElement | null>(null)
-const message = ref("")
+const message = useAnnounce()
 function say(template: string, item: T, index: number) {
-  message.value = template
-    .replace("{item}", labelOf(item))
-    .replace("{position}", String(index + 1))
-    .replace("{total}", String(model.value.length))
+  message.say(
+    template
+      .replace("{item}", labelOf(item))
+      .replace("{position}", String(index + 1))
+      .replace("{total}", String(model.value.length)),
+  )
 }
 
 function moveTo(from: number, to: number, animate: boolean) {
@@ -236,6 +240,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       </LpContextMenu>
     </ul>
     <p :id="describedBy" class="sr-only">{{ labels.instructions }}</p>
-    <p class="sr-only" role="status" aria-live="assertive">{{ message }}</p>
+    <LpLiveRegion :text="message.text" assertive />
   </div>
 </template>

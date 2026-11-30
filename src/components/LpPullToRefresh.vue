@@ -31,6 +31,8 @@ export type PullToRefreshLabels = {
  * - The page's own pull-to-reload is held off inside it, so one pull is one
  *   refresh. The outcome is announced; a failure is the app's to show.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -68,7 +70,7 @@ const scroller = ref<HTMLElement | null>(null)
 const pull = ref(0)
 const pulling = ref(false)
 const busy = ref(false)
-const status = ref("")
+const status = useAnnounce()
 const armed = computed(() => pull.value >= props.threshold)
 
 /*
@@ -114,14 +116,14 @@ async function run() {
   if (busy.value) return
   busy.value = true
   pull.value = props.threshold * 0.75
-  status.value = labels.value.refreshing
+  status.say(labels.value.refreshing)
   try {
     await props.refresh()
     sound.play("pop")
-    status.value = labels.value.done
+    status.say(labels.value.done)
   } catch {
     // The app shows its own error; here a failed pull is said, not thrown on (the touch path awaited it unhandled).
-    status.value = labels.value.failed
+    status.say(labels.value.failed)
   } finally {
     busy.value = false
     pull.value = 0
@@ -183,7 +185,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
     >
       <slot />
     </div>
-    <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
+    <LpLiveRegion :text="status.text" />
       </div>
     </LpContextMenu>
   </div>

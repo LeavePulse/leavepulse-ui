@@ -28,6 +28,8 @@ export default { inheritAttrs: false }
  *     round marks (10 minutes, 1 minute, 10 seconds…) and at the end — a
  *     screen reader hears the countdown matter, not every second of it.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { clamp } from "../composables/clamp"
 import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -112,7 +114,7 @@ const text = useLabels<CountdownLabels>("countdown", { left: "{time} left", done
 const units = useLabels<TimeUnitLabels>("time", DEFAULT_UNIT_LABELS)
 
 /* What the polite live region last said. */
-const announcement = ref("")
+const announcement = useAnnounce()
 
 /* ── The deadline, and the start it is measured from. */
 const startedAt = ref(Date.now())
@@ -178,7 +180,7 @@ watch(
     if (fired) return
     fired = true
     emit("done")
-    if (props.announce !== false) announcement.value = text.value.done
+    if (props.announce !== false) announcement.say(text.value.done)
   },
   { immediate: true },
 )
@@ -186,7 +188,7 @@ watch(
 /** Starts a `seconds` countdown again from the full wait. */
 function restart() {
   // Cleared so the next "time is up" is a change the live region announces.
-  announcement.value = ""
+  announcement.say("")
   startedAt.value = Date.now()
   now.value = startedAt.value
   if (props.paused) {
@@ -222,7 +224,7 @@ watch(remaining, (after, before) => {
   if (props.announce === false || before === undefined || props.paused) return
   const mark = crossedMilestone(before, after, milestones.value)
   if (mark !== null && after > 0) {
-    announcement.value = text.value.left.replace("{time}", formatTime(ceilToSecond(after), "units", units.value, 2))
+    announcement.say(text.value.left.replace("{time}", formatTime(ceilToSecond(after), "units", units.value, 2)))
   }
 })
 
@@ -304,6 +306,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       :duration="1000"
       aria-hidden="true"
     />
-    <span v-if="announce !== false" class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
+    <LpLiveRegion v-if="announce !== false" :text="announcement.text" />
   </span>
 </template>

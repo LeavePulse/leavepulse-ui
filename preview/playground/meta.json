@@ -2284,7 +2284,14 @@
    {
     "name": "accept",
     "type": "string | undefined",
-    "required": false
+    "required": false,
+    "description": "Same syntax as the input's: \"image/*\", \".pdf,.txt\". Checked on a drop and a paste too."
+   },
+   {
+    "name": "maxBytes",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Largest file attached, in bytes; bigger ones are `rejected`."
    },
    {
     "name": "maxFiles",
@@ -2338,6 +2345,10 @@
    {
     "name": "update:files",
     "type": "[value: File[]]"
+   },
+   {
+    "name": "rejected",
+    "type": "[reason: FileRejection[]]"
    }
   ],
   "slots": [
@@ -4783,12 +4794,12 @@
     "type": "[files: File[]]"
    },
    {
-    "name": "update:linking",
-    "type": "[value: boolean]"
+    "name": "rejected",
+    "type": "[reason: FileRejection[]]"
    },
    {
-    "name": "rejected",
-    "type": "[reason: { file: File; cause: \"type\" | \"size\"; }[]]"
+    "name": "update:linking",
+    "type": "[value: boolean]"
    }
   ],
   "slots": [
@@ -5148,6 +5159,13 @@
     "description": "Row icon size in px."
    },
    {
+    "name": "typeIcons",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Draw a type-derived icon (folder, file kind) for a node without `icon`.\nOff for a tree of things that are not files: only the nodes' own icons show."
+   },
+   {
     "name": "loading",
     "type": "boolean | undefined",
     "required": false,
@@ -5354,6 +5372,12 @@
     "type": "number",
     "required": true,
     "description": "Rendered size of the row's icon, in px."
+   },
+   {
+    "name": "typeIcons",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Draw the type-derived icon when the node names none. Off: only `node.icon`."
    },
    {
     "name": "checkable",
@@ -7214,6 +7238,24 @@
     "type": "{}"
    }
   ]
+ },
+ "LpLiveRegion": {
+  "props": [
+   {
+    "name": "text",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   },
+   {
+    "name": "assertive",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   }
+  ],
+  "events": [],
+  "slots": []
  },
  "LpLoader": {
   "props": [
@@ -10169,6 +10211,10 @@
    {
     "name": "default",
     "type": "{}"
+   },
+   {
+    "name": "option-end",
+    "type": "{ option: RadioOption; }"
    }
   ]
  },
@@ -12433,7 +12479,6 @@
     "name": "immediate",
     "type": "boolean | undefined",
     "required": false,
-    "default": "false",
     "description": "Show the skeleton at once rather than after LpSkeleton's short wait."
    }
   ],

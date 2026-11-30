@@ -39,6 +39,8 @@ export type ConsoleInputLabels = {
  * - Right-click: copy the line, paste at the caret, clear it, pick a recent
  *   command back into the line, or forget the history.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, watch } from "vue"
 import { useAsyncTask } from "../composables/useAsyncTask"
 import { useClipboard } from "../composables/useClipboard"
@@ -116,7 +118,7 @@ function walk(step: 1 | -1) {
 const options = ref<string[]>([])
 const picked = ref(0)
 const closedFor = ref<string | null>(null)
-const status = ref("")
+const status = useAnnounce()
 const finder = useAsyncTask<string[]>()
 watch(line, (text) => {
   if (walking) return
@@ -133,7 +135,7 @@ watch(line, (text) => {
     apply: (found) => {
       options.value = found
       picked.value = 0
-      status.value = found.length > 1 ? labels.value.completions.replace("{n}", String(found.length)) : ""
+      status.say(found.length > 1 ? labels.value.completions.replace("{n}", String(found.length)) : "")
     },
     fail: () => (options.value = []),
   })
@@ -304,7 +306,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
             </button>
           </template>
         </LpGhostInput>
-        <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
+        <LpLiveRegion :text="status.text" />
       </div>
     </LpContextMenu>
   </div>

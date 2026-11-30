@@ -1322,7 +1322,9 @@ button that turns into stop while the answer is coming.
 - Files: the clip opens the picker (`accept`, `maxFiles`), a pasted image
   or file attaches itself, and files dragged over the box show where they
   will land. Each is a chip with a thumbnail for an image, its size and a
-  remove button. `v-model:files` binds them.
+  remove button. `v-model:files` binds them. Every route goes through the
+  same check as LpDropzone (useFileDrop): a file outside `accept` or over
+  `maxBytes` is not attached and arrives as `rejected` instead.
 - `maxLength` counts down near the end and stops sending past it.
 - `#toolbar` sits by the clip (a model picker, a mode switch); `#footer`
   goes under the box (a disclaimer).
@@ -1333,7 +1335,8 @@ Props:
 - disabled?: boolean
 - submit?: "enter" | "mod-enter" = "enter" — Which key sends: Enter (Shift+Enter breaks the line) or Ctrl/⌘+Enter.
 - attachments?: boolean = true — Allow attaching files.
-- accept?: string
+- accept?: string — Same syntax as the input's: "image/*", ".pdf,.txt". Checked on a drop and a paste too.
+- maxBytes?: number — Largest file attached, in bytes; bigger ones are `rejected`.
 - maxFiles?: number = 10
 - maxLength?: number
 - maxRows?: number = 10 — Rows the box grows to before it scrolls.
@@ -1341,7 +1344,7 @@ Props:
 - modelValue?: string = ""
 - files?: File[] = []
 
-Events: update:modelValue [value: string]; send [draft: ChatMessageDraft]; stop []; update:files [value: File[]]
+Events: update:modelValue [value: string]; send [draft: ChatMessageDraft]; stop []; update:files [value: File[]]; rejected [reason: FileRejection[]]
 
 Slots: #toolbar; #footer
 
@@ -2682,7 +2685,7 @@ Props:
 - labels?: Partial<DropzoneLabels>
 - linking?: boolean = false
 
-Events: link [url: string]; files [files: File[]]; update:linking [value: boolean]; rejected [reason: { file: File; cause: "type" | "size"; }[]]
+Events: link [url: string]; files [files: File[]]; rejected [reason: FileRejection[]]; update:linking [value: boolean]
 
 Slots: #default { over: boolean; startLink: () => void; }
 
@@ -2959,6 +2962,8 @@ Keyboard (role="tree" conventions): ↑/↓ move through visible rows, → opens
 directory or steps into it, ← collapses or steps out to the parent, Home/End
 jump to the ends, Enter/Space activates. A roving tabindex keeps the tree a
 single tab stop. `renamable` adds F2; `multiple` adds Shift+↑/↓ and Ctrl+A.
+Shift+F10 or the menu key opens the focused row's `menu`; ↓ in the search
+field steps into the tree. `typeIcons` off leaves only the nodes' own icons.
 
 Optional, and off unless asked for:
 - `searchable`, `filter`: only the matches and the folders leading to them.
@@ -2986,6 +2991,7 @@ Props:
 - showModified?: boolean = false — Right-aligned last-modified column.
 - sort?: boolean = true — Directories first, then by name. Turn off to keep the caller's order.
 - iconSize?: number = 15 — Row icon size in px.
+- typeIcons?: boolean = true — Draw a type-derived icon (folder, file kind) for a node without `icon`. Off for a tree of things that are not files: only the nodes' own icons show.
 - loading?: boolean = false — Skeleton rows while the initial listing loads.
 - skeletonRows?: number = 8
 - emptyLabel?: string — Empty-state copy when `nodes` is empty.
@@ -3058,6 +3064,7 @@ Props:
 - focusedId?: string
 - sort: boolean
 - iconSize: number — Rendered size of the row's icon, in px.
+- typeIcons?: boolean — Draw the type-derived icon when the node names none. Off: only `node.icon`.
 - checkable: boolean — Render a tri-state checkbox per row (multi-select mode).
 - checked: Set<string>
 - stats: Map<string, NodeStats> — Per-node state, derived once by the root for the whole tree.
@@ -4278,6 +4285,40 @@ Example (Liquid toggle):
   <LpLiquidToggle v-model="live" label="Go live" />
   <LpLiquidToggle v-model="beta" label="Beta features" />
   <LpLiquidToggle disabled label="Locked by your plan" />
+</div>
+```
+
+## LpLiveRegion
+
+import { LpLiveRegion } from "@leavepulse/ui"
+
+Section: Patterns
+
+The kit's one way to speak to a screen reader without showing anything: a
+hidden status region that reads `text` when it changes. Every component that
+announces (a slide reached, a copy, a move, an upload done) uses it, so they
+all behave alike: polite by default, read whole (aria-atomic), always in the
+page so the first message is not lost while the region mounts.
+
+  <LpLiveRegion :text="status" />
+  <LpLiveRegion :text="live.text" assertive />   // live = useAnnounce()
+
+`assertive` interrupts, for the reply to a key just pressed (a sortable
+list's "moved to 3 of 5"); anything else waits its turn.
+
+Props:
+- text?: string = ""
+- assertive?: boolean = false
+
+Example (LiveRegion):
+```vue
+<div class="flex flex-col items-start gap-3">
+  <div class="flex flex-wrap gap-2">
+    <LpButton variant="outline" @click="live.say('Copied server.address')">Copy (same message each time)</LpButton>
+    <LpButton variant="outline" @click="live.say('Moved to position ' + (++n % 5 + 1) + ' of 5')">Move a row</LpButton>
+  </div>
+  <p class="text-xs text-muted">A screen reader hears: <span class="text-ink">{{ live.text || '—' }}</span></p>
+  <LpLiveRegion :text="live.text" />
 </div>
 ```
 
@@ -6395,7 +6436,7 @@ Props:
 
 Events: update:modelValue [value: string]
 
-Slots: #default
+Slots: #default; #option-end { option: RadioOption; }
 
 Example (Switch · Checkbox · Radio):
 ```vue
@@ -8118,7 +8159,7 @@ page below slides rather than jumps.
 
 Props:
 - loading: boolean
-- immediate?: boolean = false — Show the skeleton at once rather than after LpSkeleton's short wait.
+- immediate?: boolean — Show the skeleton at once rather than after LpSkeleton's short wait.
 
 Slots: #skeleton; #default
 
@@ -9953,8 +9994,8 @@ import { LpTreeSelect } from "@leavepulse/ui"
 Section: Forms
 
 A pick from a tree: a permission node, a region then its node, a category
-path, a folder. The list is a tree under the field, opening where the
-current pick is.
+path, a folder. The list is an LpFileTree under the field, opening where
+the current pick is.
 
   <LpTreeSelect v-model="node" :items="regions" />
   <LpTreeSelect v-model="perms" :items="permissionTree" multiple />
@@ -9962,11 +10003,21 @@ current pick is.
 - The trigger shows the pick as its path ("Europe › Frankfurt"); with
   `multiple` the count. `branches` lets a node with children be picked too
   (off: only leaves are choosable, a branch just opens).
-- Typing in the search box filters to matching nodes and the way to them.
-- A tree to the keyboard: ↑ ↓ move, → opens or goes in, ← closes or goes
-  up, Enter or Space picks, Home End jump, Escape closes the list.
-- Opening a branch slides its children in; a branch's right-click menu
-  expands or collapses everything under it.
+- Enter, Space, ↓ or ↑ on the trigger open the list. Typing in the search
+  box filters to matching nodes and the way to them; ↓ steps into the tree.
+- The tree's keyboard (LpFileTree's): ↑ ↓ move, → opens or goes in, ← closes
+  or goes up, Home End jump, Enter picks (Space too, or ticks with
+  `multiple`), Shift+F10 opens a branch's menu, Escape closes the list and
+  Tab moves on from the field.
+- A branch's right-click menu expands or collapses everything under it.
+
+`multiple` uses the tree's checkboxes, which cascade: ticking a branch ticks
+what is under it, and a branch reads ticked while all of it is. The model
+keeps, in tree order:
+- `branches` off: the ticked leaves only. A branch is a way to tick its
+  leaves at once, never a value.
+- `branches` on: the ticked leaves and every fully ticked branch. A branch
+  in the model stands for all of it, so it shows with its leaves ticked.
 
 Props:
 - items: TreeSelectNode[]

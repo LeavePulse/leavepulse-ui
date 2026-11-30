@@ -42,6 +42,7 @@ export type SignatureStroke = { x: number; y: number; p: number }[]
  *   signature the same way. The pad itself is a focusable image named by
  *   whether it is signed.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -396,7 +397,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         <LpIcon name="lucide:eraser" :size="13" /> {{ labels.clear }}
       </button>
     </div>
-    <p class="sr-only" aria-live="polite">{{ empty ? "" : labels.signed }}</p>
+    <LpLiveRegion :text="empty ? '' : labels.signed" />
       </div>
     </LpContextMenu>
   </div>

@@ -40,6 +40,8 @@ export type CarouselLabels = {
  *   focus is in it (not in a field), and the slide reached is announced
  *   when the person moved it.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
@@ -136,7 +138,7 @@ function onScroll() {
   }
 }
 
-const announced = ref("")
+const announced = useAnnounce()
 function goTo(target: number, options: { announce?: boolean; smooth?: boolean } = {}) {
   const at = Math.max(0, Math.min(lastStart.value, target))
   const slide = slides()[at]
@@ -148,7 +150,7 @@ function goTo(target: number, options: { announce?: boolean; smooth?: boolean } 
   const smooth = options.smooth ?? !prefersReducedMotion(nodeWindow(el))
   el.scrollBy({ left: delta, behavior: smooth ? "smooth" : "instant" })
   if (at !== index.value) index.value = at
-  if (options.announce) announced.value = labels.value.slide.replace("{n}", String(at + 1)).replace("{total}", String(props.items.length))
+  if (options.announce) announced.say(labels.value.slide.replace("{n}", String(at + 1)).replace("{total}", String(props.items.length)))
 }
 /* The right-click menu: the arrows and the pause, for a mouse that has not found them. */
 const menu = computed<ContextMenuItemDef[]>(() => [
@@ -324,7 +326,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
         <LpIcon :name="stopped ? 'lucide:play' : 'lucide:pause'" :size="12" />
       </button>
     </div>
-    <p class="sr-only" aria-live="polite">{{ announced }}</p>
+    <LpLiveRegion :text="announced.text" />
       </div>
     </LpContextMenu>
   </section>

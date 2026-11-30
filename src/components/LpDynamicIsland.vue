@@ -24,6 +24,8 @@ export default { inheritAttrs: false }
  *   app's: buttons in it work as anywhere.
  * - Under reduced motion it changes size at once.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, useSlots, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useResizeObserver } from "../composables/useResizeObserver"
@@ -63,10 +65,10 @@ const height = computed(() => (current.value && size.value ? size.value.h : prop
 const radius = computed(() => Math.min(height.value / 2, 28))
 
 /* Said once per view, from the view's text as it first shows. */
-const said = ref("")
+const said = useAnnounce()
 watch(current, async (view) => {
   await nextTick()
-  said.value = view ? (inner.value?.textContent ?? "").replace(/\s+/g, " ").trim() : ""
+  said.say(view ? (inner.value?.textContent ?? "").replace(/\s+/g, " ").trim() : "")
 })
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
@@ -93,6 +95,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         <slot :name="current" />
       </div>
     </Transition>
-    <span class="sr-only" role="status">{{ said }}</span>
+    <LpLiveRegion :text="said.text" />
   </div>
 </template>

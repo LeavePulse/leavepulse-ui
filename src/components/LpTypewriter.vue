@@ -29,6 +29,7 @@ export default { inheritAttrs: false }
  * is on screen and pauses while it is off screen or the tab is hidden. Under
  * reduced motion whole strings appear and swap without typing.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { isElement } from "../composables/useView"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
@@ -187,7 +188,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <component :is="as" :ref="setRoot" :class="rootClass" v-bind="rest">
-    <span class="sr-only" aria-live="polite">{{ announced }}</span>
+    <LpLiveRegion :text="announced" />
     <!-- The zero-width space keeps a baseline while nothing is typed yet, so
          the empty box does not sink below the text around it. -->
     <span aria-hidden="true" class="[grid-area:1/1]"

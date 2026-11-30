@@ -38,6 +38,7 @@ export type CopyValue =
  * click; a getter that takes seconds may be refused, which surfaces as the
  * `failed` state and the `error` event rather than as an exception.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed, ref, useAttrs } from "vue"
 import { COPY_LABELS, useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
@@ -180,6 +181,6 @@ const attrs = useAttrs()
     </LpButton>
   </LpTooltip>
   <!-- The tip only speaks on hover/focus; the result is announced either way. -->
-  <span class="sr-only" role="status" aria-live="polite">{{ state === "idle" ? "" : tip }}</span>
+  <LpLiveRegion :text="state === 'idle' ? '' : tip" />
 </template>
 

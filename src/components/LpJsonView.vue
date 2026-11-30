@@ -35,6 +35,8 @@ export type JsonViewLabels = {
  * - A branch folds open with its children rising in. A value's right-click
  *   menu copies its path or its value, and opens or shuts everything under it.
  */
+import LpLiveRegion from "./LpLiveRegion.vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { computed, onMounted, provide, ref } from "vue"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
@@ -78,7 +80,7 @@ function foldUnder(path: string, open: boolean) {
 }
 
 const clipboard = useClipboard()
-const status = ref("")
+const status = useAnnounce()
 async function copyValue(value: unknown) {
   await clipboard.copy(JSON.stringify(value, null, 2) ?? String(value))
 }
@@ -86,7 +88,7 @@ async function copy(path: string) {
   const p = path || "$"
   // Said, and reported, only when it reached the clipboard.
   if (!(await clipboard.copy(p))) return
-  status.value = labels.value.copied.replace("{path}", p)
+  status.say(labels.value.copied.replace("{path}", p))
   emit("copy", p)
 }
 
@@ -155,6 +157,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-auto ro
     <ul v-else ref="tree" role="tree" class="m-0 p-0" @keydown="onTreeKeydown">
       <JsonNode :value="parsed.value" path="" :depth="0" :expand-depth="expandDepth" :count-label="count" :labels="labels" @copy="copy" @copy-value="copyValue" @fold="foldUnder" />
     </ul>
-    <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
+    <LpLiveRegion :text="status.text" />
   </div>
 </template>
