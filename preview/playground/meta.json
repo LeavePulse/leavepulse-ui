@@ -1430,6 +1430,88 @@
    }
   ]
  },
+ "LpCarousel": {
+  "props": [
+   {
+    "name": "items",
+    "type": "T[]",
+    "required": true
+   },
+   {
+    "name": "perView",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Slides in view at once; a fraction lets the next one peek in."
+   },
+   {
+    "name": "gap",
+    "type": "number | undefined",
+    "required": false,
+    "default": "16",
+    "description": "Space between slides, px."
+   },
+   {
+    "name": "step",
+    "type": "\"slide\" | \"page\" | undefined",
+    "required": false,
+    "default": "\"slide\"",
+    "description": "What the arrows move by: one slide, or a view's worth.",
+    "choices": [
+     "slide",
+     "page"
+    ]
+   },
+   {
+    "name": "autoplay",
+    "type": "number | boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Move on by itself every so many ms (true: 5000)."
+   },
+   {
+    "name": "arrows",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "dots",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Accessible name of the carousel."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<CarouselLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: number]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{ item: T; index: number; active: boolean; }"
+   }
+  ]
+ },
  "LpChart": {
   "props": [
    {
@@ -8549,6 +8631,95 @@
   ],
   "slots": []
  },
+ "LpRating": {
+  "props": [
+   {
+    "name": "max",
+    "type": "number | undefined",
+    "required": false,
+    "default": "5"
+   },
+   {
+    "name": "half",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "readonly",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "clearable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "texts",
+    "type": "string[] | undefined",
+    "required": false,
+    "description": "A name per whole score, from 1."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"lucide:star\""
+   },
+   {
+    "name": "tone",
+    "type": "ToneName | undefined",
+    "required": false,
+    "default": "\"warning\""
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "sm",
+     "lg"
+    ]
+   },
+   {
+    "name": "name",
+    "type": "string | undefined",
+    "required": false,
+    "description": "For a form: a hidden input carrying the score."
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "labels",
+    "type": "Partial<RatingLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: number]"
+   }
+  ],
+  "slots": []
+ },
  "LpReactions": {
   "props": [
    {
@@ -10265,6 +10436,68 @@
     "type": "{ item: SidebarItem; active: boolean; }"
    }
   ]
+ },
+ "LpSignaturePad": {
+  "props": [
+   {
+    "name": "height",
+    "type": "number | undefined",
+    "required": false,
+    "default": "180",
+    "description": "Height of the pad in px; it fills its width."
+   },
+   {
+    "name": "width",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2.6",
+    "description": "Line width at rest, px."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "typeable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Offer typing the name instead of drawing it."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SignaturePadLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   },
+   {
+    "name": "strokes",
+    "type": "SignatureStroke[] | undefined",
+    "required": false,
+    "default": "[]"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   },
+   {
+    "name": "end",
+    "type": "[]"
+   },
+   {
+    "name": "update:strokes",
+    "type": "[value: SignatureStroke[]]"
+   }
+  ],
+  "slots": []
  },
  "LpSkeleton": {
   "props": [
@@ -13291,11 +13524,11 @@
     "type": "[error: { cause: VideoErrorCause; message: string; }]"
    },
    {
-    "name": "play",
+    "name": "pause",
     "type": "[]"
    },
    {
-    "name": "pause",
+    "name": "play",
     "type": "[]"
    },
    {

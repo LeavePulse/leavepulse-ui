@@ -1,0 +1,73 @@
+import { expect, test } from "./fixtures"
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=content-bits")
+})
+
+test("carousel: arrows, dots and keys move it, and scrolling reports the slide", async ({ page }) => {
+  const carousel = page.getByRole("region", { name: "Numbers" })
+  await expect(carousel.getByRole("group", { name: "1 of 5" })).toBeVisible()
+  await carousel.hover()
+  await page.getByRole("button", { name: "Next slide" }).click()
+  await expect(page.getByTestId("slide")).toHaveText("1")
+  await page.getByRole("button", { name: "Go to slide 4" }).click()
+  await expect(page.getByTestId("slide")).toHaveText("3")
+  await expect(page.getByRole("button", { name: "Next slide" })).toBeDisabled()
+  await page.getByRole("button", { name: "Go to slide 1" }).focus()
+  await page.keyboard.press("End")
+  await expect(page.getByTestId("slide")).toHaveText("3")
+  await page.keyboard.press("Home")
+  await expect(page.getByTestId("slide")).toHaveText("0")
+  // A scroll by hand (a swipe, a trackpad) is reported too.
+  await carousel.locator("[data-lp-carousel-slide]").first().locator("..").evaluate((el) => el.scrollBy({ left: el.clientWidth, behavior: "instant" }))
+  await expect(page.getByTestId("slide")).toHaveText("2")
+})
+
+test("rating: a press sets it, the same press clears it, keys step, the text shows", async ({ page }) => {
+  const group = page.getByRole("radiogroup", { name: "Score" })
+  await group.getByRole("radio").nth(3).click()
+  await expect(page.getByTestId("score")).toHaveText("4")
+  await expect(page.locator("[data-lp-rating]").first()).toContainText("Good")
+  await group.getByRole("radio").nth(3).click()
+  await expect(page.getByTestId("score")).toHaveText("0")
+  await group.getByRole("radio").first().focus()
+  await page.keyboard.press("End")
+  await expect(page.getByTestId("score")).toHaveText("5")
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.getByTestId("score")).toHaveText("4")
+  await expect(group.getByRole("radio", { checked: true })).toBeFocused()
+})
+
+test("rating: half takes the left half of a star, and the read-only one names its score", async ({ page }) => {
+  const star = page.getByRole("radiogroup", { name: "Half" }).getByRole("radio").nth(2)
+  const box = (await star.boundingBox())!
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2)
+  await expect(page.getByTestId("half")).toHaveText("2.5")
+  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height / 2)
+  await expect(page.getByTestId("half")).toHaveText("3")
+  await expect(page.getByRole("img", { name: "Rated 3.5 of 5" })).toBeVisible()
+})
+
+test("signature pad: drawing signs it, undo and clear take it back, typing signs too", async ({ page }) => {
+  const pad = page.getByRole("img", { name: /Signature pad/ })
+  const b = (await pad.boundingBox())!
+  await page.mouse.move(b.x + 30, b.y + 80)
+  await page.mouse.down()
+  for (let i = 1; i <= 12; i++) await page.mouse.move(b.x + 30 + i * 18, b.y + 80 + Math.sin(i) * 20)
+  await page.mouse.up()
+  await expect(page.getByTestId("signed")).toHaveText("yes:1")
+  await expect(pad).toHaveAccessibleName("Signature pad: Signed")
+  await page.mouse.move(b.x + 300, b.y + 60)
+  await page.mouse.down()
+  await page.mouse.move(b.x + 340, b.y + 90, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByTestId("signed")).toHaveText("yes:2")
+  await page.getByRole("button", { name: "Undo" }).click()
+  await expect(page.getByTestId("signed")).toHaveText("yes:1")
+  await page.getByRole("button", { name: "Clear" }).click()
+  await expect(page.getByTestId("signed")).toHaveText("no:0")
+
+  await page.getByRole("button", { name: "Type instead" }).click()
+  await page.getByRole("textbox", { name: "Your name" }).fill("Ada Lovelace")
+  await expect(page.getByTestId("signed")).toHaveText("yes:0")
+})

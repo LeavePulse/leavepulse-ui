@@ -84,6 +84,9 @@ import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
 import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
 import type { SoundToggleLabels } from "../components/LpSoundToggle.vue"
+import type { CarouselLabels } from "../components/LpCarousel.vue"
+import type { RatingLabels } from "../components/LpRating.vue"
+import type { SignaturePadLabels } from "../components/LpSignaturePad.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -181,6 +184,9 @@ export interface KitLabels {
   chatComposer: FullLabels<ChatComposerLabels>
   ghostInput: FullLabels<GhostInputLabels>
   soundToggle: FullLabels<SoundToggleLabels>
+  carousel: FullLabels<CarouselLabels>
+  rating: FullLabels<RatingLabels>
+  signaturePad: FullLabels<SignaturePadLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -593,6 +599,26 @@ export const uk: KitLabels = {
     remove: "Прибрати {name}",
     drop: "Відпустіть, щоб додати файли",
     field: "Повідомлення",
+  },
+  carousel: {
+    carousel: "Карусель",
+    slide: "{n} з {total}",
+    previous: "Попередній слайд",
+    next: "Наступний слайд",
+    goTo: "До слайда {n}",
+    pause: "Пауза",
+    play: "Відтворити",
+  },
+  rating: { rating: "Оцінка", value: "{value} з {max}", readonly: "Оцінка {value} з {max}" },
+  signaturePad: {
+    placeholder: "Підпишіть тут",
+    pad: "Поле для підпису",
+    clear: "Очистити",
+    undo: "Скасувати",
+    type: "Надрукувати",
+    draw: "Намалювати",
+    typedName: "Ваше ім'я",
+    signed: "Підписано",
   },
   soundToggle: {
     toggle: "Звуки інтерфейсу",

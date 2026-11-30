@@ -329,7 +329,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-155 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+158 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (28)</summary>
@@ -366,7 +366,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (36)</summary>
+<summary><b>Forms</b> (38)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -391,10 +391,12 @@ from the comment that opens the component.
 - `LpRadioGroup`: A set of radio buttons for one choice among a few.
 - `LpRangeCalendar`: Inline range calendar (reka RangeCalendar).
 - `LpRangeSlider`: Two thumbs on one track: a range rather than a value.
+- `LpRating`: A score out of a few stars: how a release went, how good an answer was, a review.
 - `LpRepeater`: Repeatable form rows with add and remove buttons and a stable identity per row.
 - `LpSecretField`: A value someone must be able to read and copy but should not have on screen by default: an API key, a bot token, a webhook secret, a recovery code.
 - `LpSegmented`: Segmented control — a compact bar of mutually-exclusive options with a sliding pill marking the selection (iOS-style).
 - `LpSelect`: One select to rule them all — built on reka-ui Combobox.
+- `LpSignaturePad`: A signature, drawn with a finger, a pen or a mouse: a delivery accepted, a contract agreed, a change approved.
 - `LpSlider`: One value on a track, dragged or stepped with the keys.
 - `LpSwitch`: An on/off switch with a label.
 - `LpTagsInput`: Free-form list of short values: emails, labels, hostnames.
@@ -408,9 +410,10 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (23)</summary>
+<summary><b>Data</b> (24)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
+- `LpCarousel`: A row of slides seen a few at a time: screenshots of a release, plans side by side, a gallery of servers, onboarding cards.
 - `LpChart`: Token-driven SVG chart: line, area and bar off one data shape.
 - `LpCountdown`: Time left until something: "resend the code in 0:42", "maintenance in 2d 3h", "the lobby closes in 4:59".
 - `LpDataList`: Facts about one thing, as label and value pairs: a server's address, region, uptime and version; an account's id, plan and creation date.
