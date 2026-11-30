@@ -62,3 +62,21 @@ test("wheel picker: keys step past a disabled row, a press turns to a row, scrol
   await page.mouse.wheel(0, 36 * 3)
   await expect(page.getByTestId("hour")).toHaveText("15", { timeout: 3000 })
 })
+
+test("image compare: the right-click menu shows one side or splits in the middle", async ({ page }) => {
+  const compare = page.locator("[data-lp-image-compare]")
+  await compare.click({ button: "right" })
+  await page.getByRole("menuitemradio", { name: "Show after" }).click()
+  await expect(page.getByTestId("split")).toHaveText("0.00")
+  await compare.click({ button: "right" })
+  await page.getByRole("menuitemradio", { name: "Show before" }).click()
+  await expect(page.getByTestId("split")).toHaveText("1.00")
+  await compare.click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Split in the middle" }).click()
+  await expect(page.getByTestId("split")).toHaveText("0.50")
+})
+
+test("avatar group: a face with a menu opens it on right-click", async ({ page }) => {
+  await page.getByRole("img", { name: "Ada Lovelace" }).click({ button: "right" })
+  await expect(page.getByRole("menuitem", { name: "Message" })).toBeVisible()
+})

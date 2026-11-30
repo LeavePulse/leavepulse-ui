@@ -8,6 +8,10 @@ export type ImageCompareLabels = {
   after: string
   /** The divider's name for a screen reader. */
   divider: string
+  /** The right-click menu. */
+  showBefore: string
+  showAfter: string
+  middle: string
 }
 </script>
 
@@ -35,6 +39,8 @@ import { useGesture } from "../composables/useGesture"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
+import { durationToken } from "../composables/easing"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -55,7 +61,14 @@ const props = withDefaults(
 const position = defineModel<number>({ default: 0.5 })
 const labels = useLabels<ImageCompareLabels>(
   "imageCompare",
-  { before: "Before", after: "After", divider: "Divider between before and after" },
+  {
+    before: "Before",
+    after: "After",
+    divider: "Divider between before and after",
+    showBefore: "Show before",
+    showAfter: "Show after",
+    middle: "Split in the middle",
+  },
   () => props.labels,
 )
 
@@ -112,12 +125,32 @@ onMounted(() => {
 })
 const afterClip = computed(() => ({ clipPath: rtl.value ? `inset(0 ${percent.value} 0 0)` : `inset(0 0 0 ${percent.value})` }))
 
+/* The right-click menu: all of one side, or back to the middle, gliding there. */
+const gliding = ref(false)
+let glideTimer = 0
+function glideTo(at: number) {
+  gliding.value = true
+  position.value = at
+  window.clearTimeout(glideTimer)
+  glideTimer = window.setTimeout(() => (gliding.value = false), durationToken("duration-slow", 320, root.value ?? undefined) + 30)
+}
+const menu = computed<ContextMenuItemDef[]>(() => [
+  { label: labels.value.showBefore, selected: position.value === 1, onSelect: () => glideTo(1) },
+  { label: labels.value.showAfter, selected: position.value === 0, onSelect: () => glideTo(0) },
+  { label: labels.value.middle, icon: "lucide:columns-2", separatorBefore: true, disabled: Math.abs(position.value - 0.5) < 0.005, onSelect: () => glideTo(0.5) },
+])
+/* Only a glide is eased; a drag follows the pointer exactly. */
+const glideClass = computed(() =>
+  gliding.value ? "transition-[clip-path,inset-inline-start] duration-[var(--duration-slow)] ease-[var(--ease-travel)] motion-reduce:transition-none" : "",
+)
+
 const { class: rootClass, attrs: rest } = useMergedAttrs(
   () => "group/compare relative isolate select-none overflow-hidden rounded-card bg-surface-soft touch-pan-y",
 )
 </script>
 
 <template>
+  <LpContextMenu :items="menu">
   <div
     ref="root"
     v-bind="rest"
@@ -130,7 +163,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <img v-if="before" :src="before" :alt="beforeAlt ?? labels.before" class="size-full object-cover" draggable="false" />
       </slot>
     </div>
-    <div class="absolute inset-0" :style="afterClip">
+    <div class="absolute inset-0" :class="glideClass" :style="afterClip">
       <slot name="after">
         <img v-if="after" :src="after" :alt="afterAlt ?? labels.after" class="size-full object-cover" draggable="false" />
       </slot>
@@ -151,6 +184,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       :aria-valuenow="Math.round(position * 100)"
       :aria-valuetext="`${labels.before} ${Math.round(position * 100)}%`"
       class="absolute inset-y-0 z-10 w-0 outline-none"
+      :class="glideClass"
       :style="{ insetInlineStart: percent }"
       data-lp-compare-divider
       @keydown="onKeydown"
@@ -164,4 +198,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </span>
     </div>
   </div>
+  </LpContextMenu>
 </template>

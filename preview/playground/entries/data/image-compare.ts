@@ -6,7 +6,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Image compare",
   description:
-    "Two pictures of the same thing split by a divider dragged across: a theme before and after, a compressed image against the original. A press anywhere moves the divider there and drags it; on touch only a sideways drag does, so the page still scrolls. `hover` follows a mouse without pressing. The divider is a slider to the keyboard (arrows 5%, Shift 20%, Home/End). `v-model` is its place, 0–1. `#before`/`#after` slots take any content in place of an image. Follows the reading direction.",
+    "Two pictures of the same thing split by a divider dragged across: a theme before and after, a compressed image against the original. A press anywhere moves the divider there and drags it; on touch only a sideways drag does, so the page still scrolls. `hover` follows a mouse without pressing. The divider is a slider to the keyboard (arrows 5%, Shift 20%, Home/End). `v-model` is its place, 0–1. `#before`/`#after` slots take any content in place of an image. Right-click it to show all of one side or split in the middle again; the divider glides there. Follows the reading direction.",
   components: { LpImageCompare },
   state: () => reactive({ split: 0.5, pic: avatarSunny }),
   template: `<div class="flex flex-col gap-4">

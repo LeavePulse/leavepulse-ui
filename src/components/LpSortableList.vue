@@ -12,6 +12,11 @@ export type SortableListLabels = {
   moved: string
   dropped: string
   cancelled: string
+  /** The row's right-click menu. */
+  moveTop: string
+  moveUp: string
+  moveDown: string
+  moveBottom: string
 }
 </script>
 
@@ -42,6 +47,7 @@ import { durationToken, easingToken, prefersReducedMotion } from "../composables
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -50,6 +56,8 @@ const props = withDefaults(
     itemKey?: (item: T) => string | number
     /** What a screen reader calls the item. Defaults to its key. */
     itemLabel?: (item: T) => string
+    /** The app's own items for a row's right-click menu, after the kit's moves. */
+    itemMenu?: (item: T) => ContextMenuItemDef[]
     /** Pick rows up by a grip at the start; false makes the whole row the grip. */
     handle?: boolean
     disabled?: boolean
@@ -73,6 +81,10 @@ const labels = useLabels<SortableListLabels>(
     moved: "{item} moved to {position} of {total}.",
     dropped: "{item} dropped at {position} of {total}.",
     cancelled: "Move cancelled. {item} is back at {position} of {total}.",
+    moveTop: "Move to top",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    moveBottom: "Move to bottom",
   },
   () => props.labels,
 )
@@ -185,6 +197,27 @@ function glide(before: Map<string, DOMRect>) {
   }
 }
 
+/*
+ * A row's right-click menu: the moves a drag makes, for a mouse that would
+ * rather not drag and for a list too long to drag across, then the app's own.
+ */
+function rowMenu(item: T): ContextMenuItemDef[] {
+  const index = model.value.indexOf(item)
+  const last = model.value.length - 1
+  const go = (to: number) => () => {
+    moveTo(index, to, true)
+    say(labels.value.moved, item, to)
+  }
+  const moves: ContextMenuItemDef[] = [
+    { label: labels.value.moveTop, icon: "lucide:arrow-up-to-line", disabled: index === 0, onSelect: go(0) },
+    { label: labels.value.moveUp, icon: "lucide:arrow-up", disabled: index === 0, onSelect: go(index - 1) },
+    { label: labels.value.moveDown, icon: "lucide:arrow-down", disabled: index === last, onSelect: go(index + 1) },
+    { label: labels.value.moveBottom, icon: "lucide:arrow-down-to-line", disabled: index === last, onSelect: go(last) },
+  ]
+  const own = props.itemMenu?.(item) ?? []
+  return own.length ? [...moves, { ...own[0]!, separatorBefore: true }, ...own.slice(1)] : moves
+}
+
 const describedBy = `lp-sortable-help-${useId()}`
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex flex-col gap-1.5")
 </script>
@@ -192,9 +225,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
 <template>
   <div ref="root" v-bind="rest" data-lp-sortable-list>
     <ul :class="rootClass" data-drop-zone="list" data-drop-sort role="list">
+      <LpContextMenu v-for="(item, index) in model" :key="keyOf(item)" :items="disabled ? [] : rowMenu(item)">
       <li
-        v-for="(item, index) in model"
-        :key="keyOf(item)"
         :data-drag-key="keyOf(item)"
         class="group/row flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-2 text-sm transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] data-[drag-source]:opacity-40"
         :class="[
@@ -222,6 +254,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           <slot :item="item" :index="index" :dragging="dragging === item" />
         </div>
       </li>
+      </LpContextMenu>
     </ul>
     <p :id="describedBy" class="sr-only">{{ labels.instructions }}</p>
     <p class="sr-only" role="status" aria-live="assertive">{{ message }}</p>

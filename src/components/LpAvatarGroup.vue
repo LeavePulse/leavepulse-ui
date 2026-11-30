@@ -1,5 +1,6 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 export default { inheritAttrs: false }
 
 /** Wording of LpAvatarGroup. */
@@ -19,6 +20,8 @@ export interface AvatarGroupItem {
   id?: string | number
   /** As on LpAvatar: an identicon while there is no picture (`true` seeds it from `name`). */
   identicon?: boolean | string
+  /** This face's right-click menu (message, view profile…), headed by its name and picture, as on LpAvatar. */
+  menu?: ContextMenuItemDef[]
 }
 </script>
 
@@ -115,6 +118,7 @@ const slot =
           tabindex="0"
           role="img"
           :aria-label="item.name"
+          :menu-items="item.menu"
         />
       </LpTooltip>
     </li>

@@ -10441,6 +10441,12 @@
     "description": "What a screen reader calls the item. Defaults to its key."
    },
    {
+    "name": "itemMenu",
+    "type": "((item: T) => ContextMenuItemDef[]) | undefined",
+    "required": false,
+    "description": "The app's own items for a row's right-click menu, after the kit's moves."
+   },
+   {
     "name": "handle",
     "type": "boolean | undefined",
     "required": false,

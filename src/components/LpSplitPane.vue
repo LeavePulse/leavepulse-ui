@@ -6,6 +6,10 @@ export default { inheritAttrs: false }
 export type SplitPaneLabels = {
   /** The divider's name for a screen reader. */
   divider: string
+  /** The divider's right-click menu. */
+  reset: string
+  collapse: string
+  expand: string
 }
 </script>
 
@@ -35,6 +39,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { durationToken } from "../composables/easing"
 import { nodeWindow } from "../composables/useView"
 
@@ -63,7 +68,11 @@ const emit = defineEmits<{
   (e: "resize-end", size: number): void
 }>()
 
-const labels = useLabels<SplitPaneLabels>("splitPane", { divider: "Resize panes" }, () => props.labels)
+const labels = useLabels<SplitPaneLabels>(
+  "splitPane",
+  { divider: "Resize panes", reset: "Reset size", collapse: "Collapse", expand: "Expand" },
+  () => props.labels,
+)
 
 const stored = usePersisted<number | null>(() => props.persist && `lp-split-pane:${props.persist}`, null, {
   validate: (v): v is number | null => v === null || (typeof v === "number" && v >= 0 && v <= 100),
@@ -185,6 +194,26 @@ watch(size, (next, prev) => {
   }, durationToken("duration-slow", 320, root.value) + 40)
 })
 
+/* The divider's right-click menu: back to the default, and fold or unfold. */
+const menu = computed<ContextMenuItemDef[]>(() =>
+  props.disabled
+    ? []
+    : [
+        {
+          label: labels.value.reset,
+          icon: "lucide:rotate-ccw",
+          disabled: Math.abs(size.value - props.defaultSize) < 0.5,
+          onSelect: () => {
+            size.value = props.defaultSize
+            lastOpen.value = props.defaultSize
+          },
+        },
+        ...(props.collapsible
+          ? [{ label: collapsed.value ? labels.value.expand : labels.value.collapse, icon: collapsed.value ? "lucide:panel-left-open" : "lucide:panel-left-close", onSelect: toggle }]
+          : []),
+      ],
+)
+
 const startStyle = computed(() => ({ flexBasis: `${size.value}%` }))
 const contentStyle = computed(() => {
   const keep = (folding.value || collapsed.value) && openPx.value ? `${openPx.value}px` : undefined
@@ -226,6 +255,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         <slot name="start" />
       </div>
     </div>
+    <LpContextMenu :items="menu">
     <div
       role="separator"
       :tabindex="disabled ? -1 : 0"
@@ -255,6 +285,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         aria-hidden="true"
       />
     </div>
+    </LpContextMenu>
     <div class="min-h-0 min-w-0 flex-1 overflow-auto" data-lp-split-end>
       <slot name="end" />
     </div>

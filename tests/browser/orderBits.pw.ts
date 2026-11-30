@@ -71,3 +71,28 @@ test("split pane: dragging moves the divider within bounds, keys step, Enter fol
   await page.keyboard.press("Enter")
   await expect(page.getByTestId("split")).toHaveText("78")
 })
+
+test("sortable list: a row's right-click menu moves it, the ends disabled where they are", async ({ page }) => {
+  await page.getByText("Deploy", { exact: true }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Move to top" }).click()
+  await expect(page.getByTestId("order")).toHaveText("Deploy,Build,Test,Notify")
+  await page.getByText("Deploy", { exact: true }).click({ button: "right" })
+  await expect(page.getByRole("menuitem", { name: "Move up" })).toHaveAttribute("aria-disabled", "true")
+  await page.getByRole("menuitem", { name: "Move to bottom" }).click()
+  await expect(page.getByTestId("order")).toHaveText("Build,Test,Notify,Deploy")
+})
+
+test("split pane: the divider's right-click menu folds, unfolds and resets", async ({ page }) => {
+  const divider = page.getByRole("separator", { name: "Resize panes" })
+  await divider.click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Collapse" }).click()
+  await expect(page.getByTestId("split")).toHaveText("0")
+  await divider.click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Expand" }).click()
+  await expect(page.getByTestId("split")).toHaveText("40")
+  await divider.focus()
+  await page.keyboard.press("ArrowRight")
+  await divider.click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Reset size" }).click()
+  await expect(page.getByTestId("split")).toHaveText("50")
+})

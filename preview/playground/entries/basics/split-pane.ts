@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "SplitPane",
   description:
-    "Two panes with a divider dragged between them: a list and its detail, code and its preview. Nest one in a pane for three.\n\n- `v-model` is the start pane's share in percent (unbound, it keeps its own from `defaultSize`); `persist` remembers it.\n- `min`/`max` bound it. `collapsible` lets the start pane fold away: double-click the divider or press Enter on it, and it comes back to where it was; dragging well below `min` snaps it shut.\n- The divider is a separator to the keyboard: arrows 2% (Shift 10%), Home/End to the bounds. Follows the reading direction.\n- `direction=\"vertical\"` stacks the panes.",
+    "Two panes with a divider dragged between them: a list and its detail, code and its preview. Nest one in a pane for three.\n\n- `v-model` is the start pane's share in percent (unbound, it keeps its own from `defaultSize`); `persist` remembers it.\n- `min`/`max` bound it. `collapsible` lets the start pane fold away: double-click the divider or press Enter on it, and it comes back to where it was; dragging well below `min` snaps it shut.\n- The divider is a separator to the keyboard: arrows 2% (Shift 10%), Home/End to the bounds. Follows the reading direction.\n- Right-click the divider: Reset size, and Collapse/Expand when `collapsible`.\n- `direction=\"vertical\"` stacks the panes.",
   components: { LpSplitPane },
   state: () => reactive({ left: 30, top: 60 }),
   template: `<div class="flex w-[40rem] max-w-full flex-col gap-2">

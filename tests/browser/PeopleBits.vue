@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import { LpAvatarGroup, LpImageCompare, LpPasswordInput, LpPasswordStrength, LpReactions, LpWheelPicker, type Reaction } from "../../src"
 
-const people = ["Ada Lovelace", "Alan Turing", "Grace Hopper", "Linus T", "Margaret H", "Ken T", "Dennis R"].map((name) => ({ name }))
+const people = ["Ada Lovelace", "Alan Turing", "Grace Hopper", "Linus T", "Margaret H", "Ken T", "Dennis R"].map((name) => ({ name, menu: [{ label: "Message" }] }))
 const password = ref("")
 const split = ref(0.5)
 const reactions = ref<Reaction[]>([{ emoji: "👍", count: 2, people: ["Ada", "Alan"] }])
