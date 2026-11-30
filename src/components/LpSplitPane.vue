@@ -29,7 +29,7 @@ export type SplitPaneLabels = {
  *   Home/End go to the bounds. It follows the reading direction.
  * - `direction="vertical"` stacks the panes; the divider then runs across.
  */
-import { computed, ref, useId } from "vue"
+import { computed, onBeforeUnmount, ref, useId, watch } from "vue"
 import { clamp } from "../composables/clamp"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { useLabels } from "../composables/useLpConfig"
@@ -150,7 +150,43 @@ function onKeydown(event: KeyboardEvent) {
   if (next > 0) lastOpen.value = next
 }
 
-const startStyle = computed(() => ({ flexBasis: `${size.value}%` }))
+/*
+ * Folding and unfolding glide, a drag's snap shut included, and slower than a
+ * step: the pane travels its whole width. Its content keeps the width it had
+ * open and slides under the divider while it fades, instead of being squeezed
+ * into a sliver and rewrapping on the way.
+ */
+const FOLD_MS = 420
+const folding = ref(false)
+const openPx = ref<number | null>(null)
+const startEl = ref<HTMLElement | null>(null)
+let foldTimer = 0
+onBeforeUnmount(() => window.clearTimeout(foldTimer))
+watch(size, (next, prev) => {
+  if ((next === 0) === (prev === 0) || !root.value) return
+  const box = root.value.getBoundingClientRect()
+  const span = vertical.value ? box.height : box.width
+  // Folding: the width it has now. Unfolding: the width it is going back to.
+  const pane = startEl.value?.getBoundingClientRect()
+  openPx.value = next === 0 ? (pane ? (vertical.value ? pane.height : pane.width) : null) : (span * next) / 100
+  folding.value = true
+  window.clearTimeout(foldTimer)
+  foldTimer = window.setTimeout(() => {
+    folding.value = false
+    if (!collapsed.value) openPx.value = null
+  }, FOLD_MS + 40)
+})
+
+const startStyle = computed(() => ({ flexBasis: `${size.value}%`, transitionDuration: folding.value ? `${FOLD_MS}ms` : undefined }))
+const contentStyle = computed(() => {
+  const keep = (folding.value || collapsed.value) && openPx.value ? `${openPx.value}px` : undefined
+  return {
+    [vertical.value ? "minHeight" : "minWidth"]: keep,
+    opacity: collapsed.value ? "0" : "1",
+    // Out quickly as it folds; back in once there is room to read it.
+    transition: `opacity ${collapsed.value ? 200 : 260}ms ease ${collapsed.value ? 0 : 120}ms`,
+  }
+})
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   ["flex min-h-0 min-w-0 overflow-hidden", vertical.value ? "flex-col" : "flex-row"].join(" "),
@@ -161,13 +197,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   <div ref="root" v-bind="rest" :class="rootClass" data-lp-split-pane :data-dragging="dragging ? '' : undefined">
     <div
       :id="startId"
-      class="min-h-0 min-w-0 shrink-0 grow-0 overflow-auto"
-      :class="dragging ? '' : 'transition-[flex-basis] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none'"
+      ref="startEl"
+      class="min-h-0 min-w-0 shrink-0 grow-0"
+      :class="[
+        dragging && !folding ? '' : 'transition-[flex-basis] duration-[var(--duration-medium)] motion-reduce:transition-none',
+        folding ? 'ease-[cubic-bezier(0.65,0,0.35,1)] overflow-hidden' : 'ease-[var(--ease-emphasized)] overflow-auto',
+        collapsed ? 'overflow-hidden' : '',
+      ]"
       :style="startStyle"
       :inert="collapsed || undefined"
       data-lp-split-start
     >
-      <slot name="start" />
+      <div class="h-full motion-reduce:!transition-none" :style="contentStyle">
+        <slot name="start" />
+      </div>
     </div>
     <div
       role="separator"
