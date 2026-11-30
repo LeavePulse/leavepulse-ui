@@ -89,6 +89,7 @@ const history = computed({
 let at = -1
 let draft = ""
 const input = ref<HTMLInputElement | null>(null)
+const sendButton = ref<HTMLButtonElement | null>(null)
 
 function submit() {
   const text = line.value.trim()
@@ -125,12 +126,18 @@ async function tab(back: boolean) {
     line.value = options.value[picked.value]!
     return
   }
-  const found = (await props.complete(line.value)).filter((o) => o !== line.value)
+  const asked = line.value
+  const found = (await props.complete(asked)).filter((o) => o !== asked)
+  // Typed on while the answer was coming: it is for a line that is gone.
+  if (line.value !== asked) return
   if (found.length === 1) line.value = found[0]!
   else if (found.length > 1) {
     options.value = found.slice(0, 50)
     picked.value = -1
     status.value = labels.value.completions.replace("{n}", String(found.length))
+  } else if (!back) {
+    // Nothing to complete: Tab goes on, as it would anywhere, to the Send button.
+    sendButton.value?.focus()
   }
 }
 watch(line, (v) => {
@@ -148,7 +155,8 @@ function onKeydown(event: KeyboardEvent) {
   } else if (event.key === "ArrowDown" && !options.value.length) {
     event.preventDefault()
     walk(-1)
-  } else if (event.key === "Tab" && props.complete && (line.value || options.value.length)) {
+  } else if (event.key === "Tab" && props.complete && (options.value.length || (line.value && !event.shiftKey))) {
+    // Held only to cycle open completions or to ask for some; Shift+Tab leaves as usual.
     event.preventDefault()
     void tab(event.shiftKey)
   } else if (event.key === "Escape" && options.value.length) {
@@ -242,6 +250,7 @@ defineExpose({ focus: () => input.value?.focus() })
       @keydown="onKeydown"
     />
     <button
+      ref="sendButton"
       type="button"
       class="grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
       :aria-label="labels.send"

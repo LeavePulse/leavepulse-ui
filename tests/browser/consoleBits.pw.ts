@@ -33,3 +33,14 @@ test("console input sends on Enter, walks history with arrows and completes with
   await expect(input).toHaveValue("tps")
   await expect(input).toBeFocused()
 })
+
+test("Tab with nothing to complete moves on to Send, and Shift+Tab leaves the field", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=console-bits")
+  const input = page.getByRole("textbox", { name: "Command" })
+  await input.fill("zzz")
+  await input.press("Tab")
+  await expect(page.getByRole("button", { name: "Send" })).toBeFocused()
+  await input.focus()
+  await input.press("Shift+Tab")
+  await expect(input).not.toBeFocused()
+})

@@ -61,6 +61,7 @@ let seq = 0
 export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
   const items = reactive<UploadItem[]>([])
   const controllers = new Map<string, AbortController>()
+  const timers = new Set<ReturnType<typeof setTimeout>>()
   const concurrency = () => Math.max(1, options.concurrency ?? 3)
 
   function pump() {
@@ -72,7 +73,13 @@ export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
   }
 
   async function start(item: UploadItem) {
-    if (!item.file) return
+    // An entry with no file (restored from storage, pushed by hand) cannot run:
+    // left queued, the pump would pick it again and spin.
+    if (!item.file) {
+      item.status = "error"
+      item.error = item.error ?? "No file"
+      return
+    }
     const controller = new AbortController()
     controllers.set(item.id, controller)
     item.status = "uploading"
@@ -86,10 +93,21 @@ export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
           item.loaded = Math.min(loaded, item.size)
         },
       })
-      if (controller.signal.aborted) return
+      // Canceled, but the app's upload finished anyway (it ignored the signal):
+      // still canceled, and its slot is free.
+      if (controller.signal.aborted) {
+        item.status = "canceled"
+        return
+      }
       item.loaded = item.size
       item.status = "done"
-      if (options.removeDoneAfter) setTimeout(() => remove(item.id), options.removeDoneAfter)
+      if (options.removeDoneAfter) {
+        const t = setTimeout(() => {
+          timers.delete(t)
+          remove(item.id)
+        }, options.removeDoneAfter)
+        timers.add(t)
+      }
     } catch (e) {
       if (controller.signal.aborted) item.status = "canceled"
       else {
@@ -138,6 +156,10 @@ export function useUploadQueue(options: UploadQueueOptions): UploadQueue {
   })
   const busy = computed(() => active.value.length > 0)
 
-  if (getCurrentScope()) onScopeDispose(() => controllers.forEach((c) => c.abort()))
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      controllers.forEach((c) => c.abort())
+      timers.forEach((t) => clearTimeout(t))
+    })
   return { items, add, cancel, retry, remove, clearFinished, progress, busy }
 }

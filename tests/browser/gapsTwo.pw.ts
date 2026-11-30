@@ -55,3 +55,14 @@ test("usePolling stops for good when its component unmounts mid-request", async 
   await page.waitForTimeout(900)
   expect(await page.evaluate(() => (window as unknown as { __polls: number }).__polls)).toBeLessThanOrEqual(at + 1)
 })
+
+test("v-busy gives focus back to where it was inside the region", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=gaps-two")
+  const inside = page.getByTestId("region").getByRole("button", { name: "Inside" })
+  await inside.focus()
+  await page.getByRole("button", { name: "Toggle busy" }).evaluate((b: HTMLButtonElement) => b.click())
+  await expect(page.getByTestId("region")).toHaveAttribute("aria-busy", "true")
+  await page.getByRole("button", { name: "Toggle busy" }).evaluate((b: HTMLButtonElement) => b.click())
+  await expect(page.getByTestId("region")).not.toHaveAttribute("aria-busy", "true")
+  await expect(inside).toBeFocused()
+})

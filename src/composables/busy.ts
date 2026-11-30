@@ -1,6 +1,6 @@
 import { h, render, type AppContext, type Directive } from "vue"
 import LpLoader from "../components/LpLoader.vue"
-import { nodeWindow } from "./realm"
+import { isHTMLElement, nodeWindow } from "./realm"
 
 /*
  * A region that is busy keeps its content and its size: a server card while it
@@ -21,16 +21,35 @@ interface BusyState {
   overlay: HTMLElement | null
   timer: ReturnType<typeof setTimeout> | undefined
   madeRelative: boolean
+  /** Where focus was inside the region: inert drops it to the body, and it goes back after. */
+  focused: HTMLElement | null
+  /** A screen reader's line for the label: the overlay is hidden and the region inert. */
+  status: HTMLElement | null
 }
 
 const states = new WeakMap<HTMLElement, BusyState>()
 const read = (value: BusyValue) => (typeof value === "boolean" ? { busy: value, label: undefined } : value)
 
+function say(el: HTMLElement, state: BusyState, label: string | undefined) {
+  if (!label) return
+  if (!state.status) {
+    const status = el.ownerDocument.createElement("span")
+    status.setAttribute("role", "status")
+    status.className = "sr-only"
+    el.ownerDocument.body.append(status)
+    state.status = status
+  }
+  state.status.textContent = label
+}
+
 function on(el: HTMLElement, label: string | undefined, context: AppContext | null) {
-  const state = states.get(el) ?? { overlay: null, timer: undefined, madeRelative: false }
+  const state = states.get(el) ?? { overlay: null, timer: undefined, madeRelative: false, focused: null, status: null }
   states.set(el, state)
   el.setAttribute("aria-busy", "true")
+  const active = el.ownerDocument.activeElement
+  if (isHTMLElement(active) && el.contains(active)) state.focused = active
   el.inert = true
+  say(el, state, label)
   if (state.overlay || state.timer) return
   state.timer = setTimeout(() => {
     state.timer = undefined
@@ -58,6 +77,11 @@ function off(el: HTMLElement) {
   el.removeAttribute("aria-busy")
   el.inert = false
   if (!state) return
+  const doc = el.ownerDocument
+  if (state.focused?.isConnected && (!doc.activeElement || doc.activeElement === doc.body)) state.focused.focus({ preventScroll: true })
+  state.focused = null
+  state.status?.remove()
+  state.status = null
   clearTimeout(state.timer)
   state.timer = undefined
   if (state.overlay) {
@@ -80,6 +104,10 @@ export const vBusy: Directive<HTMLElement, BusyValue> = {
     const v = read(value)
     const was = oldValue == null ? false : read(oldValue).busy
     if (v.busy && !was) on(el, v.label, instance?.$.appContext ?? null)
+    else if (v.busy && was) {
+      const state = states.get(el)
+      if (state) say(el, state, v.label)
+    }
     else if (!v.busy && was) off(el)
   },
   beforeUnmount(el) {

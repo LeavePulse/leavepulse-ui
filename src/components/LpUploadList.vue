@@ -67,6 +67,8 @@ const fill = (text: string, name: string) => text.replace("{name}", name)
 /* What a screen reader is told: a file finishing or failing, not every percent. */
 const announced = ref("")
 const lastStatus = new Map<string, string>()
+/* Two files finishing together are both said: what the watch collects is read out as one line. */
+const said: string[] = []
 watch(
   () => props.items.map((i) => [i.id, i.status] as const),
   (list) => {
@@ -75,8 +77,9 @@ watch(
       lastStatus.set(id, status)
       if (was === status || (status !== "done" && status !== "error")) continue
       const item = props.items.find((i) => i.id === id)
-      if (item) announced.value = `${item.name}: ${status === "done" ? labels.value.done : labels.value.failed}`
+      if (item) said.push(`${item.name}: ${status === "done" ? labels.value.done : labels.value.failed}`)
     }
+    if (said.length) announced.value = said.splice(0).join(". ")
   },
 )
 

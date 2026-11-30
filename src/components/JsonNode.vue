@@ -15,11 +15,16 @@ const props = defineProps<{
   expandDepth: number
   countLabel: (value: unknown[] | object) => string
   labels: JsonViewLabels
+  /** The objects above this one, to stop at a value that contains itself. */
+  ancestors?: object[]
 }>()
 const emit = defineEmits<{ (e: "copy", path: string): void; (e: "copyValue", value: unknown): void; (e: "fold", path: string, open: boolean): void }>()
 
 const isArray = computed(() => Array.isArray(props.value))
-const isBranch = computed(() => props.value !== null && typeof props.value === "object")
+/* A back-reference (a node's `parent`, a store holding itself) would recurse forever once opened. */
+const circular = computed(() => typeof props.value === "object" && props.value !== null && !!props.ancestors?.includes(props.value))
+const isBranch = computed(() => props.value !== null && typeof props.value === "object" && !circular.value)
+const lineage = computed(() => (isBranch.value ? [...(props.ancestors ?? []), props.value as object] : []))
 const entries = computed(() =>
   isArray.value ? (props.value as unknown[]).map((v, i) => [i, v] as const) : Object.entries(props.value as object),
 )
@@ -47,7 +52,7 @@ const menu = computed<ContextMenuItemDef[]>(() => [
     : []),
 ])
 const childPath = (key: string | number) =>
-  typeof key === "number" ? `${props.path}[${key}]` : /^[A-Za-z_$][\w$]*$/.test(key) ? `${props.path}${props.path ? "." : ""}${key}` : `${props.path}["${key}"]`
+  typeof key === "number" ? `${props.path}[${key}]` : /^[A-Za-z_$][\w$]*$/.test(key) ? `${props.path}${props.path ? "." : ""}${key}` : `${props.path}[${JSON.stringify(key)}]`
 
 const tone = computed(() => {
   const v = props.value
@@ -56,11 +61,18 @@ const tone = computed(() => {
   if (typeof v === "boolean") return "text-accent"
   return "text-muted"
 })
-const literal = computed(() => (typeof props.value === "string" ? JSON.stringify(props.value) : String(props.value)))
+const literal = computed(() => (circular.value ? "[Circular]" : typeof props.value === "string" ? JSON.stringify(props.value) : String(props.value)))
 </script>
 
 <template>
-  <li role="treeitem" :aria-expanded="isBranch ? (open ? 'true' : 'false') : undefined" class="group/json list-none" :data-path="path">
+  <li
+    role="treeitem"
+    tabindex="-1"
+    :aria-expanded="isBranch ? (open ? 'true' : 'false') : undefined"
+    :aria-level="depth + 1"
+    class="group/json list-none rounded-inner outline-none focus-visible:[&>div:first-of-type]:ring-2 focus-visible:[&>div:first-of-type]:ring-inset focus-visible:[&>div:first-of-type]:ring-ring"
+    :data-path="path"
+  >
     <LpContextMenu :items="menu" :title="path || '$'">
     <div class="flex min-h-6 items-center gap-1 rounded-inner pe-1 transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.04]">
       <button
@@ -69,6 +81,7 @@ const literal = computed(() => (typeof props.value === "string" ? JSON.stringify
         tabindex="-1"
         class="grid size-4 shrink-0 place-items-center text-muted"
         aria-hidden="true"
+        data-json-toggle
         @click="open = !open"
       >
         <LpIcon name="lucide:chevron-right" :size="12" class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] rtl:-scale-x-100" :class="open ? 'rotate-90' : ''" />
@@ -104,6 +117,7 @@ const literal = computed(() => (typeof props.value === "string" ? JSON.stringify
         :expand-depth="expandDepth"
         :count-label="countLabel"
         :labels="labels"
+        :ancestors="lineage"
         @copy="emit('copy', $event)"
         @copy-value="emit('copyValue', $event)"
         @fold="(p, o) => emit('fold', p, o)"

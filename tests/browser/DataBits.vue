@@ -5,6 +5,8 @@ import { LpDiff, LpJsonView } from "../../src"
 const before = Array.from({ length: 20 }, (_, i) => `line ${i}`).join("\n")
 const after = before.replace("line 2\n", "line 2 changed\n").replace("line 17", "line 17 changed")
 const copied = ref("")
+const loop: Record<string, unknown> = { name: "root" }
+loop.self = loop
 </script>
 
 <template>
@@ -13,5 +15,6 @@ const copied = ref("")
     <LpJsonView :value="{ a: 1, list: [{ name: 'x' }], 'odd key': true }" :expand-depth="1" @copy="(p) => (copied = p)" />
     <p data-testid="copied">{{ copied }}</p>
     <LpJsonView text="{ nope" />
+    <LpJsonView :value="loop" :expand-depth="3" data-testid="loop" />
   </div>
 </template>

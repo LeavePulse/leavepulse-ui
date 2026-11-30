@@ -29,10 +29,13 @@ export type JsonViewLabels = {
  *   show how many items or keys they hold.
  * - A tree to a screen reader (treeitems with aria-expanded); copy buttons
  *   are named by the path they copy.
+ * - The keyboard walks it as a tree: ↑ ↓ move, → opens or goes in, ← closes
+ *   or goes up, Enter or Space toggles, Home End jump.
+ * - A value that contains itself shows as [Circular] instead of recursing.
  * - A branch folds open with its children rising in. A value's right-click
  *   menu copies its path or its value, and opens or shuts everything under it.
  */
-import { computed, provide, ref } from "vue"
+import { computed, onMounted, provide, ref } from "vue"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -81,10 +84,61 @@ async function copyValue(value: unknown) {
 }
 async function copy(path: string) {
   const p = path || "$"
-  await clipboard.copy(p)
+  // Said, and reported, only when it reached the clipboard.
+  if (!(await clipboard.copy(p))) return
   status.value = labels.value.copied.replace("{path}", p)
   emit("copy", p)
 }
+
+/* ── keyboard: one tab stop, arrows walk the visible items ── */
+const tree = ref<HTMLElement | null>(null)
+const items = () => [...(tree.value?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])].filter((el) => el.offsetParent !== null)
+function focusItem(el: HTMLElement | undefined) {
+  if (!el) return
+  for (const other of items()) other.tabIndex = other === el ? 0 : -1
+  el.focus()
+}
+const toggleOf = (el: HTMLElement) => el.querySelector<HTMLElement>(":scope > div [data-json-toggle], :scope > div > [data-json-toggle]")
+function onTreeKeydown(event: KeyboardEvent) {
+  const list = items()
+  const at = list.indexOf(event.target as HTMLElement)
+  if (at < 0) return
+  const el = list[at]!
+  const expanded = el.getAttribute("aria-expanded")
+  switch (event.key) {
+    case "ArrowDown":
+      focusItem(list[at + 1])
+      break
+    case "ArrowUp":
+      focusItem(list[at - 1])
+      break
+    case "Home":
+      focusItem(list[0])
+      break
+    case "End":
+      focusItem(list[list.length - 1])
+      break
+    case "ArrowRight":
+      if (expanded === "false") toggleOf(el)?.click()
+      else if (expanded === "true") focusItem(list[at + 1])
+      break
+    case "ArrowLeft":
+      if (expanded === "true") toggleOf(el)?.click()
+      else focusItem(el.parentElement?.closest<HTMLElement>('[role="treeitem"]') ?? undefined)
+      break
+    case "Enter":
+    case " ":
+      toggleOf(el)?.click()
+      break
+    default:
+      return
+  }
+  event.preventDefault()
+}
+onMounted(() => {
+  const first = items()[0]
+  if (first) first.tabIndex = 0
+})
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-auto rounded-card border border-line bg-surface-soft p-2 font-mono text-xs leading-6")
 </script>
@@ -92,7 +146,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-auto ro
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-json-view>
     <p v-if="!parsed.ok" class="m-0 px-1 text-danger">{{ labels.invalid.replace("{error}", parsed.error) }}</p>
-    <ul v-else role="tree" class="m-0 p-0">
+    <ul v-else ref="tree" role="tree" class="m-0 p-0" @keydown="onTreeKeydown">
       <JsonNode :value="parsed.value" path="" :depth="0" :expand-depth="expandDepth" :count-label="count" :labels="labels" @copy="copy" @copy-value="copyValue" @fold="foldUnder" />
     </ul>
     <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>

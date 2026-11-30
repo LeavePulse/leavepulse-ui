@@ -28,10 +28,14 @@ export function rowOut(el: Element, done: () => void): void {
   const row = el as HTMLElement
   if (prefersReducedMotion(row.ownerDocument.defaultView ?? undefined)) return done()
   const h = row.offsetHeight
+  // The list's own gap would otherwise snap shut when the row is finally removed:
+  // a negative margin the size of the gap takes it back over the same time.
+  const parent = row.parentElement
+  const gap = parent ? parseFloat(row.ownerDocument.defaultView!.getComputedStyle(parent).rowGap) || 0 : 0
   row.animate(
     [
       { height: `${h}px`, opacity: 1, overflow: "hidden" },
-      { height: "0px", opacity: 0, overflow: "hidden", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px" },
+      { height: "0px", opacity: 0, overflow: "hidden", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: gap ? `${-gap}px` : "0px" },
     ],
     { duration: durationToken("duration-medium", 220, row), easing: easingToken("ease-emphasized", undefined, row), fill: "forwards" },
   ).finished.then(done, done)
