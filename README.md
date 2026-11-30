@@ -329,7 +329,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-164 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+165 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (34)</summary>
@@ -490,12 +490,13 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Motion</b> (15)</summary>
+<summary><b>Motion</b> (16)</summary>
 
 - `LpCollapse`: Shows and hides content by folding it open and shut: the box grows from nothing to the content's own height (or width), and back.
 - `LpDisclosure`: Collapsible "show more" section built on reka Collapsible.
 - `LpGlowBorder`: A gradient that runs round the edge of whatever it wraps.
 - `LpMagnetic`: Leans what it wraps toward a nearby pointer and lets it spring back when the pointer leaves.
+- `LpProgressiveBlur`: An edge where content dissolves instead of being cut: the top of a list under a sticky header, the foot of a feed above a floating composer, the end of a row of cards.
 - `LpRevealOnScroll`: Content that arrives when it is first scrolled into view.
 - `LpScramble`: A value that "decrypts" into place: each character churns through random glyphs and settles, left to right or all at once.
 - `LpShaderBackdrop`: A slowly moving decorative background, drawn on the GPU: behind a sign-in screen, a hero, an empty state, a launcher's home.

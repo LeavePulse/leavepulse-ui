@@ -95,6 +95,7 @@ export const COMPONENT_NAMES = [
   "LpPipeline",
   "LpPopover",
   "LpProgress",
+  "LpProgressiveBlur",
   "LpQuota",
   "LpRadio",
   "LpRadioGroup",

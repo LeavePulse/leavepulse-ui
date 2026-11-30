@@ -356,12 +356,30 @@
     "required": false,
     "default": "false",
     "description": "Work is under way: the icon becomes LpLoader's spinner (unless `icon` is\ngiven, which then spins instead) and the alert is announced politely.\nA loader drawn as a still icon read as a frozen page."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AlertPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, icon, title, body, actions."
    }
   ],
   "events": [],
   "slots": [
    {
+    "name": "icon",
+    "type": "{ busy: boolean; }"
+   },
+   {
+    "name": "title",
+    "type": "{}"
+   },
+   {
     "name": "default",
+    "type": "{}"
+   },
+   {
+    "name": "actions",
     "type": "{}"
    }
   ]
@@ -832,6 +850,12 @@
     "name": "labels",
     "type": "Partial<AutocompleteLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AutocompletePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: panel (`w-96` unpins it from the field's width), list, option, empty."
    }
   ],
   "events": [
@@ -844,7 +868,16 @@
     "type": "[value: string]"
    }
   ],
-  "slots": []
+  "slots": [
+   {
+    "name": "empty",
+    "type": "{ query: string; }"
+   },
+   {
+    "name": "option",
+    "type": "{ option: AutocompleteOption; }"
+   }
+  ]
  },
  "LpAvatar": {
   "props": [
@@ -1104,6 +1137,12 @@
     "name": "labels",
     "type": "Partial<BottomNavLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<BottomNavPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: bar, item, marker (the sliding bar over the current page)."
    }
   ],
   "events": [
@@ -1116,7 +1155,12 @@
     "type": "[]"
    }
   ],
-  "slots": []
+  "slots": [
+   {
+    "name": "item",
+    "type": "{ item: SidebarItem; active: boolean; }"
+   }
+  ]
  },
  "LpBreadcrumbs": {
   "props": [
@@ -1135,6 +1179,18 @@
     "name": "labels",
     "type": "Partial<BreadcrumbsLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "separator",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The mark between crumbs, an icon name (a slash: \"lucide:slash\"). The #separator slot takes anything."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<BreadcrumbsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: list, item, link, current, separator."
    }
   ],
   "events": [
@@ -1143,7 +1199,16 @@
     "type": "[item: Crumb, index: number]"
    }
   ],
-  "slots": []
+  "slots": [
+   {
+    "name": "separator",
+    "type": "{}"
+   },
+   {
+    "name": "item",
+    "type": "{ item: Crumb; index: number; last: boolean; }"
+   }
+  ]
  },
  "LpButton": {
   "props": [
@@ -1556,13 +1621,13 @@
    },
    {
     "name": "type",
-    "type": "\"line\" | \"area\" | \"bar\" | undefined",
+    "type": "\"line\" | \"bar\" | \"area\" | undefined",
     "required": false,
     "default": "\"line\"",
     "choices": [
      "line",
-     "area",
-     "bar"
+     "bar",
+     "area"
     ]
    },
    {
@@ -2903,6 +2968,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<ContextMenuPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: panel, item."
+   },
+   {
     "name": "noHint",
     "type": "boolean | undefined",
     "required": false,
@@ -2918,6 +2989,18 @@
   "slots": [
    {
     "name": "default",
+    "type": "{}"
+   },
+   {
+    "name": "header",
+    "type": "{}"
+   },
+   {
+    "name": "item",
+    "type": "{ item: ContextMenuItemDef; }"
+   },
+   {
+    "name": "footer",
     "type": "{}"
    }
   ]
@@ -3867,6 +3950,43 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "The same items are also on a right click (a row's \"…\" next to its context\nmenu). Opening it then counts toward the hint system's right-click tip."
+   },
+   {
+    "name": "side",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
+    "required": false,
+    "default": "\"bottom\"",
+    "description": "Which side of the trigger the menu opens on; it flips when there is no room.",
+    "choices": [
+     "top",
+     "bottom",
+     "left",
+     "right"
+    ]
+   },
+   {
+    "name": "align",
+    "type": "\"center\" | \"end\" | \"start\" | undefined",
+    "required": false,
+    "default": "\"end\"",
+    "description": "How it lines up with the trigger: its end (the default, for a row's \"…\"), centre or start.",
+    "choices": [
+     "center",
+     "end",
+     "start"
+    ]
+   },
+   {
+    "name": "sideOffset",
+    "type": "number | undefined",
+    "required": false,
+    "default": "6"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DropdownMenuPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: panel, item."
    }
   ],
   "events": [
@@ -3878,6 +3998,18 @@
   "slots": [
    {
     "name": "trigger",
+    "type": "{}"
+   },
+   {
+    "name": "header",
+    "type": "{}"
+   },
+   {
+    "name": "item",
+    "type": "{ item: ContextMenuItemDef; }"
+   },
+   {
+    "name": "footer",
     "type": "{}"
    }
   ]
@@ -4120,8 +4252,8 @@
    },
    {
     "name": "title",
-    "type": "string",
-    "required": true
+    "type": "string | undefined",
+    "required": false
    },
    {
     "name": "description",
@@ -4133,10 +4265,48 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Tightens the block for empty states nested inside a card or a panel,\nwhere the full-page padding would dwarf its container."
+   },
+   {
+    "name": "align",
+    "type": "\"center\" | \"start\" | undefined",
+    "required": false,
+    "default": "\"center\"",
+    "description": "Centred (the default), or flush with the start of the content around it.",
+    "choices": [
+     "center",
+     "start"
+    ]
+   },
+   {
+    "name": "as",
+    "type": "\"p\" | \"h2\" | \"h3\" | \"h4\" | undefined",
+    "required": false,
+    "default": "\"p\"",
+    "description": "The title's element: a paragraph, or a heading where it heads a region.",
+    "choices": [
+     "p",
+     "h2",
+     "h3",
+     "h4"
+    ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<EmptyStatePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, media, title, description, actions."
    }
   ],
   "events": [],
   "slots": [
+   {
+    "name": "media",
+    "type": "{}"
+   },
+   {
+    "name": "title",
+    "type": "{}"
+   },
    {
     "name": "description",
     "type": "{}"
@@ -4628,13 +4798,42 @@
     "name": "disabled",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "layout",
+    "type": "\"stacked\" | \"horizontal\" | undefined",
+    "required": false,
+    "default": "\"stacked\"",
+    "description": "`stacked`: the label above the control (the default). `horizontal`: the\nlabel in a column beside it, the settings-page form, from `sm` up; the\ncolumn's width is `--lp-field-label` (12rem).",
+    "choices": [
+     "stacked",
+     "horizontal"
+    ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<FormFieldPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the field's parts: root, label, control, hint, error."
    }
   ],
   "events": [],
   "slots": [
    {
+    "name": "label",
+    "type": "{}"
+   },
+   {
+    "name": "label-end",
+    "type": "{}"
+   },
+   {
     "name": "default",
     "type": "{ id: string; describedBy: string | undefined; }"
+   },
+   {
+    "name": "error",
+    "type": "{ error: string; }"
    },
    {
     "name": "hint",
@@ -5334,15 +5533,15 @@
     "required": false
    },
    {
+    "name": "position",
+    "type": "XYPosition",
+    "required": true
+   },
+   {
     "name": "connectable",
     "type": "HandleConnectable",
     "required": true,
     "description": "can node handles be connected, you need to forward this to your handles for this prop to have any effect"
-   },
-   {
-    "name": "position",
-    "type": "XYPosition",
-    "required": true
    },
    {
     "name": "dimensions",
@@ -5646,6 +5845,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<InspectorPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: header, title, body, section (a section's heading), footer."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -5660,6 +5865,10 @@
   ],
   "slots": [
    {
+    "name": "header",
+    "type": "{ subject: T | null | undefined; }"
+   },
+   {
     "name": "title",
     "type": "{}"
    },
@@ -5670,6 +5879,10 @@
    {
     "name": "empty",
     "type": "{}"
+   },
+   {
+    "name": "section-title",
+    "type": "{ section: InspectorSection; }"
    },
    {
     "name": "default",
@@ -7179,6 +7392,12 @@
     "description": "Formats `item.createdAt` for display. Defaults to a narrow relative time\nin the app's locale (\"now\", \"5m ago\", \"3h ago\")."
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<NotificationFeedPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: item (a row), day (a day's heading)."
+   },
+   {
     "name": "filter",
     "type": "string | undefined",
     "required": false,
@@ -7228,6 +7447,14 @@
    }
   ],
   "slots": [
+   {
+    "name": "empty",
+    "type": "{ filter: string; }"
+   },
+   {
+    "name": "item",
+    "type": "{ item: NotificationItem; markRead: () => void; dismiss: () => void; }"
+   },
    {
     "name": "footer",
     "type": "{}"
@@ -7594,6 +7821,12 @@
     "name": "labels",
     "type": "Partial<PaginationLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PaginationPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, arrow, page, current (the page you are on), gap (the \"…\"), pill."
    }
   ],
   "events": [
@@ -7606,7 +7839,16 @@
     "type": "[value: number]"
    }
   ],
-  "slots": []
+  "slots": [
+   {
+    "name": "gap",
+    "type": "{}"
+   },
+   {
+    "name": "page",
+    "type": "{ page: number; current: boolean; }"
+   }
+  ]
  },
  "LpPaletteFacts": {
   "props": [
@@ -8443,6 +8685,45 @@
     "required": false,
     "default": "900",
     "description": "How long the fill takes, in ms. The counter in a ring matches it."
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
+ "LpProgressiveBlur": {
+  "props": [
+   {
+    "name": "side",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
+    "required": false,
+    "default": "\"bottom\"",
+    "choices": [
+     "top",
+     "bottom",
+     "left",
+     "right"
+    ]
+   },
+   {
+    "name": "size",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"6rem\"",
+    "description": "How far in from the edge it reaches: any CSS length."
+   },
+   {
+    "name": "strength",
+    "type": "number | undefined",
+    "required": false,
+    "default": "12",
+    "description": "The blur at the very edge, px."
+   },
+   {
+    "name": "tint",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Fade the surface colour in with it."
    }
   ],
   "events": [],
@@ -9518,17 +9799,23 @@
    },
    {
     "name": "as",
-    "type": "\"h2\" | \"h1\" | \"h3\" | \"h4\" | \"p\" | undefined",
+    "type": "\"p\" | \"h2\" | \"h3\" | \"h4\" | \"h1\" | undefined",
     "required": false,
     "default": "\"h2\"",
     "description": "The heading element to render. Pick it for the document outline.",
     "choices": [
+     "p",
      "h2",
-     "h1",
      "h3",
      "h4",
-     "p"
+     "h1"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SectionPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, title, description, actions."
    }
   ],
   "events": [],
@@ -9793,15 +10080,15 @@
     "required": false
    },
    {
+    "name": "position",
+    "type": "XYPosition",
+    "required": true
+   },
+   {
     "name": "connectable",
     "type": "HandleConnectable",
     "required": true,
     "description": "can node handles be connected, you need to forward this to your handles for this prop to have any effect"
-   },
-   {
-    "name": "position",
-    "type": "XYPosition",
-    "required": true
    },
    {
     "name": "dimensions",
@@ -10319,7 +10606,7 @@
     "name": "ui",
     "type": "Partial<Record<SidebarPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the sidebar's parts: rail, header, actions, footer."
+    "description": "Classes for the sidebar's parts: rail, header, actions, footer, and the nav's section (a group's heading), row and pill (the active marker)."
    },
    {
     "name": "width",
@@ -10464,6 +10751,11 @@
    {
     "name": "item",
     "type": "{ item: SidebarItem; active: boolean; }"
+   },
+   {
+    "name": "section",
+    "type": "{ section: SidebarSection; open: boolean; }",
+    "description": "A group's heading, in place of its title (the fold control around it stays the nav's)."
    }
   ]
  },
@@ -10545,6 +10837,12 @@
     "name": "labels",
     "type": "{ pinned: string; pin: string; unpin: string; expand: string; }",
     "required": true
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"section\" | \"row\" | \"pill\", string>> | undefined",
+    "required": false,
+    "description": "LpSidebar's `ui`: this reads its section, row and pill."
    }
   ],
   "events": [
@@ -10565,6 +10863,10 @@
    {
     "name": "item",
     "type": "{ item: SidebarItem; active: boolean; }"
+   },
+   {
+    "name": "section",
+    "type": "{ section: SidebarSection; open: boolean; }"
    }
   ]
  },
@@ -10651,6 +10953,18 @@
     "name": "itemActive",
     "type": "((item: SidebarItem) => boolean) | undefined",
     "required": false
+   },
+   {
+    "name": "rowClass",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The sidebar's `ui.row`, merged over the row's own."
+   },
+   {
+    "name": "pillClass",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The sidebar's `ui.pill`, merged over the active marker's own."
    }
   ],
   "events": [
@@ -10740,12 +11054,12 @@
   "props": [
    {
     "name": "rounded",
-    "type": "\"pill\" | \"card\" | \"control\" | undefined",
+    "type": "\"pill\" | \"control\" | \"card\" | undefined",
     "required": false,
     "choices": [
      "pill",
-     "card",
-     "control"
+     "control",
+     "card"
     ]
    },
    {
@@ -11427,13 +11741,13 @@
    },
    {
     "name": "variant",
-    "type": "\"step\" | \"status\" | undefined",
+    "type": "\"status\" | \"step\" | undefined",
     "required": false,
     "default": "\"status\"",
     "description": "`status` (default) colours a job's outcome; `step` is a wizard's step (see above).",
     "choices": [
-     "step",
-     "status"
+     "status",
+     "step"
     ]
    },
    {
@@ -12215,6 +12529,12 @@
     "required": false,
     "default": "undefined",
     "description": "Record each switch as a browser history entry, so Back returns to the\nprevious tab. Unset follows the overlay the tabs sit in (a modal or a\ndrawer with history on, see `provideOverlayHistory`) and is off\nelsewhere: a page's own tabs belong in its URL. `false` opts out inside\nan overlay, `true` opts in on a page that keeps no URL of its own."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TabsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: list (the strip's frame), trigger, indicator (the sliding marker), panel."
    }
   ],
   "events": [
@@ -12224,6 +12544,10 @@
    }
   ],
   "slots": [
+   {
+    "name": "tab",
+    "type": "{ item: TabItem; active: boolean; }"
+   },
    {
     "name": "panel",
     "type": "{ value: string; }"
@@ -12661,14 +12985,14 @@
    },
    {
     "name": "variant",
-    "type": "\"icon\" | \"swatch\" | \"pill\" | undefined",
+    "type": "\"icon\" | \"pill\" | \"swatch\" | undefined",
     "required": false,
     "default": "\"swatch\"",
     "description": "Trigger style:\n - \"swatch\" (default): a round chip previewing the theme's surface and brand.\n - \"icon\": a sun/moon icon following the active theme's mode.\n - \"pill\": the chip and the theme name in a rounded pill.",
     "choices": [
      "icon",
-     "swatch",
-     "pill"
+     "pill",
+     "swatch"
     ]
    },
    {
@@ -14115,6 +14439,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<WindowPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: titlebar, title, body (`overflow-hidden` for content that scrolls itself)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -14132,6 +14462,10 @@
    }
   ],
   "slots": [
+   {
+    "name": "titlebar",
+    "type": "{ close: () => Promise<void>; titleId: string; }"
+   },
    {
     "name": "title",
     "type": "{}"
@@ -14160,6 +14494,11 @@
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [
+   {
+    "name": "trigger",
+    "type": "{ workspace: string; label: string; }"
+   }
+  ]
  }
 }
