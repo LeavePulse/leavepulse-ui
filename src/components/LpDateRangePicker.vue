@@ -137,7 +137,14 @@ function pick(range: DateRange, change?: RangeChange) {
 }
 function onTime(which: "start" | "end", at: string | undefined) {
   if (!value.value) return
-  emit("update:modelValue", withTimes(value.value, which === "start" ? at || "00:00" : startMinute.value, which === "end" ? at || "23:59" : endMinute.value))
+  let start = which === "start" ? at || "00:00" : startMinute.value
+  let end = which === "end" ? at || "23:59" : endMinute.value
+  // One day, the end before the start: the edited end moves with the other, never an inverted window.
+  if (value.value.start === value.value.end && end < start) {
+    if (which === "start") end = start
+    else start = end
+  }
+  emit("update:modelValue", withTimes(value.value, start, end))
 }
 
 const rules = computed(() => ({
@@ -150,7 +157,10 @@ const rules = computed(() => ({
 
 function pickPreset(preset: DateRangePreset) {
   const range = allowedRange(preset.range(), rules.value)
-  if (range) pick(range)
+  if (!range) return
+  pick(range)
+  // A preset is a whole answer, with time too.
+  open.value = false
 }
 
 function presetFits(preset: DateRangePreset): boolean {

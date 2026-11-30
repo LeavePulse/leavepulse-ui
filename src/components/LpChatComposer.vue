@@ -14,6 +14,8 @@ export type ChatComposerLabels = {
   drop: string
   /** The field's name for a screen reader. */
   field: string
+  /** Said once when the text passes `maxLength`: `{n}` characters over. */
+  tooLong: string
 }
 
 /** What a send hands the app. */
@@ -91,12 +93,17 @@ const labels = useLabels<ChatComposerLabels>(
     remove: "Remove {name}",
     drop: "Drop files to attach",
     field: "Message",
+    tooLong: "{n} characters too long",
   },
   () => props.labels,
 )
 
 const over = computed(() => !!props.maxLength && text.value.length > props.maxLength)
 const left = computed(() => (props.maxLength ? props.maxLength - text.value.length : Infinity))
+/* Said once as the text goes over the limit (not on every key near the end):
+   the count is shown, not read, and the note keeps the number it crossed with. */
+const overNote = ref("")
+watch(over, (now) => (overNote.value = now ? labels.value.tooLong.replace("{n}", String(-left.value)) : ""))
 const canSend = computed(
   () => !props.disabled && !props.busy && !over.value && (text.value.trim().length > 0 || files.value.length > 0),
 )
@@ -145,8 +152,10 @@ function onPick(event: Event) {
 function onPaste(event: ClipboardEvent) {
   const pasted = [...(event.clipboardData?.files ?? [])]
   if (!pasted.length || !props.attachments) return
-  event.preventDefault()
   add(pasted)
+  // A cell copied from a spreadsheet comes as text and a picture of it: the
+  // text still pastes; only a paste that is nothing but files is taken whole.
+  if (!event.clipboardData?.getData("text/plain")) event.preventDefault()
 }
 
 const dragDepth = ref(0)
@@ -208,9 +217,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       @drop="onDrop"
     >
       <TransitionGroup
-        v-if="files.length"
         tag="ul"
-        class="flex flex-wrap gap-1.5 px-2.5 pt-2.5"
+        class="flex flex-wrap gap-1.5 px-2.5 transition-[padding] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]"
+        :class="files.length ? 'pt-2.5' : 'pt-0'"
         enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
         enter-from-class="scale-90 opacity-0"
         leave-active-class="transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
@@ -277,8 +286,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           v-if="maxLength && left <= Math.max(20, maxLength * 0.1)"
           class="ms-auto text-xs tabular-nums"
           :class="over ? 'text-danger' : 'text-muted'"
-          aria-live="polite"
+          aria-hidden="true"
         >{{ left }}</span>
+        <span class="sr-only" role="status">{{ overNote }}</span>
 
         <LpTooltip :content="busy ? labels.stop : labels.send" label>
           <button

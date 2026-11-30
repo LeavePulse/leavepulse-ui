@@ -47,8 +47,10 @@ const props = withDefaults(
     /** Single mode: whether the open section can be closed, leaving none. */
     collapsible?: boolean
     labels?: Partial<AccordionLabels>
+    /** The headers' level in the page outline (3 by default): under an h1, 2. */
+    headingLevel?: 2 | 3 | 4 | 5 | 6
   }>(),
-  { multiple: false, collapsible: true },
+  { multiple: false, collapsible: true, headingLevel: 3 },
 )
 const model = defineModel<string | string[] | null>({ default: null })
 
@@ -96,7 +98,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex flex-col di
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-accordion>
     <section v-for="(item, i) in items" :key="item.value" :data-state="openSet.has(item.value) ? 'open' : 'closed'" data-part="item">
-      <h3 class="m-0">
+      <component :is="`h${headingLevel}`" class="m-0">
         <LpContextMenu :items="menu" :title="item.title">
         <button
           :id="`${uid}-h-${i}`"
@@ -120,7 +122,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex flex-col di
           <LpIcon name="lucide:chevron-down" :size="16" class="shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] group-aria-expanded:rotate-180" />
         </button>
         </LpContextMenu>
-      </h3>
+      </component>
       <LpCollapse :id="`${uid}-b-${i}`" :open="openSet.has(item.value)" role="region" :aria-labelledby="`${uid}-h-${i}`">
         <div class="px-4 pb-4 pt-1 text-sm text-muted-strong" data-part="body">
           <slot :name="item.value" :item="item">

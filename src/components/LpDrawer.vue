@@ -800,7 +800,7 @@ const guardOutside = useOutsideGuard()
           <!-- min-w-0 on the body + scroll content so a wide child (e.g. a log
                viewer's min-w-max rows with wrap off) scrolls INSIDE itself
                instead of stretching the whole panel into a horizontal scroll. -->
-          <div v-if="fill" class="flex min-h-0 min-w-0 flex-1 flex-col" :class="ui.body" data-part="body">
+          <div v-if="fill" :class="mergeClass('flex min-h-0 min-w-0 flex-1 flex-col', ui.body)" data-part="body">
             <slot :close="requestClose" />
           </div>
           <LpScrollArea v-else class="min-h-0 min-w-0 flex-1" content-class="min-w-0">

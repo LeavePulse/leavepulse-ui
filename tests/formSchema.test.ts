@@ -47,3 +47,11 @@ describe("useForm with a Standard Schema", () => {
     expect(sent).toBe(true)
   })
 })
+
+test("a full validate runs the schema once, not once per field", async () => {
+  let runs = 0
+  const counting: StandardSchema = { "~standard": { version: 1, validate: (value) => (runs++, { value }) } }
+  const form = useForm({ initial: { a: "", b: "", c: "" }, schema: counting })
+  await form.validate()
+  expect(runs).toBe(1)
+})

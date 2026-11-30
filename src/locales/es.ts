@@ -415,6 +415,7 @@ export const es: KitLabels = {
     remove: "Quitar {name}",
     drop: "Suelta para adjuntar archivos",
     field: "Mensaje",
+    tooLong: "Mensaje demasiado largo: sobran {n} caracteres",
   },
   carousel: {
     carousel: "Carrusel",

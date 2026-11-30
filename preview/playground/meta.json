@@ -25,6 +25,13 @@
     "required": false
    },
    {
+    "name": "headingLevel",
+    "type": "3 | 2 | 4 | 5 | 6 | undefined",
+    "required": false,
+    "default": "3",
+    "description": "The headers' level in the page outline (3 by default): under an h1, 2."
+   },
+   {
     "name": "modelValue",
     "type": "string | string[] | null | undefined",
     "required": false,
@@ -1294,6 +1301,11 @@
    {
     "name": "itemMenu",
     "type": "((item: BarListItem) => ContextMenuItemDef[]) | undefined",
+    "required": false
+   },
+   {
+    "name": "labels",
+    "type": "Partial<BarListLabels> | undefined",
     "required": false
    }
   ],
@@ -7708,6 +7720,11 @@
     "required": false,
     "default": "\"2.5rem\"",
     "description": "Space between items, any CSS length."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<MarqueeLabels> | undefined",
+    "required": false
    }
   ],
   "events": [],
@@ -7790,7 +7807,7 @@
    },
    {
     "name": "gap",
-    "type": "0 | 1 | 2 | 3 | 4 | 1.5 | 0.5 | undefined",
+    "type": "0 | 3 | 1 | 2 | 4 | 1.5 | 0.5 | undefined",
     "required": false,
     "default": "2",
     "description": "Space between thumbnails, as a Tailwind gap step."
@@ -9067,7 +9084,7 @@
    },
    {
     "name": "columns",
-    "type": "2 | 3 | 4 | undefined",
+    "type": "3 | 2 | 4 | undefined",
     "required": false,
     "default": "2",
     "description": "Tiles per row."
@@ -12324,6 +12341,13 @@
     "description": "Offer typing the name instead of drawing it."
    },
    {
+    "name": "exportInk",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"#111111\"",
+    "description": "The ink of the exported picture (the v-model). The pad draws in the\ntheme's text colour, which is light in a dark theme: exported as such,\nthe signature vanished on a white page. The picture is always this ink\non a transparent ground, whatever theme it was signed in."
+   },
+   {
     "name": "labels",
     "type": "Partial<SignaturePadLabels> | undefined",
     "required": false
@@ -15273,6 +15297,12 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "false"
+   },
+   {
+    "name": "error",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A message under the field, as on LpInput (what `form.field()` hands it)."
    },
    {
     "name": "labels",

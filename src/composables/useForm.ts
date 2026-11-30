@@ -177,6 +177,8 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T
     return !deepEqual(plain()[name], baseline[name])
   }
 
+  let schemaRun: Promise<FormErrors<T>> | null = null
+
   async function checkField(name: keyof T): Promise<string | undefined> {
     const rule = options.rules?.[name]
     const list = (Array.isArray(rule) ? rule : rule ? [rule] : []) as FieldRule<unknown, T>[]
@@ -185,7 +187,7 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T
       if (found) return found
     }
     // The schema checks the whole form, but a field touched on its own is told only its own issue.
-    if (options.schema) return (await schemaErrors(options.schema, plain()))[name]
+    if (options.schema) return (await (schemaRun ?? schemaErrors(options.schema, plain())))[name]
     return undefined
   }
 
@@ -205,7 +207,7 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T
     runs.set("form", run)
     const [own, fromSchema] = await Promise.all([
       options.validate ? options.validate(plain()) : undefined,
-      options.schema ? schemaErrors(options.schema, plain()) : undefined,
+      options.schema ? (schemaRun ?? schemaErrors(options.schema, plain())) : undefined,
     ])
     const found = { ...(fromSchema ?? {}), ...(own ?? {}) } as FormErrors<T>
     if (runs.get("form") !== run) return true
@@ -230,11 +232,15 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T
         const valid = await runField(name)
         return epoch === validationEpoch && valid
       }
+      // One run of the schema for the whole check, shared by every field and the form
+      // (an async schema with remote refinements made a request per field).
+      schemaRun = options.schema ? schemaErrors(options.schema, plain()) : null
       const fields = await Promise.all(keys().map(runField))
       if (epoch !== validationEpoch) return false
       const form = await runForm()
       return epoch === validationEpoch && fields.every(Boolean) && form && !Object.values(external).some(Boolean)
     } finally {
+      schemaRun = null
       validating.value = false
     }
   }

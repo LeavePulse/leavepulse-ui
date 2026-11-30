@@ -1,4 +1,10 @@
+<script lang="ts">
+// `ui.footer` merges with the own classes (consumer wins) instead of being appended.
+export default { inheritAttrs: false }
+</script>
+
 <script setup lang="ts">
+import { mergeClass } from "../composables/useMergedClass"
 /*
  * LpCommandPalette's footer: the keys that work in it, the highlighted row's
  * actions and pin, and Backspace while inside a mode.
@@ -29,7 +35,7 @@ const emit = defineEmits<{
   <!-- Keyboard-only, so a touch screen without a keyboard gets the row back
        for results. -->
   <div
-    class="flex shrink-0 items-center gap-4 border-t border-line px-4 py-2.5 text-[11px] text-muted [@media(hover:none)_and_(pointer:coarse)]:hidden"
+    :class="mergeClass('flex shrink-0 items-center gap-4 border-t border-line px-4 py-2.5 text-[11px] text-muted [@media(hover:none)_and_(pointer:coarse)]:hidden', $attrs.class as string | undefined)"
   >
     <span class="flex items-center gap-1">
       <kbd class="rounded-small border border-line px-1 text-[10px]">↑</kbd>

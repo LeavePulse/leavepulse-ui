@@ -793,19 +793,24 @@ const guardOutside = useOutsideGuard()
               :aria-valuemax="100"
               :aria-valuenow="Math.round(hsv.a * 100)"
               :tabindex="disabled ? -1 : 0"
-              class="relative h-3 w-full cursor-pointer touch-none rounded-pill outline-none ring-1 ring-inset ring-line focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              :style="{ background: CHECKERBOARD }"
+              class="group/alpha relative h-3 w-full cursor-pointer touch-none outline-none"
               @pointerdown="onAlphaPointer"
               @keydown="step($event, 'a')"
             >
-              <!-- Fades from the colour at zero alpha to the colour at full, NOT
-                   from `transparent`: that keyword is transparent black, which
-                   dirtied the see-through end with grey instead of letting the
-                   checkerboard show through cleanly. -->
+              <!-- Ramp and checkerboard as ONE background on a square layer,
+                   rounded by one clip-path: two rounded layers left a pale
+                   rim of checker at the opaque end in Firefox (each corner
+                   antialiased on its own, as the saturation field had). The
+                   ramp fades from the colour at zero alpha, not `transparent`
+                   (transparent black dirtied the see-through end with grey). -->
               <div
-                class="absolute inset-0 overflow-hidden rounded-pill"
-                :style="{ backgroundImage: `linear-gradient(to right, ${alphaRampStart}, ${opaqueCss(hsv)})` }"
+                class="absolute inset-0 [clip-path:inset(0_round_9999px)]"
+                :style="{ background: `linear-gradient(to right, ${alphaRampStart}, ${opaqueCss(hsv)}), ${CHECKERBOARD}` }"
+                aria-hidden="true"
               />
+              <!-- Over the ramp, so neither the resting line nor the focus ring is painted over. -->
+              <span class="pointer-events-none absolute inset-0 rounded-pill ring-1 ring-inset ring-line" aria-hidden="true" />
+              <span class="pointer-events-none absolute inset-0 hidden rounded-pill ring-2 ring-inset ring-ring group-focus-visible/alpha:block" aria-hidden="true" />
               <span
                 class="pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30"
                 :style="{ left: `${hsv.a * 100}%`, backgroundColor: previewCss }"

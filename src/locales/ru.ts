@@ -419,6 +419,7 @@ export const ru: KitLabels = {
     remove: "Убрать {name}",
     drop: "Отпустите, чтобы прикрепить файлы",
     field: "Сообщение",
+    tooLong: "Слишком длинное сообщение: лишних символов {n}",
   },
   carousel: {
     carousel: "Карусель",

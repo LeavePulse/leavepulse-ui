@@ -8,7 +8,8 @@ import { computed } from "vue"
 
 const props = defineProps<{ value?: string; max?: number; id?: string }>()
 
-const count = computed(() => [...(props.value ?? "")].length)
+// Counted as maxlength counts (UTF-16 units), so the counter and the field agree on an emoji.
+const count = computed(() => (props.value ?? "").length)
 const tone = computed(() => {
   if (!props.max) return "text-muted"
   if (count.value >= props.max) return "text-danger"

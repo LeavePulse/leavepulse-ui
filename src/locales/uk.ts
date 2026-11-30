@@ -654,6 +654,7 @@ export const uk: KitLabels = {
     remove: "Прибрати {name}",
     drop: "Відпустіть, щоб додати файли",
     field: "Повідомлення",
+    tooLong: "Задовге повідомлення: зайвих символів {n}",
   },
   carousel: {
     carousel: "Карусель",

@@ -415,6 +415,7 @@ export const de: KitLabels = {
     remove: "{name} entfernen",
     drop: "Loslassen, um Dateien anzuhängen",
     field: "Nachricht",
+    tooLong: "Nachricht {n} Zeichen zu lang",
   },
   carousel: {
     carousel: "Karussell",

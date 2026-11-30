@@ -418,6 +418,7 @@ export const pl: KitLabels = {
     remove: "Usuń {name}",
     drop: "Upuść, aby dodać pliki",
     field: "Wiadomość",
+    tooLong: "Wiadomość za długa o {n} znaków",
   },
   carousel: {
     carousel: "Karuzela",

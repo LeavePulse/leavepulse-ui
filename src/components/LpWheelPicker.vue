@@ -24,6 +24,7 @@ export type WheelOption<T extends string | number = string | number> = T | { val
  *   that is not.
  * - Under reduced motion the rows stay flat and turning is instant.
  */
+import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
 import { clamp } from "../composables/clamp"
 import { prefersReducedMotion } from "../composables/easing"
@@ -71,7 +72,9 @@ function onScroll() {
       scrollTop.value = el.scrollTop
     })
   }
-  // `scrollend` where there is one; a pause in scroll events elsewhere.
+  // `scrollend` where there is one; a pause in scroll events only where there
+  // is not (a finger resting mid-drag would otherwise settle under it).
+  if ("onscrollend" in el) return
   window.clearTimeout(settleTimer)
   settleTimer = window.setTimeout(settle, 140)
 }
@@ -163,7 +166,9 @@ onBeforeUnmount(() => {
   scroller.value?.removeEventListener("scrollend", settle)
 })
 
-const flat = prefersReducedMotion()
+// Reactive, and read in the browser only: a server render and a hydrating client agree, and a change of the setting is followed.
+const reducedMotion = usePrefersReducedMotion()
+const flat = computed(() => reducedMotion.value)
 /* Each row's turn on the drum: how far it is from the middle, in rows. */
 function rowStyle(index: number) {
   const offset = (index * props.rowHeight - scrollTop.value) / props.rowHeight
@@ -171,7 +176,7 @@ function rowStyle(index: number) {
   return {
     height: `${props.rowHeight}px`,
     opacity: String(Math.max(0.18, 1 - distance * 0.26)),
-    transform: flat ? undefined : `rotateX(${clamp(-offset * 20, -80, 80)}deg) scale(${1 - Math.min(distance, 3) * 0.04})`,
+    transform: flat.value ? undefined : `rotateX(${clamp(-offset * 20, -80, 80)}deg) scale(${1 - Math.min(distance, 3) * 0.04})`,
   }
 }
 

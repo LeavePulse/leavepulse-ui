@@ -502,8 +502,7 @@ const guardOutside = useOutsideGuard()
              Otherwise the body scrolls itself via LpScrollArea's overlay bar. -->
         <div
           v-if="fillBody"
-          class="flex min-h-0 flex-1 flex-col overflow-hidden"
-          :class="ui.body"
+          :class="mergeClass('flex min-h-0 flex-1 flex-col overflow-hidden', ui.body)"
           data-part="body"
         >
           <slot :close="close" />

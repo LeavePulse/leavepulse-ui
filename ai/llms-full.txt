@@ -28,6 +28,7 @@ Props:
 - multiple?: boolean = false
 - collapsible?: boolean = true — Single mode: whether the open section can be closed, leaving none.
 - labels?: Partial<AccordionLabels>
+- headingLevel?: 3 | 2 | 4 | 5 | 6 = 3 — The headers' level in the page outline (3 by default): under an h1, 2.
 - modelValue?: string | string[] | null = null
 
 Events: update:modelValue [value: string | string[] | null]
@@ -709,6 +710,7 @@ Props:
 - tone?: string = "brand"
 - onSelect?: ((item: BarListItem) => void) — Listening makes the rows buttons (a prop, so the list can tell someone listens).
 - itemMenu?: ((item: BarListItem) => ContextMenuItemDef[])
+- labels?: Partial<BarListLabels>
 
 Example (Bar list):
 ```vue
@@ -2739,8 +2741,9 @@ keeps one place on screen for live activity instead of a toast per event.
   changing it morphs the pill to the new size (width, height and corner
   together) while the old content blurs out and the new one in.
 - A view of `null` or one with no slot collapses it to the bare pill.
-- It is a live region: a screen reader hears each new view's text. The
-  content is the app's: buttons in it work as anywhere.
+- A screen reader hears each new view once, as it arrives (its text then),
+  not every change inside it (an upload's percent). The content is the
+  app's: buttons in it work as anywhere.
 - Under reduced motion it changes size at once.
 
 Props:
@@ -4584,6 +4587,9 @@ games supported, testimonials, a news ticker in the launcher.
 - The edges fade (`fade=false` drops it). The copy that makes the loop
   seamless is hidden from screen readers and the keyboard.
 - Under reduced motion it stands still and scrolls by hand instead.
+- The row itself takes focus (named by `labels.label`), and focus stops it:
+  content that moves for longer than five seconds must be stoppable by
+  keyboard too (WCAG 2.2.2), even when nothing in it is focusable.
 
 Props:
 - duration?: number = 30
@@ -4592,6 +4598,7 @@ Props:
 - pauseOnHover?: boolean = true
 - fade?: boolean = true
 - gap?: string = "2.5rem" — Space between items, any CSS length.
+- labels?: Partial<MarqueeLabels>
 
 Slots: #default
 
@@ -4698,7 +4705,7 @@ usually mixed — one marked screenshot among plain ones.
 Props:
 - items: LightboxItem[] — Images in the set. The same shape LpLightbox takes.
 - columns?: number | { base?: number | undefined; sm?: number | undefined; md?: number | undefined; lg?: number | undefined; xl?: number | undefined; } = 3 — Thumbnails per row. A number is that many at every width; an object is per breakpoint, e.g. `{ base: 2, md: 3, lg: 4 }`.
-- gap?: 0 | 1 | 2 | 3 | 4 | 1.5 | 0.5 = 2 — Space between thumbnails, as a Tailwind gap step.
+- gap?: 0 | 3 | 1 | 2 | 4 | 1.5 | 0.5 = 2 — Space between thumbnails, as a Tailwind gap step.
 - aspect?: "auto" | "square" | "video" = "square" — Shape of each cell. `auto` lets the image decide its own height.
 - max?: number — Show at most this many, with the remainder as a "+N" badge over the last visible one — the usual treatment for a set too big for the space it has. Clicking the badge opens the lightbox at the first hidden image, because that is the one the count is about.
 - openable?: boolean = true — Open the lightbox on click. Off makes the grid a pure display.
@@ -5534,7 +5541,7 @@ moves instead of blinking.
 Props:
 - items: PaletteStat[]
 - loading?: boolean
-- columns?: 2 | 3 | 4 = 2 — Tiles per row.
+- columns?: 3 | 2 | 4 = 2 — Tiles per row.
 
 Example (CommandPalette):
 ```vue
@@ -7961,6 +7968,7 @@ Props:
 - width?: number = 2.6 — Line width at rest, px.
 - disabled?: boolean
 - typeable?: boolean = true — Offer typing the name instead of drawing it.
+- exportInk?: string = "#111111" — The ink of the exported picture (the v-model). The pad draws in the theme's text colour, which is light in a dark theme: exported as such, the signature vanished on a white page. The picture is always this ink on a transparent ground, whatever theme it was signed in.
 - labels?: Partial<SignaturePadLabels>
 - modelValue?: string = ""
 - strokes?: SignatureStroke[] = []
@@ -9958,6 +9966,7 @@ Props:
 - branches?: boolean = false — Nodes with children can be picked as well as opened.
 - searchable?: boolean = true
 - disabled?: boolean = false
+- error?: string — A message under the field, as on LpInput (what `form.field()` hands it).
 - labels?: Partial<TreeSelectLabels>
 - modelValue?: string | string[]
 
