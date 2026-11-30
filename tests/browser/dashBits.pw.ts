@@ -1,0 +1,35 @@
+import { expect, test } from "./fixtures"
+
+test.beforeEach(async ({ page }) => page.goto("/tests/browser/?scenario=dash-bits"))
+
+test("a combo chart draws bars for one series and a line for another", async ({ page }) => {
+  const svg = page.getByTestId("combo").locator("svg").first()
+  await expect.poll(() => svg.locator('path[fill="var(--color-brand)"]').count()).toBe(3)
+  await expect(svg.locator('path[fill="none"][stroke="var(--color-action)"]')).toBeVisible()
+})
+
+test("bar list ranks largest first, cuts the tail, and selects a row", async ({ page }) => {
+  const rows = page.locator("[data-lp-bar-list] [data-part=row]")
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first()).toContainText("Big")
+  await expect(page.locator("[data-lp-bar-list]")).toContainText("+1")
+  await page.getByRole("button", { name: "Mid, 5" }).click()
+  await expect(page.getByTestId("picked")).toHaveText("Mid")
+})
+
+test("category bar is a meter naming the band the value is in", async ({ page }) => {
+  const meter = page.getByRole("meter", { name: "TPS" })
+  await expect(meter).toHaveAttribute("aria-valuetext", "17, strained")
+  await expect(meter).toHaveAttribute("aria-valuemax", "20")
+})
+
+test("delta tone follows the good direction", async ({ page }) => {
+  await expect(page.getByTestId("delta-good")).toHaveText(/−30 ms/)
+  await expect(page.getByTestId("delta-good")).toHaveAttribute("data-direction", "down")
+  await expect(page.getByTestId("delta-good")).toHaveClass(/bg-action-soft/)
+  await expect(page.getByTestId("delta-bad")).toHaveClass(/bg-danger-soft/)
+})
+
+test("sparkline bars draw one rect per reading and skip gaps", async ({ page }) => {
+  await expect(page.getByRole("img", { name: /Crashes/ }).locator("rect")).toHaveCount(3)
+})

@@ -81,11 +81,12 @@ export function useChartScales<S extends NormalSeries & { id: string }>(props: R
   const { allSeries, visible, count, hasData, labels, width, banded, settle } = data
 
   // Bars are read against a baseline, so their axis must contain zero.
-  const zeroBased = computed(() => props.includeZero || props.type === "bar")
+  const kindOf = (s: S) => s.type ?? props.type
+  const zeroBased = computed(() => props.includeZero || props.type === "bar" || allSeries.value.some((s) => kindOf(s) === "bar"))
 
   /** Stacked bars are measured on their running totals, not on single values. */
   const stackTotals = computed(() => {
-    if (!(props.type === "bar" && props.stacked)) return null
+    if (!(props.type === "bar" && props.stacked) || visible.value.some((s) => kindOf(s) !== "bar")) return null
     const pos: number[] = []
     const neg: number[] = []
     for (let i = 0; i < count.value; i++) {

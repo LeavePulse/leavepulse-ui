@@ -383,7 +383,9 @@ const labels = computed(() =>
     ? Array.from({ length: count.value }, (_, slot) => fullLabels.value[sourceOf(view.value, slot)] ?? "")
     : fullLabels.value,
 )
-const banded = computed(() => props.type === "bar")
+/* A series may draw itself another way than the chart (a combo of bars and a line). */
+const kindOf = (s: { type?: "line" | "area" | "bar" }) => s.type ?? props.type
+const banded = computed(() => props.type === "bar" || allSeries.value.some((s) => kindOf(s) === "bar"))
 
 // The whole data, not the window: a gap zoomed into is a gap, not an empty chart.
 const hasData = computed(() =>
@@ -446,7 +448,8 @@ const lines = computed(() =>
       ...s,
       values,
       d: linePath(values, g, curve.value),
-      fill: props.type === "area" ? areaPath(values, g, curve.value) : "",
+      kind: kindOf(s),
+      fill: kindOf(s) === "area" ? areaPath(values, g, curve.value) : "",
       /* A dashed series is a reference level (a budget, a target), not a
          measurement — dotting it implies readings that aren't there. */
       points: props.showPoints && !s.dashed,
@@ -460,9 +463,9 @@ const lines = computed(() =>
 
 /** Every bar as an absolute rect — grouped side by side, or stacked (see chartBars). */
 const bars = computed(() =>
-  props.type === "bar"
+  visible.value.some((s) => kindOf(s) === "bar")
     ? layoutBars({
-        series: visible.value,
+        series: visible.value.filter((s) => kindOf(s) === "bar"),
         drawn: drawnById.value,
         count: count.value,
         box: box.value,
@@ -813,12 +816,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             <!-- one group per series, so hiding one drops only that curve -->
             <g v-for="(s, i) in lines" :key="`s-${s.key}`" :style="{ opacity: s.alpha }">
               <path
-                v-show="type === 'area'"
+                v-show="s.kind === 'area'"
                 :d="s.fill"
                 :fill="`url(#${gradientId(s.name, i)})`"
               />
               <path
-                v-show="type !== 'bar'"
+                v-show="s.kind !== 'bar'"
                 :d="s.d"
                 fill="none"
                 :stroke="s.color"
@@ -827,7 +830,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
                 stroke-linejoin="round"
                 :stroke-dasharray="s.dashed ? '5 4' : undefined"
               />
-              <template v-if="type !== 'bar' && s.points">
+              <template v-if="s.kind !== 'bar' && s.points">
                 <circle
                   v-for="(v, j) in s.values"
                   v-show="v != null"

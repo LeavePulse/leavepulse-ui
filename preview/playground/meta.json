@@ -1224,6 +1224,49 @@
    }
   ]
  },
+ "LpBarList": {
+  "props": [
+   {
+    "name": "items",
+    "type": "BarListItem[]",
+    "required": true
+   },
+   {
+    "name": "format",
+    "type": "((value: number) => string) | undefined",
+    "required": false
+   },
+   {
+    "name": "sort",
+    "type": "\"desc\" | \"asc\" | \"none\" | undefined",
+    "required": false,
+    "default": "\"desc\"",
+    "choices": [
+     "desc",
+     "asc",
+     "none"
+    ]
+   },
+   {
+    "name": "limit",
+    "type": "number | undefined",
+    "required": false
+   },
+   {
+    "name": "tone",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"brand\""
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[item: BarListItem]"
+   }
+  ],
+  "slots": []
+ },
  "LpBottomNav": {
   "props": [
    {
@@ -1774,6 +1817,44 @@
     "type": "{ item: T; index: number; active: boolean; }"
    }
   ]
+ },
+ "LpCategoryBar": {
+  "props": [
+   {
+    "name": "value",
+    "type": "number | undefined",
+    "required": false
+   },
+   {
+    "name": "bands",
+    "type": "CategoryBand[]",
+    "required": true
+   },
+   {
+    "name": "min",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0"
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "showLabels",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "format",
+    "type": "((value: number) => string) | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
  },
  "LpChart": {
   "props": [
@@ -3784,6 +3865,53 @@
   ],
   "slots": []
  },
+ "LpDelta": {
+  "props": [
+   {
+    "name": "value",
+    "type": "string | number",
+    "required": true
+   },
+   {
+    "name": "suffix",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "invert",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Down is the good direction (latency, errors, cost)."
+   },
+   {
+    "name": "trend",
+    "type": "\"auto\" | DeltaDirection | undefined",
+    "required": false,
+    "default": "\"auto\"",
+    "description": "Direction for a text value, or to override the sign."
+   },
+   {
+    "name": "variant",
+    "type": "\"plain\" | \"badge\" | undefined",
+    "required": false,
+    "default": "\"badge\"",
+    "choices": [
+     "plain",
+     "badge"
+    ]
+   },
+   {
+    "name": "noIcon",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Hide the arrow."
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpDisclosure": {
   "props": [
    {
@@ -5559,13 +5687,13 @@
    },
    {
     "name": "touch",
-    "type": "\"hold\" | \"none\" | undefined",
+    "type": "\"none\" | \"hold\" | undefined",
     "required": false,
     "default": "\"hold\"",
     "description": "Touch: `hold` opens on press-and-hold; `none` leaves touch to the trigger.",
     "choices": [
-     "hold",
-     "none"
+     "none",
+     "hold"
     ]
    },
    {
@@ -10566,6 +10694,32 @@
     "type": "Partial<Record<SelectPart, string>> | undefined",
     "required": false,
     "description": "Classes for the select's parts: trigger, value, chip, panel, search,\nlist, option, empty. `panel: 'w-80'` unpins the list from the field's\nwidth; `list: 'max-h-96'` lets it grow taller."
+   },
+   {
+    "name": "load",
+    "type": "((query: string, signal: AbortSignal) => SelectOption<V>[] | Promise<SelectOption<V>[]>) | undefined",
+    "required": false,
+    "description": "Fetches the options for what is typed: `(query, signal) => Promise<options>`.\nIt runs when the list opens and again as the query changes (debounced),\nthe previous request aborted through `signal`; the list shows the\nloading line meanwhile. `options` is then only a starting point. Picks\nkeep their names after they drop out of the results."
+   },
+   {
+    "name": "loadDelay",
+    "type": "number | undefined",
+    "required": false,
+    "default": "250",
+    "description": "Wait after the last key before `load` runs, ms."
+   },
+   {
+    "name": "virtual",
+    "type": "number | boolean | undefined",
+    "required": false,
+    "default": "300",
+    "description": "Render only the options in view, for lists of thousands (players, items,\nversions). `true` always; a number turns it on above that many options\n(the default, 300). Groups are flattened while virtual."
+   },
+   {
+    "name": "creatable",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "With a search box, offer what was typed as a new option when nothing\nmatches it exactly: picking it emits `create` with the text. The app adds\nthe option (and sets the value, usually to the new one)."
    }
   ],
   "events": [
@@ -10585,6 +10739,11 @@
     "name": "blur",
     "type": "[FocusEvent]",
     "description": "Focus left the whole field (not into its own list or clear button)."
+   },
+   {
+    "name": "create",
+    "type": "[string]",
+    "description": "`creatable`: the typed text was picked as a new option."
    }
   ],
   "slots": [
@@ -11911,6 +12070,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Fill under the line."
+   },
+   {
+    "name": "bars",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Bars, one per reading, instead of a line: for counts per bucket (crashes\na day, requests a minute), where a line drawn between gappy counts reads\nas a trend that is not there. Bars start at 0 unless `min` says otherwise."
    },
    {
     "name": "smooth",
@@ -14023,13 +14188,13 @@
    },
    {
     "name": "touch",
-    "type": "\"hold\" | \"none\" | undefined",
+    "type": "\"none\" | \"hold\" | undefined",
     "required": false,
     "default": "\"hold\"",
     "description": "Touch has no hover, and a tap is the control's own. With `hold` a\npress-and-hold shows the tip (and that press does not also press the\ncontrol); the next touch anywhere, or Escape, hides it. `none` leaves\ntouch to the trigger. A followed tip (`followCursor`) never holds: its\ntrigger is a chart or canvas with its own touch reading.",
     "choices": [
-     "hold",
-     "none"
+     "none",
+     "hold"
     ]
    }
   ],

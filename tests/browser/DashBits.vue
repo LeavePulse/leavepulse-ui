@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { ref } from "vue"
+import { LpBarList, LpCategoryBar, LpChart, LpDelta, LpSparkline } from "../../src"
+
+const picked = ref("")
+</script>
+
+<template>
+  <div class="flex w-[40rem] flex-col gap-6 p-6">
+    <LpChart
+      type="bar"
+      :animate="false"
+      :series="[{ name: 'Players', type: 'bar', data: [3, 5, 8] }, { name: 'TPS', type: 'line', axis: 'right', data: [20, 19, 17] }]"
+      :labels="['a', 'b', 'c']"
+      data-testid="combo"
+    />
+    <LpBarList :items="[{ name: 'Small', value: 1 }, { name: 'Big', value: 10 }, { name: 'Mid', value: 5 }]" :limit="2" @select="(i) => (picked = i.name)" />
+    <p data-testid="picked">{{ picked }}</p>
+    <LpCategoryBar :value="17" :bands="[{ to: 12, tone: 'danger', label: 'lagging' }, { to: 18, tone: 'warning', label: 'strained' }, { to: 20, tone: 'success', label: 'healthy' }]" label="TPS" />
+    <LpDelta :value="-30" suffix=" ms" invert data-testid="delta-good" />
+    <LpDelta :value="5" invert data-testid="delta-bad" />
+    <LpSparkline :data="[0, 2, null, 4]" bars :animate="false" aria-label="Crashes" />
+  </div>
+</template>

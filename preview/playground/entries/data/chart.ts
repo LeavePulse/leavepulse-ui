@@ -5,12 +5,16 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Chart",
   description:
-    "Line, area and bar charts off one data shape.\n\n- Hover snaps a crosshair to the nearest point and reads every series at once; the legend toggles series.\n- Annotations: `thresholds` draws reference lines or bands (`to`); `markers` pins events to an x position.\n- Accessibility: the plot is keyboard reachable (arrows, Home, End, Enter), reads out a generated summary, and `data-table` adds a visually hidden table of the values.\n- Loading: `loading` keeps the plot's height and pulses a stand-in of the chart's type (bars, or a line; tick stubs on the axes), then swaps to the marks. An empty chart shows LpEmptyState.",
+    "Line, area and bar charts off one data shape.\n\n- Hover snaps a crosshair to the nearest point and reads every series at once; the legend toggles series.\n- Annotations: `thresholds` draws reference lines or bands (`to`); `markers` pins events to an x position.\n- Accessibility: the plot is keyboard reachable (arrows, Home, End, Enter), reads out a generated summary, and `data-table` adds a visually hidden table of the values.\n- Loading: `loading` keeps the plot's height and pulses a stand-in of the chart's type (bars, or a line; tick stubs on the axes), then swaps to the marks. An empty chart shows LpEmptyState.\n\nA series can draw itself another way than the chart: `type: \"bar\" | \"line\" | \"area\"` per series makes a combo (players as bars, TPS as a line on the right axis).",
   components: { LpChart, LpButton, LpSwitch },
   state: () =>
     reactive({
       loading: false,
       hours: Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, "0")}:00`),
+      combo: [
+        { name: "Players", type: "bar", data: [4, 3, 2, 2, 1, 2, 5, 9, 14, 18, 22, 25, 27, 29, 31, 30, 33, 38, 44, 47, 42, 33, 20, 9] },
+        { name: "TPS", type: "line", axis: "right", data: [20, 20, 20, 20, 20, 20, 20, 19.9, 19.8, 19.6, 19.2, 18.9, 18.7, 18.4, 18.1, 18.3, 17.8, 16.9, 15.2, 14.6, 16.1, 18.2, 19.6, 20] },
+      ],
       traffic: [
         {
           name: "Requests",
@@ -67,6 +71,7 @@ export default {
       ],
     }),
   template: `<div class="flex w-full max-w-3xl flex-col gap-10">
+  <LpChart type="bar" title="Players and TPS" :series="combo" :labels="hours" :height="200" />
   <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
   <LpChart
     type="area"

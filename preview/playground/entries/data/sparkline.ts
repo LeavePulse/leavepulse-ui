@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Sparkline",
   description:
-    "A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws itself in.",
+    "A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws itself in. `bars` draws a bar per reading from 0, for counts per bucket where a line between gappy counts reads as a trend that is not there.",
   components: { LpSparkline, LpStat, LpBadge, LpSwitch },
   state: () =>
     reactive({
@@ -22,6 +22,7 @@ export default {
     }),
   template: `<div class="flex w-full max-w-2xl flex-col gap-8">
   <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
+  <div class="flex items-center gap-3 text-sm text-muted">Crashes a day <LpSparkline :data="[0, 2, 0, 0, 1, 5, 0, 0, 3, 0, 1, 0, 0, 2]" bars tone="danger" :width="120" /></div>
   <!-- In a stat tile: the delta says how much, the shape says how. -->
   <div class="-mt-4 flex flex-wrap gap-10 max-sm:justify-center">
     <LpStat label="Revenue" :value="61200" prefix="€" compact :delta="12.5" delta-suffix="%" :loading="loading">

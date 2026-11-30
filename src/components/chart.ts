@@ -36,6 +36,12 @@ export interface ChartSeries {
    * hidden, so the chart opens on the readable view.
    */
   hidden?: boolean
+  /**
+   * Draw this one as bars, a line or an area whatever the chart's `type`: bars
+   * for a count with a line for its rate (players and TPS, requests and the
+   * error rate), usually with the line on the right axis.
+   */
+  type?: "line" | "area" | "bar"
 }
 
 export type ChartAxis = "left" | "right"
@@ -147,6 +153,8 @@ export interface NormalSeries {
   dashed: boolean
   axis: ChartAxis
   values: (number | null)[]
+  /** Set only when the series overrides the chart's type. */
+  type?: "line" | "area" | "bar"
 }
 
 export interface Box {
@@ -181,6 +189,7 @@ export const normalise = (series: ChartSeries[]): NormalSeries[] =>
     dashed: s.dashed ?? false,
     axis: s.axis ?? "left",
     values: s.data.map(valueOf),
+    ...(s.type ? { type: s.type } : {}),
   }))
 
 /** Point labels win over the shared axis labels; index is the last resort. */

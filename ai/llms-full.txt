@@ -640,6 +640,42 @@ Example (Banner):
 </div>
 ```
 
+## LpBarList
+
+import { LpBarList } from "@leavepulse/ui"
+
+Section: Data
+
+A ranking as bars: top players by playtime, plugins by tick time, worlds by
+disk, mods by size. Each row's bar is its share of the largest value, with
+the name on the bar and the figure at the end.
+
+  <LpBarList :items="plugins" :format="(v) => `${v} ms`" />
+
+- Sorted largest first (`sort="none"` keeps the given order), `limit` cuts
+  the tail with a "+N more" line; `tone`/`color` per list or per item.
+- A list to a screen reader, each row "name, value". Rows with `href` are
+  links; `@select` makes them buttons instead.
+- Bars grow in on mount (not under reduced motion).
+
+Props:
+- items: BarListItem[]
+- format?: ((value: number) => string)
+- sort?: "desc" | "asc" | "none" = "desc"
+- limit?: number
+- tone?: string = "brand"
+
+Events: select [item: BarListItem]
+
+Example (Bar list):
+```vue
+<div class="grid w-[44rem] max-w-full gap-4 sm:grid-cols-2">
+  <LpCard><p class="mb-3 text-sm font-semibold">Tick time by plugin</p><LpBarList :items="plugins" :format="(v) => v + ' ms'" :limit="5" tone="warning" @select="(i) => picked = i.name" /></LpCard>
+  <LpCard><p class="mb-3 text-sm font-semibold">Playtime this week</p><LpBarList :items="players" :format="(v) => v + ' h'" /></LpCard>
+  <p class="text-xs text-muted">{{ picked ? 'Picked ' + picked : 'Click a plugin.' }}</p>
+</div>
+```
+
 ## LpBottomNav
 
 import { LpBottomNav } from "@leavepulse/ui"
@@ -968,6 +1004,39 @@ Example (Carousel):
 </div>
 ```
 
+## LpCategoryBar
+
+import { LpCategoryBar } from "@leavepulse/ui"
+
+Section: Data
+
+A straight bar cut into bands, with a marker at the current value: TPS
+against red / amber / green, RAM headroom, ping bands. Reads in a table cell
+or a KPI card where a dial would be too big.
+
+  <LpCategoryBar :value="17.4" :min="0" :bands="[{ to: 12, tone: 'danger' }, { to: 18, tone: 'warning' }, { to: 20, tone: 'success' }]" />
+
+- `bands` run from `min` up, each to its `to`; the last one's end is the max.
+- A meter to a screen reader (`label`, value, and the band it is in).
+- `showLabels` prints the band edges under the bar.
+
+Props:
+- value?: number
+- bands: CategoryBand[]
+- min?: number = 0
+- label?: string
+- showLabels?: boolean = false
+- format?: ((value: number) => string)
+
+Example (Category bar):
+```vue
+<div class="flex w-80 flex-col gap-6">
+  <div class="flex flex-col gap-2"><div class="flex justify-between text-sm"><span>TPS</span><span class="tabular-nums">{{ tps }}</span></div><LpCategoryBar :value="tps" :bands="tpsBands" label="TPS" show-labels /></div>
+  <LpSlider v-model="tps" :min="0" :max="20" :step="0.1" aria-label="TPS value" />
+  <div class="flex flex-col gap-2"><div class="flex justify-between text-sm"><span>Ping</span><span class="tabular-nums">{{ ping }} ms</span></div><LpCategoryBar :value="ping" :bands="pingBands" label="Ping" :format="(v) => v + ''" show-labels /></div>
+</div>
+```
+
 ## LpChart
 
 import { LpChart } from "@leavepulse/ui"
@@ -1031,6 +1100,7 @@ Slots: #actions; #empty
 Example (Chart):
 ```vue
 <div class="flex w-full max-w-3xl flex-col gap-10">
+  <LpChart type="bar" title="Players and TPS" :series="combo" :labels="hours" :height="200" />
   <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
   <LpChart
     type="area"
@@ -2047,6 +2117,41 @@ Example (DateRangePicker):
     <p class="text-xs text-muted">value: {{ range ? range.start + " .. " + range.end : "none" }}</p>
   </div>
   <LpRangeCalendar v-model="inline" />
+</div>
+```
+
+## LpDelta
+
+import { LpDelta } from "@leavepulse/ui"
+
+Section: Data
+
+A change at a glance: "+12%" in green, "−3 ms" in green when lower is better,
+for a table cell, a list row, a KPI card's corner.
+
+  <LpDelta :value="12.4" suffix="%" />
+  <LpDelta :value="-30" suffix=" ms" invert />      lower latency is the good way
+
+- The sign, an arrow and the tone follow the value (or `trend` when it is
+  text); `invert` makes down the good direction. The same rule as LpStat's.
+- `variant="badge"` (default) is a tinted pill, `plain` just coloured text.
+
+Props:
+- value: string | number
+- suffix?: string
+- invert?: boolean = false — Down is the good direction (latency, errors, cost).
+- trend?: "auto" | DeltaDirection = "auto" — Direction for a text value, or to override the sign.
+- variant?: "plain" | "badge" = "badge"
+- noIcon?: boolean = false — Hide the arrow.
+
+Example (Delta):
+```vue
+<div class="flex flex-col gap-3 text-sm">
+  <div class="flex items-center gap-3"><span class="w-28 text-muted">Players</span><LpDelta :value="12.4" suffix="%" /></div>
+  <div class="flex items-center gap-3"><span class="w-28 text-muted">Revenue</span><LpDelta :value="-3.1" suffix="%" /></div>
+  <div class="flex items-center gap-3"><span class="w-28 text-muted">Latency</span><LpDelta :value="-30" suffix=" ms" invert /></div>
+  <div class="flex items-center gap-3"><span class="w-28 text-muted">Crashes</span><LpDelta :value="2" invert variant="plain" /></div>
+  <div class="flex items-center gap-3"><span class="w-28 text-muted">Uptime</span><LpDelta :value="0" suffix="%" /></div>
 </div>
 ```
 
@@ -3145,7 +3250,7 @@ Props:
 - openDelay?: number = 500 — Milliseconds the pointer rests before the card opens. Longer than a tooltip's on purpose: a card is big, and one that opens while the pointer is only passing by covers what the reader was heading for.
 - closeDelay?: number = 200 — Milliseconds after the pointer leaves before it closes: room to cross the gap to the card.
 - arrow?: boolean = false — A small pointer from the card to its trigger, for a trigger in a dense row where the card could belong to a neighbour.
-- touch?: "hold" | "none" = "hold" — Touch: `hold` opens on press-and-hold; `none` leaves touch to the trigger.
+- touch?: "none" | "hold" = "hold" — Touch: `hold` opens on press-and-hold; `none` leaves touch to the trigger.
 - holdDelay?: number = 450 — How long a touch must be held to open, in ms.
 - disabled?: boolean = false — Turn the card off: the trigger stays and behaves as itself.
 - panelClass?: string — Extra classes for the card (width, padding). Merged, so `w-80 p-0` replaces the defaults.
@@ -6538,8 +6643,12 @@ Props:
 - selected?: OptionSelection | (OptionSelection | null | undefined)[] | null — What the current value stands for, for when `options` cannot say: with server-side search the picked option is usually not among the current results, and a value restored from a saved form arrives before any list does. For `multiple`, an array matching `modelValue` by position. Options the user picks in this session are remembered on their own, so this is only needed for values the field has never listed.
 - labels?: Partial<SelectLabels>
 - ui?: Partial<Record<SelectPart, string>> — Classes for the select's parts: trigger, value, chip, panel, search, list, option, empty. `panel: 'w-80'` unpins the list from the field's width; `list: 'max-h-96'` lets it grow taller.
+- load?: ((query: string, signal: AbortSignal) => SelectOption<V>[] | Promise<SelectOption<V>[]>) — Fetches the options for what is typed: `(query, signal) => Promise<options>`. It runs when the list opens and again as the query changes (debounced), the previous request aborted through `signal`; the list shows the loading line meanwhile. `options` is then only a starting point. Picks keep their names after they drop out of the results.
+- loadDelay?: number = 250 — Wait after the last key before `load` runs, ms.
+- virtual?: number | boolean = 300 — Render only the options in view, for lists of thousands (players, items, versions). `true` always; a number turns it on above that many options (the default, 300). Groups are flattened while virtual.
+- creatable?: boolean — With a search box, offer what was typed as a new option when nothing matches it exactly: picking it emits `create` with the text. The app adds the option (and sets the value, usually to the new one).
 
-Events: update:modelValue [Model]; change [V]; update:searchTerm [string]; blur [FocusEvent]
+Events: update:modelValue [Model]; change [V]; update:searchTerm [string]; blur [FocusEvent]; create [string]
 
 Slots: #chip { option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; value: V; }; }; #selected { option: Shown | undefined; placeholder: string; }; #empty { query: string; }; #option { option: SelectOption<V>; selected: boolean; }
 
@@ -7703,6 +7812,7 @@ Props:
 - color?: string — Any CSS colour. Defaults to the brand token.
 - tone?: ToneName = "brand" — Named theme tones, for callers that don't want to spell a var().
 - area?: boolean — Fill under the line.
+- bars?: boolean — Bars, one per reading, instead of a line: for counts per bucket (crashes a day, requests a minute), where a line drawn between gappy counts reads as a trend that is not there. Bars start at 0 unless `min` says otherwise.
 - smooth?: number = 0.9 — Curve tension, as in LpChart. 0 draws a polyline.
 - showLast?: boolean — Dot on the final point — "you are here" on a trend.
 - min?: number — Pin the vertical range instead of fitting the data. Without it a flat series fills the box with noise, and two sparklines in one column can't be compared: each would be scaled to its own extremes.
@@ -7718,6 +7828,7 @@ Example (Sparkline):
 ```vue
 <div class="flex w-full max-w-2xl flex-col gap-8">
   <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
+  <div class="flex items-center gap-3 text-sm text-muted">Crashes a day <LpSparkline :data="[0, 2, 0, 0, 1, 5, 0, 0, 3, 0, 1, 0, 0, 2]" bars tone="danger" :width="120" /></div>
   <!-- In a stat tile: the delta says how much, the shape says how. -->
   <div class="-mt-4 flex flex-wrap gap-10 max-sm:justify-center">
     <LpStat label="Revenue" :value="61200" prefix="€" compact :delta="12.5" delta-suffix="%" :loading="loading">
@@ -9033,7 +9144,7 @@ Props:
 - showOnPointerFocus?: boolean — Show on any focus, not just keyboard focus. Off by default: a tip that pops up after every mouse click on the trigger is noise.
 - followCursor?: boolean — Track the pointer instead of anchoring to the trigger's edge. For a trigger that is large or oddly shaped — a chart slice, a canvas, a map region — where the element's bounding box says little about what the pointer is actually over: anchored to the box, the tip can appear far from the thing it describes. Following the cursor keeps it next to the reading.
 - disabled?: boolean — Suppress the tip. For a trigger whose tip only applies to part of it — a chart wrapper where the pointer may be over a mark or over empty canvas — so an empty panel never opens over the gaps. This also FORCES CLOSED a tip that is already showing. reka's own `disabled` does not: it stops managing the tooltip where it stands, so one that was open when the flag flipped stayed on screen for good — outliving the pointer, letting a second chart open its own beside it, and surviving a scroll that should have dismissed it.
-- touch?: "hold" | "none" = "hold" — Touch has no hover, and a tap is the control's own. With `hold` a press-and-hold shows the tip (and that press does not also press the control); the next touch anywhere, or Escape, hides it. `none` leaves touch to the trigger. A followed tip (`followCursor`) never holds: its trigger is a chart or canvas with its own touch reading.
+- touch?: "none" | "hold" = "hold" — Touch has no hover, and a tap is the control's own. With `hold` a press-and-hold shows the tip (and that press does not also press the control); the next touch anywhere, or Escape, hides it. `none` leaves touch to the trigger. A followed tip (`followCursor`) never holds: its trigger is a chart or canvas with its own touch reading.
 
 Slots: #default; #content
 

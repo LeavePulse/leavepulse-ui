@@ -47,6 +47,12 @@ const props = withDefaults(
     tone?: ToneName
     /** Fill under the line. */
     area?: boolean
+    /**
+     * Bars, one per reading, instead of a line: for counts per bucket (crashes
+     * a day, requests a minute), where a line drawn between gappy counts reads
+     * as a trend that is not there. Bars start at 0 unless `min` says otherwise.
+     */
+    bars?: boolean
     /** Curve tension, as in LpChart. 0 draws a polyline. */
     smooth?: number
     /** Dot on the final point — "you are here" on a trend. */
@@ -133,7 +139,22 @@ const box = computed<Box>(() => ({
 
 const bounds = computed(() => {
   const auto = extent(series.value, false)
-  return { min: props.min ?? auto.min, max: props.max ?? auto.max }
+  // Bars are lengths from a baseline: the range has to contain 0.
+  const min = props.min ?? (props.bars ? Math.min(0, auto.min) : auto.min)
+  return { min, max: props.max ?? auto.max }
+})
+
+/* `bars`: one rect per reading, a gap of a third of its slot between them. */
+const barRects = computed(() => {
+  if (!props.bars) return []
+  const values = shown.value
+  const w = props.width - PAD * 2
+  const h = props.height - PAD * 2
+  const slot = w / Math.max(1, values.length)
+  const bw = Math.max(1, slot * 0.66)
+  return values.flatMap((v, i) =>
+    v == null ? [] : [{ x: PAD + slot * i + (slot - bw) / 2, y: PAD + h - Math.max(v, 0.02) * h, w: bw, h: Math.max(v, 0.02) * h, i }],
+  )
 })
 
 /*
@@ -309,8 +330,24 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
       just refreshed. `animate: false` for a table that renders dozens at once,
       where the sweep would read as flicker rather than as arrival.
     -->
+    <template v-if="bars">
+      <rect
+        v-for="b in barRects"
+        :key="b.i"
+        :x="b.x"
+        :y="b.y"
+        :width="b.w"
+        :height="b.h"
+        rx="1"
+        :fill="stroke"
+        :opacity="b.i === barRects.length - 1 ? 1 : 0.7"
+        class="lp-spark__dot"
+        :class="revealClass"
+        :style="revealStyle"
+      />
+    </template>
     <path
-      v-if="area"
+      v-if="area && !bars"
       :d="fill"
       :fill="`url(#${gradientId})`"
       class="lp-spark__area"
@@ -318,6 +355,7 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
       :style="revealStyle"
     />
     <path
+      v-if="!bars"
       :d="d"
       fill="none"
       :stroke="stroke"
@@ -330,7 +368,7 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
       :style="revealStyle"
     />
     <circle
-      v-if="showLast && lastPoint"
+      v-if="showLast && lastPoint && !bars"
       :cx="lastPoint.x"
       :cy="lastPoint.y"
       r="2"
