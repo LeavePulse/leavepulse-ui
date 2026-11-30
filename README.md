@@ -355,7 +355,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-186 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+188 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (39)</summary>
@@ -450,7 +450,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (31)</summary>
+<summary><b>Data</b> (33)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -461,9 +461,11 @@ from the comment that opens the component.
 - `LpCountdown`: Time left until something: "resend the code in 0:42", "maintenance in 2d 3h", "the lobby closes in 4:59".
 - `LpDataList`: Facts about one thing, as label and value pairs: a server's address, region, uptime and version; an account's id, plan and creation date.
 - `LpDelta`: A change at a glance: "+12%" in green, "−3 ms" in green when lower is better, for a table cell, a list row, a KPI card's corner.
+- `LpDiff`: What changed between two texts, line by line: server.properties before and after an edit, a config in the audit log, a migration's preview before Apply.
 - `LpFileTree`: File/folder tree — the kit convention for browsing a hierarchy of files so apps stop re-implementing indent math, chevron state and tree keyboard rules.
 - `LpGauge`: One reading within a range, drawn as a dial: CPU load, disk use, a score.
 - `LpImageCompare`: Two pictures of the same thing, one over the other, split by a divider that is dragged across: a theme before and after, a compressed image against the original, a map from two dates.
+- `LpJsonView`: A JSON value as a tree to read: an API reply, a player's data, a webhook's body, a config.
 - `LpLightbox`: Full-screen image viewer — the Discord-style lightbox: click a thumbnail, the image fills the screen, arrows step through the set, the wheel zooms toward the cursor over the picture and pages throu…
 - `LpLogViewer`: Terminal-flavoured log stream.
 - `LpMediaGallery`: A grid of thumbnails that opens into the lightbox.

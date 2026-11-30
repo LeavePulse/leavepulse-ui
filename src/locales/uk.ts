@@ -95,6 +95,8 @@ import type { BannerLabels } from "../components/LpBanner.vue"
 import type { SplitButtonLabels } from "../components/LpSplitButton.vue"
 import type { UploadListLabels } from "../components/LpUploadList.vue"
 import type { ConsoleInputLabels } from "../components/LpConsoleInput.vue"
+import type { DiffLabels } from "../components/LpDiff.vue"
+import type { JsonViewLabels } from "../components/LpJsonView.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -204,6 +206,8 @@ export interface KitLabels {
   splitButton: FullLabels<SplitButtonLabels>
   uploadList: FullLabels<UploadListLabels>
   consoleInput: FullLabels<ConsoleInputLabels>
+  diff: FullLabels<DiffLabels>
+  jsonView: FullLabels<JsonViewLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -576,6 +580,8 @@ export const uk: KitLabels = {
   },
   uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
   consoleInput: { input: "Команда", placeholder: "Введіть команду…", send: "Надіслати", completions: "Варіантів: {n}" },
+  diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено" },
+  jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}" },
   select: {
     clear: "Очистити",
     selected: "Вибрано: {count}",

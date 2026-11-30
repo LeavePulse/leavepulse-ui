@@ -2194,6 +2194,38 @@ Example (Delta):
 </div>
 ```
 
+## LpDiff
+
+import { LpDiff } from "@leavepulse/ui"
+
+Section: Data
+
+What changed between two texts, line by line: server.properties before and
+after an edit, a config in the audit log, a migration's preview before Apply.
+
+  <LpDiff :before="oldConfig" :after="newConfig" title="server.properties" />
+
+- `mode="unified"` (one column, − and + lines) or `"split"` (before | after
+  side by side); `toggle` shows a switch between them in the header.
+- Long unchanged runs fold to a "N unchanged lines" button, keeping
+  `context` lines around each change.
+- Removed lines are tinted danger, added action, with their line numbers.
+  A screen reader hears each line's change as "added" / "removed".
+
+Props:
+- before: string
+- after: string
+- title?: string
+- mode?: "split" | "unified" = "unified"
+- toggle?: boolean = false
+- context?: number = 3 — Unchanged lines kept around a change; the rest fold.
+- labels?: Partial<DiffLabels>
+
+Example (Diff):
+```vue
+<LpDiff :before="before" :after="after" title="server.properties" toggle :context="1" class="w-[40rem] max-w-full" />
+```
+
 ## LpDisclosure
 
 import { LpDisclosure } from "@leavepulse/ui"
@@ -2770,7 +2802,7 @@ Props:
 - virtual?: boolean — Render only the rows in view. See the note above on what it changes.
 - rowHeight?: number = DEFAULT_ROW_HEIGHT — Height of every row in `virtual` mode, in px.
 
-Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; rename [node: FileNode, name: string]; update:selected [id: string]; update:expanded [ids: string[]]; collapse [node: FileNode]; update:checked [ids: string[]]; summary [summary: FileTreeSummary]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]
+Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; summary [summary: FileTreeSummary]; rename [node: FileNode, name: string]; update:selected [id: string]; update:expanded [ids: string[]]; collapse [node: FileNode]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }; #summary FileTreeSummary
 
@@ -3721,6 +3753,40 @@ Props:
 Events: update:open [value: boolean]
 
 Slots: #header { subject: T | null | undefined; }; #title; #actions; #empty; #section-title { section: InspectorSection; }; #default { subject: T | null | undefined; }; #footer { subject: T | null | undefined; close: () => Promise<void>; }
+
+## LpJsonView
+
+import { LpJsonView } from "@leavepulse/ui"
+
+Section: Data
+
+A JSON value as a tree to read: an API reply, a player's data, a webhook's
+body, a config. Objects and arrays fold; each value's path copies with one
+click ("players[3].inventory").
+
+  <LpJsonView :value="payload" :expand-depth="2" />
+  <LpJsonView :text="rawBody" />            parses a string; says so when it is not JSON
+
+- Strings, numbers, booleans and null in their own colours; folded nodes
+  show how many items or keys they hold.
+- A tree to a screen reader (treeitems with aria-expanded); copy buttons
+  are named by the path they copy.
+
+Props:
+- value?: unknown
+- text?: string — JSON text instead of a value.
+- expandDepth?: number = 1 — Levels open at first.
+- labels?: Partial<JsonViewLabels>
+
+Events: copy [path: string]
+
+Example (JSON view):
+```vue
+<div class="flex w-[30rem] max-w-full flex-col gap-3">
+  <LpJsonView :value="payload" :expand-depth="2" class="max-h-80" />
+  <LpJsonView :text="broken" />
+</div>
+```
 
 ## LpKeys
 

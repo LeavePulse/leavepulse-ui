@@ -3970,6 +3970,55 @@
   "events": [],
   "slots": []
  },
+ "LpDiff": {
+  "props": [
+   {
+    "name": "before",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "after",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "mode",
+    "type": "\"split\" | \"unified\" | undefined",
+    "required": false,
+    "default": "\"unified\"",
+    "choices": [
+     "split",
+     "unified"
+    ]
+   },
+   {
+    "name": "toggle",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "context",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3",
+    "description": "Unchanged lines kept around a change; the rest fold."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<DiffLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpDisclosure": {
   "props": [
    {
@@ -4997,6 +5046,10 @@
     "type": "[node: FileNode]"
    },
    {
+    "name": "summary",
+    "type": "[summary: FileTreeSummary]"
+   },
+   {
     "name": "rename",
     "type": "[node: FileNode, name: string]"
    },
@@ -5015,10 +5068,6 @@
    {
     "name": "update:checked",
     "type": "[ids: string[]]"
-   },
-   {
-    "name": "summary",
-    "type": "[summary: FileTreeSummary]"
    },
    {
     "name": "update:query",
@@ -6449,6 +6498,40 @@
     "type": "{ subject: T | null | undefined; close: () => Promise<void>; }"
    }
   ]
+ },
+ "LpJsonView": {
+  "props": [
+   {
+    "name": "value",
+    "type": "unknown",
+    "required": false
+   },
+   {
+    "name": "text",
+    "type": "string | undefined",
+    "required": false,
+    "description": "JSON text instead of a value."
+   },
+   {
+    "name": "expandDepth",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Levels open at first."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<JsonViewLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "copy",
+    "type": "[path: string]"
+   }
+  ],
+  "slots": []
  },
  "LpKeys": {
   "props": [

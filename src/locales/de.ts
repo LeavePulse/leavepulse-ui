@@ -357,6 +357,8 @@ export const de: KitLabels = {
   },
   uploadList: { list: "Uploads", queued: "Wartet", progress: "{loaded} von {total}", done: "Hochgeladen", failed: "Fehlgeschlagen", canceled: "Abgebrochen", cancel: "Upload von {name} abbrechen", retry: "{name} erneut versuchen", remove: "{name} entfernen" },
   consoleInput: { input: "Befehl", placeholder: "Befehl eingeben …", send: "Senden", completions: "Vorschläge: {n}" },
+  diff: { summary: "{added} hinzugefügt, {removed} entfernt", expand: "{n} unveränderte Zeilen", unified: "Vereint", split: "Nebeneinander", noChanges: "Keine Änderungen", added: "Hinzugefügt", removed: "Entfernt" },
+  jsonView: { items: "{n} Einträge", keys: "{n} Schlüssel", copyPath: "Pfad kopieren", copied: "{path} kopiert", invalid: "Kein gültiges JSON: {error}" },
   select: {
     clear: "Leeren",
     selected: "Ausgewählt: {count}",

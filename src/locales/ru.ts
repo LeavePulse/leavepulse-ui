@@ -361,6 +361,8 @@ export const ru: KitLabels = {
   },
   uploadList: { list: "Загрузки", queued: "В очереди", progress: "{loaded} из {total}", done: "Загружено", failed: "Не удалось", canceled: "Отменено", cancel: "Отменить загрузку {name}", retry: "Повторить {name}", remove: "Убрать {name}" },
   consoleInput: { input: "Команда", placeholder: "Введите команду…", send: "Отправить", completions: "Вариантов: {n}" },
+  diff: { summary: "Добавлено: {added}, удалено: {removed}", expand: "Неизменённых строк: {n}", unified: "Вместе", split: "Рядом", noChanges: "Без изменений", added: "Добавлено", removed: "Удалено" },
+  jsonView: { items: "Элементов: {n}", keys: "Ключей: {n}", copyPath: "Копировать путь", copied: "Скопировано {path}", invalid: "Это не JSON: {error}" },
   select: {
     clear: "Очистить",
     selected: "Выбрано: {count}",
