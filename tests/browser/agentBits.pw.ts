@@ -48,6 +48,68 @@ test("composer: files attach from the picker and are sent with the text; past ma
   await expect(page.getByRole("button", { name: "Remove notes.txt" })).toHaveCount(0)
 })
 
+/* Drag events made in the page: a real file drag from the OS cannot be scripted. */
+async function drag(page: import("@playwright/test").Page, type: string, target: string, opts: { file?: [string, string, number]; relatedTo?: string } = {}) {
+  await page.evaluate(([type, target, opts]) => {
+    const data = new DataTransfer()
+    if (opts.file) {
+      const [name, mime, size] = opts.file
+      data.items.add(new File(["x".repeat(size)], name, { type: mime }))
+    }
+    const related = opts.relatedTo ? document.querySelector(opts.relatedTo) : null
+    document.querySelector(target)!.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, relatedTarget: related }),
+    )
+  }, [type, target, opts] as const)
+}
+
+const BOX = "[data-lp-chat-composer] > div"
+const FIELD = "[data-lp-chat-composer] textarea"
+const PNG: [string, string, number] = ["shot.png", "image/png", 10]
+
+test("composer: a file dragged over a child and out does not leave the box lit", async ({ page }) => {
+  const lit = page.locator("[data-lp-chat-drop]")
+  await drag(page, "dragenter", BOX, { file: PNG })
+  await drag(page, "dragover", BOX, { file: PNG })
+  await expect(lit).toBeVisible()
+  // Into the field: the child's enter bubbles to the box, and the box's own
+  // leave towards the child does not come (browsers skip it at times).
+  await drag(page, "dragenter", FIELD, { file: PNG })
+  await drag(page, "dragover", FIELD, { file: PNG })
+  await expect(lit).toBeVisible()
+  // Out of the page from the field: an enter/leave counter is at 2 - 1 = 1
+  // here and keeps the box lit; asking where the pointer went does not.
+  await drag(page, "dragleave", FIELD, { file: PNG, relatedTo: "body" })
+  await expect(lit).toHaveCount(0)
+  // Text dragged over is the field's, not an attachment.
+  await drag(page, "dragover", BOX)
+  await expect(lit).toHaveCount(0)
+})
+
+test("composer: a drop or paste outside accept or over maxBytes is rejected, a matching one attaches", async ({ page }) => {
+  await drag(page, "dragover", BOX, { file: ["report.pdf", "application/pdf", 10] })
+  await drag(page, "drop", BOX, { file: ["report.pdf", "application/pdf", 10] })
+  await expect(page.getByTestId("rejected")).toHaveText("report.pdf:type")
+  await expect(page.locator("[data-lp-chat-drop]")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Remove report.pdf" })).toHaveCount(0)
+
+  await drag(page, "dragover", BOX, { file: ["huge.png", "image/png", 2000] })
+  await drag(page, "drop", BOX, { file: ["huge.png", "image/png", 2000] })
+  await expect(page.getByTestId("rejected")).toHaveText("report.pdf:type,huge.png:size")
+
+  await drag(page, "dragover", BOX, { file: PNG })
+  await drag(page, "drop", BOX, { file: PNG })
+  await expect(page.getByRole("button", { name: "Remove shot.png" })).toBeVisible()
+
+  await page.evaluate((field) => {
+    const data = new DataTransfer()
+    data.items.add(new File(["x"], "data.csv", { type: "text/csv" }))
+    document.querySelector(field)!.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }))
+  }, FIELD)
+  await expect(page.getByTestId("rejected")).toHaveText("report.pdf:type,huge.png:size,data.csv:type")
+  await expect(page.getByRole("button", { name: "Remove data.csv" })).toHaveCount(0)
+})
+
 test("ghost input: the rest shows greyed, Tab takes it, Ctrl+→ a word, Escape dismisses", async ({ page }) => {
   const input = page.getByLabel("Command")
   await input.pressSequentially("dep")

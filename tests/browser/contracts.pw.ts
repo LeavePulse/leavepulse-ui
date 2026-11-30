@@ -182,6 +182,35 @@ for (const mode of ["card", "control"]) {
   })
 }
 
+test("dropzone: the highlight follows the pointer, not an enter/leave count; accept and maxBytes refuse", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=dropzone-accept")
+  const zone = page.locator(".lp-dropzone")
+  await expect(zone).toBeVisible()
+  const fire = (type: string, target: string, file?: [string, string, number], related?: string) =>
+    page.evaluate(([type, target, file, related]) => {
+      const data = new DataTransfer()
+      if (file) data.items.add(new File(["x".repeat(file[2])], file[0], { type: file[1] }))
+      document.querySelector(target)!.dispatchEvent(new DragEvent(type, {
+        bubbles: true, cancelable: true, dataTransfer: data,
+        relatedTarget: related ? document.querySelector(related) : null,
+      }))
+    }, [type, target, file, related] as const)
+  const png: [string, string, number] = ["a.png", "image/png", 10]
+  await fire("dragenter", ".lp-dropzone", png)
+  await fire("dragenter", ".lp-dropzone__press", png)
+  await expect(zone).toHaveClass(/lp-dropzone--over/)
+  // Crossing into a child keeps it lit; leaving the page from the child unlights it.
+  await fire("dragleave", ".lp-dropzone", png, ".lp-dropzone__press")
+  await expect(zone).toHaveClass(/lp-dropzone--over/)
+  await fire("dragleave", ".lp-dropzone__press", png, "body")
+  await expect(zone).not.toHaveClass(/lp-dropzone--over/)
+
+  await fire("drop", ".lp-dropzone", ["doc.pdf", "application/pdf", 10])
+  await fire("drop", ".lp-dropzone", ["big.png", "image/png", 2000])
+  await fire("drop", ".lp-dropzone", png)
+  await expect(page.getByTestId("dropped")).toHaveText("-doc.pdf:type,-big.png:size,+a.png")
+})
+
 test("a control above the table and the column funnel share one filter", async ({ page }) => {
   await page.goto("/tests/browser/?scenario=table-filters")
   const choice = page.locator('output[aria-label="Status choice value"]')

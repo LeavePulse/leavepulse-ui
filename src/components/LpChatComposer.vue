@@ -42,7 +42,9 @@ export interface ChatMessageDraft {
  * - Files: the clip opens the picker (`accept`, `maxFiles`), a pasted image
  *   or file attaches itself, and files dragged over the box show where they
  *   will land. Each is a chip with a thumbnail for an image, its size and a
- *   remove button. `v-model:files` binds them.
+ *   remove button. `v-model:files` binds them. Every route goes through the
+ *   same check as LpDropzone (useFileDrop): a file outside `accept` or over
+ *   `maxBytes` is not attached and arrives as `rejected` instead.
  * - `maxLength` counts down near the end and stops sending past it.
  * - `#toolbar` sits by the clip (a model picker, a mode switch); `#footer`
  *   goes under the box (a disclaimer).
@@ -50,6 +52,7 @@ export interface ChatMessageDraft {
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { pastedFiles, useFileDrop, type FileRejection } from "../composables/useFileDrop"
 import { useSound } from "../sound/useSound"
 import { formatBytes } from "./format"
 import LpIcon from "./LpIcon.vue"
@@ -66,7 +69,10 @@ const props = withDefaults(
     submit?: "enter" | "mod-enter"
     /** Allow attaching files. */
     attachments?: boolean
+    /** Same syntax as the input's: "image/*", ".pdf,.txt". Checked on a drop and a paste too. */
     accept?: string
+    /** Largest file attached, in bytes; bigger ones are `rejected`. */
+    maxBytes?: number
     maxFiles?: number
     maxLength?: number
     /** Rows the box grows to before it scrolls. */
@@ -81,6 +87,8 @@ const files = defineModel<File[]>("files", { default: () => [] })
 const emit = defineEmits<{
   (e: "send", draft: ChatMessageDraft): void
   (e: "stop"): void
+  /** Files refused by `accept` or `maxBytes`, and why (as LpDropzone's). */
+  (e: "rejected", reason: FileRejection[]): void
 }>()
 
 const labels = useLabels<ChatComposerLabels>(
@@ -144,40 +152,31 @@ function remove(file: File) {
   files.value = files.value.filter((f) => f !== file)
   void nextTick(focus)
 }
+const fileDrop = useFileDrop({
+  accept: () => props.accept,
+  maxBytes: () => props.maxBytes,
+  disabled: () => !props.attachments || props.disabled,
+  // Text dragged over is the field's to take, not an attachment.
+  filesOnly: true,
+  onFiles: add,
+  onRejected: (refused) => emit("rejected", refused),
+})
+const dragging = fileDrop.over
 function onPick(event: Event) {
   const input = event.target as HTMLInputElement
-  if (input.files) add(input.files)
+  fileDrop.take(input.files)
   input.value = ""
 }
 function onPaste(event: ClipboardEvent) {
-  const pasted = [...(event.clipboardData?.files ?? [])]
+  const pasted = pastedFiles(event)
   if (!pasted.length || !props.attachments) return
-  add(pasted)
+  fileDrop.take(pasted)
   // A cell copied from a spreadsheet comes as text and a picture of it: the
   // text still pastes; only a paste that is nothing but files is taken whole.
   if (!event.clipboardData?.getData("text/plain")) event.preventDefault()
 }
-
-const dragDepth = ref(0)
-const carriesFiles = (event: DragEvent) => [...(event.dataTransfer?.types ?? [])].includes("Files")
-function onDragenter(event: DragEvent) {
-  if (!props.attachments || props.disabled || !carriesFiles(event)) return
-  event.preventDefault()
-  dragDepth.value++
-}
-function onDragover(event: DragEvent) {
-  if (!props.attachments || props.disabled || !carriesFiles(event)) return
-  event.preventDefault()
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "copy"
-}
-function onDragleave() {
-  dragDepth.value = Math.max(0, dragDepth.value - 1)
-}
 function onDrop(event: DragEvent) {
-  if (!dragDepth.value) return
-  event.preventDefault()
-  dragDepth.value = 0
-  add(event.dataTransfer?.files ?? [])
+  fileDrop.take(fileDrop.onDrop(event)?.files)
 }
 
 /* Thumbnails for images, released when their file goes. */
@@ -211,9 +210,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
     <div
       class="relative flex flex-col rounded-card border bg-surface-soft transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring"
       :class="[over ? 'border-danger' : 'border-line', disabled ? 'opacity-60' : '']"
-      @dragenter="onDragenter"
-      @dragover="onDragover"
-      @dragleave="onDragleave"
+      @dragenter="fileDrop.onDragOver"
+      @dragover="fileDrop.onDragOver"
+      @dragleave="fileDrop.onDragLeave"
       @drop="onDrop"
     >
       <TransitionGroup
@@ -323,7 +322,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         leave-to-class="opacity-0"
       >
         <div
-          v-if="dragDepth > 0"
+          v-if="dragging"
+          data-lp-chat-drop
           class="pointer-events-none absolute inset-0 grid place-items-center rounded-card border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]"
         >
           <span class="flex items-center gap-2"><LpIcon name="lucide:upload" :size="16" /> {{ labels.drop }}</span>

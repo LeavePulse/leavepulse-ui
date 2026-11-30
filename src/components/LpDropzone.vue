@@ -45,6 +45,7 @@ import DropzoneLinkField from "./DropzoneLinkField.vue"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
 import { inTextField } from "../composables/textEntry"
+import { pastedFiles, useFileDrop, type FileRejection } from "../composables/useFileDrop"
 import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../composables/useView"
 
 
@@ -124,7 +125,7 @@ const { el: revealAnchor, revealed } = useReveal({ immediate: () => !props.anima
 const emit = defineEmits<{
   (e: "files", files: File[]): void
   /** Something was refused, and why — the caller decides how loudly to say so. */
-  (e: "rejected", reason: { file: File; cause: "type" | "size" }[]): void
+  (e: "rejected", reason: FileRejection[]): void
   /** An http(s) address, when `links` is on. */
   (e: "link", url: string): void
 }>()
@@ -142,65 +143,23 @@ const labels = useLabels<DropzoneLabels>(
 )
 
 const input = ref<HTMLInputElement | null>(null)
-/*
- * Is a drag over the zone?
- *
- * Answered by asking where the pointer is, not by counting enter/leave pairs.
- * The count is the usual trick and it does not balance: `dragenter` fires for
- * every child the pointer crosses and bubbles, while the matching `dragleave`
- * may not — one stuck increment and the zone stays lit after the drag is long
- * gone, which is exactly what it did.
- */
-const pointerOver = ref(false)
-const over = computed(() => pointerOver.value || (props.dragOver && !props.disabled))
-
-function onDragOver(event: DragEvent) {
-  if (props.disabled) return
-  pointerOver.value = true
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "copy"
-}
-
-function onDragLeave(event: DragEvent) {
-  // relatedTarget is where the pointer went. Still inside the zone means the
-  // drag merely crossed a child, and the highlight stays.
-  const to = event.relatedTarget as Node | null
-  if (to && (event.currentTarget as HTMLElement).contains(to)) return
-  pointerOver.value = false
-}
-
-/** Does the file match `accept`? Mirrors the input's own matching so a drop
- *  and a browse cannot disagree about what is allowed. */
-function matches(file: File): boolean {
-  if (!props.accept) return true
-  return props.accept.split(",").some((rule) => {
-    const pattern = rule.trim().toLowerCase()
-    if (!pattern) return false
-    if (pattern.startsWith(".")) return file.name.toLowerCase().endsWith(pattern)
-    if (pattern.endsWith("/*")) return file.type.startsWith(pattern.slice(0, -1))
-    return file.type.toLowerCase() === pattern
-  })
-}
-
-function take(list: FileList | File[] | null | undefined) {
-  if (props.disabled || !list) return
-  const all = Array.from(list)
-  const kept: File[] = []
-  const refused: { file: File; cause: "type" | "size" }[] = []
-
-  for (const file of all) {
-    if (!matches(file)) refused.push({ file, cause: "type" })
-    else if (props.maxBytes && file.size > props.maxBytes) {
-      refused.push({ file, cause: "size" })
-    } else kept.push(file)
-  }
-
-  // `multiple` bounds the result rather than rejecting the extras: dropping a
-  // folder of photographs on a single-file zone should take the first, not
-  // refuse the lot.
-  const bounded = props.multiple ? kept : kept.slice(0, 1)
-  if (refused.length) emit("rejected", refused)
-  if (bounded.length) emit("files", bounded)
-}
+// Drag-over, `accept`, `maxBytes` and `multiple` are shared with the chat
+// composer's attachments (useFileDrop), so a drop and a browse agree.
+const {
+  over,
+  onDragOver,
+  onDragLeave,
+  onDrop: endDrop,
+  take,
+} = useFileDrop({
+  accept: () => props.accept,
+  maxBytes: () => props.maxBytes,
+  multiple: () => props.multiple,
+  disabled: () => props.disabled,
+  dragOver: () => props.dragOver,
+  onFiles: (files) => emit("files", files),
+  onRejected: (refused) => emit("rejected", refused),
+})
 
 /** The address in a string, if the whole of it is one http(s) address. */
 function addressIn(text: string | undefined | null): string | null {
@@ -244,9 +203,8 @@ async function inlinePicture(data: DataTransfer): Promise<File | null> {
 }
 
 async function onDrop(event: DragEvent) {
-  pointerOver.value = false
-  const data = event.dataTransfer
-  if (!data || props.disabled) return
+  const data = endDrop(event)
+  if (!data) return
   direct()
   if (data.files.length) return take(data.files)
   if (!props.links) return
@@ -257,7 +215,7 @@ async function onDrop(event: DragEvent) {
 }
 
 function onPaste(event: ClipboardEvent) {
-  const files = Array.from(event.clipboardData?.files ?? [])
+  const files = pastedFiles(event)
   // Only swallow the paste when it actually carried something for the zone: a
   // paste into a field that happens to sit inside it must still reach the
   // field. A copied picture brings its file and its address; the file wins.

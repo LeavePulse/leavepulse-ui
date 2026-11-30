@@ -24,6 +24,7 @@ const chosen = ref("tcp")
 const open = ref(true)
 const saved = ref<unknown[]>([])
 const ran = ref("")
+const dropped = ref<string[]>([])
 /*
  * Streamed search: each batch waits for the test to call __nextBatch(), so the
  * rows land in a known order. The fallback row is all there is at first; the
@@ -168,6 +169,16 @@ const menuItems = [{ label: "Move to", children: [
       <LpTable v-model:filters="tableFilters" :columns="tableColumns" :rows="visibleOrders()" row-key="id" :filtered="!!tableSearch" @reset-filters="tableSearch = ''" />
       <output aria-label="Table filters">{{ JSON.stringify(tableFilters) }}</output>
       <output aria-label="Status choice value">{{ statusChoice ?? "mixed" }}</output>
+    </template>
+    <template v-else-if="scenario === 'dropzone-accept'">
+      <LpDropzone
+        title="Drop a picture"
+        accept="image/*"
+        :max-bytes="1000"
+        @files="(f) => dropped.push(...f.map((x) => `+${x.name}`))"
+        @rejected="(r) => dropped.push(...r.map((x) => `-${x.file.name}:${x.cause}`))"
+      />
+      <output data-testid="dropped">{{ dropped.join(",") }}</output>
     </template>
     <template v-else-if="scenario === 'dropzone'">
       <LpDropzone title="Drop a picture" :class="mode === 'control' ? 'rounded-control p-0' : 'p-0'">
