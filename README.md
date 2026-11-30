@@ -329,7 +329,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-154 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+155 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (28)</summary>
@@ -512,8 +512,9 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Theming</b> (3)</summary>
+<summary><b>Theming</b> (4)</summary>
 
+- `LpSoundToggle`: The person's switch for interface sounds, for a header or a settings page: a speaker that turns sound on and off, and beside it a chevron that opens the rest (the volume, and which pack, each with…
 - `LpThemeProvider`: Applies a theme to a subtree instead of the whole page: a dark sidebar in a light app, a live preview of a theme being edited, an embedded widget that keeps its own look.
 - `LpThemeStudio`: The theme, tuned in place: a base theme, any brand colour, corners, control size and motion speed, all applied live, and the result ready to take away as code, JSON or CSS.
 - `LpThemeSwitcher`: Theme switcher.

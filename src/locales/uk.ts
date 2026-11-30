@@ -83,6 +83,7 @@ import type { SplitPaneLabels } from "../components/LpSplitPane.vue"
 import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
 import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
+import type { SoundToggleLabels } from "../components/LpSoundToggle.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -179,6 +180,7 @@ export interface KitLabels {
   agentStatus: FullLabels<AgentStatusLabels>
   chatComposer: FullLabels<ChatComposerLabels>
   ghostInput: FullLabels<GhostInputLabels>
+  soundToggle: FullLabels<SoundToggleLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -587,6 +589,24 @@ export const uk: KitLabels = {
     remove: "Прибрати {name}",
     drop: "Відпустіть, щоб додати файли",
     field: "Повідомлення",
+  },
+  soundToggle: {
+    toggle: "Звуки інтерфейсу",
+    settings: "Налаштування звуку",
+    volume: "Гучність",
+    pack: "Звучання",
+    preview: "Прослухати «{pack}»",
+    enabled: "Звуки інтерфейсу",
+    soft: "М'яке",
+    glass: "Скло",
+    wood: "Дерево",
+    minimal: "Мінімальне",
+    retro: "Ретро",
+    softNote: "Теплі округлі тони. Щоб чути їх сотню разів на день.",
+    glassNote: "Маленькі скляні дзвіночки: легкі, світлі, звучать трохи довше.",
+    woodNote: "М'який молоточок по дереву: коротко, сухо, природно.",
+    minimalNote: "Короткі тихі сигнали, майже непомітні. Для інструментів, якими користуються постійно.",
+    retroNote: "8-бітні сигнали, приглушені фільтром, щоб не дзижчали. Для піксельного вигляду.",
   },
   ghostInput: { suggestion: "Підказка: {text}. Натисніть Tab, щоб прийняти." },
   splitPane: { divider: "Змінити розмір панелей" },

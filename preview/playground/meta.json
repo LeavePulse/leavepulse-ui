@@ -10481,6 +10481,34 @@
    }
   ]
  },
+ "LpSoundToggle": {
+  "props": [
+   {
+    "name": "panel",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Offer the chevron and its panel (volume, pack)."
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | undefined",
+    "required": false,
+    "default": "\"sm\"",
+    "choices": [
+     "md",
+     "sm"
+    ]
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SoundToggleLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpSparkline": {
   "props": [
    {

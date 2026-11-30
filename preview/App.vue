@@ -18,6 +18,7 @@ import {
   LpToaster,
   presets,
   useThemeStudio,
+  LpSoundToggle,
   LpThemeSwitcher,
   useHotkeys,
   type PresetName,
@@ -279,6 +280,7 @@ const SITE_KEYS: ShortcutGroup[] = [
         <span class="max-sm:hidden">Search</span>
         <LpKeys combo="Ctrl+K" class="max-sm:hidden" />
       </LpButton>
+      <LpSoundToggle />
       <LpThemeSwitcher studio variant="pill" :system="{ light: 'Light', dark: 'Dark' }" />
     </template>
 

@@ -4,7 +4,7 @@ import { useLpConfig } from "../composables/useLpConfig"
 import { useKitStorage } from "../composables/usePersisted"
 import type { KitStorage } from "../composables/useLpConfig"
 import { playPatch } from "./engine"
-import { packSound, SOUND_NAMES, type SoundName, type SoundPack } from "./patches"
+import { packSound, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPack } from "./patches"
 
 /*
  * Interface sounds: a toggle that clicks, a toast that chimes, a sent message
@@ -23,9 +23,11 @@ import { packSound, SOUND_NAMES, type SoundName, type SoundPack } from "./patche
  * on every button press is extra and opt-in (`taps: true`), since a click is
  * already heard. `muted` leaves out sounds by name.
  *
- * The pack (soft, glass, wood, minimal, retro) comes from the config, else from the look
- * (the pixel look plays retro), else soft. Nothing sounds while the page is
- * hidden, and a sound repeated faster than 40ms is played once.
+ * The pack (soft, glass, wood, minimal, retro) is the person's choice when
+ * they made one, else the config's, else the look's (the pixel look plays
+ * retro), else soft. LpSoundToggle is the control for all three choices.
+ * Nothing sounds while the page is hidden, and a sound repeated faster than
+ * 40ms is played once.
  */
 export interface SoundConfig {
   /** On by default for this app; the person's own choice still wins. */
@@ -42,6 +44,7 @@ export interface SoundConfig {
 interface Prefs {
   enabled?: boolean
   volume?: number
+  pack?: SoundPack
 }
 
 const KEY = "lp-sound"
@@ -58,6 +61,7 @@ function load(storage: KitStorage) {
       prefs.value = {
         enabled: typeof raw.enabled === "boolean" ? raw.enabled : undefined,
         volume: typeof raw.volume === "number" && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : undefined,
+        pack: SOUND_PACK_NAMES.includes(raw.pack) ? raw.pack : undefined,
       }
     }
   } catch {
@@ -76,7 +80,8 @@ export interface UseSound {
   enabled: WritableComputedRef<boolean>
   /** 0–1; writing it remembers the person's choice. */
   volume: WritableComputedRef<number>
-  pack: Readonly<Ref<SoundPack>>
+  /** The pack heard; writing it remembers the person's choice. */
+  pack: WritableComputedRef<SoundPack>
   /** Play a sound if sound is on and it is not muted. `force` plays it even when off (a preview button). */
   play: (name: SoundName, options?: { force?: boolean }) => void
 }
@@ -95,7 +100,10 @@ export function useSound(): UseSound {
     get: () => prefs.value?.volume ?? own().volume ?? 0.5,
     set: (level: number) => save({ ...prefs.value, volume: Math.min(1, Math.max(0, level)) }),
   })
-  const pack = computed<SoundPack>(() => own().pack ?? look.value.sound ?? "soft")
+  const pack = computed<SoundPack>({
+    get: () => prefs.value?.pack ?? own().pack ?? look.value.sound ?? "soft",
+    set: (name: SoundPack) => save({ ...prefs.value, pack: name }),
+  })
 
   function play(name: SoundName, options: { force?: boolean } = {}) {
     if (!options.force && !enabled.value) return
