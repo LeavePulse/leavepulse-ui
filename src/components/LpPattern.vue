@@ -16,8 +16,12 @@ export default { inheritAttrs: false }
  *   `opacity` its strength; `fade` masks it out toward the edges (`radial`,
  *   `top`, `bottom`) or not at all (`none`).
  * - Pure CSS: backgrounds and a mask, nothing animated.
+ * - It sits under the parent's content and over the parent's own background:
+ *   when the parent is not a stacking context it is made one (isolation), or
+ *   the pattern would sink behind the section's background and vanish.
  */
-import { computed } from "vue"
+import { computed, onMounted, ref } from "vue"
+import { nodeWindow } from "../composables/realm"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { toneLook } from "./tone"
 
@@ -56,9 +60,16 @@ const style = computed(() => {
     WebkitMaskImage: mask,
   }
 })
+const el = ref<HTMLElement | null>(null)
+onMounted(() => {
+  const parent = el.value?.parentElement
+  if (!parent) return
+  const cs = nodeWindow(parent).getComputedStyle(parent)
+  if (cs.isolation !== "isolate" && cs.zIndex === "auto" && cs.position !== "fixed") parent.style.isolation = "isolate"
+})
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "pointer-events-none absolute inset-0 -z-[1]")
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" :style="style" aria-hidden="true" data-lp-pattern :data-variant="variant" />
+  <div ref="el" v-bind="rest" :class="rootClass" :style="style" aria-hidden="true" data-lp-pattern :data-variant="variant" />
 </template>

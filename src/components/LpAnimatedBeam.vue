@@ -63,12 +63,12 @@ function layout() {
 useResizeObserver(root, layout)
 onMounted(() => requestAnimationFrame(layout))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative isolate")
 </script>
 
 <template>
   <div ref="root" v-bind="rest" :class="rootClass" data-lp-animated-beam>
-    <svg class="pointer-events-none absolute inset-0 overflow-visible" :width="size.w" :height="size.h" aria-hidden="true">
+    <svg class="pointer-events-none absolute inset-0 -z-[1] overflow-visible" :width="size.w" :height="size.h" aria-hidden="true">
       <g v-for="p in paths" :key="p.key">
         <path :d="p.d" fill="none" stroke="var(--color-line-strong)" stroke-width="1.5" />
         <path

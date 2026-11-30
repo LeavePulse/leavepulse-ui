@@ -18,7 +18,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 const props = withDefaults(defineProps<{ device?: "browser" | "phone" | "window"; url?: string; title?: string }>(), { device: "browser" })
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   props.device === "phone"
-    ? "relative mx-auto w-full max-w-[18rem] rounded-[2.5rem] border-[10px] border-[oklch(0.2_0_0)] bg-[oklch(0.2_0_0)] shadow-panel"
+    ? "relative isolate mx-auto w-full max-w-[18rem] rounded-[2.5rem] border-[10px] border-[oklch(0.2_0_0)] bg-[oklch(0.2_0_0)] shadow-panel"
     : "overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel",
 )
 </script>

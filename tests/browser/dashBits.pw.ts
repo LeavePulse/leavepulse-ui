@@ -44,3 +44,16 @@ test("stacked bars beside a line stay inside the plot", async ({ page }) => {
   })
   expect(barTop).toBeGreaterThanOrEqual(plotTop - 1)
 })
+
+test("category bar's marker sits over its own band right to left too", async ({ page }) => {
+  for (const dir of ["ltr", "rtl"]) {
+    await page.evaluate((d) => (document.documentElement.dir = d), dir)
+    const bar = page.getByRole("meter", { name: "TPS" })
+    const marker = (await bar.locator("[data-part=marker]").boundingBox())!
+    // The bright band is the one the value (17, "strained") is in.
+    const bright = await bar.locator("span[style*='opacity: 1']").first().boundingBox()
+    const mid = marker.x + marker.width / 2
+    expect(mid, dir).toBeGreaterThanOrEqual(bright!.x - 1)
+    expect(mid, dir).toBeLessThanOrEqual(bright!.x + bright!.width + 1)
+  }
+})

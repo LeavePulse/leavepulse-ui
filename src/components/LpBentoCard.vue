@@ -32,7 +32,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       <LpIcon v-if="icon" :name="icon" :size="18" class="mb-1 text-brand" />
       <h3 class="m-0 flex items-center gap-1 text-sm font-semibold text-ink">
         {{ title }}
-        <LpIcon v-if="href" name="lucide:arrow-right" :size="14" class="text-muted transition-transform duration-[var(--duration-fast)] group-hover/bento:translate-x-0.5 rtl:-scale-x-100" />
+        <LpIcon v-if="href" name="lucide:arrow-right" :size="14" class="text-muted transition-transform duration-[var(--duration-fast)] group-hover/bento:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover/bento:-translate-x-0.5" />
       </h3>
       <p v-if="description" class="m-0 text-sm text-muted">{{ description }}</p>
     </div>

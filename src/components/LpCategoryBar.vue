@@ -76,15 +76,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       </div>
       <span
         v-if="at != null"
-        class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface shadow transition-[left] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:translate-x-1/2"
-        :style="{ left: `${at}%`, background: band?.color }"
+        class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface shadow transition-[inset-inline-start] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:translate-x-1/2"
+        :style="{ insetInlineStart: `${at}%`, background: band?.color }"
         aria-hidden="true"
         data-part="marker"
       />
     </div>
     <div v-if="showLabels" class="relative h-4 text-[10px] tabular-nums text-muted" aria-hidden="true">
       <span class="absolute start-0">{{ fmt(min) }}</span>
-      <span v-for="(s, i) in segments" :key="i" class="absolute -translate-x-1/2" :style="{ left: `${((s.to - min) / (max - min || 1)) * 100}%` }" :class="i === segments.length - 1 ? '!translate-x-[-100%]' : ''">{{ fmt(s.to) }}</span>
+      <span v-for="(s, i) in segments" :key="i" class="absolute -translate-x-1/2" :style="{ insetInlineStart: `${((s.to - min) / (max - min || 1)) * 100}%` }" :class="i === segments.length - 1 ? '!translate-x-[-100%] rtl:!translate-x-0' : 'rtl:translate-x-1/2'">{{ fmt(s.to) }}</span>
     </div>
   </div>
 </template>

@@ -77,8 +77,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
            the track takes the colour too, so the rounded ends have no dark
            track under their antialiased edge to show as a rim. -->
       <span
-        class="absolute inset-0 bg-brand transition-[clip-path] duration-[var(--duration-slow)] ease-[var(--ease-travel)] motion-reduce:transition-none"
-        :style="{ clipPath: on ? 'circle(150% at 1rem 50%)' : 'circle(0% at 1rem 50%)' }"
+        class="absolute inset-0 bg-brand transition-[clip-path] duration-[var(--duration-slow)] ease-[var(--ease-travel)] [--lp-pour-at:1rem] motion-reduce:transition-none rtl:[--lp-pour-at:calc(100%-1rem)]"
+        :style="{ clipPath: on ? 'circle(150% at var(--lp-pour-at) 50%)' : 'circle(0% at var(--lp-pour-at) 50%)' }"
         aria-hidden="true"
       />
       <span

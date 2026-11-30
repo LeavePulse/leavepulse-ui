@@ -76,6 +76,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   min-height: 100%;
   animation-name: lp-marquee-y;
 }
+/* Right to left the copy sits to the left of the first track: the row runs the other way. */
+.lp-marquee:dir(rtl):not([data-vertical]) .lp-marquee__track {
+  animation-name: lp-marquee-x-rtl;
+}
 .lp-marquee[data-reverse] .lp-marquee__track {
   animation-direction: reverse;
 }
@@ -86,6 +90,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
 @keyframes lp-marquee-x {
   to {
     transform: translateX(calc(-100% - var(--lp-marquee-gap)));
+  }
+}
+@keyframes lp-marquee-x-rtl {
+  to {
+    transform: translateX(calc(100% + var(--lp-marquee-gap)));
   }
 }
 @keyframes lp-marquee-y {

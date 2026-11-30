@@ -118,12 +118,10 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 const percent = computed(() => `${(position.value * 100).toFixed(2)}%`)
-/* The "after" layer shows past the divider: clipped from the start side up to it. */
-const rtl = ref(false)
-onMounted(() => {
-  if (root.value) rtl.value = nodeWindow(root.value).getComputedStyle(root.value).direction === "rtl"
-})
-const afterClip = computed(() => ({ clipPath: rtl.value ? `inset(0 ${percent.value} 0 0)` : `inset(0 0 0 ${percent.value})` }))
+/* The "after" layer shows past the divider: clipped from the start side up to
+   it. The side is the CSS's to pick (rtl: variant), so a direction switched at
+   runtime, by a language change, is followed at once. */
+const afterClip = computed(() => ({ "--lp-split": percent.value }))
 
 /* The right-click menu: all of one side, or back to the middle, gliding there. */
 const gliding = ref(false)
@@ -163,7 +161,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <img v-if="before" :src="before" :alt="beforeAlt ?? labels.before" class="size-full object-cover" draggable="false" />
       </slot>
     </div>
-    <div class="absolute inset-0" :class="glideClass" :style="afterClip">
+    <div class="absolute inset-0 [clip-path:inset(0_0_0_var(--lp-split))] rtl:[clip-path:inset(0_var(--lp-split)_0_0)]" :class="glideClass" :style="afterClip">
       <slot name="after">
         <img v-if="after" :src="after" :alt="afterAlt ?? labels.after" class="size-full object-cover" draggable="false" />
       </slot>

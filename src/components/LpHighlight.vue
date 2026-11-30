@@ -24,7 +24,7 @@ import { toneLook } from "./tone"
 const props = withDefaults(defineProps<{ variant?: "marker" | "underline" | "circle"; tone?: string; delay?: number }>(), { variant: "marker", tone: "brand", delay: 150 })
 const { el, revealed } = useReveal({ threshold: 0.6 })
 const color = computed(() => toneLook(props.tone, "brand").color)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-block whitespace-nowrap")
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative isolate inline-block whitespace-nowrap")
 </script>
 
 <template>
