@@ -39,6 +39,7 @@ import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneLook, type ToneName } from "./tone"
@@ -140,8 +141,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
 </script>
 
 <template>
-  <LpContextMenu :items="menu">
-  <div v-bind="rest" :class="rootClass" data-lp-rating :data-value="model">
+  <div v-bind="rest" :class="rootClass" data-lp-rating :data-value="model" @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu">
+    <div class="contents">
     <div
       v-if="readonly"
       role="img"
@@ -204,8 +207,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
       <span v-if="text" :key="text" class="text-sm text-muted-strong" aria-hidden="true">{{ text }}</span>
     </Transition>
     <input v-if="name" type="hidden" :name="name" :value="model" />
+      </div>
+    </LpContextMenu>
   </div>
-  </LpContextMenu>
 </template>
 
 <style>

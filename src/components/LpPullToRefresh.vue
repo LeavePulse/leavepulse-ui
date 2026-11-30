@@ -33,6 +33,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useSound } from "../sound/useSound"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
@@ -124,8 +125,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
 </script>
 
 <template>
-  <LpContextMenu :items="menu">
-  <div v-bind="rest" :class="rootClass" data-lp-pull-to-refresh :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'">
+  <div v-bind="rest" :class="rootClass" data-lp-pull-to-refresh :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'" @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu">
+    <div class="contents">
     <!-- The indicator rides down with the pull and turns as it nears the threshold. -->
     <div
       class="pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center"
@@ -169,6 +172,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
       <slot />
     </div>
     <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
+      </div>
+    </LpContextMenu>
   </div>
-  </LpContextMenu>
 </template>

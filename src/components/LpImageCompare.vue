@@ -40,6 +40,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
 import { durationToken } from "../composables/easing"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
@@ -148,14 +149,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 </script>
 
 <template>
-  <LpContextMenu :items="menu">
   <div
     ref="root"
     v-bind="rest"
     :class="[rootClass, gesture.dragging.value ? 'cursor-grabbing' : 'cursor-ew-resize']"
     data-lp-image-compare
     @pointermove="onPointermove"
-  >
+   @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu">
+    <div class="contents">
     <div class="absolute inset-0">
       <slot name="before">
         <img v-if="before" :src="before" :alt="beforeAlt ?? labels.before" class="size-full object-cover" draggable="false" />
@@ -195,6 +198,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <LpIcon name="lucide:chevrons-left-right" :size="16" />
       </span>
     </div>
+      </div>
+    </LpContextMenu>
   </div>
-  </LpContextMenu>
 </template>

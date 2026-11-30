@@ -1,3 +1,8 @@
+<script lang="ts">
+// Attributes go to the select inside, not to the wrapper that carries the menu.
+export default { inheritAttrs: false }
+</script>
+
 <script setup lang="ts">
 /*
  * The language picker: each language named in itself ("Deutsch", "Русский"),
@@ -27,7 +32,10 @@ const menu = computed<ContextMenuItemDef[]>(() =>
 </script>
 
 <template>
-  <LpContextMenu :items="menu">
-    <LpSelect v-model="model" :options="options" data-lp-locale-select />
-  </LpContextMenu>
+  <!-- One element at the root (a Transition and v-show work on it); the menu is inside. -->
+  <div class="contents" data-lp-locale-select>
+    <LpContextMenu :items="menu">
+      <LpSelect v-bind="$attrs" v-model="model" :options="options" />
+    </LpContextMenu>
+  </div>
 </template>

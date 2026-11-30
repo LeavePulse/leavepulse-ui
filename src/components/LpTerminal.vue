@@ -36,6 +36,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useReveal } from "../composables/useReveal"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpCopyButton from "./LpCopyButton.vue"
 import { toneLook } from "./tone"
@@ -104,8 +105,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
 </script>
 
 <template>
-  <LpContextMenu :items="menu" :title="title">
-  <div ref="el" v-bind="rest" :class="rootClass" data-lp-terminal>
+  <div ref="el" v-bind="rest" :class="rootClass" data-lp-terminal @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu" :title="title">
+    <div class="contents">
     <div class="flex h-9 items-center gap-3 border-b border-white/10 px-3">
       <span class="flex gap-1.5" aria-hidden="true"><span class="size-2.5 rounded-full bg-danger/70" /><span class="size-2.5 rounded-full bg-accent/70" /><span class="size-2.5 rounded-full bg-action/70" /></span>
       <span class="flex-1 text-center text-xs text-white/50">{{ title }}</span>
@@ -120,6 +123,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
         <span v-else :class="toneText(line.tone)">{{ line.text }}</span>
       </div>
     </div>
+      </div>
+    </LpContextMenu>
   </div>
-  </LpContextMenu>
 </template>

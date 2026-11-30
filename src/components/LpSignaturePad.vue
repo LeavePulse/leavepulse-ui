@@ -46,6 +46,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
@@ -310,8 +311,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
 </script>
 
 <template>
-  <LpContextMenu :items="menu">
-  <div v-bind="rest" :class="rootClass" data-lp-signature-pad :data-empty="empty ? '' : undefined">
+  <div v-bind="rest" :class="rootClass" data-lp-signature-pad :data-empty="empty ? '' : undefined" @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu">
+    <div class="contents">
     <div
       ref="box"
       class="relative overflow-hidden rounded-card border border-line bg-surface-soft text-ink transition-colors duration-[var(--duration-fast)]"
@@ -389,6 +392,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       </button>
     </div>
     <p class="sr-only" aria-live="polite">{{ empty ? "" : labels.signed }}</p>
+      </div>
+    </LpContextMenu>
   </div>
-  </LpContextMenu>
 </template>

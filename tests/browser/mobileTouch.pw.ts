@@ -4,7 +4,7 @@ test.use({ hasTouch: true, isMobile: true, viewport: { width: 400, height: 800 }
 
 test("pull to refresh: a finger pulling down from the top past the threshold refreshes; a short pull does not", async ({ page }) => {
   await page.goto("/tests/browser/?scenario=mobile-bits")
-  const scroller = page.getByTestId("ptr").locator("> div").last()
+  const scroller = page.getByTestId("ptr").locator("> .contents > div").last()
   const box = (await scroller.boundingBox())!
   const touch = (type: string, y: number) =>
     scroller.dispatchEvent(type, { touches: type === "touchend" ? [] : [{ identifier: 1, clientX: box.x + 50, clientY: y }], changedTouches: [{ identifier: 1, clientX: box.x + 50, clientY: y }] })

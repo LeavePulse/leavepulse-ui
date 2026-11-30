@@ -42,6 +42,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { diffLines, foldUnchanged, type DiffLine } from "./diff"
 import { useClipboard } from "../composables/useClipboard"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpSegmented from "./LpSegmented.vue"
 
@@ -118,8 +119,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
 </script>
 
 <template>
-  <LpContextMenu :items="menu" :title="title">
-  <div v-bind="rest" :class="rootClass" data-lp-diff :data-mode="shownMode">
+  <div v-bind="rest" :class="rootClass" data-lp-diff :data-mode="shownMode" @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu" :title="title">
+    <div class="contents">
     <div class="flex items-center gap-3 border-b border-line bg-surface-raised px-3 py-2" data-part="header">
       <span v-if="title" class="truncate font-mono font-medium text-ink">{{ title }}</span>
       <span class="text-muted">
@@ -178,6 +181,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
       </table>
     </div>
     </Transition>
+      </div>
+    </LpContextMenu>
   </div>
-  </LpContextMenu>
 </template>

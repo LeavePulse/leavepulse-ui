@@ -47,6 +47,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useScrollStrip } from "../composables/useScrollStrip"
 import { nodeWindow } from "../composables/useView"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
@@ -222,7 +223,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
 </script>
 
 <template>
-  <LpContextMenu :items="menu">
   <section
     ref="root"
     v-bind="rest"
@@ -235,7 +235,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
     @focusin="focused = true"
     @focusout="onFocusout"
     @keydown="onKeydown"
-  >
+   @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu">
+    <div class="contents">
     <div class="group/carousel relative">
       <div
         ref="track"
@@ -315,8 +318,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       </button>
     </div>
     <p class="sr-only" aria-live="polite">{{ announced }}</p>
+      </div>
+    </LpContextMenu>
   </section>
-  </LpContextMenu>
 </template>
 
 <style>

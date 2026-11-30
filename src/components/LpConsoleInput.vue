@@ -43,6 +43,7 @@ import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
+import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
@@ -212,8 +213,10 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <LpContextMenu :items="menu" :title="labels.input">
-  <div v-bind="rest" :class="rootClass" data-lp-console-input>
+  <div v-bind="rest" :class="rootClass" data-lp-console-input @contextmenu="forwardContextMenu">
+    <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
+    <LpContextMenu :items="menu" :title="labels.input">
+    <div class="contents">
     <Transition
       enter-active-class="transition-[opacity,translate,scale] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       enter-from-class="opacity-0 translate-y-1 scale-[0.98]"
@@ -260,6 +263,7 @@ defineExpose({ focus: () => input.value?.focus() })
       <LpIcon name="lucide:corner-down-left" :size="15" />
     </button>
     <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
+      </div>
+    </LpContextMenu>
   </div>
-  </LpContextMenu>
 </template>

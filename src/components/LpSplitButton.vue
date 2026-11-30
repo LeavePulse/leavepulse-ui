@@ -44,13 +44,15 @@ const labels = useLabels<SplitButtonLabels>("splitButton", { more: "More options
 </script>
 
 <template>
-  <LpContextMenu :items="disabled ? [] : items" :title="label">
   <LpButtonGroup v-bind="$attrs" data-lp-split-button>
+    <!-- The menu on each half, not round the group: the group stays one element, its children its own. -->
+    <LpContextMenu :items="disabled ? [] : items" :title="label">
     <LpButton :variant="variant" :size="size" :action="action" :disabled="disabled" @click="emit('click', $event)">
       <LpIcon v-if="icon" :name="icon" :size="size === 'lg' ? 16 : 14" />
       {{ label }}
     </LpButton>
-    <LpDropdownMenu :items="items" align="end">
+    </LpContextMenu>
+    <LpDropdownMenu :items="items" align="end" right-click-too>
       <template #trigger>
         <LpButton :variant="variant" :size="size" square :disabled="disabled" :aria-label="labels.more" :class="variant === 'outline' || variant === 'ghost' || variant === 'soft' ? '' : 'border-s border-s-ink-inverse/20'">
           <LpIcon name="lucide:chevron-down" :size="14" />
@@ -58,5 +60,4 @@ const labels = useLabels<SplitButtonLabels>("splitButton", { more: "More options
       </template>
     </LpDropdownMenu>
   </LpButtonGroup>
-  </LpContextMenu>
 </template>
