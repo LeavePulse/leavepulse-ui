@@ -21,47 +21,23 @@ export default { inheritAttrs: false }
  * - `aria-busy` while loading; the skeleton is hidden from screen readers.
  *   Under reduced motion it switches at once.
  */
-import { nextTick, ref, watch } from "vue"
-import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import LpShift from "./LpShift.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 
-const props = withDefaults(
-  defineProps<{
-    loading: boolean
-    /** Show the skeleton at once rather than after LpSkeleton's short wait. */
-    immediate?: boolean
-  }>(),
-  { immediate: false },
-)
-
-const box = ref<HTMLElement | null>(null)
-
-/* Measure before the swap, then animate the height from there to the new one. */
-watch(
-  () => props.loading,
-  async () => {
-    const el = box.value
-    if (!el || prefersReducedMotion(el.ownerDocument.defaultView ?? undefined)) return
-    const from = el.offsetHeight
-    await nextTick()
-    const to = el.offsetHeight
-    if (Math.abs(to - from) < 1) return
-    // Clipped only while the height travels: at rest a focus ring or a shadow at the edge shows whole.
-    el.style.overflow = "hidden"
-    el.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-      duration: durationToken("duration-slow", 320, el),
-      easing: easingToken("ease-travel", undefined, el),
-    }).finished.finally(() => (el.style.overflow = ""))
-  },
-  { flush: "pre" },
-)
+defineProps<{
+  loading: boolean
+  /** Show the skeleton at once rather than after LpSkeleton's short wait. */
+  immediate?: boolean
+}>()
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
 </script>
 
 <template>
-  <div ref="box" v-bind="rest" :class="rootClass" :aria-busy="loading ? 'true' : undefined" data-lp-skeleton-morph :data-state="loading ? 'loading' : 'ready'">
+  <div v-bind="rest" :class="rootClass" :aria-busy="loading ? 'true' : undefined" data-lp-skeleton-morph :data-state="loading ? 'loading' : 'ready'">
+    <!-- The box eases to the content's height (LpShift), so the page below slides rather than jumps. -->
+    <LpShift axis="height" class="relative">
     <Transition
       enter-active-class="transition-[opacity,filter,translate] duration-[var(--duration-slow)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       enter-from-class="opacity-0 blur-[6px] translate-y-1"
@@ -75,5 +51,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
         <slot />
       </div>
     </Transition>
+    </LpShift>
   </div>
 </template>
