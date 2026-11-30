@@ -30,6 +30,7 @@ export type TerminalLabels = { copy: string; replay: string }
  *   script as text at once; under reduced motion it is all there from the start.
  * - Its right-click menu copies every command and plays the script again.
  */
+import WindowBar from "./WindowBar.vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -111,11 +112,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu" :title="title">
     <div class="contents">
-    <div class="flex h-9 items-center gap-3 border-b border-white/10 px-3">
-      <span class="flex gap-1.5" aria-hidden="true"><span class="size-2.5 rounded-full bg-danger/70" /><span class="size-2.5 rounded-full bg-accent/70" /><span class="size-2.5 rounded-full bg-action/70" /></span>
-      <span class="flex-1 text-center text-xs text-white/50">{{ title }}</span>
-      <LpCopyButton v-if="firstCommand" :value="firstCommand" class="text-white/60" />
-    </div>
+    <WindowBar :title="title" dark>
+      <template #actions><LpCopyButton v-if="firstCommand" :value="firstCommand" class="text-white/60" /></template>
+    </WindowBar>
     <pre class="sr-only">{{ lines.map((l) => (l.type === "command" ? `${prompt} ${l.text}` : l.text)).join("\n") }}</pre>
     <div class="min-h-24 p-4 font-mono text-[13px] leading-6" aria-hidden="true">
       <div v-for="(line, i) in lines.slice(0, shownLines + 1)" :key="i" :class="i === shownLines && line.type === 'output' ? 'hidden' : ''">

@@ -14,6 +14,7 @@ export default { inheritAttrs: false }
  * app's, and fills the screen area. Decoration only around it.
  */
 import { useMergedAttrs } from "../composables/useMergedClass"
+import WindowBar from "./WindowBar.vue"
 
 const props = withDefaults(defineProps<{ device?: "browser" | "phone" | "window"; url?: string; title?: string }>(), { device: "browser" })
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
@@ -30,12 +31,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       <div class="aspect-[9/19.5] overflow-hidden rounded-[1.9rem] bg-surface"><slot /></div>
     </template>
     <template v-else>
-      <div class="flex h-9 items-center gap-3 border-b border-line bg-surface-soft px-3" aria-hidden="true">
-        <span class="flex gap-1.5"><span class="size-2.5 rounded-full bg-danger/70" /><span class="size-2.5 rounded-full bg-accent/70" /><span class="size-2.5 rounded-full bg-action/70" /></span>
-        <span v-if="device === 'browser'" class="mx-auto flex h-6 w-full max-w-sm items-center justify-center rounded-control bg-surface px-3 text-xs text-muted">{{ url }}</span>
-        <span v-else class="mx-auto text-xs font-medium text-muted">{{ title }}</span>
-        <span class="w-10" />
-      </div>
+      <WindowBar :url="device === 'browser' ? (url ?? '') : undefined" :title="title" />
       <div class="overflow-hidden"><slot /></div>
     </template>
   </figure>
