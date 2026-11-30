@@ -68,7 +68,7 @@ test("upload rows, tree branches, carousel, rating, signature pad and checklist 
 
 test("console input's menu copies, clears and brings back a recent command; locale select switches from its menu", async ({ page }) => {
   await page.goto("/tests/browser/?scenario=console-bits")
-  const input = page.getByRole("textbox", { name: "Command" })
+  const input = page.getByRole("combobox", { name: "Command" })
   await input.fill("list")
   await input.press("Enter")
   await input.fill("tps")

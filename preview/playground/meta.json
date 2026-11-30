@@ -3397,7 +3397,7 @@
     "name": "complete",
     "type": "((line: string) => string[] | Promise<string[]>) | undefined",
     "required": false,
-    "description": "Completions for the line as typed: whole replacement lines, best first."
+    "description": "What fits the line as typed: whole replacement lines, best first."
    },
    {
     "name": "historyKey",
@@ -3411,6 +3411,13 @@
     "required": false,
     "default": "100",
     "description": "Most lines kept in the history."
+   },
+   {
+    "name": "maxCompletions",
+    "type": "number | undefined",
+    "required": false,
+    "default": "8",
+    "description": "Most completions listed at once."
    },
    {
     "name": "prompt",
@@ -5726,8 +5733,15 @@
   "props": [
    {
     "name": "suggest",
-    "type": "GhostSuggest",
-    "required": true
+    "type": "GhostSuggest | undefined",
+    "required": false,
+    "description": "Asked for a suggestion as the text changes."
+   },
+   {
+    "name": "suggestion",
+    "type": "string | null | undefined",
+    "required": false,
+    "description": "The suggestion, given by the parent instead of asked for: the whole\nline or the rest after the text. `undefined` leaves it to `suggest`."
    },
    {
     "name": "debounce",

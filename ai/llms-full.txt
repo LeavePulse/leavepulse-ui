@@ -1899,26 +1899,28 @@ import { LpConsoleInput } from "@leavepulse/ui"
 Section: Data
 
 The line under a server console where commands are typed: RCON, a bot's
-shell, an admin prompt. Sits under LpLogViewer.
+shell, an admin prompt. Sits under LpLogViewer. Built on LpGhostInput, as a
+game's console works:
 
   <LpConsoleInput history-key="console:survival" :complete="completeCommand" @submit="run" />
 
-- Enter sends (`submit` with the trimmed line) and clears; empty lines are
-  not sent.
-- ↑ / ↓ walk back through what was sent (the draft being typed is kept and
-  comes back at the bottom); `history-key` remembers it across reloads.
-- Tab completes from `complete(line)` (sync or async): one match fills in,
-  several are listed above the line and Tab cycles through them; Escape
-  closes the list.
-- `prompt` is the symbol before the line ("›" by default, "$", "/").
-- Its right-click menu, as on the kit's other fields that hold a value:
-  copy the line, paste at the caret, clear it, pick one of the recent
-  commands back into the line, or forget the history.
+- As you type, `complete(line)` (sync or async; earlier requests dropped)
+  lists what fits above the line. ↑ ↓ pick one, and the picked one shows
+  greyed in the line itself (LpGhostInput); Tab or → takes it. Escape
+  closes the list until the line changes.
+- With no list open, ↑ ↓ walk back through what was sent (the draft comes
+  back at the bottom); `history-key` remembers it across reloads.
+- Enter sends (`submit` with the trimmed line) and clears. Tab with nothing
+  to take moves on, as Tab does anywhere.
+- `prompt` is the symbol before the line.
+- Right-click: copy the line, paste at the caret, clear it, pick a recent
+  command back into the line, or forget the history.
 
 Props:
-- complete?: ((line: string) => string[] | Promise<string[]>) — Completions for the line as typed: whole replacement lines, best first.
+- complete?: ((line: string) => string[] | Promise<string[]>) — What fits the line as typed: whole replacement lines, best first.
 - historyKey?: string — Remember the history under this key (the kit's storage).
 - historySize?: number = 100 — Most lines kept in the history.
+- maxCompletions?: number = 8 — Most completions listed at once.
 - prompt?: string = "›"
 - disabled?: boolean = false
 - labels?: Partial<ConsoleInputLabels>
@@ -2896,8 +2898,9 @@ events, maintenance. LpCalendar picks a date; this shows a month of them.
   (which selects the day).
 - `select` with an event, `select-day` with a Date. Arrows in the header
   change the month; Today comes back. `v-model:month` is any date in it.
-- A grid to a screen reader: each day a button named by its date and how
-  many events it holds.
+- Each day is a button named by its date and how many events it holds; the
+  days are one tab stop, walked with the arrows (a week with ↑ ↓, the
+  week's ends with Home End, a month with PageUp PageDown).
 - A new month slides in from the side it came from. `eventMenu(event)` and
   `dayMenu(day)` give events and days a right-click menu of the app's.
 
@@ -3244,10 +3247,15 @@ command, a prompt to an assistant.
   changes. Typing the suggestion's own next letters keeps it, shortened.
 - Shown only with the caret at the end and nothing selected. A screen
   reader hears the suggestion once, with how to take it.
-- Everything else is LpInput's: `label`, `hint`, `size`, `icon`, `clearable`.
+- Everything else is LpInput's: `label`, `hint`, `size`, `icon`, `clearable`,
+  and its slots (`#leading`, `#trailing`, `#prefix`, `#suffix`).
+- `suggestion` instead of `suggest`: the parent decides what is offered
+  (the one picked in a list it shows, as a console's completions), and the
+  field draws it, takes it on Tab or →, and announces it as with `suggest`.
 
 Props:
-- suggest: GhostSuggest
+- suggest?: GhostSuggest — Asked for a suggestion as the text changes.
+- suggestion?: string | null — The suggestion, given by the parent instead of asked for: the whole line or the rest after the text. `undefined` leaves it to `suggest`.
 - debounce?: number = 200 — Milliseconds of quiet before asking.
 - minChars?: number = 1 — Characters typed before asking.
 - labels?: Partial<GhostInputLabels>

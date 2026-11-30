@@ -33,7 +33,11 @@ export type GhostSuggest = (text: string, signal: AbortSignal) => string | null 
  *   changes. Typing the suggestion's own next letters keeps it, shortened.
  * - Shown only with the caret at the end and nothing selected. A screen
  *   reader hears the suggestion once, with how to take it.
- * - Everything else is LpInput's: `label`, `hint`, `size`, `icon`, `clearable`.
+ * - Everything else is LpInput's: `label`, `hint`, `size`, `icon`, `clearable`,
+ *   and its slots (`#leading`, `#trailing`, `#prefix`, `#suffix`).
+ * - `suggestion` instead of `suggest`: the parent decides what is offered
+ *   (the one picked in a list it shows, as a console's completions), and the
+ *   field draws it, takes it on Tab or →, and announces it as with `suggest`.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -42,7 +46,13 @@ import LpInput from "./LpInput.vue"
 
 const props = withDefaults(
   defineProps<{
-    suggest: GhostSuggest
+    /** Asked for a suggestion as the text changes. */
+    suggest?: GhostSuggest
+    /**
+     * The suggestion, given by the parent instead of asked for: the whole
+     * line or the rest after the text. `undefined` leaves it to `suggest`.
+     */
+    suggestion?: string | null
     /** Milliseconds of quiet before asking. */
     debounce?: number
     /** Characters typed before asking. */
@@ -92,8 +102,22 @@ const rest = computed(() => {
 
 let timer = 0
 let pending: AbortController | null = null
+/* Controlled: the parent's suggestion, cut to what follows the text. */
+const controlled = computed(() => props.suggestion !== undefined)
+watch(
+  [() => props.suggestion, model],
+  ([given, text]) => {
+    if (!controlled.value) return
+    const answer = given ?? ""
+    ghost.value = answer.toLowerCase().startsWith(text.toLowerCase()) ? answer.slice(text.length) : ""
+    ghostFor.value = text
+  },
+  { immediate: true },
+)
+
 watch(model, (text) => {
   if (dismissedFor.value !== null && dismissedFor.value !== text) dismissedFor.value = null
+  if (controlled.value || !props.suggest) return
   window.clearTimeout(timer)
   pending?.abort()
   if (text.length < props.minChars) {
@@ -105,6 +129,7 @@ watch(model, (text) => {
 })
 
 async function ask(text: string) {
+  if (!props.suggest) return
   const controller = new AbortController()
   pending = controller
   try {
@@ -201,6 +226,14 @@ onBeforeUnmount(() => {
 })
 watch(model, () => void nextTick(trackCaret))
 
+defineExpose({
+  focus: () => input.value?.focus(),
+  /** The <input> itself, for a caret position or a selection. */
+  input,
+  /** Whether a suggestion is showing (Tab would take it). */
+  showing: computed(() => !!rest.value),
+})
+
 const announced = computed(() => (rest.value ? labels.value.suggestion.replace("{text}", model.value + rest.value) : ""))
 </script>
 
@@ -221,7 +254,9 @@ const announced = computed(() => (rest.value ? labels.value.suggestion.replace("
       :required="required"
       autocomplete="off"
       @keydown="onKeydown"
-    />
+    >
+      <template v-for="(_, name) in $slots" #[name]="scope"><slot :name="name" v-bind="scope ?? {}" /></template>
+    </LpInput>
     <div
       class="pointer-events-none absolute overflow-hidden whitespace-pre"
       :style="{
