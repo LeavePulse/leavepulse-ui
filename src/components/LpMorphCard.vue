@@ -33,32 +33,52 @@ function panel(): HTMLElement | null {
   const doc = card.value?.ownerDocument
   return doc?.querySelector<HTMLElement>(`[data-lp-morph-open="${uid}"]`) ?? null
 }
-function fly(el: HTMLElement, forward: boolean) {
+function fly(el: HTMLElement, forward: boolean): Promise<unknown> {
   const from = card.value?.getBoundingClientRect()
   const to = el.getBoundingClientRect()
-  if (!from || !to.width) return
+  if (!from || !to.width) return Promise.resolve()
   const dx = from.left + from.width / 2 - (to.left + to.width / 2)
   const dy = from.top + from.height / 2 - (to.top + to.height / 2)
   const sx = from.width / to.width
   const sy = from.height / to.height
-  const collapsed = { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.6 }
+  const collapsed = { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: forward ? 0.6 : 0 }
   const expanded = { transform: "none", opacity: 1 }
-  el.animate(forward ? [collapsed, expanded] : [expanded, collapsed], {
-    duration: durationToken("duration-slow", 320, el) * 1.2,
-    easing: easingToken("ease-emphasized", undefined, el),
-  })
+  return el
+    .animate(forward ? [collapsed, expanded] : [expanded, collapsed], {
+      duration: durationToken("duration-slow", 320, el) * 1.2,
+      easing: easingToken("ease-emphasized", undefined, el),
+      fill: forward ? "none" : "forwards",
+    })
+    .finished.catch(() => {})
 }
+
+/*
+ * What is on screen, apart from `open`: closing flies the panel home first and
+ * only then shuts the modal (whose own exit would otherwise cut the flight a
+ * third of the way), and the card stays hidden until the panel has landed on it.
+ * The same whether the close came from inside or through v-model.
+ */
+const shown = ref(open.value)
+const cardHidden = ref(open.value)
 watch(open, async (now) => {
-  if (!now || prefersReducedMotion()) return
-  await nextTick()
-  requestAnimationFrame(() => {
-    const el = panel()
-    if (el) fly(el, true)
-  })
+  if (now) {
+    shown.value = true
+    cardHidden.value = true
+    if (prefersReducedMotion()) return
+    await nextTick()
+    requestAnimationFrame(() => {
+      const el = panel()
+      if (el) void fly(el, true)
+    })
+    return
+  }
+  const el = panel()
+  if (el && shown.value && !prefersReducedMotion()) await fly(el, false)
+  if (open.value) return
+  shown.value = false
+  cardHidden.value = false
 })
 function close() {
-  const el = panel()
-  if (el && !prefersReducedMotion()) fly(el, false)
   open.value = false
 }
 
@@ -68,10 +88,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 </script>
 
 <template>
-  <button ref="card" v-bind="rest" type="button" :class="rootClass" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" data-lp-morph-card :style="{ visibility: open ? 'hidden' : undefined }" @click="open = true">
+  <button ref="card" v-bind="rest" type="button" :class="rootClass" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" data-lp-morph-card :style="{ visibility: cardHidden ? 'hidden' : undefined }" @click="open = true">
     <slot name="card" />
   </button>
-  <LpModal :open="open" :title="title" :description="description" :size="size" :data-lp-morph-open="uid" @update:open="(v) => (v ? (open = true) : close())">
+  <LpModal :open="shown" :title="title" :description="description" :size="size" :data-lp-morph-open="uid" @update:open="(v) => (v ? (open = true) : close())">
     <slot />
   </LpModal>
 </template>

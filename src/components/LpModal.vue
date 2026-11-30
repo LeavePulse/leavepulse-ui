@@ -258,7 +258,17 @@ const panelAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
 })
-const panelClass = computed(() => mergeClass(ui.value.panel, attrs.class as string | undefined))
+const panelClass = computed(() =>
+  // One merge, the consumer's class last: the surface and the width used to be
+  // appended outside it, and `class="w-[40rem]"` lost to them by stylesheet order.
+  mergeClass(
+    ui.value.panel,
+    frosted.value ? (layer.value.nested ? "lp-glass-overlay lp-glass-overlay--nested" : "lp-glass-overlay") : "bg-surface-raised",
+    widthClass.value,
+    tweening.value ? "transition-[height] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none" : "",
+    attrs.class as string | undefined,
+  ),
+)
 
 /*
  * Height is content-derived, so a body that arrives late — a placeholder swapped
@@ -442,7 +452,7 @@ const guardOutside = useOutsideGuard()
         v-bind="panelAttrs"
         data-lp-modal
         data-part="panel"
-        :class="[panelClass, frosted ? (layer.nested ? 'lp-glass-overlay lp-glass-overlay--nested' : 'lp-glass-overlay') : 'bg-surface-raised', widthClass, tweening ? 'transition-[height] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none' : '']"
+        :class="panelClass"
         :style="[{ maxHeight: MODAL_MAX_HEIGHT, ...(width ? { width } : {}), ...(hasAside ? { alignSelf: 'stretch' } : {}) }, attrs.style as never]"
       >
         <DialogTitle v-if="!(title || $slots.title) && ariaLabel" class="sr-only">

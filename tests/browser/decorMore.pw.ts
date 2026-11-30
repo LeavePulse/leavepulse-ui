@@ -83,3 +83,16 @@ test("skeleton morph is busy while loading and grows to the content's height", a
   await expect.poll(async () => Math.round((await morph.boundingBox())!.height)).toBe(130)
   expect(before).toBeLessThan(60)
 })
+
+test("radial menu opened by a click still takes Escape and the arrows on its trigger", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=decor-more")
+  const trigger = page.getByRole("button", { name: "Add" })
+  await trigger.click()
+  await expect(trigger).toHaveAttribute("aria-expanded", "true")
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByRole("menuitem", { name: "Note" })).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  // Still visible while it closes, so the items can be seen flying home.
+  expect(await page.locator("[data-lp-radial-menu] [role=menu]").evaluate((el) => getComputedStyle(el).visibility)).toBe("visible")
+})

@@ -1,3 +1,8 @@
+<script lang="ts">
+// The root is reka's renderless provider: the consumer's class and attributes go to the viewport.
+export default { inheritAttrs: false }
+</script>
+
 <script setup lang="ts">
 /*
  * Mount once near the app root. Renders the shared toast queue on the top
@@ -11,7 +16,8 @@ import {
   ToastTitle,
   ToastViewport,
 } from "reka-ui"
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue"
+import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
@@ -293,6 +299,13 @@ function runAction(t: ToastItem, action: NonNullable<ToastItem["actions"]>[numbe
 
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
+
+/* Everything but the class (merged above) lands on the viewport too. */
+const toasterAttrs = useAttrs()
+const viewportAttrs = computed(() => {
+  const { class: _class, ...rest } = toasterAttrs
+  return rest
+})
 </script>
 
 <template>
@@ -403,8 +416,9 @@ const portalTo = usePortalTarget()
          --z-toast (200) > --z-modal (110) wins as intended. -->
     <Teleport :to="portalTo">
       <ToastViewport
+        v-bind="viewportAttrs"
         :data-lp-toasts="viewportId"
-        :class="ui.viewport"
+        :class="mergeClass(ui.viewport, $attrs.class as string | undefined)"
         :style="place.shift"
         data-part="viewport"
         :data-position="position"

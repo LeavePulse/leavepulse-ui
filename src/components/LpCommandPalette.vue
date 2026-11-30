@@ -263,7 +263,15 @@ const dialogAttrs = computed(() => {
   const { class: _class, ...rest } = attrs
   return rest
 })
-const dialogClass = computed(() => mergeClass(ui.value.dialog, attrs.class as string | undefined))
+const dialogClass = computed(() =>
+  // One merge, the consumer's class last (the surface was appended outside it).
+  mergeClass(
+    ui.value.dialog,
+    frosted.value ? (layer.value.nested ? "lp-glass-overlay lp-glass-overlay--nested" : "lp-glass-overlay") : "bg-surface-raised",
+    props.previewPane ? "lp-cmd-split" : "",
+    attrs.class as string | undefined,
+  ),
+)
 
 const paletteScope = usePaletteScope()
 suppressPaletteDiscovery()
@@ -1177,7 +1185,7 @@ const guardOutside = useOutsideGuard()
         v-bind="dialogAttrs"
         data-lp-command-palette
         data-part="dialog"
-        :class="[dialogClass, frosted ? (layer.nested ? 'lp-glass-overlay lp-glass-overlay--nested' : 'lp-glass-overlay') : 'bg-surface-raised', previewPane && 'lp-cmd-split']"
+        :class="dialogClass"
         :style="{ zIndex: layer.panel, ...viewport }"
         :data-pane="paneOpen ? 'open' : undefined"
         :data-editing="editing ? '' : undefined"

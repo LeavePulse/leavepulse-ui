@@ -8,7 +8,7 @@ const draft = ref(props.name ?? "")
 </script>
 
 <template>
-  <LpModal :open="open" title="Rename" @update:open="emit('update:open', $event)">
+  <LpModal :open="open" title="Rename" class="w-[30rem]" @update:open="emit('update:open', $event)">
     <LpInput v-model="draft" aria-label="Name" />
     <template #footer>
       <LpButton :feedback="false" @click="emit('close', draft)">Save name</LpButton>

@@ -22,3 +22,11 @@ test("dismissing the overlay resolves undefined, and it opens fresh the next tim
   await page.getByRole("button", { name: "Rename server" }).click()
   await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("survival")
 })
+
+test("a modal's own class wins over its width and surface", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=overlay-bits")
+  await page.getByRole("button", { name: "Rename server" }).click()
+  const dialog = page.getByRole("dialog", { name: "Rename" })
+  await expect(dialog).toBeVisible()
+  expect(Math.round((await dialog.boundingBox())!.width)).toBe(480)
+})

@@ -59,6 +59,7 @@ function create<P extends Record<string, unknown> = Record<string, unknown>, R =
   const isOpen = ref(false)
   let entry: OverlayEntry | null = null
   let pending: ((value: R | undefined) => void) | null = null
+  let removal: ReturnType<typeof setTimeout> | undefined
 
   const finish = (value: unknown) => {
     const resolve = pending
@@ -72,10 +73,20 @@ function create<P extends Record<string, unknown> = Record<string, unknown>, R =
     finish(value)
     const closing = entry
     // Unmount after the leave animation, so it closes as it would in a template.
-    if (destroyOnClose) setTimeout(() => { if (!isOpen.value) { remove(closing); if (entry === closing) entry = null } }, durationToken("duration-slow", 320) + 80)
+    // The longest the kit has is a drawer's (vaul's half second), whatever the
+    // motion tokens say; a reopen cancels the pending removal.
+    clearTimeout(removal)
+    if (destroyOnClose)
+      removal = setTimeout(() => {
+        if (!isOpen.value) {
+          remove(closing)
+          if (entry === closing) entry = null
+        }
+      }, Math.max(durationToken("duration-slow", 320), 500) + 150)
   }
 
   function open(props: Partial<P> = {}) {
+    clearTimeout(removal)
     if (pending) finish(undefined)
     if (!entry) {
       entry = { id: ++nextId, component: markRaw(component), props: shallowReactive({ ...base }), open: isOpen, destroyOnClose, settle: (v) => close(v as R) }

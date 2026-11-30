@@ -170,6 +170,12 @@ function onClick(event: MouseEvent) {
   if (event.detail === 0) open.value ? close() : show(true)
 }
 
+/* Opened by a pointer, focus stays on the trigger: its keys still reach the ring. */
+function onTriggerKeydown(event: KeyboardEvent) {
+  if (!open.value) return
+  if (["Escape", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(event.key)) onMenuKeydown(event)
+}
+
 function onMenuKeydown(event: KeyboardEvent) {
   const key = event.key
   if (key === "Escape") close()
@@ -205,7 +211,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
       role="menu"
       :aria-label="label ?? labels.open"
       class="pointer-events-none absolute left-1/2 top-1/2 z-20 size-0"
-      :class="open ? '' : 'invisible'"
+      :class="open ? 'visible' : 'invisible transition-[visibility] duration-[var(--duration-medium)] motion-reduce:transition-none'"
       @keydown="onMenuKeydown"
     >
       <span
@@ -272,6 +278,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
       @pointerup="onPointerup"
       @pointercancel="pressed = false"
       @click="onClick"
+      @keydown="onTriggerKeydown"
     >
       <slot name="trigger" :open="open">
         <LpIcon :name="icon" :size="20" />
