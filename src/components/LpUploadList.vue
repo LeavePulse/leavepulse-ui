@@ -31,14 +31,16 @@ export type UploadListLabels = {
  * - Rows slide in when added and fold away when removed; the icon turns over
  *   into the outcome. A row's right-click menu holds the same actions.
  */
-import { computed, ref, watch } from "vue"
+import { ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import type { UploadItem } from "../composables/useUploadQueue"
 import { formatBytes } from "./format"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
+import { rowIn, rowOut } from "../composables/listMotion"
 
 const props = defineProps<{ items: UploadItem[]; labels?: Partial<UploadListLabels> }>()
 const emit = defineEmits<{ (e: "cancel", id: string): void; (e: "retry", id: string): void; (e: "remove", id: string): void }>()
@@ -91,25 +93,23 @@ const rowMenu = (i: UploadItem): ContextMenuItemDef[] => [
 
 const BTN = "grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-none flex-col gap-1 p-0")
-const empty = computed(() => !props.items.length)
 </script>
 
 <template>
   <TransitionGroup
-    v-if="!empty"
     tag="ul"
     v-bind="rest"
     :class="rootClass"
     :aria-label="labels.list"
-    enter-active-class="transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-    enter-from-class="opacity-0 -translate-y-1.5"
-    leave-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-    leave-to-class="opacity-0 translate-x-3"
-    move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]"
+    :css="false"
     data-lp-upload-list
+    @enter="rowIn"
+    @leave="rowOut"
   >
-    <LpContextMenu v-for="item in items" :key="item.id" :items="rowMenu(item)" :title="item.name">
-    <li class="flex items-center gap-3 rounded-control px-2 py-2" :data-status="item.status" data-part="row">
+    <!-- The row is the group's child itself (a menu wrapper around it is not one element, and could not be animated). -->
+    <li v-for="item in items" :key="item.id" :data-status="item.status" data-part="row">
+    <LpContextMenu :items="rowMenu(item)" :title="item.name">
+    <div class="flex items-center gap-3 rounded-control px-2 py-2">
       <Transition
         mode="out-in"
         enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
@@ -122,29 +122,43 @@ const empty = computed(() => !props.items.length)
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <div class="flex items-baseline justify-between gap-3 text-sm">
           <span class="truncate text-ink">{{ item.name }}</span>
-          <span class="shrink-0 text-xs tabular-nums text-muted">
-            <template v-if="item.status === 'uploading'">{{ labels.progress.replace("{loaded}", size(item.loaded)).replace("{total}", size(item.size)) }}</template>
-            <template v-else-if="item.status === 'queued'">{{ labels.queued }} · {{ size(item.size) }}</template>
-            <template v-else-if="item.status === 'done'">{{ size(item.size) }}</template>
-            <template v-else-if="item.status === 'canceled'">{{ labels.canceled }}</template>
-          </span>
+          <Transition
+            mode="out-in"
+            enter-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+            enter-from-class="opacity-0 translate-y-0.5"
+            leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+            leave-to-class="opacity-0"
+          >
+            <span :key="item.status === 'uploading' ? 'up' : item.status" class="shrink-0 text-xs tabular-nums text-muted">
+              <template v-if="item.status === 'uploading'">{{ labels.progress.replace("{loaded}", size(item.loaded)).replace("{total}", size(item.size)) }}</template>
+              <template v-else-if="item.status === 'queued'">{{ labels.queued }} · {{ size(item.size) }}</template>
+              <template v-else-if="item.status === 'done'">{{ size(item.size) }}</template>
+              <template v-else-if="item.status === 'canceled'">{{ labels.canceled }}</template>
+            </span>
+          </Transition>
         </div>
-        <div v-if="item.status === 'uploading' || item.status === 'queued'" class="h-1 overflow-hidden rounded-pill bg-ink/[0.08]" aria-hidden="true">
-          <div class="h-full rounded-pill bg-brand transition-[width] duration-[var(--duration-medium)] ease-[var(--ease-settle)]" :style="{ width: `${pct(item)}%` }" />
-        </div>
-        <p v-if="item.status === 'error'" class="m-0 truncate text-xs text-danger">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
+        <!-- The bar folds away once the file is through (it fills first), the error folds in. -->
+        <LpCollapse :open="item.status === 'uploading' || item.status === 'queued'" fade>
+          <div class="h-1 overflow-hidden rounded-pill bg-ink/[0.08]" aria-hidden="true">
+            <div class="h-full rounded-pill bg-brand transition-[width] duration-[var(--duration-medium)] ease-[var(--ease-settle)]" :style="{ width: `${pct(item)}%` }" />
+          </div>
+        </LpCollapse>
+        <LpCollapse :open="item.status === 'error'" fade>
+          <p class="m-0 truncate text-xs text-danger">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
+        </LpCollapse>
       </div>
-      <button v-if="item.status === 'queued' || item.status === 'uploading'" type="button" :class="BTN" :aria-label="fill(labels.cancel, item.name)" :title="fill(labels.cancel, item.name)" @click="emit('cancel', item.id)">
+      <button v-if="item.status === 'queued' || item.status === 'uploading'" type="button" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.cancel, item.name)" :title="fill(labels.cancel, item.name)" @click="emit('cancel', item.id)">
         <LpIcon name="lucide:x" :size="15" />
       </button>
-      <button v-if="item.status === 'error' || item.status === 'canceled'" type="button" :class="BTN" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
+      <button v-if="item.status === 'error' || item.status === 'canceled'" type="button" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
         <LpIcon name="lucide:rotate-cw" :size="15" />
       </button>
-      <button v-if="item.status !== 'queued' && item.status !== 'uploading'" type="button" :class="BTN" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="emit('remove', item.id)">
+      <button v-if="item.status !== 'queued' && item.status !== 'uploading'" type="button" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="emit('remove', item.id)">
         <LpIcon name="lucide:trash-2" :size="15" />
       </button>
-    </li>
+    </div>
     </LpContextMenu>
+    </li>
   </TransitionGroup>
   <p class="sr-only" role="status" aria-live="polite">{{ announced }}</p>
 </template>

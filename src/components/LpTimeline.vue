@@ -63,8 +63,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative m-0 fle
     move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]"
     data-lp-timeline
   >
-    <LpContextMenu v-for="(item, i) in items" :key="item.id" :items="itemMenu ? itemMenu(item) : []" :title="item.title">
-      <li class="relative flex gap-3 pb-5 last:pb-0" :style="{ transitionDelay: `${Math.min(i, 8) * 45}ms` }" data-part="item">
+    <!-- The item is the group's child itself; the menu sits inside it (a wrapper is not one element to animate). -->
+    <li v-for="(item, i) in items" :key="item.id" class="relative pb-5 last:pb-0" :style="{ transitionDelay: `${Math.min(i, 8) * 45}ms` }" data-part="item">
+      <LpContextMenu :items="itemMenu ? itemMenu(item) : []" :title="item.title">
+      <div class="flex gap-3">
         <!-- The line runs from this marker to the next. -->
         <span v-if="i < items.length - 1 || pending" class="absolute bottom-0 start-[11px] top-[22px] w-px bg-line" aria-hidden="true" />
         <!-- Its middle on the title's line: a 24px marker against a 20px line. -->
@@ -88,8 +90,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative m-0 fle
           <p v-if="item.description" class="m-0 text-sm text-muted">{{ item.description }}</p>
           <slot name="item" :item="item" :index="i" />
         </div>
-      </li>
-    </LpContextMenu>
+      </div>
+      </LpContextMenu>
+    </li>
     <li v-if="pending" key="lp-timeline-pending" class="relative flex gap-3" data-part="pending">
       <span class="relative z-[1] -mt-0.5 grid size-6 shrink-0 place-items-center" aria-hidden="true">
         <span class="absolute size-2.5 animate-ping rounded-full bg-brand/60 motion-reduce:animate-none" />

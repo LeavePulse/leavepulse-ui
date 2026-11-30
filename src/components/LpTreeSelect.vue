@@ -45,6 +45,7 @@ export type TreeSelectLabels = {
 import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { rowIn, rowOut } from "../composables/listMotion"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpPopover from "./LpPopover.vue"
@@ -233,15 +234,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
           role="tree"
           :aria-multiselectable="multiple || undefined"
           class="relative m-0 min-h-0 flex-1 list-none overflow-y-auto p-1"
-          enter-active-class="transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-          enter-from-class="opacity-0 -translate-y-1"
-          leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
-          leave-to-class="opacity-0"
-          move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+          :css="false"
+          @enter="rowIn"
+          @leave="rowOut"
           @keydown="onKeydown"
         >
-          <LpContextMenu v-for="(r, i) in rows" :key="r.node.value" :items="rowMenu(r)" :title="r.node.label">
           <li
+            v-for="(r, i) in rows"
+            :key="r.node.value"
             role="treeitem"
             :aria-level="r.level"
             :aria-expanded="r.hasChildren ? (r.open ? 'true' : 'false') : undefined"
@@ -249,7 +249,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
             :aria-disabled="r.node.disabled || undefined"
             :tabindex="i === active ? 0 : -1"
             :data-row="i"
-            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-inner pe-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-inner pe-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none"
             :class="[
               isPicked(r.node.value) ? 'bg-brand-soft text-ink' : 'text-ink hover:bg-ink/[0.05]',
               r.node.disabled ? 'cursor-not-allowed opacity-50' : '',
@@ -257,6 +257,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
             :style="{ paddingInlineStart: `${(r.level - 1) * 16 + 4}px` }"
             @click="active = i; choose(i)"
           >
+            <!-- The row is the group's child itself; the menu is inside it, so the row can be animated. -->
+            <LpContextMenu :items="rowMenu(r)" :title="r.node.label">
+            <span class="flex h-full min-w-0 flex-1 items-center gap-1.5">
             <span class="grid size-4 shrink-0 place-items-center text-muted" @click.stop="r.hasChildren && toggleOpen(r.node.value)">
               <LpIcon v-if="r.hasChildren" name="lucide:chevron-right" :size="13" class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] rtl:-scale-x-100" :class="r.open ? 'rotate-90' : ''" />
             </span>
@@ -266,8 +269,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
             <LpIcon v-if="r.node.icon" :name="r.node.icon" :size="14" class="shrink-0 text-muted" />
             <span class="min-w-0 flex-1 truncate">{{ r.node.label }}</span>
             <LpIcon v-if="!multiple && isPicked(r.node.value)" name="lucide:check" :size="14" class="shrink-0 text-brand animate-[indicator-in_140ms_var(--ease-emphasized)]" />
+            </span>
+            </LpContextMenu>
           </li>
-          </LpContextMenu>
           <li v-if="!rows.length" key="lp-tree-empty" role="none" class="px-3 py-4 text-center text-sm italic text-muted">{{ labels.empty }}</li>
         </TransitionGroup>
       </div>

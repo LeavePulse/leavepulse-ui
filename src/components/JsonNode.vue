@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* One key/value of LpJsonView, recursing into objects and arrays. */
 import { computed, inject, ref, watch, type Ref } from "vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import type { JsonViewLabels } from "./LpJsonView.vue"
@@ -90,13 +91,9 @@ const literal = computed(() => (typeof props.value === "string" ? JSON.stringify
       </button>
     </div>
     </LpContextMenu>
-    <Transition
-      enter-active-class="transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-      enter-from-class="opacity-0 -translate-y-1"
-      leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
-      leave-to-class="opacity-0"
-    >
-    <ul v-if="isBranch && open" role="group" class="ms-2 border-s border-line ps-2">
+    <!-- Folds open and shut by its height, so the lines below slide rather than jump. -->
+    <LpCollapse v-if="isBranch" :open="open" fade>
+    <ul role="group" class="ms-2 border-s border-line ps-2">
       <JsonNode
         v-for="[key, child] in entries"
         :key="key"
@@ -112,7 +109,7 @@ const literal = computed(() => (typeof props.value === "string" ? JSON.stringify
         @fold="(p, o) => emit('fold', p, o)"
       />
     </ul>
-    </Transition>
-    <div v-if="isBranch && open" class="ms-5 text-muted" aria-hidden="true">{{ isArray ? "]" : "}" }}</div>
+    <div class="ms-3 text-muted" aria-hidden="true">{{ isArray ? "]" : "}" }}</div>
+    </LpCollapse>
   </li>
 </template>
