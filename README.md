@@ -329,13 +329,14 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-144 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+149 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (25)</summary>
+<summary><b>Basics</b> (27)</summary>
 
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
 - `LpAvatar`: A person's picture, or their initials on a colour of their own when there is none.
+- `LpAvatarGroup`: A few faces standing for a crowd: who is in a team, on a call, watching a server.
 - `LpBadge`: A short label or count on a tone: a status, a tag, a number of new items.
 - `LpButton`: The button, in solid, soft, outline, ghost and danger looks, with loading, an icon-only square and a link mode.
 - `LpCard`: The surface most content sits on, with an optional header, footer and right-click menu.
@@ -350,6 +351,7 @@ from the comment that opens the component.
 - `LpLoader`: The kit's loading indicator: a spinner, three dots, an indeterminate bar or a 3×3 grid lit corner to corner (the pixel-styled one).
 - `LpMasonry`: Items of different heights packed into columns without the ragged gaps a grid leaves: memo cards, screenshots, mod tiles.
 - `LpPopover`: A floating panel anchored to a trigger, for content that is more than a tip.
+- `LpReactions`: Reactions under a message, a post, a changelog entry: a pill per emoji with its count, the viewer's own ones lit, and a button to add one from a short palette.
 - `LpRelativeTime`: A date said the way people say it ("3 min ago", "in 2 h"), kept true as time passes, with the exact date one hover away.
 - `LpScrollArea`: Drawn overlay scrollbar (reka ScrollArea).
 - `LpSection`: A section heading with no default slot: a title, an optional line under it and actions on the right; the section's content goes after it, not inside.
@@ -363,7 +365,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (34)</summary>
+<summary><b>Forms</b> (36)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -382,6 +384,7 @@ from the comment that opens the component.
 - `LpNumberField`: A number field with steppers, limits and locale-aware formatting.
 - `LpOtpInput`: One-time-code input (TOTP / 2FA).
 - `LpPasswordInput`: A password field with a show/hide button.
+- `LpPasswordStrength`: How strong the password being typed reads: four segments filling and changing colour, the level's word, and optionally the checklist of rules ticking off as they are met.
 - `LpPhoneInput`: Phone number field — a country picker (flag + dial code) fused with a free-text number input.
 - `LpRadio`: One radio button; LpRadioGroup holds a set of them.
 - `LpRadioGroup`: A set of radio buttons for one choice among a few.
@@ -399,11 +402,12 @@ from the comment that opens the component.
 - `LpVideoCompress`: Trim and shrink a video on the person's own machine before it is uploaded.
 - `LpVideoPlayer`: A video with the kit's own controls instead of each browser's: the same look in Chromium, Firefox and the launcher's WebKitGTK, in both themes.
 - `LpVideoTrim`: Pick a stretch of a video, and optionally a rectangle on its picture, for a server to cut (ffmpeg) or blur.
+- `LpWheelPicker`: A drum of choices turned to the one wanted: an hour, a minute, a count, a country, on a phone above all, where a dropdown's list is a long way from the thumb.
 
 </details>
 
 <details>
-<summary><b>Data</b> (21)</summary>
+<summary><b>Data</b> (22)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpChart`: Token-driven SVG chart: line, area and bar off one data shape.
@@ -411,6 +415,7 @@ from the comment that opens the component.
 - `LpDataList`: Facts about one thing, as label and value pairs: a server's address, region, uptime and version; an account's id, plan and creation date.
 - `LpFileTree`: File/folder tree — the kit convention for browsing a hierarchy of files so apps stop re-implementing indent math, chevron state and tree keyboard rules.
 - `LpGauge`: One reading within a range, drawn as a dial: CPU load, disk use, a score.
+- `LpImageCompare`: Two pictures of the same thing, one over the other, split by a divider that is dragged across: a theme before and after, a compressed image against the original, a map from two dates.
 - `LpLightbox`: Full-screen image viewer — the Discord-style lightbox: click a thumbnail, the image fills the screen, arrows step through the set, the wheel zooms toward the cursor over the picture and pages throu…
 - `LpLogViewer`: Terminal-flavoured log stream.
 - `LpMediaGallery`: A grid of thumbnails that opens into the lightbox.

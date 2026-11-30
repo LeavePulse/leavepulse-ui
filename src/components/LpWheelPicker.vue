@@ -1,0 +1,216 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** One row of an LpWheelPicker. */
+export type WheelOption<T extends string | number = string | number> = T | { value: T; label?: string; disabled?: boolean }
+</script>
+
+<script setup lang="ts" generic="T extends string | number">
+/*
+ * A drum of choices turned to the one wanted: an hour, a minute, a count, a
+ * country, on a phone above all, where a dropdown's list is a long way from
+ * the thumb.
+ *
+ *   <LpWheelPicker v-model="hour" :options="hours" label="Hour" />
+ *   <div class="flex"> <LpWheelPicker …hours /> <LpWheelPicker …minutes /> </div>
+ *
+ * - The browser's own scrolling turns it (finger, wheel, trackpad), snapping
+ *   row by row; the rows curve away like a drum's and fade toward the edges.
+ *   `v-model` changes once the drum comes to rest, not on every row it
+ *   passes. A press on a row turns the drum to it.
+ * - A listbox to the keyboard: ↑ ↓ step, Page Up/Down a screen, Home/End.
+ * - A disabled row is passed over: the drum comes to rest on the nearest one
+ *   that is not.
+ * - Under reduced motion the rows stay flat and turning is instant.
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
+import { clamp } from "../composables/clamp"
+import { prefersReducedMotion } from "../composables/easing"
+import { useMergedAttrs } from "../composables/useMergedClass"
+
+const props = withDefaults(
+  defineProps<{
+    options: WheelOption<T>[]
+    /** The drum's name for a screen reader (a visible label can name it with `aria-labelledby` instead). */
+    label?: string
+    /** Rows in view; odd, so one sits in the middle. */
+    rows?: number
+    /** Row height in px. */
+    rowHeight?: number
+    disabled?: boolean
+  }>(),
+  { rows: 5, rowHeight: 36 },
+)
+
+const model = defineModel<T>()
+const id = useId()
+
+const rows = computed(() =>
+  props.options.map((option) =>
+    typeof option === "object" ? { value: option.value, label: option.label ?? String(option.value), disabled: !!option.disabled } : { value: option, label: String(option), disabled: false },
+  ),
+)
+const visible = computed(() => (props.rows % 2 ? props.rows : props.rows + 1))
+const pad = computed(() => ((visible.value - 1) / 2) * props.rowHeight)
+const selectedIndex = computed(() => rows.value.findIndex((r) => r.value === model.value))
+
+const scroller = ref<HTMLElement | null>(null)
+const scrollTop = ref(0)
+let frame = 0
+let settleTimer = 0
+
+function onScroll() {
+  const el = scroller.value
+  if (!el) return
+  if (!frame) {
+    frame = requestAnimationFrame(() => {
+      frame = 0
+      scrollTop.value = el.scrollTop
+    })
+  }
+  // `scrollend` where there is one; a pause in scroll events elsewhere.
+  window.clearTimeout(settleTimer)
+  settleTimer = window.setTimeout(settle, 140)
+}
+
+/* The enabled row nearest to `index`, looking both ways. */
+function nearestEnabled(index: number): number {
+  const list = rows.value
+  for (let d = 0; d < list.length; d++) {
+    if (list[index - d] && !list[index - d]!.disabled) return index - d
+    if (list[index + d] && !list[index + d]!.disabled) return index + d
+  }
+  return -1
+}
+
+function settle() {
+  window.clearTimeout(settleTimer)
+  const el = scroller.value
+  if (!el) return
+  const at = clamp(Math.round(el.scrollTop / props.rowHeight), 0, rows.value.length - 1)
+  const index = nearestEnabled(at)
+  if (index < 0) return
+  if (index !== at) turnTo(index)
+  const value = rows.value[index]!.value
+  if (value !== model.value) model.value = value
+}
+
+function turnTo(index: number, smooth = !prefersReducedMotion()) {
+  const el = scroller.value
+  if (!el) return
+  el.scrollTo({ top: index * props.rowHeight, behavior: smooth ? "smooth" : "instant" })
+}
+
+function step(by: number) {
+  if (props.disabled || !rows.value.length) return
+  const from = selectedIndex.value < 0 ? 0 : selectedIndex.value
+  let index = clamp(from + by, 0, rows.value.length - 1)
+  // Past a disabled row in the direction of travel, else back to the nearest.
+  const dir = Math.sign(by) || 1
+  while (rows.value[index]?.disabled && index + dir >= 0 && index + dir < rows.value.length) index += dir
+  index = nearestEnabled(index)
+  if (index < 0) return
+  model.value = rows.value[index]!.value
+}
+
+function onKeydown(event: KeyboardEvent) {
+  const page = visible.value - 1
+  const moves: Record<string, number> = {
+    ArrowDown: 1,
+    ArrowUp: -1,
+    PageDown: page,
+    PageUp: -page,
+    Home: -Infinity,
+    End: Infinity,
+  }
+  if (!(event.key in moves)) return
+  event.preventDefault()
+  const by = moves[event.key]!
+  step(Number.isFinite(by) ? by : by > 0 ? rows.value.length : -rows.value.length)
+}
+
+function pickRow(index: number) {
+  if (props.disabled || rows.value[index]?.disabled) return
+  model.value = rows.value[index]!.value
+}
+
+// The model moved (a key, a press, the app): turn the drum to it.
+watch(selectedIndex, async (index) => {
+  await nextTick()
+  const el = scroller.value
+  if (!el || index < 0 || Math.round(el.scrollTop / props.rowHeight) === index) return
+  turnTo(index)
+})
+
+onMounted(() => {
+  const el = scroller.value
+  if (!el) return
+  el.scrollTop = Math.max(0, selectedIndex.value) * props.rowHeight
+  scrollTop.value = el.scrollTop
+  el.addEventListener("scrollend", settle)
+  // No value yet: the drum shows the first enabled row, so that is the value.
+  if (selectedIndex.value < 0) settle()
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  window.clearTimeout(settleTimer)
+  scroller.value?.removeEventListener("scrollend", settle)
+})
+
+const flat = prefersReducedMotion()
+/* Each row's turn on the drum: how far it is from the middle, in rows. */
+function rowStyle(index: number) {
+  const offset = (index * props.rowHeight - scrollTop.value) / props.rowHeight
+  const distance = Math.abs(offset)
+  return {
+    height: `${props.rowHeight}px`,
+    opacity: String(Math.max(0.18, 1 - distance * 0.26)),
+    transform: flat ? undefined : `rotateX(${clamp(-offset * 20, -80, 80)}deg) scale(${1 - Math.min(distance, 3) * 0.04})`,
+  }
+}
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative w-full min-w-16 select-none")
+</script>
+
+<template>
+  <div v-bind="rest" :class="rootClass" :style="{ height: `${visible * rowHeight}px` }" data-lp-wheel-picker>
+    <!-- The window the chosen row sits in. -->
+    <div
+      class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-control border border-line bg-ink/[0.05]"
+      :style="{ height: `${rowHeight}px` }"
+      aria-hidden="true"
+    />
+    <div
+      ref="scroller"
+      role="listbox"
+      :tabindex="disabled ? -1 : 0"
+      :aria-label="label"
+      :aria-disabled="disabled ? 'true' : undefined"
+      :aria-activedescendant="selectedIndex >= 0 ? `${id}-${selectedIndex}` : undefined"
+      class="lp-scrollbar-none relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-control outline-none [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)] [perspective:600px] focus-visible:ring-2 focus-visible:ring-ring"
+      :class="disabled ? 'pointer-events-none opacity-55' : ''"
+      :style="{ paddingBlock: `${pad}px`, scrollPaddingBlock: `${pad}px` }"
+      @scroll.passive="onScroll"
+      @keydown="onKeydown"
+    >
+      <div
+        v-for="(row, i) in rows"
+        :id="`${id}-${i}`"
+        :key="String(row.value)"
+        role="option"
+        :aria-selected="i === selectedIndex ? 'true' : 'false'"
+        :aria-disabled="row.disabled ? 'true' : undefined"
+        class="flex snap-center items-center justify-center truncate px-3 tabular-nums [backface-visibility:hidden] [transform-style:preserve-3d] transition-colors duration-[var(--duration-fast)]"
+        :class="[
+          i === selectedIndex ? 'font-semibold text-ink' : 'text-muted',
+          row.disabled ? 'line-through opacity-40' : 'cursor-pointer',
+        ]"
+        :style="rowStyle(i)"
+        @click="pickRow(i)"
+      >
+        {{ row.label }}
+      </div>
+    </div>
+  </div>
+</template>

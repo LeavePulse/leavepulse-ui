@@ -74,6 +74,10 @@ import type { RepeaterLabels } from "../components/LpRepeater.vue"
 import type { SecretFieldLabels } from "../components/LpSecretField.vue"
 import type { SelectLabels } from "../components/LpSelect.vue"
 import type { ShortcutsLabels } from "../components/LpShortcutsDialog.vue"
+import type { AvatarGroupLabels } from "../components/LpAvatarGroup.vue"
+import type { ImageCompareLabels } from "../components/LpImageCompare.vue"
+import type { ReactionsLabels } from "../components/LpReactions.vue"
+import type { PasswordStrengthLabels } from "../components/passwordStrength"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -161,6 +165,10 @@ export interface KitLabels {
   select: FullLabels<SelectLabels>
   shortcuts: FullLabels<ShortcutsLabels>
   sidebar: FullLabels<SidebarLabels>
+  avatarGroup: FullLabels<AvatarGroupLabels>
+  imageCompare: FullLabels<ImageCompareLabels>
+  reactions: FullLabels<ReactionsLabels>
+  passwordStrength: FullLabels<PasswordStrengthLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -542,6 +550,21 @@ export const uk: KitLabels = {
     conflict: "Також призначено деінде: спрацює лише одне",
     group: "Загальні",
     then: "потім",
+  },
+  avatarGroup: { group: "Люди", more: "ще {n}" },
+  imageCompare: { before: "До", after: "Після", divider: "Розділювач між «до» і «після»" },
+  reactions: { add: "Додати реакцію", count: "{emoji} {count}", mine: "разом із вами", group: "Реакції" },
+  passwordStrength: {
+    length: "Щонайменше {n} символів",
+    cases: "Великі й малі літери",
+    digit: "Цифра",
+    symbol: "Символ",
+    weak: "Слабкий",
+    fair: "Посередній",
+    good: "Добрий",
+    strong: "Надійний",
+    summary: "Надійність пароля: {level}",
+    met: "виконано",
   },
   slideConfirm: { slide: "Проведіть, щоб підтвердити", busy: "Виконується…", done: "Готово" },
   sidebar: {

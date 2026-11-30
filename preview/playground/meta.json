@@ -860,6 +860,53 @@
   "events": [],
   "slots": []
  },
+ "LpAvatarGroup": {
+  "props": [
+   {
+    "name": "items",
+    "type": "AvatarGroupItem[]",
+    "required": true
+   },
+   {
+    "name": "max",
+    "type": "number | undefined",
+    "required": false,
+    "default": "4",
+    "description": "Faces shown before the rest fold into \"+N\"."
+   },
+   {
+    "name": "size",
+    "type": "Size | undefined",
+    "required": false,
+    "default": "\"md\""
+   },
+   {
+    "name": "shape",
+    "type": "\"circle\" | \"soft\" | \"square\" | undefined",
+    "required": false,
+    "default": "\"circle\"",
+    "choices": [
+     "circle",
+     "soft",
+     "square"
+    ]
+   },
+   {
+    "name": "spread",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Fan the faces apart on hover."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<AvatarGroupLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpBadge": {
   "props": [
    {
@@ -4720,6 +4767,71 @@
   "events": [],
   "slots": []
  },
+ "LpImageCompare": {
+  "props": [
+   {
+    "name": "before",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "after",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "beforeAlt",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "afterAlt",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "hover",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Follow a mouse over the picture without pressing."
+   },
+   {
+    "name": "hideCaptions",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Hide the corner captions."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ImageCompareLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0.5"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: number]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "before",
+    "type": "{}"
+   },
+   {
+    "name": "after",
+    "type": "{}"
+   }
+  ]
+ },
  "LpImageEditor": {
   "props": [
    {
@@ -7327,6 +7439,42 @@
    }
   ]
  },
+ "LpPasswordStrength": {
+  "props": [
+   {
+    "name": "value",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   },
+   {
+    "name": "rules",
+    "type": "PasswordRule[] | undefined",
+    "required": false,
+    "description": "The app's own rules, in place of the defaults."
+   },
+   {
+    "name": "minLength",
+    "type": "number | undefined",
+    "required": false,
+    "default": "8",
+    "description": "The length the default rules ask for, and the floor below which a password is weak."
+   },
+   {
+    "name": "checklist",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "List the rules with a tick for each one met."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<PasswordStrengthLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpPhoneInput": {
   "props": [
    {
@@ -8150,6 +8298,56 @@
    {
     "name": "change",
     "type": "[value: [number, number]]"
+   }
+  ],
+  "slots": []
+ },
+ "LpReactions": {
+  "props": [
+   {
+    "name": "items",
+    "type": "Reaction[]",
+    "required": true
+   },
+   {
+    "name": "choices",
+    "type": "string[] | undefined",
+    "required": false,
+    "default": "[\"👍\", \"❤️\", \"😂\", \"🎉\", \"😮\", \"😢\", \"🔥\", \"👀\"]",
+    "description": "What the add button offers."
+   },
+   {
+    "name": "max",
+    "type": "number | undefined",
+    "required": false,
+    "default": "20",
+    "description": "Most different emoji the list may hold; the add button goes at the cap."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "sm"
+    ]
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ReactionsLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "toggle",
+    "type": "[emoji: string, on: boolean]"
    }
   ],
   "slots": []
@@ -12844,6 +13042,52 @@
    }
   ],
   "events": [],
+  "slots": []
+ },
+ "LpWheelPicker": {
+  "props": [
+   {
+    "name": "options",
+    "type": "WheelOption<T>[]",
+    "required": true
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The drum's name for a screen reader (a visible label can name it with `aria-labelledby` instead)."
+   },
+   {
+    "name": "rows",
+    "type": "number | undefined",
+    "required": false,
+    "default": "5",
+    "description": "Rows in view; odd, so one sits in the middle."
+   },
+   {
+    "name": "rowHeight",
+    "type": "number | undefined",
+    "required": false,
+    "default": "36",
+    "description": "Row height in px."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "T | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: T | undefined]"
+   }
+  ],
   "slots": []
  },
  "LpWindow": {

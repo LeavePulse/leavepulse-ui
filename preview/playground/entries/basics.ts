@@ -4,6 +4,7 @@ import {
   LpAlert,
   LpAvatar,
   LpBadge,
+  LpAvatarGroup,
   LpButton,
   LpCard,
   LpDivider,
@@ -13,6 +14,7 @@ import {
   LpInput,
   LpLink,
   LpPopover,
+  LpReactions,
   LpScrollArea,
   LpSection,
   LpShift,
@@ -175,6 +177,66 @@ export const basics: ComponentEntry[] = [
   <LpCard variant="flat" class="text-sm">Flat</LpCard>
   <LpCard accent="#5865F2" class="col-span-2 text-sm">Accent stripe</LpCard>
 </div>`,
+  },
+  {
+    id: "avatar-group",
+    name: "Avatar group",
+    description:
+      "A few faces standing for a crowd: the first `max` overlap, the rest fold into \"+N\" (with one too many the last face shows instead). Each face names itself in a tooltip and the chip's tooltip lists who it hides. Hovering fans the faces apart and lifts the one under the pointer; `spread=false` keeps them stacked. `size`, `shape`; `identicon` per item for people without a picture.",
+    components: { LpAvatarGroup },
+    state: () =>
+      reactive({
+        team: [
+          { name: "Sunny", src: avatarSample },
+          { name: "Ada Lovelace", identicon: true },
+          { name: "Alan Turing", identicon: true },
+          { name: "Grace Hopper" },
+          { name: "Linus Torvalds" },
+          { name: "Margaret Hamilton" },
+          { name: "Ken Thompson" },
+          { name: "Dennis Ritchie" },
+        ],
+      }),
+    template: `<div class="flex flex-col gap-4">
+  <LpAvatarGroup :items="team" />
+  <LpAvatarGroup :items="team" size="lg" :max="5" />
+  <LpAvatarGroup :items="team.slice(0, 5)" size="sm" />
+  <LpAvatarGroup :items="team" shape="soft" :spread="false" />
+</div>`,
+    thumb: `<LpAvatarGroup :items="team" size="lg" />`,
+  },
+  {
+    id: "reactions",
+    name: "Reactions",
+    description:
+      "Reactions under a message or a post: a pill per emoji with its count, the viewer's own lit. Controlled: a press emits `toggle(emoji, on)` and the app updates `items`. A new pill pops in, counts roll, and a reaction the viewer adds floats a copy of its emoji up and away. The add button offers `choices` in a popover; `max` caps how many different emoji a list holds. A pill's tooltip names who reacted (`people`).",
+    components: { LpReactions },
+    state: () => {
+      const state = reactive({
+        items: [
+          { emoji: "👍", count: 4, people: ["Ada", "Alan", "Grace", "Ken"] },
+          { emoji: "🎉", count: 2, mine: true, people: ["You", "Linus"] },
+          { emoji: "👀", count: 1, people: ["Margaret"] },
+        ] as { emoji: string; count: number; mine?: boolean; people?: string[] }[],
+        react(emoji: string, on: boolean) {
+          const found = state.items.find((r) => r.emoji === emoji)
+          if (!found) {
+            state.items.push({ emoji, count: 1, mine: true, people: ["You"] })
+            return
+          }
+          found.count += on ? 1 : -1
+          found.mine = on
+          state.items = state.items.filter((r) => r.count > 0)
+        },
+      })
+      return state
+    },
+    template: `<div class="flex max-w-96 flex-col gap-3">
+  <p class="text-sm text-muted">Shipped the new confirm buttons 🚀</p>
+  <LpReactions :items="items" @toggle="react" />
+  <LpReactions :items="items" size="sm" disabled />
+</div>`,
+    thumb: `<LpReactions :items="items" />`,
   },
   {
     id: "avatar",

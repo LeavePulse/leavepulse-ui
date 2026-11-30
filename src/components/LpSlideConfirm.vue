@@ -188,13 +188,14 @@ function onBlur() {
   if (phase.value === "idle") progress.value = 0
 }
 
+/* The track is the knob, its padding on both sides and the 1px border: the knob sits dead centre. */
 const SIZES = {
-  sm: "h-10 [--knob:2rem] text-xs",
-  md: "h-12 [--knob:2.5rem] text-sm",
+  sm: "[--knob:2rem] text-xs",
+  md: "[--knob:2.5rem] text-sm",
 } as const
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => [
-  "relative isolate flex w-80 max-w-full select-none items-center overflow-hidden rounded-full border border-line bg-surface-soft font-semibold [--pad:0.25rem]",
+  "relative isolate flex h-[calc(var(--knob)+2*var(--pad)+2px)] w-80 max-w-full select-none items-center overflow-hidden rounded-full border border-line bg-surface-soft font-semibold [--pad:0.25rem]",
   SIZES[props.size],
   props.disabled ? "opacity-55" : "",
 ].join(" "))

@@ -1,0 +1,64 @@
+import { expect, test } from "./fixtures"
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=people-bits")
+})
+
+test("an avatar group shows max faces and folds the rest into +N", async ({ page }) => {
+  const group = page.getByRole("list", { name: "People" })
+  await expect(group.getByRole("img", { name: "Ada Lovelace" })).toBeVisible()
+  await expect(group.locator("[data-lp-avatar-more]")).toHaveText("+3")
+  await expect(group.getByRole("img", { name: "3 more" })).toBeVisible()
+})
+
+test("password strength fills as rules are met and ticks the checklist", async ({ page }) => {
+  const meter = page.locator("[data-lp-password-strength]")
+  await expect(meter).toHaveAttribute("data-score", "0")
+  await page.getByLabel("Password", { exact: true }).fill("abc")
+  await expect(meter).toHaveAttribute("data-score", "1")
+  await expect(meter).toContainText("Weak")
+  await page.getByLabel("Password", { exact: true }).fill("abcdEF1!")
+  await expect(meter).toHaveAttribute("data-score", "4")
+  await expect(meter).toContainText("Strong")
+  await expect(page.getByRole("status").filter({ hasText: "Password strength: Strong" })).toHaveCount(1)
+})
+
+test("image compare: a press moves the divider, arrows step it", async ({ page }) => {
+  const box = (await page.locator("[data-lp-image-compare]").boundingBox())!
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2)
+  await expect(page.getByTestId("split")).toHaveText("0.25")
+  await page.mouse.move(box.x + box.width * 0.25, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.75, box.y + 20, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.getByTestId("split")).toHaveText("0.75")
+  await page.getByRole("slider", { name: /Divider/ }).focus()
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.getByTestId("split")).toHaveText("0.70")
+  await page.keyboard.press("Home")
+  await expect(page.getByTestId("split")).toHaveText("0.00")
+})
+
+test("reactions toggle, and the add button picks a new one", async ({ page }) => {
+  await page.getByRole("button", { name: "👍 2", exact: true }).click()
+  await expect(page.getByTestId("reactions")).toHaveText("👍3*")
+  await expect(page.getByRole("button", { name: "👍 3, including you" })).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Add reaction" }).click()
+  await page.getByRole("button", { name: "🎉" }).click()
+  await expect(page.getByTestId("reactions")).toHaveText("👍3* 🎉1*")
+  await page.getByRole("button", { name: "🎉 1, including you" }).click()
+  await expect(page.getByTestId("reactions")).toHaveText("👍3*")
+})
+
+test("wheel picker: keys step past a disabled row, a press turns to a row, scrolling settles on one", async ({ page }) => {
+  const wheel = page.getByRole("listbox", { name: "Hour" })
+  await wheel.focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(page.getByTestId("hour")).toHaveText("11")
+  await expect(wheel.getByRole("option", { name: "11" })).toHaveAttribute("aria-selected", "true")
+  await wheel.getByRole("option", { name: "12" }).click()
+  await expect(page.getByTestId("hour")).toHaveText("12")
+  await wheel.hover()
+  await page.mouse.wheel(0, 36 * 3)
+  await expect(page.getByTestId("hour")).toHaveText("15", { timeout: 3000 })
+})

@@ -23,6 +23,8 @@ import {
   LpTimeField,
   LpOtpInput,
   LpPasswordInput,
+  LpPasswordStrength,
+  LpWheelPicker,
   LpPhoneInput,
   LpRadio,
   LpRadioGroup,
@@ -395,6 +397,33 @@ export const forms: ComponentEntry[] = [
     thumb: `<div class="w-64">
   <LpPasswordInput model-value="correct-horse" />
 </div>`,
+  },
+  {
+    id: "password-strength",
+    name: "PasswordStrength",
+    description:
+      "How strong the password being typed reads: four segments filling and changing colour, the level's word, and with `checklist` the rules ticking off as they are met. Sits under any password field. The rules are a table: the defaults ask for `minLength`, mixed case, a number and a symbol, and `rules` replaces them with the app's own (`{ id, label, test }`); the score, word and checklist all follow from those rows. Shorter than the minimum is weak whatever else it has; length well past it scores on its own. `passwordStrength()` is the same arithmetic for a server-side check or a submit guard. A screen reader hears the level when it changes.",
+    components: { LpPasswordInput, LpPasswordStrength },
+    state: () => reactive({ value: "", pin: "" }),
+    template: `<div class="flex w-80 flex-col gap-6">
+  <div class="flex flex-col gap-2">
+    <LpPasswordInput v-model="value" label="New password" />
+    <LpPasswordStrength :value="value" checklist />
+  </div>
+  <div class="flex flex-col gap-2">
+    <LpPasswordInput v-model="pin" label="PIN (own rules)" />
+    <LpPasswordStrength :value="pin" :min-length="6" checklist :rules="[
+      { id: 'digits', label: 'Digits only', test: (v) => /^\\d+$/.test(v) },
+      { id: 'six', label: 'Exactly six', test: (v) => v.length === 6 },
+      { id: 'run', label: 'Not 123456', test: (v) => v !== '123456' },
+    ]" />
+  </div>
+</div>`,
+    thumb: `<div class="flex w-64 flex-col gap-2">
+  <LpPasswordInput :model-value="tPw" />
+  <LpPasswordStrength :value="tPw" />
+</div>`,
+    thumbLoop: { every: 1100, frames: [{ tPw: "abc" }, { tPw: "abcdefgh" }, { tPw: "abcdEFGH" }, { tPw: "abcdEF1!" }] },
   },
   {
     id: "input-mask",
@@ -802,6 +831,41 @@ export const forms: ComponentEntry[] = [
   <LpTimeField :model-value="tMorning" :hour-cycle="12" locale="en-US" />
 </div>`,
     thumbLoop: { every: 1700, frames: [{ tAt: "18:30", tMorning: "09:15" }, { tAt: "18:45", tMorning: "09:30" }, { tAt: "19:00", tMorning: "10:00" }] },
+  },
+  {
+    id: "wheel-picker",
+    name: "WheelPicker",
+    description:
+      "A drum of choices turned to the one wanted: an hour, a minute, a count, on a phone above all. The browser's own scrolling turns it (finger, wheel, trackpad) with row-by-row snapping; rows curve away like a drum's and fade toward the edges. `v-model` changes once the drum comes to rest. A press on a row turns to it. A listbox to the keyboard (↑ ↓, Page Up/Down, Home/End). A disabled row is passed over. `rows` in view (odd), `rowHeight`. Several side by side make a time or date picker.",
+    components: { LpWheelPicker },
+    state: () =>
+      reactive({
+        hour: 18,
+        minute: 30,
+        hours: Array.from({ length: 24 }, (_, i) => ({ value: i, label: String(i).padStart(2, "0") })),
+        minutes: Array.from({ length: 12 }, (_, i) => ({ value: i * 5, label: String(i * 5).padStart(2, "0") })),
+        size: "M",
+        sizes: ["XS", "S", { value: "M" }, "L", { value: "XL", disabled: true }, "XXL"],
+      }),
+    template: `<div class="flex flex-wrap items-start gap-8">
+  <div class="flex flex-col items-center gap-2">
+    <div class="flex w-40 items-center gap-1 rounded-card border border-line bg-surface-raised p-2">
+      <LpWheelPicker v-model="hour" :options="hours" label="Hour" />
+      <span class="text-lg font-semibold text-muted">:</span>
+      <LpWheelPicker v-model="minute" :options="minutes" label="Minute" />
+    </div>
+    <p class="text-xs text-muted">{{ String(hour).padStart(2, "0") }}:{{ String(minute).padStart(2, "0") }}</p>
+  </div>
+  <div class="flex flex-col items-center gap-2">
+    <LpWheelPicker v-model="size" :options="sizes" label="Size" :rows="3" class="w-24" />
+    <p class="text-xs text-muted">Size {{ size }} (XL sold out)</p>
+  </div>
+</div>`,
+    thumb: `<div class="flex w-36 items-center gap-1">
+  <LpWheelPicker v-model="hour" :options="hours" label="Hour" />
+  <span class="font-semibold text-muted">:</span>
+  <LpWheelPicker v-model="minute" :options="minutes" label="Minute" />
+</div>`,
   },
   {
     id: "slider",
