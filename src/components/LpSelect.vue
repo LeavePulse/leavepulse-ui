@@ -279,9 +279,24 @@ async function openFromKeyboard(event: KeyboardEvent) {
  * the list opened on, so that was all a keyboard could ever pick. Taken here,
  * ahead of it.
  */
-const LIST_KEYS = ["ArrowDown", "ArrowUp", "Home", "End", "Enter"]
+const LIST_KEYS = ["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp", "Enter"]
 
+const PAGE = 10
 function moveInList(event: KeyboardEvent) {
+  // Tab leaves the field from the trigger: from a portalled option the browser went on to the end of the page.
+  if (event.key === "Tab" && isOpen.value) {
+    isOpen.value = false
+    triggerRef.value?.$el.focus({ preventScroll: true })
+    return
+  }
+  // A page at a time in a long list. With a search box reka keeps the highlight, so it is walked by its own arrows.
+  if ((event.key === "PageDown" || event.key === "PageUp") && (props.searchable || serverSide.value)) {
+    event.preventDefault()
+    event.stopPropagation()
+    const key = event.key === "PageDown" ? "ArrowDown" : "ArrowUp"
+    for (let i = 0; i < PAGE; i++) event.target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    return
+  }
   if (props.searchable || serverSide.value || !LIST_KEYS.includes(event.key)) return
   const list = event.currentTarget as HTMLElement
   const items = Array.from(list.querySelectorAll<HTMLElement>('[role="option"]:not([data-disabled])'))
@@ -299,6 +314,8 @@ function moveInList(event: KeyboardEvent) {
     ArrowUp: at <= 0 ? last : at - 1,
     Home: 0,
     End: last,
+    PageDown: Math.min(last, at + PAGE),
+    PageUp: Math.max(0, at - PAGE),
   }[event.key]
   items[next ?? 0]?.focus()
 }
@@ -408,6 +425,11 @@ function onCreate() {
   if (!text) return
   emit("create", text)
   query.value = ""
+  // One value: the pick is made, so the list closes back to the trigger as any pick does.
+  if (!props.multiple) {
+    isOpen.value = false
+    triggerRef.value?.$el.focus({ preventScroll: true })
+  }
 }
 
 const isVirtual = computed(() => (typeof props.virtual === "number" ? filtered.value.length > props.virtual : props.virtual))
@@ -572,6 +594,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
     :reset-search-term-on-blur="false"
     :class="rootClass"
     v-bind="rootAttrs"
+    :open="isOpen"
     @update:model-value="onUpdate"
     @update:open="onOpenChange"
   >
