@@ -26,6 +26,8 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useReveal } from "../composables/useReveal"
 import { toneLook } from "./tone"
+import { formatNumber } from "./format"
+import { useLocale } from "../composables/useLocale"
 
 const props = withDefaults(
   defineProps<{
@@ -53,7 +55,8 @@ const hi = computed(() => props.max ?? Math.max(...flat.value, lo.value + 1))
 const level = (v: number | null) => (v == null ? -1 : Math.min(props.steps - 1, Math.floor(((v - lo.value) / (hi.value - lo.value || 1)) * props.steps)))
 const color = computed(() => toneLook(props.tone).color)
 const shade = (l: number) => (l < 0 ? "transparent" : `color-mix(in oklab, ${color.value} ${Math.round(12 + (l / Math.max(1, props.steps - 1)) * 88)}%, var(--color-surface-soft))`)
-const fmt = (v: number | null) => (v == null ? "—" : props.format ? props.format(v) : String(v))
+const locale = useLocale()
+const fmt = (v: number | null) => (v == null ? "—" : props.format ? props.format(v) : formatNumber(v, locale.value))
 
 const { el, revealed } = useReveal({ threshold: 0.2 })
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-w-full flex-col gap-2 overflow-x-auto")

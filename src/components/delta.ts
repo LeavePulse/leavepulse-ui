@@ -1,3 +1,5 @@
+import { formatNumber } from "./format"
+
 /*
  * Which way a change went, and whether that is good: one rule for LpStat,
  * LpDelta and a table cell, so "down is good" (latency, errors, cost) means the
@@ -24,6 +26,6 @@ export function formatDelta(delta: number | string, suffix = "", locale?: string
   if (!Number.isFinite(delta)) return "—"
   const sign = delta > 0 ? "+" : delta < 0 ? "−" : ""
   // Two decimals at most: 0.1 + 0.2 is not 0.30000000000000004 on screen.
-  const digits = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Math.abs(delta))
+  const digits = formatNumber(Math.abs(delta), locale)
   return `${sign}${digits}${suffix}`
 }

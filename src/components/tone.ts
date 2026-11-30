@@ -138,6 +138,15 @@ export function toneOf(name: string | null | undefined, fallback: Tone = "neutra
   return (name && TONE_ALIASES[name as ToneName]) || fallback
 }
 
+/**
+ * A colour from a tone name or any CSS colour, for a prop that takes either
+ * (a bar's, a band's, a beam's). One parser instead of a regex in each component.
+ */
+export function toneColor(nameOrCss: string | null | undefined, fallback: Tone = "brand"): string {
+  if (nameOrCss && /^(var\(|#|rgb|hsl|oklch|oklab|lab|lch|color)/.test(nameOrCss)) return nameOrCss
+  return TONES[toneOf(nameOrCss, fallback)].color
+}
+
 /** How a tone is painted, by any of its names. */
 export function toneLook(name: string | null | undefined, fallback: Tone = "neutral"): ToneLook {
   return TONES[toneOf(name, fallback)]

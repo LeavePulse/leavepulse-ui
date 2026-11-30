@@ -40,7 +40,8 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
-import { toneLook } from "./tone"
+import { toneColor } from "./tone"
+import { formatNumber } from "./format"
 
 const props = withDefaults(
   defineProps<{
@@ -68,13 +69,9 @@ const rest = computed(() => sorted.value.length - shown.value.length)
 const max = computed(() => Math.max(0, ...props.items.map((i) => i.value)) || 1)
 const locale = useLocale()
 const labels = useLabels<BarListLabels>("barList", { more: "+{n} more" }, () => props.labels)
-const fmt = (v: number) => (props.format ? props.format(v) : new Intl.NumberFormat(locale.value).format(v))
+const fmt = (v: number) => (props.format ? props.format(v) : formatNumber(v, locale.value))
 
-const colorOf = (item: BarListItem) => {
-  const c = item.color
-  if (c && /^(var\(|#|rgb|hsl|oklch|color)/.test(c)) return c
-  return toneLook(c ?? props.tone).color
-}
+const colorOf = (item: BarListItem) => toneColor(item.color ?? props.tone)
 
 const grown = ref(false)
 onMounted(() => requestAnimationFrame(() => (grown.value = true)))

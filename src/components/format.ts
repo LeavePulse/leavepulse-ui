@@ -170,3 +170,9 @@ export function compactNumber(value: number, options: CompactNumberOptions = {})
 export function decimalMark(locale?: string): string {
   return numberFormat(locale, {}).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? "."
 }
+
+/** A number in the locale's digits and separators (12 345,6 in German). The kit's default for any figure a component prints. */
+export function formatNumber(value: number, locale?: string, options: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }): string {
+  if (!Number.isFinite(value)) return "—"
+  return new Intl.NumberFormat(locale, options).format(value)
+}

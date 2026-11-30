@@ -23,7 +23,7 @@ export default { inheritAttrs: false }
 import { computed, onMounted, ref } from "vue"
 import { nodeWindow } from "../composables/realm"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import { toneLook } from "./tone"
+import { toneColor } from "./tone"
 
 const props = withDefaults(
   defineProps<{
@@ -36,7 +36,7 @@ const props = withDefaults(
   { variant: "dots", size: 20, tone: "neutral", opacity: 0.35, fade: "radial" },
 )
 
-const color = computed(() => (/^(var\(|#|rgb|hsl|oklch|color)/.test(props.tone) ? props.tone : props.tone === "neutral" ? "var(--color-muted)" : toneLook(props.tone).color))
+const color = computed(() => toneColor(props.tone, "neutral"))
 const style = computed(() => {
   const c = color.value
   const s = props.size

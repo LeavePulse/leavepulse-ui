@@ -32,7 +32,7 @@ export interface Beam {
 import { onBeforeUnmount, onMounted, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useResizeObserver } from "../composables/useResizeObserver"
-import { toneLook } from "./tone"
+import { toneColor } from "./tone"
 
 const props = withDefaults(defineProps<{ beams: Beam[]; duration?: number }>(), { duration: 3 })
 const root = ref<HTMLElement | null>(null)
@@ -56,7 +56,7 @@ function layout() {
     if (!a || !c) return []
     const mx = (a.x + c.x) / 2
     const my = (a.y + c.y) / 2 + (b.curve ?? 0)
-    const color = b.tone && /^(var\(|#|rgb|hsl|oklch)/.test(b.tone) ? b.tone : toneLook(b.tone ?? "brand").color
+    const color = toneColor(b.tone)
     return [{ d: `M ${a.x} ${a.y} Q ${mx} ${my} ${c.x} ${c.y}`, key: `${b.from}-${b.to}-${i}`, color, reverse: !!b.reverse, delay: i * 0.4 }]
   })
 }

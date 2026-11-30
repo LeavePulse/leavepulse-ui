@@ -8,6 +8,8 @@ export default { inheritAttrs: false }
 <script setup lang="ts">
 // Stat tile: dot + caps label, big mono value, optional delta/trend badge and a
 // subtitle. A product pattern, fully token-driven — re-skins with the theme.
+import { deltaDirection, deltaTone, formatDelta } from "./delta"
+import { useLocale } from "../composables/useLocale"
 import { computed, ref } from "vue"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
@@ -79,15 +81,9 @@ const FIGURE_SIZE = {
 const figureSize = computed(() => FIGURE_SIZE[props.size])
 const figureColor = computed(() => (props.tone ? TONES[toneOf(props.tone)].text : "text-ink"))
 
-// Resolve the trend direction: explicit wins; "auto" reads a numeric delta.
-const dir = computed<"up" | "down" | "flat">(() => {
-  if (props.trend !== "auto") return props.trend
-  if (typeof props.delta === "number") {
-    if (props.delta > 0) return "up"
-    if (props.delta < 0) return "down"
-  }
-  return "flat"
-})
+// One rule with LpDelta and a table cell (delta.ts): explicit wins; "auto" reads the delta, a "+5" string too.
+const locale = useLocale()
+const dir = computed(() => deltaDirection(props.delta, props.trend))
 
 const trendIcon = computed(() =>
   dir.value === "up"
@@ -98,21 +94,10 @@ const trendIcon = computed(() =>
 )
 
 // up = good by default; invertTrend flips good/bad for "lower is better" metrics.
-const trendColor = computed(() => {
-  if (dir.value === "flat") return "text-muted"
-  const good = props.invertTrend ? dir.value === "down" : dir.value === "up"
-  return good ? TONES.success.text : TONES.danger.text
-})
+const trendColor = computed(() => TONES[deltaTone(dir.value, props.invertTrend)].text)
 
 // Numeric delta gets an explicit sign; string deltas are shown as given.
-const deltaText = computed(() => {
-  if (props.delta == null) return ""
-  if (typeof props.delta === "number") {
-    const sign = props.delta > 0 ? "+" : ""
-    return `${sign}${props.delta}${props.deltaSuffix ?? ""}`
-  }
-  return props.delta
-})
+const deltaText = computed(() => (props.delta == null ? "" : formatDelta(props.delta, props.deltaSuffix ?? "", locale.value)))
 
 const showDelta = computed(() => props.delta != null)
 

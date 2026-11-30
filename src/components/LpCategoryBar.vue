@@ -25,7 +25,9 @@ export interface CategoryBand {
  */
 import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import { toneLook } from "./tone"
+import { toneColor } from "./tone"
+import { formatNumber } from "./format"
+import { useLocale } from "../composables/useLocale"
 
 const props = withDefaults(
   defineProps<{
@@ -41,7 +43,7 @@ const props = withDefaults(
 
 const max = computed(() => props.bands[props.bands.length - 1]?.to ?? props.min + 1)
 const span = computed(() => max.value - props.min || 1)
-const colorOf = (tone: string) => (/^(var\(|#|rgb|hsl|oklch|color)/.test(tone) ? tone : toneLook(tone).color)
+const colorOf = (tone: string) => toneColor(tone)
 const segments = computed(() => {
   let from = props.min
   return props.bands.map((b) => {
@@ -53,7 +55,8 @@ const segments = computed(() => {
 const clamped = computed(() => (props.value == null ? null : Math.min(max.value, Math.max(props.min, props.value))))
 const at = computed(() => (clamped.value == null ? null : ((clamped.value - props.min) / span.value) * 100))
 const band = computed(() => (props.value == null ? undefined : segments.value.find((s) => props.value! <= s.to) ?? segments.value[segments.value.length - 1]))
-const fmt = (v: number) => (props.format ? props.format(v) : String(v))
+const locale = useLocale()
+const fmt = (v: number) => (props.format ? props.format(v) : formatNumber(v, locale.value))
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col gap-1")
 </script>
