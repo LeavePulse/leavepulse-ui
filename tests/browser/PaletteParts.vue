@@ -4,8 +4,8 @@ import { LpButton, LpCommandPalette, type Command } from "../../src"
 
 const open = ref(false)
 const commands: Command[] = [
-  { id: "deploy", label: "Deploy", group: "Actions", run: () => {} },
-  { id: "logs", label: "Open logs", group: "Actions", run: () => {} },
+  { id: "deploy", label: "Deploy", group: "Actions", onSelect: () => {} },
+  { id: "logs", label: "Open logs", group: "Actions", onSelect: () => {} },
 ]
 </script>
 

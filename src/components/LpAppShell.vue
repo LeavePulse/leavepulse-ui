@@ -4,6 +4,9 @@
 // a second time, unmerged.
 export default { inheritAttrs: false }
 
+/** The shell's parts, for its `ui` prop, `lpConfig({ ui: { appShell } })` and `[data-part]` CSS. */
+export type AppShellPart = "root" | "rail" | "header" | "title" | "actions" | "nav" | "page" | "aside"
+
 /** Wording of the shell's own controls and landmarks. */
 export type AppShellLabels = {
   openMenu: string
@@ -11,6 +14,8 @@ export type AppShellLabels = {
   backToTop: string
   aside: string
   contextNav: string
+  /** The header's own navigation, in the `topbar` layout. */
+  topNav: string
 }
 </script>
 
@@ -55,7 +60,8 @@ export type AppShellLabels = {
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from "vue"
 import { easingToken, durationToken, prefersReducedMotion } from "../composables/easing"
-import { useLabels } from "../composables/useLpConfig"
+import { useLabels, useLinkComponent } from "../composables/useLpConfig"
+import { resolveLink } from "./link"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useScrollMemory } from "../composables/scrollMemory"
 import { useScrollStrip } from "../composables/useScrollStrip"
@@ -82,6 +88,8 @@ import LpShift from "./LpShift.vue"
 import LpSidebar from "./LpSidebar.vue"
 import type { AppContext, SidebarItem, SidebarSection } from "./sidebar"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { insetClasses, railSticky, SHELL_ROWS, shellGrid, type ShellLayout, type ShellSide } from "./shellLayout"
 
 export type { SidebarItem, SidebarSection } from "./sidebar"
 
@@ -130,8 +138,24 @@ const props = withDefaults(
     mobileBreakpoint?: "sm" | "md" | "lg" | "xl"
     /** Show the brand/header divider in the rail. */
     divider?: boolean
-    /** Max content width inside main (Tailwind class), or null to fill. */
-    contentClass?: string
+    /**
+     * How the frame is arranged (see shellLayout.ts): `sidebar` (the rail
+     * beside everything, the default), `header-first` (the header across the
+     * whole width, the rail under it), `topbar` (no rail: the items are links
+     * in the header, and the drawer on a phone).
+     */
+    layout?: ShellLayout
+    /** The side the rail stands on. */
+    side?: ShellSide
+    /** The page as a raised card beside the rail, the header its top edge. */
+    inset?: boolean
+    /**
+     * Classes for the shell's parts: root, rail, header, title, actions, nav
+     * (the header's links in `topbar`), page (the page's box: its width,
+     * `mx-auto w-full max-w-6xl` by default, and padding) and aside (its
+     * width above all).
+     */
+    ui?: UiOverrides<AppShellPart>
     /**
      * Full-bleed main: render the page slot directly into main with NO
      * scroll-area wrapper and NO padding, so the page owns the whole region
@@ -223,8 +247,6 @@ const props = withDefaults(
     safeArea?: boolean
     /** Tailwind breakpoint below which the #aside region is hidden. Defaults to `mobileBreakpoint`. */
     asideBreakpoint?: NavBreakpoint
-    /** Classes for the #aside region, its width above all. */
-    asideClass?: string
     /**
      * One model for the navigation across widths; see `NavMode`. Below
      * `mobileBreakpoint` it is `bottomNav` or the drawer, as ever; this adds the
@@ -237,7 +259,8 @@ const props = withDefaults(
   {
     mobileBreakpoint: "lg",
     divider: true,
-    contentClass: "mx-auto w-full max-w-6xl",
+    layout: "sidebar",
+    side: "left",
     scroll: "document",
     pageScrollbar: true,
     // Unset, not false: an absent boolean would hand the sidebar "expanded"
@@ -309,7 +332,7 @@ const pageTitle = computed(() => {
 const drawerOpen = defineModel<boolean>("open", { default: false })
 const text = useLabels<AppShellLabels>(
   "appShell",
-  { openMenu: "Open menu", skipToContent: "Skip to content", backToTop: "Back to top", aside: "Details", contextNav: "In this section" },
+  { openMenu: "Open menu", skipToContent: "Skip to content", backToTop: "Back to top", aside: "Details", contextNav: "In this section", topNav: "Main" },
   () => props.labels,
 )
 
@@ -458,7 +481,7 @@ const headerClass = computed(() =>
 const pageClass = computed(() =>
   mergeClass(
     DENSITY_CLASS[props.density ?? "comfortable"],
-    props.contentClass,
+    "mx-auto w-full max-w-6xl",
     props.safeArea && !props.bottomNav && "pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
   ),
 )
@@ -495,21 +518,40 @@ const asideClasses = computed(() =>
     windowScrolls.value &&
       "sticky top-(--lp-shell-top) h-[calc(100dvh-var(--lp-shell-top))] self-start transition-[top,height] duration-[var(--duration-medium)] ease-[var(--ease-settle)]",
     ASIDE_VISIBLE[props.asideBreakpoint ?? props.mobileBreakpoint],
-    props.asideClass,
   ),
 )
 
 /*
- * The aside takes a grid column rather than a wrapper around main: a wrapper
- * that comes and goes with the slot would remount the page. Header, the
- * sub-page row and the bottom bar span both columns.
+ * The frame is one grid of named areas (shellLayout.ts): every region keeps
+ * its place in the markup whatever the layout, so switching it, or an aside
+ * coming and going, never remounts the page. An area nothing fills takes no
+ * room.
  */
-const columnClass = computed(() => (hasAside.value ? "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto]" : "flex min-w-0 flex-1 flex-col"))
-const columnStyle = computed(() => ({
-  ...(hasAside.value ? { gridTemplateRows: `auto ${contextVisible.value ? "auto " : ""}minmax(0,1fr) auto` } : {}),
+const grid = computed(() => shellGrid(props.layout, props.side))
+const rootStyle = computed(() => ({
+  gridTemplateAreas: grid.value.areas,
+  gridTemplateColumns: grid.value.columns,
+  gridTemplateRows: SHELL_ROWS,
   ...shellVars.value,
 }))
-const spanClass = computed(() => (hasAside.value ? "col-span-2" : undefined))
+const inset = computed(() => (props.inset && props.layout !== "topbar" ? insetClasses(props.side) : null))
+/* In the header rather than the rail: the brand and the context switcher, where there is no rail beside the header. */
+const brandInHeader = computed(() => props.layout !== "sidebar")
+
+const ui = useUi<AppShellPart>(
+  "appShell",
+  () => ({
+    root: windowScrolls.value ? "grid min-h-dvh overflow-x-clip bg-surface text-ink" : "grid h-dvh overflow-hidden bg-surface text-ink",
+    rail: mergeClass(railSticky(props.layout, windowScrolls.value), "shrink-0", props.layout === "topbar" && "hidden"),
+    header: mergeClass(headerClass.value, inset.value?.header),
+    title: "truncate text-lg font-semibold",
+    actions: "lp-strip-fade ml-auto flex max-w-[66%] shrink items-center gap-2 overflow-x-auto lp-scrollbar-none md:max-w-none md:shrink-0 md:overflow-visible",
+    nav: `${NAV_VISIBLE[props.mobileBreakpoint]} lp-strip-fade lp-scrollbar-none min-w-0 flex-1 items-center gap-1 overflow-x-auto`,
+    page: pageClass.value,
+    aside: asideClasses.value,
+  }),
+  () => props.ui,
+)
 
 // One width rather than a media query per breakpoint: those report one by one,
 // so a jump across two passed through a mode the window was never in.
@@ -573,6 +615,18 @@ const burgerHidden: Record<NonNullable<typeof props.mobileBreakpoint>, string> =
   xl: "xl:hidden",
 }
 const burgerClass = computed(() => (props.bottomNav ? "hidden" : burgerHidden[props.mobileBreakpoint]))
+/* A top link renders as the app's router link, an anchor, or a button for an item that only selects. */
+const linkComponent = useLinkComponent()
+function topLink(item: SidebarItem) {
+  return resolveLink(linkComponent.value, { to: item.to, href: item.href }) ?? { is: "button", props: { type: "button" } }
+}
+/* The header's links (topbar): from the width where the rail would show, the burger's opposite. */
+const NAV_VISIBLE: Record<NonNullable<typeof props.mobileBreakpoint>, string> = {
+  sm: "hidden sm:flex",
+  md: "hidden md:flex",
+  lg: "hidden lg:flex",
+  xl: "hidden xl:flex",
+}
 
 const topItems = computed<SidebarItem[]>(() => (props.sections ? props.sections.flatMap((s) => s.items) : (props.items ?? [])))
 const bottomItems = computed<SidebarItem[]>(() => {
@@ -596,9 +650,7 @@ defineExpose({ openDrawer: _openDrawer, navMode })
 
 // In region mode the shell claims the full viewport height, which is wrong when it is embedded in a page that already has a header of its own.
 // The document mode clips sideways with `clip`, not `hidden`: a hidden overflow would make the root the sticky children's scroller.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  windowScrolls.value ? "flex min-h-dvh overflow-x-clip bg-surface text-ink" : "flex h-dvh overflow-hidden bg-surface text-ink",
-)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 /*
  * What stays in view while the window scrolls the page. The header sits on
@@ -612,7 +664,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
  * bar). Both are 0px where the page scrolls in its own region or is full bleed.
  */
 const STICKY = "sticky z-(--z-sticky)"
-const railClass = computed(() => (windowScrolls.value ? "sticky top-0 flex h-dvh shrink-0 self-start" : "contents"))
 const shellHeader = computed(() => (headerHidden.value ? "0px" : headerHeight.value))
 const shellVars = computed(() =>
   windowScrolls.value
@@ -640,6 +691,12 @@ const backToTopClass = computed(() =>
 <template>
   <div
     :class="rootClass"
+    :style="rootStyle"
+    :data-layout="layout"
+    :data-side="side"
+    :data-inset="inset ? '' : undefined"
+    data-lp-app-shell
+    data-part="root"
     v-bind="rest">
     <a
       :href="`#${mainId}`"
@@ -651,7 +708,10 @@ const backToTopClass = computed(() =>
     <!-- The rail's own box: a viewport-tall sticky column while the window
          scrolls the page, and no box at all (contents) in the region frame,
          where the rail is the frame's full height already. -->
-    <div :class="railClass">
+    <div :class="ui.rail" style="grid-area: sidebar" data-part="rail">
+    <!-- #sidebar is the app's own rail, in place of LpSidebar; it is given
+         the drawer's state for a phone. -->
+    <slot name="sidebar" :open="drawerOpen" :set-open="(v: boolean) => (drawerOpen = v)" :compact="railCompact" :is-active="activeTest">
     <LpSidebar
       :model-value="modelValue"
       :items="items"
@@ -674,7 +734,9 @@ const backToTopClass = computed(() =>
       :compact-hotkey="compactHotkey"
       :environment="environment"
       :hints="hints"
+      :side="side"
       class="shrink-0"
+      :class="inset ? 'border-transparent bg-transparent' : ''"
       @update:model-value="onModel"
       @update:compact="onCompact"
       @update:pinned="(v) => emit('update:pinned', v)"
@@ -682,7 +744,7 @@ const backToTopClass = computed(() =>
       @update:collapsed="(v) => emit('update:collapsed', v)"
       @select="onSelect"
     >
-      <template v-if="switching" #header="{ compact: folded }">
+      <template v-if="switching && !brandInHeader" #header="{ compact: folded }">
         <LpContextSwitcher
           :contexts="contexts!"
           :model-value="context"
@@ -694,7 +756,7 @@ const backToTopClass = computed(() =>
           </template>
         </LpContextSwitcher>
       </template>
-      <template v-else-if="$slots.logo" #header="{ compact: folded }">
+      <template v-else-if="$slots.logo && !brandInHeader" #header="{ compact: folded }">
         <slot name="logo" :compact="folded" :context="contexts?.[0]" />
       </template>
       <template v-if="$slots['sidebar-actions']" #actions>
@@ -707,10 +769,9 @@ const backToTopClass = computed(() =>
         <slot name="sidebar-item" v-bind="slotProps" />
       </template>
     </LpSidebar>
+    </slot>
     </div>
 
-    <!-- Main column: header + the single scroll region. -->
-    <div :class="columnClass" :style="columnStyle">
       <!-- `relative` so a consumer can centre something — section tabs, a
            search box — against the WHOLE bar. Centring it inside the title
            block instead makes its position depend on how wide the actions are,
@@ -719,10 +780,15 @@ const backToTopClass = computed(() =>
            as the navigation drifting rather than the page changing. -->
       <header
         ref="headerEl"
-        :class="[headerClass, spanClass]"
+        :class="ui.header"
+        style="grid-area: header"
+        data-part="header"
         :style="headerHidden ? (windowScrolls ? { transform: 'translateY(-100%)' } : { marginTop: `calc(-1 * ${headerHeight})` }) : undefined"
         @focusin="headerCollapsed = false"
       >
+        <!-- #header is the whole bar's content, the app's own; the bar itself
+             (its place, its stickiness, its collapse) stays the shell's. -->
+        <slot name="header" :open-menu="() => (drawerOpen = true)" :title="pageTitle">
         <LpButton
           :class="burgerClass"
           variant="ghost"
@@ -734,13 +800,48 @@ const backToTopClass = computed(() =>
           <LpIcon name="lucide:menu" :size="18" />
         </LpButton>
 
+        <!-- Without a rail beside the header, the brand stands at its start. -->
+        <template v-if="brandInHeader">
+          <LpContextSwitcher
+            v-if="switching"
+            :contexts="contexts!"
+            :model-value="context"
+            @update:model-value="(id) => emit('update:context', id)"
+          >
+            <template v-if="$slots.logo" #default="{ context: shown }">
+              <slot name="logo" :compact="false" :context="shown" />
+            </template>
+          </LpContextSwitcher>
+          <div v-else-if="$slots.logo" class="flex shrink-0 items-center">
+            <slot name="logo" :compact="false" :context="contexts?.[0]" />
+          </div>
+        </template>
+        <slot name="header-start" />
+
+        <!-- topbar: the items as links in the bar, where the rail would have been. -->
+        <nav v-if="layout === 'topbar'" :class="ui.nav" :aria-label="text.topNav" data-part="nav">
+          <component
+            :is="topLink(item).is"
+            v-bind="topLink(item).props"
+            v-for="item in topItems"
+            :key="item.id"
+            class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
+            :class="activeTest(item) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'"
+            :aria-current="activeTest(item) ? 'page' : undefined"
+            @click="onBottom(item)"
+          >
+            <LpIcon v-if="item.icon" :name="item.icon" :size="15" />
+            {{ item.label }}
+          </component>
+        </nav>
+
         <!-- The title block eases its height: a page that adds a subtitle, or a
              translation that wraps a long title onto a second line, otherwise
              re-lays the whole bar in one frame. Width is left free so the
              truncation still resolves against the space actually available. -->
         <LpShift axis="height" presence class="flex min-w-0 flex-1 items-center">
           <slot name="header-title">
-            <h1 class="truncate text-lg font-semibold">{{ pageTitle }}</h1>
+            <h1 v-if="layout !== 'topbar'" :class="ui.title" data-part="title">{{ pageTitle }}</h1>
           </slot>
         </LpShift>
 
@@ -763,12 +864,19 @@ const backToTopClass = computed(() =>
           axis="width"
           anchor="end"
           presence
-          class="lp-strip-fade ml-auto flex max-w-[66%] shrink items-center gap-2 overflow-x-auto lp-scrollbar-none md:max-w-none md:shrink-0 md:overflow-visible"
+          :class="ui.actions"
+          data-part="actions"
           :data-lp-more-start="actionStrip.overflowing.value && !actionStrip.atStart.value ? '' : undefined"
           :data-lp-more-end="actionStrip.overflowing.value && !actionStrip.atEnd.value ? '' : undefined"
         >
           <slot name="header-actions" />
         </LpShift>
+        </slot>
+        <!-- Centred against the whole bar, not between the title and the
+             actions: there it would drift sideways as buttons came and went. -->
+        <div v-if="$slots['header-center']" class="pointer-events-none absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center">
+          <div class="pointer-events-auto"><slot name="header-center" /></div>
+        </div>
       </header>
 
       <!-- full-bleed: page owns the whole region (canvas/map); otherwise the
@@ -781,7 +889,8 @@ const backToTopClass = computed(() =>
       <template v-if="contextVisible">
         <slot name="context-nav" :items="contextItems" :mode="navMode">
           <AppShellContextNav
-            :class="[spanClass, windowScrolls && `${STICKY} top-(--lp-shell-header) transition-[top] duration-[var(--duration-medium)] ease-[var(--ease-settle)]`]"
+            :class="[windowScrolls && `${STICKY} top-(--lp-shell-header) transition-[top] duration-[var(--duration-medium)] ease-[var(--ease-settle)]`]"
+            style="grid-area: context"
             :items="contextItems"
             :is-active="activeTest"
             :label="text.contextNav"
@@ -789,9 +898,9 @@ const backToTopClass = computed(() =>
           />
         </slot>
       </template>
-      <main ref="mainEl" :id="mainId" tabindex="-1" :data-lp-density="density" :class="['flex min-h-0 flex-1 flex-col outline-none', backToTop && 'relative']">
+      <main ref="mainEl" :id="mainId" tabindex="-1" :data-lp-density="density" :class="['flex min-h-0 min-w-0 flex-col outline-none', backToTop && 'relative', inset?.main]" style="grid-area: main">
         <div ref="bleedEl" v-show="bleeding" :id="bleedId" class="min-h-0 flex-1 overflow-hidden" />
-        <div v-if="documentScroll" v-show="!bleeding" ref="pageEl" :class="['flex-1', pageClass]">
+        <div v-if="documentScroll" v-show="!bleeding" ref="pageEl" :class="['flex-1', ui.page]" data-part="page">
           <Teleport :to="`#${bleedId}`" :disabled="!bleeding" defer>
             <slot />
           </Teleport>
@@ -801,7 +910,8 @@ const backToTopClass = computed(() =>
           v-show="!bleeding"
           ref="scrollArea"
           class="min-h-0 flex-1"
-          :content-class="pageClass"
+          :content-class="ui.page"
+          data-part="page"
           @scroll="onMainScroll"
         >
           <Teleport :to="`#${bleedId}`" :disabled="!bleeding" defer>
@@ -820,7 +930,7 @@ const backToTopClass = computed(() =>
           <LpIcon name="lucide:arrow-up" :size="16" />
         </LpButton>
       </main>
-      <aside v-if="hasAside" :aria-label="text.aside" :class="asideClasses">
+      <aside v-if="hasAside" :aria-label="text.aside" :class="ui.aside" style="grid-area: aside" data-part="aside">
         <LpScrollArea ref="asideArea" class="min-h-0 flex-1" content-class="p-4">
           <slot name="aside" />
         </LpScrollArea>
@@ -829,7 +939,8 @@ const backToTopClass = computed(() =>
       <LpBottomNav
         v-if="bottomNav"
         ref="bottomBarEl"
-        :class="[burgerHidden[mobileBreakpoint], spanClass, windowScrolls && `${STICKY} bottom-0`]"
+        :class="[burgerHidden[mobileBreakpoint], windowScrolls && `${STICKY} bottom-0`]"
+        style="grid-area: bottom"
         :items="bottomItems"
         :is-active="activeTest"
         more
@@ -838,7 +949,6 @@ const backToTopClass = computed(() =>
         @select="onBottom"
         @more="drawerOpen = true"
       />
-    </div>
 
     <slot name="overlays" />
   </div>

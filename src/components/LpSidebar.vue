@@ -14,7 +14,9 @@
  * the static <nav> it always has — existing call sites are unaffected.
  */
 import { clamp } from "../composables/clamp"
-import { computed, nextTick, onBeforeUnmount, ref, useId } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { mergeClass } from "../composables/useMergedClass"
 import { parseCombo, useHotkeys } from "../composables/useHotkeys"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { usePersisted } from "../composables/usePersisted"
@@ -27,6 +29,9 @@ import LpSidebarNav from "./LpSidebarNav.vue"
 import type { SidebarItem, SidebarSection } from "./sidebar"
 
 export type { SidebarItem, SidebarSection } from "./sidebar"
+
+/** The sidebar's parts, for its `ui` prop, `lpConfig({ ui: { sidebar } })` and `[data-part]` CSS. */
+export type SidebarPart = "rail" | "header" | "actions" | "footer"
 
 /** Wording of the sidebar's landmark and controls. */
 export type SidebarLabels = {
@@ -107,6 +112,10 @@ const props = withDefaults(
      * of their own.
      */
     variant?: "rail" | "panel"
+    /** The side of the page it stands on: its border, its resize edge and its phone drawer follow. */
+    side?: "left" | "right"
+    /** Classes for the sidebar's parts: rail, header, actions, footer. */
+    ui?: UiOverrides<SidebarPart>
     /**
      * Rail width. A plain `class` cannot set it — the component's own `w-60`
      * wins, and the kit does not merge conflicting Tailwind classes — so the
@@ -413,7 +422,8 @@ function startResize(event: PointerEvent) {
   dragging.value = true
   stopResize = startPointerDrag(event, {
     move(e) {
-      const wanted = start + (e.clientX - from)
+      // A rail on the right grows as the pointer moves left.
+      const wanted = start + (props.side === "right" ? from - e.clientX : e.clientX - from)
       if (wanted < FOLD_AT) {
         // Folded by dragging: the width it unfolds to is the one it had, not
         // the narrowest the drag passed through on its way down.
@@ -504,8 +514,37 @@ const railClass = computed(() =>
 const chromeClass = computed(() =>
   props.variant === "panel"
     ? "rounded-card border border-line bg-surface-raised"
-    : "border-r border-line bg-surface-raised",
+    : `${props.side === "right" ? "border-l" : "border-r"} border-line bg-surface-raised`,
 )
+
+const ui = useUi<SidebarPart>(
+  "sidebar",
+  () => ({
+    rail: mergeClass(
+      "relative h-full shrink-0 flex-col gap-1",
+      railClass.value,
+      chromeClass.value,
+      isCompact.value ? "px-2 py-3" : "p-3",
+      railWidth.value ? "" : "w-60",
+      dragging.value ? "" : "transition-[width] duration-(--duration-medium) ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+    ),
+    header: mergeClass(
+      "mb-3 flex shrink-0 items-center",
+      props.variant === "panel" ? "pb-3" : isCompact.value ? "-mx-2 -mt-3 h-16 overflow-hidden" : "-mx-3 -mt-3 h-16 px-3",
+      props.divider ? "border-b border-line" : "",
+    ),
+    actions: "mt-2 flex shrink-0 flex-col gap-2",
+    footer: "mt-2 shrink-0 overflow-hidden border-t border-line pt-3",
+  }),
+  () => props.ui,
+)
+/* The consumer's class merges over the rail's own (it was appended, so stylesheet order picked the winner). */
+const sidebarAttrs = useAttrs()
+const railAttrs = computed(() => {
+  const { class: _class, ...rest } = sidebarAttrs
+  return rest
+})
+const railMerged = computed(() => mergeClass(ui.value.rail, sidebarAttrs.class as string | undefined))
 
 // This component has a fragment root (the desktop <nav> + the mobile drawer), so
 // Vue can't auto-inherit a consumer-passed `class`. Take attrs over manually and
@@ -544,18 +583,14 @@ const searchField = computed(() => ({
   <!-- Desktop / always-on rail -->
   <nav
     ref="railEl"
-    class="relative h-full shrink-0 flex-col gap-1"
-    :class="[
-      railClass,
-      chromeClass,
-      isCompact ? 'px-2 py-3' : 'p-3',
-      railWidth ? '' : 'w-60',
-      dragging ? '' : 'transition-[width] duration-(--duration-medium) ease-[var(--ease-emphasized)] motion-reduce:transition-none',
-    ]"
+    v-bind="railAttrs"
+    :class="railMerged"
     :style="railWidth ? { width: railWidth } : undefined"
     :data-compact="isCompact || undefined"
+    :data-side="side ?? 'left'"
+    data-lp-sidebar
+    data-part="rail"
     :aria-label="text.nav"
-    v-bind="$attrs"
   >
     <div v-if="env" class="pointer-events-none absolute inset-x-0 top-0 z-20 h-[3px]" :class="env.tone" />
     <span
@@ -569,14 +604,7 @@ const searchField = computed(() => ({
          the app header, so its bottom hairline continues the header's border-b.
          Panel: kept inside the padding — bleeding to the edge would cut across
          the rounded corners. -->
-    <div
-      v-if="$slots.header"
-      class="mb-3 flex shrink-0 items-center"
-      :class="[
-        variant === 'panel' ? 'pb-3' : isCompact ? '-mx-2 -mt-3 h-16 overflow-hidden' : '-mx-3 -mt-3 h-16 px-3',
-        divider ? 'border-b border-line' : '',
-      ]"
-    >
+    <div v-if="$slots.header" :class="ui.header" data-part="header">
       <div v-if="isCompact" class="flex w-16 shrink-0 justify-center">
         <slot name="header" :compact="true" />
       </div>
@@ -630,11 +658,11 @@ const searchField = computed(() => ({
     <!-- Actions (search, "new …") sit just above the footer, pinned to the
          bottom of the rail and outside the scroll region — not trailing the
          nav list. -->
-    <div v-if="$slots.actions" class="mt-2 flex shrink-0 flex-col gap-2" :class="isCompact ? 'w-12 items-center' : ''">
+    <div v-if="$slots.actions" :class="[ui.actions, isCompact ? 'w-12 items-center' : '']" data-part="actions">
       <slot name="actions" :compact="isCompact" />
     </div>
 
-    <div v-if="$slots.footer" class="mt-2 shrink-0 overflow-hidden border-t border-line pt-3">
+    <div v-if="$slots.footer" :class="ui.footer" data-part="footer">
       <div v-if="isCompact" class="flex w-12 justify-center">
         <slot name="footer" :compact="true" />
       </div>
@@ -649,7 +677,8 @@ const searchField = computed(() => ({
       aria-orientation="vertical"
       :aria-label="text.resize"
       :title="text.resize"
-      class="group/resize absolute inset-y-0 -right-1.5 z-10 w-3 cursor-col-resize touch-none"
+      class="group/resize absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none"
+      :class="side === 'right' ? '-left-1.5' : '-right-1.5'"
       @pointerdown="startResize"
       @dblclick="resetWidth"
     >
@@ -664,7 +693,7 @@ const searchField = computed(() => ({
   <LpDrawer
     v-if="responsive"
     :open="open"
-    direction="left"
+    :direction="side === 'right' ? 'right' : 'left'"
     size="sm"
     :edge-open="edgeOpen"
     :edge-breakpoint="mobileBreakpoint"

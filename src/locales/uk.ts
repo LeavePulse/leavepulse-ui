@@ -236,6 +236,7 @@ export const uk: KitLabels = {
     nothingHere: "Тут адресу не знайдено",
   },
   appShell: {
+    topNav: "Головне",
     openMenu: "Відкрити меню",
     skipToContent: "Перейти до вмісту",
     backToTop: "Догори",

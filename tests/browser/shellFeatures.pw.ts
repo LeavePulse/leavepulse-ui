@@ -168,14 +168,16 @@ test("the navigation follows the width through one model", async ({ page }) => {
 test("options unset leave the region shell's markup as it was", async ({ page }) => {
   await open(page, "plain&region")
   await expect(page.locator("main")).not.toHaveAttribute("data-lp-density", /.*/)
-  await expect(page.locator("main")).toHaveClass("flex min-h-0 flex-1 flex-col outline-none")
+  // A grid area since the shell became a grid (shellLayout.ts): it fills its row, and min-w-0 keeps a wide page from stretching its column.
+  await expect(page.locator("main")).toHaveClass("flex min-h-0 min-w-0 flex-col outline-none")
   await expect(page.locator("header").first()).toHaveClass("relative flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-6")
   await expect(page.locator("aside")).toHaveCount(0)
 })
 
 test("the document shell keeps main as it was and makes the header sticky", async ({ page }) => {
   await open(page, "plain")
-  await expect(page.locator("main")).toHaveClass("flex min-h-0 flex-1 flex-col outline-none")
+  // A grid area since the shell became a grid (shellLayout.ts): it fills its row, and min-w-0 keeps a wide page from stretching its column.
+  await expect(page.locator("main")).toHaveClass("flex min-h-0 min-w-0 flex-col outline-none")
   await expect(page.locator("header").first()).toHaveClass(/\bsticky\b/)
   await expect(page.locator("header").first()).toHaveClass(/\btop-0\b/)
 })

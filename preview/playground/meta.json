@@ -442,11 +442,30 @@
     "description": "Show the brand/header divider in the rail."
    },
    {
-    "name": "contentClass",
-    "type": "string | undefined",
+    "name": "layout",
+    "type": "ShellLayout | undefined",
     "required": false,
-    "default": "\"mx-auto w-full max-w-6xl\"",
-    "description": "Max content width inside main (Tailwind class), or null to fill."
+    "default": "\"sidebar\"",
+    "description": "How the frame is arranged (see shellLayout.ts): `sidebar` (the rail\nbeside everything, the default), `header-first` (the header across the\nwhole width, the rail under it), `topbar` (no rail: the items are links\nin the header, and the drawer on a phone)."
+   },
+   {
+    "name": "side",
+    "type": "ShellSide | undefined",
+    "required": false,
+    "default": "\"left\"",
+    "description": "The side the rail stands on."
+   },
+   {
+    "name": "inset",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The page as a raised card beside the rail, the header its top edge."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AppShellPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the shell's parts: root, rail, header, title, actions, nav\n(the header's links in `topbar`), page (the page's box: its width,\n`mx-auto w-full max-w-6xl` by default, and padding) and aside (its\nwidth above all)."
    },
    {
     "name": "fullBleed",
@@ -592,12 +611,6 @@
     "description": "Tailwind breakpoint below which the #aside region is hidden. Defaults to `mobileBreakpoint`."
    },
    {
-    "name": "asideClass",
-    "type": "string | undefined",
-    "required": false,
-    "description": "Classes for the #aside region, its width above all."
-   },
-   {
     "name": "adaptiveNav",
     "type": "AdaptiveNav | undefined",
     "required": false,
@@ -646,6 +659,10 @@
   ],
   "slots": [
    {
+    "name": "sidebar",
+    "type": "{ open: boolean; setOpen: (v: boolean) => boolean; compact: boolean | undefined; isActive: (item: SidebarItem) => boolean; }"
+   },
+   {
     "name": "logo",
     "type": "{ compact: boolean | undefined; context: AppContext; }"
    },
@@ -662,11 +679,23 @@
     "type": "{ item: SidebarItem; active: boolean; }"
    },
    {
+    "name": "header",
+    "type": "{ openMenu: () => boolean; title: string; }"
+   },
+   {
+    "name": "header-start",
+    "type": "{}"
+   },
+   {
     "name": "header-title",
     "type": "{}"
    },
    {
     "name": "header-actions",
+    "type": "{}"
+   },
+   {
+    "name": "header-center",
     "type": "{}"
    },
    {
@@ -1453,13 +1482,13 @@
    },
    {
     "name": "step",
-    "type": "\"slide\" | \"page\" | undefined",
+    "type": "\"page\" | \"slide\" | undefined",
     "required": false,
     "default": "\"slide\"",
     "description": "What the arrows move by: one slide, or a view's worth.",
     "choices": [
-     "slide",
-     "page"
+     "page",
+     "slide"
     ]
    },
    {
@@ -2349,15 +2378,15 @@
    },
    {
     "name": "side",
-    "type": "\"top\" | \"bottom\" | \"right\" | \"left\" | undefined",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"bottom\"",
     "description": "Popover side, as LpPopover.",
     "choices": [
      "top",
      "bottom",
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -2602,6 +2631,19 @@
     "required": false,
     "default": "undefined",
     "description": "Frosted glass instead of a solid panel: the page shows through,\nblurred, under a lighter scrim (.lp-glass-overlay, .lp-scrim--light).\nA look, not a behaviour, so it is the app's call: unset follows\n`provideGlass`, and without one it is off."
+   },
+   {
+    "name": "footer",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show the footer with its key hints (the default)."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CommandPalettePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the palette's parts: dialog, search, input, list, group,\nitem, empty, pane, footer. The dialog's width is the `--lp-cmd-list`\nvariable (`dialog: '[--lp-cmd-list:min(92vw,48rem)]'`), its place from\nthe top a `top-*` class."
    }
   ],
   "events": [
@@ -2631,6 +2673,31 @@
     "name": "preview",
     "type": "{ command: Command; highlight: (text: string) => HighlightPart[]; query: PaletteQuery; }",
     "description": "Body of the preview pane for the highlighted command. `highlight(text)`\nsplits any text around the words typed (positive terms only, plus the\ncommand's own `highlight` words), the same matching the rows use; the\nLpPalette* blocks take its result wherever they take text, and\n`query` is the parsed box for anything else."
+   },
+   {
+    "name": "item",
+    "type": "{ command: Command; selected: boolean; highlight: (value: string, extra?: string[] | undefined) => HighlightPart[]; }",
+    "description": "What a row shows, in place of the icon, label, description and hint. The option around it stays the palette's."
+   },
+   {
+    "name": "group",
+    "type": "{ label: string; }",
+    "description": "A group's heading."
+   },
+   {
+    "name": "empty",
+    "type": "{ query: string; searching: boolean; }",
+    "description": "What shows when nothing matches (or while the first search is out)."
+   },
+   {
+    "name": "search-end",
+    "type": "{ query: string; }",
+    "description": "Beside the search box, before the Esc hint."
+   },
+   {
+    "name": "footer",
+    "type": "{ command: Command | undefined; }",
+    "description": "In place of the footer with its key hints."
    }
   ]
  },
@@ -2962,15 +3029,15 @@
    },
    {
     "name": "side",
-    "type": "\"top\" | \"bottom\" | \"right\" | \"left\" | undefined",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"top\"",
     "description": "Where the tip opens.",
     "choices": [
      "top",
      "bottom",
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -3490,14 +3557,14 @@
    },
    {
     "name": "tooltipSide",
-    "type": "\"top\" | \"bottom\" | \"right\" | \"left\" | undefined",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
     "required": false,
     "description": "Which side the tooltips open on; defaults to away from the bar's edge.",
     "choices": [
      "top",
      "bottom",
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -3536,12 +3603,12 @@
    },
    {
     "name": "side",
-    "type": "\"right\" | \"left\" | undefined",
+    "type": "\"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"right\"",
     "choices": [
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -3717,6 +3784,19 @@
     "name": "labels",
     "type": "Partial<DrawerLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "closable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show the close button in the header (the default)."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DrawerPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer."
    }
   ],
   "events": [
@@ -3731,7 +3811,15 @@
     "type": "{}"
    },
    {
+    "name": "header",
+    "type": "{ close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }"
+   },
+   {
     "name": "title",
+    "type": "{}"
+   },
+   {
+    "name": "description",
     "type": "{}"
    },
    {
@@ -4911,7 +4999,7 @@
   "props": [
    {
     "name": "system",
-    "type": "{ state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"right\" | \"left\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; page: string; }; offer: { kind: \"tour\" | \"assigned\"; page: string; } | { kind: \"news\"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: \"nudge\"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: \"tip\"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"right\" | \"left\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => void; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: \"show\" | \"later\" | \"never\"): void; }",
+    "type": "{ state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; page: string; }; offer: { kind: \"tour\" | \"assigned\"; page: string; } | { kind: \"news\"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: \"nudge\"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: \"tip\"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => void; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: \"show\" | \"later\" | \"never\"): void; }",
     "required": true
    },
    {
@@ -4927,14 +5015,14 @@
   "props": [
    {
     "name": "side",
-    "type": "\"top\" | \"bottom\" | \"right\" | \"left\" | undefined",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"bottom\"",
     "choices": [
      "top",
      "bottom",
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -5500,13 +5588,13 @@
    },
    {
     "name": "side",
-    "type": "\"right\" | \"left\" | undefined",
+    "type": "\"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"right\"",
     "description": "Which side of the content it sits on: the resize grip goes on the other.",
     "choices": [
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -6648,6 +6736,19 @@
     "name": "labels",
     "type": "Partial<ModalLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "closable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show the close button in the header (the default). Escape and the scrim still close it unless `dismissible` is false."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ModalPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside."
    }
   ],
   "events": [
@@ -6662,7 +6763,15 @@
     "type": "{}"
    },
    {
+    "name": "header",
+    "type": "{ close: () => void; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }"
+   },
+   {
     "name": "title",
+    "type": "{}"
+   },
+   {
+    "name": "description",
     "type": "{}"
    },
    {
@@ -8174,14 +8283,14 @@
   "props": [
    {
     "name": "side",
-    "type": "\"top\" | \"bottom\" | \"right\" | \"left\" | undefined",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"bottom\"",
     "choices": [
      "top",
      "bottom",
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -9618,6 +9727,12 @@
     "name": "labels",
     "type": "Partial<SelectLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SelectPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the select's parts: trigger, value, chip, panel, search,\nlist, option, empty. `panel: 'w-80'` unpins the list from the field's\nwidth; `list: 'max-h-96'` lets it grow taller."
    }
   ],
   "events": [
@@ -9639,7 +9754,24 @@
     "description": "Focus left the whole field (not into its own list or clear button)."
    }
   ],
-  "slots": []
+  "slots": [
+   {
+    "name": "chip",
+    "type": "{ option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; value: V; }; }"
+   },
+   {
+    "name": "selected",
+    "type": "{ option: Shown | undefined; placeholder: string; }"
+   },
+   {
+    "name": "empty",
+    "type": "{ query: string; }"
+   },
+   {
+    "name": "option",
+    "type": "{ option: SelectOption<V>; selected: boolean; }"
+   }
+  ]
  },
  "LpServiceNode": {
   "props": [
@@ -10083,6 +10215,22 @@
      "rail",
      "panel"
     ]
+   },
+   {
+    "name": "side",
+    "type": "\"left\" | \"right\" | undefined",
+    "required": false,
+    "description": "The side of the page it stands on: its border, its resize edge and its phone drawer follow.",
+    "choices": [
+     "left",
+     "right"
+    ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SidebarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the sidebar's parts: rail, header, actions, footer."
    },
    {
     "name": "width",
@@ -11731,6 +11879,18 @@
     "required": false,
     "default": "\"16rem\"",
     "description": "The narrowest a card may get in the `cards` layout; the grid fits as many as fit."
+   },
+   {
+    "name": "rowClass",
+    "type": "((row: T, index: number) => string | undefined) | undefined",
+    "required": false,
+    "description": "Classes for one row, from the row: a failed job in red, an archived one dimmed. Over `ui.row`."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TablePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the table's parts: root, head, headCell, row, cell, empty."
    }
   ],
   "events": [
@@ -11802,6 +11962,10 @@
     "type": "{ selected: RowKey[]; allMatching: boolean; clear: () => void; }"
    },
    {
+    "name": "empty",
+    "type": "{ failed: boolean; filteredOut: boolean; resetFilters: () => void; }"
+   },
+   {
     "name": "group",
     "type": "{ value: unknown; rows: T[]; label: string; collapsed: boolean; toggle: () => void; }"
    },
@@ -11816,6 +11980,10 @@
    {
     "name": "line",
     "type": "{ row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }"
+   },
+   {
+    "name": "pagination",
+    "type": "{ page: number; total: number; pageSize: number; busy: boolean; setPage: (p: number) => number; }"
    }
   ]
  },
@@ -12626,10 +12794,34 @@
     "name": "labels",
     "type": "Partial<ToasterLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "position",
+    "type": "ToasterPosition | undefined",
+    "required": false,
+    "default": "\"bottom-right\"",
+    "description": "Where the toasts stand. They slide in from that side and swipe away toward it."
+   },
+   {
+    "name": "icons",
+    "type": "Partial<Record<ToastVariant, string>> | undefined",
+    "required": false,
+    "description": "Icons by kind, over the kit's."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ToasterPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the toaster's parts: viewport, toast, icon, title, message, actions, action, close, progress."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [
+   {
+    "name": "toast",
+    "type": "{ toast: ToastItem; close: () => void; runAction: (action: ToastAction) => Promise<void>; }"
+   }
+  ]
  },
  "LpTooltip": {
   "props": [
@@ -12645,15 +12837,15 @@
    },
    {
     "name": "side",
-    "type": "\"top\" | \"bottom\" | \"right\" | \"left\" | undefined",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"top\"",
     "description": "Which edge to prefer; flips automatically when there is no room.",
     "choices": [
      "top",
      "bottom",
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {
@@ -12770,15 +12962,15 @@
    },
    {
     "name": "legendPosition",
-    "type": "\"bottom-left\" | \"top-left\" | \"top-right\" | \"bottom-right\" | undefined",
+    "type": "\"bottom-right\" | \"top-left\" | \"top-right\" | \"bottom-left\" | undefined",
     "required": false,
     "default": "\"bottom-left\"",
     "description": "Where the legend sits. Defaults to bottom-left: hosts commonly float a\ntoolbar across the top, which would cover a top-anchored legend, and the\nminimap owns the bottom-right.",
     "choices": [
-     "bottom-left",
+     "bottom-right",
      "top-left",
      "top-right",
-     "bottom-right"
+     "bottom-left"
     ]
    },
    {
@@ -13103,15 +13295,15 @@
    },
    {
     "name": "side",
-    "type": "\"top\" | \"bottom\" | \"right\" | \"left\" | undefined",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
     "required": false,
     "default": "\"top\"",
     "description": "Where the tip opens.",
     "choices": [
      "top",
      "bottom",
-     "right",
-     "left"
+     "left",
+     "right"
     ]
    },
    {

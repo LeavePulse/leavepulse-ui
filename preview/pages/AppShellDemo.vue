@@ -116,12 +116,30 @@ const drawer = ref(false)
 // A page that owns the whole region (a canvas) next to padded ones: the shell
 // moves the same page between the two, so its state and transitions survive.
 const bleed = ref(false)
+// The frame's arrangement: the same shell, the same page, a different map of areas.
+const layout = ref<"sidebar" | "header-first" | "topbar">("sidebar")
+const side = ref<"left" | "right">("left")
+const inset = ref(false)
+const layouts = [
+  { value: "sidebar", label: "Sidebar" },
+  { value: "header-first", label: "Header first" },
+  { value: "topbar", label: "Top bar" },
+]
+const sides = [
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
+]
 </script>
 
 <template>
   <div class="p-6">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <LpSegmented v-model="layout" :options="layouts" size="sm" aria-label="Layout" />
+      <LpSegmented v-model="side" :options="sides" size="sm" aria-label="Rail side" :disabled="layout === 'topbar'" />
+      <LpSwitch v-model="inset" label="Inset" :disabled="layout === 'topbar'" />
+    </div>
     <div class="h-[640px] overflow-hidden rounded-card border border-line [&>div]:h-full">
-      <LpAppShell v-model="active" v-model:open="drawer" v-model:context="datacentre" scroll="region" :contexts="datacentres" :full-bleed="bleed" :sections="sections" resizable pinnable persist="appshell-demo" :compact-hotkey="false" environment="staging" bottom-nav>
+      <LpAppShell v-model="active" v-model:open="drawer" v-model:context="datacentre" scroll="region" :layout="layout" :side="side" :inset="inset" :contexts="datacentres" :full-bleed="bleed" :sections="sections" resizable pinnable persist="appshell-demo" :compact-hotkey="false" environment="staging" bottom-nav>
         <template #logo="{ compact, context }">
           <span class="flex min-w-0 items-center gap-2 font-semibold text-ink">
             <LpIcon name="lucide:activity" :size="20" class="shrink-0 text-brand" />
