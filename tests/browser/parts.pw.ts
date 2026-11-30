@@ -96,3 +96,30 @@ test("table: the root class merges, rows take rowClass, columns their own classe
   await expect(stateCell).toHaveClass(/py-1/)
   await expect(page.getByTestId("own-table-empty")).toHaveText("No jobs yet")
 })
+
+test("empty state, form field, section and alert: parts, slots and their new options", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=small-parts")
+  const empty = page.getByTestId("empty")
+  await expect(empty.getByTestId("own-media")).toBeVisible()
+  await expect(empty.getByRole("heading", { level: 3, name: "No servers" })).toHaveClass(/text-2xl/)
+  await expect(empty).toHaveClass(/items-start/)
+
+  const field = page.getByTestId("field")
+  await expect(field).toHaveAttribute("data-layout", "horizontal")
+  const label = (await field.locator('[data-part="label"]').boundingBox())!
+  const control = (await field.locator('[data-part="control"]').boundingBox())!
+  expect(control.x).toBeGreaterThan(label.x + label.width)
+  await expect(field.getByTestId("label-end")).toBeVisible()
+  await expect(field.getByTestId("own-error")).toHaveText("Taken!")
+  await expect(page.getByRole("textbox", { name: "Email" })).toHaveAccessibleDescription("Taken!")
+
+  const section = page.getByTestId("section")
+  await expect(section).toHaveClass(/gap-x-10/)
+  await expect(section).not.toHaveClass(/gap-x-4/)
+  await expect(section.locator('[data-part="title"]')).toHaveClass(/uppercase/)
+
+  const alert = page.getByTestId("alert")
+  await expect(alert.getByTestId("own-icon")).toBeVisible()
+  await expect(alert.locator('[data-part="body"]')).toHaveClass(/italic/)
+  await expect(alert.getByRole("button", { name: "Clean up" })).toBeVisible()
+})

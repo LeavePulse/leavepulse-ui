@@ -3,12 +3,16 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The alert's parts, for its `ui` prop, `lpConfig({ ui: { alert } })` and `[data-part]` CSS. */
+export type AlertPart = "root" | "icon" | "title" | "body" | "actions"
 </script>
 
 <script setup lang="ts">
 import { tv, type VariantProps } from "tailwind-variants"
 import { computed, ref, useSlots, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 import LpSwap from "./LpSwap.vue"
@@ -63,6 +67,8 @@ const props = withDefaults(
      * A loader drawn as a still icon read as a frozen page.
      */
     busy?: boolean
+    /** Classes for the parts: root, icon, title, body, actions. */
+    ui?: UiOverrides<AlertPart>
   }>(),
   { variant: "info", live: undefined, busy: false },
 )
@@ -81,7 +87,18 @@ const role = computed(() => {
 })
 
 // `p-3` or a different border must beat the variant's own, not race it.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => alert({ variant: props.variant }))
+const ui = useUi<AlertPart>(
+  "alert",
+  () => ({
+    root: alert({ variant: props.variant }),
+    icon: "relative mt-0.5 grid size-[18px] shrink-0 place-items-center",
+    title: "font-semibold text-ink",
+    body: "text-muted-strong",
+    actions: "flex shrink-0 items-start gap-2",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const spinning = computed(() => props.busy && !props.icon)
 const resolvedIcon = computed(() => props.icon ?? ICONS[props.variant ?? "info"])
 const iconTone = computed(() => toneLook(props.variant ?? "info").text)
@@ -93,10 +110,12 @@ const messageKey = () => [props.variant, props.title ?? "", slotText(slots.defau
 </script>
 
 <template>
-  <div :class="rootClass" :role="role" :aria-busy="busy || undefined" v-bind="rest">
+  <div :class="rootClass" :role="role" :aria-busy="busy || undefined" :data-variant="variant" data-lp-alert data-part="root" v-bind="rest">
     <!-- The busy loader shows at once, since it replaces the icon, and stays
          silent: the alert's own role and aria-busy already announce the work. -->
-    <span class="relative mt-0.5 grid size-[18px] shrink-0 place-items-center" aria-hidden="true">
+    <span :class="ui.icon" data-part="icon" aria-hidden="true">
+      <!-- #icon draws the alert's own mark in place of the kind's. -->
+      <slot name="icon" :busy="busy">
       <Transition
         enter-from-class="scale-50 opacity-0"
         leave-to-class="scale-50 opacity-0"
@@ -119,12 +138,15 @@ const messageKey = () => [props.variant, props.title ?? "", slotText(slots.defau
           :class="[iconTone, 'transition-colors duration-(--duration-medium)', busy ? 'animate-spin motion-reduce:animate-none' : '']"
         />
       </Transition>
+      </slot>
     </span>
     <LpSwap :swap-key="messageKey()" class="min-w-0 flex-1 [overflow-wrap:anywhere]">
-      <p v-if="title" class="font-semibold text-ink">{{ title }}</p>
-      <div :class="['text-muted-strong', title ? 'mt-0.5' : '']">
+      <p v-if="title || $slots.title" :class="ui.title" data-part="title"><slot name="title">{{ title }}</slot></p>
+      <div :class="[ui.body, title || $slots.title ? 'mt-0.5' : '']" data-part="body">
         <slot />
       </div>
     </LpSwap>
+    <!-- What to do about it, at the end of the line: retry, dismiss, open the log. -->
+    <div v-if="$slots.actions" :class="ui.actions" data-part="actions"><slot name="actions" /></div>
   </div>
 </template>

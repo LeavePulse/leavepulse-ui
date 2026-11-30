@@ -4,6 +4,8 @@
 // a second time, unmerged.
 export default { inheritAttrs: false }
 
+/** The field's parts, for its `ui` prop, `lpConfig({ ui: { formField } })` and `[data-part]` CSS. */
+export type FormFieldPart = "root" | "label" | "control" | "hint" | "error"
 </script>
 
 <script setup lang="ts">
@@ -23,17 +25,29 @@ import LpShift from "./LpShift.vue"
 import { fieldMessageId, provideField } from "../composables/useField"
 import { useFieldNotice } from "../composables/useFieldNotice"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
-const props = defineProps<{
-  label?: string
-  hint?: string
-  error?: string
-  required?: boolean
-  /** Id of the control; generated when unset. The label points at it. */
-  id?: string
-  invalid?: boolean
-  disabled?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    label?: string
+    hint?: string
+    error?: string
+    required?: boolean
+    /** Id of the control; generated when unset. The label points at it. */
+    id?: string
+    invalid?: boolean
+    disabled?: boolean
+    /**
+     * `stacked`: the label above the control (the default). `horizontal`: the
+     * label in a column beside it, the settings-page form, from `sm` up; the
+     * column's width is `--lp-field-label` (12rem).
+     */
+    layout?: "stacked" | "horizontal"
+    /** Classes for the field's parts: root, label, control, hint, error. */
+    ui?: UiOverrides<FormFieldPart>
+  }>(),
+  { layout: "stacked" },
+)
 
 const generated = useId()
 const id = computed(() => props.id ?? generated)
@@ -68,9 +82,22 @@ provideField(
 defineExpose({ notify: notice.show, clearNotice: notice.clear })
 
 // The field stacks label and control with a fixed gap; a denser form needs that gap smaller.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex min-w-0 flex-col gap-1.5",
+const horizontal = computed(() => props.layout === "horizontal")
+const ui = useUi<FormFieldPart>(
+  "formField",
+  () => ({
+    root: horizontal.value
+      ? "grid min-w-0 gap-1.5 sm:grid-cols-[var(--lp-field-label,12rem)_minmax(0,1fr)] sm:gap-x-4"
+      : "flex min-w-0 flex-col gap-1.5",
+    // Beside the control, the label lines up with the control's text, not its top edge.
+    label: ["text-sm font-medium text-ink", horizontal.value ? "sm:pt-2" : ""].join(" "),
+    control: "relative",
+    hint: "pt-1.5 text-xs text-muted transition-opacity duration-fast",
+    error: "pt-1.5 text-xs text-danger transition-opacity duration-fast",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 /*
  * A label's `for` only focuses an element that can be labelled (an input, a
  * button, a select). Composite controls put the field id on a group or have no
@@ -99,16 +126,25 @@ function focusControl() {
        than the phone holding it. -->
   <div
     :class="rootClass"
+    :data-layout="layout"
+    data-lp-form-field
+    data-part="root"
     v-bind="rest">
-    <Label v-if="label" :id="`${id}-label`" :for="id" class="text-sm font-medium text-ink" @click="focusControl">
-      {{ label }}
-      <span v-if="required" class="text-danger">*</span>
-    </Label>
+    <!-- #label-end sits on the label's line, at its end: "Forgot password?", a counter, a help link. -->
+    <div v-if="label || $slots.label || $slots['label-end']" class="flex min-w-0 items-baseline justify-between gap-2">
+      <Label v-if="label || $slots.label" :id="`${id}-label`" :for="id" :class="ui.label" data-part="label" @click="focusControl">
+        <slot name="label">{{ label }}</slot>
+        <span v-if="required" class="text-danger">*</span>
+      </Label>
+      <slot name="label-end" />
+    </div>
+    <div v-else-if="horizontal" aria-hidden="true" />
+    <div :class="horizontal ? 'min-w-0 sm:col-start-2' : 'contents'">
 
     <!-- The note from `notify` floats from here, over the message line below,
          so raising one never moves the form; the line fades out under it
          rather than showing through. -->
-    <div ref="control" class="relative">
+    <div ref="control" :class="ui.control" data-part="control">
       <slot :id="id" :describedBy="hasMessage ? messageId : undefined" />
       <LpFieldNotice :notice="notice" :id="noticeId" />
     </div>
@@ -125,10 +161,10 @@ function focusControl() {
       <p
         v-if="error"
         :id="messageId"
-        class="pt-1.5 text-xs text-danger transition-opacity duration-fast"
-        :class="notice.message.value ? 'opacity-0' : ''"
+        :class="[ui.error, notice.message.value ? 'opacity-0' : '']"
+        data-part="error"
       >
-        {{ error }}
+        <slot name="error" :error="error">{{ error }}</slot>
       </p>
       <!-- The hint is a slot as well as a prop: most are a sentence, but some
            carry a link or a unit in <code>, and a prop can only be text. Callers
@@ -137,11 +173,12 @@ function focusControl() {
       <p
         v-else-if="hint || $slots.hint"
         :id="messageId"
-        class="pt-1.5 text-xs text-muted transition-opacity duration-fast"
-        :class="notice.message.value ? 'opacity-0' : ''"
+        :class="[ui.hint, notice.message.value ? 'opacity-0' : '']"
+        data-part="hint"
       >
         <slot name="hint">{{ hint }}</slot>
       </p>
     </LpShift>
+    </div>
   </div>
 </template>

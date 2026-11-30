@@ -1,3 +1,11 @@
+<script lang="ts">
+// The consumer's class merges with the root's own (it was appended, so stylesheet order picked the winner).
+export default { inheritAttrs: false }
+
+/** The section's parts, for its `ui` prop, `lpConfig({ ui: { section } })` and `[data-part]` CSS. */
+export type SectionPart = "root" | "title" | "description" | "actions"
+</script>
+
 <script setup lang="ts">
 /*
  * A section heading with no default slot: a title, an optional line under
@@ -31,6 +39,8 @@
  */
 import { computed } from "vue"
 import { tv, type VariantProps } from "tailwind-variants"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 
 const section = tv({
@@ -73,6 +83,8 @@ const props = withDefaults(
     level?: SectionVariants["level"]
     /** The heading element to render. Pick it for the document outline. */
     as?: "h1" | "h2" | "h3" | "h4" | "p"
+    /** Classes for the parts: root, title, description, actions. */
+    ui?: UiOverrides<SectionPart>
   }>(),
   { level: "md", as: "h2" },
 )
@@ -104,10 +116,21 @@ const hasDescription = computed(() => !!props.description || !!slots.description
 const classes = computed(() =>
   section({ level: props.level, described: hasDescription.value }),
 )
+const ui = useUi<SectionPart>(
+  "section",
+  () => ({
+    root: classes.value.root(),
+    title: classes.value.title(),
+    description: classes.value.description(),
+    actions: classes.value.actions(),
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div :class="classes.root()">
+  <div v-bind="rest" :class="rootClass" data-lp-section data-part="root">
     <!-- `flex-1` matters as much as `min-w-0`: without it a long description
          stretches this column across the whole row, and the actions wrap to a
          line of their own even when they would have fitted beside the title.
@@ -124,17 +147,17 @@ const classes = computed(() =>
     <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
       <div class="flex flex-wrap items-center gap-2">
         <LpIcon v-if="icon" :name="icon" :size="16" class="shrink-0 text-muted" />
-        <component :is="as" :class="classes.title()">
+        <component :is="as" :class="ui.title" data-part="title">
           <slot name="title">{{ title }}</slot>
         </component>
         <slot name="meta" />
       </div>
-      <p v-if="hasDescription" :class="classes.description()">
+      <p v-if="hasDescription" :class="ui.description" data-part="description">
         <slot name="description">{{ description }}</slot>
       </p>
     </div>
 
-    <div v-if="$slots.actions" :class="classes.actions()">
+    <div v-if="$slots.actions" :class="ui.actions" data-part="actions">
       <slot name="actions" />
     </div>
   </div>
