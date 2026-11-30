@@ -355,22 +355,25 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-192 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+202 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (39)</summary>
+<summary><b>Basics</b> (44)</summary>
 
 - `LpAccordion`: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form.
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
 - `LpAvatar`: A person's picture, or their initials on a colour of their own when there is none.
 - `LpAvatarGroup`: A few faces standing for a crowd: who is in a team, on a call, watching a server.
 - `LpBadge`: A short label or count on a tone: a status, a tag, a number of new items.
+- `LpBentoCard`: One cell of LpBentoGrid: a visual on top (the default slot), then an icon, a title and a line under it.
+- `LpBentoGrid`: A grid of feature cards in different sizes: a landing page's "what you get", a launcher's "what's new".
 - `LpButton`: The button, in solid, soft, outline, ghost and danger looks, with loading, an icon-only square and a link mode.
 - `LpButtonGroup`: Buttons joined into one control: Start · Stop · Restart, a split button (LpSplitButton), a field with its button.
 - `LpCard`: The surface most content sits on, with an optional header, footer and right-click menu.
 - `LpChecklist`: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps, an account's setup.
 - `LpCodeBlock`: Code block with lightweight, theme-aware syntax highlighting (codeHighlight.ts — zero deps, synchronous).
 - `LpCopyButton`: The one copy button: an icon that turns into a tick for a moment, a tip that says "Copy" and then "Copied", and nothing thrown when the clipboard refuses.
+- `LpDeviceFrame`: A screenshot or a live view in a device's frame: a browser window with its address bar, a phone, a desktop app window.
 - `LpDivider`: A rule between blocks, optionally with a label in the middle.
 - `LpDock`: A row (or column) of icon buttons that swell under the pointer, their neighbours less with distance: the launcher's quick bar of apps, instances or tools.
 - `LpEmptyState`: What a list or page shows when there is nothing in it yet: an icon, a line and an action.
@@ -379,6 +382,7 @@ from the comment that opens the component.
 - `LpLink`: A link that renders the app's router link for internal targets and a plain anchor for external ones.
 - `LpLoader`: The kit's loading indicator: a spinner, three dots, an indeterminate bar or a 3×3 grid lit corner to corner (the pixel-styled one).
 - `LpMasonry`: Items of different heights packed into columns without the ragged gaps a grid leaves: memo cards, screenshots, mod tiles.
+- `LpPattern`: A quiet pattern behind a section: dots, a grid, diagonal lines.
 - `LpPopover`: A floating panel anchored to a trigger, for content that is more than a tip.
 - `LpReactions`: Reactions under a message, a post, a changelog entry: a pill per emoji with its count, the viewer's own ones lit, and a button to add one from a short palette.
 - `LpRelativeTime`: A date said the way people say it ("3 min ago", "in 2 h"), kept true as time passes, with the exact date one hover away.
@@ -396,6 +400,7 @@ from the comment that opens the component.
 - `LpSplitButton`: The usual action, with its variants a click away: "Start ▾" (start, safe mode, with the console open), "Backup ▾", "Deploy ▾".
 - `LpSplitPane`: Two panes side by side (or one above the other) with a divider dragged between them: a list and its detail, code and its preview, a log and the filters on it.
 - `LpStatus`: What state something is in, as a light and a word: a server online, a bot starting, a region degraded.
+- `LpTerminal`: A terminal that plays a short script: "install in one command" on a landing page, an onboarding demo, the empty state of a console tab.
 - `LpTooltip`: Tooltip for controls whose meaning is not written on them — an icon button, a truncated value, a disabled action that owes an explanation.
 - `LpTooltipProvider`: Shared timing for every LpTooltip below it: once one tip is showing, moving to the next opens it without waiting the delay again.
 - `LpTruncate`: Text that may not fit: cut with an ellipsis, and the whole of it in a tip — but only when something was actually cut.
@@ -538,14 +543,18 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Motion</b> (18)</summary>
+<summary><b>Motion</b> (23)</summary>
 
+- `LpAnimatedBeam`: Lines between boxes with a light running along them: "how it works" on a landing page (server → agent → panel → Discord).
 - `LpCollapse`: Shows and hides content by folding it open and shut: the box grows from nothing to the content's own height (or width), and back.
 - `LpDisclosure`: Collapsible "show more" section built on reka Collapsible.
 - `LpDynamicIsland`: A small dark pill that grows into whatever is going on and shrinks back when it is over: an upload's progress, a call, a timer, "deployed".
 - `LpGlowBorder`: A gradient that runs round the edge of whatever it wraps.
+- `LpHighlight`: A phrase marked the way a pen would: a highlighter sweep, an underline or a circle drawn round it, as it comes into view.
 - `LpImageTrail`: Images left behind the pointer as it crosses an area: a landing page's hero, a gallery's cover, a "made with" wall.
 - `LpMagnetic`: Leans what it wraps toward a nearby pointer and lets it spring back when the pointer leaves.
+- `LpMarquee`: A row (or column) that scrolls on its own, round and round: partner logos, games supported, testimonials, a news ticker in the launcher.
+- `LpMorphCard`: A card that grows into its own dialog and shrinks back into place: a server card into its details, a game tile into its page, a feature into its full story.
 - `LpProgressiveBlur`: An edge where content dissolves instead of being cut: the top of a list under a sticky header, the foot of a feed above a floating composer, the end of a row of cards.
 - `LpRevealOnScroll`: Content that arrives when it is first scrolled into view.
 - `LpScramble`: A value that "decrypts" into place: each character churns through random glyphs and settles, left to right or all at once.
@@ -553,6 +562,7 @@ from the comment that opens the component.
 - `LpShift`: Wraps content whose size is derived from what's inside it, so that everything around it shifts smoothly instead of jumping.
 - `LpShinyText`: Accent text with light moving through it.
 - `LpSpotlight`: A soft glow that follows the pointer inside whatever it wraps.
+- `LpStickyScroll`: A product tour told by scrolling: steps of text go by on one side while the picture beside them stays put and changes to match the step in view.
 - `LpSwap`: One piece of content standing in for another: the section picked in a side nav, the step of a wizard, the view chosen in a segmented control.
 - `LpTextReveal`: Text that arrives word by word (or letter by letter): each piece fades in, rises a few pixels and comes into focus, one after another.
 - `LpTilt`: A tactile 3D-tilt wrapper.

@@ -1,0 +1,104 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+</script>
+
+<script setup lang="ts">
+/*
+ * A row (or column) that scrolls on its own, round and round: partner logos,
+ * games supported, testimonials, a news ticker in the launcher.
+ *
+ *   <LpMarquee :duration="30"><img v-for="l in logos" :src="l" /></LpMarquee>
+ *
+ * - `duration` is seconds for one full pass; `reverse` runs the other way;
+ *   `vertical` scrolls up. It pauses under the pointer and while focus is
+ *   inside (`pause-on-hover=false` keeps it going).
+ * - The edges fade (`fade=false` drops it). The copy that makes the loop
+ *   seamless is hidden from screen readers and the keyboard.
+ * - Under reduced motion it stands still and scrolls by hand instead.
+ */
+import { useMergedAttrs } from "../composables/useMergedClass"
+
+const props = withDefaults(
+  defineProps<{
+    duration?: number
+    reverse?: boolean
+    vertical?: boolean
+    pauseOnHover?: boolean
+    fade?: boolean
+    /** Space between items, any CSS length. */
+    gap?: string
+  }>(),
+  { duration: 30, reverse: false, vertical: false, pauseOnHover: true, fade: true, gap: "2.5rem" },
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
+  [
+    "lp-marquee group/marquee relative flex overflow-hidden motion-reduce:overflow-auto",
+    props.vertical ? "flex-col" : "flex-row",
+    props.fade ? (props.vertical ? "[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]" : "[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]") : "",
+  ].join(" "),
+)
+</script>
+
+<template>
+  <div
+    v-bind="rest"
+    :class="rootClass"
+    :style="{ '--lp-marquee-gap': gap, '--lp-marquee-duration': `${duration}s` }"
+    :data-vertical="vertical || undefined"
+    :data-reverse="reverse || undefined"
+    :data-pause="pauseOnHover || undefined"
+    data-lp-marquee
+  >
+    <div v-for="copy in 2" :key="copy" class="lp-marquee__track" :aria-hidden="copy === 2 ? 'true' : undefined" :inert="copy === 2 || undefined">
+      <slot />
+    </div>
+  </div>
+</template>
+
+<style>
+.lp-marquee {
+  gap: var(--lp-marquee-gap);
+}
+.lp-marquee__track {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-around;
+  gap: var(--lp-marquee-gap);
+  min-width: 100%;
+  animation: lp-marquee-x var(--lp-marquee-duration) linear infinite;
+}
+.lp-marquee[data-vertical] .lp-marquee__track {
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+  animation-name: lp-marquee-y;
+}
+.lp-marquee[data-reverse] .lp-marquee__track {
+  animation-direction: reverse;
+}
+.lp-marquee[data-pause]:hover .lp-marquee__track,
+.lp-marquee[data-pause]:focus-within .lp-marquee__track {
+  animation-play-state: paused;
+}
+@keyframes lp-marquee-x {
+  to {
+    transform: translateX(calc(-100% - var(--lp-marquee-gap)));
+  }
+}
+@keyframes lp-marquee-y {
+  to {
+    transform: translateY(calc(-100% - var(--lp-marquee-gap)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-marquee__track {
+    animation: none;
+  }
+  .lp-marquee__track[aria-hidden] {
+    display: none;
+  }
+}
+</style>

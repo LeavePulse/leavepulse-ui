@@ -424,6 +424,28 @@
    }
   ]
  },
+ "LpAnimatedBeam": {
+  "props": [
+   {
+    "name": "beams",
+    "type": "Beam[]",
+    "required": true
+   },
+   {
+    "name": "duration",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3"
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpApp": {
   "props": [
    {
@@ -1267,6 +1289,72 @@
   ],
   "events": [],
   "slots": []
+ },
+ "LpBentoCard": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "description",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "cols",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1"
+   },
+   {
+    "name": "rows",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1"
+   },
+   {
+    "name": "href",
+    "type": "string | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpBentoGrid": {
+  "props": [
+   {
+    "name": "columns",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3"
+   },
+   {
+    "name": "rowHeight",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"14rem\""
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
  },
  "LpBottomNav": {
   "props": [
@@ -3977,6 +4065,38 @@
   "events": [],
   "slots": []
  },
+ "LpDeviceFrame": {
+  "props": [
+   {
+    "name": "device",
+    "type": "\"browser\" | \"phone\" | \"window\" | undefined",
+    "required": false,
+    "default": "\"browser\"",
+    "choices": [
+     "browser",
+     "phone",
+     "window"
+    ]
+   },
+   {
+    "name": "url",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpDiff": {
   "props": [
    {
@@ -5776,6 +5896,40 @@
   "events": [],
   "slots": []
  },
+ "LpHighlight": {
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"circle\" | \"marker\" | \"underline\" | undefined",
+    "required": false,
+    "default": "\"marker\"",
+    "choices": [
+     "circle",
+     "marker",
+     "underline"
+    ]
+   },
+   {
+    "name": "tone",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"brand\""
+   },
+   {
+    "name": "delay",
+    "type": "number | undefined",
+    "required": false,
+    "default": "150"
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpHintExample": {
   "props": [
    {
@@ -7491,6 +7645,54 @@
   ],
   "slots": []
  },
+ "LpMarquee": {
+  "props": [
+   {
+    "name": "duration",
+    "type": "number | undefined",
+    "required": false,
+    "default": "30"
+   },
+   {
+    "name": "reverse",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "vertical",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "pauseOnHover",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "fade",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "gap",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"2.5rem\"",
+    "description": "Space between items, any CSS length."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpMasonry": {
   "props": [
    {
@@ -7953,6 +8155,57 @@
    },
    {
     "name": "footer",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpMorphCard": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "description",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "size",
+    "type": "\"full\" | \"md\" | \"sm\" | \"lg\" | \"xl\" | \"2xl\" | \"3xl\" | undefined",
+    "required": false,
+    "default": "\"lg\"",
+    "choices": [
+     "full",
+     "md",
+     "sm",
+     "lg",
+     "xl",
+     "2xl",
+     "3xl"
+    ]
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "card",
+    "type": "{}"
+   },
+   {
+    "name": "default",
     "type": "{}"
    }
   ]
@@ -8962,6 +9215,54 @@
     "name": "labels",
     "type": "Partial<PasswordStrengthLabels> | undefined",
     "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
+ "LpPattern": {
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"dots\" | \"lines\" | \"grid\" | \"cross\" | undefined",
+    "required": false,
+    "default": "\"dots\"",
+    "choices": [
+     "dots",
+     "lines",
+     "grid",
+     "cross"
+    ]
+   },
+   {
+    "name": "size",
+    "type": "number | undefined",
+    "required": false,
+    "default": "20"
+   },
+   {
+    "name": "tone",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"neutral\""
+   },
+   {
+    "name": "opacity",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0.35"
+   },
+   {
+    "name": "fade",
+    "type": "\"top\" | \"bottom\" | \"none\" | \"radial\" | undefined",
+    "required": false,
+    "default": "\"radial\"",
+    "choices": [
+     "top",
+     "bottom",
+     "none",
+     "radial"
+    ]
    }
   ],
   "events": [],
@@ -12889,6 +13190,31 @@
   "events": [],
   "slots": []
  },
+ "LpStickyScroll": {
+  "props": [
+   {
+    "name": "steps",
+    "type": "StickyStep[]",
+    "required": true
+   }
+  ],
+  "events": [
+   {
+    "name": "change",
+    "type": "[step: StickyStep]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "media",
+    "type": "{ step: StickyStep; index: number; }"
+   },
+   {
+    "name": "step",
+    "type": "{ step: StickyStep; index: number; active: boolean; }"
+   }
+  ]
+ },
  "LpSwap": {
   "props": [
    {
@@ -13852,6 +14178,41 @@
     "type": "[rejected: TagRejection[]]"
    }
   ],
+  "slots": []
+ },
+ "LpTerminal": {
+  "props": [
+   {
+    "name": "lines",
+    "type": "TerminalLine[]",
+    "required": true
+   },
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "prompt",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"$\""
+   },
+   {
+    "name": "speed",
+    "type": "number | undefined",
+    "required": false,
+    "default": "35",
+    "description": "Typing speed, ms per character."
+   },
+   {
+    "name": "loop",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   }
+  ],
+  "events": [],
   "slots": []
  },
  "LpTextReveal": {

@@ -321,6 +321,42 @@ Example (Alert):
 </div>
 ```
 
+## LpAnimatedBeam
+
+import { LpAnimatedBeam } from "@leavepulse/ui"
+
+Section: Motion
+
+Lines between boxes with a light running along them: "how it works" on a
+landing page (server → agent → panel → Discord). LpTopologyCanvas is the
+real, interactive map; this is a picture of the idea.
+
+  <LpAnimatedBeam :beams="[{ from: 'server', to: 'panel' }]">
+    <div data-beam="server">…</div> … <div data-beam="panel">…</div>
+  </LpAnimatedBeam>
+
+- Lay the boxes out in the slot as you like; mark each end with `data-beam`.
+  The lines follow them when the layout changes size.
+- Decoration only (hidden from screen readers); under reduced motion the
+  lines stay and the light does not run.
+
+Props:
+- beams: Beam[]
+- duration?: number = 3
+
+Slots: #default
+
+Example (Animated beam):
+```vue
+<LpAnimatedBeam :beams="beams" class="flex w-[40rem] max-w-full items-center justify-between py-10">
+  <div v-for="b in [['server', 'lucide:server', 'Game server'], ['agent', 'lucide:cpu', 'Agent'], ['panel', 'lucide:layout-dashboard', 'Panel']]" :key="b[0]" :data-beam="b[0]" class="relative z-[1] flex flex-col items-center gap-1 text-xs text-muted"><span class="grid size-14 place-items-center rounded-card border border-line bg-surface-raised text-ink shadow-panel"><LpIcon :name="b[1]" :size="22" /></span>{{ b[2] }}</div>
+  <div class="flex flex-col gap-10">
+    <div data-beam="discord" class="relative z-[1] grid size-11 place-items-center rounded-full border border-line bg-surface-raised"><LpIcon name="lucide:message-circle" :size="18" /></div>
+    <div data-beam="phone" class="relative z-[1] grid size-11 place-items-center rounded-full border border-line bg-surface-raised"><LpIcon name="lucide:smartphone" :size="18" /></div>
+  </div>
+</LpAnimatedBeam>
+```
+
 ## LpApp
 
 import { LpApp } from "@leavepulse/ui"
@@ -673,6 +709,77 @@ Example (Bar list):
   <LpCard><p class="mb-3 text-sm font-semibold">Playtime this week</p><LpBarList :items="players" :format="(v) => v + ' h'" /></LpCard>
   <p class="text-xs text-muted">{{ picked ? 'Picked ' + picked : 'Click a plugin.' }}</p>
 </div>
+```
+
+## LpBentoCard
+
+import { LpBentoCard } from "@leavepulse/ui"
+
+One cell of LpBentoGrid: a visual on top (the default slot), then an icon,
+a title and a line under it. `cols` / `rows` span the grid; `href` makes the
+whole card a link whose arrow nudges on hover.
+
+Props:
+- title: string
+- description?: string
+- icon?: string
+- cols?: number = 1
+- rows?: number = 1
+- href?: string
+
+Slots: #default
+
+Example (Bento grid):
+```vue
+<LpBentoGrid :columns="3" row-height="11rem" class="w-[44rem] max-w-full">
+  <LpBentoCard title="Live console" description="Logs, commands and history, in the browser." icon="lucide:terminal" :cols="2">
+    <div class="h-full bg-[oklch(0.17_0_0)] p-3 font-mono text-[11px] text-white/70">[INFO] Done (3.2s)!<br />&gt; list<br />There are 4 of 20 players online</div>
+  </LpBentoCard>
+  <LpBentoCard title="Backups" description="Every night, kept for 14 days." icon="lucide:archive" :rows="2">
+    <div class="relative isolate h-full"><LpPattern variant="dots" :size="14" /></div>
+  </LpBentoCard>
+  <LpBentoCard title="Performance" icon="lucide:activity" href="#">
+    <div class="grid h-full place-items-center"><LpSparkline :data="[18, 19, 20, 19.5, 17, 19.8, 20, 20]" area :width="180" :height="50" /></div>
+  </LpBentoCard>
+  <LpBentoCard title="Mods" description="One click from the catalogue." icon="lucide:puzzle" />
+</LpBentoGrid>
+```
+
+## LpBentoGrid
+
+import { LpBentoGrid } from "@leavepulse/ui"
+
+Section: Basics
+
+A grid of feature cards in different sizes: a landing page's "what you get",
+a launcher's "what's new". Cells span columns and rows (LpBentoCard's `cols`
+and `rows`); on a phone every card takes the full width.
+
+  <LpBentoGrid :columns="3">
+    <LpBentoCard title="Live console" :cols="2" icon="lucide:terminal">…a visual…</LpBentoCard>
+    …
+  </LpBentoGrid>
+
+Props:
+- columns?: number = 3
+- rowHeight?: string = "14rem"
+
+Slots: #default
+
+Example (Bento grid):
+```vue
+<LpBentoGrid :columns="3" row-height="11rem" class="w-[44rem] max-w-full">
+  <LpBentoCard title="Live console" description="Logs, commands and history, in the browser." icon="lucide:terminal" :cols="2">
+    <div class="h-full bg-[oklch(0.17_0_0)] p-3 font-mono text-[11px] text-white/70">[INFO] Done (3.2s)!<br />&gt; list<br />There are 4 of 20 players online</div>
+  </LpBentoCard>
+  <LpBentoCard title="Backups" description="Every night, kept for 14 days." icon="lucide:archive" :rows="2">
+    <div class="relative isolate h-full"><LpPattern variant="dots" :size="14" /></div>
+  </LpBentoCard>
+  <LpBentoCard title="Performance" icon="lucide:activity" href="#">
+    <div class="grid h-full place-items-center"><LpSparkline :data="[18, 19, 20, 19.5, 17, 19.8, 20, 20]" area :width="180" :height="50" /></div>
+  </LpBentoCard>
+  <LpBentoCard title="Mods" description="One click from the catalogue." icon="lucide:puzzle" />
+</LpBentoGrid>
 ```
 
 ## LpBottomNav
@@ -2200,6 +2307,35 @@ Example (Delta):
 </div>
 ```
 
+## LpDeviceFrame
+
+import { LpDeviceFrame } from "@leavepulse/ui"
+
+Section: Basics
+
+A screenshot or a live view in a device's frame: a browser window with its
+address bar, a phone, a desktop app window. For landing pages and docs.
+
+  <LpDeviceFrame device="browser" url="panel.leavepulse.net"><img src="…" alt="The panel" /></LpDeviceFrame>
+
+The frame is drawn with the theme's tokens; the content (the slot) is the
+app's, and fills the screen area. Decoration only around it.
+
+Props:
+- device?: "browser" | "phone" | "window" = "browser"
+- url?: string
+- title?: string
+
+Slots: #default
+
+Example (Device frame):
+```vue
+<div class="flex flex-wrap items-start gap-6">
+  <LpDeviceFrame url="panel.leavepulse.net" class="w-96"><div class="grid h-48 place-items-center bg-surface text-sm text-muted">Your screenshot</div></LpDeviceFrame>
+  <LpDeviceFrame device="phone" class="w-40"><div class="grid h-full place-items-center bg-surface text-xs text-muted">Mobile view</div></LpDeviceFrame>
+</div>
+```
+
 ## LpDiff
 
 import { LpDiff } from "@leavepulse/ui"
@@ -3201,6 +3337,39 @@ Props:
 Example (Heatmap):
 ```vue
 <LpHeatmap :rows="days" :columns="hours" :values="values" :format="(v) => v + ' players'" :column-label-every="3" caption="Players online by hour" />
+```
+
+## LpHighlight
+
+import { LpHighlight } from "@leavepulse/ui"
+
+Section: Motion
+
+A phrase marked the way a pen would: a highlighter sweep, an underline or a
+circle drawn round it, as it comes into view. For the one phrase in a
+headline or an onboarding line that carries the point.
+
+  <h1>Run your server <LpHighlight>in one click</LpHighlight></h1>
+  <LpHighlight variant="circle" tone="danger">not</LpHighlight>
+
+- `variant`: `marker` (default), `underline`, `circle`; `tone` its colour.
+- Drawn once when scrolled into view (`delay` ms after); under reduced
+  motion it is simply there. The text stays plain text to a screen reader.
+
+Props:
+- variant?: "circle" | "marker" | "underline" = "marker"
+- tone?: string = "brand"
+- delay?: number = 150
+
+Slots: #default
+
+Example (Highlight):
+```vue
+<div class="flex max-w-xl flex-col gap-6 text-2xl font-semibold leading-snug">
+  <p class="m-0">Run your server <LpHighlight>in one click</LpHighlight>.</p>
+  <p class="m-0">Backups that <LpHighlight variant="underline" tone="success">just work</LpHighlight>.</p>
+  <p class="m-0">You do <LpHighlight variant="circle" tone="danger">not</LpHighlight> need SSH.</p>
+</div>
 ```
 
 ## LpHintExample
@@ -4371,6 +4540,46 @@ Example (MapPicker):
 </div>
 ```
 
+## LpMarquee
+
+import { LpMarquee } from "@leavepulse/ui"
+
+Section: Motion
+
+A row (or column) that scrolls on its own, round and round: partner logos,
+games supported, testimonials, a news ticker in the launcher.
+
+  <LpMarquee :duration="30"><img v-for="l in logos" :src="l" /></LpMarquee>
+
+- `duration` is seconds for one full pass; `reverse` runs the other way;
+  `vertical` scrolls up. It pauses under the pointer and while focus is
+  inside (`pause-on-hover=false` keeps it going).
+- The edges fade (`fade=false` drops it). The copy that makes the loop
+  seamless is hidden from screen readers and the keyboard.
+- Under reduced motion it stands still and scrolls by hand instead.
+
+Props:
+- duration?: number = 30
+- reverse?: boolean = false
+- vertical?: boolean = false
+- pauseOnHover?: boolean = true
+- fade?: boolean = true
+- gap?: string = "2.5rem" — Space between items, any CSS length.
+
+Slots: #default
+
+Example (Marquee):
+```vue
+<div class="flex w-[40rem] max-w-full flex-col gap-4">
+  <LpMarquee :duration="25">
+    <span v-for="g in games" :key="g" class="flex items-center gap-2 text-sm font-semibold text-muted"><LpIcon name="lucide:gamepad-2" :size="16" />{{ g }}</span>
+  </LpMarquee>
+  <LpMarquee :duration="35" reverse gap="1rem">
+    <div v-for="(q, i) in ['Set up in five minutes.', 'The console is the best I have used.', 'Backups just work.', 'Finally a panel my mods understand.']" :key="i" class="w-64 rounded-card border border-line bg-surface-raised p-3 text-sm">“{{ q }}”</div>
+  </LpMarquee>
+</div>
+```
+
 ## LpMasonry
 
 import { LpMasonry } from "@leavepulse/ui"
@@ -4695,6 +4904,46 @@ Example (ModalNav):
       <LpButton variant="ghost" @click="open = false">Close</LpButton>
     </template>
   </LpModalNav>
+</div>
+```
+
+## LpMorphCard
+
+import { LpMorphCard } from "@leavepulse/ui"
+
+Section: Motion
+
+A card that grows into its own dialog and shrinks back into place: a server
+card into its details, a game tile into its page, a feature into its full
+story. The eye follows the card, so it never loses where it was.
+
+  <LpMorphCard title="survival-01">
+    <template #card>…the tile…</template>
+    …the details…
+  </LpMorphCard>
+
+- The card is a button; it opens an LpModal (focus, Escape, Back and
+  stacking as there) whose panel flies from the card's place and size.
+  Closing flies it back. Under reduced motion it simply opens.
+- `v-model:open` to drive it; `size` is the modal's.
+
+Props:
+- title: string
+- description?: string
+- size?: "full" | "md" | "sm" | "lg" | "xl" | "2xl" | "3xl" = "lg"
+- open?: boolean = false
+
+Events: update:open [value: boolean]
+
+Slots: #card; #default
+
+Example (Morph card):
+```vue
+<div class="grid w-[36rem] max-w-full grid-cols-2 gap-3">
+  <LpMorphCard v-for="s in [['survival-01', 'Minecraft 1.21', 'success'], ['creative-02', 'Minecraft 1.20', 'neutral']]" :key="s[0]" :title="s[0]" :description="s[1]">
+    <template #card><div class="flex flex-col gap-2 p-4"><span class="font-semibold">{{ s[0] }}</span><span class="text-xs text-muted">{{ s[1] }}</span><LpBadge :tone="s[2]" size="sm" class="self-start">{{ s[2] === 'success' ? 'Online' : 'Stopped' }}</LpBadge></div></template>
+    <p class="text-sm text-muted">Players, TPS, the console and settings for {{ s[0] }} would be here.</p>
+  </LpMorphCard>
 </div>
 ```
 
@@ -5433,6 +5682,42 @@ Example (PasswordStrength):
       { id: 'run', label: 'Not 123456', test: (v) => v !== '123456' },
     ]" />
   </div>
+</div>
+```
+
+## LpPattern
+
+import { LpPattern } from "@leavepulse/ui"
+
+Section: Basics
+
+A quiet pattern behind a section: dots, a grid, diagonal lines. For a hero,
+an empty state, a login or a launcher splash, where a shader backdrop would
+be too much (or too heavy for the machine).
+
+  <section class="relative"><LpPattern variant="grid" fade="radial" />…</section>
+
+- Fills its positioned parent and takes no pointer events; decoration only.
+- `size` is the cell in px, `tone` the colour (a kit tone or any CSS colour),
+  `opacity` its strength; `fade` masks it out toward the edges (`radial`,
+  `top`, `bottom`) or not at all (`none`).
+- Pure CSS: backgrounds and a mask, nothing animated.
+
+Props:
+- variant?: "dots" | "lines" | "grid" | "cross" = "dots"
+- size?: number = 20
+- tone?: string = "neutral"
+- opacity?: number = 0.35
+- fade?: "top" | "bottom" | "none" | "radial" = "radial"
+
+Example (Pattern):
+```vue
+<div class="flex w-[34rem] max-w-full flex-col gap-3">
+  <LpSegmented v-model="variant" :options="variants" size="sm" aria-label="Pattern" />
+  <section class="relative isolate grid h-56 place-items-center overflow-hidden rounded-card border border-line">
+    <LpPattern :variant="variant" />
+    <div class="text-center"><p class="text-2xl font-semibold">Host your world</p><p class="text-sm text-muted">Pattern behind, content in front.</p></div>
+  </section>
 </div>
 ```
 
@@ -8408,6 +8693,41 @@ Example (Stepper):
 </div>
 ```
 
+## LpStickyScroll
+
+import { LpStickyScroll } from "@leavepulse/ui"
+
+Section: Motion
+
+A product tour told by scrolling: steps of text go by on one side while the
+picture beside them stays put and changes to match the step in view. For a
+landing page's "how it works" and a launcher's first run.
+
+  <LpStickyScroll :steps="steps">
+    <template #media="{ step }"><img :src="shots[step.id]" :alt="step.title" /></template>
+  </LpStickyScroll>
+
+- The active step is the one crossing the middle of the viewport; the others
+  dim. The media swaps with a short cross-fade (none under reduced motion).
+- `#step` draws a step's text instead of the title and description.
+- On a phone the media sits above each step instead of beside them.
+
+Props:
+- steps: StickyStep[]
+
+Events: change [step: StickyStep]
+
+Slots: #media { step: StickyStep; index: number; }; #step { step: StickyStep; index: number; active: boolean; }
+
+Example (Sticky scroll):
+```vue
+<div class="h-[28rem] w-[44rem] max-w-full overflow-y-auto rounded-card border border-line px-6">
+  <LpStickyScroll :steps="steps">
+    <template #media="{ step }"><div class="grid h-60 place-items-center text-lg font-semibold text-white" :style="{ background: 'linear-gradient(135deg, hsl(' + hue[step.id] + ' 70% 45%), hsl(' + (hue[step.id] + 40) + ' 70% 35%))' }">{{ step.title }}</div></template>
+  </LpStickyScroll>
+</div>
+```
+
 ## LpSwap
 
 import { LpSwap } from "@leavepulse/ui"
@@ -8914,6 +9234,34 @@ Example (TagsInput):
     <LpTagsInput v-model="ids" :options="people" :display="who" placeholder="Name or ID" />
   </LpFormField>
 </div>
+```
+
+## LpTerminal
+
+import { LpTerminal } from "@leavepulse/ui"
+
+Section: Basics
+
+A terminal that plays a short script: "install in one command" on a landing
+page, an onboarding demo, the empty state of a console tab.
+
+  <LpTerminal :lines="[{ type: 'command', text: 'curl -fsSL get.leavepulse.net | sh' }, { type: 'output', text: '✓ Agent installed', tone: 'success' }]" />
+
+- Commands type themselves out, output lines follow; it starts when
+  scrolled into view and `loop` plays it again after a pause.
+- The first command has a copy button. A screen reader gets the whole
+  script as text at once; under reduced motion it is all there from the start.
+
+Props:
+- lines: TerminalLine[]
+- title?: string
+- prompt?: string = "$"
+- speed?: number = 35 — Typing speed, ms per character.
+- loop?: boolean = false
+
+Example (Terminal):
+```vue
+<LpTerminal :lines="lines" title="bash" loop class="w-[36rem] max-w-full" />
 ```
 
 ## LpTextarea

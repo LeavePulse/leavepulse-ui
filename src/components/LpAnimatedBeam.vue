@@ -1,0 +1,110 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** One connection of LpAnimatedBeam: from one element to another, by their `data-beam` names. */
+export interface Beam {
+  from: string
+  to: string
+  /** Bend, px: the curve bows up (negative) or down (positive). */
+  curve?: number
+  reverse?: boolean
+  /** A kit tone or any CSS colour for the pulse. */
+  tone?: string
+}
+</script>
+
+<script setup lang="ts">
+/*
+ * Lines between boxes with a light running along them: "how it works" on a
+ * landing page (server → agent → panel → Discord). LpTopologyCanvas is the
+ * real, interactive map; this is a picture of the idea.
+ *
+ *   <LpAnimatedBeam :beams="[{ from: 'server', to: 'panel' }]">
+ *     <div data-beam="server">…</div> … <div data-beam="panel">…</div>
+ *   </LpAnimatedBeam>
+ *
+ * - Lay the boxes out in the slot as you like; mark each end with `data-beam`.
+ *   The lines follow them when the layout changes size.
+ * - Decoration only (hidden from screen readers); under reduced motion the
+ *   lines stay and the light does not run.
+ */
+import { onMounted, ref } from "vue"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useResizeObserver } from "../composables/useResizeObserver"
+import { toneLook } from "./tone"
+
+const props = withDefaults(defineProps<{ beams: Beam[]; duration?: number }>(), { duration: 3 })
+const root = ref<HTMLElement | null>(null)
+const paths = ref<{ d: string; key: string; color: string; reverse: boolean; delay: number }[]>([])
+const size = ref({ w: 0, h: 0 })
+
+function layout() {
+  const host = root.value
+  if (!host) return
+  const box = host.getBoundingClientRect()
+  size.value = { w: box.width, h: box.height }
+  const centre = (name: string) => {
+    const el = host.querySelector<HTMLElement>(`[data-beam="${name}"]`)
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 }
+  }
+  paths.value = props.beams.flatMap((b, i) => {
+    const a = centre(b.from)
+    const c = centre(b.to)
+    if (!a || !c) return []
+    const mx = (a.x + c.x) / 2
+    const my = (a.y + c.y) / 2 + (b.curve ?? 0)
+    const color = b.tone && /^(var\(|#|rgb|hsl|oklch)/.test(b.tone) ? b.tone : toneLook(b.tone ?? "brand").color
+    return [{ d: `M ${a.x} ${a.y} Q ${mx} ${my} ${c.x} ${c.y}`, key: `${b.from}-${b.to}-${i}`, color, reverse: !!b.reverse, delay: i * 0.4 }]
+  })
+}
+useResizeObserver(root, layout)
+onMounted(() => requestAnimationFrame(layout))
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
+</script>
+
+<template>
+  <div ref="root" v-bind="rest" :class="rootClass" data-lp-animated-beam>
+    <svg class="pointer-events-none absolute inset-0 overflow-visible" :width="size.w" :height="size.h" aria-hidden="true">
+      <g v-for="p in paths" :key="p.key">
+        <path :d="p.d" fill="none" stroke="var(--color-line-strong)" stroke-width="1.5" />
+        <path
+          :d="p.d"
+          fill="none"
+          :stroke="p.color"
+          stroke-width="2"
+          stroke-linecap="round"
+          pathLength="100"
+          class="lp-beam"
+          :style="{ animationDuration: `${duration}s`, animationDelay: `${p.delay}s`, animationDirection: p.reverse ? 'reverse' : 'normal', filter: `drop-shadow(0 0 4px ${p.color})` }"
+        />
+      </g>
+    </svg>
+    <slot />
+  </div>
+</template>
+
+<style>
+.lp-beam {
+  stroke-dasharray: 18 82;
+  animation: lp-beam-run 3s linear infinite;
+}
+@keyframes lp-beam-run {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-beam {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.4;
+  }
+}
+</style>

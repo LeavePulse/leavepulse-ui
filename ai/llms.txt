@@ -11,18 +11,21 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 - LpAvatar: User image with an initials fallback, in three sizes.
 - LpAvatarGroup: A few faces standing for a crowd: the first `max` overlap, the rest fold into "+N" (with one too many the last face shows instead). Each face names itself in a tooltip and the chip's tooltip lists who
 - LpBadge: Status pills in tonal variants.
+- LpBentoGrid: Feature cards in different sizes: a landing page's "what you get", a launcher's "what's new". LpBentoGrid sets `columns` and the row height; each LpBentoCard spans `cols` and `rows`, with a visual (th
 - LpButton: Variants, sizes (xs–lg), block, square (icon-only), glow, and `as` (render as a link). `action` runs the work the click starts: the button shows its spinner until it settles and a failure becomes an e
 - LpButtonGroup: Buttons joined into one control. Inner corners square off, neighbours share one border line, and the hovered or focused one rises so its ring is whole. `orientation="vertical"` stacks them; it is a gr
 - LpCard: Surface container in raised, flat or ghost.
 - LpChecklist: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps.
 - LpCodeBlock: Code with lightweight, theme-aware highlighting (zero-dep tokenizer; ts/js/json/bash/python/rust). Line numbers, wrap, copy, language label. locked=true is read-only; lockToggle adds an editable mode 
 - LpCopyButton: The kit's one copy button: the icon morphs into a tick and back, the tip says Copy then Copied, and a refused clipboard is a state, not an exception. Copies a string or what a (possibly async) functio
+- LpDeviceFrame: A screenshot or a live view in a device's frame, for landing pages and docs: `browser` (with `url` in its address bar), `phone`, or a desktop `window` (with `title`). The frame uses the theme's tokens
 - LpDivider: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 
 - LpDock: A bar of icon buttons that swell under the mouse, the neighbours less with distance, for aiming at small targets in a dense quick bar (the launcher's apps, instances, tools).
 - LpEmptyState: Placeholder for empty lists.
 - LpIdenticon: A face for whatever has no picture: a mirrored pixel pattern and a colour derived from a string. The same seed always draws the same identicon, and the colour stays in a band that reads on dark and li
 - LpLoader: The kit's loading indicator: spinner, dots, an indeterminate bar or a 3×3 grid lit corner to corner, in four sizes (`inline` follows the font) and the kit tones. It waits `delay` ms before appearing, 
 - LpMasonry: Items of different heights packed into columns without the gaps a grid leaves: memo cards, screenshots, mod tiles.
+- LpPattern: A quiet pattern behind a section: dots, a grid, diagonal lines, a cross grid. For a hero, an empty state, a login or a splash, where a shader backdrop would be too much or too heavy.
 - LpPopover: Anchored overlays. Popover takes side/align, `side-offset`, `panel-class` (width/padding/overflow, merged so `w-72 p-0` replaces the default width and padding) and a controllable `v-model:open`; left 
 - LpReactions: Reactions under a message or a post: a pill per emoji with its count, the viewer's own lit. Controlled: a press emits `toggle(emoji, on)` and the app updates `items`. A new pill pops in, counts roll, 
 - LpRelativeTime: A date said the way people say it ("3 minutes ago", "in 2 hours") that keeps itself true: every instance shares one clock, and each sleeps until its own text would change, so a page of two hundred tim
@@ -34,6 +37,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 - LpSlideConfirm: Slide to confirm: the knob has to be carried the length of the track before anything happens, for an action a click undersells (wipe a server, send a payout). Let go early and it slides back; a tap nu
 - LpSplitPane: Two panes with a divider dragged between them: a list and its detail, code and its preview. Nest one in a pane for three.
 - LpStatus: What state something is in, as a light and a word: online, offline, degraded, down, maintenance, starting, unknown.
+- LpTerminal: A terminal that plays a short script: "install in one command" on a landing page, an onboarding demo, a console tab's empty state.
 - LpTooltip: Themed replacement for the native `title` attribute, which the OS draws (so it looks different on every platform), delays about a second, cannot wrap, and is read inconsistently by screen readers.
 - LpTruncate: Cuts text with an ellipsis (one line or several) and shows the whole of it in a tip only when something was actually cut, measured as the box resizes. Middle mode keeps both ends of ids, paths and has
 
@@ -151,12 +155,16 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 
 ## Motion
 
+- LpAnimatedBeam: Lines between boxes with a light running along them: "how it works" on a landing page. Lay the boxes out in the slot as you like and mark each end with `data-beam="name"`; `beams` connects them (`curv
 - LpCollapse: Content that comes and goes by folding open and shut, with no chrome of its own: fields that a switch reveals, a details row, a toolbar group sliding out sideways (`axis="width"`). Toggling mid-way re
 - LpDisclosure: Collapsible "show more" section. label/icon or a #trigger slot; height + fade animate on toggle. scroll-into-view smooth-scrolls the block into view on open so revealed content isn't left below the fo
 - LpDynamicIsland: A small dark pill that grows into whatever is going on and shrinks back when it is over: an upload, a call, a timer, "deployed". One place on screen for live activity instead of a toast per event.
 - LpGlowBorder: A gradient running round the edge, for the one item that must be noticed first: a new release, the recommended option.
+- LpHighlight: A phrase marked the way a pen would, drawn as it comes into view: a highlighter `marker`, an `underline`, or a `circle` round it, in any `tone`. For the one phrase in a headline or an onboarding line 
 - LpImageTrail: Images left behind the pointer as it crosses an area: a landing page's hero, a gallery cover, a wall of screenshots. Each pops up where the pointer is, then shrinks and fades.
 - LpMagnetic: Leans what it wraps toward a nearby mouse and springs back when it leaves, so the one primary action of a screen (the launcher's Play) meets the cursor a little way. Keep it to one or two per screen. 
+- LpMarquee: A row that scrolls on its own, round and round: partner logos, games supported, testimonials, a news ticker.
+- LpMorphCard: A card that grows into its own dialog and shrinks back into place: a server card into its details, a game tile into its page. The eye follows the card, so it never loses where it was.
 - LpProgressiveBlur: An edge where content dissolves instead of being cut: the top of a list under a sticky header, the foot of a feed above a floating composer. Six backdrop blurs, each twice the one before and masked to
 - LpRevealOnScroll: Content that arrives the first time it is scrolled into view: a block of cards, a section further down a long page.
 - LpScramble: A value that decrypts into place: each character churns through random glyphs and settles.
@@ -164,6 +172,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 - LpShift: Eases a box whose size comes from its content, so what sits around it glides instead of jumping.
 - LpShinyText: Accent text with light moving through it, pure CSS.
 - LpSpotlight: A soft glow that follows the mouse inside a surface, so the tile about to be clicked is lit without a hover border shouting it. On a card it is the `spotlight` prop of LpCard; LpSpotlight wraps anythi
+- LpStickyScroll: A product tour told by scrolling: steps of text go by on one side while the picture beside them stays put and changes to the step crossing the middle of the screen. `#media` draws a step's picture, `#
 - LpSwap: One piece of content standing in for another: the section picked in a side nav, a wizard step, the view chosen in a segmented control. The outgoing content fades out, the incoming one rises in like Lp
 - LpTextReveal: Text that arrives word by word or letter by letter: each piece fades in, rises a little and comes into focus.
 - LpTilt: Pointer-tracking 3D tilt wrapper — rotates toward the cursor with an optional glare sweep and hover lift. Wrap any card.
@@ -184,6 +193,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 
 - LpApp: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
 - LpAppShell: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
+- LpBentoCard: One cell of LpBentoGrid: a visual on top (the default slot), then an icon, a title and a line under it. `cols` / `rows` span the grid; `href` makes the whole card a link whose arrow nudges on hover.
 - LpBottomNav: A phone app's bottom navigation: the main pages along the bottom edge, each a real link (or a button that emits `select`), the current one marked by a bar that slides between them, and "More" last for
 - LpCheckbox: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
 - LpCommandScope: 
