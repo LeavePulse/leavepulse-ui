@@ -30,6 +30,7 @@ import ThumbView from "./playground/ThumbView.vue"
 import { registry, sectionOf, sections } from "./playground/registry"
 import { href, navigate, useRoute } from "./playground/router"
 import AppShellDemo from "./pages/AppShellDemo.vue"
+import LookSwitcher from "./LookSwitcher.vue"
 import Home from "./pages/Home.vue"
 import InfraCanvas from "./pages/InfraCanvas.vue"
 import Layout from "./pages/Layout.vue"
@@ -280,6 +281,7 @@ const SITE_KEYS: ShortcutGroup[] = [
         <span class="max-sm:hidden">Search</span>
         <LpKeys combo="Ctrl+K" class="max-sm:hidden" />
       </LpButton>
+      <LookSwitcher />
       <LpSoundToggle />
       <LpThemeSwitcher studio variant="pill" :system="{ light: 'Light', dark: 'Dark' }" />
     </template>

@@ -5,11 +5,12 @@ import { lpConfig, lpPropCheck, vHint } from "../src"
 import App from "./App.vue"
 import { keepScrollAcrossReloads } from "./keepScroll"
 import { PreviewLink } from "./playground/demos"
+import { currentLook } from "./previewLook"
 
 // The preview's own router stands in for RouterLink/NuxtLink: internal `to` and
 // "/..." hrefs on kit links navigate without a reload, as they would in an app.
 // Apps register `v-hint` once, globally, like any directive.
-const app = createApp(App).use(lpConfig({ linkComponent: PreviewLink })).directive("hint", vHint)
+const app = createApp(App).use(lpConfig(() => ({ linkComponent: PreviewLink, look: currentLook() }))).directive("hint", vHint)
 if (import.meta.env.DEV) app.use(lpPropCheck)
 app.mount("#app")
 keepScrollAcrossReloads()
