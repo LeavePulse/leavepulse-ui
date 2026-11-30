@@ -10,7 +10,10 @@ test("heatmap is a table of shaded cells, each named with its value", async ({ p
   await expect(cells.nth(0)).toHaveAttribute("data-level", "0")
   await expect(cells.nth(2)).toHaveAttribute("data-level", "4")
   await expect(cells.nth(3)).toHaveAttribute("data-level", "-1")
-  await expect(cells.nth(1)).toHaveAttribute("title", "Mon, 01: 5 players")
+  await expect(cells.nth(1)).toHaveAttribute("aria-label", "Mon, 01: 5 players")
+  // Pointing at a cell reads it out under the grid (it was a hover-only title).
+  await cells.nth(1).hover()
+  await expect(page.locator("[data-lp-heatmap] [data-part=readout]")).toHaveText("Mon, 01: 5 players")
 })
 
 test("event calendar shows a month, caps a busy day with +N more, spans multi-day events, and moves", async ({ page }) => {
