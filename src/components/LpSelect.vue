@@ -33,15 +33,19 @@ import {
   ComboboxAnchor,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
   ComboboxItemIndicator,
   ComboboxPortal,
   ComboboxRoot,
   ComboboxTrigger,
+  ComboboxLabel,
   ComboboxViewport,
+  ComboboxVirtualizer,
 } from "reka-ui"
-import { computed, nextTick, reactive, ref, useAttrs, useId, watch } from "vue"
+import { computed, nextTick, reactive, ref, shallowRef, useAttrs, useId, watch } from "vue"
+import { useAsyncTask } from "../composables/useAsyncTask"
 import FieldWrapper from "./FieldWrapper.vue"
 import { useFieldBlur, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
@@ -60,6 +64,8 @@ export type SelectValue = string | number
 
 export interface SelectOption<V extends SelectValue = SelectValue> extends LpOptionBase<V> {
   label: string
+  /** A heading the option sits under; options with the same group are listed together, groups in first-seen order. */
+  group?: string
 }
 
 /** What a picked value stands for when the options cannot say: same shape as LpAutocomplete's `selected`. */
@@ -107,6 +113,22 @@ const props = withDefaults(
      * width; `list: 'max-h-96'` lets it grow taller.
      */
     ui?: UiOverrides<SelectPart>
+    /**
+     * Fetches the options for what is typed: `(query, signal) => Promise<options>`.
+     * It runs when the list opens and again as the query changes (debounced),
+     * the previous request aborted through `signal`; the list shows the
+     * loading line meanwhile. `options` is then only a starting point. Picks
+     * keep their names after they drop out of the results.
+     */
+    load?: (query: string, signal: AbortSignal) => Promise<SelectOption<V>[]> | SelectOption<V>[]
+    /** Wait after the last key before `load` runs, ms. */
+    loadDelay?: number
+    /**
+     * Render only the options in view, for lists of thousands (players, items,
+     * versions). `true` always; a number turns it on above that many options
+     * (the default, 300). Groups are flattened while virtual.
+     */
+    virtual?: boolean | number
   }>(),
   { palette: undefined,
     searchable: false,
@@ -116,6 +138,8 @@ const props = withDefaults(
     searchTerm: undefined,
     loading: false,
     size: "md",
+    loadDelay: 250,
+    virtual: 300,
   },
 )
 
@@ -181,15 +205,28 @@ const emit = defineEmits<{
 }>()
 
 // Server-side search is active when the parent binds searchTerm.
-const serverSide = computed(() => props.searchTerm !== undefined)
+const boundTerm = computed(() => props.searchTerm !== undefined)
+const serverSide = computed(() => boundTerm.value || !!props.load)
 const localQuery = ref("")
 const query = computed<string>({
-  get: () => (serverSide.value ? (props.searchTerm ?? "") : localQuery.value),
+  get: () => (boundTerm.value ? (props.searchTerm ?? "") : localQuery.value),
   set: (v) => {
-    if (serverSide.value) emit("update:searchTerm", v)
+    if (boundTerm.value) emit("update:searchTerm", v)
     else localQuery.value = v
   },
 })
+
+/* `load`: the options come from the app per query; the last answer wins, earlier requests are aborted. */
+const loaded = shallowRef<SelectOption<V>[] | null>(null)
+const loader = useAsyncTask<SelectOption<V>[]>()
+function fetchOptions(delay: number) {
+  const load = props.load
+  if (!load) return
+  const q = query.value
+  loader.run((signal) => load(q, signal), { delay, apply: (list) => (loaded.value = list), fail: () => (loaded.value = []) })
+}
+const allOptions = computed<SelectOption<V>[]>(() => loaded.value ?? props.options)
+const busy = computed(() => props.loading || loader.pending.value)
 
 // The search box keeps whatever was typed last time, so reopening the list
 // showed it still filtered — usually down to the single option matching the
@@ -203,7 +240,12 @@ const isOpen = ref(false)
 function onOpenChange(open: boolean) {
   isOpen.value = open
   query.value = ""
+  if (open) fetchOptions(0)
+  else loader.cancel()
 }
+watch(localQuery, () => {
+  if (props.load && isOpen.value) fetchOptions(props.loadDelay)
+})
 async function openFromKeyboard(event: KeyboardEvent) {
   if (field.value.disabled || isOpen.value || !["ArrowDown", "ArrowUp"].includes(event.key)) return
   event.preventDefault()
@@ -309,7 +351,7 @@ function decode(v: SelectValue): SelectValue {
 // reka a value with no matching item, and it seeds the search box with that —
 // filtering the list down to nothing on a field the user has not touched.
 const hasEmptyOption = computed(() =>
-  props.options.some((o) => (o.value as SelectValue) === ""),
+  allOptions.value.some((o) => (o.value as SelectValue) === ""),
 )
 
 const comboModel = computed<SelectValue | SelectValue[] | undefined>(() => {
@@ -321,14 +363,29 @@ const comboModel = computed<SelectValue | SelectValue[] | undefined>(() => {
 
 const filtered = computed(() => {
   // Server-side mode: the parent already returns the matching options.
-  if (serverSide.value) return props.options
+  if (serverSide.value) return allOptions.value
   const q = query.value.trim().toLowerCase()
-  if (!props.searchable || !q) return props.options
-  return props.options.filter(
+  if (!props.searchable || !q) return allOptions.value
+  return allOptions.value.filter(
     (o) =>
       o.label.toLowerCase().includes(q) || o.description?.toLowerCase().includes(q),
   )
 })
+
+/* Options under their headings, groups in the order they first appear; one untitled group when none is named. */
+const grouped = computed(() => {
+  const order: (string | undefined)[] = []
+  const byGroup = new Map<string | undefined, { option: SelectOption<V>; index: number }[]>()
+  filtered.value.forEach((option, index) => {
+    if (!byGroup.has(option.group)) {
+      byGroup.set(option.group, [])
+      order.push(option.group)
+    }
+    byGroup.get(option.group)!.push({ option, index })
+  })
+  return order.map((group) => ({ group, items: byGroup.get(group)! }))
+})
+const isVirtual = computed(() => (typeof props.virtual === "number" ? filtered.value.length > props.virtual : props.virtual))
 
 /*
  * What a value stands for. `options` alone could not say once they changed:
@@ -349,7 +406,7 @@ function fromOption(o: SelectOption<V>): Shown {
 
 function remember(values: readonly SelectValue[]) {
   for (const v of values) {
-    const o = props.options.find((x) => x.value === v)
+    const o = allOptions.value.find((x) => x.value === v)
     if (o) remembered.set(v, fromOption(o))
   }
   evictOldest(remembered, new Set(values), REMEMBERED_LIMIT)
@@ -361,13 +418,13 @@ const modelList = computed<V[]>(() => {
   return v === undefined || (v === "" && !hasEmptyOption.value) ? [] : [v]
 })
 
-watch([modelList, () => props.options], ([values]) => remember(values), { immediate: true })
+watch([modelList, allOptions], ([values]) => remember(values), { immediate: true })
 
 function shown(v: V, index: number): Shown | undefined {
   const sel = props.selected
   const given = Array.isArray(sel) ? sel[index] : index === 0 ? sel : undefined
   if (given?.label) return given
-  const o = props.options.find((x) => x.value === v)
+  const o = allOptions.value.find((x) => x.value === v)
   return o ? fromOption(o) : remembered.get(v)
 }
 
@@ -648,29 +705,54 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
         </div>
 
         <ComboboxViewport :class="ui.list" data-part="list">
-          <div v-if="loading" :class="ui.empty" data-part="empty">
+          <div v-if="busy && !filtered.length" :class="ui.empty" data-part="empty">
             {{ loadingLabel }}
           </div>
-          <ComboboxEmpty v-else :class="ui.empty" data-part="empty">
+          <ComboboxEmpty v-else-if="!busy" :class="ui.empty" data-part="empty">
             <slot name="empty" :query="query">{{ emptyLabel }}</slot>
           </ComboboxEmpty>
 
-          <ComboboxItem
-            v-for="(opt, i) in filtered"
-            :key="String(opt.value)"
-            :value="encode(opt.value)"
-            :disabled="opt.disabled"
-            :style="optionStagger(i)"
-            :class="ui.option"
-            data-part="option"
+          <!-- Thousands of options: only the ones in view are rendered. -->
+          <ComboboxVirtualizer
+            v-if="isVirtual"
+            v-slot="{ option: opt }"
+            :options="filtered"
+            :estimate-size="36"
+            :text-content="(o: SelectOption<V>) => o.label"
           >
-            <slot name="option" :option="opt" :selected="isSelected(opt.value)">
-              <OptionContent :option="opt" />
-            </slot>
-            <ComboboxItemIndicator class="flex shrink-0 items-center text-brand">
-              <LpIcon name="lucide:check" :size="16" />
-            </ComboboxItemIndicator>
-          </ComboboxItem>
+            <ComboboxItem :value="encode(opt.value)" :disabled="opt.disabled" :class="[ui.option, 'w-full']" data-part="option">
+              <slot name="option" :option="opt" :selected="isSelected(opt.value)">
+                <OptionContent :option="opt" />
+              </slot>
+              <ComboboxItemIndicator class="flex shrink-0 items-center text-brand">
+                <LpIcon name="lucide:check" :size="16" />
+              </ComboboxItemIndicator>
+            </ComboboxItem>
+          </ComboboxVirtualizer>
+
+          <template v-else>
+            <ComboboxGroup v-for="g in grouped" :key="g.group ?? '\u0000'" data-part="group">
+              <ComboboxLabel v-if="g.group" class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted" data-part="group-label">
+                {{ g.group }}
+              </ComboboxLabel>
+              <ComboboxItem
+                v-for="{ option: opt, index: i } in g.items"
+                :key="String(opt.value)"
+                :value="encode(opt.value)"
+                :disabled="opt.disabled"
+                :style="optionStagger(i)"
+                :class="ui.option"
+                data-part="option"
+              >
+                <slot name="option" :option="opt" :selected="isSelected(opt.value)">
+                  <OptionContent :option="opt" />
+                </slot>
+                <ComboboxItemIndicator class="flex shrink-0 items-center text-brand">
+                  <LpIcon name="lucide:check" :size="16" />
+                </ComboboxItemIndicator>
+              </ComboboxItem>
+            </ComboboxGroup>
+          </template>
         </ComboboxViewport>
       </ComboboxContent>
     </ComboboxPortal>
