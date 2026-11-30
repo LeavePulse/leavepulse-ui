@@ -40,6 +40,7 @@ export type CarouselLabels = {
  *   focus is in it (not in a field), and the slide reached is announced
  *   when the person moved it.
  */
+import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useInView } from "../composables/useInView"
@@ -223,6 +224,8 @@ const slideStyle = computed(() => ({
   flex: `0 0 calc((100% - ${props.gap}px * ${Math.max(0, Math.ceil(props.perView) - 1)}) / ${props.perView})`,
 }))
 
+// Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
+useFocusKeeper(() => root.value as HTMLElement | null)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex flex-col gap-3")
 </script>
 

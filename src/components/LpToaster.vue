@@ -9,6 +9,7 @@ export default { inheritAttrs: false }
  * z-layer (--z-toast) — above modals on purpose. Minimalist look: icon + text
  * + a countdown progress bar. Colors come from tokens, so it follows the theme.
  */
+import { useFocusKeeper } from "../composables/useFocusKeeper"
 import {
   ToastDescription,
   ToastProvider,
@@ -56,6 +57,19 @@ const props = withDefaults(
 const text = useLabels<ToasterLabels>("toast", { dismiss: "Dismiss", copy: "Copy message", copied: "Copied" }, () => props.labels)
 
 const { queue, dismiss } = useToast()
+
+/*
+ * F8 takes focus to the toasts. When the toast that had it goes (its action
+ * ran, it was dismissed, it timed out), focus moves to the next toast, else
+ * back to where it was before F8, not to <body>.
+ */
+const viewportRef = ref<{ $el: HTMLElement } | null>(null)
+let origin: HTMLElement | null = null
+function noteOrigin(event: FocusEvent) {
+  const from = event.relatedTarget as HTMLElement | null
+  if (from && !viewportRef.value?.$el.contains(from)) origin = from
+}
+useFocusKeeper(() => viewportRef.value?.$el, { fallback: () => (origin?.isConnected ? origin : null) })
 
 /* A toast that arrives while the toaster is up chimes by its kind; the ones already queued at mount do not. */
 const sound = useSound()
@@ -184,7 +198,7 @@ const ui = useUi<ToasterPart>(
     message: "cursor-text select-text break-words text-xs text-muted",
     actions: "mt-2 flex flex-wrap gap-2",
     action: "inline-flex items-center gap-1.5 rounded-control disabled:opacity-60 border border-line bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink outline-none transition-[border-color,background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:border-line-strong hover:bg-surface-soft/70 active:scale-95 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring",
-    close: "group -mr-1 -mt-1 rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink",
+    close: "group -mr-1 -mt-1 rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
     progress: "lp-drain absolute inset-x-0 bottom-0 h-0.5",
   }),
   () => props.ui,
@@ -416,7 +430,9 @@ const viewportAttrs = computed(() => {
          --z-toast (200) > --z-modal (110) wins as intended. -->
     <Teleport :to="portalTo">
       <ToastViewport
+        ref="viewportRef"
         v-bind="viewportAttrs"
+        @focusin="noteOrigin"
         :data-lp-toasts="viewportId"
         :class="mergeClass(ui.viewport, $attrs.class as string | undefined)"
         :style="place.shift"

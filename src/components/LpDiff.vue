@@ -37,6 +37,7 @@ export type DiffLabels = {
  * - Unfolded lines and a switch of view fade in. The right-click menu copies
  *   either side, shows every line, and switches the view.
  */
+import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -121,11 +122,14 @@ const tint = (op?: string) => (op === "add" ? "bg-action/10" : op === "remove" ?
 const mark = (op?: string) => (op === "add" ? "+" : op === "remove" ? "−" : " ")
 const said = (op?: string) => (op === "add" ? labels.value.added : op === "remove" ? labels.value.removed : undefined)
 
+// Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
+const keep = ref<HTMLElement | null>(null)
+useFocusKeeper(keep)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden rounded-card border border-line bg-surface-soft text-xs")
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-diff :data-mode="shownMode" @contextmenu="forwardContextMenu">
+  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-diff :data-mode="shownMode" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu" :title="title">
     <div class="contents">

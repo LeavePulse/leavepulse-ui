@@ -37,6 +37,7 @@ export type SwipeDeckLabels = {
  *   name it).
  * - `#empty` once all are decided. Under reduced motion cards leave at once.
  */
+import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { startPointerDrag } from "../composables/pointerDrag"
@@ -178,11 +179,14 @@ function cardStyle(i: number) {
   return { transform: `translateY(${step * 10}px) scale(${1 - step * 0.05})`, opacity: String(1 - step * 0.25), zIndex: 10 - i }
 }
 
+// Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
+const keep = ref<HTMLElement | null>(null)
+useFocusKeeper(keep)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-w-sm flex-col items-center gap-4")
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-swipe-deck @contextmenu="forwardContextMenu">
+  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-swipe-deck @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">

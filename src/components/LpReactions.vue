@@ -41,6 +41,7 @@ export interface Reaction {
  * - Pills are toggle buttons (`aria-pressed`); the palette is a grid of
  *   buttons in a popover.
  */
+import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
@@ -141,6 +142,8 @@ const PILL = {
   md: "h-7 gap-1.5 px-2 text-sm",
 } as const
 
+// Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
+useFocusKeeper(root)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex flex-wrap items-center gap-1.5")
 </script>
 

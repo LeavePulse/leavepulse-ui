@@ -31,6 +31,7 @@ export type UploadListLabels = {
  * - Rows slide in when added and fold away when removed; the icon turns over
  *   into the outcome. A row's right-click menu holds the same actions.
  */
+import { useFocusKeeper } from "../composables/useFocusKeeper"
 import LpProgress from "./LpProgress.vue"
 import { ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -96,11 +97,15 @@ const rowMenu = (i: UploadItem): ContextMenuItemDef[] => [
 ]
 
 const BTN = "grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+// Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
+const keep = ref<{ $el: HTMLElement } | null>(null)
+useFocusKeeper(() => keep.value?.$el)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-none flex-col gap-1 p-0")
 </script>
 
 <template>
   <TransitionGroup
+    ref="keep"
     tag="ul"
     v-bind="rest"
     :class="rootClass"

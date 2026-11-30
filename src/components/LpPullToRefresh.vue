@@ -31,6 +31,7 @@ export type PullToRefreshLabels = {
  * - The page's own pull-to-reload is held off inside it, so one pull is one
  *   refresh. The outcome is announced; a failure is the app's to show.
  */
+import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMediaQuery } from "../composables/useMediaQuery"
@@ -127,11 +128,14 @@ async function run() {
   }
 }
 
+// Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
+const keep = ref<HTMLElement | null>(null)
+useFocusKeeper(keep)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex min-h-0 flex-col overflow-hidden")
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-pull-to-refresh :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'" @contextmenu="forwardContextMenu">
+  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-pull-to-refresh :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">
@@ -157,11 +161,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
     <button
       v-if="showButton"
       type="button"
-      class="absolute end-2 top-2 z-[2] grid size-7 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      class="absolute end-2 top-2 z-[2] grid size-7 place-items-center rounded-full text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-busy:cursor-progress"
       :aria-label="labels.refresh"
-      :disabled="disabled || busy"
+      :disabled="disabled"
+      :aria-disabled="busy ? 'true' : undefined"
+      :aria-busy="busy ? 'true' : undefined"
       data-lp-refresh-button
-      @click="run"
+      @click="!busy && run()"
     >
       <LpIcon name="lucide:refresh-cw" :size="14" :class="busy ? 'animate-spin motion-reduce:animate-none' : ''" />
     </button>

@@ -25,7 +25,9 @@ export type BannerLabels = { dismiss: string }
  *   under it slides instead of jumping; a dismissible one also dismisses from
  *   its right-click menu.
  */
-import { computed } from "vue"
+import { computed, ref } from "vue"
+import { focusAfter } from "../composables/useFocusKeeper"
+import { durationToken } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
@@ -62,7 +64,26 @@ const variant = computed(() => {
 })
 const look = computed(() => toneLook(props.tone, "brand"))
 
+const alertRef = ref<{ $el: HTMLElement } | null>(null)
 function dismiss() {
+  // The banner folds away: focus inside it goes on to what follows it, not to <body>.
+  const el = alertRef.value?.$el
+  const onward = () => {
+    const active = el?.ownerDocument.activeElement
+    if (el && (!active || active === el.ownerDocument.body || el.contains(active))) focusAfter(el)?.focus()
+  }
+  onward()
+  // From its right-click menu, the menu hands focus back into the banner as it closes (after its own
+  // animation): while the banner folds away, focus arriving in it goes on too.
+  if (el) {
+    const doc = el.ownerDocument
+    const redirect = (event: FocusEvent) => el.contains(event.target as Node) && onward()
+    doc.addEventListener("focusin", redirect)
+    setTimeout(() => {
+      doc.removeEventListener("focusin", redirect)
+      onward()
+    }, durationToken("duration-slow", 320, el) + 100)
+  }
   if (props.id) dismissed.value = true
   open.value = false
   emit("dismiss")
@@ -75,6 +96,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `w-full items-cen
   <LpCollapse :open="shown" fade>
     <LpContextMenu :items="dismissible ? [{ label: labels.dismiss, icon: 'lucide:x', onSelect: dismiss }] : []" :title="title">
       <LpAlert
+        ref="alertRef"
         v-bind="rest"
         :class="rootClass"
         :variant="variant"
