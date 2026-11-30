@@ -2,7 +2,7 @@
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
-Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-mcp` (tools: search_components, get_component, get_example, list_components, get_migration).
+Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepulse/ui leavepulse-ui-mcp` (tools: search_components, get_component, get_example, list_components, get_migration).
 
 ## Basics
 

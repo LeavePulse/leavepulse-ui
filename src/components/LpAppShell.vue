@@ -82,6 +82,7 @@ import LpBottomNav from "./LpBottomNav.vue"
 import LpContextSwitcher from "./LpContextSwitcher.vue"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
+import LpPopover from "./LpPopover.vue"
 import LpPageScrollbar from "./LpPageScrollbar.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpShift from "./LpShift.vue"
@@ -820,19 +821,50 @@ const backToTopClass = computed(() =>
 
         <!-- topbar: the items as links in the bar, where the rail would have been. -->
         <nav v-if="layout === 'topbar'" :class="ui.nav" :aria-label="text.topNav" data-part="nav">
-          <component
-            :is="topLink(item).is"
-            v-bind="topLink(item).props"
-            v-for="item in topItems"
-            :key="item.id"
-            class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
-            :class="activeTest(item) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'"
-            :aria-current="activeTest(item) ? 'page' : undefined"
-            @click="onBottom(item)"
-          >
-            <LpIcon v-if="item.icon" :name="item.icon" :size="15" />
-            {{ item.label }}
-          </component>
+          <template v-for="item in topItems" :key="item.id">
+            <!-- A group opens its pages in a panel under it: the rail is hidden in topbar, so they had no way in. -->
+            <LpPopover v-if="item.children?.length" align="start" panel-class="w-56 p-1">
+              <template #trigger>
+                <button
+                  type="button"
+                  :disabled="item.disabled"
+                  class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55 data-[state=open]:bg-ink/[0.05]"
+                  :class="item.children.some((c) => activeTest(c)) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'"
+                >
+                  <LpIcon v-if="item.icon" :name="item.icon" :size="15" />
+                  {{ item.label }}
+                  <LpIcon name="lucide:chevron-down" :size="13" class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] [[data-state=open]>&]:rotate-180" />
+                </button>
+              </template>
+              <nav class="flex flex-col" :aria-label="item.label">
+                <component
+                  :is="child.disabled ? 'span' : topLink(child).is"
+                  v-bind="child.disabled ? { 'aria-disabled': 'true' } : topLink(child).props"
+                  v-for="child in item.children"
+                  :key="child.id"
+                  class="flex h-8 items-center gap-2 rounded-inner px-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
+                  :class="child.disabled ? 'cursor-not-allowed text-muted opacity-55' : activeTest(child) ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-ink/[0.05]'"
+                  :aria-current="activeTest(child) ? 'page' : undefined"
+                  @click="!child.disabled && onBottom(child)"
+                >
+                  <LpIcon v-if="child.icon" :name="child.icon" :size="14" class="text-muted" />
+                  {{ child.label }}
+                </component>
+              </nav>
+            </LpPopover>
+            <component
+              :is="item.disabled ? 'button' : topLink(item).is"
+              v-else
+              v-bind="item.disabled ? { type: 'button', disabled: true } : topLink(item).props"
+              class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55"
+              :class="activeTest(item) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'"
+              :aria-current="activeTest(item) ? 'page' : undefined"
+              @click="!item.disabled && onBottom(item)"
+            >
+              <LpIcon v-if="item.icon" :name="item.icon" :size="15" />
+              {{ item.label }}
+            </component>
+          </template>
         </nav>
 
         <!-- The title block eases its height: a page that adds a subtitle, or a

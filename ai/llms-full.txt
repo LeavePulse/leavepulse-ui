@@ -4036,6 +4036,9 @@ click ("players[3].inventory").
   show how many items or keys they hold.
 - A tree to a screen reader (treeitems with aria-expanded); copy buttons
   are named by the path they copy.
+- The keyboard walks it as a tree: ↑ ↓ move, → opens or goes in, ← closes
+  or goes up, Enter or Space toggles, Home End jump.
+- A value that contains itself shows as [Circular] instead of recursing.
 - A branch folds open with its children rising in. A value's right-click
   menu copies its path or its value, and opens or shuts everything under it.
 
@@ -5726,6 +5729,9 @@ be too much (or too heavy for the machine).
   `opacity` its strength; `fade` masks it out toward the edges (`radial`,
   `top`, `bottom`) or not at all (`none`).
 - Pure CSS: backgrounds and a mask, nothing animated.
+- It sits under the parent's content and over the parent's own background:
+  when the parent is not a stacking context it is made one (isolation), or
+  the pattern would sink behind the section's background and vanish.
 
 Props:
 - variant?: "dots" | "lines" | "grid" | "cross" = "dots"

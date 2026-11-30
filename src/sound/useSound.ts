@@ -13,7 +13,7 @@ import { packSound, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPac
  * kit config, and the person's own choice (on/off, volume) wins over it and is
  * remembered across visits, for every component at once.
  *
- *   app.use(lpConfig({ sound: { pack: "crisp" } }))
+ *   app.use(lpConfig({ sound: { pack: "glass" } }))
  *   const sound = useSound()
  *   <LpSwitch v-model="sound.enabled.value" label="Interface sounds" />
  *   sound.play("success")

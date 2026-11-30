@@ -68,7 +68,7 @@
     "gen:names": "node scripts/gen-component-names.mjs",
     "build": "node scripts/gen-component-names.mjs && node scripts/gen-kit-icons.mjs && node scripts/gen-pixel-look.mjs && vue-tsc --noEmit -p tsconfig.build.json && vite build --config vite.lib.config.ts && vue-tsc --declaration --emitDeclarationOnly --noEmit false -p tsconfig.build.json --outDir dist",
     "dev:dist": "vite build --watch --config vite.lib.config.ts",
-    "prepublishOnly": "npm run build && node scripts/gen-llms.mjs",
+    "prepublishOnly": "npm run build && node scripts/gen-preview-meta.mjs && node scripts/gen-llms.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "bun test",
     "test:browser": "playwright test",

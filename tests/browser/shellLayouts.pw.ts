@@ -89,3 +89,12 @@ test("LpShell parts: side=right puts the sidebar on the right, with no errors", 
   expect(sidebar.x + sidebar.width).toBeCloseTo(1280, 0)
   expect(errors).toEqual([])
 })
+
+test("topbar: a disabled item cannot be used, a group opens its pages in a panel", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=shell-layouts&layout=topbar")
+  const nav = page.getByRole("navigation", { name: "Main" })
+  await expect(nav.getByRole("button", { name: "Billing" })).toBeDisabled()
+  await nav.getByRole("button", { name: "Admin" }).click()
+  const panel = page.getByRole("navigation", { name: "Admin" })
+  await expect(panel.getByRole("button", { name: "Audit log" })).toBeVisible()
+})

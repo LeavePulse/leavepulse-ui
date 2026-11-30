@@ -10,6 +10,8 @@ const own = params.has("own")
 const items = [
   { id: "/home", label: "Home", icon: "lucide:house" },
   { id: "/servers", label: "Servers", icon: "lucide:server" },
+  { id: "/billing", label: "Billing", icon: "lucide:credit-card", disabled: true },
+  { id: "/admin", label: "Admin", icon: "lucide:shield", children: [{ id: "/admin/users", label: "Users" }, { id: "/admin/logs", label: "Audit log" }] },
 ]
 const path = computed(() => "/servers")
 </script>

@@ -3,8 +3,11 @@
 // ai/catalog.json, so it writes code against the real props instead of
 // guessing. No dependencies: the protocol here is a handful of JSON-RPC calls.
 //
-//   claude mcp add leavepulse-ui -- npx leavepulse-ui-mcp
-//   { "mcpServers": { "leavepulse-ui": { "command": "npx", "args": ["leavepulse-ui-mcp"] } } }
+//   claude mcp add leavepulse-ui -- npx -y -p @leavepulse/ui leavepulse-ui-mcp
+//   { "mcpServers": { "leavepulse-ui": { "command": "npx", "args": ["-y", "-p", "@leavepulse/ui", "leavepulse-ui-mcp"] } } }
+// (`-p @leavepulse/ui`: the bin's name is not a package's, and a bare
+// `npx leavepulse-ui-mcp` outside a project with the kit would fetch whatever
+// the registry has under that name.)
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -119,8 +122,12 @@ function call(name, args = {}) {
   }
 }
 
+const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"]
+
 function reply(id, result, error) {
-  if (id === undefined || id === null) return
+  // A notification (no id) gets no answer; an error about a message whose id
+  // could not be read is still sent, with id null, as JSON-RPC asks.
+  if (id === undefined || (id === null && !error)) return
   process.stdout.write(JSON.stringify(error ? { jsonrpc: "2.0", id, error } : { jsonrpc: "2.0", id, result }) + "\n")
 }
 
@@ -129,7 +136,7 @@ function handle(msg) {
   try {
     if (method === "initialize") {
       return reply(id, {
-        protocolVersion: params?.protocolVersion ?? "2025-06-18",
+        protocolVersion: SUPPORTED.includes(params?.protocolVersion) ? params.protocolVersion : SUPPORTED[0],
         capabilities: { tools: {} },
         serverInfo: { name: "leavepulse-ui", version: catalog.version },
         instructions: `Look up ${catalog.package} components before writing code against them: search_components, then get_component for props and an example.`,
@@ -137,7 +144,7 @@ function handle(msg) {
     }
     if (method === "ping") return reply(id, {})
     if (method === "tools/list") return reply(id, { tools: TOOLS })
-    if (method === "tools/call") return reply(id, { content: [{ type: "text", text: call(params?.name, params?.arguments) }] })
+    if (method === "tools/call") return reply(id, { content: [{ type: "text", text: call(params?.name, params?.arguments ?? {}) }] })
     if (method?.startsWith("notifications/")) return
     reply(id, undefined, { code: -32601, message: `Method not found: ${method}` })
   } catch (e) {
@@ -155,7 +162,9 @@ process.stdin.on("data", (chunk) => {
     buffer = buffer.slice(nl + 1)
     if (!line) continue
     try {
-      handle(JSON.parse(line))
+      const msg = JSON.parse(line)
+      if (!msg || typeof msg !== "object") throw new Error("not an object")
+      handle(msg)
     } catch {
       reply(null, undefined, { code: -32700, message: "Parse error" })
     }

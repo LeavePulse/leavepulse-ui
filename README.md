@@ -71,7 +71,7 @@ it: `ai/llms.txt` (an index), `ai/llms-full.txt` (every component's props,
 events, slots and an example) and an MCP server over the same catalogue:
 
 ```sh
-claude mcp add leavepulse-ui -- npx leavepulse-ui-mcp
+claude mcp add leavepulse-ui -- npx -y -p @leavepulse/ui leavepulse-ui-mcp
 ```
 
 Its tools: `search_components`, `get_component`, `get_example`,

@@ -42,8 +42,26 @@ wins over the component's own:
 - **LpModal, LpDrawer, LpCommandPalette**: `class` and other attributes were
   dropped (the root is a renderless dialog). They now land on the panel /
   dialog. If you passed a class that did nothing, it now applies; check it.
+- **LpDropdownMenu, LpToaster**: the same: `class` and attributes now land on
+  the menu panel / the toasts' viewport.
 - **LpTable, LpSidebar**: `class` was appended, so stylesheet order picked the
   winner. It now wins its conflicts with the component's own.
+- **LpModal, LpDrawer**: the default slot is now wrapped in a
+  `<div data-part="body">` inside the scroll area (so `ui.body` styles it). A
+  child that sized itself with `h-full` against the scroll content now sizes
+  against that div; give the body `ui: { body: 'h-full' }` if it relied on it.
+- **LpAppShell** with `scroll="region"`: the rail is a flex box (it was
+  `display: contents`). A selector reaching through it to the sidebar should
+  target `[data-part="rail"] > *`.
+
+## 2b. Label packs: new required keys
+
+`KitLabels` (the type of a full language pack, what `defineLocale` checks) has
+new scopes and keys for the new components (`banner`, `soundToggle`,
+`appShell.topNav`, `uploadList`, `treeSelect`, …). An app that types its own
+pack as `KitLabels` gets a typecheck error for each missing key: build it with
+`extendLocale(uk, { … })` (or `ru`, `pl`, `de`, `es`) instead, which fills
+everything you do not change, or add the keys the error names.
 
 ## 3. Breaking: LpAppShell `contentClass` and `asideClass` → `ui`
 

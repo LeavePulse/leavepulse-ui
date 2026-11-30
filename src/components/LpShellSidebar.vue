@@ -14,7 +14,8 @@ import { useShellContext } from "./shellContext"
 import { railSticky } from "./shellLayout"
 
 const shell = useShellContext("LpShellSidebar")
-const { class: cls, attrs } = useMergedAttrs(computed(() => `${railSticky(shell.layout.value, shell.windowScrolls.value)} shrink-0`))
+// The topbar layout has no sidebar area: placed anyway it opened an implicit column, so it hides there.
+const { class: cls, attrs } = useMergedAttrs(computed(() => `${railSticky(shell.layout.value, shell.windowScrolls.value)} shrink-0${shell.layout.value === "topbar" ? " hidden" : ""}`))
 </script>
 
 <template>
