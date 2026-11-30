@@ -142,19 +142,26 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-console-input>
+    <Transition
+      enter-active-class="transition-[opacity,translate,scale] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      enter-from-class="opacity-0 translate-y-1 scale-[0.98]"
+      leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+      leave-to-class="opacity-0"
+    >
     <ul
       v-if="options.length"
-      class="absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-48 list-none flex-col overflow-y-auto rounded-control border border-line bg-surface-raised p-1 shadow-panel"
+      class="absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-48 origin-bottom list-none flex-col overflow-y-auto rounded-control border border-line bg-surface-raised p-1 shadow-panel"
       data-part="completions"
     >
       <li
         v-for="(o, i) in options"
         :key="o"
-        class="cursor-pointer truncate rounded-inner px-2 py-1"
+        class="cursor-pointer truncate rounded-inner px-2 py-1 transition-colors duration-[var(--duration-fast)]"
         :class="i === picked ? 'bg-brand-soft text-ink' : 'text-muted-strong hover:bg-ink/[0.04]'"
         @pointerdown.prevent="line = o; closeCompletions(); input?.focus()"
       >{{ o }}</li>
     </ul>
+    </Transition>
     <span class="select-none text-brand" aria-hidden="true">{{ prompt }}</span>
     <input
       ref="input"

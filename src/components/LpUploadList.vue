@@ -28,6 +28,8 @@ export type UploadListLabels = {
  * - Cancel while queued or uploading, Retry after a failure or a cancel,
  *   Remove once it is finished. Each is a named button.
  * - A list to a screen reader; a status line says when a file finishes or fails.
+ * - Rows slide in when added and fold away when removed; the icon turns over
+ *   into the outcome. A row's right-click menu holds the same actions.
  */
 import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -35,6 +37,7 @@ import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import type { UploadItem } from "../composables/useUploadQueue"
 import { formatBytes } from "./format"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = defineProps<{ items: UploadItem[]; labels?: Partial<UploadListLabels> }>()
@@ -80,15 +83,42 @@ const icon = (i: UploadItem) =>
 const tone = (i: UploadItem) => (i.status === "done" ? "text-action" : i.status === "error" ? "text-danger" : "text-muted")
 const pct = (i: UploadItem) => (i.size ? Math.min(100, (i.loaded / i.size) * 100) : 0)
 
+const rowMenu = (i: UploadItem): ContextMenuItemDef[] => [
+  ...(i.status === "queued" || i.status === "uploading" ? [{ label: fill(labels.value.cancel, i.name), icon: "lucide:x", onSelect: () => emit("cancel", i.id) }] : []),
+  ...(i.status === "error" || i.status === "canceled" ? [{ label: fill(labels.value.retry, i.name), icon: "lucide:rotate-cw", onSelect: () => emit("retry", i.id) }] : []),
+  ...(i.status !== "queued" && i.status !== "uploading" ? [{ label: fill(labels.value.remove, i.name), icon: "lucide:trash-2", danger: true, onSelect: () => emit("remove", i.id) }] : []),
+]
+
 const BTN = "grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-none flex-col gap-1 p-0")
 const empty = computed(() => !props.items.length)
 </script>
 
 <template>
-  <ul v-if="!empty" v-bind="rest" :class="rootClass" :aria-label="labels.list" data-lp-upload-list>
-    <li v-for="item in items" :key="item.id" class="flex items-center gap-3 rounded-control px-2 py-2" :data-status="item.status" data-part="row">
-      <LpIcon :name="icon(item)" :size="18" class="shrink-0" :class="tone(item)" />
+  <TransitionGroup
+    v-if="!empty"
+    tag="ul"
+    v-bind="rest"
+    :class="rootClass"
+    :aria-label="labels.list"
+    enter-active-class="transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+    enter-from-class="opacity-0 -translate-y-1.5"
+    leave-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+    leave-to-class="opacity-0 translate-x-3"
+    move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]"
+    data-lp-upload-list
+  >
+    <LpContextMenu v-for="item in items" :key="item.id" :items="rowMenu(item)" :title="item.name">
+    <li class="flex items-center gap-3 rounded-control px-2 py-2" :data-status="item.status" data-part="row">
+      <Transition
+        mode="out-in"
+        enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+        enter-from-class="opacity-0 scale-50"
+        leave-active-class="transition-opacity duration-[var(--duration-fast)]"
+        leave-to-class="opacity-0"
+      >
+        <LpIcon :key="icon(item)" :name="icon(item)" :size="18" class="shrink-0" :class="tone(item)" />
+      </Transition>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <div class="flex items-baseline justify-between gap-3 text-sm">
           <span class="truncate text-ink">{{ item.name }}</span>
@@ -114,6 +144,7 @@ const empty = computed(() => !props.items.length)
         <LpIcon name="lucide:trash-2" :size="15" />
       </button>
     </li>
-  </ul>
+    </LpContextMenu>
+  </TransitionGroup>
   <p class="sr-only" role="status" aria-live="polite">{{ announced }}</p>
 </template>

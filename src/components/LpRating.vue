@@ -10,6 +10,8 @@ export type RatingLabels = {
   value: string
   /** The read-only reading: "Rated 4.5 of 5". */
   readonly: string
+  /** The right-click menu's item that takes the rating back to none. */
+  clear: string
 }
 </script>
 
@@ -37,6 +39,7 @@ import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneLook, type ToneName } from "./tone"
 
@@ -63,7 +66,7 @@ const props = withDefaults(
 const model = defineModel<number>({ default: 0 })
 const labels = useLabels<RatingLabels>(
   "rating",
-  { rating: "Rating", value: "{value} of {max}", readonly: "Rated {value} of {max}" },
+  { rating: "Rating", value: "{value} of {max}", readonly: "Rated {value} of {max}", clear: "Clear rating" },
   () => props.labels,
 )
 
@@ -71,6 +74,7 @@ const hover = ref<number | null>(null)
 const shown = computed(() => hover.value ?? model.value)
 const stepSize = computed(() => (props.half ? 0.5 : 1))
 const interactive = computed(() => !props.readonly && !props.disabled)
+const menu = computed<ContextMenuItemDef[]>(() => (interactive.value ? [{ label: labels.value.clear, icon: "lucide:eraser", disabled: !model.value, onSelect: () => (model.value = 0) }] : []))
 const text = computed(() => {
   const at = Math.ceil(shown.value)
   return at > 0 ? props.texts?.[at - 1] : undefined
@@ -130,6 +134,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
 </script>
 
 <template>
+  <LpContextMenu :items="menu">
   <div v-bind="rest" :class="rootClass" data-lp-rating :data-value="model">
     <div
       v-if="readonly"
@@ -194,6 +199,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
     </Transition>
     <input v-if="name" type="hidden" :name="name" :value="model" />
   </div>
+  </LpContextMenu>
 </template>
 
 <style>

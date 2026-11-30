@@ -21,11 +21,16 @@ export type BannerLabels = { dismiss: string }
  *   hides until reload. `v-model:open` drives it from the app instead.
  * - A status region, so a banner that appears while the page is open is read.
  * - Tones as everywhere: brand (default), success, warning, danger, neutral.
+ * - It folds open when it appears and folds shut when dismissed, so the page
+ *   under it slides instead of jumping; a dismissible one also dismisses from
+ *   its right-click menu.
  */
 import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
+import LpCollapse from "./LpCollapse.vue"
+import LpContextMenu from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneLook } from "./tone"
 
@@ -64,22 +69,26 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex w-full item
 
 <template>
   <div role="status" class="contents">
-    <div v-if="shown" v-bind="rest" :class="rootClass" data-lp-banner :data-tone="tone">
-      <LpIcon :name="icon" :size="16" class="shrink-0" :class="look.text" />
-      <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-        <span v-if="title" class="font-medium text-ink">{{ title }}</span>
-        <span v-if="description || $slots.default" class="text-muted-strong"><slot>{{ description }}</slot></span>
-      </div>
-      <div v-if="$slots.actions" class="flex shrink-0 items-center gap-2"><slot name="actions" /></div>
-      <button
-        v-if="dismissible"
-        type="button"
-        class="grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-        :aria-label="labels.dismiss"
-        @click="dismiss"
-      >
-        <LpIcon name="lucide:x" :size="15" />
-      </button>
-    </div>
+    <LpCollapse :open="shown" fade>
+      <LpContextMenu :items="dismissible ? [{ label: labels.dismiss, icon: 'lucide:x', onSelect: dismiss }] : []" :title="title">
+        <div v-bind="rest" :class="rootClass" data-lp-banner :data-tone="tone">
+          <LpIcon :name="icon" :size="16" class="shrink-0" :class="look.text" />
+          <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+            <span v-if="title" class="font-medium text-ink">{{ title }}</span>
+            <span v-if="description || $slots.default" class="text-muted-strong"><slot>{{ description }}</slot></span>
+          </div>
+          <div v-if="$slots.actions" class="flex shrink-0 items-center gap-2"><slot name="actions" /></div>
+          <button
+            v-if="dismissible"
+            type="button"
+            class="grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+            :aria-label="labels.dismiss"
+            @click="dismiss"
+          >
+            <LpIcon name="lucide:x" :size="15" />
+          </button>
+        </div>
+      </LpContextMenu>
+    </LpCollapse>
   </div>
 </template>

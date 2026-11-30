@@ -47,6 +47,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useScrollStrip } from "../composables/useScrollStrip"
 import { nodeWindow } from "../composables/useView"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -147,6 +148,13 @@ function goTo(target: number, options: { announce?: boolean; smooth?: boolean } 
   if (at !== index.value) index.value = at
   if (options.announce) announced.value = labels.value.slide.replace("{n}", String(at + 1)).replace("{total}", String(props.items.length))
 }
+/* The right-click menu: the arrows and the pause, for a mouse that has not found them. */
+const menu = computed<ContextMenuItemDef[]>(() => [
+  { label: labels.value.previous, icon: "lucide:chevron-left", disabled: index.value <= 0, onSelect: () => previous() },
+  { label: labels.value.next, icon: "lucide:chevron-right", disabled: index.value >= lastStart.value, onSelect: () => next() },
+  ...(every.value ? [{ label: stopped.value ? labels.value.play : labels.value.pause, icon: stopped.value ? "lucide:play" : "lucide:pause", separatorBefore: true, onSelect: () => (stopped.value = !stopped.value) }] : []),
+])
+
 const previous = () => goTo(index.value - stepBy.value, { announce: true })
 const next = () => goTo(index.value + stepBy.value, { announce: true })
 
@@ -214,6 +222,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
 </script>
 
 <template>
+  <LpContextMenu :items="menu">
   <section
     ref="root"
     v-bind="rest"
@@ -307,6 +316,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
     </div>
     <p class="sr-only" aria-live="polite">{{ announced }}</p>
   </section>
+  </LpContextMenu>
 </template>
 
 <style>

@@ -17,7 +17,9 @@ export default { inheritAttrs: false }
  *   keeps its own label and description. `error` marks it invalid as LpInput's.
  */
 import { CheckboxIndicator, CheckboxRoot } from "reka-ui"
-import { useId } from "vue"
+import { computed, useId } from "vue"
+import { useLabels } from "../composables/useLpConfig"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { mergeDescribedBy, useOwnField } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
@@ -28,6 +30,9 @@ export interface CheckboxGroupOption extends LpOptionBase<string> {
   label: string
 }
 
+/** Wording of LpCheckboxGroup's right-click menu. */
+export type CheckboxGroupLabels = { selectAll: string; clear: string }
+
 const props = withDefaults(
   defineProps<{
     options: CheckboxGroupOption[]
@@ -35,6 +40,7 @@ const props = withDefaults(
     error?: string
     variant?: "list" | "cards"
     orientation?: "vertical" | "horizontal"
+    labels?: Partial<CheckboxGroupLabels>
   }>(),
   { variant: "list", orientation: "vertical" },
 )
@@ -42,6 +48,17 @@ const model = defineModel<string[]>({ default: () => [] })
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 const uid = useId()
+
+const labels = useLabels<CheckboxGroupLabels>("checkboxGroup", { selectAll: "Select all", clear: "Clear" }, () => props.labels)
+const pickable = computed(() => props.options.filter((o) => !o.disabled).map((o) => o.value))
+const menu = computed<ContextMenuItemDef[]>(() =>
+  props.disabled
+    ? []
+    : [
+        { label: labels.value.selectAll, icon: "lucide:check-check", disabled: pickable.value.every((v) => model.value.includes(v)), onSelect: () => (model.value = props.options.map((o) => o.value).filter((v) => pickable.value.includes(v) || model.value.includes(v))) },
+        { label: labels.value.clear, icon: "lucide:x", disabled: !model.value.length, onSelect: () => (model.value = props.options.filter((o) => o.disabled && model.value.includes(o.value)).map((o) => o.value)) },
+      ],
+)
 
 function toggle(value: string, on: boolean) {
   const set = new Set(model.value)
@@ -63,6 +80,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 
 <template>
   <FieldWrapper v-bind="wrapper">
+    <LpContextMenu :items="menu">
     <div
       role="group"
       :aria-labelledby="field.labelId"
@@ -104,5 +122,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <template v-else>{{ opt.label }}</template>
       </label>
     </div>
+    </LpContextMenu>
   </FieldWrapper>
 </template>

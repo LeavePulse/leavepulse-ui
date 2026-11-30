@@ -11,6 +11,9 @@ export interface AccordionItem {
   icon?: string
   disabled?: boolean
 }
+
+/** Wording of LpAccordion's right-click menu. */
+export type AccordionLabels = { expandAll: string; collapseAll: string }
 </script>
 
 <script setup lang="ts">
@@ -27,10 +30,14 @@ export interface AccordionItem {
  *   opening one closes the others, and `collapsible=false` keeps one open.
  * - Each header is a button with aria-expanded; ↑ ↓ Home End move between
  *   headers. The body folds with LpCollapse's motion.
+ * - A header's right-click menu opens every section (with `multiple`) or
+ *   shuts them all.
  */
 import { computed, ref, useId } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useLabels } from "../composables/useLpConfig"
 import LpCollapse from "./LpCollapse.vue"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -39,6 +46,7 @@ const props = withDefaults(
     multiple?: boolean
     /** Single mode: whether the open section can be closed, leaving none. */
     collapsible?: boolean
+    labels?: Partial<AccordionLabels>
   }>(),
   { multiple: false, collapsible: true },
 )
@@ -59,6 +67,14 @@ function toggle(item: AccordionItem) {
     if (props.collapsible) model.value = null
   } else model.value = item.value
 }
+
+const labels = useLabels<AccordionLabels>("accordion", { expandAll: "Expand all", collapseAll: "Collapse all" }, () => props.labels)
+const menu = computed<ContextMenuItemDef[]>(() => [
+  ...(props.multiple
+    ? [{ label: labels.value.expandAll, icon: "lucide:chevrons-up-down", disabled: props.items.every((i) => i.disabled || openSet.value.has(i.value)), onSelect: () => (model.value = props.items.filter((i) => !i.disabled).map((i) => i.value)) }]
+    : []),
+  { label: labels.value.collapseAll, icon: "lucide:chevrons-down-up", disabled: !openSet.value.size || (!props.multiple && !props.collapsible), onSelect: () => (model.value = props.multiple ? [] : null) },
+])
 
 const headers = ref<HTMLButtonElement[]>([])
 function onKeydown(event: KeyboardEvent, i: number) {
@@ -81,6 +97,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex flex-col di
   <div v-bind="rest" :class="rootClass" data-lp-accordion>
     <section v-for="(item, i) in items" :key="item.value" :data-state="openSet.has(item.value) ? 'open' : 'closed'" data-part="item">
       <h3 class="m-0">
+        <LpContextMenu :items="menu" :title="item.title">
         <button
           :id="`${uid}-h-${i}`"
           ref="headers"
@@ -102,6 +119,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex flex-col di
           </span>
           <LpIcon name="lucide:chevron-down" :size="16" class="shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] group-aria-expanded:rotate-180" />
         </button>
+        </LpContextMenu>
       </h3>
       <LpCollapse :id="`${uid}-b-${i}`" :open="openSet.has(item.value)" role="region" :aria-labelledby="`${uid}-h-${i}`">
         <div class="px-4 pb-4 pt-1 text-sm text-muted-strong" data-part="body">

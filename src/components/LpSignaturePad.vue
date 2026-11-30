@@ -46,6 +46,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -191,6 +192,16 @@ function onUp() {
   emit("end")
 }
 
+const menu = computed<ContextMenuItemDef[]>(() =>
+  props.disabled
+    ? []
+    : [
+        { label: labels.value.undo, icon: "lucide:undo-2", disabled: typing.value || !strokes.value.length, onSelect: undo },
+        { label: labels.value.clear, icon: "lucide:eraser", disabled: empty.value, onSelect: clear },
+        { label: typing.value ? labels.value.draw : labels.value.type, icon: typing.value ? "lucide:pen-line" : "lucide:keyboard", separatorBefore: true, onSelect: () => (typing.value = !typing.value) },
+      ],
+)
+
 function undo() {
   if (typing.value || !strokes.value.length) return
   strokes.value = strokes.value.slice(0, -1)
@@ -275,6 +286,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
 </script>
 
 <template>
+  <LpContextMenu :items="menu">
   <div v-bind="rest" :class="rootClass" data-lp-signature-pad :data-empty="empty ? '' : undefined">
     <div
       ref="box"
@@ -354,4 +366,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
     </div>
     <p class="sr-only" aria-live="polite">{{ empty ? "" : labels.signed }}</p>
   </div>
+  </LpContextMenu>
 </template>

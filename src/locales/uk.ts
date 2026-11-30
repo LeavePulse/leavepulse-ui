@@ -100,6 +100,9 @@ import type { JsonViewLabels } from "../components/LpJsonView.vue"
 import type { TreeSelectLabels } from "../components/LpTreeSelect.vue"
 import type { HeatmapLabels } from "../components/LpHeatmap.vue"
 import type { EventCalendarLabels } from "../components/LpEventCalendar.vue"
+import type { AccordionLabels } from "../components/LpAccordion.vue"
+import type { CheckboxGroupLabels } from "../components/LpCheckboxGroup.vue"
+import type { TerminalLabels } from "../components/LpTerminal.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -214,6 +217,9 @@ export interface KitLabels {
   treeSelect: FullLabels<TreeSelectLabels>
   heatmap: FullLabels<HeatmapLabels>
   eventCalendar: FullLabels<EventCalendarLabels>
+  accordion: FullLabels<AccordionLabels>
+  checkboxGroup: FullLabels<CheckboxGroupLabels>
+  terminal: FullLabels<TerminalLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -588,11 +594,14 @@ export const uk: KitLabels = {
   },
   uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
   consoleInput: { input: "Команда", placeholder: "Введіть команду…", send: "Надіслати", completions: "Варіантів: {n}" },
-  diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено" },
-  jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}" },
-  treeSelect: { placeholder: "Виберіть…", search: "Пошук…", empty: "Нічого не знайдено", selected: "Вибрано: {count}" },
+  diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено", copyBefore: "Копіювати «до»", copyAfter: "Копіювати «після»", showAll: "Показати всі рядки" },
+  jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}", copyValue: "Копіювати значення", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
+  treeSelect: { placeholder: "Виберіть…", search: "Пошук…", empty: "Нічого не знайдено", selected: "Вибрано: {count}", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   heatmap: { less: "Менше", more: "Більше" },
   eventCalendar: { previous: "Попередній місяць", next: "Наступний місяць", today: "Сьогодні", more: "Ще {n}" },
+  accordion: { expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
+  checkboxGroup: { selectAll: "Вибрати все", clear: "Очистити" },
+  terminal: { copy: "Копіювати команди", replay: "Програти знову" },
   select: {
     clear: "Очистити",
     selected: "Вибрано: {count}",
@@ -649,10 +658,10 @@ export const uk: KitLabels = {
     pause: "Пауза",
     play: "Відтворити",
   },
-  rating: { rating: "Оцінка", value: "{value} з {max}", readonly: "Оцінка {value} з {max}" },
+  rating: { rating: "Оцінка", value: "{value} з {max}", readonly: "Оцінка {value} з {max}", clear: "Скинути оцінку" },
   swipeDeck: { left: "Пропустити", right: "Залишити", decided: "{item}: {choice}", done: "Усе розібрано", deck: "Картки" },
   pullToRefresh: { pull: "Потягніть, щоб оновити", release: "Відпустіть, щоб оновити", refreshing: "Оновлення…", refresh: "Оновити" },
-  checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти" },
+  checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти", markDone: "Позначити виконаним", markUndone: "Позначити невиконаним" },
   radialMenu: { open: "Дії" },
   banner: { dismiss: "Закрити" },
   splitButton: { more: "Інші варіанти" },

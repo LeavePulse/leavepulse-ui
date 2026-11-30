@@ -17,11 +17,13 @@ export type SplitButtonLabels = { more: string }
  *   there); the caret opens an LpDropdownMenu of `items`.
  * - Two buttons in one LpButtonGroup to the keyboard and a screen reader; the
  *   caret is named "More options" (`labels.more`) and says it opens a menu.
+ * - A right-click anywhere on it opens the same menu.
  */
 import { useLabels } from "../composables/useLpConfig"
 import LpButton from "./LpButton.vue"
 import LpButtonGroup from "./LpButtonGroup.vue"
 import LpDropdownMenu, { type MenuItem } from "./LpDropdownMenu.vue"
+import LpContextMenu from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -42,6 +44,7 @@ const labels = useLabels<SplitButtonLabels>("splitButton", { more: "More options
 </script>
 
 <template>
+  <LpContextMenu :items="disabled ? [] : items" :title="label">
   <LpButtonGroup v-bind="$attrs" data-lp-split-button>
     <LpButton :variant="variant" :size="size" :action="action" :disabled="disabled" @click="emit('click', $event)">
       <LpIcon v-if="icon" :name="icon" :size="size === 'lg' ? 16 : 14" />
@@ -55,4 +58,5 @@ const labels = useLabels<SplitButtonLabels>("splitButton", { more: "More options
       </template>
     </LpDropdownMenu>
   </LpButtonGroup>
+  </LpContextMenu>
 </template>

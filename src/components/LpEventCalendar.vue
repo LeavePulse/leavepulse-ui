@@ -37,11 +37,14 @@ export type EventCalendarLabels = {
  *   change the month; Today comes back. `v-model:month` is any date in it.
  * - A grid to a screen reader: each day a button named by its date and how
  *   many events it holds.
+ * - A new month slides in from the side it came from. `eventMenu(event)` and
+ *   `dayMenu(day)` give events and days a right-click menu of the app's.
  */
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneLook } from "./tone"
 
@@ -50,6 +53,8 @@ const props = withDefaults(
     events: CalendarEvent[]
     maxPerDay?: number
     labels?: Partial<EventCalendarLabels>
+    eventMenu?: (event: CalendarEvent) => ContextMenuItemDef[]
+    dayMenu?: (day: Date) => ContextMenuItemDef[]
   }>(),
   { maxPerDay: 3 },
 )
@@ -105,6 +110,12 @@ const weekdays = computed(() => weeks.value[0]!.map((d) => new Intl.DateTimeForm
 const title = computed(() => new Intl.DateTimeFormat(locale.value, { month: "long", year: "numeric" }).format(month.value))
 const longDate = (d: Date) => new Intl.DateTimeFormat(locale.value, { dateStyle: "full" }).format(d)
 const today = dayKey(new Date())
+/* Which way the month moved, for the slide. */
+const direction = ref<1 | -1>(1)
+const monthKey = computed(() => `${month.value.getFullYear()}-${month.value.getMonth()}`)
+watch(month, (now, before) => {
+  if (before) direction.value = now >= before ? 1 : -1
+})
 const shift = (n: number) => (month.value = new Date(month.value.getFullYear(), month.value.getMonth() + n, 1))
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col overflow-hidden rounded-card border border-line bg-surface-raised")
@@ -118,7 +129,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       <button type="button" class="grid size-7 place-items-center rounded-control text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
       <button type="button" class="grid size-7 place-items-center rounded-control text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
     </div>
-    <div role="grid" :aria-label="title" class="grid grid-cols-7">
+    <div class="relative overflow-hidden">
+    <Transition
+      mode="out-in"
+      :enter-from-class="direction > 0 ? 'opacity-0 translate-x-6' : 'opacity-0 -translate-x-6'"
+      enter-active-class="transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      :leave-to-class="direction > 0 ? 'opacity-0 -translate-x-6' : 'opacity-0 translate-x-6'"
+      leave-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+    >
+    <div :key="monthKey" role="grid" :aria-label="title" class="grid grid-cols-7">
       <div role="row" class="contents">
         <div v-for="w in weekdays" :key="w" role="columnheader" class="border-b border-line px-2 py-1 text-[11px] font-medium uppercase text-muted">{{ w }}</div>
       </div>
@@ -131,23 +150,25 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           :class="day.getMonth() === month.getMonth() ? '' : 'bg-surface-soft/50'"
           :data-day="dayKey(day)"
         >
+          <LpContextMenu :items="dayMenu ? dayMenu(day) : []" :title="longDate(day)">
           <button
             type="button"
-            class="grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
             :class="[dayKey(day) === today ? 'bg-brand font-semibold text-ink-inverse' : 'hover:bg-ink/[0.06]', day.getMonth() === month.getMonth() ? 'text-ink' : 'text-muted']"
             :aria-label="`${longDate(day)}${byDay.get(dayKey(day))?.length ? `, ${byDay.get(dayKey(day))!.length}` : ''}`"
             @click="emit('select-day', day)"
           >{{ day.getDate() }}</button>
+          </LpContextMenu>
+          <LpContextMenu v-for="ev in (byDay.get(dayKey(day)) ?? []).slice(0, maxPerDay)" :key="ev.id" :items="eventMenu ? eventMenu(ev) : []" :title="ev.title">
           <button
-            v-for="ev in (byDay.get(dayKey(day)) ?? []).slice(0, maxPerDay)"
-            :key="ev.id"
             type="button"
-            class="truncate rounded-[4px] px-1.5 py-0.5 text-start text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="truncate rounded-[4px] px-1.5 py-0.5 text-start text-[11px] font-medium outline-none transition-[filter] duration-[var(--duration-fast)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
             :class="toneLook(ev.tone, 'brand').chip"
             :title="ev.title"
             data-part="event"
             @click="emit('select', ev)"
           >{{ ev.title }}</button>
+          </LpContextMenu>
           <button
             v-if="(byDay.get(dayKey(day))?.length ?? 0) > maxPerDay"
             type="button"
@@ -156,6 +177,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           >{{ labels.more.replace("{n}", String(byDay.get(dayKey(day))!.length - maxPerDay)) }}</button>
         </div>
       </div>
+    </div>
+    </Transition>
     </div>
   </div>
 </template>

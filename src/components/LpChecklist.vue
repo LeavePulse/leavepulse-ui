@@ -19,6 +19,9 @@ export type ChecklistLabels = {
   complete: string
   /** The link on a step that has somewhere to go. */
   go: string
+  /** A step's right-click menu. */
+  markDone: string
+  markUndone: string
 }
 </script>
 
@@ -44,6 +47,7 @@ import { confetti } from "../composables/confetti"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useSound } from "../sound/useSound"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -61,7 +65,7 @@ const done = defineModel<string[]>({ default: () => [] })
 const emit = defineEmits<{ (e: "complete"): void }>()
 const labels = useLabels<ChecklistLabels>(
   "checklist",
-  { progress: "{done} of {total} done", complete: "All done", go: "Go" },
+  { progress: "{done} of {total} done", complete: "All done", go: "Go", markDone: "Mark as done", markUndone: "Mark as not done" },
   () => props.labels,
 )
 const sound = useSound()
@@ -77,6 +81,11 @@ function toggle(item: ChecklistItem) {
   if (!isDone(item)) return
   sound.play("toggle-on")
 }
+
+const rowMenu = (item: ChecklistItem): ContextMenuItemDef[] => [
+  ...(item.auto ? [] : [{ label: isDone(item) ? labels.value.markUndone : labels.value.markDone, icon: isDone(item) ? "lucide:circle" : "lucide:circle-check", onSelect: () => toggle(item) }]),
+  ...(item.href && !isDone(item) ? [{ label: labels.value.go, icon: "lucide:arrow-right", onSelect: () => (root.value!.ownerDocument.defaultView!.location.href = item.href!) }] : []),
+]
 
 const root = ref<HTMLElement | null>(null)
 watch(allDone, (now, before) => {
@@ -123,7 +132,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       </div>
     </header>
     <ul class="flex flex-col gap-1">
-      <li v-for="item in items" :key="item.id" class="group/step flex items-start gap-3 rounded-control px-1 py-1.5" :data-done="isDone(item) ? '' : undefined">
+      <LpContextMenu v-for="item in items" :key="item.id" :items="rowMenu(item)" :title="item.label">
+      <li class="group/step flex items-start gap-3 rounded-control px-1 py-1.5" :data-done="isDone(item) ? '' : undefined">
         <button
           type="button"
           role="checkbox"
@@ -166,6 +176,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           {{ labels.go }} <LpIcon name="lucide:arrow-right" :size="12" class="rtl:-scale-x-100" />
         </a>
       </li>
+      </LpContextMenu>
     </ul>
   </section>
 </template>

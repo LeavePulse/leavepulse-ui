@@ -33,6 +33,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useSound } from "../sound/useSound"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 
@@ -102,6 +103,8 @@ async function onTouchend() {
 onMounted(() => scroller.value?.addEventListener("touchmove", onTouchmove, { passive: false }))
 onBeforeUnmount(() => scroller.value?.removeEventListener("touchmove", onTouchmove))
 
+const menu = computed<ContextMenuItemDef[]>(() => [{ label: labels.value.refresh, icon: "lucide:refresh-cw", disabled: props.disabled || busy.value, onSelect: () => void run() }])
+
 async function run() {
   if (busy.value) return
   busy.value = true
@@ -121,6 +124,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
 </script>
 
 <template>
+  <LpContextMenu :items="menu">
   <div v-bind="rest" :class="rootClass" data-lp-pull-to-refresh :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'">
     <!-- The indicator rides down with the pull and turns as it nears the threshold. -->
     <div
@@ -166,4 +170,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
     </div>
     <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
   </div>
+  </LpContextMenu>
 </template>

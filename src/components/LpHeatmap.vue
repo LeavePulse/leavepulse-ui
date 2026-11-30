@@ -18,10 +18,13 @@ export type HeatmapLabels = { less: string; more: string }
  *   given), in `steps` levels with a legend under the grid.
  * - A table to a screen reader, each cell named "row, column: value"; the
  *   tooltip on hover says the same.
+ * - The cells fade in column by column when it comes into view, and change
+ *   shade smoothly when the values do.
  */
 import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useReveal } from "../composables/useReveal"
 import { toneLook } from "./tone"
 
 const props = withDefaults(
@@ -51,11 +54,12 @@ const color = computed(() => toneLook(props.tone).color)
 const shade = (l: number) => (l < 0 ? "transparent" : `color-mix(in oklab, ${color.value} ${Math.round(12 + (l / Math.max(1, props.steps - 1)) * 88)}%, var(--color-surface-soft))`)
 const fmt = (v: number | null) => (v == null ? "—" : props.format ? props.format(v) : String(v))
 
+const { el, revealed } = useReveal({ threshold: 0.2 })
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-w-full flex-col gap-2 overflow-x-auto")
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-heatmap>
+  <div ref="el" v-bind="rest" :class="rootClass" data-lp-heatmap>
     <table class="border-separate border-spacing-[3px] text-[10px] text-muted">
       <caption v-if="caption" class="sr-only">{{ caption }}</caption>
       <thead>
@@ -72,9 +76,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
           <td
             v-for="(c, j) in columns"
             :key="j"
-            class="size-4 min-w-4 rounded-[3px] p-0"
+            class="size-4 min-w-4 rounded-[3px] p-0 transition-[background-color,opacity,scale] duration-[var(--duration-slow)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
             :class="values[i]?.[j] == null ? 'outline outline-1 -outline-offset-1 outline-line' : ''"
-            :style="{ background: shade(level(values[i]?.[j] ?? null)) }"
+            :style="{ background: shade(level(values[i]?.[j] ?? null)), opacity: revealed ? 1 : 0, scale: revealed ? '1' : '0.6', transitionDelay: revealed ? `${j * 18}ms` : '0ms' }"
             :title="`${r}, ${c}: ${fmt(values[i]?.[j] ?? null)}`"
             :data-level="level(values[i]?.[j] ?? null)"
           >

@@ -43,6 +43,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useSound } from "../sound/useSound"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -104,6 +105,15 @@ function decide(direction: "left" | "right") {
     fill: "forwards",
   }).finished.then(finish, finish)
 }
+
+const menu = computed<ContextMenuItemDef[]>(() =>
+  remaining.value.length
+    ? [
+        { label: labels.value.left, icon: "lucide:x", onSelect: () => decide("left") },
+        { label: labels.value.right, icon: "lucide:check", onSelect: () => decide("right") },
+      ]
+    : [],
+)
 
 function onPointerdown(event: PointerEvent) {
   if (event.button !== 0 || leaving.value) return
@@ -169,6 +179,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
 </script>
 
 <template>
+  <LpContextMenu :items="menu">
   <div v-bind="rest" :class="rootClass" data-lp-swipe-deck>
     <div
       class="relative grid w-full outline-none [&>*]:col-start-1 [&>*]:row-start-1 focus-visible:[&>[data-top]]:ring-2 focus-visible:[&>[data-top]]:ring-ring"
@@ -230,4 +241,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
     </div>
     <p class="sr-only" aria-live="polite">{{ announced }}</p>
   </div>
+  </LpContextMenu>
 </template>

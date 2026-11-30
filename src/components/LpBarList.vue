@@ -28,10 +28,12 @@ export interface BarListItem {
  *   the tail with a "+N more" line; `tone`/`color` per list or per item.
  * - A list to a screen reader, each row "name, value". Rows with `href` are
  *   links; `@select` makes them buttons instead.
- * - Bars grow in on mount (not under reduced motion).
+ * - Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
+ *   a row a right-click menu.
  */
 import { computed, onMounted, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneLook } from "./tone"
 
@@ -44,6 +46,7 @@ const props = withDefaults(
     tone?: string
     /** Listening makes the rows buttons (a prop, so the list can tell someone listens). */
     onSelect?: (item: BarListItem) => void
+    itemMenu?: (item: BarListItem) => ContextMenuItemDef[]
   }>(),
   { sort: "desc", tone: "brand" },
 )
@@ -73,7 +76,8 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => "m-0 flex li
 
 <template>
   <ul v-bind="restAttrs" :class="rootClass" data-lp-bar-list>
-    <li v-for="(item, i) in shown" :key="item.name + i" class="flex items-center gap-3 text-sm" data-part="row">
+    <LpContextMenu v-for="(item, i) in shown" :key="item.name + i" :items="itemMenu ? itemMenu(item) : []" :title="item.name">
+    <li class="flex items-center gap-3 text-sm" data-part="row">
       <component
         :is="item.href ? 'a' : onSelect ? 'button' : 'div'"
         :href="item.href"
@@ -95,6 +99,7 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => "m-0 flex li
       </component>
       <span class="w-16 shrink-0 text-end tabular-nums text-muted-strong" aria-hidden="true">{{ fmt(item.value) }}</span>
     </li>
+    </LpContextMenu>
     <li v-if="rest > 0" class="px-2 text-xs text-muted">+{{ rest }}</li>
   </ul>
 </template>

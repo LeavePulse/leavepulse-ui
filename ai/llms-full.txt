@@ -20,11 +20,14 @@ a long form. LpDisclosure is one such section on its own.
   opening one closes the others, and `collapsible=false` keeps one open.
 - Each header is a button with aria-expanded; ↑ ↓ Home End move between
   headers. The body folds with LpCollapse's motion.
+- A header's right-click menu opens every section (with `multiple`) or
+  shuts them all.
 
 Props:
 - items: AccordionItem[]
 - multiple?: boolean = false
 - collapsible?: boolean = true — Single mode: whether the open section can be closed, leaving none.
+- labels?: Partial<AccordionLabels>
 - modelValue?: string | string[] | null = null
 
 Events: update:modelValue [value: string | string[] | null]
@@ -647,6 +650,9 @@ LpAlert is for a message inside a page; a toast goes away by itself.
   hides until reload. `v-model:open` drives it from the app instead.
 - A status region, so a banner that appears while the page is open is read.
 - Tones as everywhere: brand (default), success, warning, danger, neutral.
+- It folds open when it appears and folds shut when dismissed, so the page
+  under it slides instead of jumping; a dismissible one also dismisses from
+  its right-click menu.
 
 Props:
 - id?: string — Remembers a dismissal under this id.
@@ -692,7 +698,8 @@ the name on the bar and the figure at the end.
   the tail with a "+N more" line; `tone`/`color` per list or per item.
 - A list to a screen reader, each row "name, value". Rows with `href` are
   links; `@select` makes them buttons instead.
-- Bars grow in on mount (not under reduced motion).
+- Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
+  a row a right-click menu.
 
 Props:
 - items: BarListItem[]
@@ -701,6 +708,7 @@ Props:
 - limit?: number
 - tone?: string = "brand"
 - onSelect?: ((item: BarListItem) => void) — Listening makes the rows buttons (a prop, so the list can tell someone listens).
+- itemMenu?: ((item: BarListItem) => ContextMenuItemDef[])
 
 Example (Bar list):
 ```vue
@@ -1443,6 +1451,7 @@ Props:
 - error?: string
 - variant?: "list" | "cards" = "list"
 - orientation?: "horizontal" | "vertical" = "vertical"
+- labels?: Partial<CheckboxGroupLabels>
 - modelValue?: string[] = []
 
 Events: update:modelValue [value: string[]]
@@ -2353,6 +2362,8 @@ after an edit, a config in the audit log, a migration's preview before Apply.
   `context` lines around each change.
 - Removed lines are tinted danger, added action, with their line numbers.
   A screen reader hears each line's change as "added" / "removed".
+- Unfolded lines and a switch of view fade in. The right-click menu copies
+  either side, shows every line, and switches the view.
 
 Props:
 - before: string
@@ -2881,11 +2892,15 @@ events, maintenance. LpCalendar picks a date; this shows a month of them.
   change the month; Today comes back. `v-model:month` is any date in it.
 - A grid to a screen reader: each day a button named by its date and how
   many events it holds.
+- A new month slides in from the side it came from. `eventMenu(event)` and
+  `dayMenu(day)` give events and days a right-click menu of the app's.
 
 Props:
 - events: CalendarEvent[]
 - maxPerDay?: number = 3
 - labels?: Partial<EventCalendarLabels>
+- eventMenu?: ((event: CalendarEvent) => ContextMenuItemDef[])
+- dayMenu?: ((day: Date) => ContextMenuItemDef[])
 - month?: Date = new Date()
 
 Events: select [event: CalendarEvent]; update:month [value: Date]; select-day [day: Date]
@@ -3320,6 +3335,8 @@ day, requests per node per hour. Where the busy hours are reads at a glance.
   given), in `steps` levels with a legend under the grid.
 - A table to a screen reader, each cell named "row, column: value"; the
   tooltip on hover says the same.
+- The cells fade in column by column when it comes into view, and change
+  shade smoothly when the values do.
 
 Props:
 - rows: string[]
@@ -4016,6 +4033,8 @@ click ("players[3].inventory").
   show how many items or keys they hold.
 - A tree to a screen reader (treeitems with aria-expanded); copy buttons
   are named by the path they copy.
+- A branch folds open with its children rising in. A value's right-click
+  menu copies its path or its value, and opens or shuts everything under it.
 
 Props:
 - value?: unknown
@@ -8376,6 +8395,7 @@ mode, with the console open), "Backup ▾", "Deploy ▾".
   there); the caret opens an LpDropdownMenu of `items`.
 - Two buttons in one LpButtonGroup to the keyboard and a screen reader; the
   caret is named "More options" (`labels.more`) and says it opens a menu.
+- A right-click anywhere on it opens the same menu.
 
 Props:
 - label: string
@@ -9251,6 +9271,7 @@ page, an onboarding demo, the empty state of a console tab.
   scrolled into view and `loop` plays it again after a pause.
 - The first command has a copy button. A screen reader gets the whole
   script as text at once; under reduced motion it is all there from the start.
+- Its right-click menu copies every command and plays the script again.
 
 Props:
 - lines: TerminalLine[]
@@ -9258,6 +9279,7 @@ Props:
 - prompt?: string = "$"
 - speed?: number = 35 — Typing speed, ms per character.
 - loop?: boolean = false
+- labels?: Partial<TerminalLabels>
 
 Example (Terminal):
 ```vue
@@ -9623,10 +9645,14 @@ backup history, the launcher's patch notes.
   of the app's own (a diff, a link, a button).
 - An ordered list to a screen reader; times are <time> elements.
 - `pending` adds a last event still in progress, its dot pulsing.
+- Events rise in one after another on first show, and a new one arriving
+  later rises in on its own. `itemMenu(item)` gives an event a right-click
+  menu (open the deploy, copy its id…).
 
 Props:
 - items: TimelineItem[]
 - pending?: string — A trailing event still underway ("Deploying…").
+- itemMenu?: ((item: TimelineItem) => ContextMenuItemDef[]) — An event's right-click menu.
 
 Slots: #item { item: TimelineItem; index: number; }
 
@@ -9912,6 +9938,8 @@ current pick is.
 - Typing in the search box filters to matching nodes and the way to them.
 - A tree to the keyboard: ↑ ↓ move, → opens or goes in, ← closes or goes
   up, Enter or Space picks, Home End jump, Escape closes the list.
+- Opening a branch slides its children in; a branch's right-click menu
+  expands or collapses everything under it.
 
 Props:
 - items: TreeSelectNode[]
@@ -10060,6 +10088,8 @@ Pairs with useUploadQueue (which runs them) and LpDropzone (which takes them).
 - Cancel while queued or uploading, Retry after a failure or a cancel,
   Remove once it is finished. Each is a named button.
 - A list to a screen reader; a status line says when a file finishes or fails.
+- Rows slide in when added and fold away when removed; the icon turns over
+  into the outcome. A row's right-click menu holds the same actions.
 
 Props:
 - items: UploadItem[]

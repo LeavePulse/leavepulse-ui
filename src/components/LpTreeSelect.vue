@@ -18,6 +18,9 @@ export type TreeSelectLabels = {
   empty: string
   /** With `multiple`, the trigger's text: `{count}` picked. */
   selected: string
+  /** A branch's right-click menu. */
+  expandAll: string
+  collapseAll: string
 }
 </script>
 
@@ -36,10 +39,13 @@ export type TreeSelectLabels = {
  * - Typing in the search box filters to matching nodes and the way to them.
  * - A tree to the keyboard: ↑ ↓ move, → opens or goes in, ← closes or goes
  *   up, Enter or Space picks, Home End jump, Escape closes the list.
+ * - Opening a branch slides its children in; a branch's right-click menu
+ *   expands or collapses everything under it.
  */
 import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpPopover from "./LpPopover.vue"
 
@@ -58,7 +64,7 @@ const props = withDefaults(
 const model = defineModel<string | string[] | undefined>()
 const labels = useLabels<TreeSelectLabels>(
   "treeSelect",
-  { placeholder: "Select…", search: "Search…", empty: "Nothing found", selected: "{count} selected" },
+  { placeholder: "Select…", search: "Search…", empty: "Nothing found", selected: "{count} selected", expandAll: "Expand all", collapseAll: "Collapse all" },
   () => props.labels,
 )
 
@@ -126,10 +132,10 @@ const rows = computed(() => {
 })
 
 const active = ref(0)
-const list = ref<HTMLElement | null>(null)
+const listGroup = ref<{ $el: HTMLElement } | null>(null)
 function focusRow(i: number) {
   active.value = Math.max(0, Math.min(rows.value.length - 1, i))
-  void nextTick(() => list.value?.querySelector<HTMLElement>(`[data-row="${active.value}"]`)?.focus())
+  void nextTick(() => listGroup.value?.$el.querySelector<HTMLElement>(`[data-row="${active.value}"]`)?.focus())
 }
 function toggleOpen(value: string, on?: boolean) {
   const next = new Set(expanded.value)
@@ -137,6 +143,23 @@ function toggleOpen(value: string, on?: boolean) {
   else next.delete(value)
   expanded.value = next
 }
+/* A branch's menu: everything under it open, or shut. */
+function subtree(node: TreeSelectNode): string[] {
+  return node.children?.length ? [node.value, ...node.children.flatMap(subtree)] : []
+}
+function setAll(node: TreeSelectNode, on: boolean) {
+  const next = new Set(expanded.value)
+  for (const v of subtree(node)) on ? next.add(v) : next.delete(v)
+  expanded.value = next
+}
+const rowMenu = (r: { node: TreeSelectNode; hasChildren: boolean }): ContextMenuItemDef[] =>
+  r.hasChildren
+    ? [
+        { label: labels.value.expandAll, icon: "lucide:chevrons-up-down", onSelect: () => setAll(r.node, true) },
+        { label: labels.value.collapseAll, icon: "lucide:chevrons-down-up", onSelect: () => setAll(r.node, false) },
+      ]
+    : []
+
 const choosable = (r: { node: TreeSelectNode; hasChildren: boolean }) => !r.node.disabled && (!r.hasChildren || props.branches)
 
 function choose(i: number) {
@@ -204,10 +227,21 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
             @keydown.down.prevent="focusRow(0)"
           />
         </div>
-        <ul ref="list" role="tree" :aria-multiselectable="multiple || undefined" class="m-0 min-h-0 flex-1 list-none overflow-y-auto p-1" @keydown="onKeydown">
+        <TransitionGroup
+          ref="listGroup"
+          tag="ul"
+          role="tree"
+          :aria-multiselectable="multiple || undefined"
+          class="relative m-0 min-h-0 flex-1 list-none overflow-y-auto p-1"
+          enter-active-class="transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+          enter-from-class="opacity-0 -translate-y-1"
+          leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+          leave-to-class="opacity-0"
+          move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+          @keydown="onKeydown"
+        >
+          <LpContextMenu v-for="(r, i) in rows" :key="r.node.value" :items="rowMenu(r)" :title="r.node.label">
           <li
-            v-for="(r, i) in rows"
-            :key="r.node.value"
             role="treeitem"
             :aria-level="r.level"
             :aria-expanded="r.hasChildren ? (r.open ? 'true' : 'false') : undefined"
@@ -215,7 +249,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
             :aria-disabled="r.node.disabled || undefined"
             :tabindex="i === active ? 0 : -1"
             :data-row="i"
-            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-inner pe-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-inner pe-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             :class="[
               isPicked(r.node.value) ? 'bg-brand-soft text-ink' : 'text-ink hover:bg-ink/[0.05]',
               r.node.disabled ? 'cursor-not-allowed opacity-50' : '',
@@ -224,17 +258,18 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full")
             @click="active = i; choose(i)"
           >
             <span class="grid size-4 shrink-0 place-items-center text-muted" @click.stop="r.hasChildren && toggleOpen(r.node.value)">
-              <LpIcon v-if="r.hasChildren" name="lucide:chevron-right" :size="13" class="transition-transform duration-[var(--duration-fast)]" :class="r.open ? 'rotate-90' : ''" />
+              <LpIcon v-if="r.hasChildren" name="lucide:chevron-right" :size="13" class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] rtl:-scale-x-100" :class="r.open ? 'rotate-90' : ''" />
             </span>
-            <span v-if="multiple && choosable(r)" class="grid size-4 shrink-0 place-items-center rounded-[4px] border" :class="isPicked(r.node.value) ? 'border-brand bg-brand text-ink-inverse' : 'border-line-strong'" aria-hidden="true">
-              <LpIcon v-if="isPicked(r.node.value)" name="lucide:check" :size="11" />
+            <span v-if="multiple && choosable(r)" class="grid size-4 shrink-0 place-items-center rounded-[4px] border transition-colors duration-[var(--duration-fast)]" :class="isPicked(r.node.value) ? 'border-brand bg-brand text-ink-inverse' : 'border-line-strong'" aria-hidden="true">
+              <LpIcon v-if="isPicked(r.node.value)" name="lucide:check" :size="11" class="animate-[indicator-in_140ms_var(--ease-emphasized)]" />
             </span>
             <LpIcon v-if="r.node.icon" :name="r.node.icon" :size="14" class="shrink-0 text-muted" />
             <span class="min-w-0 flex-1 truncate">{{ r.node.label }}</span>
-            <LpIcon v-if="!multiple && isPicked(r.node.value)" name="lucide:check" :size="14" class="shrink-0 text-brand" />
+            <LpIcon v-if="!multiple && isPicked(r.node.value)" name="lucide:check" :size="14" class="shrink-0 text-brand animate-[indicator-in_140ms_var(--ease-emphasized)]" />
           </li>
-          <li v-if="!rows.length" role="none" class="px-3 py-4 text-center text-sm italic text-muted">{{ labels.empty }}</li>
-        </ul>
+          </LpContextMenu>
+          <li v-if="!rows.length" key="lp-tree-empty" role="none" class="px-3 py-4 text-center text-sm italic text-muted">{{ labels.empty }}</li>
+        </TransitionGroup>
       </div>
     </LpPopover>
   </div>

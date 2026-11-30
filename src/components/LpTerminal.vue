@@ -12,6 +12,9 @@ export interface TerminalLine {
   /** Pause before this line, ms. */
   delay?: number
 }
+
+/** Wording of LpTerminal's right-click menu. */
+export type TerminalLabels = { copy: string; replay: string }
 </script>
 
 <script setup lang="ts">
@@ -25,11 +28,15 @@ export interface TerminalLine {
  *   scrolled into view and `loop` plays it again after a pause.
  * - The first command has a copy button. A screen reader gets the whole
  *   script as text at once; under reduced motion it is all there from the start.
+ * - Its right-click menu copies every command and plays the script again.
  */
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useReveal } from "../composables/useReveal"
+import { useClipboard } from "../composables/useClipboard"
+import { useLabels } from "../composables/useLpConfig"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpCopyButton from "./LpCopyButton.vue"
 import { toneLook } from "./tone"
 
@@ -41,6 +48,7 @@ const props = withDefaults(
     /** Typing speed, ms per character. */
     speed?: number
     loop?: boolean
+    labels?: Partial<TerminalLabels>
   }>(),
   { prompt: "$", speed: 35, loop: false },
 )
@@ -83,12 +91,20 @@ function step() {
 watch(revealed, (now) => now && play(), { immediate: true })
 onBeforeUnmount(() => clearTimeout(timer))
 
+const labels = useLabels<TerminalLabels>("terminal", { copy: "Copy the commands", replay: "Play again" }, () => props.labels)
+const clipboard = useClipboard()
+const menu = computed<ContextMenuItemDef[]>(() => [
+  { label: labels.value.copy, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.lines.filter((l) => l.type === "command").map((l) => l.text).join("\n")) },
+  { label: labels.value.replay, icon: "lucide:rotate-ccw", onSelect: play },
+])
+
 const firstCommand = computed(() => props.lines.find((l) => l.type === "command")?.text)
 const toneText = (tone?: string) => (tone === "muted" || !tone ? "text-muted-strong" : toneLook(tone).text)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden rounded-card border border-line bg-[oklch(0.17_0_0)] text-[oklch(0.92_0_0)] shadow-panel")
 </script>
 
 <template>
+  <LpContextMenu :items="menu" :title="title">
   <div ref="el" v-bind="rest" :class="rootClass" data-lp-terminal>
     <div class="flex h-9 items-center gap-3 border-b border-white/10 px-3">
       <span class="flex gap-1.5" aria-hidden="true"><span class="size-2.5 rounded-full bg-danger/70" /><span class="size-2.5 rounded-full bg-accent/70" /><span class="size-2.5 rounded-full bg-action/70" /></span>
@@ -105,4 +121,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
       </div>
     </div>
   </div>
+  </LpContextMenu>
 </template>

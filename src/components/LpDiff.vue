@@ -14,6 +14,10 @@ export type DiffLabels = {
   /** Said before a line that was added / removed. */
   added: string
   removed: string
+  /** The right-click menu. */
+  copyBefore: string
+  copyAfter: string
+  showAll: string
 }
 </script>
 
@@ -30,11 +34,15 @@ export type DiffLabels = {
  *   `context` lines around each change.
  * - Removed lines are tinted danger, added action, with their line numbers.
  *   A screen reader hears each line's change as "added" / "removed".
+ * - Unfolded lines and a switch of view fade in. The right-click menu copies
+ *   either side, shows every line, and switches the view.
  */
 import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { diffLines, foldUnchanged, type DiffLine } from "./diff"
+import { useClipboard } from "../composables/useClipboard"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpSegmented from "./LpSegmented.vue"
 
 const props = withDefaults(
@@ -52,7 +60,7 @@ const props = withDefaults(
 )
 const labels = useLabels<DiffLabels>(
   "diff",
-  { summary: "{added} added, {removed} removed", expand: "{n} unchanged lines", unified: "Unified", split: "Split", noChanges: "No changes", added: "Added", removed: "Removed" },
+  { summary: "{added} added, {removed} removed", expand: "{n} unchanged lines", unified: "Unified", split: "Split", noChanges: "No changes", added: "Added", removed: "Removed", copyBefore: "Copy before", copyAfter: "Copy after", showAll: "Show all lines" },
   () => props.labels,
 )
 
@@ -61,7 +69,8 @@ const lines = computed(() => diffLines(props.before, props.after))
 const opened = ref(new Set<number>())
 const rows = computed(() => {
   const folded = foldUnchanged(lines.value, props.context)
-  return folded.flatMap((r) => (r.op === "gap" && opened.value.has(r.at) ? lines.value.slice(r.at, r.at + r.count) : [r]))
+  if (allShown.value) return lines.value
+  return folded.flatMap((r) => (r.op === "gap" && opened.value.has(r.at) ? lines.value.slice(r.at, r.at + r.count).map((l) => ({ ...l, fresh: true })) : [r]))
 })
 const added = computed(() => lines.value.filter((l) => l.op === "add").length)
 const removed = computed(() => lines.value.filter((l) => l.op === "remove").length)
@@ -90,6 +99,16 @@ const pairs = computed(() => {
   return out
 })
 
+const clipboard = useClipboard()
+const allShown = ref(false)
+const menu = computed<ContextMenuItemDef[]>(() => [
+  { label: labels.value.copyBefore, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.before) },
+  { label: labels.value.copyAfter, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.after) },
+  { label: labels.value.showAll, icon: "lucide:unfold-vertical", separatorBefore: true, disabled: !rows.value.some((r) => r.op === "gap"), onSelect: () => (allShown.value = true) },
+  { label: labels.value.unified, selected: shownMode.value === "unified", separatorBefore: true, onSelect: () => (shownMode.value = "unified") },
+  { label: labels.value.split, selected: shownMode.value === "split", onSelect: () => (shownMode.value = "split") },
+])
+
 const open = (at: number) => (opened.value = new Set([...opened.value, at]))
 const tint = (op?: string) => (op === "add" ? "bg-action/10" : op === "remove" ? "bg-danger/10" : "")
 const mark = (op?: string) => (op === "add" ? "+" : op === "remove" ? "−" : " ")
@@ -99,6 +118,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
 </script>
 
 <template>
+  <LpContextMenu :items="menu" :title="title">
   <div v-bind="rest" :class="rootClass" data-lp-diff :data-mode="shownMode">
     <div class="flex items-center gap-3 border-b border-line bg-surface-raised px-3 py-2" data-part="header">
       <span v-if="title" class="truncate font-mono font-medium text-ink">{{ title }}</span>
@@ -118,10 +138,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
         :aria-label="title"
       />
     </div>
-    <div class="overflow-x-auto font-mono leading-5">
+    <Transition
+      mode="out-in"
+      enter-active-class="transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+      leave-to-class="opacity-0"
+    >
+    <div :key="shownMode" class="overflow-x-auto font-mono leading-5">
       <table v-if="shownMode === 'unified'" class="w-full border-collapse">
         <tbody>
-          <tr v-for="(r, i) in rows" :key="i" :class="r.op === 'gap' ? '' : tint(r.op)" :data-op="r.op">
+          <tr v-for="(r, i) in rows" :key="i" :class="[r.op === 'gap' ? '' : tint(r.op), 'fresh' in r ? 'animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none' : '']" :data-op="r.op">
             <td v-if="r.op === 'gap'" colspan="4" class="p-0">
               <button type="button" class="w-full bg-surface px-3 py-1 text-start text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring" @click="open(r.at)">⋯ {{ labels.expand.replace("{n}", String(r.count)) }}</button>
             </td>
@@ -150,5 +177,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
         </tbody>
       </table>
     </div>
+    </Transition>
   </div>
+  </LpContextMenu>
 </template>

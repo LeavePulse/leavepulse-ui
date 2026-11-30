@@ -28,8 +28,12 @@ export interface TimelineItem {
  *   of the app's own (a diff, a link, a button).
  * - An ordered list to a screen reader; times are <time> elements.
  * - `pending` adds a last event still in progress, its dot pulsing.
+ * - Events rise in one after another on first show, and a new one arriving
+ *   later rises in on its own. `itemMenu(item)` gives an event a right-click
+ *   menu (open the deploy, copy its id…).
  */
 import { useMergedAttrs } from "../composables/useMergedClass"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRelativeTime from "./LpRelativeTime.vue"
 import { toneLook } from "./tone"
@@ -38,6 +42,8 @@ defineProps<{
   items: TimelineItem[]
   /** A trailing event still underway ("Deploying…"). */
   pending?: string
+  /** An event's right-click menu. */
+  itemMenu?: (item: TimelineItem) => ContextMenuItemDef[]
 }>()
 
 const isMoment = (t: TimelineItem["time"]) =>
@@ -47,37 +53,49 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative m-0 fle
 </script>
 
 <template>
-  <ol v-bind="rest" :class="rootClass" data-lp-timeline>
-    <li v-for="(item, i) in items" :key="item.id" class="relative flex gap-3 pb-5 last:pb-0" data-part="item">
-      <!-- The line runs from this dot to the next. -->
-      <span v-if="i < items.length - 1 || pending" class="absolute bottom-0 start-[11px] top-6 w-px bg-line" aria-hidden="true" />
-      <span
-        class="relative z-[1] mt-0.5 grid size-6 shrink-0 place-items-center rounded-full"
-        :class="item.icon ? [toneLook(item.tone).softBg, toneLook(item.tone).text] : ''"
-        aria-hidden="true"
-        data-part="marker"
-      >
-        <LpIcon v-if="item.icon" :name="item.icon" :size="13" />
-        <span v-else class="size-2.5 rounded-full ring-4 ring-surface" :class="toneLook(item.tone).bg" />
-      </span>
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5" data-part="content">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-          <p class="m-0 text-sm font-medium text-ink">{{ item.title }}</p>
-          <template v-if="item.time !== undefined">
-            <LpRelativeTime v-if="isMoment(item.time)" :date="item.time" class="shrink-0 text-xs text-muted" />
-            <span v-else class="shrink-0 text-xs text-muted">{{ item.time }}</span>
-          </template>
+  <TransitionGroup
+    tag="ol"
+    appear
+    v-bind="rest"
+    :class="rootClass"
+    enter-active-class="transition-[opacity,translate] duration-[var(--duration-slow)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+    enter-from-class="opacity-0 translate-y-2"
+    move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]"
+    data-lp-timeline
+  >
+    <LpContextMenu v-for="(item, i) in items" :key="item.id" :items="itemMenu ? itemMenu(item) : []" :title="item.title">
+      <li class="relative flex gap-3 pb-5 last:pb-0" :style="{ transitionDelay: `${Math.min(i, 8) * 45}ms` }" data-part="item">
+        <!-- The line runs from this marker to the next. -->
+        <span v-if="i < items.length - 1 || pending" class="absolute bottom-0 start-[11px] top-[22px] w-px bg-line" aria-hidden="true" />
+        <!-- Its middle on the title's line: a 24px marker against a 20px line. -->
+        <span
+          class="relative z-[1] -mt-0.5 grid size-6 shrink-0 place-items-center rounded-full"
+          :class="item.icon ? [toneLook(item.tone).softBg, toneLook(item.tone).text] : ''"
+          aria-hidden="true"
+          data-part="marker"
+        >
+          <LpIcon v-if="item.icon" :name="item.icon" :size="13" />
+          <span v-else class="size-2.5 rounded-full ring-4 ring-surface" :class="toneLook(item.tone).bg" />
+        </span>
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5" data-part="content">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+            <p class="m-0 text-sm font-medium text-ink">{{ item.title }}</p>
+            <template v-if="item.time !== undefined">
+              <LpRelativeTime v-if="isMoment(item.time)" :date="item.time" class="shrink-0 text-xs text-muted" />
+              <span v-else class="shrink-0 text-xs text-muted">{{ item.time }}</span>
+            </template>
+          </div>
+          <p v-if="item.description" class="m-0 text-sm text-muted">{{ item.description }}</p>
+          <slot name="item" :item="item" :index="i" />
         </div>
-        <p v-if="item.description" class="m-0 text-sm text-muted">{{ item.description }}</p>
-        <slot name="item" :item="item" :index="i" />
-      </div>
-    </li>
-    <li v-if="pending" class="relative flex gap-3" data-part="pending">
-      <span class="relative z-[1] mt-0.5 grid size-6 shrink-0 place-items-center" aria-hidden="true">
+      </li>
+    </LpContextMenu>
+    <li v-if="pending" key="lp-timeline-pending" class="relative flex gap-3" data-part="pending">
+      <span class="relative z-[1] -mt-0.5 grid size-6 shrink-0 place-items-center" aria-hidden="true">
         <span class="absolute size-2.5 animate-ping rounded-full bg-brand/60 motion-reduce:animate-none" />
         <span class="size-2.5 rounded-full bg-brand" />
       </span>
       <p class="m-0 text-sm text-muted">{{ pending }}</p>
     </li>
-  </ol>
+  </TransitionGroup>
 </template>

@@ -20,6 +20,11 @@
     "description": "Single mode: whether the open section can be closed, leaving none."
    },
    {
+    "name": "labels",
+    "type": "Partial<AccordionLabels> | undefined",
+    "required": false
+   },
+   {
     "name": "modelValue",
     "type": "string | string[] | null | undefined",
     "required": false,
@@ -1285,6 +1290,11 @@
     "type": "((item: BarListItem) => void) | undefined",
     "required": false,
     "description": "Listening makes the rows buttons (a prop, so the list can tell someone listens)."
+   },
+   {
+    "name": "itemMenu",
+    "type": "((item: BarListItem) => ContextMenuItemDef[]) | undefined",
+    "required": false
    }
   ],
   "events": [],
@@ -2453,6 +2463,11 @@
      "horizontal",
      "vertical"
     ]
+   },
+   {
+    "name": "labels",
+    "type": "Partial<CheckboxGroupLabels> | undefined",
+    "required": false
    },
    {
     "name": "modelValue",
@@ -4990,6 +5005,16 @@
    {
     "name": "labels",
     "type": "Partial<EventCalendarLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "eventMenu",
+    "type": "((event: CalendarEvent) => ContextMenuItemDef[]) | undefined",
+    "required": false
+   },
+   {
+    "name": "dayMenu",
+    "type": "((day: Date) => ContextMenuItemDef[]) | undefined",
     "required": false
    },
    {
@@ -14210,6 +14235,11 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "false"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TerminalLabels> | undefined",
+    "required": false
    }
   ],
   "events": [],
@@ -14723,6 +14753,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "A trailing event still underway (\"Deploying…\")."
+   },
+   {
+    "name": "itemMenu",
+    "type": "((item: TimelineItem) => ContextMenuItemDef[]) | undefined",
+    "required": false,
+    "description": "An event's right-click menu."
    }
   ],
   "events": [],
