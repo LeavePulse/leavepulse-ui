@@ -241,6 +241,14 @@ function clear() {
   redraw()
   publish()
 }
+/* Clear disables itself once there is nothing to clear: focus goes to where signing starts again, not to <body>. */
+const nameInput = ref<HTMLInputElement | null>(null)
+function clearFromButton(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  const had = button.ownerDocument.activeElement === button
+  clear()
+  if (had) void nextTick(() => (typing.value ? nameInput.value : canvas.value)?.focus())
+}
 function onKeydown(event: KeyboardEvent) {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
     event.preventDefault()
@@ -319,7 +327,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
     >
       <canvas
         ref="canvas"
-        class="absolute inset-0 size-full touch-none outline-none"
+        class="absolute inset-0 size-full touch-none rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         role="img"
         :tabindex="typing || disabled ? -1 : 0"
         :aria-label="`${labels.pad}: ${empty ? labels.placeholder : labels.signed}`"
@@ -348,6 +356,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       </Transition>
       <input
         v-if="typing"
+        ref="nameInput"
         v-model="typed"
         type="text"
         autocomplete="name"
@@ -382,7 +391,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         class="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted outline-none transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
         :class="typing ? 'ms-auto' : ''"
         :disabled="disabled || empty"
-        @click="clear"
+        @click="clearFromButton"
       >
         <LpIcon name="lucide:eraser" :size="13" /> {{ labels.clear }}
       </button>
