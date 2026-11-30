@@ -39,9 +39,39 @@ export type FieldRule<V, T> = (value: V, values: T) => FormErrorMessage | Promis
 export type FormRules<T> = { [K in keyof T]?: FieldRule<T[K], T> | FieldRule<T[K], T>[] }
 export type FormErrors<T> = Partial<Record<keyof T | "form", string>>
 
+/**
+ * The Standard Schema interface (standardschema.dev), the part a form needs:
+ * zod, valibot, arktype, effect schema and others implement it, so any of them
+ * can check a form with no adapter and no dependency here.
+ */
+export interface StandardSchema {
+  readonly "~standard": {
+    readonly version: 1
+    readonly validate: (value: unknown) => StandardResult | Promise<StandardResult>
+  }
+}
+type StandardResult = { readonly value?: unknown; readonly issues?: undefined } | { readonly issues: ReadonlyArray<{ readonly message: string; readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> }> }
+
+/** Issues by field: the first segment of each issue's path names the field; an issue with no path is the form's. */
+export async function schemaErrors<T>(schema: StandardSchema, values: T): Promise<FormErrors<T>> {
+  const result = await schema["~standard"].validate(values)
+  const out: Record<string, string> = {}
+  for (const issue of result.issues ?? []) {
+    const head = issue.path?.[0]
+    const key = head === undefined ? "form" : String(typeof head === "object" ? head.key : head)
+    out[key] ??= issue.message
+  }
+  return out as FormErrors<T>
+}
+
 export interface UseFormOptions<T extends object> {
   initial: MaybeRefOrGetter<T>
   rules?: FormRules<T>
+  /**
+   * A Standard Schema (zod, valibot, arktype…) for the whole form. Its issues
+   * land on the fields their path names, alongside `rules` and `validate`.
+   */
+  schema?: StandardSchema
   /** Cross-field checks; return messages by field, or under `form` for the whole form. */
   validate?: (values: T) => FormErrors<T> | void | Promise<FormErrors<T> | void>
 }
@@ -154,6 +184,8 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T
       const found = message(await r(plain()[name], plain()))
       if (found) return found
     }
+    // The schema checks the whole form, but a field touched on its own is told only its own issue.
+    if (options.schema) return (await schemaErrors(options.schema, plain()))[name]
     return undefined
   }
 
@@ -168,10 +200,14 @@ export function useForm<T extends object>(options: UseFormOptions<T>): UseForm<T
   }
 
   async function runForm(): Promise<boolean> {
-    if (!options.validate) return true
+    if (!options.validate && !options.schema) return true
     const run = Symbol()
     runs.set("form", run)
-    const found = (await options.validate(plain())) ?? {}
+    const [own, fromSchema] = await Promise.all([
+      options.validate ? options.validate(plain()) : undefined,
+      options.schema ? schemaErrors(options.schema, plain()) : undefined,
+    ])
+    const found = { ...(fromSchema ?? {}), ...(own ?? {}) } as FormErrors<T>
     if (runs.get("form") !== run) return true
     for (const [name, text] of fromForm) if (errors[name] === text) delete errors[name]
     fromForm.clear()
