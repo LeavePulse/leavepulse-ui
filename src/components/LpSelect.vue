@@ -12,6 +12,8 @@ export type SelectLabels = {
   searchLabel: string
   empty: string
   loading: string
+  /** The option that adds what was typed, with `creatable`. `{query}` is the text. */
+  create: string
 }
 
 /** The select's parts, for its `ui` prop, `lpConfig({ ui: { select } })` and `[data-part]` CSS. */
@@ -129,6 +131,12 @@ const props = withDefaults(
      * (the default, 300). Groups are flattened while virtual.
      */
     virtual?: boolean | number
+    /**
+     * With a search box, offer what was typed as a new option when nothing
+     * matches it exactly: picking it emits `create` with the text. The app adds
+     * the option (and sets the value, usually to the new one).
+     */
+    creatable?: boolean
   }>(),
   { palette: undefined,
     searchable: false,
@@ -158,6 +166,7 @@ const labels = useLabels<SelectLabels>(
     searchLabel: "Search options",
     empty: "Nothing found",
     loading: "Searching…",
+    create: "Create “{query}”",
   },
   () => props.labels,
 )
@@ -202,6 +211,8 @@ const emit = defineEmits<{
   (e: "update:searchTerm", value: string): void
   /** Focus left the whole field (not into its own list or clear button). */
   (e: "blur", event: FocusEvent): void
+  /** `creatable`: the typed text was picked as a new option. */
+  (e: "create", query: string): void
 }>()
 
 // Server-side search is active when the parent binds searchTerm.
@@ -385,6 +396,20 @@ const grouped = computed(() => {
   })
   return order.map((group) => ({ group, items: byGroup.get(group)! }))
 })
+/* `creatable`: what was typed, when no option is called exactly that. */
+const createText = computed(() => {
+  const q = query.value.trim()
+  if (!props.creatable || !q) return ""
+  return allOptions.value.some((o) => o.label.toLowerCase() === q.toLowerCase()) ? "" : q
+})
+const CREATE_VALUE = "\u0000__lp_create__"
+function onCreate() {
+  const text = createText.value
+  if (!text) return
+  emit("create", text)
+  query.value = ""
+}
+
 const isVirtual = computed(() => (typeof props.virtual === "number" ? filtered.value.length > props.virtual : props.virtual))
 
 /*
@@ -708,6 +733,15 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
           <div v-if="busy && !filtered.length" :class="ui.empty" data-part="empty">
             {{ loadingLabel }}
           </div>
+          <ComboboxItem
+            v-if="createText"
+            :value="CREATE_VALUE"
+            :class="ui.option"
+            data-part="create"
+            @select.prevent="onCreate"
+          >
+            <span class="flex min-w-0 items-center gap-2"><LpIcon name="lucide:plus" :size="14" class="shrink-0 text-brand" /><span class="truncate">{{ labels.create.replace("{query}", createText) }}</span></span>
+          </ComboboxItem>
           <ComboboxEmpty v-else-if="!busy" :class="ui.empty" data-part="empty">
             <slot name="empty" :query="query">{{ emptyLabel }}</slot>
           </ComboboxEmpty>

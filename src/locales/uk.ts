@@ -578,6 +578,7 @@ export const uk: KitLabels = {
     searchLabel: "Пошук варіантів",
     empty: "Нічого не знайдено",
     loading: "Пошук…",
+    create: "Створити «{query}»",
   },
   shortcuts: {
     title: "Клавіатурні скорочення",

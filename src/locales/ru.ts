@@ -367,6 +367,7 @@ export const ru: KitLabels = {
     searchLabel: "Поиск вариантов",
     empty: "Ничего не найдено",
     loading: "Поиск…",
+    create: "Создать «{query}»",
   },
   shortcuts: {
     title: "Сочетания клавиш",

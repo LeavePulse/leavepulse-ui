@@ -8,7 +8,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Select",
   description:
-    "Searchable or multiple select on reka-ui.\n\n- Options: values may be string OR number; an option can carry an `image` or `icon` and be `disabled`.\n- Trigger: shows the pick with its picture and a muted hint; `multiple` shows chips that collapse to \"+N\" when the row is full, and `@change` carries the value just toggled.\n- Server-side search: v-model:searchTerm + :loading; a pick stays named after it drops out of the results (remembered for the session, or told through `selected`).\n- Placeholder and list texts come from the `select` labels.",
+    "Searchable or multiple select on reka-ui.\n\n- Options: values may be string OR number; an option can carry an `image` or `icon` and be `disabled`.\n- Trigger: shows the pick with its picture and a muted hint; `multiple` shows chips that collapse to \"+N\" when the row is full, and `@change` carries the value just toggled.\n- Server-side search: v-model:searchTerm + :loading; a pick stays named after it drops out of the results (remembered for the session, or told through `selected`).\n- Placeholder and list texts come from the `select` labels.\n\nOptions take a `group` heading (listed under it, groups in first-seen order). `load(query, signal)` fetches the options as the list opens and as you type, earlier requests aborted, picks keeping their names. Above 300 options only the ones in view render (`virtual`). `creatable` offers what was typed as a new option and emits `create`.",
   components: { LpSelect },
   state: () => reactive({
     people: [

@@ -20,6 +20,13 @@ async function findPlayers(query: string, signal: AbortSignal): Promise<SelectOp
   const all = ["Notch", "Jeb", "Dinnerbone", "Grumm", "Mia", "Kai"]
   return all.filter((n) => n.toLowerCase().includes(query.toLowerCase())).map((n) => ({ value: n.toLowerCase(), label: n }))
 }
+const tag = ref<string>()
+const tags = ref<SelectOption[]>([{ value: "pvp", label: "PvP" }])
+function addTag(text: string) {
+  const value = text.toLowerCase()
+  tags.value = [...tags.value, { value, label: text }]
+  tag.value = value
+}
 const item = ref<number>()
 const items: SelectOption<number>[] = Array.from({ length: 5000 }, (_, i) => ({ value: i, label: `Item ${i}` }))
 </script>
@@ -30,6 +37,8 @@ const items: SelectOption<number>[] = Array.from({ length: 5000 }, (_, i) => ({ 
     <LpSelect v-model="player" :options="[]" :load="findPlayers" :load-delay="50" aria-label="Player" />
     <p data-testid="calls">{{ calls.join("|") }}</p>
     <p data-testid="player">{{ player }}</p>
+    <LpSelect v-model="tag" :options="tags" searchable creatable aria-label="Tag" @create="addTag" />
+    <p data-testid="tag">{{ tag }}</p>
     <LpSelect v-model="item" :options="items" searchable aria-label="Item" />
     <p data-testid="item">{{ item }}</p>
   </div>

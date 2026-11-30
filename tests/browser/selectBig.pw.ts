@@ -34,3 +34,15 @@ test("a list of thousands renders only what is in view, and search still finds t
   await page.getByRole("option", { name: "Item 4999" }).click()
   await expect(page.getByTestId("item")).toHaveText("4999")
 })
+
+test("creatable offers what was typed when nothing matches it, and the app adds it", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=select-big")
+  await page.getByRole("button", { name: /^Tag/ }).click()
+  const search = page.getByRole("combobox", { name: "Search options" }).or(page.getByRole("textbox", { name: "Search options" }))
+  await search.fill("pvp")
+  await expect(page.locator('[data-part="create"]')).toHaveCount(0)
+  await search.fill("Hardcore")
+  await page.getByRole("option", { name: "Create “Hardcore”" }).click()
+  await expect(page.getByTestId("tag")).toHaveText("hardcore")
+  await expect(page.getByRole("button", { name: /^Tag/ })).toContainText("Hardcore")
+})

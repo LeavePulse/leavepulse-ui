@@ -363,6 +363,7 @@ export const es: KitLabels = {
     searchLabel: "Buscar opciones",
     empty: "No se encontró nada",
     loading: "Buscando…",
+    create: "Crear «{query}»",
   },
   shortcuts: {
     title: "Atajos de teclado",
