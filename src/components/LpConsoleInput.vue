@@ -165,7 +165,8 @@ function onKeydown(event: KeyboardEvent) {
       const n = options.value.length
       picked.value = (picked.value + (down ? -1 : 1) + n) % n
     } else walk(down ? -1 : 1)
-  } else if (event.key === "Escape" && open.value) {
+  } else if (event.key === "Escape" && (open.value || finder.pending.value)) {
+    // Also while completions are still on their way: they would open the list after the Escape.
     event.preventDefault()
     closedFor.value = line.value
   }

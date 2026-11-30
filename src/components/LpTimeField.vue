@@ -86,12 +86,25 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   ].join(" "), () => ownAttrs())
 
 usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.value.invalid })
+
+/*
+ * reka's segments cancel every key but Tab, Escape too, so a popover or a
+ * dialog around the field took it as handled and stayed open. Escape is kept
+ * from the segment and sent on from the field, uncancelled.
+ */
+function passEscape(event: KeyboardEvent) {
+  if (event.key !== "Escape" || !event.isTrusted) return
+  event.stopImmediatePropagation()
+  const root = event.currentTarget as HTMLElement
+  root.parentElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }))
+}
 </script>
 
 <template>
   <FieldWrapper v-bind="wrapper">
   <TimeFieldRoot
     v-slot="{ segments }"
+    @keydown.capture="passEscape"
     :model-value="value"
     :hour-cycle="hourCycle"
     :locale="locale"
