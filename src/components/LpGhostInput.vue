@@ -39,6 +39,8 @@ export type GhostSuggest = (text: string, signal: AbortSignal) => string | null 
  *   (the one picked in a list it shows, as a console's completions), and the
  *   field draws it, takes it on Tab or →, and announces it as with `suggest`.
  */
+import { useAsyncTask } from "../composables/useAsyncTask"
+import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { nodeWindow } from "../composables/useView"
@@ -100,8 +102,8 @@ const rest = computed(() => {
   return ""
 })
 
-let timer = 0
-let pending: AbortController | null = null
+/* Asking: debounced, the earlier request aborted, a stale answer dropped (the kit's useAsyncTask). */
+const asker = useAsyncTask<string>()
 /* Controlled: the parent's suggestion, cut to what follows the text. */
 const controlled = computed(() => props.suggestion !== undefined)
 watch(
@@ -117,34 +119,23 @@ watch(
 
 watch(model, (text) => {
   if (dismissedFor.value !== null && dismissedFor.value !== text) dismissedFor.value = null
-  if (controlled.value || !props.suggest) return
-  window.clearTimeout(timer)
-  pending?.abort()
+  const suggest = props.suggest
+  if (controlled.value || !suggest) return
+  asker.cancel()
   if (text.length < props.minChars) {
     ghost.value = ""
     return
   }
   if (rest.value) return // still inside the last suggestion
-  timer = window.setTimeout(() => ask(text), props.debounce)
-})
-
-async function ask(text: string) {
-  if (!props.suggest) return
-  const controller = new AbortController()
-  pending = controller
-  try {
-    let answer = (await props.suggest(text, controller.signal)) ?? ""
-    if (controller.signal.aborted || text !== model.value) return
-    if (answer.toLowerCase().startsWith(text.toLowerCase())) answer = answer.slice(text.length)
-    ghost.value = answer
-    ghostFor.value = text
-  } catch {
+  asker.run(async (signal) => (await suggest(text, signal)) ?? "", {
+    delay: props.debounce,
+    apply: (answer) => {
+      if (text !== model.value) return
+      ghost.value = answer.toLowerCase().startsWith(text.toLowerCase()) ? answer.slice(text.length) : answer
+      ghostFor.value = text
+    },
     // A failed suggestion is no suggestion.
-  }
-}
-onBeforeUnmount(() => {
-  window.clearTimeout(timer)
-  pending?.abort()
+  })
 })
 
 function take(part: string) {
@@ -207,21 +198,15 @@ function measure() {
     letterSpacing: style.letterSpacing,
   }
 }
-let observer: ResizeObserver | null = null
+useResizeObserver(input, measure)
 onMounted(() => {
   void nextTick(measure)
   const el = input.value
   if (!el) return
   for (const type of ["keyup", "click", "select", "focus", "scroll"]) el.addEventListener(type, trackCaret)
   el.ownerDocument.addEventListener("selectionchange", trackCaret)
-  const Observer = nodeWindow(el).ResizeObserver
-  if (Observer) {
-    observer = new Observer(measure)
-    observer.observe(el)
-  }
 })
 onBeforeUnmount(() => {
-  observer?.disconnect()
   input.value?.ownerDocument.removeEventListener("selectionchange", trackCaret)
 })
 watch(model, () => void nextTick(trackCaret))

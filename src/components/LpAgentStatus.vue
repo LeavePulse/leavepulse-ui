@@ -5,8 +5,8 @@ export default { inheritAttrs: false }
 /** What an assistant or a background agent is doing. */
 export type AgentState = "idle" | "thinking" | "searching" | "writing" | "waiting" | "done" | "error"
 
-/** Wording of LpAgentStatus: one line per state, `{s}` is the elapsed seconds. */
-export type AgentStatusLabels = Record<AgentState, string> & { elapsed: string }
+/** Wording of LpAgentStatus: one line per state. The elapsed time uses the kit's `time` units. */
+export type AgentStatusLabels = Record<AgentState, string>
 </script>
 
 <script setup lang="ts">
@@ -28,7 +28,9 @@ export type AgentStatusLabels = Record<AgentState, string> & { elapsed: string }
  *   reader). The line changes are announced politely.
  * - Under reduced motion the orb holds still and only its colour changes.
  */
-import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { useNow } from "../composables/useNow"
+import { DEFAULT_UNIT_LABELS, formatElapsed, type TimeUnitLabels } from "./timeSpan"
+import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useInView } from "../composables/useInView"
@@ -61,7 +63,6 @@ const labels = useLabels<AgentStatusLabels>(
     waiting: "Waiting for you",
     done: "Done",
     error: "Something went wrong",
-    elapsed: "{s}s",
   },
   () => props.labels,
 )
@@ -69,26 +70,32 @@ const labels = useLabels<AgentStatusLabels>(
 const working = computed(() => ["thinking", "searching", "writing"].includes(props.state))
 const line = computed(() => props.label ?? labels.value[props.state])
 
-/* Seconds since the run started: from the first working state to done/error/idle. */
-const seconds = ref(0)
-let timer = 0
-let startedAt = 0
+/* Time since the run started, on the kit's clock (useNow: drift-free, asleep in a hidden tab), written as LpPipeline writes it ("2m 5s"). */
+const startedAt = ref(0)
+const endedAt = ref(0)
 watch(
   working,
   (on) => {
-    if (typeof window === "undefined") return
-    if (on && !timer) {
-      startedAt = Date.now()
-      seconds.value = 0
-      timer = window.setInterval(() => (seconds.value = Math.floor((Date.now() - startedAt) / 1000)), 1000)
-    } else if (!on && timer) {
-      window.clearInterval(timer)
-      timer = 0
+    if (on && !startedAt.value) {
+      startedAt.value = Date.now()
+      endedAt.value = 0
+    } else if (!on && startedAt.value) {
+      endedAt.value = Date.now()
     }
   },
   { immediate: true },
 )
-onBeforeUnmount(() => window.clearInterval(timer))
+watch(
+  () => props.state,
+  (s) => {
+    // A new run after a finished one starts the count again.
+    if (s === "idle") startedAt.value = endedAt.value = 0
+  },
+)
+const now = useNow(() => props.elapsed && working.value)
+const units = useLabels<TimeUnitLabels>("time", DEFAULT_UNIT_LABELS)
+const spent = computed(() => (startedAt.value ? (endedAt.value || now.value) - startedAt.value : 0))
+const elapsedText = computed(() => formatElapsed(Math.floor(spent.value / 1000) * 1000, units.value))
 
 /* Each state speaks in one of the kit's tones; the classes come from tone.ts, so a theme recolours them. */
 const TONE: Record<AgentState, string> = {
@@ -148,8 +155,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `inline-flex item
     <span v-if="!orbOnly" class="flex min-w-0 items-baseline gap-1.5" role="status" aria-live="polite">
       <LpShinyText v-if="working" tone="neutral" class="truncate font-medium">{{ line }}</LpShinyText>
       <span v-else class="truncate font-medium" :class="state === 'idle' ? 'text-muted' : 'text-ink'">{{ line }}</span>
-      <span v-if="elapsed && state !== 'idle' && (working || seconds > 0)" class="shrink-0 text-xs tabular-nums text-muted" aria-hidden="true">
-        {{ labels.elapsed.replace("{s}", String(seconds)) }}
+      <span v-if="elapsed && state !== 'idle' && (working || spent >= 1000)" class="shrink-0 text-xs tabular-nums text-muted" aria-hidden="true">
+        {{ elapsedText }}
       </span>
     </span>
   </span>

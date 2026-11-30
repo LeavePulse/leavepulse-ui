@@ -644,7 +644,6 @@ export const uk: KitLabels = {
     waiting: "Чекає на вас",
     done: "Готово",
     error: "Щось пішло не так",
-    elapsed: "{s} с",
   },
   chatComposer: {
     placeholder: "Повідомлення…",

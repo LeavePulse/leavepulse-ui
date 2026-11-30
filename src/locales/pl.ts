@@ -408,7 +408,6 @@ export const pl: KitLabels = {
     waiting: "Czeka na Ciebie",
     done: "Gotowe",
     error: "Coś poszło nie tak",
-    elapsed: "{s} s",
   },
   chatComposer: {
     placeholder: "Wiadomość…",

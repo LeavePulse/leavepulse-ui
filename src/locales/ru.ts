@@ -409,7 +409,6 @@ export const ru: KitLabels = {
     waiting: "Ждёт вас",
     done: "Готово",
     error: "Что-то пошло не так",
-    elapsed: "{s} с",
   },
   chatComposer: {
     placeholder: "Сообщение…",

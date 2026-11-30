@@ -405,7 +405,6 @@ export const de: KitLabels = {
     waiting: "Wartet auf dich",
     done: "Fertig",
     error: "Etwas ist schiefgelaufen",
-    elapsed: "{s} s",
   },
   chatComposer: {
     placeholder: "Nachricht …",

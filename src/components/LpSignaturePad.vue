@@ -42,6 +42,7 @@ export type SignatureStroke = { x: number; y: number; p: number }[]
  *   signature the same way. The pad itself is a focusable image named by
  *   whether it is signed.
  */
+import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -266,17 +267,13 @@ watch(strokes, (now, before) => {
 
 /* Redraw on resize and when the theme changes the ink; refit when the height changes. */
 watch(() => props.height, () => nextTick(fit))
-let resize: ResizeObserver | null = null
 let themeWatch: MutationObserver | null = null
+useResizeObserver(box, () => {
+  if (box.value && Math.abs(box.value.clientWidth - cssWidth) > 0.5) fit()
+})
 onMounted(() => {
   fit()
   const view = box.value ? nodeWindow(box.value) : null
-  if (view?.ResizeObserver && box.value) {
-    resize = new view.ResizeObserver(() => {
-      if (box.value && Math.abs(box.value.clientWidth - cssWidth) > 0.5) fit()
-    })
-    resize.observe(box.value)
-  }
   const doc = box.value?.ownerDocument
   if (doc && view?.MutationObserver) {
     // The screen follows the theme; the exported picture keeps its own ink, so it is not re-published.
@@ -285,7 +282,6 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
-  resize?.disconnect()
   themeWatch?.disconnect()
 })
 
