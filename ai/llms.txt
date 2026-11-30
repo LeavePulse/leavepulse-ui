@@ -87,6 +87,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 - LpCarousel: Slides seen a few at a time: screenshots of a release, plans side by side, onboarding cards.
 - LpCategoryBar: A straight bar cut into bands with a marker at the value: TPS against red, amber and green, RAM headroom, ping. Fits a table cell or a KPI card where a dial would be too big.
 - LpChart: Line, area and bar charts off one data shape.
+- LpConsoleInput: The line under a server console where commands are typed: RCON, a bot's shell. Sits under LpLogViewer.
 - LpCountdown: Time left until a moment (`to`) or for a wait (`seconds`).
 - LpDataList: Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeh
 - LpDelta: A change at a glance, for a table cell, a list row or a KPI card's corner: "+12%" in green, "−30 ms" in green when lower is better.

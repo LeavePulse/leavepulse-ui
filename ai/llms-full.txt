@@ -1774,6 +1774,46 @@ near the app root, next to LpToaster.
 Props:
 - glass?: boolean = undefined — Frosted glass panel. Follows `provideGlass` when unset.
 
+## LpConsoleInput
+
+import { LpConsoleInput } from "@leavepulse/ui"
+
+Section: Data
+
+The line under a server console where commands are typed: RCON, a bot's
+shell, an admin prompt. Sits under LpLogViewer.
+
+  <LpConsoleInput history-key="console:survival" :complete="completeCommand" @submit="run" />
+
+- Enter sends (`submit` with the trimmed line) and clears; empty lines are
+  not sent.
+- ↑ / ↓ walk back through what was sent (the draft being typed is kept and
+  comes back at the bottom); `history-key` remembers it across reloads.
+- Tab completes from `complete(line)` (sync or async): one match fills in,
+  several are listed above the line and Tab cycles through them; Escape
+  closes the list.
+- `prompt` is the symbol before the line ("›" by default, "$", "/").
+
+Props:
+- complete?: ((line: string) => string[] | Promise<string[]>) — Completions for the line as typed: whole replacement lines, best first.
+- historyKey?: string — Remember the history under this key (the kit's storage).
+- historySize?: number = 100 — Most lines kept in the history.
+- prompt?: string = "›"
+- disabled?: boolean = false
+- labels?: Partial<ConsoleInputLabels>
+- modelValue?: string = ""
+
+Events: update:modelValue [value: string]; submit [line: string]
+
+Example (Console input):
+```vue
+<div class="flex w-[36rem] max-w-full flex-col gap-2">
+  <LpLogViewer :lines="lines" class="h-56" />
+  <LpConsoleInput history-key="preview-console" :complete="complete" @submit="run" />
+  <p class="text-xs text-muted">Try "list", "tps", or "wea" then Tab.</p>
+</div>
+```
+
 ## LpContextMenu
 
 import { LpContextMenu } from "@leavepulse/ui"

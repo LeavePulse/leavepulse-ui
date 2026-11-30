@@ -3276,6 +3276,63 @@
   "events": [],
   "slots": []
  },
+ "LpConsoleInput": {
+  "props": [
+   {
+    "name": "complete",
+    "type": "((line: string) => string[] | Promise<string[]>) | undefined",
+    "required": false,
+    "description": "Completions for the line as typed: whole replacement lines, best first."
+   },
+   {
+    "name": "historyKey",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Remember the history under this key (the kit's storage)."
+   },
+   {
+    "name": "historySize",
+    "type": "number | undefined",
+    "required": false,
+    "default": "100",
+    "description": "Most lines kept in the history."
+   },
+   {
+    "name": "prompt",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"›\""
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ConsoleInputLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   },
+   {
+    "name": "submit",
+    "type": "[line: string]"
+   }
+  ],
+  "slots": []
+ },
  "LpContextMenu": {
   "props": [
    {

@@ -359,6 +359,7 @@ export const pl: KitLabels = {
     hidesIn: "Ukryje się automatycznie",
   },
   uploadList: { list: "Przesyłane pliki", queued: "Oczekuje", progress: "{loaded} z {total}", done: "Przesłano", failed: "Niepowodzenie", canceled: "Anulowano", cancel: "Anuluj przesyłanie {name}", retry: "Ponów {name}", remove: "Usuń {name}" },
+  consoleInput: { input: "Polecenie", placeholder: "Wpisz polecenie…", send: "Wyślij", completions: "Podpowiedzi: {n}" },
   select: {
     clear: "Wyczyść",
     selected: "Wybrano: {count}",

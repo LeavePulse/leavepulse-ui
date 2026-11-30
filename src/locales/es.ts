@@ -356,6 +356,7 @@ export const es: KitLabels = {
     hidesIn: "Se ocultará automáticamente",
   },
   uploadList: { list: "Subidas", queued: "En espera", progress: "{loaded} de {total}", done: "Subido", failed: "Error", canceled: "Cancelado", cancel: "Cancelar la subida de {name}", retry: "Reintentar {name}", remove: "Quitar {name}" },
+  consoleInput: { input: "Comando", placeholder: "Escribe un comando…", send: "Enviar", completions: "Sugerencias: {n}" },
   select: {
     clear: "Borrar",
     selected: "Seleccionados: {count}",

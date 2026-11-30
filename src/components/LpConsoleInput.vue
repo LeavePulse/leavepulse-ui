@@ -1,0 +1,184 @@
+<script lang="ts">
+// The root class is merged with the consumer's (useMergedAttrs).
+export default { inheritAttrs: false }
+
+/** Wording of LpConsoleInput. */
+export type ConsoleInputLabels = {
+  /** The field's name. */
+  input: string
+  placeholder: string
+  send: string
+  /** Read out when Tab has several completions: `{n}` of them. */
+  completions: string
+}
+</script>
+
+<script setup lang="ts">
+/*
+ * The line under a server console where commands are typed: RCON, a bot's
+ * shell, an admin prompt. Sits under LpLogViewer.
+ *
+ *   <LpConsoleInput history-key="console:survival" :complete="completeCommand" @submit="run" />
+ *
+ * - Enter sends (`submit` with the trimmed line) and clears; empty lines are
+ *   not sent.
+ * - ↑ / ↓ walk back through what was sent (the draft being typed is kept and
+ *   comes back at the bottom); `history-key` remembers it across reloads.
+ * - Tab completes from `complete(line)` (sync or async): one match fills in,
+ *   several are listed above the line and Tab cycles through them; Escape
+ *   closes the list.
+ * - `prompt` is the symbol before the line ("›" by default, "$", "/").
+ */
+import { computed, ref, watch } from "vue"
+import { useLabels } from "../composables/useLpConfig"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { usePersisted } from "../composables/usePersisted"
+import LpIcon from "./LpIcon.vue"
+
+const props = withDefaults(
+  defineProps<{
+    /** Completions for the line as typed: whole replacement lines, best first. */
+    complete?: (line: string) => string[] | Promise<string[]>
+    /** Remember the history under this key (the kit's storage). */
+    historyKey?: string
+    /** Most lines kept in the history. */
+    historySize?: number
+    prompt?: string
+    disabled?: boolean
+    labels?: Partial<ConsoleInputLabels>
+  }>(),
+  { historySize: 100, prompt: "›", disabled: false },
+)
+const emit = defineEmits<{ (e: "submit", line: string): void }>()
+const line = defineModel<string>({ default: "" })
+const labels = useLabels<ConsoleInputLabels>(
+  "consoleInput",
+  { input: "Command", placeholder: "Type a command…", send: "Send", completions: "{n} completions" },
+  () => props.labels,
+)
+
+const stored = usePersisted<string[]>(() => props.historyKey || false, [])
+const memory = ref<string[]>([])
+const history = computed({
+  get: () => (props.historyKey ? stored.value : memory.value),
+  set: (v: string[]) => (props.historyKey ? (stored.value = v) : (memory.value = v)),
+})
+
+/* Walking the history: -1 is the draft being typed. */
+let at = -1
+let draft = ""
+const input = ref<HTMLInputElement | null>(null)
+
+function submit() {
+  const text = line.value.trim()
+  if (!text || props.disabled) return
+  emit("submit", text)
+  const list = history.value.filter((h) => h !== text)
+  history.value = [text, ...list].slice(0, props.historySize)
+  line.value = ""
+  at = -1
+  closeCompletions()
+}
+
+function walk(step: 1 | -1) {
+  const list = history.value
+  if (!list.length) return
+  if (at === -1) draft = line.value
+  at = Math.max(-1, Math.min(list.length - 1, at + step))
+  line.value = at === -1 ? draft : list[at]!
+  requestAnimationFrame(() => input.value?.setSelectionRange(line.value.length, line.value.length))
+}
+
+const options = ref<string[]>([])
+const picked = ref(-1)
+const status = ref("")
+function closeCompletions() {
+  options.value = []
+  picked.value = -1
+}
+async function tab(back: boolean) {
+  if (!props.complete) return
+  if (options.value.length) {
+    const n = options.value.length
+    picked.value = (picked.value + (back ? -1 : 1) + n) % n
+    line.value = options.value[picked.value]!
+    return
+  }
+  const found = (await props.complete(line.value)).filter((o) => o !== line.value)
+  if (found.length === 1) line.value = found[0]!
+  else if (found.length > 1) {
+    options.value = found.slice(0, 50)
+    picked.value = -1
+    status.value = labels.value.completions.replace("{n}", String(found.length))
+  }
+}
+watch(line, (v) => {
+  if (picked.value >= 0 && options.value[picked.value] === v) return
+  closeCompletions()
+})
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Enter") {
+    event.preventDefault()
+    submit()
+  } else if (event.key === "ArrowUp" && !options.value.length) {
+    event.preventDefault()
+    walk(1)
+  } else if (event.key === "ArrowDown" && !options.value.length) {
+    event.preventDefault()
+    walk(-1)
+  } else if (event.key === "Tab" && props.complete && (line.value || options.value.length)) {
+    event.preventDefault()
+    void tab(event.shiftKey)
+  } else if (event.key === "Escape" && options.value.length) {
+    event.preventDefault()
+    closeCompletions()
+  }
+}
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex items-center gap-2 rounded-control border border-line bg-surface-soft px-3 font-mono text-sm focus-within:border-brand focus-within:ring-2 focus-within:ring-ring")
+defineExpose({ focus: () => input.value?.focus() })
+</script>
+
+<template>
+  <div v-bind="rest" :class="rootClass" data-lp-console-input>
+    <ul
+      v-if="options.length"
+      class="absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-48 list-none flex-col overflow-y-auto rounded-control border border-line bg-surface-raised p-1 shadow-panel"
+      data-part="completions"
+    >
+      <li
+        v-for="(o, i) in options"
+        :key="o"
+        class="cursor-pointer truncate rounded-inner px-2 py-1"
+        :class="i === picked ? 'bg-brand-soft text-ink' : 'text-muted-strong hover:bg-ink/[0.04]'"
+        @pointerdown.prevent="line = o; closeCompletions(); input?.focus()"
+      >{{ o }}</li>
+    </ul>
+    <span class="select-none text-brand" aria-hidden="true">{{ prompt }}</span>
+    <input
+      ref="input"
+      v-model="line"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="send"
+      :disabled="disabled"
+      :aria-label="labels.input"
+      :placeholder="labels.placeholder"
+      class="h-9 min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted disabled:opacity-55"
+      @keydown="onKeydown"
+    />
+    <button
+      type="button"
+      class="grid size-7 shrink-0 place-items-center rounded-control text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+      :aria-label="labels.send"
+      :disabled="disabled || !line.trim()"
+      @click="submit"
+    >
+      <LpIcon name="lucide:corner-down-left" :size="15" />
+    </button>
+    <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
+  </div>
+</template>

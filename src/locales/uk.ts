@@ -94,6 +94,7 @@ import type { RadialMenuLabels } from "../components/LpRadialMenu.vue"
 import type { BannerLabels } from "../components/LpBanner.vue"
 import type { SplitButtonLabels } from "../components/LpSplitButton.vue"
 import type { UploadListLabels } from "../components/LpUploadList.vue"
+import type { ConsoleInputLabels } from "../components/LpConsoleInput.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
@@ -202,6 +203,7 @@ export interface KitLabels {
   banner: FullLabels<BannerLabels>
   splitButton: FullLabels<SplitButtonLabels>
   uploadList: FullLabels<UploadListLabels>
+  consoleInput: FullLabels<ConsoleInputLabels>
   slideConfirm: FullLabels<SlideConfirmLabels>
   sparkline: FullLabels<SparklineLabels>
   status: FullLabels<StatusLabels>
@@ -573,6 +575,7 @@ export const uk: KitLabels = {
     hidesIn: "Сховається автоматично",
   },
   uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
+  consoleInput: { input: "Команда", placeholder: "Введіть команду…", send: "Надіслати", completions: "Варіантів: {n}" },
   select: {
     clear: "Очистити",
     selected: "Вибрано: {count}",

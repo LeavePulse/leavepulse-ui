@@ -355,7 +355,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-185 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+186 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (39)</summary>
@@ -450,13 +450,14 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (30)</summary>
+<summary><b>Data</b> (31)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
 - `LpCarousel`: A row of slides seen a few at a time: screenshots of a release, plans side by side, a gallery of servers, onboarding cards.
 - `LpCategoryBar`: A straight bar cut into bands, with a marker at the current value: TPS against red / amber / green, RAM headroom, ping bands.
 - `LpChart`: Token-driven SVG chart: line, area and bar off one data shape.
+- `LpConsoleInput`: The line under a server console where commands are typed: RCON, a bot's shell, an admin prompt.
 - `LpCountdown`: Time left until something: "resend the code in 0:42", "maintenance in 2d 3h", "the lobby closes in 4:59".
 - `LpDataList`: Facts about one thing, as label and value pairs: a server's address, region, uptime and version; an account's id, plan and creation date.
 - `LpDelta`: A change at a glance: "+12%" in green, "−3 ms" in green when lower is better, for a table cell, a list row, a KPI card's corner.
