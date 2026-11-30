@@ -8,9 +8,12 @@
  *   <LpApp :config="{ labels: KIT_LOCALES[lang].labels }">
  *
  * `locales` replaces the list ({ value, label } pairs) for an app with its own set.
+ * A right-click is the quick way, as on the theme switcher: the languages as a
+ * menu, the current one ticked, one pick switching at once.
  */
 import { computed } from "vue"
 import { KIT_LOCALES } from "../locales"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpSelect, { type SelectOption } from "./LpSelect.vue"
 
 const props = defineProps<{ locales?: SelectOption[] }>()
@@ -18,8 +21,13 @@ const model = defineModel<string>({ default: "en" })
 const options = computed<SelectOption[]>(
   () => props.locales ?? Object.entries(KIT_LOCALES).map(([value, l]) => ({ value, label: l.name, icon: "lucide:languages" })),
 )
+const menu = computed<ContextMenuItemDef[]>(() =>
+  options.value.map((o) => ({ label: o.label, selected: model.value === o.value, disabled: o.disabled, onSelect: () => (model.value = String(o.value)) })),
+)
 </script>
 
 <template>
-  <LpSelect v-model="model" :options="options" data-lp-locale-select />
+  <LpContextMenu :items="menu">
+    <LpSelect v-model="model" :options="options" data-lp-locale-select />
+  </LpContextMenu>
 </template>

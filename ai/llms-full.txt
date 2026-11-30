@@ -1909,6 +1909,9 @@ shell, an admin prompt. Sits under LpLogViewer.
   several are listed above the line and Tab cycles through them; Escape
   closes the list.
 - `prompt` is the symbol before the line ("›" by default, "$", "/").
+- Its right-click menu, as on the kit's other fields that hold a value:
+  copy the line, paste at the caret, clear it, pick one of the recent
+  commands back into the line, or forget the history.
 
 Props:
 - complete?: ((line: string) => string[] | Promise<string[]>) — Completions for the line as typed: whole replacement lines, best first.
@@ -4351,6 +4354,8 @@ kit's labels through lpConfig or LpApp's config).
   <LpApp :config="{ labels: KIT_LOCALES[lang].labels }">
 
 `locales` replaces the list ({ value, label } pairs) for an app with its own set.
+A right-click is the quick way, as on the theme switcher: the languages as a
+menu, the current one ticked, one pick switching at once.
 
 Props:
 - locales?: SelectOption<SelectValue>[]

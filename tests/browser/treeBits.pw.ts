@@ -28,6 +28,8 @@ test("search keeps matches and the way to them; multiple ticks several and skips
   await page.getByRole("treeitem", { name: "Frankfurt" }).click()
   await expect(page.getByTestId("many")).toHaveText("fra,nyc")
   await page.getByRole("treeitem", { name: "Americas" }).click()
+  // Wait out its entrance: a row still growing from 0 is outside the viewport.
+  await expect(page.getByRole("treeitem", { name: "Dallas" })).toHaveCSS("height", "32px")
   await page.getByRole("treeitem", { name: "Dallas" }).click({ force: true })
   await expect(page.getByTestId("many")).toHaveText("fra,nyc")
 })

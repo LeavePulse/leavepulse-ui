@@ -10,6 +10,12 @@ export type ConsoleInputLabels = {
   send: string
   /** Read out when Tab has several completions: `{n}` of them. */
   completions: string
+  /** The right-click menu. */
+  copy: string
+  paste: string
+  clear: string
+  recent: string
+  clearHistory: string
 }
 </script>
 
@@ -28,11 +34,16 @@ export type ConsoleInputLabels = {
  *   several are listed above the line and Tab cycles through them; Escape
  *   closes the list.
  * - `prompt` is the symbol before the line ("›" by default, "$", "/").
+ * - Its right-click menu, as on the kit's other fields that hold a value:
+ *   copy the line, paste at the caret, clear it, pick one of the recent
+ *   commands back into the line, or forget the history.
  */
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
+import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -53,7 +64,17 @@ const emit = defineEmits<{ (e: "submit", line: string): void }>()
 const line = defineModel<string>({ default: "" })
 const labels = useLabels<ConsoleInputLabels>(
   "consoleInput",
-  { input: "Command", placeholder: "Type a command…", send: "Send", completions: "{n} completions" },
+  {
+    input: "Command",
+    placeholder: "Type a command…",
+    send: "Send",
+    completions: "{n} completions",
+    copy: "Copy",
+    paste: "Paste",
+    clear: "Clear",
+    recent: "Recent commands",
+    clearHistory: "Clear history",
+  },
   () => props.labels,
 )
 
@@ -136,11 +157,54 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+/* ── right-click menu ─────────────────────────────
+   As on LpColorPicker: copy what is there, paste what the clipboard holds
+   (at the caret, replacing a selection), plus what a command line has of its
+   own: the recent commands, picked back into the line rather than sent, and
+   a way to forget them. */
+const clipboard = useClipboard()
+function insertAtCaret(text: string) {
+  const el = input.value
+  const start = el?.selectionStart ?? line.value.length
+  const end = el?.selectionEnd ?? line.value.length
+  line.value = line.value.slice(0, start) + text + line.value.slice(end)
+  void nextTick(() => {
+    el?.focus()
+    el?.setSelectionRange(start + text.length, start + text.length)
+  })
+}
+async function paste() {
+  try {
+    // One line: a pasted block would otherwise send its first line on Enter and lose the rest.
+    insertAtCaret((await navigator.clipboard.readText()).replace(/\s*\n\s*/g, " "))
+  } catch {
+    // Reading the clipboard needs a permission the user may not have granted.
+  }
+}
+const menu = computed<ContextMenuItemDef[]>(() => {
+  if (props.disabled) return []
+  const recent = history.value.slice(0, 8)
+  return [
+    { label: labels.value.copy, icon: "lucide:copy", disabled: !line.value, onSelect: () => void clipboard.copy(line.value) },
+    { label: labels.value.paste, icon: "lucide:clipboard", onSelect: paste },
+    { label: labels.value.clear, icon: "lucide:eraser", disabled: !line.value, onSelect: () => { line.value = ""; input.value?.focus() } },
+    {
+      label: labels.value.recent,
+      icon: "lucide:history",
+      separatorBefore: true,
+      disabled: !recent.length,
+      children: recent.map((cmd) => ({ label: cmd, onSelect: () => { line.value = cmd; void nextTick(() => input.value?.focus()) } })),
+    },
+    { label: labels.value.clearHistory, icon: "lucide:trash-2", danger: true, disabled: !history.value.length, onSelect: () => (history.value = []) },
+  ]
+})
+
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex items-center gap-2 rounded-control border border-line bg-surface-soft px-3 font-mono text-sm focus-within:border-brand focus-within:ring-2 focus-within:ring-ring")
 defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
+  <LpContextMenu :items="menu" :title="labels.input">
   <div v-bind="rest" :class="rootClass" data-lp-console-input>
     <Transition
       enter-active-class="transition-[opacity,translate,scale] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
@@ -188,4 +252,5 @@ defineExpose({ focus: () => input.value?.focus() })
     </button>
     <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
   </div>
+  </LpContextMenu>
 </template>

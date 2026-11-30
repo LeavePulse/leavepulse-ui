@@ -358,7 +358,7 @@ export const es: KitLabels = {
     hidesIn: "Se ocultará automáticamente",
   },
   uploadList: { list: "Subidas", queued: "En espera", progress: "{loaded} de {total}", done: "Subido", failed: "Error", canceled: "Cancelado", cancel: "Cancelar la subida de {name}", retry: "Reintentar {name}", remove: "Quitar {name}" },
-  consoleInput: { input: "Comando", placeholder: "Escribe un comando…", send: "Enviar", completions: "Sugerencias: {n}" },
+  consoleInput: { input: "Comando", placeholder: "Escribe un comando…", send: "Enviar", completions: "Sugerencias: {n}", copy: "Copiar", paste: "Pegar", clear: "Borrar", recent: "Comandos recientes", clearHistory: "Borrar historial" },
   diff: { summary: "Añadidas: {added}, eliminadas: {removed}", expand: "Líneas sin cambios: {n}", unified: "Unificado", split: "En paralelo", noChanges: "Sin cambios", added: "Añadida", removed: "Eliminada", copyBefore: "Copiar «antes»", copyAfter: "Copiar «después»", showAll: "Mostrar todas las líneas" },
   jsonView: { items: "Elementos: {n}", keys: "Claves: {n}", copyPath: "Copiar ruta", copied: "Copiado {path}", invalid: "No es JSON válido: {error}", copyValue: "Copiar valor", expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   treeSelect: { placeholder: "Selecciona…", search: "Buscar…", empty: "No se encontró nada", selected: "Seleccionados: {count}", expandAll: "Expandir todo", collapseAll: "Contraer todo" },

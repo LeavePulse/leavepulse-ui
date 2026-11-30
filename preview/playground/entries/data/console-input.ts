@@ -7,7 +7,7 @@ const COMMANDS = ["say", "list", "tps", "time set day", "time set night", "weath
 export default {
   name: "Console input",
   description:
-    "The line under a server console where commands are typed: RCON, a bot's shell. Sits under LpLogViewer.\n\n- Enter sends (`submit` with the trimmed line) and clears.\n- ↑ / ↓ walk back through what was sent, the draft coming back at the bottom; `history-key` remembers it across reloads.\n- Tab completes from `complete(line)` (sync or async): one match fills in, several are listed above the line and Tab / Shift+Tab cycle through them, Escape closes the list.\n- `prompt` is the symbol before the line.",
+    "The line under a server console where commands are typed: RCON, a bot's shell. Sits under LpLogViewer.\n\n- Enter sends (`submit` with the trimmed line) and clears.\n- ↑ / ↓ walk back through what was sent, the draft coming back at the bottom; `history-key` remembers it across reloads.\n- Tab completes from `complete(line)` (sync or async): one match fills in, several are listed above the line and Tab / Shift+Tab cycle through them, Escape closes the list.\n- `prompt` is the symbol before the line.\n- Right-click: copy the line, paste at the caret, clear it, pick a recent command back into the line, or clear the history.",
   components: { LpConsoleInput, LpLogViewer },
   state: () => {
     const s = reactive({
