@@ -73,5 +73,22 @@ and main should target `[data-lp-app-shell] > main` instead.
   openMenu, title }`), `#header-start`, `#header-center` (centred against the
   whole bar).
 
+## Your own frame: LpShell parts
+
+For a frame LpAppShell does not cover, compose it on the same grid:
+
+```vue
+<LpShell layout="header-first" inset>
+  <LpShellHeader>…</LpShellHeader>
+  <LpShellSidebar><LpSidebar :items="nav" responsive /></LpShellSidebar>
+  <LpShellMain>…</LpShellMain>
+  <LpShellAside>…</LpShellAside>
+  <LpShellBottom>…</LpShellBottom>
+</LpShell>
+```
+
+The parts' order does not matter, a part left out takes no room, and each
+merges its class with its own.
+
 Known consumers at the time: Cursio, BotEco panel (`contentClass` / `asideClass`
 usages need the change above).

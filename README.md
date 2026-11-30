@@ -329,10 +329,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-158 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+164 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (28)</summary>
+<summary><b>Basics</b> (34)</summary>
 
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
 - `LpAvatar`: A person's picture, or their initials on a colour of their own when there is none.
@@ -355,6 +355,12 @@ from the comment that opens the component.
 - `LpRelativeTime`: A date said the way people say it ("3 min ago", "in 2 h"), kept true as time passes, with the exact date one hover away.
 - `LpScrollArea`: Drawn overlay scrollbar (reka ScrollArea).
 - `LpSection`: A section heading with no default slot: a title, an optional line under it and actions on the right; the section's content goes after it, not inside.
+- `LpShell`: An application frame of the app's own, from parts: the same grid of named areas LpAppShell stands on (shellLayout.ts), with the app deciding what goes in each.
+- `LpShellAside`: A column beside the page, in an LpShell: details, a preview, help.
+- `LpShellBottom`: A bar at the frame's foot, in an LpShell: a phone's tab bar, a status line.
+- `LpShellHeader`: The frame's top bar, in an LpShell: in view while the window scrolls, the top of the card when `inset`.
+- `LpShellMain`: The page, in an LpShell: the scrolling region in `scroll="region"`, the body of the card when `inset`.
+- `LpShellSidebar`: The frame's side column, in an LpShell: the full height of the window beside the header, or the height under it in `header-first`, in view while the window scrolls.
 - `LpSkeleton`: Loading placeholder, in two shapes.
 - `LpSlideConfirm`: Slide to confirm: the knob has to be carried the length of the track before anything happens.
 - `LpSplitPane`: Two panes side by side (or one above the other) with a divider dragged between them: a list and its detail, code and its preview, a log and the filters on it.

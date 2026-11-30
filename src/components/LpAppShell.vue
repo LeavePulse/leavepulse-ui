@@ -534,7 +534,7 @@ const rootStyle = computed(() => ({
   gridTemplateRows: SHELL_ROWS,
   ...shellVars.value,
 }))
-const inset = computed(() => (props.inset && props.layout !== "topbar" ? insetClasses(props.side) : null))
+const inset = computed(() => (props.inset && props.layout !== "topbar" ? insetClasses(props.side, props.layout) : null))
 /* In the header rather than the rail: the brand and the context switcher, where there is no rail beside the header. */
 const brandInHeader = computed(() => props.layout !== "sidebar")
 

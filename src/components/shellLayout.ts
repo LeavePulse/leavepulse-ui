@@ -65,8 +65,10 @@ export function railSticky(layout: ShellLayout, windowScrolls: boolean): string 
  * top, the page its body, both on the raised surface with a margin of the
  * frame's colour around them. Sides follow the rail.
  */
-export function insetClasses(side: ShellSide): { header: string; main: string } {
+export function insetClasses(side: ShellSide, layout: ShellLayout = "sidebar"): { header: string; main: string } {
   const away = side === "right" ? "ms-2" : "me-2"
+  // A header across the whole width is the frame's, not the card's: the page alone is the card.
+  if (layout === "header-first") return { header: "", main: `m-2 ${side === "right" ? "me-0" : "ms-0"} rounded-card border border-line bg-surface-raised` }
   return {
     header: `mt-2 ${away} rounded-t-card border-x border-t border-line bg-surface-raised`,
     main: `mb-2 ${away} rounded-b-card border-x border-b border-line bg-surface-raised`,

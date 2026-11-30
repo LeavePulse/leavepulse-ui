@@ -61,3 +61,31 @@ test("#sidebar replaces the rail with the app's own", async ({ page }) => {
   await expect(page.getByTestId("own-rail")).toBeVisible()
   await expect(page.locator("[data-lp-sidebar]")).toHaveCount(0)
 })
+
+test("LpShell parts: placed by area whatever their order, header across, sidebar and aside in view as the window scrolls", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=shell-parts")
+  await expect(page.getByTestId("frame")).toHaveClass(/bg-surface-soft/)
+  const header = await box(page, '[data-testid="header"]')
+  const sidebar = await box(page, '[data-testid="sidebar"]')
+  const main = await box(page, '[data-testid="main"]')
+  const aside = await box(page, '[data-testid="aside"]')
+  expect(header.y).toBe(0)
+  expect(header.width).toBe(1280)
+  expect(sidebar.x).toBe(0)
+  expect(sidebar.y).toBeGreaterThanOrEqual(header.height - 1)
+  expect(main.x).toBeGreaterThanOrEqual(sidebar.width - 1)
+  expect(aside.x).toBeGreaterThan(main.x)
+  await page.mouse.wheel(0, 1500)
+  await expect.poll(async () => (await box(page, '[data-testid="header"]')).y).toBe(0)
+  expect((await box(page, '[data-testid="sidebar"]')).y).toBeCloseTo(header.height, 0)
+  expect((await box(page, '[data-testid="aside"]')).y).toBeCloseTo(header.height, 0)
+})
+
+test("LpShell parts: side=right puts the sidebar on the right, with no errors", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", (e) => errors.push(e.message))
+  await page.goto("/tests/browser/?scenario=shell-parts&side=right")
+  const sidebar = await box(page, '[data-testid="sidebar"]')
+  expect(sidebar.x + sidebar.width).toBeCloseTo(1280, 0)
+  expect(errors).toEqual([])
+})

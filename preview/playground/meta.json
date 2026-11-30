@@ -9937,6 +9937,95 @@
   ],
   "slots": []
  },
+ "LpShell": {
+  "props": [
+   {
+    "name": "layout",
+    "type": "ShellLayout | undefined",
+    "required": false,
+    "default": "\"sidebar\""
+   },
+   {
+    "name": "side",
+    "type": "ShellSide | undefined",
+    "required": false,
+    "default": "\"left\""
+   },
+   {
+    "name": "inset",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "scroll",
+    "type": "\"document\" | \"region\" | undefined",
+    "required": false,
+    "default": "\"document\"",
+    "choices": [
+     "document",
+     "region"
+    ]
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpShellAside": {
+  "props": [],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpShellBottom": {
+  "props": [],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpShellHeader": {
+  "props": [],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpShellMain": {
+  "props": [],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
+ "LpShellSidebar": {
+  "props": [],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpShift": {
   "props": [
    {
