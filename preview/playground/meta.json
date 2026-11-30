@@ -7080,6 +7080,28 @@
    }
   ]
  },
+ "LpLocaleSelect": {
+  "props": [
+   {
+    "name": "locales",
+    "type": "SelectOption<SelectValue>[] | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"en\""
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   }
+  ],
+  "slots": []
+ },
  "LpLogInspector": {
   "props": [
    {

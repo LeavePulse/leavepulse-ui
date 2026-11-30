@@ -200,6 +200,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx leavepulse-ui-m
 - LpKeys: A key combination drawn as keycaps: "Ctrl+K" is two caps, "G I" is G then I. Written the way LpShortcutsDialog reads combos, and drawn the same way, so a hint in a palette preview, a tooltip or a menu
 - LpLaneNode: 
 - LpLink: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 
+- LpLocaleSelect: The language picker: each language named in itself ("Deutsch", "Русский"), the kit's packs by default. The app applies the choice (its own i18n and the kit's labels through lpConfig or LpApp's config)
 - LpLogInspector: One log entry read closely: a structured payload as a tree, a stack trace with its frames set apart from the error above them. LpLogViewer shows it under the stream for the selected line (`inspector`)
 - LpNotificationFeed: 
 - LpOverlayHost: Renders the overlays opened through `useOverlay()`. Mount one near the app root, beside LpToaster and LpConfirmHost (LpApp mounts all three).

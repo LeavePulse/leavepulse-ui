@@ -4151,6 +4151,41 @@ Example (Loader):
 </div>
 ```
 
+## LpLocaleSelect
+
+import { LpLocaleSelect } from "@leavepulse/ui"
+
+The language picker: each language named in itself ("Deutsch", "Русский"),
+the kit's packs by default. The app applies the choice (its own i18n and the
+kit's labels through lpConfig or LpApp's config).
+
+  <LpLocaleSelect v-model="lang" />
+  <LpApp :config="{ labels: KIT_LOCALES[lang].labels }">
+
+`locales` replaces the list ({ value, label } pairs) for an app with its own set.
+
+Props:
+- locales?: SelectOption<SelectValue>[]
+- modelValue?: string = "en"
+
+Events: update:modelValue [value: string]
+
+Example (Languages):
+```vue
+<div class="flex w-[30rem] max-w-full flex-col gap-4">
+  <LpLocaleSelect v-model="lang" class="w-56" aria-label="Language" />
+  <ConfigScope :labels="labels">
+    <div class="flex flex-col gap-4 rounded-card border border-line p-4">
+      <LpSelect v-model="pick" :options="[{ value: 'a', label: 'survival-01' }, { value: 'b', label: 'creative-02' }]" searchable clearable />
+      <LpDateRangePicker />
+      <LpPagination v-model:page="page" :total="240" :page-size="20" />
+      <LpConsoleInput />
+      <LpTimeline :items="[{ id: 1, title: 'Deployed', time: new Date(Date.now() - 4 * 60000), tone: 'success' }]" pending="…" />
+    </div>
+  </ConfigScope>
+</div>
+```
+
 ## LpLogInspector
 
 import { LpLogInspector } from "@leavepulse/ui"
