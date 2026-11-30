@@ -3,11 +3,15 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The trail's parts, for its `ui` prop, `lpConfig({ ui: { breadcrumbs } })` and `[data-part]` CSS. */
+export type BreadcrumbsPart = "list" | "item" | "link" | "current" | "separator"
 </script>
 
 <script setup lang="ts">
 import { isHTMLElement } from "../composables/useView"
 import { computed, ref, watch, type Component } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
 import LpShift from "./LpShift.vue"
@@ -43,7 +47,23 @@ const props = defineProps<{
    */
   as?: string | Component
   labels?: Partial<BreadcrumbsLabels>
+  /** The mark between crumbs, an icon name (a slash: "lucide:slash"). The #separator slot takes anything. */
+  separator?: string
+  /** Classes for the parts: list, item, link, current, separator. */
+  ui?: UiOverrides<BreadcrumbsPart>
 }>()
+
+const ui = useUi<BreadcrumbsPart>(
+  "breadcrumbs",
+  () => ({
+    list: "",
+    item: "inline-flex min-w-0 items-center gap-1.5",
+    link: "inline-flex min-w-0 items-center gap-1.5 rounded-xs text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    current: "inline-flex min-w-0 items-center gap-1.5",
+    separator: "shrink-0 text-muted",
+  }),
+  () => props.ui,
+)
 defineEmits<{ (e: "navigate", item: Crumb, index: number): void }>()
 
 const text = useLabels<BreadcrumbsLabels>("breadcrumbs", { nav: "Breadcrumb" }, () => props.labels)
@@ -136,7 +156,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       <TransitionGroup
         ref="list"
         tag="ol"
-        :class="[rootClass, 'relative']"
+        :class="[rootClass, 'relative', ui.list]"
+        data-part="list"
         enter-active-class="transition-[opacity,translate] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none"
         enter-from-class="-translate-x-1 opacity-0"
         leave-active-class="transition-[opacity,translate] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none"
@@ -146,34 +167,35 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <li
           v-for="({ item, last, link }, i) in crumbs"
           :key="i"
-          class="inline-flex min-w-0 items-center gap-1.5"
-          :class="last ? 'shrink' : 'shrink-0'"
+          :class="[ui.item, last ? 'shrink' : 'shrink-0']"
+          data-part="item"
         >
-          <LpIcon
-            v-if="i > 0"
-            name="lucide:chevron-right"
-            :size="14"
-            class="shrink-0 text-muted"
-            aria-hidden="true"
-          />
+          <span v-if="i > 0" :class="ui.separator" data-part="separator" aria-hidden="true">
+            <slot name="separator"><LpIcon :name="separator ?? 'lucide:chevron-right'" :size="14" /></slot>
+          </span>
           <component
             :is="link.is"
             v-if="link"
             v-bind="link.props"
-            class="inline-flex min-w-0 items-center gap-1.5 rounded-xs text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+            :class="ui.link"
+            data-part="link"
             @click="$emit('navigate', item, i)"
           >
-            <LpIcon v-if="item.icon" :name="item.icon" :size="14" />
-            <LpRollingText :value="item.label" align="start" class="min-w-0" />
+            <slot name="item" :item="item" :index="i" :last="last">
+              <LpIcon v-if="item.icon" :name="item.icon" :size="14" />
+              <LpRollingText :value="item.label" align="start" class="min-w-0" />
+            </slot>
           </component>
           <span
             v-else
-            class="inline-flex min-w-0 items-center gap-1.5"
-            :class="last ? 'text-ink' : 'text-muted'"
+            :class="[ui.current, last ? 'text-ink' : 'text-muted']"
+            data-part="current"
             :aria-current="last ? 'page' : undefined"
           >
-            <LpIcon v-if="item.icon" :name="item.icon" :size="14" />
-            <LpRollingText :value="item.label" align="start" class="min-w-0" />
+            <slot name="item" :item="item" :index="i" :last="last">
+              <LpIcon v-if="item.icon" :name="item.icon" :size="14" />
+              <LpRollingText :value="item.label" align="start" class="min-w-0" />
+            </slot>
           </span>
         </li>
       </TransitionGroup>

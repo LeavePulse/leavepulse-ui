@@ -31,7 +31,7 @@ import type { SidebarItem, SidebarSection } from "./sidebar"
 export type { SidebarItem, SidebarSection } from "./sidebar"
 
 /** The sidebar's parts, for its `ui` prop, `lpConfig({ ui: { sidebar } })` and `[data-part]` CSS. */
-export type SidebarPart = "rail" | "header" | "actions" | "footer"
+export type SidebarPart = "rail" | "header" | "actions" | "footer" | "section" | "row" | "pill"
 
 /** Wording of the sidebar's landmark and controls. */
 export type SidebarLabels = {
@@ -114,7 +114,7 @@ const props = withDefaults(
     variant?: "rail" | "panel"
     /** The side of the page it stands on: its border, its resize edge and its phone drawer follow. */
     side?: "left" | "right"
-    /** Classes for the sidebar's parts: rail, header, actions, footer. */
+    /** Classes for the sidebar's parts: rail, header, actions, footer, and the nav's section (a group's heading), row and pill (the active marker). */
     ui?: UiOverrides<SidebarPart>
     /**
      * Rail width. A plain `class` cannot set it — the component's own `w-60`
@@ -225,6 +225,8 @@ defineSlots<{
   actions?: (props: { compact?: boolean }) => unknown
   footer?: (props: { compact?: boolean }) => unknown
   item?: (props: { item: SidebarItem; active: boolean }) => unknown
+  /** A group's heading, in place of its title (the fold control around it stays the nav's). */
+  section?: (props: { section: SidebarSection; open: boolean }) => unknown
 }>()
 
 const text = useLabels<SidebarLabels>(
@@ -535,6 +537,10 @@ const ui = useUi<SidebarPart>(
     ),
     actions: "mt-2 flex shrink-0 flex-col gap-2",
     footer: "mt-2 shrink-0 overflow-hidden border-t border-line pt-3",
+    // The nav's own (LpSidebarNav reads them from this same `ui`); empty here so they merge over the nav's.
+    section: "",
+    row: "",
+    pill: "",
   }),
   () => props.ui,
 )
@@ -564,6 +570,7 @@ const navBinds = computed(() => ({
   skeletonHeader: props.skeletonHeader,
   collapsedKeys: collapsedKeys.value,
   hoverFollow: props.hoverFollow,
+  ui: props.ui,
   onActivate: activate,
   onToggleSection: toggleSection,
   onTogglePin: togglePin,
@@ -638,6 +645,9 @@ const searchField = computed(() => ({
     >
       <template v-if="$slots.item" #item="slotProps">
         <slot name="item" v-bind="slotProps" />
+      </template>
+      <template v-if="$slots.section" #section="slotProps">
+        <slot name="section" v-bind="slotProps" />
       </template>
     </LpSidebarNav>
 
@@ -722,6 +732,9 @@ const searchField = computed(() => ({
       >
         <template v-if="$slots.item" #item="slotProps">
           <slot name="item" v-bind="slotProps" />
+        </template>
+        <template v-if="$slots.section" #section="slotProps">
+          <slot name="section" v-bind="slotProps" />
         </template>
       </LpSidebarNav>
 

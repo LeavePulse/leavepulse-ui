@@ -24,6 +24,9 @@ export type InspectorLabels = {
   resize: string
   region: string
 }
+
+/** The inspector's parts, for its `ui` prop, `lpConfig({ ui: { inspector } })` and `[data-part]` CSS. */
+export type InspectorPart = "header" | "title" | "body" | "section" | "footer"
 </script>
 
 <script setup lang="ts" generic="T">
@@ -50,6 +53,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { usePersisted } from "../composables/usePersisted"
 import { CLOSE_ICON } from "./dropdown"
 import LpDataList from "./LpDataList.vue"
@@ -80,6 +84,8 @@ const props = withDefaults(
     /** Unsaved edits: `true` asks before closing, a function asks the app. */
     guard?: CloseGuard
     labels?: Partial<InspectorLabels>
+    /** Classes for the parts: header, title, body, section (a section's heading), footer. */
+    ui?: UiOverrides<InspectorPart>
   }>(),
   { side: "right", width: 320, minWidth: 240, maxWidth: 640, closable: true, subject: undefined },
 )
@@ -106,6 +112,17 @@ async function close() {
 }
 defineExpose({ close })
 
+const ui = useUi<InspectorPart>(
+  "inspector",
+  () => ({
+    header: "flex shrink-0 items-start gap-2 px-4 pb-3 pt-4",
+    title: "truncate text-sm font-semibold text-ink",
+    body: "flex flex-col gap-4 px-4 pb-4",
+    section: "text-xs font-semibold text-muted",
+    footer: "flex shrink-0 justify-end gap-2 px-4 pb-4 pt-3",
+  }),
+  () => props.ui,
+)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
   [
     "relative flex h-full min-h-0 shrink-0 flex-col bg-surface border-line",
@@ -167,16 +184,19 @@ onBeforeUnmount(() => stopDrag?.())
       <span class="absolute inset-y-0 left-0 w-px transition-colors group-hover/resize:bg-brand group-focus-visible/resize:bg-brand" />
     </div>
 
-    <header v-if="title || subtitle || $slots.title || closable" class="flex shrink-0 items-start gap-2 px-4 pb-3 pt-4">
+    <header v-if="title || subtitle || $slots.title || $slots.header || closable" :class="ui.header" data-part="header">
+      <!-- #header is the title block, the app's own (a picture and a name, a status); actions and close stay beside it. -->
+      <slot name="header" :subject="subject">
       <div class="min-w-0 flex-1">
-        <h2 class="truncate text-sm font-semibold text-ink"><slot name="title">{{ title }}</slot></h2>
+        <h2 :class="ui.title" data-part="title"><slot name="title">{{ title }}</slot></h2>
         <p v-if="subtitle" class="truncate text-xs text-muted">{{ subtitle }}</p>
       </div>
+      </slot>
       <slot name="actions" />
       <IconCloseButton v-if="closable" :label="text.close" @click="close" />
     </header>
 
-    <LpScrollArea class="min-h-0 flex-1" content-class="flex flex-col gap-4 px-4 pb-4">
+    <LpScrollArea class="min-h-0 flex-1" :content-class="ui.body" data-part="body">
       <slot v-if="isEmpty" name="empty">
         <p class="py-8 text-center text-sm text-muted">{{ text.empty }}</p>
       </slot>
@@ -188,7 +208,7 @@ onBeforeUnmount(() => stopDrag?.())
             </slot>
           </LpDisclosure>
           <section v-else class="flex flex-col gap-2">
-            <h3 v-if="section.title" class="text-xs font-semibold text-muted">{{ section.title }}</h3>
+            <h3 v-if="section.title" :class="ui.section" data-part="section"><slot name="section-title" :section="section">{{ section.title }}</slot></h3>
             <slot :name="`section-${section.key}`" :subject="subject" :section="section">
               <LpDataList :items="section.items ?? []" size="sm" />
             </slot>
@@ -198,7 +218,7 @@ onBeforeUnmount(() => stopDrag?.())
       </template>
     </LpScrollArea>
 
-    <footer v-if="$slots.footer" class="flex shrink-0 justify-end gap-2 px-4 pb-4 pt-3">
+    <footer v-if="$slots.footer" :class="ui.footer" data-part="footer">
       <slot name="footer" :subject="subject" :close="close" />
     </footer>
   </aside>

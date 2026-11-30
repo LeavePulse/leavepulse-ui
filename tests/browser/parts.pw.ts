@@ -154,3 +154,18 @@ test("tabs, dropdown and context menus, autocomplete: parts, placement and slots
   await city.fill("zzz")
   await expect(page.getByTestId("own-city-empty")).toHaveText("No “zzz”")
 })
+
+test("sidebar nav, breadcrumbs, inspector: sections, rows, pill, crumbs and headers take the app's own", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=nav-parts")
+  const rail = page.locator("[data-lp-sidebar]")
+  await expect(rail.getByTestId("own-section")).toHaveText("★ Main")
+  await expect(rail.locator('[data-part="row"]').first()).toHaveClass(/py-3/)
+  await expect(rail.locator('[data-part="pill"]')).toHaveClass(/bg-action-soft/)
+
+  await expect(page.getByTestId("own-crumb")).toHaveText(["Home", "Servers", "eu-1 ◂"])
+  await expect(page.locator('[data-part="current"]')).toHaveClass(/font-bold/)
+  await expect(page.locator('[data-part="separator"]')).toHaveCount(2)
+
+  await expect(page.getByTestId("own-inspector-header")).toBeVisible()
+  await expect(page.getByTestId("own-section-title")).toHaveText("Facts:")
+})

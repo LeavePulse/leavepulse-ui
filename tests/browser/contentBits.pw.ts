@@ -18,8 +18,10 @@ test("carousel: arrows, dots and keys move it, and scrolling reports the slide",
   await expect(page.getByTestId("slide")).toHaveText("3")
   await page.keyboard.press("Home")
   await expect(page.getByTestId("slide")).toHaveText("0")
-  // A scroll by hand (a swipe, a trackpad) is reported too.
-  await carousel.locator("[data-lp-carousel-slide]").first().locator("..").evaluate((el) => el.scrollBy({ left: el.clientWidth, behavior: "instant" }))
+  // A scroll by hand (a swipe, a trackpad) is reported too, once the glide back home has come to rest.
+  const track = carousel.locator("[data-lp-carousel-slide]").first().locator("..")
+  await expect.poll(() => track.evaluate((el) => el.scrollLeft)).toBe(0)
+  await track.evaluate((el) => el.scrollBy({ left: el.clientWidth, behavior: "instant" }))
   await expect(page.getByTestId("slide")).toHaveText("2")
 })
 

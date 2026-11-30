@@ -15,6 +15,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useLinkComponent } from "../composables/useLpConfig"
+import { mergeClass } from "../composables/useMergedClass"
 import LpBadge from "./LpBadge.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpHoverCard from "./LpHoverCard.vue"
@@ -46,6 +47,10 @@ const props = withDefaults(
     hovered?: boolean
     expandLabel?: string
     itemActive?: (item: SidebarItem) => boolean
+    /** The sidebar's `ui.row`, merged over the row's own. */
+    rowClass?: string
+    /** The sidebar's `ui.pill`, merged over the active marker's own. */
+    pillClass?: string
   }>(),
   { previewDelay: 900, menu: () => [] },
 )
@@ -144,15 +149,18 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
           :aria-keyshortcuts="item.hotkey"
           :aria-busy="item.busy ? true : undefined"
           :data-lp-nav-nested="nested || undefined"
-          class="group/item relative flex items-center rounded-control font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          :class="[
-            compact ? ['ml-1 size-10 justify-center', onPath && !active ? 'bg-ink/[0.06]' : ''] : nested ? 'gap-2.5 py-1.5 pl-9 pr-3 text-[13px]' : 'gap-3 px-3 py-2 text-sm',
+          :class="mergeClass(
+            'group/item relative flex items-center rounded-control font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+            compact ? `ml-1 size-10 justify-center ${onPath && !active ? 'bg-ink/[0.06]' : ''}` : nested ? 'gap-2.5 py-1.5 pl-9 pr-3 text-[13px]' : 'gap-3 px-3 py-2 text-sm',
             item.disabled
               ? 'cursor-not-allowed text-muted/50'
               : active || hovered || onPath
                 ? 'text-ink'
                 : 'text-muted hover:text-ink',
-          ]"
+            rowClass,
+          )"
+          data-part="row"
+          :data-active="active ? '' : undefined"
           :aria-expanded="opensCard ? cardOpen : undefined"
           @click="press"
           @pointerenter="emit('hover', item)"
@@ -169,7 +177,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
             />
             <span v-else class="lp-sweep absolute inset-y-0 left-0 w-2/5 rounded-pill bg-brand" />
           </span>
-          <Motion v-if="pill" :layout-id="pillId" :transition="pillTransition" class="absolute inset-0 z-0 rounded-control bg-brand-soft" />
+          <Motion v-if="pill" :layout-id="pillId" :transition="pillTransition" :class="mergeClass('absolute inset-0 z-0 rounded-control bg-brand-soft', pillClass)" data-part="pill" />
           <slot :item="item" :active="active">
             <span v-if="item.icon" class="relative z-10 shrink-0">
               <LpIcon :name="item.icon" :size="nested ? 15 : 17" class="transition-colors" :class="active ? 'text-brand' : ''" />

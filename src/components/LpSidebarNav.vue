@@ -22,6 +22,7 @@ import LpSkeleton from "./LpSkeleton.vue"
 import LpSidebarRow from "./LpSidebarRow.vue"
 import { waiting, type SidebarItem, type SidebarSection } from "./sidebar"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -55,6 +56,8 @@ const props = withDefaults(
     pinned?: SidebarItem[]
     previewDelay?: number
     labels: { pinned: string; pin: string; unpin: string; expand: string }
+    /** LpSidebar's `ui`: this reads its section, row and pill. */
+    ui?: UiOverrides<"section" | "row" | "pill">
   }>(),
   { skeletonRows: 6, skeletonHeader: false, collapsedKeys: () => [], hoverFollow: false, pinned: () => [], previewDelay: 900 },
 )
@@ -217,6 +220,13 @@ const SKELETON_WIDTHS = ["55%", "70%", "45%", "62%", "50%", "68%"]
 const { class: rootClass, attrs: rest } = useMergedAttrs(
   "flex min-h-0 flex-1 flex-col gap-4",
 )
+
+/* The nav's parts live in the sidebar's `ui` (and lpConfig's `ui.sidebar`). */
+const ui = useUi<"section" | "row" | "pill">(
+  "sidebar",
+  () => ({ section: "px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted", row: "", pill: "" }),
+  () => props.ui,
+)
 </script>
 
 <template>
@@ -264,7 +274,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
          already holds it, and one pill shared by two rows would jump between
          them. -->
     <div v-if="pinned.length" class="flex flex-col gap-0.5">
-      <p v-if="!compact" class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+      <p v-if="!compact" :class="ui.section" data-part="section">
         {{ labels.pinned }}
       </p>
       <LpSidebarRow
@@ -278,8 +288,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :menu="menuOf(item)"
         :preview-delay="previewDelay"
         :item-active="itemActive"
+        :row-class="ui.row"
+        :pill-class="ui.pill"
         @activate="activate"
-      />
+      >
+        <template v-if="$slots.item" #default="slotProps"><slot name="item" v-bind="slotProps" /></template>
+      </LpSidebarRow>
     </div>
     <template v-for="(section, si) in groups" :key="sectionKey(section) || si">
     <!-- Compact, a group that folds is one icon: its pages open in the card
@@ -321,7 +335,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :size="14"
           class="shrink-0"
         />
-        <span class="min-w-0 flex-1 truncate text-left">{{ section.title }}</span>
+        <span class="min-w-0 flex-1 truncate text-left"><slot name="section" :section="section" :open="isOpen(section)">{{ section.title }}</slot></span>
         <!-- The count stands in for the items while they are hidden, so a
              folded group still says how much is inside it.
 
@@ -349,9 +363,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </CollapsibleTrigger>
       <p
         v-else-if="!compact && section.title"
-        class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted"
+        :class="ui.section"
+        data-part="section"
       >
-        {{ section.title }}
+        <slot name="section" :section="section" :open="true">{{ section.title }}</slot>
       </p>
 
       <CollapsibleContent
@@ -372,6 +387,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :hovered="hovered === item.id"
           :expand-label="labels.expand"
           :item-active="itemActive"
+          :row-class="ui.row"
+          :pill-class="ui.pill"
           @activate="activate"
           @hover="hover"
           @toggle="toggle(item)"
@@ -394,9 +411,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
               :preview-delay="previewDelay"
               :hovered="hovered === child.id"
               :item-active="itemActive"
+              :row-class="ui.row"
+              :pill-class="ui.pill"
               @activate="activate"
               @hover="hover"
-            />
+            >
+              <template v-if="$slots.item" #default="slotProps"><slot name="item" v-bind="slotProps" /></template>
+            </LpSidebarRow>
           </CollapsibleContent>
         </CollapsibleRoot>
       </template>
