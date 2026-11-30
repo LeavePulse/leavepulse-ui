@@ -43,6 +43,7 @@ export type EventCalendarLabels = {
  * - A new month slides in from the side it came from. `eventMenu(event)` and
  *   `dayMenu(day)` give events and days a right-click menu of the app's.
  */
+import { CALENDAR_LABELS, CALENDAR_NAV } from "./calendar"
 import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
@@ -67,7 +68,7 @@ const month = defineModel<Date>("month", { default: () => new Date() })
 const emit = defineEmits<{ (e: "select", event: CalendarEvent): void; (e: "select-day", day: Date): void }>()
 const labels = useLabels<EventCalendarLabels>(
   "eventCalendar",
-  { previous: "Previous month", next: "Next month", today: "Today", more: "+{n} more", events: "{n} events" },
+  { ...CALENDAR_LABELS, today: "Today", more: "+{n} more", events: "{n} events" },
   () => props.labels,
 )
 const locale = useLocale()
@@ -182,8 +183,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
     <div class="flex items-center gap-2 border-b border-line px-3 py-2">
       <h3 class="m-0 flex-1 text-sm font-semibold capitalize text-ink" aria-live="polite">{{ title }}</h3>
       <button type="button" class="rounded-control px-2 py-1 text-xs text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" @click="month = new Date()">{{ labels.today }}</button>
-      <button type="button" class="grid size-7 place-items-center rounded-control text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
-      <button type="button" class="grid size-7 place-items-center rounded-control text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
+      <button type="button" :class="CALENDAR_NAV" :aria-label="labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
+      <button type="button" :class="CALENDAR_NAV" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
     </div>
     <div class="relative overflow-hidden">
     <!-- The new month comes in while the old one leaves over it (inert): Tab right after the change already reaches the new grid. -->
