@@ -118,3 +118,29 @@ export function focusableIn(root: ParentNode): HTMLElement[] {
     return style.visibility !== "hidden" && style.display !== "none"
   })
 }
+
+const ARROW_DIRECTION: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }
+
+/**
+ * Arrow keys move focus to the nearest control that way inside `scope`, as on
+ * a gamepad: for a grid of buttons (an emoji picker, a palette of swatches)
+ * that should be walked rather than tabbed. Returns whether the key was taken.
+ *
+ *   <div @keydown="(e) => arrowFocus(e, e.currentTarget as HTMLElement)">…buttons…</div>
+ */
+export function arrowFocus(event: KeyboardEvent, scope: HTMLElement): boolean {
+  const direction = ARROW_DIRECTION[event.key]
+  if (!direction || event.altKey || event.ctrlKey || event.metaKey) return false
+  const current = scope.ownerDocument.activeElement as HTMLElement | null
+  const candidates = focusableIn(scope)
+  if (!current || !candidates.includes(current)) return false
+  event.preventDefault()
+  const others = candidates.filter((element) => element !== current)
+  const next = nextInDirection(
+    current.getBoundingClientRect(),
+    others.map((element) => element.getBoundingClientRect()),
+    direction,
+  )
+  if (next >= 0) others[next]!.focus()
+  return true
+}

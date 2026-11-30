@@ -41,6 +41,7 @@ export interface Reaction {
  * - Pills are toggle buttons (`aria-pressed`); the palette is a grid of
  *   buttons in a popover.
  */
+import { arrowFocus } from "../composables/spatialNav"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
@@ -191,12 +192,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           <LpIcon name="lucide:smile-plus" :size="size === 'sm' ? 13 : 15" />
         </button>
       </template>
-      <div class="grid grid-cols-4 gap-0.5">
+      <!-- Arrows walk the emoji as a grid (Tab still goes through them in order). -->
+      <div class="grid grid-cols-4 gap-0.5" @keydown="arrowFocus($event, $event.currentTarget as HTMLElement)">
         <button
           v-for="(emoji, i) in choices"
           :key="emoji"
           type="button"
-          class="grid size-9 place-items-center rounded-control text-lg transition-[background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-settle)] hover:scale-125 hover:bg-ink/[0.06] active:scale-95 outline-none focus-visible:bg-ink/[0.08] animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
+          class="grid size-9 place-items-center rounded-control text-lg transition-[background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-settle)] hover:scale-125 hover:bg-ink/[0.06] active:scale-95 outline-none focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
           :style="{ animationDelay: `${i * 18}ms` }"
           :aria-pressed="items.some((r) => r.emoji === emoji && r.mine) ? 'true' : 'false'"
           @click="pick(emoji)"

@@ -108,6 +108,9 @@ function onKeydown(event: KeyboardEvent) {
     ArrowLeft: rtl ? step : -step,
     ArrowUp: step,
     ArrowDown: -step,
+    // A page at a time, as a slider takes it.
+    PageUp: 0.2,
+    PageDown: -0.2,
   }
   let next: number
   if (event.key in forward) next = position.value + forward[event.key]!

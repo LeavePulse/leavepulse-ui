@@ -266,7 +266,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       :aria-valuemin="collapsible ? 0 : min"
       :aria-valuemax="max"
       :aria-disabled="disabled ? 'true' : undefined"
-      class="group/divider relative z-[1] shrink-0 touch-none bg-line outline-none transition-colors duration-[var(--duration-fast)] focus-visible:bg-ring"
+      class="group/divider relative z-[1] shrink-0 touch-none bg-line outline-none transition-[background-color,box-shadow] duration-[var(--duration-fast)] focus-visible:bg-brand focus-visible:ring-2 focus-visible:ring-ring"
       :class="[
         vertical ? 'h-px w-full' : 'h-full w-px',
         disabled ? '' : vertical ? 'cursor-row-resize hover:bg-brand' : 'cursor-col-resize hover:bg-brand',
@@ -280,7 +280,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       <!-- A hit area wider than the hairline, and a grip that shows on hover and focus. -->
       <span class="absolute" :class="vertical ? '-inset-y-1.5 inset-x-0' : '-inset-x-1.5 inset-y-0'" aria-hidden="true" />
       <span
-        class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-surface-raised opacity-0 shadow-sm transition-[opacity,scale] duration-[var(--duration-fast)] group-hover/divider:opacity-100 group-focus-visible/divider:opacity-100"
+        class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-surface-raised opacity-0 shadow-sm transition-[opacity,scale] duration-[var(--duration-fast)] group-hover/divider:opacity-100 group-focus-visible/divider:opacity-100 group-focus-visible/divider:border-brand"
         :class="[vertical ? 'h-1.5 w-8' : 'h-8 w-1.5', dragging ? 'scale-110 opacity-100' : '']"
         aria-hidden="true"
       />
