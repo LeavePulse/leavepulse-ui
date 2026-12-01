@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** LpSortableList's parts, for its `ui` prop, `lpConfig({ ui: { sortableList } })` and `[data-part]` CSS. */
+export type SortableListPart = "root" | "row" | "grip" | "content"
+
 /** Wording of LpSortableList. `{item}` is the item's label, `{position}` and `{total}` its place. */
 export type SortableListLabels = {
   /** The handle's name. */
@@ -42,6 +45,9 @@ export type SortableListLabels = {
  * - Rows and their drag are useDragDrop's: the line in the gap, the copy that
  *   follows the pointer, the scrolling near an edge.
  */
+import { forwardContextMenu, relayContextMenu } from "../composables/menuRoot"
+import { rowIn, rowOut } from "../composables/listMotion"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
@@ -54,6 +60,8 @@ import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
   defineProps<{
+    /** Classes for the parts: root (the list), row, grip, content. A tall row's grip at its top: \`{ grip: "self-start" }\`. */
+    ui?: UiOverrides<SortableListPart>
     /** A stable key per item. Defaults to the item itself (for strings and numbers). */
     itemKey?: (item: T) => string | number
     /** What a screen reader calls the item. Defaults to its key. */
@@ -210,17 +218,31 @@ function rowMenu(item: T): ContextMenuItemDef[] {
 }
 
 const describedBy = `lp-sortable-help-${useId()}`
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex flex-col gap-1.5")
+const ui = useUi<SortableListPart>(
+  "sortableList",
+  () => ({
+    root: "relative m-0 flex list-none flex-col gap-1.5 p-0",
+    row: "group/row flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-2 text-sm transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] data-[drag-source]:opacity-40",
+    grip: "grid size-6 shrink-0 touch-none place-items-center rounded-inner text-muted outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring",
+    content: "min-w-0 flex-1",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div ref="root" v-bind="rest" data-lp-sortable-list>
-    <ul :class="rootClass" data-drop-zone="list" data-drop-sort role="list">
-      <LpContextMenu v-for="(item, index) in model" :key="keyOf(item)" :items="disabled ? [] : rowMenu(item)">
+    <!-- Rows added or removed open and close by height (listMotion); a reorder glides through useDragDrop's FLIP. The menu sits inside each row, so the row is the group's own child. -->
+    <TransitionGroup tag="ul" :css="false" :class="rootClass" data-part="root" data-drop-zone="list" data-drop-sort role="list" @enter="rowIn" @leave="rowOut">
       <li
+        v-for="(item, index) in model"
+        :key="keyOf(item)"
         :data-drag-key="keyOf(item)"
-        class="group/row flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-2 text-sm transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] data-[drag-source]:opacity-40"
+        data-part="row"
+        @contextmenu="forwardContextMenu"
         :class="[
+          ui.row,
           grabbed?.key === keyOf(item) ? 'border-brand bg-brand/10 shadow-[0_6px_18px_rgb(0_0_0/0.25)]' : '',
           !handle && !disabled ? 'cursor-grab active:cursor-grabbing' : '',
         ]"
@@ -234,19 +256,21 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           :aria-describedby="describedBy"
           :aria-pressed="grabbed?.key === keyOf(item) ? 'true' : 'false'"
           :aria-disabled="disabled ? 'true' : undefined"
-          class="grid size-6 shrink-0 touch-none place-items-center rounded-inner text-muted outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
-          :class="[disabled ? 'opacity-40' : 'cursor-grab hover:bg-ink/[0.06] hover:text-ink active:cursor-grabbing', handle ? '' : 'pointer-events-none']"
+          :class="[ui.grip, disabled ? 'opacity-40' : 'cursor-grab hover:bg-ink/[0.06] hover:text-ink active:cursor-grabbing', handle ? '' : 'pointer-events-none']"
           @keydown="onGripKeydown($event, item)"
           @blur="onGripBlur(item)"
+          @contextmenu="relayContextMenu($event, ($event.currentTarget as HTMLElement).parentElement?.querySelector('[data-part=content]'))"
+          data-part="grip"
         >
           <LpIcon name="lucide:grip-vertical" :size="14" />
         </span>
-        <div class="min-w-0 flex-1" :data-no-drag="handle ? '' : undefined">
-          <slot :item="item" :index="index" :dragging="dragging === item" />
-        </div>
+        <LpContextMenu :items="disabled ? [] : rowMenu(item)">
+          <div :class="ui.content" :data-no-drag="handle ? '' : undefined" data-part="content">
+            <slot :item="item" :index="index" :dragging="dragging === item" />
+          </div>
+        </LpContextMenu>
       </li>
-      </LpContextMenu>
-    </ul>
+    </TransitionGroup>
     <p :id="describedBy" class="sr-only">{{ labels.instructions }}</p>
     <LpLiveRegion :text="message.text" assertive />
   </div>

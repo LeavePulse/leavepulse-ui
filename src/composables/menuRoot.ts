@@ -27,3 +27,21 @@ export function forwardContextMenu(event: MouseEvent): void {
   const y = keyboard ? box.top + Math.min(24, box.height / 2) : event.clientY
   trigger.dispatchEvent(new view.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }))
 }
+
+/**
+ * Hands a right-click (or Shift+F10, the menu key) on one element to the menu
+ * trigger beside it: a drag grip that must stay outside the menu's trigger,
+ * so the trigger's own pointer handling does not take its drag.
+ */
+export function relayContextMenu(event: MouseEvent, trigger: Element | null | undefined): void {
+  if (!trigger) return
+  event.preventDefault()
+  event.stopPropagation()
+  const from = event.currentTarget as HTMLElement
+  const keyboard = event.clientX === 0 && event.clientY === 0
+  const box = from.getBoundingClientRect()
+  const view = nodeWindow(from)
+  trigger.dispatchEvent(
+    new view.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: keyboard ? box.left + box.width / 2 : event.clientX, clientY: keyboard ? box.bottom : event.clientY, button: 2 }),
+  )
+}
