@@ -546,7 +546,12 @@ const ui = useUi<AppShellPart>(
     rail: mergeClass(railSticky(props.layout, windowScrolls.value), "shrink-0", props.layout === "topbar" && "hidden"),
     header: mergeClass(headerClass.value, inset.value?.header),
     title: "truncate text-lg font-semibold",
-    actions: "lp-strip-fade ml-auto flex max-w-[66%] shrink items-center gap-2 overflow-x-auto lp-scrollbar-none md:max-w-none md:shrink-0 md:overflow-visible",
+    // While the strip scrolls (below md) it clips on both axes, and a count
+    // badge hanging off a button's corner (a bell's `-right-1 -top-1`) read
+    // as overflow: the strip faded its right edge and cut the badge's top.
+    // Six px of padding hold such corners inside, and the same negative
+    // margin keeps the strip where it was.
+    actions: "lp-strip-fade ml-auto flex max-w-[66%] shrink items-center gap-2 overflow-x-auto lp-scrollbar-none -my-1.5 -mr-1.5 py-1.5 pr-1.5 md:my-0 md:mr-0 md:py-0 md:pr-0 md:max-w-none md:shrink-0 md:overflow-visible",
     nav: `${NAV_VISIBLE[props.mobileBreakpoint]} lp-strip-fade lp-scrollbar-none min-w-0 flex-1 items-center gap-1 overflow-x-auto`,
     page: pageClass.value,
     aside: asideClasses.value,

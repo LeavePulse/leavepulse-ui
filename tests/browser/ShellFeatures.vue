@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpAppShell, LpModal, type NavMode, type SidebarItem } from "../../src"
+import { LpAppShell, LpButton, LpModal, LpNotificationBell, type NavMode, type SidebarItem } from "../../src"
 
 const params = new URLSearchParams(location.search)
 const path = ref("/a")
@@ -28,7 +28,15 @@ Object.assign(window, { shellFeatures: { path } })
     @nav-mode="(mode) => modes.push(mode)"
     @select="(item) => (path = item.id)"
   >
-    <template #header-actions><button>Save</button><button @click="dialog = true">Open dialog</button></template>
+    <template #header-actions>
+      <!-- ?bell: a phone header as BotEco's, two icon buttons and a bell whose count badge overhangs its corner. -->
+      <template v-if="params.has('bell')">
+        <LpButton size="sm" variant="ghost" icon="lucide:search" aria-label="Search" />
+        <LpButton size="sm" variant="ghost" icon="lucide:sun" aria-label="Theme" />
+        <LpNotificationBell :unread-count="3" />
+      </template>
+      <template v-else><button>Save</button><button @click="dialog = true">Open dialog</button></template>
+    </template>
     <div data-test-page style="height: 3000px">
       <!-- What a page's own sticky parts do with the shell's variables. -->
       <div data-test-sticky class="sticky h-6" style="top: var(--lp-shell-top)">Sticky</div>

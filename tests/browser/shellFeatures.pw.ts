@@ -241,3 +241,21 @@ test.describe("the shell's variables for a page's own sticky parts", () => {
     expect(await page.locator("[data-test-foot]").evaluate((el) => getComputedStyle(el).bottom)).toBe("0px")
   })
 })
+
+test("on a phone, a count badge overhanging the header's last action neither fades the strip nor gets clipped", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/tests/browser/?scenario=shell-features&bell")
+  const strip = page.locator("[data-part=actions]")
+  await expect(strip.getByRole("button", { name: /notifications/i })).toBeVisible()
+  await page.waitForTimeout(400)
+  const m = await strip.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const badges = [...el.querySelectorAll("span")].filter((s) => getComputedStyle(s).position === "absolute" && s.getBoundingClientRect().width > 0 && /\d/.test(s.textContent ?? ""))
+    const b = badges[0]!.getBoundingClientRect()
+    return { scroll: el.scrollWidth - el.clientWidth, more: el.hasAttribute("data-lp-more-end"), badge: { top: b.top, right: b.right }, box: { top: box.top, right: box.right } }
+  })
+  expect(m.scroll, "the strip has nothing to scroll").toBeLessThanOrEqual(1)
+  expect(m.more, "no fade on the right").toBe(false)
+  expect(m.badge.right).toBeLessThanOrEqual(m.box.right + 0.5)
+  expect(m.badge.top).toBeGreaterThanOrEqual(m.box.top - 0.5)
+})
