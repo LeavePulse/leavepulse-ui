@@ -36,7 +36,9 @@ export type TimeScrubberLabels = {
  * - A tap on the ruler brings the time under it to the mark.
  * - Each step that passes the mark ticks (sound `tick`), each hour a firmer
  *   `tap`; nothing sounds at mount or while sound is off.
- * - The readout's changed digits blur-swap (LpNumberFlow `pop`, ~250ms).
+ * - The readout's digits roll like an odometer (LpNumberFlow, 260ms): under a
+ *   quick scrub a pop would fade the old digit out before the new one is in,
+ *   and the time would blink; wheels always show a digit.
  * - Keyboard: a slider. Arrows step, PageUp/PageDown an hour, Home/End the
  *   first and last time; aria-valuetext is the time as the readout says it.
  * - Right-click (or Shift+F10): now, round to the hour, an hour either way.
@@ -274,10 +276,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           v-if="!hideReadout"
           data-part="readout"
           aria-hidden="true"
-          class="text-3xl font-semibold tabular-nums text-ink [--duration-slow:var(--duration-fast)]"
+          class="text-3xl font-semibold tabular-nums text-ink"
           :value="shown"
           :format="text"
-          motion="pop"
+          :duration="260"
           :animate-on-mount="false"
         />
         <div
