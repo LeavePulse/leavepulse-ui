@@ -171,6 +171,10 @@ const live = computed(() => {
   const button = opener.value
     ? `<LpButton variant="outline" size="sm" @click="${opener.value} = true">Open ${props.name.replace(/^Lp/, "")}</LpButton>`
     : ""
+  if (props.entry.stage === "context") {
+    const at = element.value.loc
+    return source.value.slice(0, at.start.offset) + tag + source.value.slice(at.end.offset)
+  }
   return `<div class="mx-auto flex w-full max-w-lg flex-col gap-3">${button ? `<div>${button}</div>` : ""}<div>${tag}</div></div>`
 })
 

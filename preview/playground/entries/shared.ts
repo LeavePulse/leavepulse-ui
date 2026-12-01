@@ -29,6 +29,12 @@ export interface ComponentEntry {
   /** Components in scope for the template. */
   components: Record<string, Component>
   /** Reactive state the template can bind to. */
+  /**
+   * `context`: the stage keeps the example around the component (a picture
+   * under a glass pane, a scroller it pins to) instead of drawing the
+   * component alone; the knobs still drive the component inside it.
+   */
+  stage?: "context"
   state?: () => Record<string, unknown>
 }
 

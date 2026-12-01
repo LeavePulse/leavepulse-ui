@@ -864,3 +864,4 @@ export { default as LpShareBar, type SharePart } from "./components/LpShareBar.v
 export { paperDarkTheme, paperTheme, softLook } from "./look-soft"
 export { releaseVelocity, springOf, springTransition, useSpring, type Spring, type SpringFeel } from "./composables/useSpring"
 export { default as LpImageAccordion, type ImageAccordionItem, type ImageAccordionLabels } from "./components/LpImageAccordion.vue"
+export { default as LpLiquidGlass } from "./components/LpLiquidGlass.vue"
