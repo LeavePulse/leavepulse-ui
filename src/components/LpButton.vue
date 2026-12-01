@@ -318,6 +318,8 @@ const shownCombo = computed(() =>
 // Said by the tooltip unless the app wrote its own title.
 const hotkeyTitle = computed(() => {
   if (attrs.title !== undefined) return undefined
+  // Inside an LpTooltip the kit's tooltip speaks for the button: a native title too drew two.
+  if (attrs["data-tooltip-state"] !== undefined) return undefined
   if (!props.hotkey) return props.confirm === "hold" ? labels.value.confirmHold : undefined
   return spoken.value ? `${spoken.value} (${shownCombo.value})` : shownCombo.value
 })

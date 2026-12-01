@@ -94,3 +94,8 @@ test("split button: loading busies the main part and holds the caret; type reach
   await expect(main).toHaveAttribute("type", "submit")
   await expect(page.locator("[data-lp-split-button] button").nth(1)).toBeDisabled()
 })
+
+test("a hold-to-confirm button inside LpTooltip has no native title (one tooltip, not two); bare it keeps the hint", async ({ page }) => {
+  await expect(page.getByTestId("hold-in-tip")).not.toHaveAttribute("title", /.+/)
+  await expect(page.getByTestId("hold-bare")).toHaveAttribute("title", /.+/)
+})
