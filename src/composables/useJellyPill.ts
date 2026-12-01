@@ -21,7 +21,10 @@ import { useSpring } from "./useSpring"
  * Positions are physical (`left`), so a right-to-left bar works unchanged:
  * whichever way the pill travels, its front edge leads. The pill follows the
  * item when anything resizes (a label opening, the window), on the same
- * springs. Under reduced motion it lands at once, with no lag.
+ * springs. Under reduced motion it lands at once, with no lag. The wobble is
+ * the spring look's (Look.motion "spring"); the default motion stretches and
+ * lands without it, a stepped look lands at once. Neither edge ever passes the
+ * ends of the bar: an overshoot there is pressed flat against them.
  *
  * Numbers: bounce 50 (damping ratio 0.41, see `springOf`), trailing edge 110ms
  * behind — just past the front edge's first arrival, so the stretch spans the
@@ -84,8 +87,19 @@ export function useJellyPill(options: JellyPillOptions): JellyPill {
     return el ? nodeWindow(el) : undefined
   }
 
-  const left = useSpring(0, { bounce }, view)
-  const right = useSpring(0, { bounce }, view)
+  /*
+   * The wobble belongs to the spring look. Under the default motion the pill
+   * still stretches over both items but lands without ringing (bounce 0); a
+   * stepped look moves in steps, so a spring has no place there and the pill
+   * lands at once.
+   */
+  const look = useLook()
+  const motion = () => look.value.motion
+  const feel = () => ({ bounce: motion() === "spring" ? bounce : 0 })
+  const left = useSpring(0, feel, view)
+  const right = useSpring(0, feel, view)
+  /* The track the pill rides: from the first item's start to the last one's end. It never leaves it. */
+  let track = { l: -Infinity, r: Infinity }
   const top = ref(0)
   const height = ref(0)
   const width = ref(0)
@@ -125,13 +139,22 @@ export function useJellyPill(options: JellyPillOptions): JellyPill {
       return
     }
     const box = boxIn(el, container)
+    let l = Infinity
+    let r = -Infinity
+    for (const item of container.querySelectorAll("[data-pill-key]")) {
+      if (!isHTMLElement(item)) continue
+      const b = boxIn(item, container)
+      l = Math.min(l, b.l)
+      r = Math.max(r, b.r)
+    }
+    track = { l, r }
     top.value = box.t
     height.value = box.h
     width.value = box.r - box.l
     const from = goal
     goal = { l: box.l, r: box.r }
     const win = view()
-    if (!shown.value || !win || prefersReducedMotion(win)) {
+    if (!shown.value || !win || prefersReducedMotion(win) || motion() === "stepped") {
       shown.value = true
       return jump()
     }
@@ -203,8 +226,10 @@ export function useJellyPill(options: JellyPillOptions): JellyPill {
   })
 
   const style = computed(() => {
-    let l = left.value.value
-    let r = right.value.value
+    // An edge that overshoots past the end of the bar is pressed flat against
+    // it, as jelly against a wall, rather than poking out of the bar.
+    let l = Math.max(track.l, left.value.value)
+    let r = Math.min(track.r, right.value.value)
     // The wobble may pinch the pill when the back edge overshoots into the
     // front one; it never gets narrower than half the item it lands on.
     const min = width.value / 2
@@ -212,6 +237,8 @@ export function useJellyPill(options: JellyPillOptions): JellyPill {
       const mid = (l + r) / 2
       l = mid - min / 2
       r = mid + min / 2
+      if (l < track.l) [l, r] = [track.l, track.l + min]
+      if (r > track.r) [l, r] = [track.r - min, track.r]
     }
     return {
       left: `${l}px`,

@@ -85,13 +85,16 @@ test("segmented: right to left the front edge is the left one", async ({ page })
   await page.evaluate(() => (document.documentElement.dir = "rtl"))
   const seg = page.locator('[data-test="seg"]')
   await seg.evaluate((el) => el.setAttribute("dir", "rtl"))
-  // A move first, so the pill is measured in the flipped bar.
+  // Moves first, so the pill is measured in the flipped bar; then a move toward
+  // an item in the middle (at the bar's end an overshoot is pressed flat).
   await seg.getByText("Bravo").click()
   await page.waitForTimeout(900)
-  const from = await boxOf(seg.getByText("Bravo").locator(".."))
-  const to = await boxOf(seg.getByText("Delta").locator(".."))
+  await seg.getByText("Alpha").click()
+  await page.waitForTimeout(900)
+  const from = await boxOf(seg.getByText("Alpha").locator(".."))
+  const to = await boxOf(seg.getByText("Charlie").locator(".."))
   expect(to.l).toBeLessThan(from.l)
-  const samples = await sampleMove(seg, '[data-pill-key="d"]')
+  const samples = await sampleMove(seg, '[data-pill-key="c"]')
   expectJelly(samples, from, to)
 })
 
@@ -115,10 +118,10 @@ test("the soft look makes the pill jelly; without it the pill slides", async ({ 
 test("tabs: the marker stretches over both tabs and lands on the new one", async ({ page }) => {
   const tabs = page.locator('[data-test="tabs"]')
   const from = await boxOf(tabs.getByRole("tab", { name: "Alpha" }))
-  const to = await boxOf(tabs.getByRole("tab", { name: "Delta" }))
-  const samples = await sampleMove(tabs, '[data-pill-key="d"]')
+  const to = await boxOf(tabs.getByRole("tab", { name: "Charlie" }))
+  const samples = await sampleMove(tabs, '[data-pill-key="c"]')
   expectJelly(samples, from, to)
-  await expect(tabs.getByRole("tab", { name: "Delta" })).toHaveAttribute("data-state", "active")
+  await expect(tabs.getByRole("tab", { name: "Charlie" })).toHaveAttribute("data-state", "active")
 })
 
 test("tabs: arrow keys move the jelly marker with the selection", async ({ page }) => {
@@ -148,4 +151,39 @@ test("bottom nav: the picked page opens its label and the tile follows it there"
   expect(await width("Logs")).toBeGreaterThan(10)
   expect(await width("Home")).toBeLessThan(1)
   await expect(nav.getByRole("button", { name: "Logs" })).toHaveAttribute("aria-current", "page")
+})
+
+test("the pill never leaves the bar: an overshoot at either end is pressed flat against it", async ({ page }) => {
+  const seg = page.locator('[data-test="seg"]')
+  const first = await boxOf(seg.getByText("Alpha").locator(".."))
+  const last = await boxOf(seg.getByText("Delta").locator(".."))
+  const out = await sampleMove(seg, '[data-pill-key="d"]')
+  const back = await sampleMove(seg, '[data-pill-key="a"]')
+  for (const s of [...out, ...back]) {
+    // The track is laid out in whole pixels (offsets); the boxes read here are fractional.
+    expect(s.l).toBeGreaterThanOrEqual(first.l - 1)
+    expect(s.r).toBeLessThanOrEqual(last.r + 1)
+  }
+  expect(Math.abs(out[out.length - 1]!.r - last.r)).toBeLessThan(1.5)
+  expect(Math.abs(back[back.length - 1]!.l - first.l)).toBeLessThan(1.5)
+})
+
+test("the default motion stretches and lands without a wobble; a stepped look lands at once", async ({ page }) => {
+  const calm = page.locator('[data-test="calm-seg"]')
+  const from = await boxOf(calm.getByText("Alpha").locator(".."))
+  const to = await boxOf(calm.getByText("Charlie").locator(".."))
+  const samples = await sampleMove(calm, '[data-pill-key="c"]')
+  // Without the overshoot the front edge arrives softer, so the stretch is a little shorter, but it is there.
+  const widest = Math.max(...samples.map((s) => s.r - s.l))
+  expect(widest, "it still stretches over both").toBeGreaterThan((to.r - from.l) * 0.75)
+  expect(Math.max(...samples.map((s) => s.r)) - to.r, "no overshoot (whole-pixel track)").toBeLessThan(1.5)
+  const last = samples[samples.length - 1]!
+  expect(Math.abs(last.r - to.r)).toBeLessThan(1.5)
+
+  const step = page.locator('[data-test="step-seg"]')
+  const a = await boxOf(step.getByText("Alpha").locator(".."))
+  const c = await boxOf(step.getByText("Charlie").locator(".."))
+  const jumps = await sampleMove(step, '[data-pill-key="c"]')
+  const at = (s: Sample, b: Box) => Math.abs(s.l - b.l) < 1.5 && Math.abs(s.r - b.r) < 1.5
+  expect(jumps.every((s) => at(s, a) || at(s, c))).toBe(true)
 })
