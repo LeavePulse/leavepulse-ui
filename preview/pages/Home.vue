@@ -3,8 +3,11 @@ import { lead } from "../prose"
 import { computed, ref } from "vue"
 import { LpBadge, LpButton, LpCard, LpEmptyState, LpIcon, LpInput, LpStat, presets } from "../../src"
 import ThumbView from "../playground/ThumbView.vue"
+import type { Component } from "vue"
 import { registry, sections } from "../playground/registry"
 import { href, navigate, type Route } from "../playground/router"
+
+const heroExtras = Object.values(import.meta.glob<{ default: Component }>("../local/*Hero.vue", { eager: true })).map((mod) => mod.default)
 
 // Cards are <a> elements with real hrefs so middle-click / cmd-click open a new
 // tab and the status bar previews the target; a plain click is intercepted for
@@ -54,6 +57,8 @@ const found = computed(() =>
           <LpButton variant="ghost" :href="href({ kind: 'page', id: 'appshell' })" as="a" @click="go($event, { kind: 'page', id: 'appshell' })">
             See a whole app
           </LpButton>
+          <!-- Buttons a local page brings along (preview/local/*Hero.vue, kept out of git), such as a release's review. -->
+          <component :is="extra" v-for="(extra, i) in heroExtras" :key="i" />
         </div>
       </div>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
