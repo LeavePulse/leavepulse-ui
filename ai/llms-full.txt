@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.111.0
+# @leavepulse/ui 0.112.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -881,6 +881,7 @@ Props:
 - holdMs?: number = 1000 — How long `confirm="hold"` takes, ms.
 - confirmTimeout?: number = 3000 — How long an armed `confirm` waits for the second press, ms.
 - labels?: Partial<ButtonLabels>
+- ui?: Partial<Record<"root", string>> — Classes for the button's root, over the kit's (and a look's: pill buttons, see `useUi`).
 - feedback?: boolean = true — After an `action`, the button says how it went before going back to its label: a tick when it worked, a cross and a shake when it failed (the error toast still comes). On by default; false for an action whose result shows elsewhere at once (a dialog that closes, a page that changes).
 
 Events: done [value: unknown]; error [error: unknown]
@@ -1036,6 +1037,7 @@ Props:
 - accentWidth?: string — Width of the `accent` stripe.
 - spotlight?: boolean — A soft glow follows the mouse inside the card. For a grid of cards the user scans with the pointer (a launcher's library, a gallery of builds): the lit one is the one about to be clicked. Same effect as LpSpotlight.
 - glow?: boolean — A gradient runs round the edge — for the one card that must be noticed first ("new", "recommended"). Same effect as LpGlowBorder; static where the browser cannot animate it, still under reduced motion.
+- ui?: Partial<Record<"root", string>> — Classes for the card's root, over the kit's (and a look's, see `useUi`).
 
 Slots: #loading; #default
 
@@ -3810,6 +3812,10 @@ the original, a map from two dates.
 - The two corners say which side is which (`labels`); `#before`/`#after`
   slots take any content in place of an image (two renders of a chart).
 - Follows the reading direction: "before" stays on the start side.
+- The divider is soft: the grip stays under the finger while the line's ends
+  follow it on a spring, so a quick drag bows the line (and the picture's
+  edge with it) by up to 9px; a flick carries it on to the edge. Under
+  reduced motion the line stays straight and nothing glides.
 
 Props:
 - before?: string
@@ -8342,6 +8348,9 @@ Props:
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - ariaLabel?: string — Accessible name for the thumb when there's no visible label.
+- variant?: "field" | "rail" = "rail" — `field`: the slider is a whole control row, a knob on an instrument panel. The fill is the value, the name sits inside at the start and the reading at the end ("Bend 60"); drag anywhere along it, or use the keys.
+- label?: string — `field`: the name inside the row (also its accessible name).
+- format?: ((value: number) => string) — `field`: how the reading is written (default: the number, in the locale).
 
 Events: update:modelValue [value: number]; change [value: number]
 
@@ -9854,6 +9863,7 @@ Props:
 - position?: ToasterPosition = "bottom-right" — Where the toasts stand. They slide in from that side and swipe away toward it.
 - icons?: Partial<Record<ToastVariant, string>> — Icons by kind, over the kit's.
 - ui?: Partial<Record<ToasterPart, string>> — Classes for the toaster's parts: viewport, toast, icon, title, message, actions, action, close, progress.
+- layout?: "list" | "stack" = undefined — `stack`: the newest toast in front and the next two peeking behind it, smaller and quiet; pointing at the stack or focusing it fans them into a list (timers wait meanwhile). Unset follows the look (the soft look stacks), else a column.
 
 Slots: #toast { toast: ToastItem; close: () => void; runAction: (action: ToastAction) => Promise<void>; }
 

@@ -1661,6 +1661,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the button's root, over the kit's (and a look's: pill buttons, see `useUi`)."
+   },
+   {
     "name": "feedback",
     "type": "boolean | undefined",
     "required": false,
@@ -1856,6 +1862,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "A gradient runs round the edge — for the one card that must be noticed\nfirst (\"new\", \"recommended\"). Same effect as LpGlowBorder; static where\nthe browser cannot animate it, still under reduced motion."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the card's root, over the kit's (and a look's, see `useUi`)."
    }
   ],
   "events": [],
@@ -12834,6 +12846,29 @@
     "type": "string | undefined",
     "required": false,
     "description": "Accessible name for the thumb when there's no visible label."
+   },
+   {
+    "name": "variant",
+    "type": "\"field\" | \"rail\" | undefined",
+    "required": false,
+    "default": "\"rail\"",
+    "description": "`field`: the slider is a whole control row, a knob on an instrument\npanel. The fill is the value, the name sits inside at the start and the\nreading at the end (\"Bend 60\"); drag anywhere along it, or use the keys.",
+    "choices": [
+     "field",
+     "rail"
+    ]
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "`field`: the name inside the row (also its accessible name)."
+   },
+   {
+    "name": "format",
+    "type": "((value: number) => string) | undefined",
+    "required": false,
+    "description": "`field`: how the reading is written (default: the number, in the locale)."
    }
   ],
   "events": [
@@ -15162,6 +15197,17 @@
     "type": "Partial<Record<ToasterPart, string>> | undefined",
     "required": false,
     "description": "Classes for the toaster's parts: viewport, toast, icon, title, message, actions, action, close, progress."
+   },
+   {
+    "name": "layout",
+    "type": "\"list\" | \"stack\" | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "`stack`: the newest toast in front and the next two peeking behind it,\nsmaller and quiet; pointing at the stack or focusing it fans them into\na list (timers wait meanwhile). Unset follows the look (the soft look\nstacks), else a column.",
+    "choices": [
+     "list",
+     "stack"
+    ]
    }
   ],
   "events": [],

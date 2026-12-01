@@ -30,6 +30,8 @@ test("image compare: a press moves the divider, arrows step it", async ({ page }
   await page.mouse.move(box.x + box.width * 0.25, box.y + 20)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.75, box.y + 20, { steps: 6 })
+  // Held still before letting go, as a hand placing it does; a release in motion is a flick (below).
+  await page.waitForTimeout(150)
   await page.mouse.up()
   await expect(page.getByTestId("split")).toHaveText("0.75")
   await page.getByRole("slider", { name: /Divider/ }).focus()
@@ -37,6 +39,31 @@ test("image compare: a press moves the divider, arrows step it", async ({ page }
   await expect(page.getByTestId("split")).toHaveText("0.70")
   await page.keyboard.press("Home")
   await expect(page.getByTestId("split")).toHaveText("0.00")
+})
+
+test("image compare: a flick carries the divider on to the edge it was thrown at", async ({ page }) => {
+  const box = (await page.locator("[data-lp-image-compare]").boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.4, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.6, box.y + 20, { steps: 3 })
+  await page.mouse.up()
+  await expect(page.getByTestId("split")).toHaveText("1.00")
+})
+
+test("image compare: a fast drag bows the line, which straightens once it stops", async ({ page }) => {
+  const box = (await page.locator("[data-lp-image-compare]").boundingBox())!
+  const line = page.locator("[data-lp-image-compare] [data-part=line] path")
+  await page.mouse.move(box.x + box.width * 0.2, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.7, box.y + 20, { steps: 2 })
+  const bowed = await line.getAttribute("d")
+  const [, x0, cx] = bowed!.match(/M ([\d.-]+) 0 Q ([\d.-]+)/)!.map(Number) as number[]
+  expect(Math.abs((cx ?? 0) - (x0 ?? 0))).toBeGreaterThan(4)
+  await page.waitForTimeout(600)
+  const rested = await line.getAttribute("d")
+  const m = rested!.match(/M ([\d.-]+) 0 Q ([\d.-]+)/)!
+  expect(Math.abs(Number(m[2]) - Number(m[1]))).toBeLessThan(0.5)
+  await page.mouse.up()
 })
 
 test("reactions toggle, and the add button picks a new one", async ({ page }) => {

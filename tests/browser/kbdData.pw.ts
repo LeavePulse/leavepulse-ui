@@ -563,7 +563,7 @@ test("LpImageCompare: slider keys, menu by Shift+F10, focus returns", async ({ p
   const slider = page.getByRole("slider", { name: "Divider between before and after" })
   const value = page.getByTestId("compare")
   await expect(slider).toBeFocused()
-  await expectRing(page, slider, slider.locator("span").nth(1))
+  await expectRing(page, slider, slider.locator("span").first())
   await page.keyboard.press("ArrowRight")
   await expect(value).toHaveText("0.55")
   await page.keyboard.press("Shift+ArrowRight")
