@@ -669,7 +669,7 @@ test.describe("LookSwitcher (preview header) and LpThemeSwitcher", () => {
     await expectRing(page.locator("[data-lp-theme-trigger] button"))
   })
 
-  test("LookSwitcher: Enter opens the menu, arrows pick Pixel, Enter applies it, focus returns to the trigger", async ({ page }) => {
+  test("LookSwitcher: Enter opens the menu, arrows reach Pixel, Enter applies it, focus returns to the trigger", async ({ page }) => {
     await page.addInitScript(() => localStorage.removeItem("lp-preview-look"))
     await open(page, "look")
     const trigger = page.getByRole("button", { name: /^Look:/ })
@@ -679,6 +679,8 @@ test.describe("LookSwitcher (preview header) and LpThemeSwitcher", () => {
     const menu = page.getByRole("menu")
     await expect(menu).toBeVisible()
     await expect.poll(() => menu.evaluate((m) => m.contains(document.activeElement))).toBe(true)
+    // Default, Soft, Pixel: two steps down.
+    await page.keyboard.press("ArrowDown")
     await page.keyboard.press("ArrowDown")
     await expect(page.getByRole("menuitemradio", { name: /Pixel/ }).or(page.getByRole("menuitem", { name: /Pixel/ }))).toBeFocused()
     await page.keyboard.press("Enter")
