@@ -17,9 +17,10 @@ that uses them.
   one), once a tip is open, moving to a neighbour moves the open tip to it on
   a spring instead of closing and reopening; a neighbouring hover card opens
   without its delay. `:travel="false"` on the provider turns it off.
-- **LpToaster:** in a stack, an error or warning stays in front of calmer
-  toasts and is never the one evicted when the stack is full
-  (`stackOrder="newest"` for plain newest-first).
+- **Toasts (`useToast`):** when too many are open, the calmest one goes
+  first (error > warning > the rest), in every layout; it used to be the
+  oldest. In `layout="stack"` an error or warning also stays in front of
+  calmer toasts (`stackOrder="newest"` for plain newest-first).
 - **LpFileTree:** indent is 22px (was 14; `indent`). The selected row is under
   one gliding highlight element instead of painting its own background (extra
   picks in `multiple` still do). A folder with more than 40 children mounts
