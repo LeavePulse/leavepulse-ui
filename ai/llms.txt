@@ -118,6 +118,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpProgress: One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant="ring"` for KPI dials, where a percentage should read at a glance; `variant="ascii"` for terminal-styled pages, fi
 - LpPullToRefresh: Pull a list down from its top to load what is new, on a phone above all. Switch the preview to a phone width (or open it on one) to pull.
 - LpQuota: "Used of limit": a label, a reading in its unit, a bar, and what is left.
+- LpShareBar: Where the whole went: one bar of parts adding up to 100% (time by activity, players by version, disk by world), with a legend naming each part, its amount and its share. LpQuota stacks against a limit
 - LpSortableList: A list put in order by dragging: pipeline steps, rules by priority, favourites, columns of a view.
 - LpSparkline: A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws i
 - LpStat: Metric tile: label, mono value, hint, and an optional delta/trend badge. Numeric delta auto-derives direction & sign; invertTrend flips colours for "lower is better" metrics (latency, errors). `loadin

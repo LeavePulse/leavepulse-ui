@@ -386,7 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-205 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+206 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (45)</summary>
@@ -488,7 +488,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (36)</summary>
+<summary><b>Data</b> (37)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -517,6 +517,7 @@ from the comment that opens the component.
 - `LpPullToRefresh`: Pull a list down from its top to load what is new: a feed, an inbox, a list of servers, on a phone above all.
 - `LpQuota`: "Used of limit": storage, seats, API calls.
 - `LpRollingText`: Text that CHANGES rather than being replaced.
+- `LpShareBar`: Where the whole went: one bar of parts adding up to 100% (time by activity, players by version, disk by world), with a legend that names each part, its amount and its share.
 - `LpSortableList`: A list put in order by dragging: steps of a pipeline, rules by priority, favourites, the columns of a view.
 - `LpSparkline`: A trend, inline.
 - `LpStat`: One headline figure with its label, a change against before and an optional sparkline.

@@ -8214,6 +8214,12 @@
     "type": "Partial<Record<ModalPart, string>> | undefined",
     "required": false,
     "description": "Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside."
+   },
+   {
+    "name": "drawerBelow",
+    "type": "number | \"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "description": "Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it\nopens as a bottom LpDrawer instead, with the same title, slots, guard\nand history: a sheet a thumb can reach and swipe away on a phone."
    }
   ],
   "events": [
@@ -8224,12 +8230,8 @@
   ],
   "slots": [
    {
-    "name": "aside",
-    "type": "{}"
-   },
-   {
     "name": "header",
-    "type": "{ close: () => void; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }"
+    "type": "{ close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }"
    },
    {
     "name": "title",
@@ -8240,16 +8242,20 @@
     "type": "{}"
    },
    {
-    "name": "actions",
+    "name": "default",
     "type": "{}"
    },
    {
-    "name": "default",
-    "type": "{ close: () => void; }"
+    "name": "footer",
+    "type": "{ close: () => Promise<void>; }"
    },
    {
-    "name": "footer",
-    "type": "{ close: () => void; }"
+    "name": "aside",
+    "type": "{}"
+   },
+   {
+    "name": "actions",
+    "type": "{}"
    },
    {
     "name": "asideEnd",
@@ -10193,6 +10199,13 @@
     "description": "Fill from empty when first seen."
    },
    {
+    "name": "goal",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "A goal, not a limit: filling up is good. Under it the bar is the brand\nand says what is still to do; at it, success and \"Goal reached\"; past it,\nsuccess and the surplus (never danger). `warnAt`/`dangerAt` do not apply."
+   },
+   {
     "name": "locale",
     "type": "string | undefined",
     "required": false
@@ -11774,6 +11787,46 @@
     "type": "[reason: \"unavailable\" | \"slow\" | \"lost\" | \"compile\"]"
    }
   ],
+  "slots": []
+ },
+ "LpShareBar": {
+  "props": [
+   {
+    "name": "parts",
+    "type": "SharePart<unknown>[]",
+    "required": true
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A name for the whole, read first."
+   },
+   {
+    "name": "format",
+    "type": "((value: number) => string) | undefined",
+    "required": false
+   },
+   {
+    "name": "sort",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "hideLegend",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "animateOnMount",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   }
+  ],
+  "events": [],
   "slots": []
  },
  "LpShell": {
@@ -13527,6 +13580,25 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Turn the motion off (the content still swaps)."
+   },
+   {
+    "name": "direction",
+    "type": "\"none\" | \"back\" | \"forward\" | undefined",
+    "required": false,
+    "default": "\"none\"",
+    "description": "A step: `forward` comes in from the end, `back` from the start; `none` rises in place.",
+    "choices": [
+     "none",
+     "back",
+     "forward"
+    ]
+   },
+   {
+    "name": "axis",
+    "type": "ShiftAxis | undefined",
+    "required": false,
+    "default": "\"height\"",
+    "description": "Which size eases between the two: height (default), width or both."
    }
   ],
   "events": [],

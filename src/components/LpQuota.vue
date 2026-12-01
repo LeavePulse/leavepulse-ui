@@ -26,7 +26,8 @@ import { useRevealedValue } from "../composables/useRevealedValue"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
-import { METER_HEADER, METER_TRACK } from "./meter"
+import { METER_HEADER } from "./meter"
+import StackedBar from "./StackedBar.vue"
 import { formatAmount, quotaSegments, quotaState, type QuotaPart, type QuotaUnit } from "./quota"
 import { toneLook } from "./tone"
 
@@ -178,27 +179,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full flex-col g
       </span>
     </div>
 
-    <div
+    <StackedBar
       v-if="state.limited || parts?.length"
-      class="relative"
-      :class="METER_TRACK"
-      aria-hidden="true"
-    >
-      <div class="flex h-full w-full gap-px overflow-hidden rounded-pill">
-        <span
-          v-for="seg in layout.segments"
-          :key="seg.label"
-          class="h-full shrink-0 transition-[width,background-color] duration-700 ease-(--ease-emphasized) motion-reduce:transition-none"
-          :style="{ width: revealed ? `${seg.share * 100}%` : '0%', backgroundColor: seg.color }"
-        />
-      </div>
-      <!-- The limit, once the bar has run past it. Taller than the track so it
-           reads as a line across the bar, not as one more part. -->
-      <span
-        class="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-pill bg-ink transition-[left,opacity] duration-700 ease-(--ease-emphasized) motion-reduce:transition-none"
-        :style="{ left: `${(layout.limitAt ?? 1) * 100}%`, opacity: layout.limitAt != null && revealed ? 1 : 0 }"
-      />
-    </div>
+      :segments="layout.segments"
+      :revealed="revealed"
+      :limit-at="layout.limitAt"
+      :legend="false"
+      :format="fmt"
+    />
 
     <div
       class="flex items-center gap-1 text-xs transition-colors duration-(--duration-medium)"
@@ -213,12 +201,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full flex-col g
       <LpRollingText :value="footer" align="start" />
     </div>
 
-    <ul v-if="parts?.length && !hideLegend" class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-      <li v-for="seg in layout.segments" :key="seg.label" class="flex items-center gap-1.5">
-        <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: seg.color }" />
-        <span>{{ seg.label }}</span>
-        <span class="font-mono tabular-nums text-muted-strong">{{ fmt(seg.value) }}</span>
-      </li>
-    </ul>
+    <!-- The legend under a stacked bar: StackedBar's own, after the footer line. -->
+    <div v-if="parts?.length && !hideLegend" class="mt-1"><StackedBar :segments="layout.segments" :format="fmt" :bar="false" /></div>
   </div>
 </template>

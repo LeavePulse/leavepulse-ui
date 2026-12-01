@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpBarList, LpButton, LpCodeDisplay, LpDrawer, LpSegmented, LpSelect, LpSplitButton, LpSwitch, LpModal, LpQuota, LpTooltip, usePolling } from "../../src"
+import { LpBarList, LpButton, LpCodeDisplay, LpDrawer, LpSegmented, LpSelect, LpSplitButton, LpSwitch, LpModal, LpQuota, LpShareBar, LpTooltip, usePolling } from "../../src"
 
 const on = ref(false)
 const errors = ref(0)
@@ -52,6 +52,7 @@ async function retry() {
     <LpButton confirm="hold" data-testid="hold-bare">Wipe bare</LpButton>
     <LpQuota data-testid="goal-under" goal label="Quests" :used="6" :limit="10" />
     <LpQuota data-testid="goal-over" goal label="Daily" :used="12" :limit="10" />
+    <LpShareBar class="w-80" label="Time" :parts="[{ label: 'Building', value: 60, tone: 'brand' }, { label: 'Mining', value: 30 }, { label: 'AFK', value: 10, tone: 'neutral' }]" :format="(m) => `${m} min`" />
     <LpButton data-testid="open-sheet" @click="sheetOpen = true">Sheet</LpButton>
     <LpModal v-model:open="sheetOpen" title="Rename" drawer-below="sm"><p>Sheet body</p><template #footer="{ close }"><LpButton @click="close">Done</LpButton></template></LpModal>
     <LpButton data-testid="open-full" @click="fullOpen = true">Full</LpButton>

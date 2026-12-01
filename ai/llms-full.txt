@@ -4891,10 +4891,11 @@ Props:
 - labels?: Partial<ModalLabels>
 - closable?: boolean = true — Show the close button in the header (the default). Escape and the scrim still close it unless `dismissible` is false.
 - ui?: Partial<Record<ModalPart, string>> — Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside.
+- drawerBelow?: number | "md" | "sm" | "lg" — Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it opens as a bottom LpDrawer instead, with the same title, slots, guard and history: a sheet a thumb can reach and swipe away on a phone.
 
 Events: update:open [value: boolean]
 
-Slots: #aside; #header { close: () => void; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #actions; #default { close: () => void; }; #footer { close: () => void; }; #asideEnd
+Slots: #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #default; #footer { close: () => Promise<void>; }; #aside; #actions; #asideEnd
 
 Example (Modal):
 ```vue
@@ -6351,6 +6352,7 @@ Props:
 - dangerAt?: number = 0.9 — Share of the limit where it turns danger. Over the limit is always danger.
 - hideLegend?: boolean = false — Hide the legend under a stacked bar, for a compact row where the tooltip of the page says enough.
 - animateOnMount?: boolean = true — Fill from empty when first seen.
+- goal?: boolean = false — A goal, not a limit: filling up is good. Under it the bar is the brand and says what is still to do; at it, success and "Goal reached"; past it, success and the surplus (never danger). `warnAt`/`dangerAt` do not apply.
 - locale?: string
 - labels?: Partial<QuotaLabels>
 
@@ -7408,6 +7410,39 @@ Example (ShaderBackdrop):
     <label class="flex items-center gap-2"><LpSwitch v-model="still" /> CSS still only</label>
   </div>
   <p v-if="mode" class="text-xs text-muted">WebGL not used: {{ mode }}</p>
+</div>
+```
+
+## LpShareBar
+
+import { LpShareBar } from "@leavepulse/ui"
+
+Section: Data
+
+Where the whole went: one bar of parts adding up to 100% (time by activity,
+players by version, disk by world), with a legend that names each part, its
+amount and its share. LpQuota stacks against a limit; this one has none.
+
+  <LpShareBar :parts="[{ label: 'Building', value: 120 }, …]" :format="(m) => `${m} min`" label="Time" />
+
+- The bar and legend are LpQuota's (StackedBar): parts grow in once seen,
+  hovering one lights it on the bar and in the legend.
+- To a screen reader: the legend, a list of "label, amount, share".
+- `sort` orders the parts largest first; `hideLegend` for a bare bar.
+
+Props:
+- parts: SharePart<unknown>[]
+- label?: string — A name for the whole, read first.
+- format?: ((value: number) => string)
+- sort?: boolean = false
+- hideLegend?: boolean = false
+- animateOnMount?: boolean = true
+
+Example (ShareBar):
+```vue
+<div class="flex w-full max-w-md flex-col gap-6">
+  <LpShareBar label="Where the session went" :parts="[{ label: 'Building', value: 74 }, { label: 'Mining', value: 41 }, { label: 'Chat', value: 18 }, { label: 'AFK', value: 9, tone: 'neutral' }]" :format="(m) => m + ' min'" />
+  <LpShareBar label="Players by version" sort :parts="[{ label: '1.21', value: 412 }, { label: '1.20', value: 1380 }, { label: '1.19', value: 96 }]" />
 </div>
 ```
 
@@ -8898,6 +8933,10 @@ The outgoing content fades out quickly, the incoming one rises in the way
 LpTabs panels do (`rise-in`), and the box eases between the two heights
 through LpShift, so what sits under it glides instead of jolting.
 
+`direction` makes it a step: `forward` slides the new content in from the
+end (the next step of a wizard, a later month), `back` from the start; RTL
+flips both. `axis` is which size eases (LpShift's: height, width, both).
+
 `swapKey` is what decides that the content is "another one". Change it per
 section, not per record: a key that changes on every reload replays the
 entrance for data that merely refreshed.
@@ -8905,6 +8944,8 @@ entrance for data that merely refreshed.
 Props:
 - swapKey: string | number — Identity of the current content; a new value plays the swap.
 - disabled?: boolean — Turn the motion off (the content still swaps).
+- direction?: "none" | "back" | "forward" = "none" — A step: `forward` comes in from the end, `back` from the start; `none` rises in place.
+- axis?: ShiftAxis = "height" — Which size eases between the two: height (default), width or both.
 
 Slots: #default
 

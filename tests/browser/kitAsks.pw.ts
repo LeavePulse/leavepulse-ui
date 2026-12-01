@@ -126,3 +126,15 @@ test("drawerBelow: wide it is a modal, narrow the same content is a bottom sheet
   await sheet.getByRole("button", { name: "Done" }).click()
   await expect(sheet).toBeHidden()
 })
+
+test("share bar: parts add up to the bar, the legend names amount and share, hover lights one", async ({ page }) => {
+  const bar = page.locator("[data-lp-share-bar]")
+  await expect(bar.locator('[data-part="legend"] li')).toHaveText(["Building60 min60%", "Mining30 min30%", "AFK10 min10%"])
+  await bar.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(900)
+  const widths = await bar.locator('[data-part="segment"]').evaluateAll((s) => s.map((e) => (e as HTMLElement).getBoundingClientRect().width))
+  expect(widths[0]! / widths[2]!).toBeGreaterThan(5)
+  await bar.locator('[data-part="legend"] li').nth(1).hover()
+  await expect(bar.locator('[data-part="segment"]').nth(0)).toHaveClass(/opacity-35/)
+  await expect(bar.locator('[data-part="segment"]').nth(1)).not.toHaveClass(/opacity-35/)
+})
