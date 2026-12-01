@@ -165,6 +165,7 @@ export function usePolling<T>(task: (signal: AbortSignal) => Promise<T> | T, opt
       if (controller !== mine || mine.signal.aborted) return
       error.value = e
       failures++
+      return { failed: e }
     } finally {
       if (controller === mine) {
         loading.value = false
@@ -174,13 +175,18 @@ export function usePolling<T>(task: (signal: AbortSignal) => Promise<T> | T, opt
     }
   }
 
-  /** Run now, whatever the timer says (a refresh button). */
-  function refresh() {
+  /**
+   * Run now, whatever the timer says (a refresh button). The failure lands in
+   * `error` as for any run; `{ throw: true }` also rejects with it, so a
+   * "Retry" LpButton's `action` shows the failure itself.
+   */
+  async function refresh(options: { throw?: boolean } = {}): Promise<void> {
     clearTimeout(timer)
     controller?.abort()
     controller = undefined
     loading.value = false
-    return tick()
+    const outcome = await tick()
+    if (options.throw && outcome) throw outcome.failed
   }
   function pause() {
     active.value = false

@@ -168,6 +168,11 @@ const props = withDefaults(
      * `@click`, `action`, a link or a form submit.
      */
     confirm?: ConfirmPressMode
+    /**
+     * What an armed `confirm="again"` button says instead of "Confirm?": the
+     * question itself ("Buy for 350?"), so a small purchase stays inline.
+     */
+    confirmLabel?: string
     /** How long `confirm="hold"` takes, ms. */
     holdMs?: number
     /** How long an armed `confirm` waits for the second press, ms. */
@@ -378,7 +383,7 @@ const mounted = ref(false)
 const portalTo = usePortalTarget()
 onMounted(() => (mounted.value = true))
 const confirmHint = ref("")
-watch(armed, (on) => (confirmHint.value = on ? labels.value.confirmAgain : ""))
+watch(armed, (on) => (confirmHint.value = on ? [props.confirmLabel, labels.value.confirmAgain].filter(Boolean).join(". ") : ""))
 watch(confirmPress.nudged, () => {
   confirmHint.value = ""
   requestAnimationFrame(() => (confirmHint.value = labels.value.confirmHold))
@@ -456,7 +461,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
         aria-hidden="true"
         data-lp-confirm-armed
       >
-        {{ labels.confirm }}
+        {{ confirmLabel ?? labels.confirm }}
       </span>
       <span
         class="lp-drain pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-current opacity-60"

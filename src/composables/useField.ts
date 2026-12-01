@@ -75,6 +75,8 @@ export interface FieldControlState {
   invalid?: boolean
   required?: boolean
   disabled?: boolean
+  /** Its own field draws a label: a group that is not a form control names itself by it (aria-labelledby). */
+  labelled?: boolean
 }
 
 /**
@@ -93,7 +95,8 @@ export function useFieldControl(
       const id = state.id ?? generated
       return {
         id,
-        labelId: undefined,
+        // LpFormField writes its label as `${id}-label`.
+        labelId: state.labelled ? `${id}-label` : undefined,
         describedBy: state.hasMessage ? fieldMessageId(id) : undefined,
         invalid: !!state.invalid,
         required: !!state.required,
@@ -198,6 +201,7 @@ export function useOwnField(
     const own = state()
     return {
       wrapped: wrapped.value,
+      labelled: wrapped.value && !!own.label,
       hasMessage: !!own.error || !!own.hint,
       id: own.id ?? (typeof attrs.id === "string" ? attrs.id : undefined),
       invalid: !!own.invalid || !!own.error,

@@ -35,6 +35,8 @@ export interface CodeDisplayLabels extends Record<string, string> {
  * `ack` adds "I've saved this", for codes shown once (recovery keys) where the
  * app should not let the person continue before they have kept it.
  */
+import { useOwnField } from "../composables/useField"
+import FieldWrapper from "./FieldWrapper.vue"
 import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -51,6 +53,10 @@ import { ceilToSecond, formatTime, msToNextSecond, toEpoch } from "./timeSpan"
 const props = withDefaults(
   defineProps<{
     code: string
+    /** A name above it, as on LpInput (it wraps itself in LpFormField). */
+    label?: string
+    hint?: string
+    error?: string
     /** One size for every group, or exact sizes in order. Unset picks 3s or 4s by length. */
     groups?: number | number[]
     /** Drawn between groups: `""` (a gap, the default), `"-"`, `"·"`, `" "`. */
@@ -144,11 +150,14 @@ const SIZE = {
   lg: { text: "text-4xl", gap: "gap-4", icon: 18 },
 } as const
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-w-full flex-col gap-3")
+/* `label`, `hint`, `error` as on LpInput: the display wraps itself in LpFormField and is named by its label. */
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ label: props.label, hint: props.hint, error: props.error }))
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-w-full flex-col gap-3", () => ownAttrs())
 </script>
 
 <template>
-  <div :class="rootClass" v-bind="rest">
+  <FieldWrapper v-bind="wrapper">
+  <div :class="rootClass" v-bind="rest" :role="field.labelId ? 'group' : undefined" :aria-labelledby="field.labelId">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <div
         class="flex flex-wrap items-center font-mono font-semibold tracking-normal text-ink tabular-nums transition-opacity duration-(--duration-medium)"
@@ -225,4 +234,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
 
     <LpCheckbox v-if="ack" v-model="saved" :label="text.saved" />
   </div>
+  </FieldWrapper>
 </template>

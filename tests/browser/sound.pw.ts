@@ -37,8 +37,9 @@ test("sounds are off until turned on, then a switch and a toast are heard", asyn
   expect(await voices(page)).toBe(0)
 
   await page.getByRole("switch", { name: "Interface sounds" }).click()
+  // The switch that turned them on is the first one heard (once the synthesiser has loaded).
+  await expect.poll(() => voices(page)).toBeGreaterThan(0)
   const afterOn = await voices(page)
-  expect(afterOn).toBeGreaterThan(0) // the switch that turned them on is the first one heard
 
   // A human pace: the same sound repeats at most every 100 ms.
   await page.waitForTimeout(150)
