@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The image editor's parts, for its `ui` prop, `lpConfig({ ui: { imageEditor } })` and `[data-part]` CSS. */
+export type ImageEditorPart = "root" | "viewport" | "image" | "failure" | "grid" | "cell" | "toolbar" | "group" | "zoom" | "reset"
 </script>
 
 <script setup lang="ts">
@@ -48,6 +51,7 @@ import LpButton from "./LpButton.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 
 /** Wording of the image editor's controls and errors. */
@@ -101,8 +105,15 @@ const props = withDefaults(
     labels?: Partial<ImageEditorLabels>
     /** Fade the picture in when the editor first comes into view. */
     animate?: boolean
+    /**
+     * Class overrides per part: root, viewport (the crop frame), image, failure (the
+     * can't-load notice), grid (the thirds while moving), cell (one of its nine),
+     * toolbar, group (the rotate and the zoom button pairs), zoom (the zoom
+     * reading), reset (the reset button).
+     */
+    ui?: UiOverrides<ImageEditorPart>
   }>(),
-  { aspect: "free", maxEdge: 2400, type: "image/jpeg", quality: 0.9, labels: () => ({}), animate: true },
+  { ui: undefined, aspect: "free", maxEdge: 2400, type: "image/jpeg", quality: 0.9, labels: () => ({}), animate: true },
 )
 
 const emit = defineEmits<{
@@ -539,14 +550,30 @@ const SHORTCUTS = [
 defineExpose({ export: exportImage, reset, edited, shortcuts: SHORTCUTS })
 
 // The editor lays out canvas and controls on a fixed gap, which a narrow panel has to tighten.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex flex-col gap-3",
+const ui = useUi<ImageEditorPart>(
+  "imageEditor",
+  () => ({
+    root: "flex flex-col gap-3",
+    viewport: "relative w-full touch-none overflow-hidden rounded-card border border-line bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    image: "lp-editor__image absolute select-none motion-reduce:transition-none",
+    failure: "absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-muted",
+    grid: "pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3",
+    cell: "border-white/15",
+    toolbar: "flex items-center gap-1.5 text-muted",
+    group: "flex items-center rounded-control bg-surface-soft p-0.5",
+    zoom: "min-w-10 text-center text-xs tabular-nums",
+    reset: "ml-auto",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div ref="revealAnchor"
     :class="rootClass"
+    data-lp-image-editor
+    data-part="root"
     v-bind="rest">
     <!-- The frame is the crop. The picture moves under it, which is the
          interaction every avatar cropper already taught people. -->
@@ -558,7 +585,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       tabindex="0"
       role="application"
       :aria-label="text.canvas"
-      class="relative w-full touch-none overflow-hidden rounded-card border border-line bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      :class="ui.viewport" data-part="viewport"
       :style="frameStyle"
       @wheel.prevent="onWheel"
       @pointerdown="zoom.onPointerDown"
@@ -572,12 +599,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :crossorigin="previewCors"
         alt=""
         draggable="false"
-        class="lp-editor__image absolute select-none motion-reduce:transition-none"
-        :class="[
+        :class="[ui.image, [
           sized ? '' : 'inset-0 size-full object-cover',
           zoom.panning.value ? 'cursor-grabbing' : 'cursor-grab',
           animate && !revealed ? 'lp-editor__image--waiting' : '',
-        ]"
+        ]]"
+        data-part="image"
         :style="imageStyle"
       >
 
@@ -592,7 +619,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <div
           v-if="failed"
           role="alert"
-          class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-muted"
+          :class="ui.failure" data-part="failure"
         >
           <LpIcon name="lucide:image-off" :size="40" />
           <p class="text-sm">{{ text.failed }}</p>
@@ -610,13 +637,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       >
         <div
           v-if="zoom.panning.value"
-          class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
+          :class="ui.grid" data-part="grid"
         >
           <div
             v-for="i in 9"
             :key="i"
-            class="border-white/15"
-            :class="[i % 3 !== 0 ? 'border-r' : '', i < 7 ? 'border-b' : '']"
+            :class="[ui.cell, [i % 3 !== 0 ? 'border-r' : '', i < 7 ? 'border-b' : '']]"
+            data-part="cell"
           />
         </div>
       </Transition>
@@ -626,8 +653,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
          them opposite pairs — read as five unrelated things; grouped, each
          pair is one control with a direction, and the zoom reading sits
          between the buttons that move it. -->
-    <div class="flex items-center gap-1.5 text-muted">
-      <div class="flex items-center rounded-control bg-surface-soft p-0.5">
+    <div :class="ui.toolbar" data-part="toolbar">
+      <div :class="ui.group" data-part="group">
         <LpButton
           size="sm"
           variant="ghost"
@@ -650,7 +677,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         </LpButton>
       </div>
 
-      <div class="flex items-center rounded-control bg-surface-soft p-0.5">
+      <div :class="ui.group" data-part="group">
         <LpButton
           size="sm"
           variant="ghost"
@@ -662,7 +689,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           <LpIcon name="lucide:minus" :size="16" />
         </LpButton>
         <!-- Tabular, so the digits do not shuffle their own width as it moves. -->
-        <span class="min-w-10 text-center text-xs tabular-nums">
+        <span :class="ui.zoom" data-part="zoom">
           {{ Math.round(zoom.scale.value * 100) }}%
         </span>
         <LpButton
@@ -679,7 +706,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 
       <!-- Only once there is something to undo: a permanently dimmed control
            is a question the eye answers on every pass. -->
-      <LpButton v-if="edited" size="sm" variant="ghost" class="ml-auto" @click="reset">
+      <LpButton v-if="edited" size="sm" variant="ghost" :class="ui.reset" data-part="reset" @click="reset">
         <LpIcon name="lucide:undo-2" :size="15" />
         {{ text.reset }}
       </LpButton>

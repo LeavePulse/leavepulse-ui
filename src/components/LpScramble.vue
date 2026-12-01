@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The scramble's parts, for its `ui` prop, `lpConfig({ ui: { scramble } })` and `[data-part]` CSS. */
+export type ScramblePart = "root" | "text" | "cell" | "glyph"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -30,6 +33,7 @@ export default { inheritAttrs: false }
 import { onMounted, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
 import { useScramble } from "../composables/useScramble"
 import LpShift from "./LpShift.vue"
@@ -55,6 +59,8 @@ const props = withDefaults(
     animateChanges?: boolean
     /** Element to render. */
     as?: string
+    /** Class overrides per part: root, text (the run of characters), cell (a churning position), glyph (the random character drawn in a cell). */
+    ui?: UiOverrides<ScramblePart>
   }>(),
   { trigger: "reveal", duration: 900, order: "sequential", animateChanges: true, as: "span" },
 )
@@ -64,7 +70,17 @@ const emit = defineEmits<{
   done: []
 }>()
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "lp-scramble inline-block whitespace-pre align-baseline")
+const ui = useUi<ScramblePart>(
+  "scramble",
+  () => ({
+    root: "lp-scramble inline-block whitespace-pre align-baseline",
+    text: "inline-block align-baseline",
+    cell: "lp-scramble__cell relative inline-block",
+    glyph: "absolute inset-0 text-center opacity-60",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 // Under reduced motion the value shows as is from the first paint, rather than
 // a mask that is replaced a frame later.
@@ -92,14 +108,14 @@ defineExpose({ play })
 </script>
 
 <template>
-  <component :is="as" ref="el" :class="rootClass" v-bind="rest" @pointerenter="onEnter">
+  <component :is="as" ref="el" :class="rootClass" data-lp-scramble data-part="root" v-bind="rest" @pointerenter="onEnter">
     <span class="sr-only">{{ value }}</span>
-    <LpShift axis="width" class="inline-block align-baseline" aria-hidden="true">
+    <LpShift axis="width" :class="ui.text" data-part="text" aria-hidden="true">
       <template v-for="(cell, i) in cells" :key="i">
         <template v-if="cell.settled">{{ cell.char }}</template>
-        <span v-else class="lp-scramble__cell relative inline-block"
+        <span v-else :class="ui.cell" data-part="cell"
           ><span class="invisible">{{ cell.sizer }}</span
-          ><span class="absolute inset-0 text-center opacity-60">{{ cell.char }}</span></span
+          ><span :class="ui.glyph" data-part="glyph">{{ cell.char }}</span></span
         >
       </template>
     </LpShift>

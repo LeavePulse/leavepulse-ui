@@ -5,9 +5,11 @@ import { computed, inject, ref, watch, type Ref } from "vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
-import type { JsonViewLabels } from "./LpJsonView.vue"
+import type { JsonViewLabels, JsonViewPart } from "./LpJsonView.vue"
 
 defineOptions({ name: "JsonNode" })
+/* The view's part classes (its `ui`), provided by LpJsonView. */
+const ui = inject<Ref<Record<JsonViewPart, string>>>("lp-json-ui")!
 const props = defineProps<{
   name?: string | number
   value: unknown
@@ -71,35 +73,38 @@ const literal = computed(() => (circular.value ? "[Circular]" : typeof props.val
     tabindex="-1"
     :aria-expanded="isBranch ? (open ? 'true' : 'false') : undefined"
     :aria-level="depth + 1"
-    class="group/json list-none rounded-inner outline-none focus-visible:[&>div:first-of-type]:ring-2 focus-visible:[&>div:first-of-type]:ring-inset focus-visible:[&>div:first-of-type]:ring-ring"
+    :class="ui.node"
+    data-part="node"
     :data-path="path"
     @contextmenu="forwardContextMenu"
   >
     <LpContextMenu :items="menu" :title="path || '$'">
-    <div class="flex min-h-6 items-center gap-1 rounded-inner pe-1 transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.04]">
+    <div :class="ui.row" data-part="row">
       <button
         v-if="isBranch"
         type="button"
         tabindex="-1"
-        class="grid size-4 shrink-0 place-items-center text-muted"
+        :class="ui.toggle"
         aria-hidden="true"
         data-json-toggle
+        data-part="toggle"
         @click="open = !open"
       >
         <LpIcon name="lucide:chevron-right" :size="12" class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] rtl:-scale-x-100" :class="open ? 'rotate-90' : ''" />
       </button>
       <span v-else class="w-4 shrink-0" />
-      <span v-if="name !== undefined" class="shrink-0 cursor-default" :class="typeof name === 'number' ? 'text-muted' : 'text-ink'" @click="isBranch && (open = !open)">{{ typeof name === "number" ? name : `"${name}"` }}<span class="text-muted">:</span></span>
+      <span v-if="name !== undefined" :class="[ui.key, typeof name === 'number' ? 'text-muted' : 'text-ink']" data-part="key" @click="isBranch && (open = !open)">{{ typeof name === "number" ? name : `"${name}"` }}<span class="text-muted">:</span></span>
       <template v-if="isBranch">
         <span class="text-muted">{{ isArray ? "[" : "{" }}</span>
-        <span v-if="!open" class="text-muted">… {{ isArray ? "]" : "}" }} <span class="text-[10px]">{{ countLabel(value as object) }}</span></span>
+        <span v-if="!open" class="text-muted">… {{ isArray ? "]" : "}" }} <span :class="ui.count" data-part="count">{{ countLabel(value as object) }}</span></span>
       </template>
-      <span v-else class="min-w-0 break-all" :class="tone">{{ literal }}</span>
+      <span v-else :class="[ui.value, tone]" data-part="value">{{ literal }}</span>
       <!-- Not a Tab stop: the tree is one; from the keyboard Ctrl+C on the node or its menu copy. Shown on the focused node too. -->
       <button
         type="button"
         tabindex="-1"
-        class="ms-auto grid size-5 shrink-0 place-items-center rounded-inner text-muted opacity-0 outline-none transition-opacity hover:text-ink group-hover/json:opacity-100 [li:focus-visible>div>&]:opacity-100"
+        :class="ui.copy"
+        data-part="copy"
         :aria-label="`${labels.copyPath}: ${path || '$'}`"
         :title="path || '$'"
         @click.stop="emit('copy', path)"
@@ -110,7 +115,7 @@ const literal = computed(() => (circular.value ? "[Circular]" : typeof props.val
     </LpContextMenu>
     <!-- Folds open and shut by its height, so the lines below slide rather than jump. -->
     <LpCollapse v-if="isBranch" :open="open" fade>
-    <ul role="group" class="ms-2 border-s border-line ps-2">
+    <ul role="group" :class="ui.children" data-part="children">
       <JsonNode
         v-for="[key, child] in entries"
         :key="key"

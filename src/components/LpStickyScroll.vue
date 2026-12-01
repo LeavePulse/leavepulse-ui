@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The sticky scroll's parts, for its `ui` prop, `lpConfig({ ui: { stickyScroll } })` and `[data-part]` CSS. */
+export type StickyScrollPart = "root" | "steps" | "step" | "stepMedia" | "title" | "description" | "aside" | "media"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
@@ -28,8 +31,17 @@ export interface StickyStep {
 import { prefersReducedMotion } from "../composables/easing"
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
-const props = defineProps<{ steps: StickyStep[] }>()
+const props = defineProps<{
+  steps: StickyStep[]
+  /**
+   * Class overrides per part: root, steps (the list of steps), step (one step),
+   * stepMedia (the picture above a step on a phone), title, description,
+   * aside (the column beside the steps), media (the sticky frame of the picture).
+   */
+  ui?: UiOverrides<StickyScrollPart>
+}>()
 const emit = defineEmits<{ (e: "change", step: StickyStep): void }>()
 const active = ref(0)
 const list = ref<HTMLElement | null>(null)
@@ -71,30 +83,44 @@ onMounted(observeSteps)
 watch(() => props.steps.map((s) => s.id).join("\u0000"), () => nextTick(observeSteps))
 onBeforeUnmount(() => observer?.disconnect())
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "grid gap-8 md:grid-cols-2")
+const ui = useUi<StickyScrollPart>(
+  "stickyScroll",
+  () => ({
+    root: "grid gap-8 md:grid-cols-2",
+    steps: "m-0 flex list-none flex-col gap-[min(30svh,16rem)] p-0 py-[min(20svh,10rem)]",
+    step: "transition-opacity duration-[var(--duration-medium)]",
+    stepMedia: "mb-4 overflow-hidden rounded-card md:hidden",
+    title: "m-0 text-xl font-semibold text-ink",
+    description: "mt-2 text-muted",
+    aside: "relative max-md:hidden",
+    media: "sticky top-[15vh] overflow-hidden rounded-card",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-sticky-scroll>
-    <ol ref="list" class="m-0 flex list-none flex-col gap-[min(30svh,16rem)] p-0 py-[min(20svh,10rem)]">
+  <div v-bind="rest" :class="rootClass" data-lp-sticky-scroll data-part="root">
+    <ol ref="list" :class="ui.steps" data-part="steps">
       <li
         v-for="(step, i) in steps"
         :key="step.id"
         :data-index="i"
         @focusin="onFocusIn($event, i)"
         :aria-current="i === active ? 'step' : undefined"
-        class="transition-opacity duration-[var(--duration-medium)]"
-        :class="i === active ? 'opacity-100' : 'opacity-40'"
+        :class="[ui.step, i === active ? 'opacity-100' : 'opacity-40']"
+        data-part="step"
       >
-        <div class="mb-4 overflow-hidden rounded-card md:hidden"><slot name="media" :step="step" :index="i" /></div>
+        <div :class="ui.stepMedia" data-part="stepMedia"><slot name="media" :step="step" :index="i" /></div>
         <slot name="step" :step="step" :index="i" :active="i === active">
-          <h3 class="m-0 text-xl font-semibold text-ink">{{ step.title }}</h3>
-          <p v-if="step.description" class="mt-2 text-muted">{{ step.description }}</p>
+          <h3 :class="ui.title" data-part="title">{{ step.title }}</h3>
+          <p v-if="step.description" :class="ui.description" data-part="description">{{ step.description }}</p>
         </slot>
       </li>
     </ol>
-    <div class="relative max-md:hidden">
-      <div class="sticky top-[15vh] overflow-hidden rounded-card">
+    <div :class="ui.aside" data-part="aside">
+      <div :class="ui.media" data-part="media">
         <Transition
           mode="out-in"
           enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"

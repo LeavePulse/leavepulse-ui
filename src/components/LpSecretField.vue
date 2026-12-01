@@ -9,6 +9,9 @@ export interface SecretFieldLabels extends Record<string, string> {
   empty: string
   hidesIn: string
 }
+
+/** The secret field's parts, for its `ui` prop, `lpConfig({ ui: { secretField } })` and `[data-part]` CSS. */
+export type SecretFieldPart = "root" | "value" | "empty" | "text" | "mask" | "actions" | "reveal" | "copy" | "regenerate" | "drain"
 </script>
 
 <script setup lang="ts">
@@ -41,6 +44,7 @@ import { useScramble } from "../composables/useScramble"
 import { useLabels } from "../composables/useLpConfig"
 import { useFieldControl } from "../composables/useField"
 import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
 import LpButton from "./LpButton.vue"
 import LpCopyButton from "./LpCopyButton.vue"
@@ -84,8 +88,16 @@ const props = withDefaults(
     /** How many dots stand for the value while hidden. */
     maskLength?: number
     labels?: Partial<SecretFieldLabels>
+    /**
+     * Class overrides per part. The display form: root (the box), value (what holds
+     * the text), empty (shown with no value), text (the revealed value), mask (the
+     * dots), actions (the button row), reveal (show/hide), drain (the auto-hide line
+     * along the bottom). Both forms: copy, regenerate (their buttons). The input
+     * form's box is LpPasswordInput's, styled through `class`.
+     */
+    ui?: UiOverrides<SecretFieldPart>
   }>(),
-  { size: "md", copyable: true, revealable: true, maskLength: 24 },
+  { ui: undefined, size: "md", copyable: true, revealable: true, maskLength: 24 },
 )
 
 const emit = defineEmits<{
@@ -171,14 +183,27 @@ const id = useId()
 const iconSize = computed(() => (props.size === "sm" ? 14 : 16))
 const copySize = computed(() => (props.size === "lg" ? "sm" : "xs"))
 
-const shell = computed(() =>
-  mergeClass(
-    "relative flex w-full items-center gap-1 overflow-hidden rounded-control border bg-surface-soft text-ink transition-colors duration-(--duration-fast)",
-    props.error ? "border-danger" : "border-line",
-    control.value.disabled ? "opacity-55" : "",
-    props.wrap ? "py-1.5" : "",
-    { sm: "min-h-(--size-control-sm) pl-2.5 pr-1 text-xs", md: "min-h-(--size-control-md) pl-3 pr-1.5 text-sm", lg: "min-h-(--size-control-lg) pl-3.5 pr-1.5 text-sm" }[props.size],
-  ),
+const ui = useUi<SecretFieldPart>(
+  "secretField",
+  () => ({
+    root: mergeClass(
+      "relative flex w-full items-center gap-1 overflow-hidden rounded-control border bg-surface-soft text-ink transition-colors duration-(--duration-fast)",
+      props.error ? "border-danger" : "border-line",
+      control.value.disabled ? "opacity-55" : "",
+      props.wrap ? "py-1.5" : "",
+      { sm: "min-h-(--size-control-sm) pl-2.5 pr-1 text-xs", md: "min-h-(--size-control-md) pl-3 pr-1.5 text-sm", lg: "min-h-(--size-control-lg) pl-3.5 pr-1.5 text-sm" }[props.size],
+    ),
+    value: "relative min-w-0 font-mono",
+    empty: "block truncate font-sans text-muted",
+    text: "block select-all",
+    mask: "block truncate tracking-[0.12em] text-muted select-none",
+    actions: "flex shrink-0 items-center gap-0.5",
+    reveal: "size-7",
+    copy: props.input ? "size-7" : "size-7 text-muted hover:text-ink",
+    regenerate: props.input ? "size-7" : "size-7 text-muted hover:text-ink",
+    drain: "lp-drain pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-brand/70",
+  }),
+  () => props.ui,
 )
 
 suppressPaletteDiscovery()
@@ -209,7 +234,8 @@ suppressPaletteDiscovery()
         v-if="copyable && secret"
         :value="secret"
         size="xs"
-        class="size-7"
+        :class="ui.copy"
+        data-part="copy"
         :disabled="control.disabled"
         @copied="(t: string) => emit('copied', t)"
       />
@@ -219,7 +245,8 @@ suppressPaletteDiscovery()
         variant="ghost"
         size="xs"
         square
-        class="size-7"
+        :class="ui.regenerate"
+        data-part="regenerate"
         :aria-label="text.regenerate"
         :title="text.regenerate"
         :action="regenerate"
@@ -241,11 +268,11 @@ suppressPaletteDiscovery()
     :class="$attrs.class"
     :style="$attrs.style"
   >
-    <div :class="mergeClass(shell, label || hint || error ? '' : ($attrs.class as string))" data-lp-secret>
+    <div :class="mergeClass(ui.root, label || hint || error ? '' : ($attrs.class as string))" data-lp-secret data-lp-secret-field data-part="root">
       <LpShift axis="height" class="min-w-0 flex-1">
         <!-- `aria-labelledby` would need the label's id; the field context
              gives the control `id`, which LpFormField points its label at. -->
-        <div :id="id" class="relative min-w-0 font-mono" :aria-label="label" role="group">
+        <div :id="id" :class="ui.value" data-part="value" :aria-label="label" role="group">
           <Transition
             mode="out-in"
             enter-active-class="transition-[opacity,filter] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
@@ -256,19 +283,20 @@ suppressPaletteDiscovery()
             <span
               v-if="!secret"
               key="empty"
-              class="block truncate font-sans text-muted"
+              :class="ui.empty"
+              data-part="empty"
             >{{ placeholder ?? text.empty }}</span>
-            <span v-else-if="revealed" key="shown" class="block select-all" :class="wrap ? 'break-all whitespace-pre-wrap' : 'truncate'">
+            <span v-else-if="revealed" key="shown" data-part="text" :class="[ui.text, wrap ? 'break-all whitespace-pre-wrap' : 'truncate']">
               <span aria-hidden="true">{{ decrypt.running.value ? decrypt.text.value : secret }}</span>
               <span class="sr-only">{{ secret }}</span>
             </span>
-            <span v-else key="hidden" class="block truncate tracking-[0.12em] text-muted select-none" aria-hidden="true">{{ mask }}</span>
+            <span v-else key="hidden" :class="ui.mask" data-part="mask" aria-hidden="true">{{ mask }}</span>
           </Transition>
           <span v-if="secret && !revealed" class="sr-only">{{ text.hidden }}</span>
         </div>
       </LpShift>
 
-      <div class="flex shrink-0 items-center gap-0.5" :class="wrap ? 'self-start' : 'self-center'">
+      <div :class="[ui.actions, wrap ? 'self-start' : 'self-center']" data-part="actions">
         <RevealToggle
           v-if="revealable && secret"
           v-model="revealed"
@@ -277,13 +305,15 @@ suppressPaletteDiscovery()
           :hide-label="text.hide"
           :disabled="control.disabled"
           :controls="id"
-          class="size-7"
+          :class="ui.reveal"
+          data-part="reveal"
         />
         <LpCopyButton
           v-if="copyable && secret"
           :value="secret"
           :size="copySize"
-          class="size-7 text-muted hover:text-ink"
+          :class="ui.copy"
+          data-part="copy"
           :disabled="control.disabled"
           @copied="(t: string) => emit('copied', t)"
         />
@@ -293,7 +323,8 @@ suppressPaletteDiscovery()
             variant="ghost"
             size="xs"
             square
-            class="size-7 text-muted hover:text-ink"
+            :class="ui.regenerate"
+            data-part="regenerate"
             :action="regenerate"
             :disabled="control.disabled"
           >
@@ -312,7 +343,8 @@ suppressPaletteDiscovery()
         <span
           v-if="revealed && autoHide"
           :key="run"
-          class="lp-drain pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-brand/70"
+          :class="ui.drain"
+          data-part="drain"
           :style="{ animationDuration: `${autoHide}s` }"
           :title="text.hidesIn"
           aria-hidden="true"

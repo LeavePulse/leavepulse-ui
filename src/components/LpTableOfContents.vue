@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The table of contents' parts, for its `ui` prop, `lpConfig({ ui: { tableOfContents } })` and `[data-part]` CSS. */
+export type TableOfContentsPart = "root" | "title" | "list" | "item" | "link" | "indicator"
+</script>
+
 <script setup lang="ts">
 /*
  * On-this-page table of contents with scroll-spy. Data-driven: pass the heading
@@ -15,6 +20,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useView, viewDocument, viewWindow } from "../composables/useView"
 import { atScrollEnd, scrollMarginTop, scrollParent, scrollToElement } from "../composables/scroll"
 import { usePillTransition } from "../composables/usePillTransition"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { labelCaseVars, type LabelCase } from "./labelCase"
 
 export interface TocLink {
@@ -54,12 +60,32 @@ const props = withDefaults(
      * a rail beside the text, which the pointer crosses on its way to scroll.
      */
     hoverFollow?: boolean
+    /**
+     * Class overrides per part: root (the nav), title (the heading above the
+     * list), list (the rail), item (one row), link, indicator (the bar beside
+     * the lit link).
+     */
+    ui?: UiOverrides<TableOfContentsPart>
   }>(),
   { offset: 96, hoverFollow: true },
 )
 
 const text = useLabels<TableOfContentsLabels>("toc", { title: "On this page" }, () => props.labels)
 const heading = computed(() => props.title ?? text.value.title)
+
+const ui = useUi<TableOfContentsPart>(
+  "tableOfContents",
+  () => ({
+    root: "text-sm",
+    title:
+      "mb-2.5 text-[11px] font-semibold text-muted [letter-spacing:var(--lp-toc-heading-tracking,0.08em)] [text-transform:var(--lp-toc-heading-transform,uppercase)]",
+    list: "relative flex flex-col gap-0.5 border-l border-line",
+    item: "flex flex-col",
+    link: "relative -ml-px block py-1 leading-snug transition-colors duration-[var(--duration-fast)]",
+    indicator: "absolute -left-px top-0 h-full w-0.5 rounded-full bg-brand",
+  }),
+  () => props.ui,
+)
 
 // Every level of the tree as one ordered list; depth drives the indent, so
 // links nested deeper than two levels render instead of vanishing.
@@ -206,19 +232,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <nav :aria-label="heading" class="text-sm">
+  <nav :aria-label="heading" :class="ui.root" data-lp-table-of-contents data-part="root">
     <p
-      class="mb-2.5 text-[11px] font-semibold text-muted [letter-spacing:var(--lp-toc-heading-tracking,0.08em)] [text-transform:var(--lp-toc-heading-transform,uppercase)]"
+      :class="ui.title"
+      data-part="title"
       :style="labelCaseVars('lp-toc-heading', headingCase)"
     >
       {{ heading }}
     </p>
-    <ul class="relative flex flex-col gap-0.5 border-l border-line" @mouseleave="hoveredId = null">
-      <li v-for="{ link, depth } in rows" :key="link.id" class="flex flex-col">
+    <ul :class="ui.list" data-part="list" @mouseleave="hoveredId = null">
+      <li v-for="{ link, depth } in rows" :key="link.id" :class="ui.item" data-part="item">
         <a
           :href="`#${link.id}`"
-          class="relative -ml-px block py-1 leading-snug transition-colors duration-[var(--duration-fast)]"
+          data-part="link"
           :class="[
+            ui.link,
             depth > 0 ? 'text-[13px]' : '',
             litId === link.id ? 'text-brand' : 'text-muted hover:text-ink',
           ]"
@@ -231,7 +259,8 @@ onBeforeUnmount(() => {
             v-if="litId === link.id"
             :layout-id="pillId"
             :transition="pillTransition"
-            class="absolute -left-px top-0 h-full w-0.5 rounded-full bg-brand"
+            :class="ui.indicator"
+            data-part="indicator"
           />
           {{ link.text }}
         </a>

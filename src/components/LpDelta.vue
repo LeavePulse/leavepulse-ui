@@ -1,6 +1,9 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** The delta's parts, for its `ui` prop, `lpConfig({ ui: { delta } })` and `[data-part]` CSS. */
+export type DeltaPart = "root" | "icon"
 </script>
 
 <script setup lang="ts">
@@ -18,6 +21,7 @@ export default { inheritAttrs: false }
 import { computed } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { deltaDirection, deltaTone, formatDelta, type DeltaDirection } from "./delta"
 import LpIcon from "./LpIcon.vue"
 import { TONES } from "./tone"
@@ -33,6 +37,8 @@ const props = withDefaults(
     variant?: "badge" | "plain"
     /** Hide the arrow. */
     noIcon?: boolean
+    /** Classes per part: root (the pill or the text), icon (the arrow). */
+    ui?: UiOverrides<DeltaPart>
   }>(),
   { trend: "auto", variant: "badge", invert: false, noIcon: false },
 )
@@ -42,17 +48,23 @@ const dir = computed(() => deltaDirection(props.value, props.trend))
 const look = computed(() => TONES[deltaTone(dir.value, props.invert)])
 const icon = computed(() => (dir.value === "up" ? "lucide:arrow-up-right" : dir.value === "down" ? "lucide:arrow-down-right" : "lucide:minus"))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-medium tabular-nums",
-    props.variant === "badge" ? `rounded-pill px-1.5 py-0.5 ${look.value.chip}` : look.value.text,
-  ].join(" "),
+const ui = useUi<DeltaPart>(
+  "delta",
+  () => ({
+    root: [
+      "inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-medium tabular-nums",
+      props.variant === "badge" ? `rounded-pill px-1.5 py-0.5 ${look.value.chip}` : look.value.text,
+    ].join(" "),
+    icon: "",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span v-bind="rest" :class="rootClass" data-lp-delta :data-direction="dir">
-    <LpIcon v-if="!noIcon" :name="icon" :size="12" aria-hidden="true" />
+  <span v-bind="rest" :class="rootClass" data-lp-delta data-part="root" :data-direction="dir">
+    <LpIcon v-if="!noIcon" :name="icon" :size="12" :class="ui.icon || undefined" aria-hidden="true" data-part="icon" />
     {{ formatDelta(value, suffix, locale) }}
   </span>
 </template>

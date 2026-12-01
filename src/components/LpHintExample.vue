@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The sample's parts, for its `ui` prop, `lpConfig({ ui: { hintExample } })` and `[data-part]` CSS. */
+export type HintExamplePart = "root" | "tag"
+</script>
+
 <script setup lang="ts">
 /*
  * A sample of something that is absent right now, for the tour and "what
@@ -32,6 +37,7 @@
  */
 import { computed, watch } from "vue"
 import { hints } from "../composables/useHints"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import HintSampleTag, { type HintExampleLabels } from "./HintSampleTag.vue"
 import LpCollapse from "./LpCollapse.vue"
 
@@ -40,7 +46,15 @@ const props = defineProps<{
   hint: string | string[]
   inline?: boolean
   labels?: Partial<HintExampleLabels>
+  /** Classes for the parts: root (the block or span around the sample), tag (the "Example" tag, added to its own classes). */
+  ui?: UiOverrides<HintExamplePart>
 }>()
+
+const ui = useUi<HintExamplePart>(
+  "hintExample",
+  () => ({ root: props.inline ? "inline-flex" : "relative", tag: "" }),
+  () => props.ui,
+)
 
 const ids = computed(() => (Array.isArray(props.hint) ? props.hint : [props.hint]))
 
@@ -73,12 +87,12 @@ const visible = computed(() => absent.value.some((id) => hints.showingExample(id
     enter-from-class="opacity-0"
     leave-to-class="opacity-0"
   >
-    <span v-if="visible" :data-lp-hint-example="ids.join(' ')" inert aria-hidden="true" class="inline-flex">
+    <span v-if="visible" :data-lp-hint-example="ids.join(' ')" inert aria-hidden="true" :class="ui.root" data-part="root">
       <slot />
     </span>
   </Transition>
-  <LpCollapse v-else :open="visible" :data-lp-hint-example="ids.join(' ')" inert aria-hidden="true" class="relative">
+  <LpCollapse v-else :open="visible" :data-lp-hint-example="ids.join(' ')" inert aria-hidden="true" :class="ui.root" data-part="root">
     <slot />
-    <HintSampleTag :labels="labels" />
+    <HintSampleTag :labels="labels" :class="ui.tag || undefined" data-part="tag" />
   </LpCollapse>
 </template>

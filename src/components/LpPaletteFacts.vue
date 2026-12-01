@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The fact list's parts, for its `ui` prop, `lpConfig({ ui: { paletteFacts } })` and `[data-part]` CSS. */
+export type PaletteFactsPart = "root" | "title" | "list" | "row" | "dot" | "icon" | "label" | "name" | "hint" | "value"
+</script>
+
 <script setup lang="ts">
 /*
  * A short list of facts in a palette preview: a label, and what it is set to
@@ -23,6 +28,7 @@ import LpRollingText from "./LpRollingText.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import type { PaletteFact } from "./commandPalette"
 import { computed } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -32,8 +38,29 @@ const props = withDefaults(
     title?: string
     /** Plain rows instead of soft tiles, for a list read as text. */
     plain?: boolean
+    /**
+     * Classes for the parts: root, title (the small heading), list, row (one
+     * fact), dot (its colour), icon, label (name and hint), name, hint, value.
+     */
+    ui?: UiOverrides<PaletteFactsPart>
   }>(),
   { plain: false },
+)
+const ui = useUi<PaletteFactsPart>(
+  "paletteFacts",
+  () => ({
+    root: "lp-palette-facts",
+    title: "lp-palette-facts__title",
+    list: "lp-palette-facts__list",
+    row: "lp-palette-facts__row",
+    dot: "lp-palette-facts__dot",
+    icon: "lp-palette-facts__icon",
+    label: "lp-palette-facts__label",
+    name: "lp-palette-facts__name",
+    hint: "lp-palette-facts__hint",
+    value: "lp-palette-facts__value",
+  }),
+  () => props.ui,
 )
 const shown = computed(() => props.loading && !props.items.length ? Array.from({ length: 3 }, () => ({ label: "", value: "—" } as PaletteFact)) : props.items)
 
@@ -43,26 +70,26 @@ defineSlots<{
 </script>
 
 <template>
-  <section class="lp-palette-facts" :aria-busy="loading || undefined" :class="{ 'lp-palette-facts--plain': plain }">
-    <p v-if="title" class="lp-palette-facts__title">{{ title }}</p>
-    <ul class="lp-palette-facts__list">
+  <section :class="[ui.root, { 'lp-palette-facts--plain': plain }]" :aria-busy="loading || undefined" data-part="root" data-lp-palette-facts>
+    <p v-if="title" :class="ui.title" data-part="title">{{ title }}</p>
+    <ul :class="ui.list" data-part="list">
       <li
         v-for="(item, index) in shown"
         :key="index"
-        class="lp-palette-facts__row"
-        :class="{ 'is-current': item.current }"
+        :class="[ui.row, { 'is-current': item.current }]"
+        data-part="row"
         :aria-current="item.current || undefined"
       >
-        <span v-if="item.color" class="lp-palette-facts__dot" :style="{ background: item.color }" />
-        <LpIcon v-else-if="item.icon" :name="item.icon" :size="15" class="lp-palette-facts__icon" />
-        <span class="lp-palette-facts__label">
-          <span class="lp-palette-facts__name"><LpSkeleton v-if="loading && !item.label" class="h-3 w-24" /><HighlightText v-else :text="item.label" /></span>
-          <span v-if="item.hint?.length" class="lp-palette-facts__hint"><HighlightText :text="item.hint" /></span>
+        <span v-if="item.color" :class="ui.dot" data-part="dot" :style="{ background: item.color }" />
+        <LpIcon v-else-if="item.icon" :name="item.icon" :size="15" :class="ui.icon" data-part="icon" />
+        <span :class="ui.label" data-part="label">
+          <span :class="ui.name" data-part="name"><LpSkeleton v-if="loading && !item.label" class="h-3 w-24" /><HighlightText v-else :text="item.label" /></span>
+          <span v-if="item.hint?.length" :class="ui.hint" data-part="hint"><HighlightText :text="item.hint" /></span>
         </span>
         <span
           v-if="loading || item.value !== undefined && item.value !== '' || $slots.value"
-          class="lp-palette-facts__value"
-          :class="{ 'lp-palette-facts__value--mono': item.mono }"
+          :class="[ui.value, { 'lp-palette-facts__value--mono': item.mono }]"
+          data-part="value"
         >
           <LpSkeleton v-if="loading" class="h-3 w-16 max-w-full" />
           <slot v-else name="value" :item="item" :index="index">

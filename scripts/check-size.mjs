@@ -25,13 +25,15 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
  * is tailwind-merge and @iconify/vue, which every component shares; most of
  * the topology is Vue Flow, which nothing else pulls in. Modal and palette
  * moved up a step (72.1, 113.9) when the like button brought its hearts into
- * the kit's icon set, which every icon-drawing component carries.
+ * the kit's icon set, which every icon-drawing component carries. Topology
+ * moved to 172 on 2026-12-02 (170.8): every component it draws took a `ui`
+ * part table, the price of restyling a node's insides without forking it.
  */
 const SCENARIOS = {
   button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
   modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 73.5 },
   palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 115.5 },
-  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 170 },
+  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 172 },
   icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — renders no element of its own, only shares timing with the tooltips below it */
 /*
  * Shared timing for every LpTooltip below it: once one tip is showing, moving
  * to the next opens it without waiting the delay again. Mount once near the

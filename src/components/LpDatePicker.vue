@@ -1,5 +1,9 @@
 <script lang="ts">
+import type { PickerFieldPart } from "./calendar"
 export default { inheritAttrs: false }
+
+/** The date picker's parts, for its `ui` prop, `lpConfig({ ui: { datePicker } })` and `[data-part]` CSS. */
+export type DatePickerPart = PickerFieldPart | "calendar" | "times" | "timeIcon" | "timeField" | "done"
 
 export interface DatePickerLabels extends Record<string, string> {
   placeholder: string
@@ -37,7 +41,8 @@ import { computed, ref, useAttrs } from "vue"
 import { useOwnField } from "../composables/useField"
 import { useLocale } from "../composables/useLocale"
 import { useLabels } from "../composables/useLpConfig"
-import type { CalendarLabels, PickerFieldProps } from "./calendar"
+import { pickerFieldUi, type CalendarLabels, type PickerFieldProps } from "./calendar"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { type DatePreset, dayAllowed, defaultDatePresets } from "./dateRange"
 import LpCalendar from "./LpCalendar.vue"
 import LpIcon from "./LpIcon.vue"
@@ -72,6 +77,13 @@ const props = withDefaults(
      * calendar inside (whose app-wide scope is "calendar").
      */
     labels?: Partial<DatePickerLabels & CalendarLabels>
+    /**
+     * Class overrides per part: root (the field box), trigger (the button that opens
+     * it), icon, value (the shown date), chevron, panel (the popover), presets (the
+     * shortcut list), preset (one shortcut), clear (the clear button), calendar
+     * (the calendar inside), times (the time row), timeIcon, timeField (the time input), done (the button that closes it).
+     */
+    ui?: UiOverrides<DatePickerPart>
   }>(),
   {
     size: "md",
@@ -135,6 +147,18 @@ function clear() {
 
 const attrs = useAttrs()
 const { field, wrapper, controlAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid, disabled: props.disabled }))
+const ui = useUi<DatePickerPart>(
+  "datePicker",
+  () => ({
+    ...pickerFieldUi(props.size, "sm:w-36"),
+    calendar: "border-0 bg-transparent",
+    times: "flex items-center gap-2 border-t border-line px-3 py-2",
+    timeIcon: "shrink-0 text-muted",
+    timeField: "flex-1",
+    done: "shrink-0 rounded-control px-2 py-1 text-xs text-muted transition-colors hover:text-ink",
+  }),
+  () => props.ui,
+)
 const text = useLabels<DatePickerLabels>(
   "datePicker",
   {
@@ -183,12 +207,12 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
     :display="display"
     :placeholder="placeholder ?? text.placeholder"
     icon="lucide:calendar"
-    :size="size"
+    :ui="ui"
+    marker="date-picker"
     :clearable="showClear"
     :clear-label="text.clear"
     :presets-label="text.presets"
     :presets="presetOptions"
-    presets-class="sm:w-36"
     @clear="clear"
     @blur="emit('blur', $event)"
   >
@@ -201,23 +225,26 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
         :is-date-unavailable="isDateUnavailable"
         :locale="locale"
         :labels="labels"
-        class="border-0 bg-transparent"
+        :class="ui.calendar"
+        data-part="calendar"
         @update:model-value="onPick"
       />
-      <div v-if="time" class="flex items-center gap-2 border-t border-line px-3 py-2">
-        <LpIcon name="lucide:clock" :size="15" class="shrink-0 text-muted" />
+      <div v-if="time" :class="ui.times" data-part="times">
+        <LpIcon name="lucide:clock" :size="15" :class="ui.timeIcon" data-part="timeIcon" />
         <LpTimeField
           :model-value="minute || undefined"
           :disabled="!day"
           :icon="false"
           :locale="locale"
           size="sm"
-          class="flex-1"
+          :class="ui.timeField"
+          data-part="timeField"
           @update:model-value="(at) => onTime(at || '')"
         />
         <button
           type="button"
-          class="shrink-0 rounded-control px-2 py-1 text-xs text-muted transition-colors hover:text-ink"
+          :class="ui.done"
+          data-part="done"
           @click="open = false"
         >
           {{ doneLabel ?? text.done }}

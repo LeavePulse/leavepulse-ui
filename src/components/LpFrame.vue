@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The frame's parts, for its `ui` prop, `lpConfig({ ui: { frame } })` and `[data-part]` CSS. */
+export type FramePart = "root"
 </script>
 
 <script setup lang="ts">
@@ -31,6 +34,7 @@ export default { inheritAttrs: false }
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { forwardViewEvents, provideView, type LpView } from "../composables/useView"
 
 const props = withDefaults(
@@ -39,6 +43,8 @@ const props = withDefaults(
     height?: number | string
     /** Read by assistive technology for the frame as a whole. */
     title?: string
+    /** Classes for the frame's parts: root (the iframe). */
+    ui?: UiOverrides<FramePart>
   }>(),
   { title: "Preview" },
 )
@@ -54,9 +60,12 @@ const fixed = computed(() =>
 
 // Height eases, so a frame switched to a device screen or grown by an
 // opening popover does not jump.
-const { class: frameClass, attrs: rest } = useMergedAttrs(
-  "block w-full border-0 bg-transparent transition-[height] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+const ui = useUi<FramePart>(
+  "frame",
+  () => ({ root: "block w-full border-0 bg-transparent transition-[height] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none" }),
+  () => props.ui,
 )
+const { class: frameClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const cleanups: (() => void)[] = []
 const LAYERS = "[data-dismissable-layer], [role=dialog], [role=menu], [role=listbox]"
@@ -212,6 +221,8 @@ onBeforeUnmount(() => {
     :title="title"
     :class="frameClass"
     :style="{ height: fixed ?? `${contentHeight}px` }"
+    data-lp-frame
+    data-part="root"
     v-bind="rest"
   />
   <Teleport v-if="root" :to="root">

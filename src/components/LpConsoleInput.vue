@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The console input's parts, for its `ui` prop, `lpConfig({ ui: { consoleInput } })` and `[data-part]` CSS. */
+export type ConsoleInputPart = "root" | "completions" | "option" | "input" | "prompt" | "send"
+
 /** Wording of LpConsoleInput. */
 export type ConsoleInputLabels = {
   /** The field's name. */
@@ -47,6 +50,7 @@ import { useAsyncTask } from "../composables/useAsyncTask"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { forwardContextMenu } from "../composables/menuRoot"
 import { usePersisted } from "../composables/usePersisted"
 import { OPTION_ITEM, POPOVER_PANEL } from "./dropdown"
@@ -67,6 +71,12 @@ const props = withDefaults(
     prompt?: string
     disabled?: boolean
     labels?: Partial<ConsoleInputLabels>
+    /**
+     * Classes per part: root, completions (the list above the line), option
+     * (a completion), input (the field), prompt (the mark before the line),
+     * send (the send button).
+     */
+    ui?: UiOverrides<ConsoleInputPart>
   }>(),
   { historySize: 100, maxCompletions: 8, prompt: "›", disabled: false },
 )
@@ -238,11 +248,23 @@ const menu = computed<ContextMenuItemDef[]>(() => {
 })
 
 defineExpose({ focus: () => field.value?.focus() })
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
+const ui = useUi<ConsoleInputPart>(
+  "consoleInput",
+  () => ({
+    root: "relative",
+    completions: `absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-56 list-none flex-col-reverse overflow-y-auto p-1 font-mono ${POPOVER_PANEL}`,
+    option: `cursor-pointer truncate text-sm ${OPTION_ITEM}`,
+    input: "font-mono",
+    prompt: "select-none font-mono text-brand",
+    send: "shrink-0 text-muted hover:text-ink",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-console-input @contextmenu="forwardContextMenu">
+  <div v-bind="rest" :class="rootClass" data-lp-console-input data-part="root" @contextmenu="forwardContextMenu">
     <LpContextMenu :items="menu" :title="labels.input">
       <div class="contents">
         <!-- The completions, above the line as a game console shows them; the picked one is also the ghost in the line. -->
@@ -257,8 +279,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
             :id="`${uid}-list`"
             role="listbox"
             :aria-label="labels.completions.replace('{n}', String(options.length))"
-            class="absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-56 list-none flex-col-reverse overflow-y-auto p-1 font-mono"
-            :class="POPOVER_PANEL"
+            :class="ui.completions"
             data-part="completions"
           >
             <li
@@ -267,8 +288,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
               :key="o"
               role="option"
               :aria-selected="i === picked ? 'true' : 'false'"
-              class="cursor-pointer truncate text-sm"
-              :class="[OPTION_ITEM, i === picked ? 'bg-brand-soft text-ink' : '']"
+              :class="[ui.option, i === picked ? 'bg-brand-soft text-ink' : '']"
+              data-part="option"
               :data-highlighted="i === picked ? '' : undefined"
               @pointerdown.prevent="choose(i)"
               @pointermove="picked = i"
@@ -289,18 +310,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
           :aria-controls="open ? `${uid}-list` : undefined"
           :aria-activedescendant="open ? `${uid}-opt-${picked}` : undefined"
           aria-autocomplete="list"
-          class="font-mono"
+          :class="ui.input"
+          data-part="input"
           enterkeyhint="send"
           spellcheck="false"
           autocapitalize="off"
           @keydown="onKeydown"
           @accept="options = []"
         >
-          <template #leading><span class="select-none font-mono text-brand" aria-hidden="true">{{ prompt }}</span></template>
+          <template #leading><span :class="ui.prompt" aria-hidden="true" data-part="prompt">{{ prompt }}</span></template>
           <template #trailing>
             <LpButton
               variant="ghost" size="xs" square
-              class="shrink-0 text-muted hover:text-ink"
+              :class="ui.send"
+              data-part="send"
               :aria-label="labels.send"
               :disabled="disabled || !line.trim()"
               @click="submit"

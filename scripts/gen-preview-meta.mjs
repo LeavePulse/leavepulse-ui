@@ -1,11 +1,12 @@
 // The preview's API tables, read from the components' own types: props with
 // their type, default, doc comment and the choices of a string union, plus
-// events and slots. Written once to preview/playground/meta.json, so the tables
+// events, slots and the parts `ui` restyles. Written once to preview/playground/meta.json, so the tables
 // never drift from the code the way hand-written ones would.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createChecker } from "vue-component-meta"
+import { uiOf } from "./uiParts.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 // Each folder of Lp components and the package entry it is imported from.
@@ -62,6 +63,8 @@ for (const { dir, module, file } of files.sort((a, b) => (a.file < b.file ? -1 :
       })),
     events: meta.events.map((e) => ({ name: e.name, type: e.type, description: e.description || undefined })),
     slots: meta.slots.map((s) => ({ name: s.name, type: s.type, description: s.description || undefined })),
+    // The parts its `ui` prop restyles, and the key the app-wide config uses for them.
+    ui: uiOf(source) ?? undefined,
   }
 }
 

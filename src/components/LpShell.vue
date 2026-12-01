@@ -1,6 +1,9 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** The shell's parts, for its `ui` prop, `lpConfig({ ui: { shell } })` and `[data-part]` CSS. */
+export type ShellPart = "root"
 </script>
 
 <script setup lang="ts">
@@ -32,6 +35,7 @@ export default { inheritAttrs: false }
  */
 import { computed, provide, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { SHELL_CONTEXT } from "./shellContext"
 import { SHELL_ROWS, shellGrid, type ShellLayout, type ShellSide } from "./shellLayout"
 
@@ -41,6 +45,8 @@ const props = withDefaults(
     side?: ShellSide
     inset?: boolean
     scroll?: "document" | "region"
+    /** Classes for the parts: root (the grid frame). */
+    ui?: UiOverrides<ShellPart>
   }>(),
   { layout: "sidebar", side: "left", inset: false, scroll: "document" },
 )
@@ -63,13 +69,16 @@ const style = computed(() => ({
   "--lp-shell-header": `${headerHeight.value}px`,
 }))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  windowScrolls.value ? "grid min-h-dvh overflow-x-clip bg-surface text-ink" : "grid h-dvh overflow-hidden bg-surface text-ink",
+const ui = useUi<ShellPart>(
+  "shell",
+  () => ({ root: windowScrolls.value ? "grid min-h-dvh overflow-x-clip bg-surface text-ink" : "grid h-dvh overflow-hidden bg-surface text-ink" }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" :style="style" :data-layout="layout" :data-side="side" data-lp-shell>
+  <div data-part="root" v-bind="rest" :class="rootClass" :style="style" :data-layout="layout" :data-side="side" data-lp-shell>
     <slot />
   </div>
 </template>

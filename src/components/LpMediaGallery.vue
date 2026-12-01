@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The media gallery's parts, for its `ui` prop, `lpConfig({ ui: { mediaGallery } })` and `[data-part]` CSS. */
+export type MediaGalleryPart = "root" | "tile" | "image" | "cover" | "coverLabel" | "more" | "hover" | "icon"
+</script>
+
 <script setup lang="ts">
 /*
  * A grid of thumbnails that opens into the lightbox.
@@ -27,6 +32,7 @@
 import { computed, ref, watch } from "vue"
 import { isVideoItem, type LightboxItem } from "./lightbox"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -90,6 +96,12 @@ const props = withDefaults(
      */
     itemMenu?: (item: LightboxItem, index: number) => ContextMenuItemDef[]
     labels?: Partial<MediaGalleryLabels>
+    /**
+     * Classes per part: root (the grid), tile (a thumbnail's button), image,
+     * cover (the spoiler's veil), coverLabel (its word), more (the "+N" on the
+     * last tile), hover (the open hint over a tile), icon (its glyph).
+     */
+    ui?: UiOverrides<MediaGalleryPart>
   }>(),
   {
     columns: 3,
@@ -255,9 +267,21 @@ const columnClass = computed(() => {
     .join(" ")
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  ["grid", columnClass.value, GAPS[props.gap] ?? GAPS[2]].join(" "),
+const ui = useUi<MediaGalleryPart>(
+  "mediaGallery",
+  () => ({
+    root: ["grid", columnClass.value, GAPS[props.gap] ?? GAPS[2]].join(" "),
+    tile: "group relative overflow-hidden rounded-card bg-surface-soft outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    image: "size-full object-cover transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+    cover: "pointer-events-none absolute inset-0 flex items-center justify-center",
+    coverLabel: "rounded-pill bg-black/55 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white",
+    more: "pointer-events-none absolute inset-0 flex items-center justify-center text-lg font-medium text-white",
+    hover: "pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-[background-color,opacity] duration-[var(--duration-fast)] group-hover:bg-black/25 group-hover:opacity-100 motion-reduce:transition-none",
+    icon: "text-white",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 function activate(i: number) {
   const item = shown.value[i]
@@ -342,7 +366,7 @@ defineExpose({
     <slot name="empty" />
   </div>
 
-  <div v-else role="group" :aria-label="ariaLabel ?? text.gallery" :class="rootClass" v-bind="rest">
+  <div v-else role="group" :aria-label="ariaLabel ?? text.gallery" :class="rootClass" v-bind="rest" data-lp-media-gallery data-part="root">
     <LpContextMenu
       v-for="(item, i) in visible"
       :key="item.src + i"
@@ -353,12 +377,8 @@ defineExpose({
     >
     <button
       type="button"
-      :class="[
-        'group relative overflow-hidden rounded-card bg-surface-soft outline-none',
-        ASPECTS[aspect],
-        openable ? 'cursor-pointer' : 'cursor-default',
-        'focus-visible:ring-2 focus-visible:ring-ring',
-      ]"
+      :class="[ui.tile, ASPECTS[aspect], openable ? 'cursor-pointer' : 'cursor-default']"
+      data-part="tile"
       :aria-label="
         isHidden(item)
           ? text.showSpoiler
@@ -407,8 +427,9 @@ defineExpose({
           loading="lazy"
           decoding="async"
           @error="onImageError(item)"
-          class="size-full object-cover transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          data-part="image"
           :class="[
+            ui.image,
             isHidden(item)
               ? 'scale-[1.12] blur-[18px] brightness-[0.6] saturate-[1.1] group-hover:scale-[1.12]'
               : '',
@@ -437,28 +458,29 @@ defineExpose({
            label is the difference between "broken" and "click to see". -->
       <span
         v-if="isHidden(item)"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center"
+        :class="ui.cover"
+        data-part="cover"
       >
-        <span
-          class="rounded-pill bg-black/55 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white"
-        >
+        <span :class="ui.coverLabel" data-part="coverLabel">
           {{ text.spoiler }}
         </span>
       </span>
 
       <span
         v-else-if="hiddenCount && i === visible.length - 1"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center text-lg font-medium text-white"
+        :class="ui.more"
+        data-part="more"
       >
         +{{ hiddenCount }}
       </span>
 
       <span
         v-else-if="openable"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-[background-color,opacity] duration-[var(--duration-fast)] group-hover:bg-black/25 group-hover:opacity-100 motion-reduce:transition-none"
+        :class="ui.hover"
         aria-hidden="true"
+        data-part="hover"
       >
-        <LpIcon name="lucide:maximize-2" :size="18" class="text-white" />
+        <LpIcon name="lucide:maximize-2" :size="18" :class="ui.icon" data-part="icon" />
       </span>
     </button>
     </LpContextMenu>

@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The shiny text's parts, for its `ui` prop, `lpConfig({ ui: { shinyText } })` and `[data-part]` CSS. */
+export type ShinyTextPart = "root"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -28,6 +31,7 @@ export default { inheritAttrs: false }
 import { computed } from "vue"
 import { useInView } from "../composables/useInView"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { toneLook, type ToneName } from "./tone"
 
 const props = withDefaults(
@@ -42,12 +46,15 @@ const props = withDefaults(
     paused?: boolean
     /** Element to render. */
     as?: string
+    /** Class overrides per part: root (the text the sheen is painted on). */
+    ui?: UiOverrides<ShinyTextPart>
   }>(),
   { variant: "shine", tone: "brand", speed: 3, paused: false, as: "span" },
 )
 
 const { el, inView } = useInView()
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => `lp-shiny lp-shiny--${props.variant}`)
+const ui = useUi<ShinyTextPart>("shinyText", () => ({ root: `lp-shiny lp-shiny--${props.variant}` }), () => props.ui)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const style = computed(() => {
   const base = props.tone === "ink" ? "var(--color-ink)" : toneLook(props.tone).color
@@ -64,7 +71,7 @@ const style = computed(() => {
 </script>
 
 <template>
-  <component :is="as" ref="el" :class="rootClass" :style="style" v-bind="rest">
+  <component :is="as" ref="el" :class="rootClass" :style="style" data-lp-shiny-text data-part="root" v-bind="rest">
     <slot />
   </component>
 </template>

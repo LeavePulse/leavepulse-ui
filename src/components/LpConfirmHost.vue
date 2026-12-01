@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — renders LpConfirmDialog, styled through its own ui */
 /*
  * Renders the requests made through `confirm()` / `useConfirm()`. Mount one
  * near the app root, next to LpToaster.

@@ -1,6 +1,9 @@
 <script lang="ts">
 export default { inheritAttrs: false }
 
+/** The data list's parts, for its `ui` prop, `lpConfig({ ui: { dataList } })` and `[data-part]` CSS. */
+export type DataListPart = "root" | "list" | "row" | "label" | "hint" | "value" | "text" | "empty" | "copy"
+
 export interface DataListItem {
   /** Stable key, used for slots (`#value-<key>`, `#label-<key>`) and list identity. Defaults to the label. */
   key?: string
@@ -47,6 +50,7 @@ export interface DataListLabels extends Record<string, string> {
 import { computed, useSlots } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -66,6 +70,12 @@ const props = withDefaults(
     /** Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins. */
     monoLabels?: boolean
     labels?: Partial<DataListLabels>
+    /**
+     * Classes per part: root (the sized box), list (the <dl> grid), row, label
+     * (the <dt>), hint (its info button), value (the <dd>), text (the value's
+     * own text), empty (the placeholder), copy (the copy button).
+     */
+    ui?: UiOverrides<DataListPart>
   }>(),
   { layout: "auto", size: "md", monoLabels: false },
 )
@@ -108,16 +118,31 @@ const ROW = {
   stacked: "gap-0.5",
 } as const
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "@container w-full")
+const ui = useUi<DataListPart>(
+  "dataList",
+  () => ({
+    root: "@container w-full",
+    list: "grid",
+    row: "group/row grid items-baseline",
+    label: "flex min-w-0 items-center gap-1 text-muted [overflow-wrap:anywhere]",
+    hint: "lp-tap grid size-4 shrink-0 place-items-center rounded-full text-muted/80 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    value: "flex min-w-0 items-center gap-1.5 text-ink",
+    text: "min-w-0 flex-1 [overflow-wrap:anywhere]",
+    empty: "text-muted",
+    copy: "-my-1 size-6 shrink-0 opacity-0 transition-opacity duration-(--duration-fast) group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=copied]:opacity-100 [@media(hover:none)]:opacity-100",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 text-sm"))
 </script>
 
 <template>
-  <div :class="rootClass" v-bind="rest">
+  <div :class="rootClass" v-bind="rest" data-lp-data-list data-part="root">
     <TransitionGroup
       tag="dl"
-      class="grid"
-      :class="GRID[layout]"
+      :class="[ui.list, GRID[layout]]"
+      data-part="list"
       move-class="transition-transform duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
       enter-active-class="transition-opacity duration-(--duration-medium) motion-reduce:transition-none"
       enter-from-class="opacity-0"
@@ -126,12 +151,12 @@ const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 tex
       <div
         v-for="(item, i) in items"
         :key="rowKeys[i]"
-        class="group/row grid items-baseline"
-        :class="[ROW[layout], pad, divided && i > 0 ? 'border-t border-line' : '']"
+        :class="[ui.row, ROW[layout], pad, divided && i > 0 ? 'border-t border-line' : '']"
+        data-part="row"
       >
         <dt
-          class="flex min-w-0 items-center gap-1 text-muted [overflow-wrap:anywhere]"
-          :class="(item.monoLabel ?? monoLabels) ? 'font-mono' : ''"
+          :class="[ui.label, (item.monoLabel ?? monoLabels) ? 'font-mono' : '']"
+          data-part="label"
         >
           <slot :name="`label-${keyOf(item)}`" :item="item">
             <slot name="label" :item="item">{{ item.label }}</slot>
@@ -139,22 +164,23 @@ const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 tex
           <LpTooltip v-if="item.hint" :content="item.hint">
             <button
               type="button"
-              class="lp-tap grid size-4 shrink-0 place-items-center rounded-full text-muted/80 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+              :class="ui.hint"
+              data-part="hint"
               :aria-label="item.hint"
             >
               <LpIcon name="lucide:info" :size="12" />
             </button>
           </LpTooltip>
         </dt>
-        <dd class="flex min-w-0 items-center gap-1.5 text-ink" :class="item.mono ? 'font-mono' : ''">
-          <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <dd :class="[ui.value, item.mono ? 'font-mono' : '']" data-part="value">
+          <span :class="ui.text" data-part="text">
             <slot
               v-if="slots[`value-${keyOf(item)}`] || slots.value"
               :name="slots[`value-${keyOf(item)}`] ? `value-${keyOf(item)}` : 'value'"
               :item="item"
               :value="item.value"
             />
-            <span v-else-if="isEmpty(item.value)" class="text-muted">{{ text.empty }}</span>
+            <span v-else-if="isEmpty(item.value)" :class="ui.empty" data-part="empty">{{ text.empty }}</span>
             <LpRollingText v-else-if="rolls(item.value)" :value="item.value!" align="start" wrap />
             <template v-else>{{ item.value }}</template>
           </span>
@@ -164,7 +190,8 @@ const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 tex
             v-if="item.copyable && !isEmpty(item.value)"
             :value="String(item.value)"
             size="xs"
-            class="-my-1 size-6 shrink-0 opacity-0 transition-opacity duration-(--duration-fast) group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=copied]:opacity-100 [@media(hover:none)]:opacity-100"
+            :class="ui.copy"
+            data-part="copy"
           />
         </dd>
       </div>

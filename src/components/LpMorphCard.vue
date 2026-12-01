@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The morph card's parts, for its `ui` prop, `lpConfig({ ui: { morphCard } })` and `[data-part]` CSS. The dialog is an LpModal, styled through `ui.modal`. */
+export type MorphCardPart = "root"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -22,9 +25,19 @@ export default { inheritAttrs: false }
 import { nextTick, ref, useId, watch } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpModal from "./LpModal.vue"
 
-const props = withDefaults(defineProps<{ title: string; description?: string; size?: InstanceType<typeof LpModal>["$props"]["size"] }>(), { size: "lg" })
+const props = withDefaults(
+  defineProps<{
+    title: string
+    description?: string
+    size?: InstanceType<typeof LpModal>["$props"]["size"]
+    /** Class overrides per part: root (the card button). */
+    ui?: UiOverrides<MorphCardPart>
+  }>(),
+  { size: "lg" },
+)
 const open = defineModel<boolean>("open", { default: false })
 const card = ref<HTMLElement | null>(null)
 const uid = useId()
@@ -82,13 +95,18 @@ function close() {
   open.value = false
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => "block w-full rounded-card border border-line bg-surface-raised text-start outline-none transition-[border-color,translate,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-panel focus-visible:ring-2 focus-visible:ring-ring",
+const ui = useUi<MorphCardPart>(
+  "morphCard",
+  () => ({
+    root: "block w-full rounded-card border border-line bg-surface-raised text-start outline-none transition-[border-color,translate,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-panel focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <button ref="card" v-bind="rest" type="button" :class="rootClass" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" data-lp-morph-card :style="{ visibility: cardHidden ? 'hidden' : undefined }" @click="open = true">
+  <button ref="card" v-bind="rest" type="button" :class="rootClass" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" data-lp-morph-card data-part="root" :style="{ visibility: cardHidden ? 'hidden' : undefined }" @click="open = true">
     <slot name="card" />
   </button>
   <LpModal :open="shown" :title="title" :description="description" :size="size" :data-lp-morph-open="uid" @update:open="(v) => (v ? (open = true) : close())">

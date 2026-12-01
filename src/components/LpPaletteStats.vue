@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The figure tiles' parts, for their `ui` prop, `lpConfig({ ui: { paletteStats } })` and `[data-part]` CSS. */
+export type PaletteStatsPart = "root" | "tile" | "label" | "value"
+</script>
+
 <script setup lang="ts">
 /*
  * A few figures in a palette preview, as tiles: mods and worlds in an
@@ -16,6 +21,7 @@ import LpRollingText from "./LpRollingText.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import type { PaletteStat } from "./commandPalette"
 import { computed } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -23,17 +29,24 @@ const props = withDefaults(
     loading?: boolean
     /** Tiles per row. */
     columns?: 2 | 3 | 4
+    /** Classes for the parts: root (the grid), tile (one figure), label (its name), value (the figure). */
+    ui?: UiOverrides<PaletteStatsPart>
   }>(),
   { columns: 2 },
+)
+const ui = useUi<PaletteStatsPart>(
+  "paletteStats",
+  () => ({ root: "lp-palette-stats", tile: "lp-palette-stats__tile", label: "", value: "relative" }),
+  () => props.ui,
 )
 const shown = computed(() => props.loading && !props.items.length ? Array.from({ length: props.columns }, () => ({ label: "", value: "—" } as PaletteStat)) : props.items)
 </script>
 
 <template>
-  <dl class="lp-palette-stats" :aria-busy="loading || undefined" :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }">
-    <div v-for="(item, index) in shown" :key="`${item.label}-${index}`" class="lp-palette-stats__tile">
-      <dt><LpSkeleton v-if="loading && !item.label" class="my-1 h-2 w-20" /><template v-else>{{ item.label }}</template></dt>
-      <dd class="relative">
+  <dl :class="ui.root" data-part="root" data-lp-palette-stats :aria-busy="loading || undefined" :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }">
+    <div v-for="(item, index) in shown" :key="`${item.label}-${index}`" :class="ui.tile" data-part="tile">
+      <dt :class="ui.label || undefined" data-part="label"><LpSkeleton v-if="loading && !item.label" class="my-1 h-2 w-20" /><template v-else>{{ item.label }}</template></dt>
+      <dd :class="ui.value" data-part="value">
         <LpSkeleton v-if="loading" class="absolute top-1/2 h-[1em] w-16 max-w-full -translate-y-1/2" />
         <span :class="loading && 'invisible'" :aria-hidden="loading || undefined">
         <LpNumberFlow

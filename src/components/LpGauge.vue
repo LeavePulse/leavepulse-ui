@@ -2,6 +2,9 @@
 // The consumer's `class` is merged into the root's own rather than appended to
 // it, so opt out of the automatic pass-through that would add it unmerged.
 export default { inheritAttrs: false }
+
+/** The gauge's parts, for its `ui` prop, `lpConfig({ ui: { gauge } })` and `[data-part]` CSS. */
+export type GaugePart = "root" | "dial" | "svg" | "track" | "fill" | "notch" | "center" | "value" | "unit" | "label" | "range" | "min" | "max"
 </script>
 
 <script setup lang="ts">
@@ -22,6 +25,7 @@ import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useRevealedValue } from "../composables/useRevealedValue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -93,6 +97,13 @@ const props = withDefaults(
     duration?: number
     locale?: string
     labels?: Partial<GaugeLabels>
+    /**
+     * Classes per part: root, dial (the box around the arc), svg, track (the
+     * empty arc), fill (the arc up to the value), notch (a threshold mark),
+     * center (the figure's box in the bowl), value (the figure), unit, label,
+     * range (the row under the arc), min and max (its ends).
+     */
+    ui?: UiOverrides<GaugePart>
   }>(),
   {
     min: 0,
@@ -187,9 +198,26 @@ const valueText = computed(() => {
   return tone === "warning" || tone === "danger" ? `${reading}, ${text.value[tone]}` : reading
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "relative inline-flex shrink-0 flex-col items-center",
+const ui = useUi<GaugePart>(
+  "gauge",
+  () => ({
+    root: "relative inline-flex shrink-0 flex-col items-center",
+    dial: "relative",
+    svg: "overflow-visible",
+    track: "",
+    fill: "transition-[stroke] duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
+    notch: "",
+    center: "pointer-events-none absolute inset-x-0 flex flex-col items-center leading-none",
+    value: "flex items-baseline gap-0.5 font-mono font-semibold text-ink",
+    unit: "text-[0.55em] font-medium text-muted",
+    label: "text-xs text-muted",
+    range: "mt-1 grid w-full grid-cols-[1fr_auto_1fr] items-baseline gap-2 text-[11px] text-muted",
+    min: "font-mono tabular-nums",
+    max: "text-right font-mono tabular-nums",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))}px`)
 </script>
 
@@ -205,17 +233,22 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
     :class="rootClass"
     :style="{ width: `${size}px` }"
     v-bind="rest"
+    data-lp-gauge
+    data-part="root"
   >
-    <div class="relative">
+    <div :class="ui.dial" data-part="dial">
       <svg
         :width="size"
         :height="height"
         :viewBox="`0 0 ${size} ${height}`"
-        class="overflow-visible"
+        :class="ui.svg"
         aria-hidden="true"
+        data-part="svg"
       >
         <path
           :d="track"
+          :class="ui.track || undefined"
+          data-part="track"
           fill="none"
           stroke="var(--color-surface-soft)"
           :stroke-width="thick"
@@ -230,7 +263,8 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
           stroke-linecap="round"
           :stroke-dasharray="dash"
           :opacity="fraction > 0.0005 ? 1 : 0"
-          class="transition-[stroke] duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none"
+          :class="ui.fill"
+          data-part="fill"
         />
         <line
           v-for="n in notches"
@@ -240,6 +274,8 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
           :x2="n.b.x"
           :y2="n.b.y"
           :stroke="n.color"
+          :class="ui.notch || undefined"
+          data-part="notch"
           stroke-width="2"
           stroke-linecap="round"
         />
@@ -248,10 +284,10 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
       <!-- The figure sits in the bowl of the arc: on its baseline for the
            semicircle, in the middle for the dial. -->
       <div
-        class="pointer-events-none absolute inset-x-0 flex flex-col items-center leading-none"
-        :class="variant === 'semi' ? 'bottom-0' : 'top-1/2 -translate-y-1/2'"
+        :class="[ui.center, variant === 'semi' ? 'bottom-0' : 'top-1/2 -translate-y-1/2']"
+        data-part="center"
       >
-        <span class="flex items-baseline gap-0.5 font-mono font-semibold text-ink" :style="{ fontSize: figureSize }">
+        <span :class="ui.value" :style="{ fontSize: figureSize }" data-part="value">
           <LpNumberFlow
             :value="shown"
             :decimals="decimals"
@@ -261,9 +297,9 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
             :animate-on-mount="false"
             :style="{ '--lp-nf-spin': '90ms' }"
           />
-          <span v-if="unit" class="text-[0.55em] font-medium text-muted">{{ unit }}</span>
+          <span v-if="unit" :class="ui.unit" data-part="unit">{{ unit }}</span>
         </span>
-        <span v-if="label && variant === 'full'" class="mt-1 text-xs text-muted">
+        <span v-if="label && variant === 'full'" :class="[ui.label, 'mt-1']" data-part="label">
           <LpRollingText :value="label" />
         </span>
       </div>
@@ -274,14 +310,15 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
          gauge has no room for both there, and the figure ran into the arc. -->
     <div
       v-if="rangeShown || (label && variant === 'semi')"
-      class="mt-1 grid w-full grid-cols-[1fr_auto_1fr] items-baseline gap-2 text-[11px] text-muted"
+      :class="ui.range"
+      data-part="range"
       :style="{ paddingInline: `${Math.max(0, cx - radius - thick / 2)}px` }"
     >
-      <span class="font-mono tabular-nums" aria-hidden="true">{{ rangeShown ? formatter(min) : "" }}</span>
-      <span class="truncate text-xs">
+      <span :class="ui.min" aria-hidden="true" data-part="min">{{ rangeShown ? formatter(min) : "" }}</span>
+      <span :class="[ui.label, 'truncate']" data-part="label">
         <LpRollingText v-if="label && variant === 'semi'" :value="label" />
       </span>
-      <span class="text-right font-mono tabular-nums" aria-hidden="true">{{ rangeShown ? formatter(max) : "" }}</span>
+      <span :class="ui.max" aria-hidden="true" data-part="max">{{ rangeShown ? formatter(max) : "" }}</span>
     </div>
   </div>
 </template>

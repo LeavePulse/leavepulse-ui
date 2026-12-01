@@ -14,6 +14,9 @@ export interface AccordionItem {
 
 /** Wording of LpAccordion's right-click menu. */
 export type AccordionLabels = { expandAll: string; collapseAll: string }
+
+/** The accordion's parts, for its `ui` prop, `lpConfig({ ui: { accordion } })` and `[data-part]` CSS. */
+export type AccordionPart = "root" | "item" | "heading" | "trigger" | "icon" | "text" | "title" | "description" | "chevron" | "body"
 </script>
 
 <script setup lang="ts">
@@ -35,6 +38,7 @@ export type AccordionLabels = { expandAll: string; collapseAll: string }
  */
 import { computed, ref, useId } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -49,6 +53,13 @@ const props = withDefaults(
     labels?: Partial<AccordionLabels>
     /** The headers' level in the page outline (3 by default): under an h1, 2. */
     headingLevel?: 2 | 3 | 4 | 5 | 6
+    /**
+     * Classes for the parts: root (the bordered stack), item (one section),
+     * heading (the h element), trigger (the header button), icon, text (the
+     * column holding title and description), title, description, chevron,
+     * body (the folding content's padding box).
+     */
+    ui?: UiOverrides<AccordionPart>
   }>(),
   { multiple: false, collapsible: true, headingLevel: 3 },
 )
@@ -92,13 +103,30 @@ function onKeydown(event: KeyboardEvent, i: number) {
   headers.value.find((el) => el.dataset.index === String(to))?.focus()
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex flex-col divide-y divide-line rounded-card border border-line")
+const ui = useUi<AccordionPart>(
+  "accordion",
+  () => ({
+    root: "flex flex-col divide-y divide-line rounded-card border border-line",
+    item: "",
+    heading: "m-0",
+    trigger:
+      "group flex w-full items-center gap-3 px-4 py-3 text-start text-sm outline-none transition-colors hover:bg-ink/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    icon: "shrink-0 text-muted",
+    text: "flex min-w-0 flex-1 flex-col",
+    title: "font-semibold text-ink",
+    description: "text-xs text-muted",
+    chevron: "shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] group-aria-expanded:rotate-180",
+    body: "px-4 pb-4 pt-1 text-sm text-muted-strong",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-accordion>
-    <section v-for="(item, i) in items" :key="item.value" :data-state="openSet.has(item.value) ? 'open' : 'closed'" data-part="item">
-      <component :is="`h${headingLevel}`" class="m-0">
+  <div data-part="root" v-bind="rest" :class="rootClass" data-lp-accordion>
+    <section v-for="(item, i) in items" :key="item.value" :data-state="openSet.has(item.value) ? 'open' : 'closed'" :class="ui.item" data-part="item">
+      <component :is="`h${headingLevel}`" :class="ui.heading" data-part="heading">
         <LpContextMenu :items="menu" :title="item.title">
         <button
           :id="`${uid}-h-${i}`"
@@ -108,23 +136,22 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex flex-col di
           :aria-expanded="openSet.has(item.value) ? 'true' : 'false'"
           :aria-controls="`${uid}-b-${i}`"
           :aria-disabled="item.disabled || (!multiple && !collapsible && openSet.has(item.value)) ? 'true' : undefined"
-          class="group flex w-full items-center gap-3 px-4 py-3 text-start text-sm outline-none transition-colors hover:bg-ink/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          :class="item.disabled ? 'cursor-not-allowed opacity-55' : ''"
+          :class="[ui.trigger, item.disabled ? 'cursor-not-allowed opacity-55' : '']"
           data-part="trigger"
           @click="toggle(item)"
           @keydown="onKeydown($event, i)"
         >
-          <LpIcon v-if="item.icon" :name="item.icon" :size="16" class="shrink-0 text-muted" />
-          <span class="flex min-w-0 flex-1 flex-col">
-            <span class="font-semibold text-ink">{{ item.title }}</span>
-            <span v-if="item.description" class="text-xs text-muted">{{ item.description }}</span>
+          <LpIcon v-if="item.icon" :name="item.icon" :size="16" :class="ui.icon" data-part="icon" />
+          <span :class="ui.text" data-part="text">
+            <span :class="ui.title" data-part="title">{{ item.title }}</span>
+            <span v-if="item.description" :class="ui.description" data-part="description">{{ item.description }}</span>
           </span>
-          <LpIcon name="lucide:chevron-down" :size="16" class="shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] group-aria-expanded:rotate-180" />
+          <LpIcon name="lucide:chevron-down" :size="16" :class="ui.chevron" data-part="chevron" />
         </button>
         </LpContextMenu>
       </component>
       <LpCollapse :id="`${uid}-b-${i}`" :open="openSet.has(item.value)" role="region" :aria-labelledby="`${uid}-h-${i}`">
-        <div class="px-4 pb-4 pt-1 text-sm text-muted-strong" data-part="body">
+        <div :class="ui.body" data-part="body">
           <slot :name="item.value" :item="item">
             <slot :item="item" />
           </slot>

@@ -17,6 +17,9 @@ export type PhoneInputLabels = {
   invalidNumber: string
   unknownCountry: string
 }
+
+/** The phone field's parts, for its `ui` prop, `lpConfig({ ui: { phoneInput } })` and `[data-part]` CSS. */
+export type PhoneInputPart = "root" | "trigger" | "flag" | "chevron" | "panel" | "searchRow" | "search" | "list" | "empty" | "option" | "name" | "dial" | "input"
 </script>
 
 <script setup lang="ts">
@@ -67,7 +70,8 @@ import {
   loadPhoneLib,
   type PhoneLib,
 } from "./phone"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
 export interface PhoneDetail {
@@ -108,8 +112,17 @@ const props = withDefaults(
     emptyText?: string
     searchPlaceholder?: string
     labels?: Partial<PhoneInputLabels>
+    /**
+     * Class overrides per part: root (the field box), trigger (the country button),
+     * flag (its flag and each option's), chevron, panel (the country list's popover),
+     * searchRow (the row holding the search box), search, list (the scrolling
+     * options), empty (no match), option (one country), name (its name), dial (its
+     * code), input (the number).
+     */
+    ui?: UiOverrides<PhoneInputPart>
   }>(),
   {
+    ui: undefined,
     placeholder: undefined,
     size: "md",
   },
@@ -341,15 +354,33 @@ const text = useLabels<PhoneInputLabels>("phoneInput", {
   unknownCountry: "Unknown country code",
 }, () => props.labels)
 const noticeId = `${field.value.id ?? "lp-phone"}-notice`
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "relative flex w-full items-stretch rounded-control border bg-surface-soft text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2 focus-within:ring-ring",
-    sizeClass[props.size],
-    field.value.invalid
-      ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"
-      : "border-line focus-within:border-brand",
-    field.value.disabled ? "cursor-not-allowed opacity-55" : "",
-  ].join(" "), () => ownAttrs())
+const ui = useUi<PhoneInputPart>(
+  "phoneInput",
+  () => ({
+    root: [
+      "relative flex w-full items-stretch rounded-control border bg-surface-soft text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2 focus-within:ring-ring",
+      sizeClass[props.size],
+      field.value.invalid
+        ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"
+        : "border-line focus-within:border-brand",
+      field.value.disabled ? "cursor-not-allowed opacity-55" : "",
+    ].join(" "),
+    trigger: "flex shrink-0 items-center gap-1 rounded-l-control border-r border-line px-2.5 outline-none hover:bg-ink/5 data-[state=open]:bg-ink/5",
+    flag: "text-base leading-none",
+    chevron: "text-muted transition-transform data-[state=open]:rotate-180",
+    panel: mergeClass(POPOVER_PANEL, "z-(--z-popover) w-72 max-w-[calc(100vw-1rem)] overflow-hidden", COMBOBOX_FIT),
+    searchRow: "border-b border-line p-2",
+    search: "lp-entry h-(--size-control-sm) w-full rounded-inner border border-line bg-surface-soft px-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand",
+    list: "max-h-56 min-h-0 flex-1 overflow-y-auto p-1",
+    empty: "px-3 py-4 text-center text-sm italic text-muted",
+    option: mergeClass(OPTION_ITEM, "gap-2.5"),
+    name: "min-w-0 flex-1 truncate",
+    dial: "shrink-0 text-xs text-muted",
+    input: "lp-autofill lp-entry min-w-0 flex-1 self-stretch bg-transparent px-3 outline-none placeholder:text-muted",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 const inputAttrs = computed(() => {
   const { style: _s, ...others } = rest.value
   return others
@@ -366,6 +397,8 @@ const guardOutside = useOutsideGuard()
   <FieldWrapper v-bind="wrapper">
   <div
     data-lp-ring-owner
+    data-lp-phone-input
+    data-part="root"
     :class="rootClass"
     :style="ownAttrs() ? (attrs.style as never) : undefined"
   >
@@ -385,14 +418,16 @@ const guardOutside = useOutsideGuard()
         <ComboboxTrigger
           type="button"
           :disabled="field.disabled"
-          class="flex shrink-0 items-center gap-1 rounded-l-control border-r border-line px-2.5 outline-none hover:bg-ink/5 data-[state=open]:bg-ink/5"
+          :class="ui.trigger"
+          data-part="trigger"
           :aria-label="text.selectCountry"
         >
-          <span class="text-base leading-none">{{ activeCountry ? flagEmoji(activeCountry.iso2) : "🌐" }}</span>
+          <span :class="ui.flag" data-part="flag">{{ activeCountry ? flagEmoji(activeCountry.iso2) : "🌐" }}</span>
           <LpIcon
             name="lucide:chevron-down"
             :size="14"
-            class="text-muted transition-transform data-[state=open]:rotate-180"
+            :class="ui.chevron"
+            data-part="chevron"
           />
         </ComboboxTrigger>
       </ComboboxAnchor>
@@ -403,9 +438,10 @@ const guardOutside = useOutsideGuard()
           @escape-key-down="guardOutside"
           v-bind="COMBOBOX_PANEL"
           align="start"
-          :class="[POPOVER_PANEL, 'z-(--z-popover) w-72 max-w-[calc(100vw-1rem)] overflow-hidden', COMBOBOX_FIT]"
+          :class="ui.panel"
+          data-part="panel"
         >
-          <div class="border-b border-line p-2">
+          <div :class="ui.searchRow" data-part="searchRow">
             <!--
               Update `query` from the raw DOM event, not reka's ComboboxInput
               v-model: reka defers the value to nextTick while the list is
@@ -417,12 +453,13 @@ const guardOutside = useOutsideGuard()
               :placeholder="searchPlaceholder ?? text.search"
               :aria-label="text.searchLabel"
               auto-focus
-              class="lp-entry h-(--size-control-sm) w-full rounded-inner border border-line bg-surface-soft px-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
+              :class="ui.search"
+              data-part="search"
               @input="query = ($event.target as HTMLInputElement).value"
             />
           </div>
-          <ComboboxViewport class="max-h-56 min-h-0 flex-1 overflow-y-auto p-1">
-            <ComboboxEmpty class="px-3 py-4 text-center text-sm italic text-muted">
+          <ComboboxViewport :class="ui.list" data-part="list">
+            <ComboboxEmpty :class="ui.empty" data-part="empty">
               {{ emptyText ?? text.empty }}
             </ComboboxEmpty>
             <ComboboxItem
@@ -430,12 +467,13 @@ const guardOutside = useOutsideGuard()
               :key="c.iso2"
               :value="c.iso2"
               :style="optionStagger(i)"
-              :class="[OPTION_ITEM, 'gap-2.5']"
+              :class="ui.option"
+              data-part="option"
               @select.prevent="chooseCountry(c)"
             >
-              <span class="text-base leading-none">{{ flagEmoji(c.iso2) }}</span>
-              <span class="min-w-0 flex-1 truncate">{{ c.name }}</span>
-              <span class="shrink-0 text-xs text-muted">+{{ c.dial }}</span>
+              <span :class="ui.flag" data-part="flag">{{ flagEmoji(c.iso2) }}</span>
+              <span :class="ui.name" data-part="name">{{ c.name }}</span>
+              <span :class="ui.dial" data-part="dial">+{{ c.dial }}</span>
             </ComboboxItem>
           </ComboboxViewport>
         </ComboboxContent>
@@ -454,7 +492,8 @@ const guardOutside = useOutsideGuard()
       :required="field.required || undefined"
       :aria-invalid="field.invalid || undefined"
       :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy, notice.message.value ? noticeId : undefined)"
-      class="lp-autofill lp-entry min-w-0 flex-1 self-stretch bg-transparent px-3 outline-none placeholder:text-muted"
+      :class="ui.input"
+      data-part="input"
       @beforeinput="onBeforeEdit"
       @paste="onPaste"
       @compositionend="onCompositionEnd"

@@ -32,6 +32,12 @@
     "description": "The headers' level in the page outline (3 by default): under an h1, 2."
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<AccordionPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the bordered stack), item (one section),\nheading (the h element), trigger (the header button), icon, text (the\ncolumn holding title and description), title, description, chevron,\nbody (the folding content's padding box)."
+   },
+   {
     "name": "modelValue",
     "type": "string | string[] | null | undefined",
     "required": false,
@@ -49,7 +55,22 @@
     "name": "default",
     "type": "{ item: AccordionItem; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "accordion",
+   "parts": [
+    "root",
+    "item",
+    "heading",
+    "trigger",
+    "icon",
+    "text",
+    "title",
+    "description",
+    "chevron",
+    "body"
+   ]
+  }
  },
  "LpActionBar": {
   "props": [
@@ -129,6 +150,12 @@
     "name": "labels",
     "type": "Partial<ActionBarLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ActionBarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the bar's parts: root (the fixed layer at the bottom), panel\n(the bar itself), content (the row on its measure), icon, body (the text\ncolumn), title, description, actions (the button row), close (the dismiss button)."
    }
   ],
   "events": [
@@ -150,7 +177,21 @@
     "name": "actions",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "actionBar",
+   "parts": [
+    "root",
+    "panel",
+    "content",
+    "icon",
+    "body",
+    "title",
+    "description",
+    "actions",
+    "close"
+   ]
+  }
  },
  "LpActionFan": {
   "props": [
@@ -245,6 +286,12 @@
     "name": "labels",
     "type": "Partial<ActionFanLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ActionFanPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the zero-size anchor in the corner), slot\n(what carries a button along the arc), action (a round button), icon,\ntip (the pointed button's name)."
    }
   ],
   "events": [
@@ -257,7 +304,17 @@
     "type": "[item: ActionFanItem]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "actionFan",
+   "parts": [
+    "root",
+    "slot",
+    "action",
+    "icon",
+    "tip"
+   ]
+  }
  },
  "LpActivityLine": {
   "props": [
@@ -317,10 +374,25 @@
     "name": "labels",
     "type": "Partial<ActivityLineLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ActivityLinePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the line), sweep (the moving segment while unknown), fill (the determinate fill), shimmer (the light along it)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "activityLine",
+   "parts": [
+    "root",
+    "sweep",
+    "fill",
+    "shimmer"
+   ]
+  }
  },
  "LpAddressInput": {
   "props": [
@@ -413,6 +485,12 @@
     "name": "labels",
     "type": "Partial<AddressLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AddressInputPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the group), line (the street row), search (the\nstreet autocomplete), mapButton (the square map button beside it), cityRow (the\ncity and postal code row), mapRow (the row under the country), coords (the\npicked point), preview (the address read back in the map dialog)."
    }
   ],
   "events": [
@@ -430,7 +508,20 @@
     "name": "map",
     "type": "{ point: LatLon | undefined; setPoint: (next: LatLon) => void; tiles: TileSource; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "addressInput",
+   "parts": [
+    "root",
+    "line",
+    "search",
+    "mapButton",
+    "cityRow",
+    "mapRow",
+    "coords",
+    "preview"
+   ]
+  }
  },
  "LpAgentStatus": {
   "props": [
@@ -524,10 +615,28 @@
     "name": "labels",
     "type": "Partial<AgentStatusLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AgentStatusPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, mark (the orb, rays or pixels), outcome\n(the done or error badge over the mark), icon (its tick or cross), line\n(the text beside the mark), label (the rolling words), elapsed (the count)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "agentStatus",
+   "parts": [
+    "root",
+    "mark",
+    "outcome",
+    "icon",
+    "line",
+    "label",
+    "elapsed"
+   ]
+  }
  },
  "LpAlert": {
   "props": [
@@ -592,7 +701,17 @@
     "name": "actions",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "alert",
+   "parts": [
+    "root",
+    "icon",
+    "title",
+    "body",
+    "actions"
+   ]
+  }
  },
  "LpAnimatedBeam": {
   "props": [
@@ -606,6 +725,12 @@
     "type": "number | undefined",
     "required": false,
     "default": "3"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AnimatedBeamPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, canvas (the svg the lines are drawn on), line (the still track of a beam), pulse (the light running along it)."
    }
   ],
   "events": [],
@@ -614,7 +739,16 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "animatedBeam",
+   "parts": [
+    "root",
+    "canvas",
+    "line",
+    "pulse"
+   ]
+  }
  },
  "LpApp": {
   "props": [
@@ -841,7 +975,7 @@
    },
    {
     "name": "environment",
-    "type": "string | { label: string; tone?: \"danger\" | \"brand\" | \"warning\" | \"action\" | undefined; } | undefined",
+    "type": "string | { label: string; tone?: \"danger\" | \"action\" | \"brand\" | \"warning\" | undefined; } | undefined",
     "required": false,
     "description": "Marks a non-production copy along the top of the rail. Forwarded to LpSidebar."
    },
@@ -997,7 +1131,20 @@
     "name": "overlays",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "appShell",
+   "parts": [
+    "root",
+    "rail",
+    "header",
+    "title",
+    "actions",
+    "nav",
+    "page",
+    "aside"
+   ]
+  }
  },
  "LpAutocomplete": {
   "props": [
@@ -1142,7 +1289,16 @@
     "name": "option",
     "type": "{ option: AutocompleteOption; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "autocomplete",
+   "parts": [
+    "panel",
+    "list",
+    "option",
+    "empty"
+   ]
+  }
  },
  "LpAvatar": {
   "props": [
@@ -1228,10 +1384,24 @@
     "type": "string | undefined",
     "required": false,
     "description": "A muted line under the menu heading, e.g. a handle or a role."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AvatarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the frame), image (the picture), fallback (the initials, icon or identicon shown without one)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "avatar",
+   "parts": [
+    "root",
+    "image",
+    "fallback"
+   ]
+  }
  },
  "LpAvatarGroup": {
   "props": [
@@ -1282,19 +1452,35 @@
     "name": "labels",
     "type": "Partial<AvatarGroupLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AvatarGroupPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the row), item (each face's slot, which overlaps and fans), avatar (each face), more (the \"+N\" chip)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "avatarGroup",
+   "parts": [
+    "root",
+    "item",
+    "avatar",
+    "more"
+   ]
+  }
  },
  "LpBadge": {
   "props": [
    {
     "name": "tone",
-    "type": "\"danger\" | \"brand\" | \"ok\" | \"warning\" | \"neutral\" | \"error\" | \"info\" | \"success\" | \"action\" | \"muted\" | \"accent\" | \"outline\" | undefined",
+    "type": "\"danger\" | \"action\" | \"brand\" | \"ok\" | \"warning\" | \"neutral\" | \"error\" | \"info\" | \"success\" | \"muted\" | \"accent\" | \"outline\" | undefined",
     "required": false,
     "choices": [
      "danger",
+     "action",
      "brand",
      "ok",
      "warning",
@@ -1302,7 +1488,6 @@
      "error",
      "info",
      "success",
-     "action",
      "muted",
      "accent",
      "outline"
@@ -1335,6 +1520,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "Accessible name of the ✕, e.g. \"Remove tag alpha\"."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<BadgePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the chip), frame (the box that eases its\nwidth), content (the row of dot and text), dot, remove (the ✕ button)."
    }
   ],
   "events": [
@@ -1353,7 +1544,17 @@
     "type": "any",
     "description": "Replaces the ✕ (with `removable`), for a chip whose remove control is another primitive's."
    }
-  ]
+  ],
+  "ui": {
+   "key": "badge",
+   "parts": [
+    "root",
+    "frame",
+    "content",
+    "dot",
+    "remove"
+   ]
+  }
  },
  "LpBanner": {
   "props": [
@@ -1396,6 +1597,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<BannerPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the banner's parts: root (the strip), icon, title, body (the\nmessage), controls (the row of the actions slot and the close button),\nclose (the dismiss button, added to its own classes)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -1421,7 +1628,18 @@
     "name": "actions",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "banner",
+   "parts": [
+    "root",
+    "icon",
+    "title",
+    "body",
+    "controls",
+    "close"
+   ]
+  }
  },
  "LpBarList": {
   "props": [
@@ -1478,6 +1696,12 @@
     "name": "labels",
     "type": "Partial<BarListLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<BarListPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the list), row, label (the box with the bar and\nthe name; a link or button when the row is one), bar (the fill), image,\nicon, name, value (the figures at the end), share (the percentage),\namount (the value itself), more (the \"+N more\" button)."
    }
   ],
   "events": [],
@@ -1486,7 +1710,23 @@
     "name": "meta",
     "type": "{ item: BarListItem<unknown>; share: number; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "barList",
+   "parts": [
+    "root",
+    "row",
+    "label",
+    "bar",
+    "image",
+    "icon",
+    "name",
+    "value",
+    "share",
+    "amount",
+    "more"
+   ]
+  }
  },
  "LpBentoCard": {
   "props": [
@@ -1521,6 +1761,12 @@
     "name": "href",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<BentoCardPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the card), visual (the slot's area on top),\nbody (the text block under it), icon, title, arrow (the link's arrow),\ndescription."
    }
   ],
   "events": [],
@@ -1529,7 +1775,19 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "bentoCard",
+   "parts": [
+    "root",
+    "visual",
+    "body",
+    "icon",
+    "title",
+    "arrow",
+    "description"
+   ]
+  }
  },
  "LpBentoGrid": {
   "props": [
@@ -1544,6 +1802,12 @@
     "type": "string | undefined",
     "required": false,
     "default": "\"14rem\""
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the grid)."
    }
   ],
   "events": [],
@@ -1552,7 +1816,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "bentoGrid",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpBottomNav": {
   "props": [
@@ -1638,7 +1908,15 @@
     "name": "item",
     "type": "{ item: SidebarItem; active: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "bottomNav",
+   "parts": [
+    "bar",
+    "item",
+    "marker"
+   ]
+  }
  },
  "LpBreadcrumbs": {
   "props": [
@@ -1686,7 +1964,17 @@
     "name": "item",
     "type": "{ item: Crumb; index: number; last: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "breadcrumbs",
+   "parts": [
+    "list",
+    "item",
+    "link",
+    "current",
+    "separator"
+   ]
+  }
  },
  "LpButton": {
   "props": [
@@ -1861,7 +2149,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "button",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpButtonGroup": {
   "props": [
@@ -1874,6 +2168,12 @@
      "horizontal",
      "vertical"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the group, which also squares and overlaps its children)."
    }
   ],
   "events": [],
@@ -1882,7 +2182,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "buttonGroup",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpCalendar": {
   "props": [
@@ -1944,6 +2250,13 @@
     "name": "labels",
     "type": "Partial<CalendarLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CalendarPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the card), header (the month row), nav (the\nprevious and next buttons), heading (the month name), months (the row of\nmonth grids), grid (one month), weekdays (the weekday row), weekday (one\nweekday name), week (one row of days), cell (a day's cell), day (the day button)."
    }
   ],
   "events": [
@@ -1952,7 +2265,23 @@
     "type": "[value: string | undefined]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "calendar",
+   "parts": [
+    "root",
+    "header",
+    "nav",
+    "heading",
+    "months",
+    "grid",
+    "weekdays",
+    "weekday",
+    "week",
+    "cell",
+    "day"
+   ]
+  }
  },
  "LpCard": {
   "props": [
@@ -2064,7 +2393,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "card",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpCarousel": {
   "props": [
@@ -2129,6 +2464,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<CarouselPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, frame (the box around the track and arrows),\ntrack (the scrolling row), slide, arrow (the previous / next buttons),\nfooter (the row under it), dots (their group), dot (a page's button),\ndotFill (the active dot's filling bar), play (the play / pause button)."
+   },
+   {
     "name": "modelValue",
     "type": "number | undefined",
     "required": false,
@@ -2146,7 +2487,22 @@
     "name": "default",
     "type": "{ item: T; index: number; active: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "carousel",
+   "parts": [
+    "root",
+    "frame",
+    "track",
+    "slide",
+    "arrow",
+    "footer",
+    "dots",
+    "dot",
+    "dotFill",
+    "play"
+   ]
+  }
  },
  "LpCategoryBar": {
   "props": [
@@ -2181,10 +2537,28 @@
     "name": "format",
     "type": "((value: number) => string) | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CategoryBarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, bar (the box holding track and marker), track\n(the row of bands), band (each one), marker (the dot at the value),\nlabels (the row of edges under it), tick (each edge's number)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "categoryBar",
+   "parts": [
+    "root",
+    "bar",
+    "track",
+    "band",
+    "marker",
+    "labels",
+    "tick"
+   ]
+  }
  },
  "LpChart": {
   "props": [
@@ -2437,6 +2811,12 @@
     "type": "((point: ChartPointEvent) => ContextMenuItemDef[]) | undefined",
     "required": false,
     "description": "Right-click menu for a point, built from whatever was hit. Return [] to\nleave the browser's own menu alone for that point. Which actions a point\noffers is an application question — \"compare with last week\", \"open the\nincident\", \"copy value\" — so the chart supplies the context and the\ncaller supplies the items."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ChartPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, header (title, subtitle and #actions), title,\nsubtitle, legend, legendItem (a series' toggle), legendLabel (its name),\nplot (the framed drawing area), empty (the no-data state), svg, yLabel\nand xLabel (the axes' tick labels), markLabel (a threshold's, marker's or\nannotation's text), tooltip, tooltipLabel, tooltipRow, tooltipValue,\nreset (the reset-zoom button)."
    }
   ],
   "events": [
@@ -2462,7 +2842,30 @@
     "name": "empty",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "chart",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "subtitle",
+    "legend",
+    "legendItem",
+    "legendLabel",
+    "plot",
+    "empty",
+    "svg",
+    "yLabel",
+    "xLabel",
+    "markLabel",
+    "tooltip",
+    "tooltipLabel",
+    "tooltipRow",
+    "tooltipValue",
+    "reset"
+   ]
+  }
  },
  "LpChatComposer": {
   "props": [
@@ -2536,6 +2939,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<ChatComposerPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, box (the framed field), files (the row\nof attached files), file (one file chip), thumb (an image's preview),\nfileIcon (the icon of a file that is not an image), fileName, fileSize,\nremove (a chip's remove button), field (the LpTextarea, whose own\n`data-part=\"control\"` it keeps), toolbar (the row\nunder it), attach (the paperclip), counter (characters left), send (the\nsend or stop button), drop (the overlay while files are dragged over)."
+   },
+   {
     "name": "modelValue",
     "type": "string | undefined",
     "required": false,
@@ -2579,7 +2988,27 @@
     "name": "footer",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "chatComposer",
+   "parts": [
+    "root",
+    "box",
+    "files",
+    "file",
+    "thumb",
+    "fileIcon",
+    "fileName",
+    "fileSize",
+    "remove",
+    "field",
+    "toolbar",
+    "attach",
+    "counter",
+    "send",
+    "drop"
+   ]
+  }
  },
  "LpCheckbox": {
   "props": [
@@ -2638,6 +3067,13 @@
     "type": "((value: boolean) => unknown) | undefined",
     "required": false,
     "description": "Saves the new state, as LpSwitch's `action`: the box ticks at once and\nspins while this runs; a failure unticks it and becomes an error toast\n(or the `error` event, when the app listens). From the mixed state,\n`v-model:indeterminate` gets it back as well."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CheckboxPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the label row), control (the box), ink (the\nfill that grows from the centre), mark (the tick or dash), loader (the spinner\nwhile `action` runs), text (the label and description column), description."
    }
   ],
   "events": [
@@ -2667,7 +3103,19 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "checkbox",
+   "parts": [
+    "root",
+    "control",
+    "ink",
+    "mark",
+    "loader",
+    "text",
+    "description"
+   ]
+  }
  },
  "LpCheckboxGroup": {
   "props": [
@@ -2712,6 +3160,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<CheckboxGroupPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the group), option (one LpCheckbox, its row\nor card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), icon (an option's icon)."
+   },
+   {
     "name": "modelValue",
     "type": "string[] | undefined",
     "required": false,
@@ -2724,7 +3179,16 @@
     "type": "[value: string[]]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "checkboxGroup",
+   "parts": [
+    "root",
+    "option",
+    "label",
+    "icon"
+   ]
+  }
  },
  "LpChecklist": {
   "props": [
@@ -2751,6 +3215,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<ChecklistPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the card), header, title, count (the \"2 of\n5 done\" line), progress (the bar), list, item (one step's row), check\n(its round tick box), text (the column of label and description), label,\ndescription, go (the step's link)."
+   },
+   {
     "name": "modelValue",
     "type": "string[] | undefined",
     "required": false,
@@ -2772,7 +3242,24 @@
     "name": "label",
     "type": "{ item: ChecklistItem; done: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "checklist",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "count",
+    "progress",
+    "list",
+    "item",
+    "check",
+    "text",
+    "label",
+    "description",
+    "go"
+   ]
+  }
  },
  "LpCodeBlock": {
   "props": [
@@ -2846,6 +3333,12 @@
     "name": "labels",
     "type": "Partial<CodeBlockLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CodeBlockPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the panel), header, title, lang (the\nlanguage chip), actions (the header's button row), lock (the lock\ntoggle), copy (the copy button), body (the scrolling area), editor (the\ntextarea while unlocked), pre, line (one line of code), gutter (its\nnumber), fold (a fold's toggle row)."
    }
   ],
   "events": [
@@ -2858,7 +3351,25 @@
     "type": "[value: boolean]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "codeBlock",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "lang",
+    "actions",
+    "lock",
+    "copy",
+    "body",
+    "editor",
+    "pre",
+    "line",
+    "gutter",
+    "fold"
+   ]
+  }
  },
  "LpCodeDisplay": {
   "props": [
@@ -2954,6 +3465,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<CodeDisplayPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, row (the code and its buttons), code (the\ncharacters), group (one run between separators), char (one character cell),\nseparator, actions (the button pair), reveal (the show/hide button), copy (the\ncopy button), expiry (the countdown line), ack (the \"I've saved this\" box)."
+   },
+   {
     "name": "revealed",
     "type": "boolean | undefined",
     "required": false,
@@ -2989,7 +3507,23 @@
     "name": "expiry",
     "type": "{ remaining: number; formatted: string; expired: boolean; fraction: number; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "codeDisplay",
+   "parts": [
+    "root",
+    "row",
+    "code",
+    "group",
+    "char",
+    "separator",
+    "actions",
+    "reveal",
+    "copy",
+    "expiry",
+    "ack"
+   ]
+  }
  },
  "LpCollapse": {
   "props": [
@@ -3225,6 +3759,13 @@
     "type": "string | false | undefined",
     "required": false,
     "description": "Toast raised after a successful copy, with `{value}` standing in for the\ncolour. `false` copies silently — for a page that already confirms it, or\none where a toast per copy would be noise. Unset, it is the `copyToast`\nlabel (\"Copied {value}\"), so an app translates it with the rest of its\nstrings; a string here wins over the label."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ColorPickerPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (what the popover anchors to), swatch (the\nround trigger of `variant=\"swatch\"`), trigger (the field trigger), chip (its\ncolour square), value (its text), chevron, panel (the popover), body (its\ncolumn), area (the saturation and value field), areaThumb (its knob), hue (the\nhue rail), alpha (the opacity rail), thumb (the rails' knobs), inputRow (the\ntext field's box), sample (the colour beside it), input, section (a swatch\nrow), heading (its title), grid (its swatches), preset (one swatch)."
    }
   ],
   "events": [
@@ -3242,7 +3783,32 @@
     "name": "default",
     "type": "{ color: string; hsv: { h: number; s: number; v: number; a: number; }; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "colorPicker",
+   "parts": [
+    "root",
+    "panel",
+    "swatch",
+    "trigger",
+    "chip",
+    "value",
+    "chevron",
+    "body",
+    "area",
+    "areaThumb",
+    "hue",
+    "thumb",
+    "alpha",
+    "inputRow",
+    "sample",
+    "input",
+    "section",
+    "heading",
+    "grid",
+    "preset"
+   ]
+  }
  },
  "LpCommandPalette": {
   "props": [
@@ -3476,7 +4042,21 @@
     "type": "{ command: Command | undefined; }",
     "description": "In place of the footer with its key hints."
    }
-  ]
+  ],
+  "ui": {
+   "key": "commandPalette",
+   "parts": [
+    "dialog",
+    "search",
+    "input",
+    "list",
+    "group",
+    "item",
+    "empty",
+    "pane",
+    "footer"
+   ]
+  }
  },
  "LpCommandScope": {
   "props": [
@@ -3601,6 +4181,12 @@
     "name": "labels",
     "type": "Partial<ConfirmLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ConfirmDialogPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: the modal's (panel, header, title, description,\nactions, close, body, footer, aside), then heading (the title with its\nmarker), marker (the round icon), error (the failure line), cancel and\nconfirm (the buttons)."
    }
   ],
   "events": [
@@ -3622,7 +4208,17 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "confirmDialog",
+   "parts": [
+    "heading",
+    "marker",
+    "error",
+    "cancel",
+    "confirm"
+   ]
+  }
  },
  "LpConfirmHost": {
   "props": [
@@ -3683,6 +4279,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<ConsoleInputPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, completions (the list above the line), option\n(a completion), input (the field), prompt (the mark before the line),\nsend (the send button)."
+   },
+   {
     "name": "modelValue",
     "type": "string | undefined",
     "required": false,
@@ -3699,7 +4301,18 @@
     "type": "[line: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "consoleInput",
+   "parts": [
+    "root",
+    "completions",
+    "option",
+    "input",
+    "prompt",
+    "send"
+   ]
+  }
  },
  "LpContextMenu": {
   "props": [
@@ -3779,7 +4392,14 @@
     "name": "footer",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "contextMenu",
+   "parts": [
+    "panel",
+    "item"
+   ]
+  }
  },
  "LpContextMeter": {
   "props": [
@@ -3856,7 +4476,19 @@
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "contextMeter",
+   "parts": [
+    "root",
+    "header",
+    "value",
+    "caption",
+    "field",
+    "dot",
+    "legend"
+   ]
+  }
  },
  "LpContextSwitcher": {
   "props": [
@@ -3882,6 +4514,12 @@
     "name": "labels",
     "type": "Partial<ContextSwitcherLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ContextSwitcherPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the switcher's parts: trigger (the button it is), icon (the context's icon), label, chevron."
    }
   ],
   "events": [
@@ -3895,7 +4533,16 @@
     "name": "default",
     "type": "{ context: AppContext; compact: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "contextSwitcher",
+   "parts": [
+    "trigger",
+    "icon",
+    "label",
+    "chevron"
+   ]
+  }
  },
  "LpCopyButton": {
   "props": [
@@ -3987,6 +4634,12 @@
     "name": "labels",
     "type": "Partial<CopyButtonLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CopyButtonPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the button), glyph (the icon's box), pages\n(the copy icon), check (the tick), failed (the cross), label (the\nvisible text)."
    }
   ],
   "events": [
@@ -3999,7 +4652,18 @@
     "type": "[text: string, blob?: Blob | undefined]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "copyButton",
+   "parts": [
+    "root",
+    "glyph",
+    "pages",
+    "check",
+    "failed",
+    "label"
+   ]
+  }
  },
  "LpCountdown": {
   "props": [
@@ -4075,6 +4739,12 @@
     "name": "labels",
     "type": "Partial<CountdownLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CountdownPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, ring (the progress ring), timer (the figure's\nbox), time (the digits' row), digit (each rolling digit), unit (the\nseparator or unit after a group), done (the #done slot's box), bar (the\nprogress bar)."
    }
   ],
   "events": [
@@ -4089,7 +4759,20 @@
     "type": "any",
     "description": "Replaces the digits once the time is up: a \"Resend\" button, \"Live now\"."
    }
-  ]
+  ],
+  "ui": {
+   "key": "countdown",
+   "parts": [
+    "root",
+    "ring",
+    "timer",
+    "time",
+    "digit",
+    "unit",
+    "done",
+    "bar"
+   ]
+  }
  },
  "LpDataList": {
   "props": [
@@ -4137,6 +4820,12 @@
     "name": "labels",
     "type": "Partial<DataListLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DataListPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the sized box), list (the <dl> grid), row, label\n(the <dt>), hint (its info button), value (the <dd>), text (the value's\nown text), empty (the placeholder), copy (the copy button)."
    }
   ],
   "events": [],
@@ -4149,7 +4838,21 @@
     "name": "label",
     "type": "{ item: DataListItem; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "dataList",
+   "parts": [
+    "root",
+    "list",
+    "row",
+    "label",
+    "hint",
+    "value",
+    "text",
+    "empty",
+    "copy"
+   ]
+  }
  },
  "LpDatePicker": {
   "props": [
@@ -4262,6 +4965,12 @@
     "description": "The picker's own text, plus `previous` / `next` handed on to the\ncalendar inside (whose app-wide scope is \"calendar\")."
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<DatePickerPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the field box), trigger (the button that opens\nit), icon, value (the shown date), chevron, panel (the popover), presets (the\nshortcut list), preset (one shortcut), clear (the clear button), calendar\n(the calendar inside), times (the time row), timeIcon, timeField (the time input), done (the button that closes it)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -4283,7 +4992,17 @@
     "type": "[event: FocusEvent]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "datePicker",
+   "parts": [
+    "calendar",
+    "times",
+    "timeIcon",
+    "timeField",
+    "done"
+   ]
+  }
  },
  "LpDateRangePicker": {
   "props": [
@@ -4388,6 +5107,12 @@
     "description": "Each end carries a time of day too."
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<DateRangePickerPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the field box), trigger (the button that opens\nit), icon, value (the shown date), chevron, panel (the popover), presets (the\nshortcut list), preset (one shortcut), clear (the clear button), calendar\n(the calendar inside), times (the time row), timeIcon, timeField (each of the two time inputs), separator (the dash between them)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -4409,7 +5134,17 @@
     "type": "[event: FocusEvent]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "dateRangePicker",
+   "parts": [
+    "calendar",
+    "times",
+    "timeIcon",
+    "timeField",
+    "separator"
+   ]
+  }
  },
  "LpDelta": {
   "props": [
@@ -4453,10 +5188,23 @@
     "required": false,
     "default": "false",
     "description": "Hide the arrow."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DeltaPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the pill or the text), icon (the arrow)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "delta",
+   "parts": [
+    "root",
+    "icon"
+   ]
+  }
  },
  "LpDeviceFrame": {
   "props": [
@@ -4480,6 +5228,12 @@
     "name": "title",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DeviceFramePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the frame), notch (the phone's camera\nnotch), screen (the area the slot fills), bar (the browser's or\nwindow's title bar)."
    }
   ],
   "events": [],
@@ -4488,7 +5242,16 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "deviceFrame",
+   "parts": [
+    "root",
+    "notch",
+    "screen",
+    "bar"
+   ]
+  }
  },
  "LpDiff": {
   "props": [
@@ -4553,10 +5316,35 @@
     "name": "labels",
     "type": "Partial<DiffLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DiffPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, header (the bar on top), title, summary (the\n+/− counts), toggle (the unified / split switch), body (the scrolling\ncode), legend (which mark is which side), table, sides (the split\nview's side names), row, gutter (a line number), mark (the + or −),\nline (a line's text), gap (the button that unfolds unchanged lines)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "diff",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "summary",
+    "toggle",
+    "body",
+    "legend",
+    "table",
+    "sides",
+    "row",
+    "gutter",
+    "mark",
+    "line",
+    "gap"
+   ]
+  }
  },
  "LpDisclosure": {
   "props": [
@@ -4596,6 +5384,12 @@
     "required": false,
     "default": "false",
     "description": "On open, smooth-scroll the block to the top of the nearest scroll\ncontainer so its content isn't left below the fold. Fires immediately,\nin parallel with the expand."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DisclosurePart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the framed block), trigger (the header row), icon, label, chevron, body (the padded content under the header)."
    }
   ],
   "events": [
@@ -4613,7 +5407,18 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "disclosure",
+   "parts": [
+    "root",
+    "trigger",
+    "icon",
+    "label",
+    "chevron",
+    "body"
+   ]
+  }
  },
  "LpDivider": {
   "props": [
@@ -4626,6 +5431,12 @@
     "name": "label",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DividerPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the rule, or the row around a labelled one), line (each hairline beside the label), label."
    }
   ],
   "events": [],
@@ -4634,7 +5445,15 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "divider",
+   "parts": [
+    "root",
+    "line",
+    "label"
+   ]
+  }
  },
  "LpDock": {
   "props": [
@@ -4699,6 +5518,12 @@
     "required": false,
     "default": "null",
     "description": "Drive the swell from outside — a pointer position along the bar, in px\nfrom its start. For demos and guided tours; `null` hands it back to the\npointer."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DockPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the bar), item (one icon's slot), button (the icon's tile), icon, dot (the active marker)."
    }
   ],
   "events": [
@@ -4712,7 +5537,17 @@
     "name": "icon",
     "type": "{ item: DockItem; active: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "dock",
+   "parts": [
+    "root",
+    "item",
+    "button",
+    "icon",
+    "dot"
+   ]
+  }
  },
  "LpDrawer": {
   "props": [
@@ -4959,7 +5794,20 @@
     "name": "footer",
     "type": "{ close: () => Promise<void>; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "drawer",
+   "parts": [
+    "panel",
+    "handle",
+    "header",
+    "title",
+    "description",
+    "close",
+    "body",
+    "footer"
+   ]
+  }
  },
  "LpDropdownMenu": {
   "props": [
@@ -5062,7 +5910,14 @@
     "name": "footer",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "dropdownMenu",
+   "parts": [
+    "panel",
+    "item"
+   ]
+  }
  },
  "LpDropzone": {
   "props": [
@@ -5159,6 +6014,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<DropzonePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the zone, under the drag-over state), frame\n(the dashed outline's svg), content (the default content's column), icon,\ntitle, hint (the small line under it), link (the \"or a link\" button),\npanel (the floating link field of a narrow zone), refusals (the row of\nrefused files), refused (each refused file's chip)."
+   },
+   {
     "name": "linking",
     "type": "boolean | undefined",
     "required": false,
@@ -5188,7 +6049,22 @@
     "name": "default",
     "type": "{ over: boolean; startLink: () => void; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "dropzone",
+   "parts": [
+    "root",
+    "frame",
+    "content",
+    "icon",
+    "title",
+    "hint",
+    "link",
+    "panel",
+    "refusals",
+    "refused"
+   ]
+  }
  },
  "LpDynamicIsland": {
   "props": [
@@ -5229,10 +6105,23 @@
      "black",
      "white"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DynamicIslandPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the pill), content (the box around the shown view)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "dynamicIsland",
+   "parts": [
+    "root",
+    "content"
+   ]
+  }
  },
  "LpEditable": {
   "props": [
@@ -5318,6 +6207,13 @@
     "name": "labels",
     "type": "Partial<EditableLabels & { required: string; }> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<EditablePart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, display (the text while reading), placeholder\n(shown when empty), text, loader (the spinner while saving), icon (the pencil),\nbox (the frame while editing), input, notice (where an error shows under it)."
    }
   ],
   "events": [
@@ -5342,7 +6238,21 @@
     "type": "[value: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "editable",
+   "parts": [
+    "root",
+    "display",
+    "placeholder",
+    "text",
+    "loader",
+    "icon",
+    "box",
+    "input",
+    "notice"
+   ]
+  }
  },
  "LpEmojiPicker": {
   "props": [
@@ -5384,6 +6294,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<EmojiPickerPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, search (the search field), sets (the set\nswitcher's row), scroller (the scrolling area), message (loading, empty\nor no results), grid, emoji (one emoji's button), glyph (the emoji\ninside it), tip (the name shown over the pointed one)."
+   },
+   {
     "name": "set",
     "type": "string | undefined",
     "required": false
@@ -5399,7 +6315,21 @@
     "type": "[value: string | undefined]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "emojiPicker",
+   "parts": [
+    "root",
+    "search",
+    "sets",
+    "scroller",
+    "message",
+    "grid",
+    "emoji",
+    "glyph",
+    "tip"
+   ]
+  }
  },
  "LpEmptyState": {
   "props": [
@@ -5473,7 +6403,17 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "emptyState",
+   "parts": [
+    "root",
+    "media",
+    "title",
+    "description",
+    "actions"
+   ]
+  }
  },
  "LpEventCalendar": {
   "props": [
@@ -5504,6 +6444,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<EventCalendarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, header (the month bar), title, today (its Today\nbutton), nav (the previous / next buttons), grid (the month), weekday\n(a column heading), day (a cell), dayNumber (its date button), event,\nmore (the \"+N more\" button)."
+   },
+   {
     "name": "month",
     "type": "Date | undefined",
     "required": false,
@@ -5524,7 +6470,23 @@
     "type": "[day: Date]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "eventCalendar",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "today",
+    "nav",
+    "grid",
+    "weekday",
+    "day",
+    "dayNumber",
+    "event",
+    "more"
+   ]
+  }
  },
  "LpFieldNotice": {
   "props": [
@@ -5537,10 +6499,24 @@
     "name": "id",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<FieldNoticePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the note's parts: root (the floating box), icon, message."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "fieldNotice",
+   "parts": [
+    "root",
+    "icon",
+    "message"
+   ]
+  }
  },
  "LpFileTree": {
   "props": [
@@ -5723,6 +6699,12 @@
     "required": false,
     "default": "DEFAULT_ROW_HEIGHT",
     "description": "Height of every row in `virtual` mode, in px."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<FileTreePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, skeleton (a placeholder row while loading),\nsearch (the field), breadcrumbs, empty (the empty state), scroller (the\nscroll area), glide (the selection's sliding highlight), tree (the\nlist), summary (the selection line under it); and each row's: item (its\n<li>), row, guide, chevron, check, icon, name, rename, count, meta,\nmodified, size, branch (an open folder's list)."
    }
   ],
   "events": [
@@ -5790,7 +6772,23 @@
     "type": "FileTreeSummary",
     "description": "Footer under the tree, handed the live selection stats."
    }
-  ]
+  ],
+  "ui": {
+   "key": "fileTree",
+   "parts": [
+    "root",
+    "skeleton",
+    "search",
+    "breadcrumbs",
+    "empty",
+    "scroller",
+    "glide",
+    "tree",
+    "summary",
+    "item",
+    "root"
+   ]
+  }
  },
  "LpFileTreeNode": {
   "props": [
@@ -5945,6 +6943,12 @@
     "name": "renameLabel",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<FileTreeNodePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the row's parts, handed down to the rows under it: root (the\nlist item), row (the tree item), guide (an indent line), chevron (the\nexpander's box), check (the checkbox), icon, name, rename (the rename\nfield), count (the ticked-children badge), meta, modified, size, branch\n(the list of children)."
    }
   ],
   "events": [
@@ -6010,7 +7014,25 @@
     "name": "row",
     "type": "{ node: FileNode; depth: number; expanded: boolean; selected: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "fileTreeNode",
+   "parts": [
+    "root",
+    "row",
+    "guide",
+    "chevron",
+    "check",
+    "icon",
+    "name",
+    "rename",
+    "count",
+    "meta",
+    "modified",
+    "size",
+    "branch"
+   ]
+  }
  },
  "LpFormField": {
   "props": [
@@ -6090,7 +7112,17 @@
     "name": "hint",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "formField",
+   "parts": [
+    "root",
+    "label",
+    "control",
+    "hint",
+    "error"
+   ]
+  }
  },
  "LpFrame": {
   "props": [
@@ -6106,6 +7138,12 @@
     "required": false,
     "default": "\"Preview\"",
     "description": "Read by assistive technology for the frame as a whole."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the frame's parts: root (the iframe)."
    }
   ],
   "events": [],
@@ -6114,7 +7152,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "frame",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpGauge": {
   "props": [
@@ -6233,10 +7277,34 @@
     "name": "labels",
     "type": "Partial<GaugeLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<GaugePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, dial (the box around the arc), svg, track (the\nempty arc), fill (the arc up to the value), notch (a threshold mark),\ncenter (the figure's box in the bowl), value (the figure), unit, label,\nrange (the row under the arc), min and max (its ends)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "gauge",
+   "parts": [
+    "root",
+    "dial",
+    "svg",
+    "track",
+    "fill",
+    "notch",
+    "center",
+    "value",
+    "unit",
+    "label",
+    "range",
+    "min",
+    "max"
+   ]
+  }
  },
  "LpGhostInput": {
   "props": [
@@ -6340,6 +7408,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<GhostInputPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: host (the wrapper round the field), overlay\n(the layer the suggestion is drawn on, over the field's text), ghost (the\nsuggested rest), word (one word of it, clickable). LpInput's own parts\n(root, input, prefix, …) are handed to the field inside."
+   },
+   {
     "name": "modelValue",
     "type": "string | undefined",
     "required": false,
@@ -6356,7 +7430,16 @@
     "type": "[taken: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "ghostInput",
+   "parts": [
+    "host",
+    "overlay",
+    "ghost",
+    "word"
+   ]
+  }
  },
  "LpGlowBorder": {
   "props": [
@@ -6399,6 +7482,12 @@
     "required": false,
     "default": "\"div\"",
     "description": "Element to render as."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the wrapper that paints the ring round its edge)."
    }
   ],
   "events": [],
@@ -6407,7 +7496,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "glowBorder",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpHeatmap": {
   "props": [
@@ -6469,21 +7564,40 @@
     "name": "labels",
     "type": "Partial<HeatmapLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<HeatmapPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, grid (the table), columnLabel and rowLabel (the\nheaders), cell, legend (the row under the grid), readout (the cell read\nout in it), swatch (each step of the less-to-more scale)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "heatmap",
+   "parts": [
+    "root",
+    "grid",
+    "columnLabel",
+    "rowLabel",
+    "cell",
+    "legend",
+    "readout",
+    "swatch"
+   ]
+  }
  },
  "LpHighlight": {
   "props": [
    {
     "name": "variant",
-    "type": "\"circle\" | \"marker\" | \"underline\" | undefined",
+    "type": "\"marker\" | \"circle\" | \"underline\" | undefined",
     "required": false,
     "default": "\"marker\"",
     "choices": [
-     "circle",
      "marker",
+     "circle",
      "underline"
     ]
    },
@@ -6498,6 +7612,12 @@
     "type": "number | undefined",
     "required": false,
     "default": "150"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TextHighlightPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the phrase), marker (the highlighter sweep), stroke (the drawn underline or circle)."
    }
   ],
   "events": [],
@@ -6506,7 +7626,15 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "highlight",
+   "parts": [
+    "root",
+    "marker",
+    "stroke"
+   ]
+  }
  },
  "LpHintExample": {
   "props": [
@@ -6525,6 +7653,12 @@
     "name": "labels",
     "type": "Partial<HintExampleLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<HintExamplePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the block or span around the sample), tag (the \"Example\" tag, added to its own classes)."
    }
   ],
   "events": [],
@@ -6533,7 +7667,14 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "hintExample",
+   "parts": [
+    "root",
+    "tag"
+   ]
+  }
  },
  "LpHintLayer": {
   "props": [
@@ -6559,6 +7700,12 @@
     "name": "labels",
     "type": "Partial<HintLayerLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<HintLayerPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: marker (the button over a control), pulse (its\nping ring), dot, panel (the note), title, text, actions (the \"Got it\" row)."
    }
   ],
   "events": [
@@ -6567,7 +7714,19 @@
     "type": "[id: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "hintLayer",
+   "parts": [
+    "marker",
+    "pulse",
+    "dot",
+    "panel",
+    "title",
+    "text",
+    "actions"
+   ]
+  }
  },
  "LpHints": {
   "props": [
@@ -6669,6 +7828,12 @@
     "description": "Extra classes for the card (width, padding). Merged, so `w-80 p-0` replaces the defaults."
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<HoverCardPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the card's parts: panel (the card), body (the scroll area inside it), arrow. `panelClass` still wins over `ui.panel`."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -6690,7 +7855,15 @@
     "name": "default",
     "type": "{ close: () => boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "hoverCard",
+   "parts": [
+    "panel",
+    "body",
+    "arrow"
+   ]
+  }
  },
  "LpIcon": {
   "props": [
@@ -6753,10 +7926,24 @@
     "type": "string | undefined",
     "required": false,
     "description": "Accessible name. Unset, the picture is decorative: the name is usually written next to it."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<IdenticonPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the svg), background (the tinted square behind the shape), shape (the group of pixel cells)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "identicon",
+   "parts": [
+    "root",
+    "background",
+    "shape"
+   ]
+  }
  },
  "LpImageAccordion": {
   "props": [
@@ -6799,6 +7986,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<ImageAccordionPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the row), panel (each picture's button), image, caption (the line on an open one)."
+   },
+   {
     "name": "modelValue",
     "type": "number | null | undefined",
     "required": false,
@@ -6815,7 +8008,16 @@
     "type": "[index: number, item: ImageAccordionItem]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "imageAccordion",
+   "parts": [
+    "root",
+    "panel",
+    "image",
+    "caption"
+   ]
+  }
  },
  "LpImageCompare": {
   "props": [
@@ -6859,6 +8061,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<ImageComparePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, before and after (the two layers), image (each\npicture), caption (the Before / After chips), line (the bowed divider's\ndrawing), divider (the slider), rule (the straight divider's line), grip\n(the round handle)."
+   },
+   {
     "name": "modelValue",
     "type": "number | undefined",
     "required": false,
@@ -6880,7 +8088,21 @@
     "name": "after",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "imageCompare",
+   "parts": [
+    "root",
+    "before",
+    "after",
+    "image",
+    "caption",
+    "line",
+    "divider",
+    "rule",
+    "grip"
+   ]
+  }
  },
  "LpImageEditor": {
   "props": [
@@ -6937,6 +8159,13 @@
     "required": false,
     "default": "true",
     "description": "Fade the picture in when the editor first comes into view."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ImageEditorPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, viewport (the crop frame), image, failure (the\ncan't-load notice), grid (the thirds while moving), cell (one of its nine),\ntoolbar, group (the rotate and the zoom button pairs), zoom (the zoom\nreading), reset (the reset button)."
    }
   ],
   "events": [
@@ -6945,7 +8174,22 @@
     "type": "[error: ImageEditorError]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "imageEditor",
+   "parts": [
+    "root",
+    "viewport",
+    "image",
+    "failure",
+    "grid",
+    "cell",
+    "toolbar",
+    "group",
+    "zoom",
+    "reset"
+   ]
+  }
  },
  "LpImageTrail": {
   "props": [
@@ -6987,6 +8231,12 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "false"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ImageTrailPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, layer (where the images land), image (one trail image), content (the slot above them)."
    }
   ],
   "events": [],
@@ -6995,7 +8245,16 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "imageTrail",
+   "parts": [
+    "root",
+    "layer",
+    "image",
+    "content"
+   ]
+  }
  },
  "LpInfraNode": {
   "props": [
@@ -7117,10 +8376,31 @@
     "type": "ActionFanItem[] | undefined",
     "required": false,
     "description": "The node's actions, when it is rendered outside a canvas; `data.actions` otherwise."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<InfraNodePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the node's parts: root (the card), handle (the edge ports),\nbar (the role stripe on top), body, icon (the role glyph), name, role\n(the role label), overlay (the network name), badges (the row of chips),\nbadge (one chip)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "infraNode",
+   "parts": [
+    "root",
+    "handle",
+    "bar",
+    "body",
+    "icon",
+    "name",
+    "role",
+    "overlay",
+    "badges",
+    "badge"
+   ]
+  }
  },
  "LpInput": {
   "props": [
@@ -7245,6 +8525,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<InputPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the field's bordered shell), prefix,\nleading (the leading icon's box), input (the native input), clear (the\nclear button), counter, suffix."
    }
   ],
   "events": [
@@ -7274,7 +8560,19 @@
     "name": "suffix",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "input",
+   "parts": [
+    "root",
+    "prefix",
+    "leading",
+    "input",
+    "clear",
+    "counter",
+    "suffix"
+   ]
+  }
  },
  "LpInspector": {
   "props": [
@@ -7407,7 +8705,17 @@
     "name": "footer",
     "type": "{ subject: T | null | undefined; close: () => Promise<void>; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "inspector",
+   "parts": [
+    "header",
+    "title",
+    "body",
+    "section",
+    "footer"
+   ]
+  }
  },
  "LpJsonView": {
   "props": [
@@ -7433,6 +8741,12 @@
     "name": "labels",
     "type": "Partial<JsonViewLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<JsonViewPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the box), error (the line for text that is not\nJSON), tree (the outer list), node (each entry), row (its line), toggle\n(the fold chevron), key, value (a literal), count (the folded size),\ncopy (the copy-path button), children (the nested list)."
    }
   ],
   "events": [
@@ -7441,7 +8755,23 @@
     "type": "[path: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "jsonView",
+   "parts": [
+    "root",
+    "error",
+    "tree",
+    "node",
+    "row",
+    "toggle",
+    "key",
+    "value",
+    "count",
+    "copy",
+    "children"
+   ]
+  }
  },
  "LpKeys": {
   "props": [
@@ -7466,6 +8796,12 @@
      "md",
      "sm"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<KeysPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, step (one chord), key (a keycap), then (the word between steps), label (the text after)."
    }
   ],
   "events": [],
@@ -7474,7 +8810,17 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "keys",
+   "parts": [
+    "root",
+    "step",
+    "key",
+    "then",
+    "label"
+   ]
+  }
  },
  "LpLaneNode": {
   "props": [
@@ -7585,10 +8931,23 @@
     "name": "events",
     "type": "NodeEventsOn<object>",
     "required": true
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LaneNodePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the lane's parts: root (the zone), label (its name tab)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "laneNode",
+   "parts": [
+    "root",
+    "label"
+   ]
+  }
  },
  "LpLightbox": {
   "props": [
@@ -7663,6 +9022,12 @@
     "name": "labels",
     "type": "Partial<LightboxLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LightboxPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: overlay (the backdrop), panel (the full-screen\ndialog), toolbar (the bar on top), counter (position and zoom), actions\n(the buttons' group), button (a toolbar button), stage (the picture's\narea), arrow (previous / next), image, video (the player's frame),\nnotice (the failed or spoiler message), reveal (its show button), loader,\nfooter (caption and filmstrip), caption, title, description, strip (the\nfilmstrip's row), thumb (a thumbnail button), thumbImage."
    }
   ],
   "events": [
@@ -7698,7 +9063,32 @@
     "type": "{ item: LightboxItem; index: number; }",
     "description": "Extra controls in the toolbar, before the close button."
    }
-  ]
+  ],
+  "ui": {
+   "key": "lightbox",
+   "parts": [
+    "overlay",
+    "panel",
+    "toolbar",
+    "counter",
+    "actions",
+    "button",
+    "stage",
+    "arrow",
+    "image",
+    "video",
+    "notice",
+    "reveal",
+    "loader",
+    "footer",
+    "caption",
+    "title",
+    "description",
+    "strip",
+    "thumb",
+    "thumbImage"
+   ]
+  }
  },
  "LpLikeButton": {
   "props": [
@@ -7779,7 +9169,14 @@
     "type": "[value: number | undefined]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "likeButton",
+   "parts": [
+    "heart",
+    "count"
+   ]
+  }
  },
  "LpLink": {
   "props": [
@@ -7845,6 +9242,12 @@
      "group",
      "self"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the link; its content is the slot)."
    }
   ],
   "events": [],
@@ -7853,7 +9256,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "link",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpLiquidGlass": {
   "props": [
@@ -7884,6 +9293,12 @@
     "required": false,
     "default": "undefined",
     "description": "The corner the refraction follows, px; unset reads the element's border radius."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LiquidGlassPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the pane), rim (the light along its edge)."
    }
   ],
   "events": [],
@@ -7892,7 +9307,14 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "liquidGlass",
+   "parts": [
+    "root",
+    "rim"
+   ]
+  }
  },
  "LpLiquidToggle": {
   "props": [
@@ -7906,6 +9328,13 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "false"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LiquidTogglePart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, track (the switch itself), fill (the colour that pours in), thumb (the knob), label."
    },
    {
     "name": "modelValue",
@@ -7925,7 +9354,17 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "liquidToggle",
+   "parts": [
+    "root",
+    "track",
+    "fill",
+    "thumb",
+    "label"
+   ]
+  }
  },
  "LpLiveRegion": {
   "props": [
@@ -8017,6 +9456,12 @@
     "name": "labels",
     "type": "Partial<LoaderLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LoaderPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the status element), placeholder (the\ncentred box shown in place of the slot), indicator (the spinner's svg,\nthe dots' row or the grid), track (the bar's rail), fill (the bar's\nmoving run), dot (each of the three dots), cell (each square of the\ngrid), label (the visible text)."
    }
   ],
   "events": [],
@@ -8025,7 +9470,20 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "loader",
+   "parts": [
+    "root",
+    "placeholder",
+    "indicator",
+    "track",
+    "fill",
+    "dot",
+    "cell",
+    "label"
+   ]
+  }
  },
  "LpLocaleSelect": {
   "props": [
@@ -8067,10 +9525,33 @@
     "name": "labels",
     "type": "Partial<LogInspectorLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LogInspectorPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, filter (the field search), empty, tree (the\nlist), row, toggle (fold button), key, value, stack (the trace's pre),\nframe (a frame line), error (the line it starts from), message (plain text)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "logInspector",
+   "parts": [
+    "root",
+    "filter",
+    "empty",
+    "tree",
+    "row",
+    "toggle",
+    "key",
+    "value",
+    "stack",
+    "frame",
+    "error",
+    "message"
+   ]
+  }
  },
  "LpLogViewer": {
   "props": [
@@ -8243,6 +9724,19 @@
     "description": "File name for a download, without its extension."
    },
    {
+    "name": "joinTraces",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Fold each stack trace into the line that logged it (Java `at` frames,\n`Caused by:`, `... n more`, Node and Python frames): one row, one search\nhit, one in the error count. The row shows its first line with a\n\"+n lines\" toggle that opens the rest. On by default; false shows every\nline as it came."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LogViewerPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, frozen (the held badge), list, row, rail\n(the level stripe), number, time, level, source, prompt (the › of a typed\nline), message, hit (a search match), trace (an opened trace), traceToggle,\ntraceBelow (a trace opened from a long stream), gap, gapLoad, inspector,\njump (the jump-to-latest pill). A row stays 20px tall in a long stream."
+   },
+   {
     "name": "labels",
     "type": "Partial<LogViewerLabels> | undefined",
     "required": false
@@ -8281,6 +9775,13 @@
     "required": false,
     "default": "null",
     "description": "The selected span as original line numbers, first to last."
+   },
+   {
+    "name": "hideInput",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Hide the lines the user typed (`origin: \"input\"`); the toolbar's toggle flips it."
    }
   ],
   "events": [
@@ -8313,15 +9814,47 @@
     "type": "[value: string[]]"
    },
    {
+    "name": "update:hideInput",
+    "type": "[value: boolean]"
+   },
+   {
     "name": "reach-top",
     "type": "[]"
    },
    {
     "name": "id-click",
     "type": "[payload: { kind: LogIdKind; value: string; line: LogLine; }]"
+   },
+   {
+    "name": "gap-load",
+    "type": "[payload: { line: LogLine; index: number; }]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "logViewer",
+   "parts": [
+    "root",
+    "frozen",
+    "list",
+    "row",
+    "rail",
+    "number",
+    "time",
+    "level",
+    "source",
+    "prompt",
+    "message",
+    "hit",
+    "trace",
+    "traceToggle",
+    "traceBelow",
+    "gap",
+    "gapLoad",
+    "inspector",
+    "jump"
+   ]
+  }
  },
  "LpMagnetic": {
   "props": [
@@ -8428,6 +9961,13 @@
     "type": "string | undefined",
     "required": false,
     "description": "Accessible name of the map itself."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<MapPickerPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the box), viewport (the draggable map), layer\n(one zoom level's tiles), tile, pin (the marker's anchor), marker (the pin\nglyph), controls (the button column), control (each zoom, recentre and locate\nbutton), loader (the tiles-loading spinner), attribution."
    }
   ],
   "events": [
@@ -8436,7 +9976,22 @@
     "type": "[value: LatLon]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "mapPicker",
+   "parts": [
+    "root",
+    "viewport",
+    "layer",
+    "tile",
+    "pin",
+    "marker",
+    "controls",
+    "loader",
+    "attribution",
+    "control"
+   ]
+  }
  },
  "LpMarquee": {
   "props": [
@@ -8481,6 +10036,12 @@
     "name": "labels",
     "type": "Partial<MarqueeLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<MarqueePart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the scrolling region), track (each of the two copies of the items that run along it)."
    }
   ],
   "events": [],
@@ -8489,7 +10050,14 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "marquee",
+   "parts": [
+    "root",
+    "track"
+   ]
+  }
  },
  "LpMasonry": {
   "props": [
@@ -8536,6 +10104,12 @@
     "required": false,
     "default": "true",
     "description": "Play the entrance when the block is first seen. Off shows it as is."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<MasonryPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the list box), item (each placed cell), content (the box inside a cell that plays the entrance)."
    }
   ],
   "events": [],
@@ -8544,7 +10118,15 @@
     "name": "default",
     "type": "{ item: T; index: number; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "masonry",
+   "parts": [
+    "root",
+    "item",
+    "content"
+   ]
+  }
  },
  "LpMediaGallery": {
   "props": [
@@ -8623,6 +10205,12 @@
     "name": "labels",
     "type": "Partial<MediaGalleryLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<MediaGalleryPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the grid), tile (a thumbnail's button), image,\ncover (the spoiler's veil), coverLabel (its word), more (the \"+N\" on the\nlast tile), hover (the open hint over a tile), icon (its glyph)."
    }
   ],
   "events": [
@@ -8654,7 +10242,20 @@
     "type": "any",
     "description": "Shown instead of the grid when `items` is empty."
    }
-  ]
+  ],
+  "ui": {
+   "key": "mediaGallery",
+   "parts": [
+    "root",
+    "tile",
+    "image",
+    "cover",
+    "coverLabel",
+    "more",
+    "hover",
+    "icon"
+   ]
+  }
  },
  "LpModal": {
   "props": [
@@ -8816,7 +10417,21 @@
     "name": "asideEnd",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "modal",
+   "parts": [
+    "panel",
+    "header",
+    "title",
+    "description",
+    "actions",
+    "close",
+    "body",
+    "footer",
+    "aside"
+   ]
+  }
  },
  "LpModalNav": {
   "props": [
@@ -8938,6 +10553,12 @@
     "required": false,
     "default": "undefined",
     "description": "Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ModalNavPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: the modal's own (panel, header, title,\ndescription, actions, close, body, footer, aside), and rail (the wrapper\nbeside the dialog), nav (the section list's panel), heading (the title\nrow), navButton (the button that opens the drawer on a narrow screen)."
    }
   ],
   "events": [
@@ -8967,7 +10588,16 @@
     "name": "footer",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "modalNav",
+   "parts": [
+    "rail",
+    "nav",
+    "heading",
+    "navButton"
+   ]
+  }
  },
  "LpMorphCard": {
   "props": [
@@ -8997,6 +10627,12 @@
     ]
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the card button)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -9018,7 +10654,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "morphCard",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpNotificationBell": {
   "props": [
@@ -9118,6 +10760,12 @@
     "description": "Chime (`notify`) when the unread count goes up while the feed is shut.\nOff for an app that already toasts each notification as it arrives."
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<NotificationBellPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: trigger (the bell button), icon, badge (the unread count), panel (the popover the feed sits in)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -9140,16 +10788,16 @@
     "type": "[value: boolean]"
    },
    {
+    "name": "action",
+    "type": "[item: NotificationItem, action: NotificationAction]"
+   },
+   {
     "name": "select",
     "type": "[item: NotificationItem]"
    },
    {
     "name": "clear",
     "type": "[]"
-   },
-   {
-    "name": "action",
-    "type": "[item: NotificationItem, action: NotificationAction]"
    },
    {
     "name": "update:filter",
@@ -9176,7 +10824,16 @@
     "type": "[]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "notificationBell",
+   "parts": [
+    "trigger",
+    "icon",
+    "badge",
+    "panel"
+   ]
+  }
  },
  "LpNotificationFeed": {
   "props": [
@@ -9287,16 +10944,16 @@
     "type": "[id: string]"
    },
    {
+    "name": "action",
+    "type": "[item: NotificationItem, action: NotificationAction]"
+   },
+   {
     "name": "select",
     "type": "[item: NotificationItem]"
    },
    {
     "name": "clear",
     "type": "[]"
-   },
-   {
-    "name": "action",
-    "type": "[item: NotificationItem, action: NotificationAction]"
    },
    {
     "name": "update:filter",
@@ -9336,7 +10993,14 @@
     "name": "footer",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "notificationFeed",
+   "parts": [
+    "item",
+    "day"
+   ]
+  }
  },
  "LpNumberField": {
   "props": [
@@ -9459,6 +11123,13 @@
     "name": "labels",
     "type": "Partial<NumberFieldLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<NumberFieldPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the field box), leading (the icon or `leading`\nslot), stepper (the − and + buttons), stepperIcon (their glyphs), input, unit."
    }
   ],
   "events": [
@@ -9476,7 +11147,18 @@
     "name": "leading",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "numberField",
+   "parts": [
+    "root",
+    "leading",
+    "stepper",
+    "stepperIcon",
+    "input",
+    "unit"
+   ]
+  }
  },
  "LpNumberFlow": {
   "props": [
@@ -9561,10 +11243,26 @@
      "pop",
      "roll"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<NumberFlowPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, prefix, track (the row of digits), digit (one\ndigit's window or a separator), suffix."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "numberFlow",
+   "parts": [
+    "root",
+    "prefix",
+    "track",
+    "digit",
+    "suffix"
+   ]
+  }
  },
  "LpOtpInput": {
   "props": [
@@ -9641,6 +11339,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<OtpInputPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the row), cell (one character's place), input\n(its box), glyph (the drawn character), caret, separator (the dash between\ngroups), capsule (the pill the cells fuse into), verified (the words on it)."
+   },
+   {
     "name": "status",
     "type": "\"error\" | \"idle\" | \"success\" | undefined",
     "required": false,
@@ -9667,7 +11372,20 @@
     "type": "[value: \"error\" | \"idle\" | \"success\"]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "otpInput",
+   "parts": [
+    "root",
+    "cell",
+    "input",
+    "glyph",
+    "caret",
+    "separator",
+    "capsule",
+    "verified"
+   ]
+  }
  },
  "LpOverlayHost": {
   "props": [],
@@ -9687,10 +11405,23 @@
     "type": "string | undefined",
     "required": false,
     "default": "\"0px\""
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PageScrollbarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the bar's parts: root (the track along the window's edge), thumb."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "pageScrollbar",
+   "parts": [
+    "root",
+    "thumb"
+   ]
+  }
  },
  "LpPagination": {
   "props": [
@@ -9762,7 +11493,18 @@
     "name": "page",
     "type": "{ page: number; current: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "pagination",
+   "parts": [
+    "root",
+    "arrow",
+    "page",
+    "current",
+    "gap",
+    "pill"
+   ]
+  }
  },
  "LpPaletteFacts": {
   "props": [
@@ -9788,6 +11530,12 @@
     "required": false,
     "default": "false",
     "description": "Plain rows instead of soft tiles, for a list read as text."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PaletteFactsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, title (the small heading), list, row (one\nfact), dot (its colour), icon, label (name and hint), name, hint, value."
    }
   ],
   "events": [],
@@ -9796,7 +11544,22 @@
     "name": "value",
     "type": "{ item: PaletteFact; index: number; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "paletteFacts",
+   "parts": [
+    "root",
+    "title",
+    "list",
+    "row",
+    "dot",
+    "icon",
+    "label",
+    "name",
+    "hint",
+    "value"
+   ]
+  }
  },
  "LpPaletteHeader": {
   "props": [
@@ -9832,6 +11595,12 @@
     "type": "string | CommandImage | null | undefined",
     "required": false,
     "description": "Picture beside the title; wins over `icon`, which becomes its fallback."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PaletteHeaderPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the header's parts: root, row (picture and name side by side),\nmedia (the picture), tile (the icon's soft square), text (the name column),\neyebrow, title, subtitle, extra (the default slot's badges), lead."
    }
   ],
   "events": [],
@@ -9852,7 +11621,22 @@
     "name": "lead",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "paletteHeader",
+   "parts": [
+    "root",
+    "row",
+    "media",
+    "tile",
+    "text",
+    "eyebrow",
+    "title",
+    "subtitle",
+    "extra",
+    "lead"
+   ]
+  }
  },
  "LpPalettePreview": {
   "props": [
@@ -9867,6 +11651,12 @@
      "sm",
      "lg"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the preview's parts: root (the column the blocks stack in)."
    }
   ],
   "events": [],
@@ -9875,7 +11665,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "palettePreview",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpPaletteStats": {
   "props": [
@@ -9895,10 +11691,25 @@
     "required": false,
     "default": "2",
     "description": "Tiles per row."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PaletteStatsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the grid), tile (one figure), label (its name), value (the figure)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "paletteStats",
+   "parts": [
+    "root",
+    "tile",
+    "label",
+    "value"
+   ]
+  }
  },
  "LpPaletteSwatches": {
   "props": [
@@ -9918,10 +11729,23 @@
     "type": "string | undefined",
     "required": false,
     "description": "Accessible name of the strip, e.g. the theme's name."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PaletteSwatchesPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the strip's parts: root (the surface), swatch (one colour)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "paletteSwatches",
+   "parts": [
+    "root",
+    "swatch"
+   ]
+  }
  },
  "LpPaletteTheme": {
   "props": [
@@ -9934,10 +11758,25 @@
     "name": "hide",
     "type": "ThemeStudioPart[] | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PaletteThemePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the editor's parts: root, actions (the sticky apply / revert bar), sample (the preview box), sampleTitle (its heading)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "paletteTheme",
+   "parts": [
+    "root",
+    "actions",
+    "sample",
+    "sampleTitle"
+   ]
+  }
  },
  "LpPasswordInput": {
   "props": [
@@ -10005,6 +11844,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<\"toggle\", string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: toggle (the show/hide button). The box, input and slots are LpInput's, styled through `class`."
+   },
+   {
     "name": "visible",
     "type": "boolean | undefined",
     "required": false,
@@ -10031,7 +11877,13 @@
     "name": "actions",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "passwordInput",
+   "parts": [
+    "toggle"
+   ]
+  }
  },
  "LpPasswordStrength": {
   "props": [
@@ -10064,22 +11916,43 @@
     "name": "labels",
     "type": "Partial<PasswordStrengthLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PasswordStrengthPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, meter (the row of segments and word), segments\n(the four bars), segment (one bar's rail), fill (one bar's colour), level (the\nword), checklist, check (one rule's row), mark (the round tick before a rule)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "passwordStrength",
+   "parts": [
+    "root",
+    "meter",
+    "segments",
+    "segment",
+    "fill",
+    "level",
+    "checklist",
+    "check",
+    "mark"
+   ]
+  }
  },
  "LpPattern": {
   "props": [
    {
     "name": "variant",
-    "type": "\"dots\" | \"lines\" | \"grid\" | \"cross\" | undefined",
+    "type": "\"grid\" | \"dots\" | \"lines\" | \"cross\" | undefined",
     "required": false,
     "default": "\"dots\"",
     "choices": [
+     "grid",
      "dots",
      "lines",
-     "grid",
      "cross"
     ]
    },
@@ -10112,10 +11985,22 @@
      "none",
      "radial"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the patterned layer)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "pattern",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpPhoneInput": {
   "props": [
@@ -10185,6 +12070,13 @@
     "name": "labels",
     "type": "Partial<PhoneInputLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PhoneInputPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the field box), trigger (the country button),\nflag (its flag and each option's), chevron, panel (the country list's popover),\nsearchRow (the row holding the search box), search, list (the scrolling\noptions), empty (no match), option (one country), name (its name), dial (its\ncode), input (the number)."
    }
   ],
   "events": [
@@ -10197,7 +12089,25 @@
     "type": "[detail: PhoneDetail]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "phoneInput",
+   "parts": [
+    "root",
+    "trigger",
+    "flag",
+    "chevron",
+    "panel",
+    "searchRow",
+    "search",
+    "list",
+    "empty",
+    "option",
+    "name",
+    "dial",
+    "input"
+   ]
+  }
  },
  "LpPie": {
   "props": [
@@ -10383,6 +12293,12 @@
     "type": "Partial<PieText> | undefined",
     "required": false,
     "description": "Text overrides (`labels` is taken by the callout switch)."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PiePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, header (title and subtitle), title, subtitle,\nempty (the no-data state), body (the row of circle and legend), canvas\n(the circle's box), svg, callout (a slice's label beside the circle),\ncenter (a donut's hole), centerValue, centerLabel, legend, legendItem\n(a slice's button), legendLabel, legendCount (an \"other\" bucket's\ncount), legendValue."
    }
   ],
   "events": [
@@ -10404,7 +12320,29 @@
     "name": "center",
     "type": "{ total: number; active: { key: string; d: string; lift: string; label: string; value: number; color: string; fraction: number; isOther: boolean; count: number; } | null; selection: { key: string; d: string; lift: string; label: string; value: number; color: string; fraction: number; isOther: boolean; count: number; }[]; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "pie",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "subtitle",
+    "empty",
+    "body",
+    "canvas",
+    "svg",
+    "callout",
+    "center",
+    "centerValue",
+    "centerLabel",
+    "legend",
+    "legendItem",
+    "legendLabel",
+    "legendCount",
+    "legendValue"
+   ]
+  }
  },
  "LpPipeline": {
   "props": [
@@ -10462,6 +12400,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<PipelinePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the list), step (each job), rail (the vertical\ncolumn of mark and line), mark (the status glyph), connector (the line\nto the next job), trigger (a compact mark's focusable box), body (a\nvertical job's column), row (its clickable line), text (the words'\ncolumn), label, description, meta (elapsed time and progress), progress,\nchevron (the fold arrow), detail (the folded-open box), nested (a\nsub-pipeline inside it)."
+   },
+   {
     "name": "expanded",
     "type": "string[] | undefined",
     "required": false,
@@ -10481,7 +12425,28 @@
     "type": "{ step: PipelineStep; index: number; }",
     "description": "Inside an expanded step, under its sub-steps: a log tail, a link to the run, an error."
    }
-  ]
+  ],
+  "ui": {
+   "key": "pipeline",
+   "parts": [
+    "root",
+    "step",
+    "rail",
+    "mark",
+    "connector",
+    "trigger",
+    "body",
+    "row",
+    "text",
+    "label",
+    "description",
+    "meta",
+    "progress",
+    "chevron",
+    "detail",
+    "nested"
+   ]
+  }
  },
  "LpPopover": {
   "props": [
@@ -10527,6 +12492,12 @@
     "description": "Accessible name of the panel, which reka exposes as a dialog. Without\none the trigger names it. A heading inside the panel names it better:\npass `aria-labelledby` with its id."
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<\"panel\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: panel (the floating box; the trigger is the app's own slot)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false
@@ -10547,7 +12518,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "popover",
+   "parts": [
+    "panel"
+   ]
+  }
  },
  "LpProgress": {
   "props": [
@@ -10647,10 +12624,32 @@
     "required": false,
     "default": "900",
     "description": "How long the fill takes, in ms. The counter in a ring matches it."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ProgressPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, header (title and figure above a bar), title,\ncaption (the figure), track (the bar's rail; the root itself for a bare\nbar), fill (the bar's fill), svg (the ring's drawing), ringTrack and\nringFill (its circles), label (the figure inside a ring), ascii (the\nbracketed text bar)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "progress",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "caption",
+    "track",
+    "fill",
+    "svg",
+    "ringTrack",
+    "ringFill",
+    "label",
+    "ascii"
+   ]
+  }
  },
  "LpProgressiveBlur": {
   "props": [
@@ -10686,10 +12685,24 @@
     "required": false,
     "default": "true",
     "description": "Fade the surface colour in with it."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ProgressiveBlurPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the edge strip), layer (each blur step), tint (the surface-colour fade)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "progressiveBlur",
+   "parts": [
+    "root",
+    "layer",
+    "tint"
+   ]
+  }
  },
  "LpPullToRefresh": {
   "props": [
@@ -10721,6 +12734,12 @@
     "name": "labels",
     "type": "Partial<PullToRefreshLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PullToRefreshPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, indicator (the strip that rides down with the\npull), badge (its round chip), icon (the arrow or spinner in it), button\n(the refresh button for pointer and keyboard), scroller (the content's\nscrolling box)."
    }
   ],
   "events": [],
@@ -10729,7 +12748,18 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "pullToRefresh",
+   "parts": [
+    "root",
+    "indicator",
+    "badge",
+    "icon",
+    "button",
+    "scroller"
+   ]
+  }
  },
  "LpQuota": {
   "props": [
@@ -10807,10 +12837,32 @@
     "name": "labels",
     "type": "Partial<QuotaLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<QuotaUiPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, header (the row above the bar), label, reading\n(used / limit), bar (the track), segment (each part on it), footer (the\nline saying what is left), icon (its warning or check), legend, chip (a\nlegend entry), swatch (its colour dot)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "quota",
+   "parts": [
+    "root",
+    "header",
+    "label",
+    "reading",
+    "bar",
+    "segment",
+    "footer",
+    "icon",
+    "legend",
+    "chip",
+    "swatch"
+   ]
+  }
  },
  "LpRadialMenu": {
   "props": [
@@ -10865,6 +12917,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<RadialMenuPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, ring (the menu around the trigger), disc\n(the round backdrop behind the choices), item (a choice), icon (its\nicon), initials (its two letters when it has no icon), label (the\nactive choice's name), trigger (the button), triggerIcon."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -10890,7 +12948,21 @@
     "name": "trigger",
     "type": "{ open: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "radialMenu",
+   "parts": [
+    "root",
+    "ring",
+    "disc",
+    "item",
+    "icon",
+    "initials",
+    "label",
+    "trigger",
+    "triggerIcon"
+   ]
+  }
  },
  "LpRadio": {
   "props": [
@@ -10908,6 +12980,12 @@
     "name": "disabled",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RadioPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the label row), control (the round box), indicator (what holds the dot), dot (the filled centre)."
    }
   ],
   "events": [],
@@ -10916,7 +12994,16 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "radio",
+   "parts": [
+    "root",
+    "control",
+    "indicator",
+    "dot"
+   ]
+  }
  },
  "LpRadioGroup": {
   "props": [
@@ -10957,6 +13044,13 @@
      "list",
      "cards"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RadioGroupPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the group), option (one option's row or card),\ncontrol (the round box), indicator (what holds the dot), dot (the filled centre),\nicon, text (the label and description column), description, end (the `option-end` slot)."
    }
   ],
   "events": [
@@ -10974,7 +13068,21 @@
     "name": "option-end",
     "type": "{ option: RadioOption; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "radioGroup",
+   "parts": [
+    "root",
+    "option",
+    "control",
+    "indicator",
+    "dot",
+    "icon",
+    "text",
+    "description",
+    "end"
+   ]
+  }
  },
  "LpRangeCalendar": {
   "props": [
@@ -11039,6 +13147,13 @@
     "name": "labels",
     "type": "Partial<CalendarLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RangeCalendarPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the card), header (the month row), nav (the\nprevious and next buttons), heading (the month name), months (the row of\nmonth grids), grid (one month), weekdays (the weekday row), weekday (one\nweekday name), week (one row of days), cell (a day's cell), day (the day button)."
    }
   ],
   "events": [
@@ -11047,7 +13162,23 @@
     "type": "[value: DateRange, change: RangeChange]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "rangeCalendar",
+   "parts": [
+    "root",
+    "header",
+    "nav",
+    "heading",
+    "months",
+    "grid",
+    "weekdays",
+    "weekday",
+    "week",
+    "cell",
+    "day"
+   ]
+  }
  },
  "LpRangeSlider": {
   "props": [
@@ -11132,6 +13263,13 @@
     "required": false,
     "default": "false",
     "description": "Dragging past either end stretches the track with diminishing returns and springs back when let go."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RangeSliderPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, track (the rail), fill (the stretch between\nthe ends), thumb (each knob), label (the `format` reading over a thumb), pill\n(the `valuePill` reading)."
    }
   ],
   "events": [
@@ -11144,7 +13282,18 @@
     "type": "[value: [number, number]]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "rangeSlider",
+   "parts": [
+    "root",
+    "track",
+    "fill",
+    "thumb",
+    "label",
+    "pill"
+   ]
+  }
  },
  "LpRating": {
   "props": [
@@ -11221,6 +13370,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<RatingPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, stars (the row of stars), star (one star's\nbutton), glyph (the icon-sized frame of a star), empty (the dim star under the\nfill), fill (the coloured part, clipped to the score), text (the word for the score)."
+   },
+   {
     "name": "modelValue",
     "type": "number | undefined",
     "required": false,
@@ -11233,7 +13389,19 @@
     "type": "[value: number]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "rating",
+   "parts": [
+    "root",
+    "stars",
+    "star",
+    "glyph",
+    "empty",
+    "fill",
+    "text"
+   ]
+  }
  },
  "LpReactions": {
   "props": [
@@ -11275,6 +13443,12 @@
     "name": "labels",
     "type": "Partial<ReactionsLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ReactionsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the row), item (each reaction's pill, under\nits own and mine colours), glyph (the emoji in it), count (its number),\nadd (the add button), picker (the add button's floating panel)."
    }
   ],
   "events": [
@@ -11283,7 +13457,18 @@
     "type": "[emoji: string, on: boolean]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "reactions",
+   "parts": [
+    "root",
+    "item",
+    "glyph",
+    "count",
+    "add",
+    "picker"
+   ]
+  }
  },
  "LpRelativeTime": {
   "props": [
@@ -11324,10 +13509,22 @@
     "name": "locale",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the `<time>` element)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "relativeTime",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpRepeater": {
   "props": [
@@ -11365,6 +13562,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<RepeaterPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, header (the label and Add row), label, add (the\nAdd button), rows (the list), row (one item), content (an item's slot), remove\n(an item's remove button), empty (the line shown with no items)."
+   },
+   {
     "name": "modelValue",
     "type": "T[] | undefined",
     "required": false,
@@ -11386,7 +13589,21 @@
     "name": "empty",
     "type": "any"
    }
-  ]
+  ],
+  "ui": {
+   "key": "repeater",
+   "parts": [
+    "root",
+    "header",
+    "label",
+    "add",
+    "rows",
+    "row",
+    "content",
+    "remove",
+    "empty"
+   ]
+  }
  },
  "LpRevealActions": {
   "props": [
@@ -11495,6 +13712,12 @@
     "name": "labels",
     "type": "Partial<RevealActionsLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RevealActionsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the frame), content (the slot's box that moves\naside), strip (the uncovered band holding the actions), action (a tile or\nround button), icon, label."
    }
   ],
   "events": [
@@ -11512,7 +13735,18 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "revealActions",
+   "parts": [
+    "root",
+    "content",
+    "strip",
+    "action",
+    "icon",
+    "label"
+   ]
+  }
  },
  "LpRevealOnScroll": {
   "props": [
@@ -11708,6 +13942,12 @@
     "type": "number | undefined",
     "required": false,
     "description": "Roll per character: only the characters that changed move, each this\nmany ms after the changed one to its right. 0 rolls the changed run as\none piece. Ignored with a slot or `wrap`."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RollingTextPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the clipped box), column (a rolling column of a\nper-character or partial roll), text (the text that rolls in and out)."
    }
   ],
   "events": [],
@@ -11716,7 +13956,15 @@
     "name": "default",
     "type": "{ value: string | number; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "rollingText",
+   "parts": [
+    "root",
+    "column",
+    "text"
+   ]
+  }
  },
  "LpScramble": {
   "props": [
@@ -11776,6 +14024,12 @@
     "required": false,
     "default": "\"span\"",
     "description": "Element to render."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ScramblePart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, text (the run of characters), cell (a churning position), glyph (the random character drawn in a cell)."
    }
   ],
   "events": [
@@ -11784,7 +14038,16 @@
     "type": "[]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "scramble",
+   "parts": [
+    "root",
+    "text",
+    "cell",
+    "glyph"
+   ]
+  }
  },
  "LpScrollArea": {
   "props": [
@@ -11815,6 +14078,12 @@
     "name": "barInsetTop",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ScrollAreaPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, scrollbar (each bar's hit strip, over its\naxis' own classes; `data-orientation` tells them apart), thumb (the\nvisible rail), viewport (the scrolling element), content (the wrapper\ninside it, before `contentClass`)."
    }
   ],
   "events": [
@@ -11828,7 +14097,17 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "scrollArea",
+   "parts": [
+    "root",
+    "scrollbar",
+    "thumb",
+    "viewport",
+    "content"
+   ]
+  }
  },
  "LpScrollStrip": {
   "props": [
@@ -11879,6 +14158,12 @@
     "required": false,
     "default": "false",
     "description": "Size to the content up to the parent's width (inline-flex), rather than fill the line."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ScrollStripPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the frame), row (the scrolling row), button (the previous/next buttons)."
    }
   ],
   "events": [],
@@ -11887,7 +14172,15 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "scrollStrip",
+   "parts": [
+    "root",
+    "row",
+    "button"
+   ]
+  }
  },
  "LpSecretField": {
   "props": [
@@ -11990,6 +14283,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<SecretFieldPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part. The display form: root (the box), value (what holds\nthe text), empty (shown with no value), text (the revealed value), mask (the\ndots), actions (the button row), reveal (show/hide), drain (the auto-hide line\nalong the bottom). Both forms: copy, regenerate (their buttons). The input\nform's box is LpPasswordInput's, styled through `class`."
+   },
+   {
     "name": "revealed",
     "type": "boolean | undefined",
     "required": false,
@@ -12020,7 +14320,22 @@
     "name": "actions",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "secretField",
+   "parts": [
+    "root",
+    "value",
+    "empty",
+    "text",
+    "mask",
+    "actions",
+    "reveal",
+    "copy",
+    "regenerate",
+    "drain"
+   ]
+  }
  },
  "LpSection": {
   "props": [
@@ -12107,7 +14422,16 @@
     "type": "any",
     "description": "Extra content beside the title: a badge, a count, a status dot."
    }
-  ]
+  ],
+  "ui": {
+   "key": "section",
+   "parts": [
+    "root",
+    "title",
+    "description",
+    "actions"
+   ]
+  }
  },
  "LpSegmented": {
   "props": [
@@ -12191,7 +14515,17 @@
     "type": "[Multiple extends true ? string[] : string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "segmented",
+   "parts": [
+    "root",
+    "item",
+    "pill",
+    "icon",
+    "label"
+   ]
+  }
  },
  "LpSelect": {
   "props": [
@@ -12376,7 +14710,20 @@
     "name": "option",
     "type": "{ option: SelectOption<V>; selected: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "select",
+   "parts": [
+    "trigger",
+    "value",
+    "chip",
+    "panel",
+    "search",
+    "list",
+    "option",
+    "empty"
+   ]
+  }
  },
  "LpSelectionActions": {
   "props": [
@@ -12479,7 +14826,16 @@
     "name": "note",
     "type": "{ action: { id: string; label: string; icon?: string | undefined; run?: ((text: string, signal: AbortSignal) => string | Promise<string | null | undefined> | null | undefined) | undefined; note?: boolean | undefined; disabled?: boolean | undefined; } | null; text: string; result: string; close: () => void; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "selectionActions",
+   "parts": [
+    "host",
+    "pill",
+    "action",
+    "note"
+   ]
+  }
  },
  "LpServiceNode": {
   "props": [
@@ -12595,10 +14951,26 @@
     "type": "ActionFanItem[] | undefined",
     "required": false,
     "description": "The node's actions, when it is rendered outside a canvas; `data.actions` otherwise."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ServiceNodePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the node's parts: root (the card), handle (the edge ports), icon (the kind glyph), name, stack."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "serviceNode",
+   "parts": [
+    "root",
+    "handle",
+    "icon",
+    "name",
+    "stack"
+   ]
+  }
  },
  "LpShaderBackdrop": {
   "props": [
@@ -12641,6 +15013,12 @@
     "required": false,
     "default": "false",
     "description": "Always show the CSS still, never start WebGL: for a low-power mode or a screenshot."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ShaderBackdropPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, fallback (the CSS still under the canvas), canvas (the WebGL picture)."
    }
   ],
   "events": [
@@ -12649,7 +15027,15 @@
     "type": "[reason: \"unavailable\" | \"slow\" | \"lost\" | \"compile\"]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "shaderBackdrop",
+   "parts": [
+    "root",
+    "fallback",
+    "canvas"
+   ]
+  }
  },
  "LpShareBar": {
   "props": [
@@ -12686,10 +15072,28 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "true"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ShareBarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, label (the name above), bar (the track),\nsegment (each part on the bar), legend (the list), chip (a legend\nentry), swatch (its colour dot)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "shareBar",
+   "parts": [
+    "root",
+    "label",
+    "bar",
+    "segment",
+    "legend",
+    "chip",
+    "swatch"
+   ]
+  }
  },
  "LpShell": {
   "props": [
@@ -12720,6 +15124,12 @@
      "document",
      "region"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the grid frame)."
    }
   ],
   "events": [],
@@ -12728,57 +15138,128 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shell",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShellAside": {
-  "props": [],
+  "props": [
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the shell aside itself)."
+   }
+  ],
   "events": [],
   "slots": [
    {
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shellAside",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShellBottom": {
-  "props": [],
+  "props": [
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the shell bottom bar itself)."
+   }
+  ],
   "events": [],
   "slots": [
    {
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shellBottom",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShellHeader": {
-  "props": [],
+  "props": [
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the shell header itself)."
+   }
+  ],
   "events": [],
   "slots": [
    {
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shellHeader",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShellMain": {
-  "props": [],
+  "props": [
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the shell main itself)."
+   }
+  ],
   "events": [],
   "slots": [
    {
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shellMain",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShellSidebar": {
-  "props": [],
+  "props": [
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the side column itself)."
+   }
+  ],
   "events": [],
   "slots": [
    {
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shellSidebar",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShift": {
   "props": [
@@ -12819,6 +15300,12 @@
     "required": false,
     "default": "false",
     "description": "Fade the box's own children in and out as they come and go. Without it\nthe box glides but a control still pops into being as the edge uncovers\nit, and one that leaves is gone in a frame while its space closes up.\nAnything that takes room counts, at any depth, since controls often\narrive by teleport into a wrapper inside the box; an absolutely placed\noverlay (a tab's marker) does not, it moves nothing and animates itself.\nMarkup put back unchanged by a re-render is not animated either."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the easing box; it has no look of its own)."
    }
   ],
   "events": [],
@@ -12827,7 +15314,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shift",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShinyText": {
   "props": [
@@ -12869,6 +15362,12 @@
     "required": false,
     "default": "\"span\"",
     "description": "Element to render."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the text the sheen is painted on)."
    }
   ],
   "events": [],
@@ -12877,7 +15376,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "shinyText",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpShortcutsDialog": {
   "props": [
@@ -12930,6 +15435,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "A key that toggles the reference, e.g. \"F1\". Bound only while the dialog\nis mounted, also inside inputs and over other overlays, and the browser's\nown use of the key (Chrome opens its help page on F1) is suppressed."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ShortcutsDialogPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: groups (the columns), group (one section),\nheading (its title), list, row (one shortcut), label (what it does),\nconflict (the clash marker), keys (the cell with the keycaps)."
    }
   ],
   "events": [
@@ -12938,7 +15449,20 @@
     "type": "[value: boolean]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "shortcutsDialog",
+   "parts": [
+    "groups",
+    "group",
+    "heading",
+    "list",
+    "row",
+    "label",
+    "conflict",
+    "keys"
+   ]
+  }
  },
  "LpSidebar": {
   "props": [
@@ -13050,13 +15574,13 @@
    },
    {
     "name": "variant",
-    "type": "\"rail\" | \"panel\" | undefined",
+    "type": "\"panel\" | \"rail\" | undefined",
     "required": false,
     "default": "\"rail\"",
     "description": "Where this nav lives.\n\n`rail` is the app shell's edge: one hairline on the inner side, square\ncorners, the raised shell background.\n\n`panel` is a nav that sits inside a page next to the content it drives —\na settings index, a table picker. It is a card: boxed on all four sides\nand rounded. Without it the rail's single border reads as a stray line\ndown the middle of the page, and a consumer cannot cancel it with a class\nof their own.",
     "choices": [
-     "rail",
-     "panel"
+     "panel",
+     "rail"
     ]
    },
    {
@@ -13160,7 +15684,7 @@
    },
    {
     "name": "environment",
-    "type": "string | { label: string; tone?: \"danger\" | \"brand\" | \"warning\" | \"action\" | undefined; } | undefined",
+    "type": "string | { label: string; tone?: \"danger\" | \"action\" | \"brand\" | \"warning\" | undefined; } | undefined",
     "required": false,
     "description": "Mark the app as not production: a coloured band along the top of the rail\nwith the label hanging from it (\"staging\", \"local\"). It is there so an\nedit on the test copy is not mistaken for one on the real thing; leave it\nunset in production."
    },
@@ -13224,7 +15748,20 @@
     "type": "{ section: SidebarSection; open: boolean; }",
     "description": "A group's heading, in place of its title (the fold control around it stays the nav's)."
    }
-  ]
+  ],
+  "ui": {
+   "key": "sidebar",
+   "parts": [
+    "rail",
+    "header",
+    "actions",
+    "footer",
+    "section",
+    "group",
+    "row",
+    "pill"
+   ]
+  }
  },
  "LpSidebarNav": {
   "props": [
@@ -13335,7 +15872,15 @@
     "name": "section",
     "type": "{ section: SidebarSection; open: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "sidebar",
+   "parts": [
+    "section",
+    "row",
+    "pill"
+   ]
+  }
  },
  "LpSidebarRow": {
   "props": [
@@ -13432,6 +15977,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "The sidebar's `ui.pill`, merged over the active marker's own."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SidebarRowPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the row's parts: root (the box holding the row and its\ntoggle), row (the link or button), pill (the active marker), progress\n(the busy bar), icon, label, keys (the shortcut shown on hover), badge\n(the count), toggle (the expand chevron), card (the hover card's\ncontent), cardHeader (its title line), cardItem (a page listed in it)."
    }
   ],
   "events": [
@@ -13453,7 +16004,24 @@
     "name": "default",
     "type": "{ item: SidebarItem; active: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "sidebarRow",
+   "parts": [
+    "root",
+    "row",
+    "pill",
+    "progress",
+    "icon",
+    "label",
+    "keys",
+    "badge",
+    "toggle",
+    "card",
+    "cardHeader",
+    "cardItem"
+   ]
+  }
  },
  "LpSignaturePad": {
   "props": [
@@ -13496,6 +16064,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<SignaturePadPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, pad (the drawing box), canvas, line (the dashed\nline to sign on), placeholder (the hint under it), input (the typed name),\ntoolbar (the button row), button (each of its buttons)."
+   },
+   {
     "name": "modelValue",
     "type": "string | undefined",
     "required": false,
@@ -13522,17 +16097,30 @@
     "type": "[value: SignatureStroke[]]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "signaturePad",
+   "parts": [
+    "root",
+    "pad",
+    "canvas",
+    "line",
+    "placeholder",
+    "input",
+    "toolbar",
+    "button"
+   ]
+  }
  },
  "LpSkeleton": {
   "props": [
    {
     "name": "rounded",
-    "type": "\"pill\" | \"control\" | \"card\" | undefined",
+    "type": "\"control\" | \"pill\" | \"card\" | undefined",
     "required": false,
     "choices": [
-     "pill",
      "control",
+     "pill",
      "card"
     ]
    },
@@ -13541,6 +16129,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Show at once instead of after the short wait that hides fast loads."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the block, or the wrapper around the items)."
    }
   ],
   "events": [],
@@ -13549,7 +16143,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "skeleton",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpSkeletonMorph": {
   "props": [
@@ -13563,6 +16163,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Show the skeleton at once rather than after LpSkeleton's short wait."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SkeletonMorphPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, box (the frame that eases to the content's height), content (the wrapper of the loaded content)."
    }
   ],
   "events": [],
@@ -13575,7 +16181,15 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "skeletonMorph",
+   "parts": [
+    "root",
+    "box",
+    "content"
+   ]
+  }
  },
  "LpSlideConfirm": {
   "props": [
@@ -13624,6 +16238,12 @@
     "name": "labels",
     "type": "Partial<SlideConfirmLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SlideConfirmPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the track), fill (the tinted run behind the\nknob), label (the text area), status (the busy or done word), knob (the\nhandle), icon (the knob's icon)."
    }
   ],
   "events": [
@@ -13645,7 +16265,18 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "slideConfirm",
+   "parts": [
+    "root",
+    "fill",
+    "label",
+    "status",
+    "knob",
+    "icon"
+   ]
+  }
  },
  "LpSlider": {
   "props": [
@@ -13741,6 +16372,12 @@
     "required": false,
     "default": "false",
     "description": "Dragging past either end stretches the track with diminishing returns and springs back when let go."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SliderPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts, per variant: root (the row: under `field` its\nheight, radius and background are the whole control), track (the rail,\nor the field's full-row track), fill (the filled run, the field's value\nwash), thumb (the knob, the field's thin line, the wake's hidden one),\nlabel (the field's name), reading (the field's value), bar (each of the\nwake's bars), pill (the value tag over the knob)."
    }
   ],
   "events": [
@@ -13753,7 +16390,20 @@
     "type": "[value: number]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "slider",
+   "parts": [
+    "root",
+    "track",
+    "fill",
+    "thumb",
+    "label",
+    "reading",
+    "bar",
+    "pill"
+   ]
+  }
  },
  "LpSortableList": {
   "props": [
@@ -13820,7 +16470,16 @@
     "name": "default",
     "type": "{ item: T; index: number; dragging: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "sortableList",
+   "parts": [
+    "root",
+    "row",
+    "grip",
+    "content"
+   ]
+  }
  },
  "LpSoundToggle": {
   "props": [
@@ -13845,10 +16504,33 @@
     "name": "labels",
     "type": "Partial<SoundToggleLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SoundTogglePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the pair of buttons), speaker (the on/off\nbutton), settings (the chevron button), chevron (its icon), panel (the\npopover), body (its column), volume (the volume block), heading (the\nsmall headings), slider, value (the volume figure), packs (the pack\nlist), preview (a pack's play button)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "soundToggle",
+   "parts": [
+    "root",
+    "speaker",
+    "settings",
+    "chevron",
+    "panel",
+    "body",
+    "volume",
+    "heading",
+    "slider",
+    "value",
+    "packs",
+    "preview"
+   ]
+  }
  },
  "LpSparkline": {
   "props": [
@@ -13957,10 +16639,28 @@
     "name": "labels",
     "type": "Partial<SparklineLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SparklinePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the chart's svg), loading (the pulsing box\nwhile `loading`), empty (the flat stub without values), bar (each bar\nwith `bars`), area (the fill under the line), line, dot (the latest\nvalue's dot)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "sparkline",
+   "parts": [
+    "root",
+    "loading",
+    "empty",
+    "bar",
+    "area",
+    "line",
+    "dot"
+   ]
+  }
  },
  "LpSplitButton": {
   "props": [
@@ -14038,6 +16738,12 @@
     "name": "labels",
     "type": "Partial<SplitButtonLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SplitButtonPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the joined group), main (the action's button), more (the caret's button), caret (its chevron)."
    }
   ],
   "events": [
@@ -14046,7 +16752,16 @@
     "type": "[event: MouseEvent]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "splitButton",
+   "parts": [
+    "root",
+    "main",
+    "more",
+    "caret"
+   ]
+  }
  },
  "LpSplitPane": {
   "props": [
@@ -14111,6 +16826,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<SplitPanePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, start (the first pane), content (the box\ninside it that folds away), divider (the hairline between them), grip\n(the handle on the divider), end (the second pane)."
+   },
+   {
     "name": "modelValue",
     "type": "number | undefined",
     "required": false
@@ -14139,7 +16860,18 @@
     "name": "end",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "splitPane",
+   "parts": [
+    "root",
+    "start",
+    "content",
+    "divider",
+    "grip",
+    "end"
+   ]
+  }
  },
  "LpSpotlight": {
   "props": [
@@ -14176,6 +16908,12 @@
     "required": false,
     "default": "\"div\"",
     "description": "Element to render as."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the wrapper the glow is painted on)."
    }
   ],
   "events": [],
@@ -14184,7 +16922,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "spotlight",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpStat": {
   "props": [
@@ -14302,6 +17046,12 @@
      "sm",
      "lg"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<StatPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, header (the label row), icon, label, row (the\nfigure's line), value (the figure), delta (the change beside it), trend\n(the #trend slot's box), hint (the line under it)."
    }
   ],
   "events": [],
@@ -14310,7 +17060,21 @@
     "name": "trend",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "stat",
+   "parts": [
+    "root",
+    "header",
+    "icon",
+    "label",
+    "row",
+    "value",
+    "delta",
+    "trend",
+    "hint"
+   ]
+  }
  },
  "LpStatus": {
   "props": [
@@ -14377,10 +17141,26 @@
     "name": "labels",
     "type": "Partial<Record<StatusKind, string>> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<StatusPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the line, or the chip under `pill`), light (the box of the light), halo (the pulse ring), dot (the light itself), label (the word)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "status",
+   "parts": [
+    "root",
+    "light",
+    "halo",
+    "dot",
+    "label"
+   ]
+  }
  },
  "LpStepMark": {
   "props": [
@@ -14428,10 +17208,24 @@
     "type": "string | undefined",
     "required": false,
     "description": "Accessible name; without it the mark is hidden from assistive tech."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<StepMarkPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the round mark), halo (the running ring), glyph (the icon, number or spinner inside)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "stepMark",
+   "parts": [
+    "root",
+    "halo",
+    "glyph"
+   ]
+  }
  },
  "LpStepper": {
   "props": [
@@ -14451,10 +17245,26 @@
     "type": "(string | number)[] | undefined",
     "required": false,
     "description": "Which steps count as done. Omit it and everything before `current` is\ncomplete, which is the linear case. Pass keys (or indices) when a flow can\nfinish steps out of order — a verification that succeeds before its\nprerequisite is filled in, say."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<StepperPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the list), step (one step), mark (its number or tick), label (its name), connector (the line to the next)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "stepper",
+   "parts": [
+    "root",
+    "step",
+    "mark",
+    "label",
+    "connector"
+   ]
+  }
  },
  "LpStickyScroll": {
   "props": [
@@ -14462,6 +17272,12 @@
     "name": "steps",
     "type": "StickyStep[]",
     "required": true
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<StickyScrollPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, steps (the list of steps), step (one step),\nstepMedia (the picture above a step on a phone), title, description,\naside (the column beside the steps), media (the sticky frame of the picture)."
    }
   ],
   "events": [
@@ -14479,7 +17295,20 @@
     "name": "step",
     "type": "{ step: StickyStep; index: number; active: boolean; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "stickyScroll",
+   "parts": [
+    "root",
+    "steps",
+    "step",
+    "stepMedia",
+    "title",
+    "description",
+    "aside",
+    "media"
+   ]
+  }
  },
  "LpSwap": {
   "props": [
@@ -14513,6 +17342,12 @@
     "required": false,
     "default": "\"height\"",
     "description": "Which size eases between the two: height (default), width or both."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SwapPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the easing box), content (the wrapper of the current content, the one that swaps)."
    }
   ],
   "events": [],
@@ -14521,7 +17356,14 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "swap",
+   "parts": [
+    "root",
+    "content"
+   ]
+  }
  },
  "LpSwipeDeck": {
   "props": [
@@ -14556,6 +17398,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<SwipeDeckPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, deck (the stack), card, stamp (the side a\ndragged card leans toward, said on it), empty (the box once all are\ndone), actions (the row of buttons), button (the left / right buttons),\ncounter (\"3 / 10\")."
+   },
+   {
     "name": "modelValue",
     "type": "number | undefined",
     "required": false,
@@ -14581,7 +17429,20 @@
     "name": "empty",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "swipeDeck",
+   "parts": [
+    "root",
+    "deck",
+    "card",
+    "stamp",
+    "empty",
+    "actions",
+    "button",
+    "counter"
+   ]
+  }
  },
  "LpSwitch": {
   "props": [
@@ -14635,6 +17496,12 @@
     "type": "((value: boolean) => unknown) | undefined",
     "required": false,
     "description": "Saves the new state. The switch flips at once and shows a spinner in its\nthumb while this runs; if it fails, the switch flips back and the error\nbecomes a toast (or the `error` event, when the app listens). A setting\nstored on a server needs no busy flag or rollback of its own."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SwitchPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the label row, when there is text; bare,\nthe track is the root), track (the rail), thumb (the knob), loader (the\nspinner in the thumb while `action` runs), label (the text column),\ndescription."
    }
   ],
   "events": [
@@ -14656,7 +17523,18 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "switch",
+   "parts": [
+    "root",
+    "track",
+    "thumb",
+    "loader",
+    "label",
+    "description"
+   ]
+  }
  },
  "LpTabFace": {
   "props": [
@@ -14690,10 +17568,24 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Bottom bar only: the label opens beside the icon while active, folded otherwise."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TabFacePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the face's parts: icon (the icon with its corner dot or count), label, badge (the count chip)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "tabFace",
+   "parts": [
+    "icon",
+    "label",
+    "badge"
+   ]
+  }
  },
  "LpTable": {
   "props": [
@@ -15164,7 +18056,19 @@
     "name": "pagination",
     "type": "{ page: number; total: number; pageSize: number; busy: boolean; setPage: (p: number) => number; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "table",
+   "parts": [
+    "root",
+    "head",
+    "headCell",
+    "row",
+    "cell",
+    "empty",
+    "emptyCell"
+   ]
+  }
  },
  "LpTableFilter": {
   "props": [
@@ -15182,6 +18086,12 @@
     "name": "labels",
     "type": "TableFilterLabels",
     "required": true
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TableFilterPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the filter's parts: root, search (the search field), actions\n(the row of bulk buttons), action (one of them), list (the scrolling list\nof values), item (a value's row), label (its name), count (rows holding\nit), only (its \"Only\" button), empty (the \"no values\" line)."
    }
   ],
   "events": [
@@ -15190,7 +18100,22 @@
     "type": "[value: Set<unknown>]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "tableFilter",
+   "parts": [
+    "root",
+    "search",
+    "actions",
+    "action",
+    "list",
+    "item",
+    "label",
+    "count",
+    "only",
+    "empty"
+   ]
+  }
  },
  "LpTableOfContents": {
   "props": [
@@ -15229,10 +18154,27 @@
     "required": false,
     "default": "true",
     "description": "The bar glides under the hovered link and springs back on leave (the\ndefault), as in LpTabs. False pins it to the section in view: calmer for\na rail beside the text, which the pointer crosses on its way to scroll."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TableOfContentsPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the nav), title (the heading above the\nlist), list (the rail), item (one row), link, indicator (the bar beside\nthe lit link)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "tableOfContents",
+   "parts": [
+    "root",
+    "title",
+    "list",
+    "item",
+    "link",
+    "indicator"
+   ]
+  }
  },
  "LpTabs": {
   "props": [
@@ -15345,7 +18287,18 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "tabs",
+   "parts": [
+    "list",
+    "row",
+    "tablist",
+    "trigger",
+    "indicator",
+    "panel"
+   ]
+  }
  },
  "LpTagsInput": {
   "props": [
@@ -15478,6 +18431,13 @@
      "sm",
      "lg"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TagsInputPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the box), tag (one chip), image (a chip's\npicture), tagText (its label), hint (its muted second word), remove (its ×),\ninput (where tags are typed), panel (the suggestions popover), loading (the\nline shown while they load), option (one suggestion)."
    }
   ],
   "events": [
@@ -15498,7 +18458,22 @@
     "type": "[rejected: TagRejection[]]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "tagsInput",
+   "parts": [
+    "root",
+    "tag",
+    "image",
+    "tagText",
+    "hint",
+    "remove",
+    "input",
+    "panel",
+    "loading",
+    "option"
+   ]
+  }
  },
  "LpTerminal": {
   "props": [
@@ -15535,10 +18510,29 @@
     "name": "labels",
     "type": "Partial<TerminalLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TerminalPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the window), bar (the title bar), body (the\nscript area), line (each line), prompt (the `$` before a command),\ncommand (a command's text), cursor (the typing caret), output (an output\nline's text, over its tone)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "terminal",
+   "parts": [
+    "root",
+    "bar",
+    "body",
+    "line",
+    "prompt",
+    "command",
+    "cursor",
+    "output"
+   ]
+  }
  },
  "LpTextReveal": {
   "props": [
@@ -15605,6 +18599,12 @@
     "required": false,
     "default": "\"span\"",
     "description": "Element to render: `h1`…`h6` or `p` for a heading or a paragraph."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TextRevealPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, word (one word), letter (one letter, with `by=\"letter\"`)."
    }
   ],
   "events": [
@@ -15613,7 +18613,15 @@
     "type": "[]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "textReveal",
+   "parts": [
+    "root",
+    "word",
+    "letter"
+   ]
+  }
  },
  "LpTextarea": {
   "props": [
@@ -15687,6 +18695,13 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute, under the box."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TextareaPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: control (the <textarea>), counter (the row holding the character count). The label and messages are LpFormField's."
    }
   ],
   "events": [
@@ -15695,7 +18710,14 @@
     "type": "[value: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "textarea",
+   "parts": [
+    "control",
+    "counter"
+   ]
+  }
  },
  "LpThemeProvider": {
   "props": [
@@ -15718,6 +18740,12 @@
     "required": false,
     "default": "false",
     "description": "Reveal a change of `theme` with the circular transition."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"root\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the element the theme is declared on, painting its surface and text)."
    }
   ],
   "events": [],
@@ -15726,7 +18754,13 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "themeProvider",
+   "parts": [
+    "root"
+   ]
+  }
  },
  "LpThemeStudio": {
   "props": [
@@ -15763,6 +18797,12 @@
     "name": "labels",
     "type": "Partial<ThemeStudioLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ThemeStudioUiPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, header (the title and Reset row), title,\nthemes (the grid of base themes), tile (one theme), frame (its miniature),\nname (its name), swatches (the brand row), swatch (one brand colour),\ntuning (the corners, size and motion rows), exportLabel (the export\nfold's heading), exportBody (inside the fold), code (the exported code)."
    }
   ],
   "events": [],
@@ -15775,7 +18815,25 @@
     "name": "end",
     "type": "{ studio: ThemeStudio; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "themeStudio",
+   "parts": [
+    "root",
+    "header",
+    "title",
+    "themes",
+    "tile",
+    "frame",
+    "name",
+    "swatches",
+    "swatch",
+    "tuning",
+    "exportLabel",
+    "exportBody",
+    "code"
+   ]
+  }
  },
  "LpThemeStudioSection": {
   "props": [
@@ -15788,6 +18846,12 @@
     "name": "inline",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ThemeStudioSectionPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the row's parts: root (the row), label (its caption)."
    }
   ],
   "events": [],
@@ -15796,7 +18860,14 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "themeStudioSection",
+   "parts": [
+    "root",
+    "label"
+   ]
+  }
  },
  "LpThemeSwitcher": {
   "props": [
@@ -15892,6 +18963,12 @@
     "name": "studioHide",
     "type": "ThemeStudioPart[] | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ThemeSwitcherPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the wrapper the studio hangs from),\ntrigger (the button), chip (the theme's swatch), icon (the sun or moon),\nlabel (the theme's name), panel (the studio's popover)."
    }
   ],
   "events": [
@@ -15913,7 +18990,18 @@
     "name": "studio-end",
     "type": "{ studio: ThemeStudio; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "themeSwitcher",
+   "parts": [
+    "root",
+    "trigger",
+    "chip",
+    "icon",
+    "label",
+    "panel"
+   ]
+  }
  },
  "LpThinkingTrace": {
   "props": [
@@ -15985,7 +19073,19 @@
     "type": "[value: boolean]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "thinkingTrace",
+   "parts": [
+    "root",
+    "header",
+    "rail",
+    "step",
+    "bullet",
+    "label",
+    "detail"
+   ]
+  }
  },
  "LpTilt": {
   "props": [
@@ -16023,6 +19123,12 @@
     "required": false,
     "default": "900",
     "description": "Perspective depth for the 3D stage, in px. Lower = stronger."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TiltPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the perspective stage), inner (the element that tilts), glare (the highlight over the content)."
    }
   ],
   "events": [],
@@ -16031,7 +19137,15 @@
     "name": "default",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "tilt",
+   "parts": [
+    "root",
+    "inner",
+    "glare"
+   ]
+  }
  },
  "LpTimeField": {
   "props": [
@@ -16106,6 +19220,13 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Rolling the wheel down steps the segment earlier instead of later."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TimeFieldPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root (the field box), icon (the clock), segment (an hour, minute or AM/PM), literal (the \":\" between)."
    }
   ],
   "events": [
@@ -16118,7 +19239,16 @@
     "type": "[event: FocusEvent]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "timeField",
+   "parts": [
+    "root",
+    "icon",
+    "segment",
+    "literal"
+   ]
+  }
  },
  "LpTimeScrubber": {
   "props": [
@@ -16193,6 +19323,13 @@
     "name": "labels",
     "type": "Partial<TimeScrubberLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TimeScrubberPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, readout (the big time above), ruler (the strip\nthat is dragged), tick (one line on it), tickLabel (an hour's name over its\ntick), mark (the fixed line the time reads off)."
    }
   ],
   "events": [
@@ -16201,7 +19338,18 @@
     "type": "[value: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "timeScrubber",
+   "parts": [
+    "root",
+    "readout",
+    "ruler",
+    "tick",
+    "tickLabel",
+    "mark"
+   ]
+  }
  },
  "LpTimeline": {
   "props": [
@@ -16221,6 +19369,12 @@
     "type": "((item: TimelineItem) => ContextMenuItemDef[]) | undefined",
     "required": false,
     "description": "An event's right-click menu."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TimelinePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root (the list), item (an event), line (the rule to the\nnext one), marker (the dot's or icon's box), dot (the plain dot), content\n(the text column), header (title and time), title, time, description,\npending (the trailing event underway)."
    }
   ],
   "events": [],
@@ -16229,7 +19383,23 @@
     "name": "item",
     "type": "{ item: TimelineItem; index: number; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "timeline",
+   "parts": [
+    "root",
+    "item",
+    "line",
+    "marker",
+    "dot",
+    "content",
+    "header",
+    "title",
+    "time",
+    "description",
+    "pending"
+   ]
+  }
  },
  "LpToaster": {
   "props": [
@@ -16293,7 +19463,21 @@
     "name": "toast",
     "type": "{ toast: ToastItem; close: () => void; runAction: (action: ToastAction) => Promise<void>; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "toaster",
+   "parts": [
+    "viewport",
+    "toast",
+    "icon",
+    "title",
+    "message",
+    "actions",
+    "action",
+    "close",
+    "progress"
+   ]
+  }
  },
  "LpTooltip": {
   "props": [
@@ -16360,6 +19544,12 @@
      "none",
      "hold"
     ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TooltipPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: panel (the floating tip; the trigger is the app's own element), body (the box around its text)."
    }
   ],
   "events": [],
@@ -16372,7 +19562,14 @@
     "name": "content",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "tooltip",
+   "parts": [
+    "panel",
+    "body"
+   ]
+  }
  },
  "LpTooltipProvider": {
   "props": [
@@ -16615,6 +19812,12 @@
     "default": "undefined"
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<TopologyCanvasPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the canvas's parts: root, minimap, search (its panel),\nsearchResults (the match count), selection (the selected-nodes bar),\ntimeline (the version slider's panel), legend (the legend box),\nlegendItem (one of its rows)."
+   },
+   {
     "name": "timelineIndex",
     "type": "number | undefined",
     "required": false,
@@ -16681,7 +19884,20 @@
     "name": "legend-extra",
     "type": "{}"
    }
-  ]
+  ],
+  "ui": {
+   "key": "topologyCanvas",
+   "parts": [
+    "root",
+    "minimap",
+    "search",
+    "searchResults",
+    "selection",
+    "timeline",
+    "legend",
+    "legendItem"
+   ]
+  }
  },
  "LpTour": {
   "props": [
@@ -16701,6 +19917,12 @@
     "name": "labels",
     "type": "Partial<TourLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TourPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the layer over the page), scrim (the dim),\nring (the outline round the target), card, header (title and close),\ntitle, close, text, keys (the shortcut), try (the \"press it\" line),\nexample (the \"this is a sample\" line), footer, progress (the count),\nbuttons (Back, Next and the rest)."
    },
    {
     "name": "open",
@@ -16738,7 +19960,26 @@
     "name": "card",
     "type": "{ step: TourStep | undefined; index: number; next: () => void; back: () => void; dismiss: () => void; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "tour",
+   "parts": [
+    "root",
+    "scrim",
+    "ring",
+    "card",
+    "header",
+    "title",
+    "close",
+    "text",
+    "keys",
+    "try",
+    "example",
+    "footer",
+    "progress",
+    "buttons"
+   ]
+  }
  },
  "LpTreeSelect": {
   "props": [
@@ -16784,6 +20025,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<TreeSelectPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, trigger (the field button), value (its text),\nchevron, panel (the popover), body (the box the tree scrolls in), tree (the LpFileTree)."
+   },
+   {
     "name": "modelValue",
     "type": "string | string[] | undefined",
     "required": false
@@ -16795,7 +20043,19 @@
     "type": "[value: string | string[] | undefined]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "treeSelect",
+   "parts": [
+    "root",
+    "trigger",
+    "value",
+    "chevron",
+    "panel",
+    "body",
+    "tree"
+   ]
+  }
  },
  "LpTruncate": {
   "props": [
@@ -16847,10 +20107,24 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Never show the tip, even when cut (the full text is shown elsewhere)."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TruncatePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the row), text (the box that cuts), copy (the copy button)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "truncate",
+   "parts": [
+    "root",
+    "text",
+    "copy"
+   ]
+  }
  },
  "LpTypewriter": {
   "props": [
@@ -16922,6 +20196,12 @@
     "required": false,
     "default": "\"span\"",
     "description": "Element to render."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TypewriterPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, text (the typed line, and the invisible copies that reserve its size), caret."
    }
   ],
   "events": [
@@ -16934,7 +20214,15 @@
     "type": "[]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "typewriter",
+   "parts": [
+    "root",
+    "text",
+    "caret"
+   ]
+  }
  },
  "LpUploadList": {
   "props": [
@@ -16947,6 +20235,12 @@
     "name": "labels",
     "type": "Partial<UploadListLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<UploadListPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the list), row (one file's item), chip (its\nbox), fill (the progress behind it), icon (the status glyph), body (the name and\nerror column), line (the name and status row), name, status (sizes, waiting,\ncanceled), error (the failure line), action (the cancel, retry and remove buttons)."
    }
   ],
   "events": [
@@ -16963,7 +20257,23 @@
     "type": "[id: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "uploadList",
+   "parts": [
+    "root",
+    "row",
+    "chip",
+    "fill",
+    "icon",
+    "body",
+    "line",
+    "name",
+    "status",
+    "error",
+    "action"
+   ]
+  }
  },
  "LpUptimeBar": {
   "props": [
@@ -17034,10 +20344,32 @@
     "required": false,
     "default": "45",
     "description": "Ticks drawn while loading with no segments yet."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<UptimeBarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, title, bar (the row of slices), slot (a slice's\nbutton), mark (its coloured tick), tip (the tooltip's readout), footer\n(the dates line), start and end (its dates), rule (the lines between),\nuptime (the figure)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "uptimeBar",
+   "parts": [
+    "root",
+    "title",
+    "bar",
+    "slot",
+    "mark",
+    "tip",
+    "footer",
+    "start",
+    "end",
+    "rule",
+    "uptime"
+   ]
+  }
  },
  "LpVideoBackdrop": {
   "props": [
@@ -17117,6 +20449,12 @@
     "required": false,
     "default": "600",
     "description": "Milliseconds over which a pause slows the picture to a halt and a resume brings it back up; 0 stops dead."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<VideoBackdropPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, poster (the still under the video), media (the layer the video fades in on), video (each video element), veil (the `dim` overlay)."
    }
   ],
   "events": [
@@ -17129,7 +20467,17 @@
     "type": "[info: { duration: number; width: number; height: number; }]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "videoBackdrop",
+   "parts": [
+    "root",
+    "poster",
+    "media",
+    "video",
+    "veil"
+   ]
+  }
  },
  "LpVideoCompress": {
   "props": [
@@ -17164,6 +20512,13 @@
     "default": "{}"
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<VideoCompressPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, trim (the LpVideoTrim), quality (the preset\nsection), label (its heading), presets (the preset switch), estimate (the size\nline), note (the line shown when the browser cannot encode), error, progress\n(the encoding bar's block), progressLabel, actions (the button row)."
+   },
+   {
     "name": "preset",
     "type": "string | undefined",
     "required": false,
@@ -17188,7 +20543,23 @@
     "type": "[value: string]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "videoCompress",
+   "parts": [
+    "root",
+    "trim",
+    "quality",
+    "label",
+    "presets",
+    "estimate",
+    "note",
+    "error",
+    "progress",
+    "progressLabel",
+    "actions"
+   ]
+  }
  },
  "LpVideoPlayer": {
   "props": [
@@ -17273,6 +20644,12 @@
     "type": "Partial<VideoPlayerLabels> | undefined",
     "required": false,
     "default": "{}"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<VideoPlayerPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root, frame (the box sized to the video), stage\n(what holds the picture), video, bigPlay (the play button in the middle),\nspinner (the buffering loader's box), osd (the volume or speed note at the\ntop), failure (the can't-play notice), actions (the `actions` slot's shade),\ncontrols (the bottom shade with the bar), seek (the seek strip), rail (its\nline), buffered, hover (the part up to the pointer), progress (the played\npart), thumb (the knob), tooltip (the preview over the pointer), preview (its\nframe), time (its time), toolbar (the button row), button (each control\nbutton, also handed to the slots as `buttonClass`), clock."
    }
   ],
   "events": [
@@ -17281,11 +20658,11 @@
     "type": "[error: { cause: VideoErrorCause; message: string; }]"
    },
    {
-    "name": "pause",
+    "name": "play",
     "type": "[]"
    },
    {
-    "name": "play",
+    "name": "pause",
     "type": "[]"
    },
    {
@@ -17300,13 +20677,40 @@
    },
    {
     "name": "actions",
-    "type": "{ buttonClass: \"text-white/85 hover:bg-white/15 hover:text-white\"; }"
+    "type": "{ buttonClass: string; }"
    },
    {
     "name": "controls",
-    "type": "{ buttonClass: \"text-white/85 hover:bg-white/15 hover:text-white\"; }"
+    "type": "{ buttonClass: string; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "videoPlayer",
+   "parts": [
+    "root",
+    "frame",
+    "stage",
+    "video",
+    "bigPlay",
+    "spinner",
+    "osd",
+    "failure",
+    "actions",
+    "controls",
+    "seek",
+    "rail",
+    "buffered",
+    "hover",
+    "progress",
+    "thumb",
+    "tooltip",
+    "preview",
+    "time",
+    "toolbar",
+    "clock",
+    "button"
+   ]
+  }
  },
  "LpVideoTrim": {
   "props": [
@@ -17378,6 +20782,13 @@
     "type": "Partial<VideoTrimLabels> | undefined",
     "required": false,
     "default": "{}"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<VideoTrimPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, stage (the picture's frame), video, region (the\ndrawn rectangle), corner (its resize handles), knob (the dot on each), hint (the\n\"draw a region\" line), actions (the `actions` slot's box), failure (the\ncan't-play notice), toolbar (transport, sound and zoom), clock, ruler (the\ntime marks), mark (one of them), track (the strip of stills), still (one\nframe), dim (what falls outside the clip), range (the clip's frame), handle\n(an end's hit area), grip (its bar), playhead (its line), playheadDot,\noverview (the whole-video bar while zoomed), fields (the typed times row),\nfield (one time input), length (the clip's length), left (the time left)."
    }
   ],
   "events": [
@@ -17403,7 +20814,38 @@
     "name": "actions",
     "type": "{ buttonClass: \"text-white/85 hover:bg-white/15 hover:text-white\"; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "videoTrim",
+   "parts": [
+    "root",
+    "stage",
+    "video",
+    "region",
+    "corner",
+    "knob",
+    "hint",
+    "actions",
+    "failure",
+    "toolbar",
+    "clock",
+    "ruler",
+    "mark",
+    "track",
+    "still",
+    "range",
+    "handle",
+    "grip",
+    "playhead",
+    "playheadDot",
+    "overview",
+    "fields",
+    "field",
+    "length",
+    "left",
+    "dim"
+   ]
+  }
  },
  "LpWaveform": {
   "props": [
@@ -17488,6 +20930,12 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<WaveformPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, skeleton (the placeholder while loading), bars\n(the svg), bar (each level), hoverTime (the time over the pointer,\n`data-part=\"hover-time\"`)."
+   },
+   {
     "name": "progress",
     "type": "number | undefined",
     "required": false,
@@ -17504,7 +20952,17 @@
     "type": "[value: number]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "waveform",
+   "parts": [
+    "root",
+    "skeleton",
+    "bars",
+    "bar",
+    "hoverTime"
+   ]
+  }
  },
  "LpWaypointEdge": {
   "props": [
@@ -17552,10 +21010,22 @@
     "name": "markerEnd",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<\"path\", string>> | undefined",
+    "required": false,
+    "description": "Classes for the edge's parts: path (the drawn line)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "waypointEdge",
+   "parts": [
+    "path"
+   ]
+  }
  },
  "LpWheelPicker": {
   "props": [
@@ -17590,6 +21060,13 @@
     "required": false
    },
    {
+    "name": "ui",
+    "type": "Partial<Record<WheelPickerPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part: root, window (the frame the chosen row sits in), list (the turning drum), option (one row)."
+   },
+   {
     "name": "modelValue",
     "type": "T | undefined",
     "required": false
@@ -17601,7 +21078,16 @@
     "type": "[value: T | undefined]"
    }
   ],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "wheelPicker",
+   "parts": [
+    "root",
+    "window",
+    "list",
+    "option"
+   ]
+  }
  },
  "LpWindow": {
   "props": [
@@ -17731,7 +21217,15 @@
     "name": "default",
     "type": "{ close: () => Promise<void>; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "window",
+   "parts": [
+    "titlebar",
+    "title",
+    "body"
+   ]
+  }
  },
  "LpWorkspaceSwitcher": {
   "props": [
@@ -17744,6 +21238,12 @@
     "name": "labels",
     "type": "Partial<WorkspaceSwitcherLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<WorkspaceSwitcherPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the switcher's parts: trigger (the default button), dialog (the naming dialog's panel), form (the name form inside it)."
    }
   ],
   "events": [],
@@ -17752,6 +21252,14 @@
     "name": "trigger",
     "type": "{ workspace: string; label: string; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "workspaceSwitcher",
+   "parts": [
+    "trigger",
+    "dialog",
+    "form"
+   ]
+  }
  }
 }

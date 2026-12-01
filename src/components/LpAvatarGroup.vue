@@ -11,6 +11,9 @@ export type AvatarGroupLabels = {
   more: string
 }
 
+/** The avatar group's parts, for its `ui` prop, `lpConfig({ ui: { avatarGroup } })` and `[data-part]` CSS. */
+export type AvatarGroupPart = "root" | "item" | "avatar" | "more"
+
 /** One person (or thing) in an LpAvatarGroup. */
 export interface AvatarGroupItem {
   /** Shown in the tooltip and read as the avatar's name. */
@@ -43,6 +46,7 @@ export interface AvatarGroupItem {
 import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpAvatar from "./LpAvatar.vue"
 import LpTooltip from "./LpTooltip.vue"
 
@@ -58,6 +62,8 @@ const props = withDefaults(
     /** Fan the faces apart on hover. */
     spread?: boolean
     labels?: Partial<AvatarGroupLabels>
+    /** Classes for the parts: root (the row), item (each face's slot, which overlaps and fans), avatar (each face), more (the "+N" chip). */
+    ui?: UiOverrides<AvatarGroupPart>
   }>(),
   { max: 4, size: "md", shape: "circle", spread: true },
 )
@@ -91,22 +97,31 @@ const hiddenTip = computed(() => {
   return rest > 0 ? `${names.join(", ")}, ${labels.value.more.replace("{n}", String(rest))}` : names.join(", ")
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "group/avatars inline-flex items-center",
-    OVERLAP[props.size],
-    props.spread ? "hover:[--lp-overlap:-0.125rem] focus-within:[--lp-overlap:-0.125rem]" : "",
-  ].join(" "),
-)
-
 /* Every face after the first tucks under its neighbour by --lp-overlap, easing when the fan opens. */
-const slot =
-  "relative transition-[margin-inline-start,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none [&:not(:first-child)]:ms-[calc(var(--lp-overlap)*-1)] hover:z-10 hover:-translate-y-0.5 focus-within:z-10"
+const ui = useUi<AvatarGroupPart>(
+  "avatarGroup",
+  () => ({
+    root: [
+      "group/avatars inline-flex items-center",
+      OVERLAP[props.size],
+      props.spread ? "hover:[--lp-overlap:-0.125rem] focus-within:[--lp-overlap:-0.125rem]" : "",
+    ].join(" "),
+    item: "relative transition-[margin-inline-start,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none [&:not(:first-child)]:ms-[calc(var(--lp-overlap)*-1)] hover:z-10 hover:-translate-y-0.5 focus-within:z-10",
+    avatar: "ring-2 ring-surface outline-none focus-visible:ring-ring",
+    more: [
+      "inline-flex select-none items-center justify-center bg-surface-soft font-semibold text-muted-strong ring-2 ring-surface outline-none focus-visible:ring-ring",
+      CHIP[props.size],
+      SHAPE[props.shape],
+    ].join(" "),
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <ul v-bind="rest" :class="rootClass" :aria-label="(rest['aria-label'] as string | undefined) ?? labels.group" data-lp-avatar-group>
-    <li v-for="item in shown" :key="item.id ?? item.name" :class="slot">
+  <ul data-part="root" v-bind="rest" :class="rootClass" :aria-label="(rest['aria-label'] as string | undefined) ?? labels.group" data-lp-avatar-group>
+    <li v-for="item in shown" :key="item.id ?? item.name" :class="ui.item" data-part="item">
       <LpTooltip :content="item.name">
         <LpAvatar
           :src="item.src"
@@ -114,7 +129,8 @@ const slot =
           :identicon="item.identicon === true ? item.name : item.identicon"
           :size="size"
           :shape="shape"
-          class="ring-2 ring-surface outline-none focus-visible:ring-ring"
+          :class="ui.avatar"
+          data-part="avatar"
           tabindex="0"
           role="img"
           :aria-label="item.name"
@@ -122,11 +138,11 @@ const slot =
         />
       </LpTooltip>
     </li>
-    <li v-if="hidden.length" :class="slot">
+    <li v-if="hidden.length" :class="ui.item" data-part="item">
       <LpTooltip :content="hiddenTip">
         <span
-          class="inline-flex select-none items-center justify-center bg-surface-soft font-semibold text-muted-strong ring-2 ring-surface outline-none focus-visible:ring-ring"
-          :class="[CHIP[size], SHAPE[shape]]"
+          :class="ui.more"
+          data-part="more"
           tabindex="0"
           role="img"
           :aria-label="labels.more.replace('{n}', String(hidden.length))"

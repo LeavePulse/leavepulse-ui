@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The spotlight's parts, for its `ui` prop, `lpConfig({ ui: { spotlight } })` and `[data-part]` CSS. */
+export type SpotlightPart = "root"
+
 export default { inheritAttrs: false }
 </script>
 
@@ -17,6 +20,7 @@ export default { inheritAttrs: false }
 import { clamp } from "../composables/clamp"
 import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSpotlight } from "../composables/useSpotlight"
 
 const props = withDefaults(
@@ -31,12 +35,15 @@ const props = withDefaults(
     disabled?: boolean
     /** Element to render as. */
     as?: string
+    /** Class overrides per part: root (the wrapper the glow is painted on). */
+    ui?: UiOverrides<SpotlightPart>
   }>(),
   { size: 280, strength: 18, disabled: false, as: "div" },
 )
 
 const { el } = useSpotlight({ disabled: () => props.disabled })
-const { class: classes, attrs: rest } = useMergedAttrs(() => "lp-spotlight rounded-card")
+const ui = useUi<SpotlightPart>("spotlight", () => ({ root: "lp-spotlight rounded-card" }), () => props.ui)
+const { class: classes, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const style = computed(() => ({
   "--lp-spot-size": `${props.size}px`,
@@ -46,7 +53,7 @@ const style = computed(() => ({
 </script>
 
 <template>
-  <component :is="as" ref="el" :class="classes" :style="style" v-bind="rest">
+  <component :is="as" ref="el" :class="classes" :style="style" data-lp-spotlight data-part="root" v-bind="rest">
     <slot />
   </component>
 </template>

@@ -1,3 +1,8 @@
+<script lang="ts">
+/** A sidebar row's parts, for its `ui` prop, `lpConfig({ ui: { sidebarRow } })` and `[data-part]` CSS. */
+export type SidebarRowPart = "root" | "row" | "pill" | "progress" | "icon" | "label" | "keys" | "badge" | "toggle" | "card" | "cardHeader" | "cardItem"
+</script>
+
 <script setup lang="ts">
 /*
  * One row of LpSidebarNav: the link or button, its active pill, icon, label,
@@ -16,6 +21,7 @@ import { useLocale } from "../composables/useLocale"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useLinkComponent } from "../composables/useLpConfig"
 import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpBadge from "./LpBadge.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpHoverCard from "./LpHoverCard.vue"
@@ -51,6 +57,14 @@ const props = withDefaults(
     rowClass?: string
     /** The sidebar's `ui.pill`, merged over the active marker's own. */
     pillClass?: string
+    /**
+     * Classes for the row's parts: root (the box holding the row and its
+     * toggle), row (the link or button), pill (the active marker), progress
+     * (the busy bar), icon, label, keys (the shortcut shown on hover), badge
+     * (the count), toggle (the expand chevron), card (the hover card's
+     * content), cardHeader (its title line), cardItem (a page listed in it).
+     */
+    ui?: UiOverrides<SidebarRowPart>
   }>(),
   { previewDelay: 900, menu: () => [] },
 )
@@ -119,6 +133,34 @@ function press(): void {
   }
   emit("activate", props.item)
 }
+const ui = useUi<SidebarRowPart>(
+  "sidebarRow",
+  () => ({
+    root: "relative flex flex-col",
+    row: mergeClass(
+      "group/item relative flex items-center rounded-control font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      props.compact ? `ml-1 size-10 justify-center ${props.onPath && !props.active ? "bg-ink/[0.06]" : ""}` : props.nested ? "gap-2.5 py-1.5 pl-9 pr-3 text-[13px]" : "gap-3 px-3 py-2 text-sm",
+      props.item.disabled
+        ? "cursor-not-allowed text-muted/50"
+        : props.active || props.hovered || props.onPath
+          ? "text-ink"
+          : "text-muted hover:text-ink",
+    ),
+    pill: "absolute inset-0 z-0 rounded-control bg-brand-soft",
+    progress: "pointer-events-none absolute bottom-0.5 z-10 h-0.5 overflow-hidden rounded-pill bg-brand/15",
+    icon: "relative z-10 shrink-0",
+    label: "relative z-10 min-w-0 flex-1 truncate text-left",
+    keys: "pointer-events-none absolute right-2 z-10 rounded-small bg-surface-raised/90 opacity-0 transition-opacity duration-(--duration-fast) group-hover/item:opacity-100 group-focus-visible/item:opacity-100",
+    badge: "relative z-10 shrink-0",
+    toggle: "lp-tap absolute right-2 top-1/2 z-20 grid size-6 -translate-y-1/2 place-items-center rounded-small text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    card: props.item.preview ? "flex flex-col" : "flex flex-col gap-0.5",
+    cardHeader: props.item.preview
+      ? "flex items-center gap-2 border-b border-line px-3 py-2 text-sm font-medium text-ink"
+      : "flex items-center gap-2 px-2 py-1 text-sm font-medium text-ink",
+    cardItem: "flex shrink-0 items-center gap-2 rounded-control px-2 py-1.5 text-left text-[13px] outline-none transition-colors hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
 const delay = computed(() => (props.compact && !props.item.preview ? 250 : props.previewDelay))
 </script>
 
@@ -137,7 +179,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
       <!-- The card anchors on a plain box: the context menu inside it renders a
            fragment, which an as-child trigger cannot take. -->
       <template #trigger>
-        <div class="relative flex flex-col">
+        <div :class="ui.root" data-lp-sidebar-row data-part="root">
         <LpContextMenu :items="menu" :title="(item.menuTitle ?? item.label) || undefined" :title-icon="item.icon">
         <component
           :is="rowOf(item).is"
@@ -149,16 +191,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
           :aria-keyshortcuts="item.hotkey"
           :aria-busy="item.busy ? true : undefined"
           :data-lp-nav-nested="nested || undefined"
-          :class="mergeClass(
-            'group/item relative flex items-center rounded-control font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-            compact ? `ml-1 size-10 justify-center ${onPath && !active ? 'bg-ink/[0.06]' : ''}` : nested ? 'gap-2.5 py-1.5 pl-9 pr-3 text-[13px]' : 'gap-3 px-3 py-2 text-sm',
-            item.disabled
-              ? 'cursor-not-allowed text-muted/50'
-              : active || hovered || onPath
-                ? 'text-ink'
-                : 'text-muted hover:text-ink',
-            rowClass,
-          )"
+          :class="rowClass ? mergeClass(ui.row, rowClass) : ui.row"
           data-part="row"
           :data-active="active ? '' : undefined"
           :aria-expanded="opensCard ? cardOpen : undefined"
@@ -167,8 +200,8 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
         >
           <span
             v-if="item.busy !== undefined && item.busy !== false"
-            class="pointer-events-none absolute bottom-0.5 z-10 h-0.5 overflow-hidden rounded-pill bg-brand/15"
-            :class="compact ? 'inset-x-2' : 'inset-x-3'"
+            :class="[ui.progress, compact ? 'inset-x-2' : 'inset-x-3']"
+            data-part="progress"
           >
             <span
               v-if="typeof item.busy === 'number'"
@@ -177,9 +210,9 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
             />
             <span v-else class="lp-sweep absolute inset-y-0 left-0 w-2/5 rounded-pill bg-brand" />
           </span>
-          <Motion v-if="pill" :layout-id="pillId" :transition="pillTransition" :class="mergeClass('absolute inset-0 z-0 rounded-control bg-brand-soft', pillClass)" data-part="pill" />
+          <Motion v-if="pill" :layout-id="pillId" :transition="pillTransition" :class="pillClass ? mergeClass(ui.pill, pillClass) : ui.pill" data-part="pill" />
           <slot :item="item" :active="active">
-            <span v-if="item.icon" class="relative z-10 shrink-0">
+            <span v-if="item.icon" :class="ui.icon" data-part="icon">
               <LpIcon :name="item.icon" :size="nested ? 15 : 17" class="transition-colors" :class="active ? 'text-brand' : ''" />
               <!-- Compact, the count has no room: a dot on the icon says there is one. -->
               <span
@@ -191,7 +224,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
             <span v-else-if="compact" class="relative z-10 text-xs font-semibold uppercase">{{ initials }}</span>
             <span v-else-if="nested" class="relative z-10 size-1 shrink-0 rounded-full bg-current opacity-50" />
             <template v-if="!compact">
-              <span class="relative z-10 min-w-0 flex-1 truncate text-left">{{ item.label }}</span>
+              <span :class="ui.label" data-part="label">{{ item.label }}</span>
               <!-- Over the row's end and only where nothing else sits there: in
                    the flow, keys that show on hover would take the label's
                    width even while hidden. -->
@@ -200,10 +233,11 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
                 :combo="item.hotkey"
                 size="sm"
                 aria-hidden="true"
-                class="pointer-events-none absolute right-2 z-10 rounded-small bg-surface-raised/90 opacity-0 transition-opacity duration-(--duration-fast) group-hover/item:opacity-100 group-focus-visible/item:opacity-100"
+                :class="ui.keys"
+                data-part="keys"
               />
               <span v-if="hasBadge && item.badge == null" class="relative z-10 size-2 shrink-0 rounded-full bg-brand" />
-              <LpBadge v-if="item.badge != null" :tone="active ? 'brand' : 'neutral'" class="relative z-10 shrink-0">
+              <LpBadge v-if="item.badge != null" :tone="active ? 'brand' : 'neutral'" :class="ui.badge" data-part="badge">
                 <span v-if="bumped" class="absolute inset-0 animate-ping rounded-pill bg-brand/30" />
                 <LpNumberFlow v-if="typeof item.badge === 'number'" :value="item.badge" grouped :locale="locale" :animate-on-mount="false" />
                 <template v-else>{{ item.badge }}</template>
@@ -219,7 +253,8 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
         <button
           v-if="expandable && !compact"
           type="button"
-          class="lp-tap absolute right-2 top-1/2 z-20 grid size-6 -translate-y-1/2 place-items-center rounded-small text-muted outline-none transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+          :class="ui.toggle"
+          data-part="toggle"
           :aria-label="expandLabel"
           :aria-expanded="expanded"
           @click="emit('toggle')"
@@ -234,15 +269,15 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
         </div>
       </template>
 
-      <div v-if="item.preview" class="flex flex-col">
-        <div v-if="compact" class="flex items-center gap-2 border-b border-line px-3 py-2 text-sm font-medium text-ink">
+      <div v-if="item.preview" :class="ui.card" data-part="card">
+        <div v-if="compact" :class="ui.cardHeader" data-part="cardHeader">
           <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
           <LpKeys v-if="item.hotkey" :combo="item.hotkey" size="sm" />
         </div>
         <component :is="item.preview" />
       </div>
-      <div v-else class="flex flex-col gap-0.5">
-        <div class="flex items-center gap-2 px-2 py-1 text-sm font-medium text-ink">
+      <div v-else :class="ui.card" data-part="card">
+        <div :class="ui.cardHeader" data-part="cardHeader">
           <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
           <LpBadge v-if="item.badge != null" tone="neutral">{{ typeof item.badge === "number" ? item.badge.toLocaleString(locale) : item.badge }}</LpBadge>
           <LpKeys v-if="item.hotkey" :combo="item.hotkey" size="sm" />
@@ -254,8 +289,8 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
             :key="child.id"
             v-bind="rowOf(child).props"
             :aria-current="itemActive?.(child) ? 'page' : undefined"
-            class="flex shrink-0 items-center gap-2 rounded-control px-2 py-1.5 text-left text-[13px] outline-none transition-colors hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring"
-            :class="child.disabled ? 'opacity-50' : itemActive?.(child) ? 'text-brand' : 'text-muted hover:text-ink'"
+            :class="[ui.cardItem, child.disabled ? 'opacity-50' : itemActive?.(child) ? 'text-brand' : 'text-muted hover:text-ink']"
+            data-part="cardItem"
             @click="emit('activate', child)"
           >
             <LpIcon v-if="child.icon" :name="child.icon" :size="15" class="shrink-0" />

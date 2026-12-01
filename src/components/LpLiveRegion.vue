@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — a visually hidden status region; nothing on screen to restyle */
 /*
  * The kit's one way to speak to a screen reader without showing anything: a
  * hidden status region that reads `text` when it changes. Every component that

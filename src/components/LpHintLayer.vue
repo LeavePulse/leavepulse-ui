@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The hint layer's parts, for its `ui` prop, `lpConfig({ ui: { hintLayer } })` and `[data-part]` CSS. */
+export type HintLayerPart = "marker" | "pulse" | "dot" | "panel" | "title" | "text" | "actions"
+
 export interface HintNote {
   title: string
   text?: string
@@ -18,6 +21,7 @@ export interface HintNote {
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui"
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { hints } from "../composables/useHints"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { PANEL_FIT, PANEL_SURFACE, POPOVER_ANIM } from "./dropdown"
 import LpBadge from "./LpBadge.vue"
@@ -38,11 +42,30 @@ const props = withDefaults(
     /** At most this many dots at once, so a page full of news stays calm. */
     limit?: number
     labels?: Partial<HintLayerLabels>
+    /**
+     * Classes for the parts: marker (the button over a control), pulse (its
+     * ping ring), dot, panel (the note), title, text, actions (the "Got it" row).
+     */
+    ui?: UiOverrides<HintLayerPart>
   }>(),
   { limit: 3 },
 )
 
 const emit = defineEmits<{ (e: "read", id: string): void }>()
+
+const ui = useUi<HintLayerPart>(
+  "hintLayer",
+  () => ({
+    marker: "pointer-events-auto fixed z-(--z-popover) -translate-x-1/2 -translate-y-1/2 rounded-full p-1",
+    pulse: "absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:animate-none",
+    dot: "relative inline-flex size-2 rounded-full bg-brand ring-2 ring-surface",
+    panel: "z-(--z-popover) w-72 rounded-card p-3 text-sm text-ink outline-none",
+    title: "flex items-center gap-2 font-medium",
+    text: "mt-1.5 text-muted",
+    actions: "mt-3 flex justify-end",
+  }),
+  () => props.ui,
+)
 
 const DEFAULT_LABELS: HintLayerLabels = { gotIt: "Got it", badge: "New" }
 const labels = useLabels<HintLayerLabels>("hintLayer", DEFAULT_LABELS, () => props.labels)
@@ -126,7 +149,9 @@ const guardOutside = useOutsideGuard()
       v-for="spot in spots"
       :key="spot.id"
       type="button"
-      class="pointer-events-auto fixed z-(--z-popover) -translate-x-1/2 -translate-y-1/2 rounded-full p-1"
+      :class="ui.marker"
+      data-lp-hint-layer
+      data-part="marker"
       :style="{ left: `${spot.x}px`, top: `${spot.y}px` }"
       :aria-label="`${labels.badge}: ${notes[spot.id]?.title ?? ''}`"
       @pointerdown.stop
@@ -135,8 +160,8 @@ const guardOutside = useOutsideGuard()
       @click="reveal(spot.id)"
     >
       <span class="relative flex size-2">
-        <span class="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:animate-none" />
-        <span class="relative inline-flex size-2 rounded-full bg-brand ring-2 ring-surface" />
+        <span :class="ui.pulse" data-part="pulse" />
+        <span :class="ui.dot" data-part="dot" />
       </span>
     </button>
     <PopoverRoot :open="!!openId" @update:open="(value) => !value && (openId = null)">
@@ -149,14 +174,16 @@ const guardOutside = useOutsideGuard()
           side="bottom"
           :side-offset="8"
           :collision-padding="8"
-          :class="[PANEL_SURFACE, POPOVER_ANIM, PANEL_FIT, 'z-(--z-popover) w-72 rounded-card p-3 text-sm text-ink outline-none']"
+          :class="[PANEL_SURFACE, POPOVER_ANIM, PANEL_FIT, ui.panel]"
+          data-lp-hint-layer
+          data-part="panel"
         >
-          <p class="flex items-center gap-2 font-medium">
+          <p :class="ui.title" data-part="title">
             <LpBadge tone="brand" size="sm">{{ labels.badge }}</LpBadge>
             {{ note?.title }}
           </p>
-          <p v-if="note?.text" class="mt-1.5 text-muted">{{ note.text }}</p>
-          <div class="mt-3 flex justify-end">
+          <p v-if="note?.text" :class="ui.text" data-part="text">{{ note.text }}</p>
+          <div :class="ui.actions" data-part="actions">
             <LpButton size="sm" @click="read">{{ labels.gotIt }}</LpButton>
           </div>
         </PopoverContent>

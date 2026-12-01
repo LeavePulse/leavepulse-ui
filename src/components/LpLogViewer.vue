@@ -3,6 +3,14 @@
 // it, so opt out of the automatic pass-through that would add it a second
 // time, unmerged.
 export default { inheritAttrs: false }
+
+/** The viewer's parts, for its `ui` prop, `lpConfig({ ui: { logViewer } })` and `[data-part]` CSS. */
+export type LogViewerPart =
+  | "root" | "frozen" | "list" | "row" | "rail" | "number" | "time" | "level" | "source" | "prompt" | "message" | "hit"
+  | "trace" | "traceToggle" | "traceBelow" | "gap" | "gapLoad" | "inspector" | "jump"
+
+// The public types live in logViewerTypes.ts; re-exported so imports from the SFC keep working.
+export type { LogLevel, LogLine, LogViewerLabels } from "./logViewerTypes"
 </script>
 
 <script setup lang="ts">
@@ -32,6 +40,7 @@ import LpLoader from "./LpLoader.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LogViewerToolbar from "./LogViewerToolbar.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { isElement, nodeWindow } from "../composables/useView"
 import { countLevels, matchPositions, stepMatch } from "./logSearch"
@@ -43,6 +52,9 @@ import {
   findIds,
   groupRepeats,
   inTimeRange,
+  isTrace,
+  joinTraces as foldTraces,
+  traceHead,
   messageParts,
   nearestByTime,
   patternPositions,
@@ -54,13 +66,12 @@ import {
   type MessagePart,
 } from "./logTools"
 import { colorPieces } from "./ansi"
+import { formatBytes, formatNumber } from "./format"
 import { formatLogTime as fmtTime, LOG_LEVEL_ORDER, logLevelLook as metaFor, logLineText as lineText, parseLogLine } from "./logFormat"
 import { useLogFreeze } from "./logFreeze"
 import { useLogTail } from "./logTail"
 import type { LogLevel, LogLine, LogViewerLabels } from "./logViewerTypes"
 
-// The public types live in logViewerTypes.ts; re-exported so imports from the SFC keep working.
-export type { LogLevel, LogLine, LogViewerLabels } from "./logViewerTypes"
 
 const props = withDefaults(
   defineProps<{
@@ -162,6 +173,22 @@ const props = withDefaults(
     inspector?: boolean
     /** File name for a download, without its extension. */
     fileName?: string
+    /**
+     * Fold each stack trace into the line that logged it (Java `at` frames,
+     * `Caused by:`, `... n more`, Node and Python frames): one row, one search
+     * hit, one in the error count. The row shows its first line with a
+     * "+n lines" toggle that opens the rest. On by default; false shows every
+     * line as it came.
+     */
+    joinTraces?: boolean
+    /**
+     * Classes for the parts: root, frozen (the held badge), list, row, rail
+     * (the level stripe), number, time, level, source, prompt (the › of a typed
+     * line), message, hit (a search match), trace (an opened trace), traceToggle,
+     * traceBelow (a trace opened from a long stream), gap, gapLoad, inspector,
+     * jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
+     */
+    ui?: UiOverrides<LogViewerPart>
     labels?: Partial<LogViewerLabels>
   }>(),
   {
@@ -173,6 +200,7 @@ const props = withDefaults(
     height: "20rem",
     rowMenu: true,
     parse: false,
+    joinTraces: true,
   },
 )
 
@@ -189,6 +217,8 @@ const emit = defineEmits<{
   (e: "select", payload: { line: LogLine; index: number }): void
   /** A correlation id was clicked (`linkIds`). */
   (e: "id-click", payload: { kind: LogId["kind"]; value: string; line: LogLine }): void
+  /** A gap row's load button: read the skipped range and put its lines where the gap line is. */
+  (e: "gap-load", payload: { line: LogLine; index: number }): void
 }>()
 
 /** The toolbar's search term. Without the toolbar, `highlight` is the term. */
@@ -201,6 +231,8 @@ const regex = defineModel<boolean>("regex", { default: false })
 const sources = defineModel<string[]>("sources", { default: () => [] })
 /** The selected span as original line numbers, first to last. */
 const selection = defineModel<[number, number] | null>("selection", { default: null })
+/** Hide the lines the user typed (`origin: "input"`); the toolbar's toggle flips it. */
+const hideInput = defineModel<boolean>("hideInput", { default: false })
 /** Fold repeats; the prop sets it, the toolbar's toggle flips it. */
 const grouped = ref(!!props.group)
 watch(() => props.group, (on) => (grouped.value = !!on))
@@ -245,6 +277,14 @@ const text = useLabels<LogViewerLabels>(
     groupRepeats: "Group repeats",
     download: "Download",
     copySelection: "Copy selection",
+    traceLines: "+{n} lines",
+    hideTrace: "Hide trace",
+    gapLines: "Skipped {n} lines",
+    gapBytes: "Skipped ~{size}",
+    gapUnknown: "Some lines were skipped",
+    gapLoad: "Load",
+    hideInput: "Hide my commands",
+    inputMark: "you",
   },
   () => props.labels,
 )
@@ -269,16 +309,29 @@ const compiled = computed(() => (regex.value && term.value ? compilePattern(term
 const pattern = computed(() => compiled.value?.pattern ?? null)
 const patternFailed = computed(() => !!compiled.value?.error)
 
+/* The rows before any filter: each trace folded into its first line, which keeps its index. */
+const entries = computed<{ line: LogLine; n: number }[]>(() => {
+  // A line whose seq was shown already is a re-read range overlapping: the first copy stays.
+  const seen = new Set<number>()
+  const kept = parsedLines.value
+    .map((line, n) => ({ line, n }))
+    .filter(({ line }) => line.seq === undefined || (!seen.has(line.seq) && !!seen.add(line.seq)))
+    .filter(({ line }) => !hideInput.value || line.origin !== "input")
+  if (!props.joinTraces) return kept
+  return foldTraces(kept.map((entry) => entry.line)).map((entry) => ({ line: entry.line, n: kept[entry.n]!.n }))
+})
+const entryAt = computed(() => new Map(entries.value.map((entry) => [entry.n, entry.line])))
+
 const visibleLines = computed<{ line: LogLine; n: number; count: number }[]>(() => {
   const needle = props.filterMatches ? term.value.toLowerCase() : ""
   const wantedSources = sources.value.length ? new Set(sources.value) : null
   const inRegex = regex.value && !!needle
   const shown = levels.value.length ? new Set<LogLevel>(levels.value) : null
-  const filtered = parsedLines.value
-    .map((line, n) => ({ line, n }))
-    .filter(({ line }) => !shown || shown.has(line.level ?? "info"))
-    .filter(({ line }) => !wantedSources || (line.source !== undefined && wantedSources.has(line.source)))
-    .filter(({ line }) => inTimeRange(line.time, props.timeRange))
+  const filtered = entries.value
+    // A gap row stays through the level, source and time filters: the hole is in all of them.
+    .filter(({ line }) => !!line.gap || !shown || shown.has(line.level ?? "info"))
+    .filter(({ line }) => !!line.gap || !wantedSources || (line.source !== undefined && wantedSources.has(line.source)))
+    .filter(({ line }) => !!line.gap || inTimeRange(line.time, props.timeRange))
     .filter(({ line }) => inRegex || !needle || matchPositions([line], needle).length > 0)
 
   if (inRegex) {
@@ -329,7 +382,8 @@ function lineKey(n: number): number {
 }
 
 // ── toolbar: level chips and match navigation ───────────────────────
-const levelCounts = computed(() => countLevels<LogLevel>(parsedLines.value, "info"))
+const levelCounts = computed(() => countLevels<LogLevel>(entries.value.flatMap((entry) => (entry.line.gap ? [] : [entry.line])), "info"))
+const hasInput = computed(() => hideInput.value || parsedLines.value.some((line) => line.origin === "input"))
 const presentLevels = computed(() => LOG_LEVEL_ORDER.filter((l) => levelCounts.value.has(l)))
 const presentSources = computed(() => [...new Set(parsedLines.value.flatMap((l) => (l.source ? [l.source] : [])))].sort())
 
@@ -387,7 +441,7 @@ function onRowClick(event: MouseEvent) {
   if (event.target.closest("button")) return
   const el = event.target.closest<HTMLElement>("[data-log-row]")
   const n = el ? Number(el.dataset.logRow) : Number.NaN
-  const line = parsedLines.value[n]
+  const line = entryAt.value.get(n)
   if (!line) return
   const range = event.shiftKey && selectAnchor !== null
   if (!range) selectAnchor = n
@@ -396,14 +450,14 @@ function onRowClick(event: MouseEvent) {
 }
 
 const isSelected = (n: number) => !!selection.value && n >= selection.value[0] && n <= selection.value[1]
-const selectedLine = computed(() => (selection.value ? parsedLines.value[selection.value[0]] : undefined))
+const selectedLine = computed(() => (selection.value ? (entryAt.value.get(selection.value[0]) ?? parsedLines.value[selection.value[0]]) : undefined))
 
 // What a selection covers, or everything shown when nothing is selected. Hidden
 // lines inside the span stay out: what is exported is what was on screen.
 function chosenLines(): LogLine[] {
   const span = selection.value
   const rows = visibleLines.value.filter((row) => !span || (row.n >= span[0] && row.n <= span[1]))
-  return rows.map((row) => row.line)
+  return rows.flatMap((row) => (row.line.gap ? [] : [row.line]))
 }
 
 function copySelection() {
@@ -544,6 +598,64 @@ function cutHighlight(message: string): MessagePart[] {
   return parts
 }
 
+// ── folded stack traces ──────────────────────────────────────────────
+// A folded trace shows its first line and a toggle. Opened by hand, or by a
+// search that hits inside it; closing by hand wins over the search.
+const openedTraces = ref(new Set<number>())
+const closedTraces = ref(new Set<number>())
+/* In a virtual window rows keep one height, so an opened trace shows under the stream instead. */
+const traceBelow = ref<LogLine | null>(null)
+const folded = (line: LogLine) => props.joinTraces && isTrace(line.message)
+function hitInTrace(line: LogLine): boolean {
+  if (!term.value) return false
+  const rest = line.message.slice(line.message.indexOf("\n") + 1)
+  if (regex.value) return !!pattern.value?.test(rest)
+  return rest.toLowerCase().includes(term.value.toLowerCase())
+}
+function traceOpen(n: number, line: LogLine): boolean {
+  if (virtualise.value) return traceBelow.value === line
+  const key = lineKey(n)
+  if (closedTraces.value.has(key)) return false
+  return openedTraces.value.has(key) || hitInTrace(line)
+}
+function toggleTrace(n: number, line: LogLine) {
+  if (virtualise.value) {
+    traceBelow.value = traceBelow.value === line ? null : line
+    return
+  }
+  const key = lineKey(n)
+  const open = traceOpen(n, line)
+  const opened = new Set(openedTraces.value)
+  const closed = new Set(closedTraces.value)
+  if (open) {
+    opened.delete(key)
+    closed.add(key)
+  } else {
+    closed.delete(key)
+    opened.add(key)
+  }
+  openedTraces.value = opened
+  closedTraces.value = closed
+}
+function gapLabel(gap: NonNullable<LogLine["gap"]>): string {
+  if (gap.lines) return text.value.gapLines.replace("{n}", formatNumber(gap.lines))
+  if (gap.bytes) return text.value.gapBytes.replace("{size}", formatBytes(gap.bytes))
+  return text.value.gapUnknown
+}
+
+/* What a row prints: its first line (and the trace under it when open), or the whole message. */
+function segmentsOf(line: LogLine, n: number): { text: string; runs: LogLine["runs"]; block: boolean }[] {
+  if (folded(line)) {
+    const head = traceHead(line.message).head
+    const out = [{ text: head, runs: line.runs, block: false }]
+    if (!virtualise.value && traceOpen(n, line)) out.push({ text: line.message.slice(head.length + 1), runs: undefined, block: true })
+    return out
+  }
+  // Virtualised rows must stay one row tall: a multi-line message is shown on one line with ↵ marks.
+  if (virtualise.value && line.message.includes("\n")) return [{ text: line.message.replace(/\r?\n/g, " ↵ "), runs: undefined, block: false }]
+  return [{ text: line.message, runs: line.message.includes("\n") ? undefined : line.runs, block: false }]
+}
+
 // ── scrolling: virtual window, tail, scroll-back (see logTail) ─────────
 const {
   scrollRef,
@@ -599,12 +711,32 @@ const transitionProps = {
 // The viewer draws its own card frame and hides its overflow; a consumer
 // fitting it into a panel that already has a border, or giving it a fixed
 // height, needs those to give way rather than lose to stylesheet order.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "relative overflow-hidden rounded-card border border-line bg-surface font-mono text-xs leading-relaxed",
-    frozen.value ? "ring-1 ring-brand" : "",
-  ].join(" "),
+const ui = useUi<LogViewerPart>(
+  "logViewer",
+  () => ({
+    root: "relative overflow-hidden rounded-card border border-line bg-surface font-mono text-xs leading-relaxed",
+    frozen: "pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-brand px-2.5 py-1 text-[11px] font-medium text-ink-inverse",
+    list: "py-1",
+    row: "group relative flex items-start gap-0 px-0 leading-5 transition-colors hover:bg-surface-soft/60",
+    gap: "flex min-w-0 flex-1 items-center gap-2 border-y border-dashed border-line px-3 text-muted",
+    gapLoad: "rounded-xs px-1 font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+    rail: "absolute inset-y-0 left-0 w-0.5",
+    number: "mr-3 w-10 shrink-0 select-none text-right tabular-nums text-muted/70",
+    time: "mr-3 shrink-0 tabular-nums text-muted",
+    level: "mr-3 w-12 shrink-0 text-[10px] font-semibold uppercase tracking-[0.06em]",
+    source: "mr-2 shrink-0 text-muted-strong",
+    prompt: "mr-1.5 shrink-0 select-none font-semibold text-brand",
+    message: "min-w-0 pr-3",
+    hit: "rounded-xs bg-accent/30 text-ink",
+    inspector: "max-h-64 overflow-auto border-t border-line p-3",
+    traceToggle: "ml-2 inline-flex select-none items-center rounded-pill border border-line bg-surface px-1.5 align-[1px] text-[10px] font-medium leading-4 text-muted outline-none transition-colors hover:border-line-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    traceBelow: "max-h-64 overflow-auto whitespace-pre border-t border-line p-3 text-muted-strong",
+    jump: "group flex items-center gap-1.5 rounded-pill border border-line bg-surface-overlay px-3 py-1 text-xs font-medium text-ink shadow-[var(--shadow-panel)] backdrop-blur outline-none transition-colors hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring",
+    trace: "block text-muted-strong",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, frozen.value ? "ring-1 ring-brand" : ""].join(" "))
 </script>
 
 <template>
@@ -630,7 +762,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     >
       <div
         v-if="frozen"
-        class="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-brand px-2.5 py-1 text-[11px] font-medium text-ink-inverse"
+        :class="ui.frozen" data-part="frozen"
       >
         {{ frozenLabel ?? text.frozen }}
       </div>
@@ -644,6 +776,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       v-model:sources="sources"
       v-model:regex="regex"
       v-model:grouped="grouped"
+      v-model:hide-input="hideInput"
+      :has-input="hasInput"
       :text="text"
       :term="term"
       :match-label="matchLabel"
@@ -709,7 +843,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       <component
         :is="virtualise ? 'ol' : TransitionGroup"
         v-bind="virtualise ? {} : transitionProps"
-        class="py-1"
+        :class="ui.list" data-part="list"
         @click="onRowClick"
         @contextmenu="onRowContext"
         @pointerdown="onRowPointerDown"
@@ -724,19 +858,37 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
           v-for="{ line, n, count } in renderedLines"
           :key="lineKey(n)"
           :data-log-row="n"
-          class="group relative flex items-start gap-0 px-0 leading-5 transition-colors hover:bg-surface-soft/60"
-          :class="[metaFor(line.level).sel, n === currentRow ? 'bg-accent/15' : '', isFresh(n) ? 'lp-log-row-fresh' : '', isSelected(n) ? 'bg-brand/15' : '']"
+          :class="[ui.row, metaFor(line.level).sel, n === currentRow ? 'bg-accent/15' : '', isFresh(n) ? 'lp-log-row-fresh' : '', isSelected(n) ? 'bg-brand/15' : '']" data-part="row"
           :aria-current="n === currentRow ? 'true' : undefined"
           :data-selected="isSelected(n) ? '' : undefined"
+          :data-origin="line.origin"
+          :data-gap="line.gap ? '' : undefined"
         >
+          <!-- A hole in the stream: what was skipped, and the way to read it. -->
+          <span
+            v-if="line.gap"
+            :class="ui.gap"
+            data-part="gap"
+          >
+            <LpIcon name="lucide:unfold-vertical" :size="12" class="shrink-0" />
+            <span class="truncate">{{ gapLabel(line.gap) }}</span>
+            <LpLoader v-if="line.gap.loading" size="inline" :delay="0" class="text-[12px]" />
+            <button
+              v-else
+              type="button"
+              :class="ui.gapLoad"
+              data-part="gap-load"
+              @click="emit('gap-load', { line, index: n })"
+            >{{ text.gapLoad }}</button>
+          </span>
+          <template v-else>
           <!-- level rail -->
           <!-- Level rail: absolutely positioned so it spans the FULL row height
                regardless of content — self-stretch only reached the flex line box
                (shorter than the relaxed line-height), which left visible gaps
                between rows. A spacer keeps the text indented past it. -->
           <span
-            class="absolute inset-y-0 left-0 w-0.5"
-            :class="metaFor(line.level).rail"
+            :class="[ui.rail, metaFor(line.level).rail]" data-part="rail"
             aria-hidden="true"
           />
           <span class="mr-2 w-0.5 shrink-0" aria-hidden="true" />
@@ -744,57 +896,64 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
           <!-- line number -->
           <span
             v-if="lineNumbers"
-            class="mr-3 w-10 shrink-0 select-none text-right tabular-nums text-muted/70"
+            :class="ui.number" data-part="number"
           >{{ n + lineOffset + 1 }}</span>
 
           <!-- timestamp -->
           <span
             v-if="showTime"
-            class="mr-3 shrink-0 tabular-nums text-muted"
+            :class="ui.time" data-part="time"
           >{{ fmtTime(line.time) }}</span>
 
           <!-- level chip -->
           <span
             v-if="showLevel"
-            class="mr-3 w-12 shrink-0 text-[10px] font-semibold uppercase tracking-[0.06em]"
-            :class="metaFor(line.level).chip"
-          >{{ line.level ?? "info" }}</span>
+            :class="[ui.level, metaFor(line.level).chip]" data-part="level"
+          >{{ line.origin === "input" ? text.inputMark : (line.level ?? "info") }}</span>
 
           <!-- source tag -->
           <span
             v-if="line.source"
-            class="mr-2 shrink-0 text-muted-strong"
+            :class="ui.source" data-part="source"
           >[{{ line.source }}]</span>
 
+          <!-- A command the user typed, echoed: marked with a prompt and drawn in full ink. -->
+          <span v-if="line.origin === 'input'" :class="ui.prompt" data-part="prompt" aria-hidden="true">›</span>
           <!-- message -->
           <span
-            class="min-w-0 pr-3"
-            :class="[metaFor(line.level).text, wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre']"
+            :class="[ui.message, line.origin === 'input' ? 'font-medium text-ink' : metaFor(line.level).text, wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre']" data-part="message"
           >
-            <!-- Virtualised rows must stay one row tall, so a multi-line
-                 message (a stack trace) is shown on one line with ↵ marks;
-                 copying still yields the original text. -->
-            <template
-              v-for="(part, p) in splitHighlight(virtualise ? line.message.replace(/\r?\n/g, ' ↵ ') : line.message)"
-              :key="p"
-            >
+            <template v-for="(seg, si) in segmentsOf(line, n)" :key="si">
+              <span :class="seg.block ? ui.trace : ''" :data-part="seg.block ? 'trace' : undefined">
+                <template v-for="(part, p) in splitHighlight(seg.text)" :key="p">
+                  <button
+                    v-if="part.id"
+                    type="button"
+                    class="rounded-xs text-brand underline outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                    @click="emit('id-click', { kind: part.id.kind, value: part.id.value, line })"
+                  >{{ part.text }}</button>
+                  <mark
+                    v-else-if="part.hit"
+                    :class="ui.hit" data-part="hit"
+                  >{{ part.text }}</mark>
+                  <template v-else>
+                    <span
+                      v-for="(piece, k) in colorPieces(part.text, part.offset, seg.runs)"
+                      :key="k"
+                      :style="piece.style"
+                    >{{ piece.text }}</span>
+                  </template>
+                </template>
+              </span>
+              <!-- A folded trace: how many lines it holds, and the way to them. -->
               <button
-                v-if="part.id"
+                v-if="si === 0 && folded(line)"
                 type="button"
-                class="rounded-xs text-brand underline outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-                @click="emit('id-click', { kind: part.id.kind, value: part.id.value, line })"
-              >{{ part.text }}</button>
-              <mark
-                v-else-if="part.hit"
-                class="rounded-xs bg-accent/30 text-ink"
-              >{{ part.text }}</mark>
-              <template v-else>
-                <span
-                  v-for="(piece, k) in colorPieces(part.text, part.offset, line.message.includes('\n') ? undefined : line.runs)"
-                  :key="k"
-                  :style="piece.style"
-                >{{ piece.text }}</span>
-              </template>
+                :class="ui.traceToggle"
+                :aria-expanded="traceOpen(n, line) ? 'true' : 'false'"
+                data-part="trace-toggle"
+                @click="toggleTrace(n, line)"
+              >{{ traceOpen(n, line) ? text.hideTrace : text.traceLines.replace("{n}", String(traceHead(line.message).more)) }}</button>
             </template>
             <!-- compact: how many consecutive identical lines were folded here.
                  Keyed on count so each new fold re-mounts the chip and pops it,
@@ -812,6 +971,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
               >×{{ count }}</LpBadge>
             </Transition>
           </span>
+          </template>
         </li>
         <li
           v-if="virtualise && padBottom > 0"
@@ -827,8 +987,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     <LpLogInspector
       v-if="inspector && selectedLine"
       :message="selectedLine.message"
-      class="max-h-64 overflow-auto border-t border-line p-3"
+      :class="ui.inspector" data-part="inspector"
     />
+    <!-- A trace opened from a virtual window, where rows keep one height. -->
+    <pre
+      v-if="traceBelow"
+      :class="ui.traceBelow"
+      data-part="trace-below"
+    >{{ traceBelow.message }}</pre>
 
     <!-- jump-to-latest: shown only when tailing and scrolled away. The
          Transition rides an outer wrapper so its transform/opacity don't fight
@@ -842,7 +1008,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       <div v-if="showJump" class="absolute inset-x-0 bottom-3 flex justify-center">
         <button
           type="button"
-          class="group flex items-center gap-1.5 rounded-pill border border-line bg-surface-overlay px-3 py-1 text-xs font-medium text-ink shadow-[var(--shadow-panel)] backdrop-blur outline-none transition-colors hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring"
+          :class="ui.jump" data-part="jump"
           @click="scrollToBottom"
         >
           <LpIcon

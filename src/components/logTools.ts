@@ -296,3 +296,77 @@ export function exportLines<L>(lines: readonly L[], format: LogExportFormat, asT
 export function rowSpan(from: number, to: number): [number, number] {
   return from <= to ? [from, to] : [to, from]
 }
+
+/*
+ * Stack traces. A runtime writes one error over many lines (Java's `\tat`
+ * frames and `Caused by:`, Node's `    at`, Python's `File "…", line n`), and a
+ * stream that delivers them line by line made one error look like thirty:
+ * thirty rows, thirty hits for a search, thirty in the error count. Those
+ * lines belong to the line before them.
+ */
+const FRAME = /^\s+at\s+\S/
+const PY_FRAME = /^\s+File ".+", line \d+/
+const TRACE_TAIL = /^\s*(?:\.\.\. \d+ (?:more|common frames omitted)|Caused by: |Suppressed: |Traceback \(most recent call last\):)/
+const EXCEPTION = /^[\w$.]*(?:Exception|Error|Throwable|Panic)\b(?::.*)?$/
+
+/** The kind of trace line a message is, or null for an ordinary line. */
+function traceKind(message: string): "frame" | "py-frame" | "tail" | null {
+  if (FRAME.test(message)) return "frame"
+  if (PY_FRAME.test(message)) return "py-frame"
+  if (TRACE_TAIL.test(message)) return "tail"
+  return null
+}
+
+/** True when a message spans lines and the lines after the first read as a stack trace. */
+export function isTrace(message: string): boolean {
+  const cut = message.indexOf("\n")
+  if (cut < 0) return false
+  return message.slice(cut + 1).split(/\r?\n/).some((rest) => traceKind(rest) !== null || EXCEPTION.test(rest.trim()))
+}
+
+/** The first line of a message and how many follow it. */
+export function traceHead(message: string): { head: string; more: number } {
+  const lines = message.split(/\r?\n/)
+  return { head: lines[0]!, more: lines.length - 1 }
+}
+
+/**
+ * Folds the lines of each stack trace into the line that opened it: the
+ * frames, `Caused by:` and `... n more`, a Python frame's code line, and the
+ * exception's own line just before its frames or just after them. A line from
+ * another source never joins. Each entry keeps the index of its first line; a
+ * folded line with no level of its own reads as an error.
+ */
+export function joinTraces<L extends { message: string; level?: string; source?: string; gap?: unknown; origin?: string }>(lines: readonly L[]): { line: L; n: number }[] {
+  const out: { line: L; n: number; parts: string[]; open: boolean }[] = []
+  let previousKind: ReturnType<typeof traceKind> = null
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n]!
+    const head = out[out.length - 1]
+    const kind = traceKind(line.message)
+    const sameSource = !!head && head.line.source === line.source
+    const nextIsFrame = n + 1 < lines.length && traceKind(lines[n + 1]!.message) === "frame"
+    // A gap row and a typed command never fold, either way.
+    const joins: boolean =
+      sameSource &&
+      !head.line.gap &&
+      !line.gap &&
+      head.line.origin !== "input" &&
+      line.origin !== "input" &&
+      (kind !== null ||
+        // A Python frame's code line, indented under it.
+        (previousKind === "py-frame" && /^\s{2,}\S/.test(line.message)) ||
+        // The exception's line: before its frames (Java), or closing them (Python).
+        (EXCEPTION.test(line.message.trim()) && (nextIsFrame || (head.open && previousKind !== null))))
+    if (joins) {
+      head.parts.push(line.message)
+      head.open = true
+    } else {
+      out.push({ line, n, parts: [line.message], open: false })
+    }
+    previousKind = joins ? (kind ?? (previousKind === "py-frame" ? "frame" : null)) : null
+  }
+  return out.map(({ line, n, parts }) =>
+    parts.length === 1 ? { line, n } : { line: { ...line, message: parts.join("\n"), level: line.level ?? "error" }, n },
+  )
+}

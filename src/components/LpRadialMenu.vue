@@ -10,6 +10,9 @@ export interface RadialMenuItem {
   disabled?: boolean
 }
 
+/** The radial menu's parts, for its `ui` prop, `lpConfig({ ui: { radialMenu } })` and `[data-part]` CSS. */
+export type RadialMenuPart = "root" | "ring" | "disc" | "item" | "icon" | "initials" | "label" | "trigger" | "triggerIcon"
+
 /** Wording of LpRadialMenu. */
 export type RadialMenuLabels = {
   /** The trigger's name while no `label` is given. */
@@ -39,6 +42,7 @@ import { computed, nextTick, ref, useId, watch } from "vue"
 import { nodeWindow } from "../composables/useView"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import LpIcon from "./LpIcon.vue"
 
@@ -57,6 +61,13 @@ const props = withDefaults(
     sweep?: number
     disabled?: boolean
     labels?: Partial<RadialMenuLabels>
+    /**
+     * Classes for the parts: root, ring (the menu around the trigger), disc
+     * (the round backdrop behind the choices), item (a choice), icon (its
+     * icon), initials (its two letters when it has no icon), label (the
+     * active choice's name), trigger (the button), triggerIcon.
+     */
+    ui?: UiOverrides<RadialMenuPart>
   }>(),
   { icon: "lucide:plus", radius: 76, start: -90, sweep: 360, disabled: false },
 )
@@ -204,23 +215,40 @@ watch(open, (now, _, onCleanup) => {
   onCleanup(() => doc.removeEventListener("pointerdown", away, true))
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-grid place-items-center")
+const ui = useUi<RadialMenuPart>(
+  "radialMenu",
+  () => ({
+    root: "relative inline-grid place-items-center",
+    ring: "pointer-events-none absolute left-1/2 top-1/2 z-20 size-0",
+    disc: "absolute rounded-full border border-line bg-surface-raised/70 shadow-panel backdrop-blur-sm transition-[scale,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+    item: "pointer-events-auto absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-md outline-none transition-[transform,opacity,background-color,color,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface motion-reduce:transition-none",
+    icon: "",
+    initials: "text-xs font-semibold",
+    label: "pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-control bg-ink px-2 py-0.5 text-xs font-medium text-ink-inverse",
+    trigger:
+      "relative z-30 grid size-12 touch-none select-none place-items-center rounded-full bg-brand text-ink-inverse shadow-panel outline-none transition-[scale,rotate] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-95 disabled:opacity-50 motion-reduce:transition-none",
+    triggerIcon: "",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" v-bind="rest" :class="rootClass" data-lp-radial-menu :data-state="open ? 'open' : 'closed'">
+  <div ref="root" v-bind="rest" :class="rootClass" data-lp-radial-menu data-part="root" :data-state="open ? 'open' : 'closed'">
     <!-- The ring: each choice flies out from the centre to its place. -->
     <div
       :id="menuId"
       role="menu"
       :aria-label="label ?? labels.open"
-      class="pointer-events-none absolute left-1/2 top-1/2 z-20 size-0"
-      :class="open ? 'visible' : 'invisible transition-[visibility] duration-[var(--duration-medium)] motion-reduce:transition-none'"
+      :class="[ui.ring, open ? 'visible' : 'invisible transition-[visibility] duration-[var(--duration-medium)] motion-reduce:transition-none']"
+      data-part="ring"
       @keydown="onMenuKeydown"
     >
       <span
-        class="absolute rounded-full border border-line bg-surface-raised/70 shadow-panel backdrop-blur-sm transition-[scale,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-        :class="open ? 'scale-100 opacity-100' : 'scale-50 opacity-0'"
+        :class="[ui.disc, open ? 'scale-100 opacity-100' : 'scale-50 opacity-0']"
+        data-part="disc"
         :style="{ width: `${radius * 2 + 56}px`, height: `${radius * 2 + 56}px`, left: `${-radius - 28}px`, top: `${-radius - 28}px` }"
         aria-hidden="true"
       />
@@ -233,14 +261,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
         :aria-disabled="item.disabled ? 'true' : undefined"
         :title="item.label"
         :aria-label="item.label"
-        class="pointer-events-auto absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border shadow-md outline-none transition-[transform,opacity,background-color,color,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface motion-reduce:transition-none"
-        :class="
+        data-part="item"
+        :class="[
+          ui.item,
           active === i
             ? 'scale-110 border-brand bg-brand text-ink-inverse'
             : item.disabled
               ? 'cursor-not-allowed border-line bg-surface-raised text-ink opacity-40'
-              : 'border-line bg-surface-raised text-ink hover:bg-brand-soft hover:text-brand'
-        "
+              : 'border-line bg-surface-raised text-ink hover:bg-brand-soft hover:text-brand',
+        ]"
         :style="{
           transform: open ? `translate(${place(i).x}px, ${place(i).y}px)` : 'translate(0, 0) scale(0.4)',
           opacity: open ? undefined : 0,
@@ -253,14 +282,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
         @pointerenter="!item.disabled && (active = i)"
       >
         <slot name="item" :item="item" :active="active === i">
-          <LpIcon v-if="item.icon" :name="item.icon" :size="18" />
-          <span v-else class="text-xs font-semibold">{{ item.label.slice(0, 2) }}</span>
+          <LpIcon v-if="item.icon" :name="item.icon" :size="18" :class="ui.icon || undefined" data-part="icon" />
+          <span v-else :class="ui.initials" data-part="initials">{{ item.label.slice(0, 2) }}</span>
         </slot>
       </button>
       <!-- The name of the choice under the pointer or the focus, in the middle of the ring. -->
       <span
         v-if="open && active >= 0"
-        class="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-control bg-ink px-2 py-0.5 text-xs font-medium text-ink-inverse"
+        :class="ui.label"
+        data-part="label"
         :style="{ top: `${radius + 36}px` }"
         aria-hidden="true"
       >{{ items[active]?.label }}</span>
@@ -274,8 +304,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
       aria-haspopup="menu"
       :aria-expanded="open ? 'true' : 'false'"
       :aria-controls="menuId"
-      class="relative z-30 grid size-12 touch-none select-none place-items-center rounded-full bg-brand text-ink-inverse shadow-panel outline-none transition-[scale,rotate] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-95 disabled:opacity-50 motion-reduce:transition-none"
-      :class="open ? 'rotate-45' : ''"
+      :class="[ui.trigger, open ? 'rotate-45' : '']"
+      data-part="trigger"
       data-lp-radial-trigger
       @pointerdown="onPointerdown"
       @pointermove="onPointermove"
@@ -285,7 +315,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
       @keydown="onTriggerKeydown"
     >
       <slot name="trigger" :open="open">
-        <LpIcon :name="icon" :size="20" />
+        <LpIcon :name="icon" :size="20" :class="ui.triggerIcon || undefined" data-part="triggerIcon" />
       </slot>
     </button>
   </div>

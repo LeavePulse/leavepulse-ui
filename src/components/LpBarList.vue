@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The bar list's parts, for its `ui` prop, `lpConfig({ ui: { barList } })` and `[data-part]` CSS. */
+export type BarListPart = "root" | "row" | "label" | "bar" | "image" | "icon" | "name" | "value" | "share" | "amount" | "more"
+
 /** Wording of LpBarList. */
 export type BarListLabels = { more: string; less: string }
 
@@ -47,6 +50,7 @@ import { computed, onMounted, ref } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneColor } from "./tone"
@@ -65,6 +69,13 @@ const props = withDefaults(
     /** Each row's share of the total, as a percentage beside the value. */
     share?: boolean
     labels?: Partial<BarListLabels>
+    /**
+     * Classes per part: root (the list), row, label (the box with the bar and
+     * the name; a link or button when the row is one), bar (the fill), image,
+     * icon, name, value (the figures at the end), share (the percentage),
+     * amount (the value itself), more (the "+N more" button).
+     */
+    ui?: UiOverrides<BarListPart>
   }>(),
   { sort: "desc", tone: "brand" },
 )
@@ -95,43 +106,60 @@ const colorOf = (item: BarListItem) => toneColor(item.color ?? props.tone)
 const grown = ref(false)
 onMounted(() => requestAnimationFrame(() => (grown.value = true)))
 
-const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => "m-0 flex list-none flex-col gap-1.5 p-0")
+const ui = useUi<BarListPart>(
+  "barList",
+  () => ({
+    root: "m-0 flex list-none flex-col gap-1.5 p-0",
+    row: "flex items-center gap-3 text-sm",
+    label: "relative flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-inner px-2 text-start text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    bar: "absolute inset-y-0 start-0 rounded-inner opacity-20 transition-[width] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none",
+    image: "relative size-4 shrink-0 rounded-full object-cover",
+    icon: "relative shrink-0 text-muted",
+    name: "relative truncate",
+    value: "flex min-w-16 shrink-0 items-baseline justify-end gap-2 text-end tabular-nums",
+    share: "text-xs text-muted",
+    amount: "text-muted-strong",
+    more: "rounded-inner px-2 py-0.5 text-xs text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <ul v-bind="restAttrs" :class="rootClass" data-lp-bar-list>
+  <ul v-bind="restAttrs" :class="rootClass" data-lp-bar-list data-part="root">
     <LpContextMenu v-for="(item, i) in shown" :key="item.id ?? item.name + i" :items="itemMenu ? itemMenu(item) : []" :title="item.name">
-    <li class="flex items-center gap-3 text-sm" data-part="row">
+    <li :class="ui.row" data-part="row">
       <component
         :is="item.href ? linkOf(item.href).is : onSelect ? 'button' : 'div'"
         v-bind="item.href ? linkOf(item.href).props : {}"
         :type="!item.href && onSelect ? 'button' : undefined"
-        class="relative flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-inner px-2 text-start text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        :class="item.href || onSelect ? 'hover:bg-ink/[0.04]' : ''"
+        :class="[ui.label, item.href || onSelect ? 'hover:bg-ink/[0.04]' : '']"
+        data-part="label"
         :aria-label="`${item.name}, ${fmt(item.value)}${share ? `, ${pct(item)}` : ''}`"
         @click="!item.href && onSelect?.(item)"
       >
         <span
-          class="absolute inset-y-0 start-0 rounded-inner opacity-20 transition-[width] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+          :class="ui.bar"
           :style="{ width: grown ? `${(Math.max(0, item.value) / max) * 100}%` : '0%', background: colorOf(item), transitionDelay: `${i * 30}ms` }"
           aria-hidden="true"
           data-part="bar"
         />
-        <img v-if="item.image" :src="item.image" alt="" class="relative size-4 shrink-0 rounded-full object-cover" />
-        <LpIcon v-else-if="item.icon" :name="item.icon" :size="14" class="relative shrink-0 text-muted" />
-        <span class="relative truncate">{{ item.name }}</span>
+        <img v-if="item.image" :src="item.image" alt="" :class="ui.image" data-part="image" />
+        <LpIcon v-else-if="item.icon" :name="item.icon" :size="14" :class="ui.icon" data-part="icon" />
+        <span :class="ui.name" data-part="name">{{ item.name }}</span>
       </component>
-      <span class="flex min-w-16 shrink-0 items-baseline justify-end gap-2 text-end tabular-nums" aria-hidden="true" data-part="value">
+      <span :class="ui.value" aria-hidden="true" data-part="value">
         <slot name="meta" :item="item" :share="shareOf(item)" />
-        <span v-if="share" class="text-xs text-muted" data-part="share">{{ pct(item) }}</span>
-        <span class="text-muted-strong">{{ fmt(item.value) }}</span>
+        <span v-if="share" :class="ui.share" data-part="share">{{ pct(item) }}</span>
+        <span :class="ui.amount" data-part="amount">{{ fmt(item.value) }}</span>
       </span>
     </li>
     </LpContextMenu>
     <li v-if="rest > 0">
       <button
         type="button"
-        class="rounded-inner px-2 py-0.5 text-xs text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+        :class="ui.more"
         :aria-expanded="expanded ? 'true' : 'false'"
         data-part="more"
         @click="expanded = !expanded"

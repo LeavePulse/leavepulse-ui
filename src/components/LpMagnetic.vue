@@ -3,6 +3,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+/* lp-ui: none — a pure effect: it moves the consumer's slot and draws nothing of its own */
 /*
  * LpMagnetic — leans what it wraps toward a nearby pointer and lets it spring
  * back when the pointer leaves.

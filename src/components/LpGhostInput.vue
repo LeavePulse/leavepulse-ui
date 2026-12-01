@@ -2,6 +2,12 @@
 // Attributes go to the LpInput inside (label, hint, size, icon, aria-*…).
 export default { inheritAttrs: false }
 
+/**
+ * The ghost input's parts, for its `ui` prop, `lpConfig({ ui: { ghostInput } })` and `[data-part]` CSS:
+ * its own, plus LpInput's (root, input, …), which go on to the field inside.
+ */
+export type GhostInputPart = "host" | "overlay" | "ghost" | "word" | InputPart
+
 /** Wording of LpGhostInput. `{text}` is the suggested rest. */
 export type GhostInputLabels = {
   /** Read out when a suggestion appears. */
@@ -54,7 +60,8 @@ import { prefersReducedMotion } from "../composables/easing"
 import { splitText } from "./textSplit"
 import { useLabels } from "../composables/useLpConfig"
 import { nodeWindow } from "../composables/useView"
-import LpInput from "./LpInput.vue"
+import LpInput, { type InputPart } from "./LpInput.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -84,6 +91,13 @@ const props = withDefaults(
     invalid?: boolean
     disabled?: boolean
     required?: boolean
+    /**
+     * Class overrides per part: host (the wrapper round the field), overlay
+     * (the layer the suggestion is drawn on, over the field's text), ghost (the
+     * suggested rest), word (one word of it, clickable). LpInput's own parts
+     * (root, input, prefix, …) are handed to the field inside.
+     */
+    ui?: UiOverrides<GhostInputPart>
   }>(),
   { debounce: 500, stream: 45, arrow: "word", minChars: 1 },
 )
@@ -97,6 +111,17 @@ const emit = defineEmits<{
 const labels = useLabels<GhostInputLabels>("ghostInput", { suggestion: "Suggestion: {text}. Press Tab to accept." }, () => props.labels)
 
 const field = ref<InstanceType<typeof LpInput> | null>(null)
+
+const ui = useUi<"host" | "overlay" | "ghost" | "word">(
+  "ghostInput",
+  () => ({
+    host: "relative",
+    overlay: "pointer-events-none absolute overflow-hidden whitespace-pre",
+    ghost: "text-muted/70",
+    word: "pointer-events-auto cursor-pointer rounded-[3px] transition-colors duration-(--duration-fast) hover:bg-brand-soft hover:text-ink animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none",
+  }),
+  () => props.ui,
+)
 const input = computed(() => (field.value?.input as HTMLInputElement | null | undefined) ?? null)
 const host = ref<HTMLElement | null>(null)
 
@@ -284,11 +309,12 @@ const announced = computed(() => (rest.value ? labels.value.suggestion.replace("
 </script>
 
 <template>
-  <div ref="host" class="relative" data-lp-ghost-input>
+  <div ref="host" :class="ui.host" data-lp-ghost-input data-part="host">
     <LpInput
       ref="field"
       v-model="model"
       v-bind="$attrs"
+      :ui="props.ui"
       :label="label"
       :hint="hint"
       :error="error"
@@ -304,7 +330,8 @@ const announced = computed(() => (rest.value ? labels.value.suggestion.replace("
       <template v-for="(_, name) in $slots" #[name]="scope"><slot :name="name" v-bind="scope ?? {}" /></template>
     </LpInput>
     <div
-      class="pointer-events-none absolute overflow-hidden whitespace-pre"
+      :class="ui.overlay"
+      data-part="overlay"
       :style="{
         left: `${box.left}px`,
         top: `${box.top}px`,
@@ -321,14 +348,16 @@ const announced = computed(() => (rest.value ? labels.value.suggestion.replace("
         <span class="invisible">{{ model }}</span><span
           v-if="rest"
           :key="ghostFor"
-          class="text-muted/70"
+          :class="ui.ghost"
           data-lp-ghost
+          data-part="ghost"
         ><template v-for="piece in shownWordsList" :key="piece.key"
           ><template v-if="piece.kind === 'space'">{{ piece.text }}</template
           ><span
             v-else
-            class="pointer-events-auto cursor-pointer rounded-[3px] transition-colors duration-(--duration-fast) hover:bg-brand-soft hover:text-ink animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none"
+            :class="ui.word"
             data-lp-ghost-word
+            data-part="word"
             @mousedown.prevent
             @click="take(rest.slice(0, piece.upTo))"
           >{{ piece.text }}</span

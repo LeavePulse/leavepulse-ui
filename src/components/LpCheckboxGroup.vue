@@ -1,6 +1,9 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** The checkbox group's parts, for its `ui` prop, `lpConfig({ ui: { checkboxGroup } })` and `[data-part]` CSS. */
+export type CheckboxGroupPart = "root" | "option" | "label" | "icon"
 </script>
 
 <script setup lang="ts">
@@ -21,6 +24,7 @@ import { useLabels } from "../composables/useLpConfig"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { detachField, mergeDescribedBy, useOwnField } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
 import LpIcon from "./LpIcon.vue"
 import LpCheckbox from "./LpCheckbox.vue"
@@ -41,8 +45,13 @@ const props = withDefaults(
     variant?: "list" | "cards"
     orientation?: "vertical" | "horizontal"
     labels?: Partial<CheckboxGroupLabels>
+    /**
+     * Class overrides per part: root (the group), option (one LpCheckbox, its row
+     * or card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), icon (an option's icon).
+     */
+    ui?: UiOverrides<CheckboxGroupPart>
   }>(),
-  { variant: "list", orientation: "vertical" },
+  { variant: "list", orientation: "vertical", ui: undefined },
 )
 const model = defineModel<string[]>({ default: () => [] })
 
@@ -68,15 +77,23 @@ function toggle(value: string, on: boolean) {
   model.value = props.options.map((o) => o.value).filter((v) => set.has(v))
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () =>
-    props.variant === "cards"
-      ? CHOICE_GRID
-      : props.orientation === "horizontal"
-        ? "flex flex-wrap gap-x-5 gap-y-2"
-        : "flex flex-col gap-2",
-  () => ownAttrs(),
+const ui = useUi<CheckboxGroupPart>(
+  "checkboxGroup",
+  () => ({
+    root:
+      props.variant === "cards"
+        ? CHOICE_GRID
+        : props.orientation === "horizontal"
+          ? "flex flex-wrap gap-x-5 gap-y-2"
+          : "flex flex-col gap-2",
+    option: props.variant === "cards" ? CHOICE_CARD : "",
+    label: "inline-flex min-w-0 items-center gap-2",
+    icon: "shrink-0 text-muted",
+  }),
+  () => props.ui,
 )
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 </script>
 
 <template>
@@ -90,6 +107,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       v-bind="rest"
       :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
       data-lp-checkbox-group
+      data-part="root"
     >
       <!-- Each option is an LpCheckbox: its box, label, description and motion, laid out as a card when asked. -->
       <LpCheckbox
@@ -98,11 +116,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :model-value="model.includes(opt.value)"
         :disabled="opt.disabled || field.disabled"
         :description="opt.description"
-        :class="[variant === 'cards' ? CHOICE_CARD : '', opt.disabled ? 'cursor-not-allowed text-muted' : '']"
+        :class="[ui.option, opt.disabled ? 'cursor-not-allowed text-muted' : '']"
         @update:model-value="(on: boolean) => toggle(opt.value, on)"
       >
-        <span class="inline-flex min-w-0 items-center gap-2" :class="variant === 'cards' ? 'font-medium' : ''">
-          <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" class="shrink-0 text-muted" />{{ opt.label }}
+        <span :class="[ui.label, variant === 'cards' ? 'font-medium' : '']" data-part="label">
+          <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="ui.icon" data-part="icon" />{{ opt.label }}
         </span>
       </LpCheckbox>
     </div>

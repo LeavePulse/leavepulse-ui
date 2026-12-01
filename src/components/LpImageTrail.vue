@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The image trail's parts, for its `ui` prop, `lpConfig({ ui: { imageTrail } })` and `[data-part]` CSS. */
+export type ImageTrailPart = "root" | "layer" | "image" | "content"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -21,6 +24,7 @@ export default { inheritAttrs: false }
 import { onBeforeUnmount, ref } from "vue"
 import { easingToken, prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -34,6 +38,8 @@ const props = withDefaults(
     /** Most images out at once. */
     max?: number
     disabled?: boolean
+    /** Class overrides per part: root, layer (where the images land), image (one trail image), content (the slot above them). */
+    ui?: UiOverrides<ImageTrailPart>
   }>(),
   { spacing: 90, lifetime: 900, size: "8rem", max: 12, disabled: false },
 )
@@ -65,7 +71,8 @@ function spawn(x: number, y: number) {
   img.alt = ""
   img.draggable = false
   img.dataset.lpTrailImage = ""
-  img.className = "pointer-events-none absolute rounded-card object-cover shadow-panel"
+  img.className = ui.value.image
+  img.dataset.part = "image"
   Object.assign(img.style, { left: `${x}px`, top: `${y}px`, width: props.size, translate: "-50% -50%" })
   host.append(img)
   const tilt = (Math.random() - 0.5) * 14
@@ -92,13 +99,23 @@ function onPointerleave() {
 
 onBeforeUnmount(() => live.forEach((a) => a.cancel()))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative isolate overflow-hidden")
+const ui = useUi<ImageTrailPart>(
+  "imageTrail",
+  () => ({
+    root: "relative isolate overflow-hidden",
+    layer: "pointer-events-none absolute inset-0 z-0",
+    image: "pointer-events-none absolute rounded-card object-cover shadow-panel",
+    content: "relative z-[1] h-full",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-image-trail @pointermove="onPointermove" @pointerleave="onPointerleave">
-    <div ref="layer" class="pointer-events-none absolute inset-0 z-0" aria-hidden="true" />
-    <div class="relative z-[1] h-full">
+  <div v-bind="rest" :class="rootClass" data-lp-image-trail data-part="root" @pointermove="onPointermove" @pointerleave="onPointerleave">
+    <div ref="layer" :class="ui.layer" data-part="layer" aria-hidden="true" />
+    <div :class="ui.content" data-part="content">
       <slot />
     </div>
   </div>

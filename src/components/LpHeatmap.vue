@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The heatmap's parts, for its `ui` prop, `lpConfig({ ui: { heatmap } })` and `[data-part]` CSS. */
+export type HeatmapPart = "root" | "grid" | "columnLabel" | "rowLabel" | "cell" | "legend" | "readout" | "swatch"
+
 /** Wording of LpHeatmap. */
 export type HeatmapLabels = { less: string; more: string }
 </script>
@@ -28,6 +31,7 @@ import { useReveal } from "../composables/useReveal"
 import { toneLook } from "./tone"
 import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -43,6 +47,12 @@ const props = withDefaults(
     columnLabelEvery?: number
     caption?: string
     labels?: Partial<HeatmapLabels>
+    /**
+     * Classes per part: root, grid (the table), columnLabel and rowLabel (the
+     * headers), cell, legend (the row under the grid), readout (the cell read
+     * out in it), swatch (each step of the less-to-more scale).
+     */
+    ui?: UiOverrides<HeatmapPart>
   }>(),
   { tone: "brand", steps: 5, columnLabelEvery: 1 },
 )
@@ -92,16 +102,31 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 const { el, revealed } = useReveal({ threshold: 0.2 })
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-w-full flex-col gap-2 overflow-x-auto")
+const ui = useUi<HeatmapPart>(
+  "heatmap",
+  () => ({
+    root: "inline-flex max-w-full flex-col gap-2 overflow-x-auto",
+    grid: "border-separate border-spacing-[3px] text-[10px] text-muted",
+    columnLabel: "font-normal",
+    rowLabel: "pe-1 text-end font-normal",
+    cell: "size-4 min-w-4 rounded-[3px] p-0 outline-none transition-[background-color,opacity,scale] duration-[var(--duration-slow)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface motion-reduce:transition-none",
+    legend: "flex items-center justify-end gap-1 text-[10px] text-muted",
+    readout: "me-auto min-h-[1lh] tabular-nums text-ink",
+    swatch: "size-3 rounded-[3px]",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="el" v-bind="rest" :class="rootClass" data-lp-heatmap>
+  <div ref="el" v-bind="rest" :class="rootClass" data-lp-heatmap data-part="root">
     <!-- A grid: one Tab stop, arrows walk the cells, and the cell under focus or the pointer is read out below. -->
     <table
       role="grid"
       :aria-label="caption"
-      class="border-separate border-spacing-[3px] text-[10px] text-muted"
+      :class="ui.grid"
+      data-part="grid"
       @keydown="onKeydown"
       @pointerleave="pointed = null"
     >
@@ -109,22 +134,22 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
       <thead>
         <tr>
           <td />
-          <th v-for="(c, j) in columns" :key="j" scope="col" class="font-normal">
+          <th v-for="(c, j) in columns" :key="j" scope="col" :class="ui.columnLabel" data-part="columnLabel">
             <span :class="j % columnLabelEvery === 0 ? '' : 'sr-only'">{{ c }}</span>
           </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(r, i) in rows" :key="i">
-          <th scope="row" class="pe-1 text-end font-normal">{{ r }}</th>
+          <th scope="row" :class="ui.rowLabel" data-part="rowLabel">{{ r }}</th>
           <td
             v-for="(c, j) in columns"
             :key="j"
             role="gridcell"
             :tabindex="i === at.i && j === at.j ? 0 : -1"
             :data-cell="`${i}:${j}`"
-            class="size-4 min-w-4 rounded-[3px] p-0 outline-none transition-[background-color,opacity,scale] duration-[var(--duration-slow)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface motion-reduce:transition-none"
-            :class="values[i]?.[j] == null ? 'outline outline-1 -outline-offset-1 outline-line' : ''"
+            :class="[ui.cell, values[i]?.[j] == null ? 'outline outline-1 -outline-offset-1 outline-line' : '']"
+            data-part="cell"
             :style="{ background: shade(level(values[i]?.[j] ?? null)), opacity: revealed ? 1 : 0, scale: revealed ? '1' : '0.6', transitionDelay: revealed ? `${j * 18}ms` : '0ms' }"
             :aria-label="`${r}, ${c}: ${fmt(values[i]?.[j] ?? null)}`"
             :data-level="level(values[i]?.[j] ?? null)"
@@ -137,11 +162,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
         </tr>
       </tbody>
     </table>
-    <div class="flex items-center justify-end gap-1 text-[10px] text-muted" aria-hidden="true">
+    <div :class="ui.legend" aria-hidden="true" data-part="legend">
       <!-- What the cell under focus or the pointer holds: a sighted keyboard user had only a hover title. -->
-      <span class="me-auto min-h-[1lh] tabular-nums text-ink" data-part="readout">{{ readout }}</span>
+      <span :class="ui.readout" data-part="readout">{{ readout }}</span>
       {{ labels.less }}
-      <span v-for="l in steps" :key="l" class="size-3 rounded-[3px]" :style="{ background: shade(l - 1) }" />
+      <span v-for="l in steps" :key="l" :class="ui.swatch" data-part="swatch" :style="{ background: shade(l - 1) }" />
       {{ labels.more }}
     </div>
   </div>

@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The bell's parts, for its `ui` prop, `lpConfig({ ui: { notificationBell } })` and `[data-part]` CSS. */
+export type NotificationBellPart = "trigger" | "icon" | "badge" | "panel"
+</script>
+
 <script setup lang="ts">
 /*
  * Notification bell: an icon button with an unread badge that opens the
@@ -13,6 +18,7 @@
 import { computed, getCurrentInstance, watch } from "vue"
 import { useSound } from "../sound/useSound"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpBadge from "./LpBadge.vue"
 import LpButton from "./LpButton.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -70,6 +76,8 @@ const props = withDefaults(
      * Off for an app that already toasts each notification as it arrives.
      */
     chime?: boolean
+    /** Classes for the parts: trigger (the bell button), icon, badge (the unread count), panel (the popover the feed sits in). */
+    ui?: UiOverrides<NotificationBellPart>
   }>(),
   { items: () => [], maxBadge: 9, groupByDay: true, chime: true },
 )
@@ -92,6 +100,17 @@ const emit = defineEmits<{
   (e: "settings"): void
   (e: "loadMore"): void
 }>()
+
+const ui = useUi<NotificationBellPart>(
+  "notificationBell",
+  () => ({
+    trigger: "relative",
+    icon: "",
+    badge: "absolute -right-1 -top-1 min-w-4 justify-center px-1 py-0 text-[10px] leading-4",
+    panel: "w-[min(24rem,calc(100vw-1rem))] p-0",
+  }),
+  () => props.ui,
+)
 
 const text = useLabels("notifications", NOTIFICATION_LABELS, () => props.labels as Partial<typeof NOTIFICATION_LABELS>)
 const l = computed(() => {
@@ -162,17 +181,19 @@ function onSelect(item: NotificationItem) {
     side="bottom"
     align="end"
     :side-offset="8"
-    panel-class="w-[min(24rem,calc(100vw-1rem))] p-0"
+    :panel-class="ui.panel"
   >
     <template #trigger>
       <LpContextMenu :items="contextMenu">
         <LpButton
           variant="ghost"
           size="sm"
-          class="relative"
+          :class="ui.trigger"
           :aria-label="buttonLabel"
+          data-lp-notification-bell
+          data-part="trigger"
         >
-          <LpIcon name="lucide:bell" :size="18" />
+          <LpIcon name="lucide:bell" :size="18" :class="ui.icon || undefined" data-part="icon" />
           <!-- The badge pops in and out, and its count rolls rather than
                swapping, so new mail reads as arriving. -->
           <Transition
@@ -183,7 +204,8 @@ function onSelect(item: NotificationItem) {
               v-if="hasUnread"
               aria-hidden="true"
               tone="danger"
-              class="absolute -right-1 -top-1 min-w-4 justify-center px-1 py-0 text-[10px] leading-4"
+              :class="ui.badge"
+              data-part="badge"
             >
               <LpRollingText :value="badgeLabel" :duration="220" />
             </LpBadge>

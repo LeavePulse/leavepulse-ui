@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The strip's parts, for its `ui` prop, `lpConfig({ ui: { scrollStrip } })` and `[data-part]` CSS. */
+export type ScrollStripPart = "root" | "row" | "button"
+</script>
+
 <script setup lang="ts">
 /*
  * A row that scrolls sideways and can be reached with any input: tabs, chips,
@@ -17,6 +22,7 @@
 import { computed, ref, useAttrs } from "vue"
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { useScrollStrip } from "../composables/useScrollStrip"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 
 defineOptions({ inheritAttrs: false })
@@ -42,6 +48,8 @@ const props = withDefaults(
     as?: string
     /** Size to the content up to the parent's width (inline-flex), rather than fill the line. */
     inline?: boolean
+    /** Classes for the parts: root (the frame), row (the scrolling row), button (the previous/next buttons). */
+    ui?: UiOverrides<ScrollStripPart>
   }>(),
   { fade: true, buttons: "auto", wheel: true, drag: true, as: "div", inline: false },
 )
@@ -53,22 +61,32 @@ const withButtons = computed(() => props.buttons === true || (props.buttons === 
 
 defineExpose({ scroller, page: strip.page, scrollBy: strip.scrollBy, reveal: strip.reveal, measure: strip.measure, overflowing: strip.overflowing, atStart: strip.atStart, atEnd: strip.atEnd })
 
+const ui = useUi<ScrollStripPart>(
+  "scrollStrip",
+  () => ({
+    root: "group/strip relative min-w-0",
+    row: "lp-scrollbar-none flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden",
+    button: BUTTON,
+  }),
+  () => props.ui,
+)
+
 const BUTTON =
   "absolute top-1/2 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised text-muted shadow-sm outline-none transition-[opacity,color] duration-(--duration-fast) ease-(--ease-emphasized) hover:text-ink motion-reduce:transition-none"
 </script>
 
 <template>
   <!-- The row scrolls sideways only: overflow-x auto makes overflow-y auto too, and a pixel of overhang (an underline marker) let the wheel nudge the row up and down. -->
-  <div class="group/strip relative min-w-0" :class="[inline ? 'inline-flex max-w-full' : 'flex', attrs.class]" :style="attrs.style as never" data-lp-strip>
+  <div :class="[ui.root, inline ? 'inline-flex max-w-full' : 'flex', attrs.class]" :style="attrs.style as never" data-lp-strip data-part="root">
     <component
       :is="as"
       v-bind="rowAttrs"
       ref="scroller"
-      class="lp-scrollbar-none flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden"
-      :class="[contentClass, fade ? 'lp-strip-fade' : '', strip.dragging.value ? 'cursor-grabbing select-none' : '']"
+      :class="[ui.row, contentClass, fade ? 'lp-strip-fade' : '', strip.dragging.value ? 'cursor-grabbing select-none' : '']"
       :data-lp-more-start="strip.overflowing.value && !strip.atStart.value ? '' : undefined"
       :data-lp-more-end="strip.overflowing.value && !strip.atEnd.value ? '' : undefined"
       data-lp-strip-row
+      data-part="row"
     >
       <slot />
     </component>
@@ -80,12 +98,13 @@ const BUTTON =
         tabindex="-1"
         aria-hidden="true"
         :class="[
-          BUTTON,
+          ui.button,
           side < 0 ? 'left-0.5' : 'right-0.5',
           strip.overflowing.value && !(side < 0 ? strip.atStart.value : strip.atEnd.value)
             ? (buttons === true ? 'opacity-100' : 'opacity-0 group-hover/strip:opacity-100')
             : 'pointer-events-none opacity-0',
         ]"
+        data-part="button"
         :data-lp-strip-button="side < 0 ? 'prev' : 'next'"
         @pointerdown.prevent
         @click="strip.page(side)"

@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The video backdrop's parts, for its `ui` prop, `lpConfig({ ui: { videoBackdrop } })` and `[data-part]` CSS. */
+export type VideoBackdropPart = "root" | "poster" | "media" | "video" | "veil"
+
 // The consumer's `class` is merged into the root's own (below) rather than
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
@@ -39,6 +42,7 @@ import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { useView } from "../composables/useView"
 import { useInView } from "../composables/useInView"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { isNativeLoop, planLoop, seamProgress, seamReached, SLOWEST_RATE } from "./videoBackdrop"
 
 const props = withDefaults(
@@ -62,6 +66,8 @@ const props = withDefaults(
     playWithReducedMotion?: boolean
     /** Milliseconds over which a pause slows the picture to a halt and a resume brings it back up; 0 stops dead. */
     easePlayback?: number
+    /** Class overrides per part: root, poster (the still under the video), media (the layer the video fades in on), video (each video element), veil (the `dim` overlay). */
+    ui?: UiOverrides<VideoBackdropPart>
   }>(),
   {
     start: 0,
@@ -327,23 +333,33 @@ function layerStyle(index: 0 | 1) {
 // out with a z-index, and without a stacking context of its own here that
 // z-index lifted it over the page's content too, so text laid on the backdrop
 // faded away at every seam.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "pointer-events-none absolute inset-0 isolate overflow-hidden",
+const ui = useUi<VideoBackdropPart>(
+  "videoBackdrop",
+  () => ({
+    root: "pointer-events-none absolute inset-0 isolate overflow-hidden",
+    poster: "absolute inset-0 size-full",
+    media: "absolute inset-0 transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+    video: "absolute inset-0 size-full",
+    veil: "absolute inset-0 bg-black transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" :class="rootClass" aria-hidden="true" v-bind="rest">
+  <div ref="root" :class="rootClass" aria-hidden="true" data-lp-video-backdrop data-part="root" v-bind="rest">
     <!-- Under the video, which fades in over it: removing a still laid on top
          would flash the page between the two. -->
-    <img v-if="poster" class="absolute inset-0 size-full" :style="{ objectFit: fit }" :src="poster" alt="" />
+    <img v-if="poster" :class="ui.poster" data-part="poster" :style="{ objectFit: fit }" :src="poster" alt="" />
     <div
-      class="absolute inset-0 transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-      :class="ready ? 'opacity-100' : 'opacity-0'"
+      :class="[ui.media, ready ? 'opacity-100' : 'opacity-0']"
+      data-part="media"
     >
       <video
         ref="first"
-        class="absolute inset-0 size-full"
+        :class="ui.video"
+        data-part="video"
         :style="layerStyle(0)"
         :src="src"
         :poster="poster"
@@ -360,7 +376,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       <video
         v-if="blended"
         ref="second"
-        class="absolute inset-0 size-full"
+        :class="ui.video"
+        data-part="video"
         :style="layerStyle(1)"
         :src="src"
         muted
@@ -371,7 +388,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       />
     </div>
     <div
-      class="absolute inset-0 bg-black transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      :class="ui.veil"
+      data-part="veil"
       :style="{ opacity: clamp(dim, 0, 1) }"
     />
   </div>

@@ -4,6 +4,9 @@ export default { inheritAttrs: false }
 
 /** One row of an LpWheelPicker. */
 export type WheelOption<T extends string | number = string | number> = T | { value: T; label?: string; disabled?: boolean }
+
+/** The wheel picker's parts, for its `ui` prop, `lpConfig({ ui: { wheelPicker } })` and `[data-part]` CSS. */
+export type WheelPickerPart = "root" | "window" | "list" | "option"
 </script>
 
 <script setup lang="ts" generic="T extends string | number">
@@ -29,6 +32,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import { clamp } from "../composables/clamp"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 
 const props = withDefaults(
@@ -41,8 +45,10 @@ const props = withDefaults(
     /** Row height in px. */
     rowHeight?: number
     disabled?: boolean
+    /** Class overrides per part: root, window (the frame the chosen row sits in), list (the turning drum), option (one row). */
+    ui?: UiOverrides<WheelPickerPart>
   }>(),
-  { rows: 5, rowHeight: 36 },
+  { rows: 5, rowHeight: 36, ui: undefined },
 )
 
 const model = defineModel<T>()
@@ -184,14 +190,27 @@ function rowStyle(index: number) {
   }
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative w-full min-w-16 select-none")
+const ui = useUi<WheelPickerPart>(
+  "wheelPicker",
+  () => ({
+    root: "relative w-full min-w-16 select-none",
+    window: "pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-control border border-line bg-ink/[0.05]",
+    list: "lp-scrollbar-none relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-control outline-none [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)] [perspective:600px] focus-visible:ring-2 focus-visible:ring-ring",
+    option:
+      "flex snap-center items-center justify-center truncate px-3 tabular-nums [backface-visibility:hidden] [transform-style:preserve-3d] transition-colors duration-[var(--duration-fast)]",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" :style="{ height: `${visible * rowHeight}px` }" data-lp-wheel-picker>
+  <div v-bind="rest" :class="rootClass" :style="{ height: `${visible * rowHeight}px` }" data-lp-wheel-picker data-part="root">
     <!-- The window the chosen row sits in. -->
     <div
-      class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-control border border-line bg-ink/[0.05]"
+      :class="ui.window"
+      data-part="window"
       :style="{ height: `${rowHeight}px` }"
       aria-hidden="true"
     />
@@ -202,8 +221,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative w-full 
       :aria-label="label"
       :aria-disabled="disabled ? 'true' : undefined"
       :aria-activedescendant="selectedIndex >= 0 ? `${id}-${selectedIndex}` : undefined"
-      class="lp-scrollbar-none relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-control outline-none [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)] [perspective:600px] focus-visible:ring-2 focus-visible:ring-ring"
-      :class="disabled ? 'pointer-events-none opacity-55' : ''"
+      :class="[ui.list, disabled ? 'pointer-events-none opacity-55' : '']"
+      data-part="list"
       :style="{ paddingBlock: `${pad}px`, scrollPaddingBlock: `${pad}px` }"
       @scroll.passive="onScroll"
       @keydown="onKeydown"
@@ -215,8 +234,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative w-full 
         role="option"
         :aria-selected="i === selectedIndex ? 'true' : 'false'"
         :aria-disabled="row.disabled ? 'true' : undefined"
-        class="flex snap-center items-center justify-center truncate px-3 tabular-nums [backface-visibility:hidden] [transform-style:preserve-3d] transition-colors duration-[var(--duration-fast)]"
+        data-part="option"
         :class="[
+          ui.option,
           i === selectedIndex ? 'font-semibold text-ink' : 'text-muted',
           row.disabled ? 'line-through opacity-40' : 'cursor-pointer',
         ]"

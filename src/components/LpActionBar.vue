@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The action bar's parts, for its `ui` prop, `lpConfig({ ui: { actionBar } })` and `[data-part]` CSS. */
+export type ActionBarPart = "root" | "panel" | "content" | "icon" | "body" | "title" | "description" | "actions" | "close"
+</script>
+
 <script setup lang="ts">
 /*
  * A bar that rises from the bottom of the window to ask for one decision, then
@@ -22,6 +27,7 @@
  */
 import { computed, ref, useSlots, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useBarStack } from "./actionBar"
 import { CLOSE_ICON } from "./dropdown"
 import LpButton from "./LpButton.vue"
@@ -103,6 +109,12 @@ const props = withDefaults(
     /** Accessible name for the landmark. Falls back to `title`. */
     ariaLabel?: string
     labels?: Partial<ActionBarLabels>
+    /**
+     * Classes for the bar's parts: root (the fixed layer at the bottom), panel
+     * (the bar itself), content (the row on its measure), icon, body (the text
+     * column), title, description, actions (the button row), close (the dismiss button).
+     */
+    ui?: UiOverrides<ActionBarPart>
   }>(),
   {
     open: true,
@@ -116,6 +128,23 @@ const emit = defineEmits<{
   (e: "update:open", value: boolean): void
   (e: "dismiss"): void
 }>()
+
+const ui = useUi<ActionBarPart>(
+  "actionBar",
+  () => ({
+    root: "pointer-events-none fixed inset-x-0 bottom-0 flex justify-center transition-[translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+    panel: "lp-skin-panel pointer-events-auto flex items-center gap-3 border-solid bg-surface-overlay",
+    content: "flex w-full items-center gap-3",
+    icon: "shrink-0",
+    body: "min-w-0 flex-1",
+    title: "truncate text-sm font-medium text-ink",
+    description: "truncate text-xs text-muted",
+    actions: "flex shrink-0 items-center gap-2",
+    close:
+      "group -mr-1 flex size-8 shrink-0 items-center justify-center rounded-control text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
 
 const slots = useSlots()
 const text = useLabels<ActionBarLabels>("actionBar", { dismiss: "Dismiss" }, () => props.labels)
@@ -224,13 +253,15 @@ const portalTo = usePortalTarget()
         ref="root"
         role="region"
         :aria-label="ariaLabel ?? title"
-        class="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center transition-[translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-        :class="width === 'full' ? '' : 'p-3 sm:p-4'"
+        :class="[ui.root, width === 'full' ? '' : 'p-3 sm:p-4']"
+        data-lp-action-bar
+        data-part="root"
         :style="{ translate: `0 -${stackOffset}px`, zIndex: 'calc(var(--z-overlay) - 1)' }"
       >
         <div
-          class="lp-skin-panel pointer-events-auto flex items-center gap-3 border-solid bg-surface-overlay"
+          data-part="panel"
           :class="[
+            ui.panel,
             // A full-width bar is the page's own furniture: square, edge to
             // edge, and only its top border drawn, so it reads as a frame
             // rather than as a card that happens to be very wide.
@@ -245,29 +276,31 @@ const portalTo = usePortalTarget()
                so the buttons stay next to the words instead of being pushed to
                the far edge of a wide display. -->
           <div
-            class="flex w-full items-center gap-3"
+            :class="ui.content"
+            data-part="content"
             :style="{ maxWidth }"
           >
           <LpIcon
             v-if="icon"
             :name="icon"
             :size="18"
-            :class="['shrink-0', variant === 'danger' ? 'text-danger' : 'text-brand']"
+            :class="[ui.icon, variant === 'danger' ? 'text-danger' : 'text-brand']"
+            data-part="icon"
           />
 
           <!-- min-w-0 so a long description truncates instead of pushing the
                buttons off the end of the bar. -->
-          <div v-if="hasBody" class="min-w-0 flex-1">
+          <div v-if="hasBody" :class="ui.body" data-part="body">
             <slot>
-              <p v-if="title" class="truncate text-sm font-medium text-ink">{{ title }}</p>
-              <p v-if="description" class="truncate text-xs text-muted">{{ description }}</p>
+              <p v-if="title" :class="ui.title" data-part="title">{{ title }}</p>
+              <p v-if="description" :class="ui.description" data-part="description">{{ description }}</p>
             </slot>
           </div>
           <div v-else class="flex-1" />
 
           <!-- Buttons never shrink: the bar gives up text before it gives up
                the thing you came here to click. -->
-          <div class="flex shrink-0 items-center gap-2">
+          <div :class="ui.actions" data-part="actions">
             <slot name="actions">
               <LpButton
                 v-for="(action, i) in resolvedActions"
@@ -292,7 +325,8 @@ const portalTo = usePortalTarget()
               v-if="dismissible"
               type="button"
               :aria-label="text.dismiss"
-              class="group -mr-1 flex size-8 shrink-0 items-center justify-center rounded-control text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+              :class="ui.close"
+              data-part="close"
               @click="dismiss"
             >
               <LpIcon name="lucide:x" :size="16" :class="CLOSE_ICON" />

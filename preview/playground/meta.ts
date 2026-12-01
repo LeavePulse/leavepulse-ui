@@ -20,6 +20,8 @@ export interface ComponentMeta {
   props: PropMeta[]
   events: EventMeta[]
   slots: EventMeta[]
+  /** The parts its `ui` prop restyles, and its key in `lpConfig({ ui })`. */
+  ui?: { key?: string; parts: string[] }
 }
 
 export const meta = raw as Record<string, ComponentMeta>

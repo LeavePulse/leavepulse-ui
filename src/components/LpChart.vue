@@ -3,6 +3,11 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The chart's parts, for its `ui` prop, `lpConfig({ ui: { chart } })` and `[data-part]` CSS. */
+export type ChartPart =
+  | "root" | "header" | "title" | "subtitle" | "legend" | "legendItem" | "legendLabel" | "plot" | "empty" | "svg"
+  | "yLabel" | "xLabel" | "markLabel" | "tooltip" | "tooltipLabel" | "tooltipRow" | "tooltipValue" | "reset"
 </script>
 
 <script setup lang="ts">
@@ -72,6 +77,7 @@ import { sampleValues } from "./chartSkeleton"
 import HintSampleTag from "./HintSampleTag.vue"
 import { useSample } from "../composables/useSample"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { downloadFile, fileStem, type CsvOptions } from "./exportData"
 
@@ -201,6 +207,15 @@ const props = withDefaults(
      * caller supplies the items.
      */
     menuItems?: (point: ChartPointEvent) => ContextMenuItemDef[]
+    /**
+     * Classes per part: root, header (title, subtitle and #actions), title,
+     * subtitle, legend, legendItem (a series' toggle), legendLabel (its name),
+     * plot (the framed drawing area), empty (the no-data state), svg, yLabel
+     * and xLabel (the axes' tick labels), markLabel (a threshold's, marker's or
+     * annotation's text), tooltip, tooltipLabel, tooltipRow, tooltipValue,
+     * reset (the reset-zoom button).
+     */
+    ui?: UiOverrides<ChartPart>
   }>(),
   {
     type: "line",
@@ -634,21 +649,45 @@ async function exportPng(options: ChartExportOptions & { scale?: number; backgro
 defineExpose({ exportCsv, exportPng })
 
 // The chart fills its container's width and sets its own gap between plot and legend — both are layout decisions the page makes, not the chart.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex w-full flex-col gap-3",
+const ui = useUi<ChartPart>(
+  "chart",
+  () => ({
+    root: "flex w-full flex-col gap-3",
+    header: "flex items-start justify-between gap-3",
+    title: "text-sm font-medium text-ink",
+    subtitle: "text-xs text-muted",
+    legend: "",
+    legendItem: "",
+    legendLabel: "",
+    plot: "group/plot relative rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    empty: "justify-center rounded-control border border-dashed border-line py-0",
+    svg: "block overflow-visible touch-none select-none",
+    yLabel: "fill-[var(--color-muted)] text-[10px] tabular-nums",
+    xLabel: "fill-[var(--color-muted)] text-[10px]",
+    markLabel: "text-[10px]",
+    tooltip: "",
+    tooltipLabel: "",
+    tooltipRow: "",
+    tooltipValue: "",
+    reset: "absolute right-1 top-1 rounded-inner bg-surface-raised px-2 py-0.5 text-[11px] text-muted-strong outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div ref="root"
     :class="[rootClass, sampling && 'relative']"
     :inert="sampling || undefined"
-    v-bind="rest">
+    v-bind="rest"
+    data-lp-chart
+    data-part="root">
     <HintSampleTag v-if="sampling" />
-    <div v-if="title || subtitle || $slots.actions" class="flex items-start justify-between gap-3">
+    <div v-if="title || subtitle || $slots.actions" :class="ui.header" data-part="header">
       <div class="flex flex-col gap-0.5">
-        <span v-if="title" class="text-sm font-medium text-ink">{{ title }}</span>
-        <span v-if="subtitle" class="text-xs text-muted">{{ subtitle }}</span>
+        <span v-if="title" :class="ui.title" data-part="title">{{ title }}</span>
+        <span v-if="subtitle" :class="ui.subtitle" data-part="subtitle">{{ subtitle }}</span>
       </div>
       <slot name="actions" />
     </div>
@@ -659,6 +698,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       :hidden="hidden"
       :right-axis="hasRightAxis"
       :right-axis-label="strings.rightAxis"
+      :ui="ui"
       @toggle="toggleSeries"
     />
 
@@ -668,7 +708,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       <!-- `group/plot` + data-state lets the tooltip hide itself while the
            context menu is up: the two would otherwise stack on the same point. -->
       <div
-        class="group/plot relative rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        :class="ui.plot"
+        data-part="plot"
         :style="{ height: `${height}px` }"
         :tabindex="ready ? 0 : undefined"
         :role="ready ? 'group' : undefined"
@@ -699,7 +740,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :icon="emptyIcon ?? 'lucide:chart-no-axes-column'"
           :title="emptyLabel ?? strings.empty"
           :description="emptyDescription"
-          class="justify-center rounded-control border border-dashed border-line py-0"
+          :class="ui.empty"
+          data-part="empty"
           :style="{ height: `${height}px` }"
         >
           <template v-if="$slots.empty" #default><slot name="empty" /></template>
@@ -710,7 +752,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           ref="svgEl"
           :width="width"
           :height="height"
-          class="block overflow-visible touch-none select-none"
+          :class="ui.svg"
+          data-part="svg"
           aria-hidden="true"
           @pointerdown="onPointerDown"
           @pointermove="onMove"
@@ -780,7 +823,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
                 :y="g.y"
                 text-anchor="end"
                 dominant-baseline="middle"
-                class="fill-[var(--color-muted)] text-[10px] tabular-nums"
+                :class="ui.yLabel"
+                data-part="yLabel"
               >
                 {{ g.label }}
               </text>
@@ -790,7 +834,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
                 :y="g.y"
                 text-anchor="start"
                 dominant-baseline="middle"
-                class="fill-[var(--color-muted)] text-[10px] tabular-nums"
+                :class="ui.yLabel"
+                data-part="yLabel"
               >
                 {{ g.rightLabel }}
               </text>
@@ -822,7 +867,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           <!-- stretches of the x axis sit under the data -->
           <g v-for="b in bandMarks" :key="`x-band-${b.key}`">
             <rect :x="b.x" :y="box.top" :width="b.width" :height="plotHeight(box)" :fill="b.color" opacity="0.1" />
-            <text v-if="b.label" :x="b.x + 4" :y="box.top + 9" class="text-[10px]" :fill="b.color">{{ b.label }}</text>
+            <text v-if="b.label" :x="b.x + 4" :y="box.top + 9" :class="ui.markLabel" data-part="markLabel" :fill="b.color">{{ b.label }}</text>
           </g>
 
           <!-- threshold bands sit under the data -->
@@ -910,7 +955,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
               :x="box.width - box.right - 4"
               :y="t.top - 4"
               text-anchor="end"
-              class="text-[10px]"
+              :class="ui.markLabel"
+              data-part="markLabel"
               :fill="t.color"
             >
               {{ t.label }}
@@ -930,7 +976,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
               v-if="m.label"
               :x="m.x + 4"
               :y="box.top + 9"
-              class="text-[10px]"
+              :class="ui.markLabel"
+              data-part="markLabel"
               :fill="m.color"
             >
               {{ m.label }}
@@ -943,7 +990,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
               :x="a.anchor === 'end' ? a.x - 6 : a.x + 6"
               :y="a.y - 6"
               :text-anchor="a.anchor"
-              class="text-[10px]"
+              :class="ui.markLabel"
+              data-part="markLabel"
               :fill="a.color"
             >
               {{ a.label }}
@@ -992,8 +1040,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             :x="l.x"
             :y="height - 8"
             text-anchor="middle"
-            class="fill-[var(--color-muted)] text-[10px]"
-            :class="active === l.i ? 'fill-[var(--color-ink)]' : ''"
+            :class="[ui.xLabel, active === l.i ? 'fill-[var(--color-ink)]' : '']"
+            data-part="xLabel"
           >
             {{ l.label }}
           </text>
@@ -1007,12 +1055,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :rows="tooltipRows"
           :target="tooltipTarget"
           :spring="activeColumn ? COLUMN_SPRING : undefined"
+          :ui="ui"
         />
 
         <button
           v-if="zoomable && range && ready"
           type="button"
-          class="absolute right-1 top-1 rounded-inner bg-surface-raised px-2 py-0.5 text-[11px] text-muted-strong outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+          :class="ui.reset"
+          data-part="reset"
           @click="resetZoom"
         >
           {{ strings.resetZoom }}

@@ -1,5 +1,8 @@
 <script lang="ts">
 export default { inheritAttrs: false }
+
+/** The video player's parts, for its `ui` prop, `lpConfig({ ui: { videoPlayer } })` and `[data-part]` CSS. */
+export type VideoPlayerPart = "root" | "frame" | "stage" | "video" | "bigPlay" | "spinner" | "osd" | "failure" | "actions" | "controls" | "seek" | "rail" | "buffered" | "hover" | "progress" | "thumb" | "tooltip" | "preview" | "time" | "toolbar" | "clock" | "button"
 </script>
 
 <script setup lang="ts">
@@ -50,6 +53,7 @@ import { isHTMLElement, nodeWindow } from "../composables/realm"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useToast } from "../composables/useToast"
 import { useVideoMedia, type VideoErrorCause } from "../composables/useVideoMedia"
 import { useWheelValue } from "../composables/useWheelValue"
@@ -126,6 +130,18 @@ const props = withDefaults(
     /** More items for the right-click menu. */
     menuItems?: () => ContextMenuItemDef[]
     labels?: Partial<VideoPlayerLabels>
+    /**
+     * Class overrides per part: root, frame (the box sized to the video), stage
+     * (what holds the picture), video, bigPlay (the play button in the middle),
+     * spinner (the buffering loader's box), osd (the volume or speed note at the
+     * top), failure (the can't-play notice), actions (the `actions` slot's shade),
+     * controls (the bottom shade with the bar), seek (the seek strip), rail (its
+     * line), buffered, hover (the part up to the pointer), progress (the played
+     * part), thumb (the knob), tooltip (the preview over the pointer), preview (its
+     * frame), time (its time), toolbar (the button row), button (each control
+     * button, also handed to the slots as `buttonClass`), clock.
+     */
+    ui?: UiOverrides<VideoPlayerPart>
   }>(),
   {
     poster: undefined,
@@ -616,11 +632,37 @@ defineExpose({
 
 /* The frame: the root itself, or under `fit` a box inside it sized to the video's proportions. */
 const FRAME = "overflow-hidden rounded-card bg-black"
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  props.fit
-    ? "group/player relative flex size-full items-center justify-center text-white outline-none select-none [container-type:size] focus-visible:ring-2 focus-visible:ring-ring"
-    : `group/player relative block w-full ${FRAME} text-white outline-none select-none focus-visible:ring-2 focus-visible:ring-ring`,
+const ui = useUi<VideoPlayerPart>(
+  "videoPlayer",
+  () => ({
+    root: props.fit
+      ? "group/player relative flex size-full items-center justify-center text-white outline-none select-none [container-type:size] focus-visible:ring-2 focus-visible:ring-ring"
+      : `group/player relative block w-full ${FRAME} text-white outline-none select-none focus-visible:ring-2 focus-visible:ring-ring`,
+    frame: "@container",
+    stage: "relative w-full",
+    video: "absolute inset-0 size-full object-contain",
+    bigPlay: "absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/20 outline-none lp-press hover:scale-105 hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
+    spinner: "pointer-events-none absolute inset-0 flex items-center justify-center",
+    osd: "pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 rounded-pill bg-black/55 px-3 py-1 text-sm font-medium tabular-nums text-white",
+    failure: "absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white/80",
+    actions: "absolute inset-x-0 top-0 flex justify-end gap-0.5 bg-linear-to-b from-black/55 to-transparent px-2 pt-2 pb-8 transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+    controls: "absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/35 to-transparent px-3 pt-12 pb-2 transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+    seek: "group/seek relative flex h-4 cursor-pointer touch-none items-center outline-none pointer-coarse:h-8",
+    rail: "relative h-1 w-full overflow-hidden rounded-pill bg-white/25 pointer-coarse:h-1.5 transition-[height] duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:h-1.5 group-focus-visible/seek:h-1.5 motion-reduce:transition-none",
+    buffered: "absolute inset-y-0 bg-white/35",
+    hover: "absolute inset-y-0 left-0 bg-white/25",
+    progress: "absolute inset-y-0 left-0 bg-white",
+    thumb: "pointer-events-none absolute top-1/2 size-3 -translate-1/2 scale-0 pointer-coarse:scale-100 rounded-full bg-white shadow transition-transform duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:scale-100 group-focus-visible/seek:scale-100 group-focus-visible/seek:ring-2 group-focus-visible/seek:ring-ring motion-reduce:transition-none",
+    tooltip: "pointer-events-none absolute bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-1",
+    preview: "overflow-hidden rounded-control bg-black shadow-lg ring-1 ring-white/20 [&>canvas]:size-full [&>canvas]:object-cover",
+    time: "rounded-pill bg-black/70 px-2 py-0.5 font-mono text-xs text-white",
+    toolbar: "mt-1 flex items-center gap-0.5",
+    clock: "min-w-0 truncate px-1.5 font-mono text-xs text-white/70",
+    button: OVERLAY_BUTTON,
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const ratio = computed(() => (size.value.width && size.value.height ? size.value.width / size.value.height : 16 / 9))
 const aspect = computed(() => (size.value.width && size.value.height ? `${size.value.width} / ${size.value.height}` : "16 / 9"))
 /*
@@ -639,6 +681,8 @@ const frameStyle = computed(() => {
   <div
     ref="rootEl"
     :class="[rootClass, fullscreen ? 'rounded-none' : '', playing && !showControls ? 'cursor-none' : '']"
+    data-lp-video-player
+    data-part="root"
     v-bind="rest"
     tabindex="0"
     role="region"
@@ -651,11 +695,11 @@ const frameStyle = computed(() => {
     <!-- The menu's trigger is a wrapper of its own: reka's as-child puts its ref on the element it wraps. -->
     <LpContextMenu :items="menu" :title="menuTitle" always>
     <!-- A size container, so the bar gives up what does not fit a narrow player (see the controls below). -->
-    <div class="@container" :class="fullscreen ? 'w-full' : fit ? FRAME : ''" :style="frameStyle" data-lp-video-frame>
-    <div class="relative w-full" :class="fullscreen ? 'h-dvh' : ''" :style="fullscreen ? undefined : { aspectRatio: aspect }">
+    <div :class="[ui.frame, fullscreen ? 'w-full' : fit ? FRAME : '']" data-part="frame" :style="frameStyle" data-lp-video-frame>
+    <div :class="[ui.stage, fullscreen ? 'h-dvh' : '']" data-part="stage" :style="fullscreen ? undefined : { aspectRatio: aspect }">
       <video
         ref="videoEl"
-        class="absolute inset-0 size-full object-contain"
+        :class="ui.video" data-part="video"
         :src="src"
         :poster="poster"
         :loop="loop"
@@ -688,7 +732,7 @@ const frameStyle = computed(() => {
         <button
           v-if="ready && (!started || ended) && !wantsPlay"
           type="button"
-          class="absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/20 outline-none lp-press hover:scale-105 hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+          :class="ui.bigPlay" data-part="bigPlay"
           :aria-label="ended ? text.replay : text.play"
           tabindex="-1"
           @click.stop="togglePlayback"
@@ -698,7 +742,7 @@ const frameStyle = computed(() => {
       </Transition>
 
       <Transition v-bind="FADE">
-        <div v-if="waiting && playing" class="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div v-if="waiting && playing" :class="ui.spinner" data-part="spinner">
           <LpLoader size="lg" class="text-white" />
         </div>
       </Transition>
@@ -707,7 +751,7 @@ const frameStyle = computed(() => {
         <span
           v-if="osd"
           :key="osd"
-          class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 rounded-pill bg-black/55 px-3 py-1 text-sm font-medium tabular-nums text-white"
+          :class="ui.osd" data-part="osd"
           aria-live="polite"
         >{{ osd }}</span>
       </Transition>
@@ -716,7 +760,7 @@ const frameStyle = computed(() => {
         <div
           v-if="failure"
           role="alert"
-          class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white/80"
+          :class="ui.failure" data-part="failure"
         >
           <LpIcon name="lucide:video-off" :size="32" />
           <p>{{ failure === "unsupported" ? text.unsupported : text.failed }}</p>
@@ -730,18 +774,18 @@ const frameStyle = computed(() => {
       -->
       <div
         v-if="$slots.actions"
-        class="absolute inset-x-0 top-0 flex justify-end gap-0.5 bg-linear-to-b from-black/55 to-transparent px-2 pt-2 pb-8 transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
-        :class="showControls ? '' : 'pointer-events-none opacity-0'"
+        :class="[ui.actions, showControls ? '' : 'pointer-events-none opacity-0']"
+        data-part="actions"
         @pointerenter="overControls = true"
         @pointerleave="overControls = false"
       >
-        <slot name="actions" :button-class="OVERLAY_BUTTON" />
+        <slot name="actions" :button-class="ui.button" />
       </div>
 
       <!-- Controls, over a shade that keeps them readable on a bright frame. -->
       <div
-        class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/35 to-transparent px-3 pt-12 pb-2 transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
-        :class="showControls && !failure ? '' : 'pointer-events-none opacity-0'"
+        :class="[ui.controls, showControls && !failure ? '' : 'pointer-events-none opacity-0']"
+        data-part="controls"
         data-lp-player-controls
         @pointerenter="overControls = true"
         @pointerleave="overControls = false; hover = null"
@@ -750,7 +794,7 @@ const frameStyle = computed(() => {
              A finger gets a thumb-tall strip, a thicker line and the knob in view, since nothing hovers. -->
         <div
           ref="barEl"
-          class="group/seek relative flex h-4 cursor-pointer touch-none items-center outline-none pointer-coarse:h-8"
+          :class="ui.seek" data-part="seek"
           role="slider"
           tabindex="0"
           :aria-label="text.seek"
@@ -764,72 +808,72 @@ const frameStyle = computed(() => {
           @pointerleave="!scrubbing && (hover = null)"
           @wheel="onBarWheel"
         >
-          <div class="relative h-1 w-full overflow-hidden rounded-pill bg-white/25 pointer-coarse:h-1.5 transition-[height] duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:h-1.5 group-focus-visible/seek:h-1.5 motion-reduce:transition-none">
-            <span v-for="(b, i) in buffered" :key="i" class="absolute inset-y-0 bg-white/35" :style="{ left: `${b[0] * 100}%`, width: `${(b[1] - b[0]) * 100}%` }" />
+          <div :class="ui.rail" data-part="rail">
+            <span v-for="(b, i) in buffered" :key="i" :class="ui.buffered" data-part="buffered" :style="{ left: `${b[0] * 100}%`, width: `${(b[1] - b[0]) * 100}%` }" />
             <span
               v-if="hover !== null"
-              class="absolute inset-y-0 left-0 bg-white/25"
+              :class="ui.hover" data-part="hover"
               :style="{ width: `${hover * 100}%` }"
             />
-            <span class="absolute inset-y-0 left-0 bg-white" :style="{ width: pct(time) }" />
+            <span :class="ui.progress" data-part="progress" :style="{ width: pct(time) }" />
           </div>
           <span
-            class="pointer-events-none absolute top-1/2 size-3 -translate-1/2 scale-0 pointer-coarse:scale-100 rounded-full bg-white shadow transition-transform duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:scale-100 group-focus-visible/seek:scale-100 group-focus-visible/seek:ring-2 group-focus-visible/seek:ring-ring motion-reduce:transition-none"
-            :class="scrubbing ? 'scale-100' : ''"
+            :class="[ui.thumb, scrubbing ? 'scale-100' : '']"
+            data-part="thumb"
             :style="{ left: pct(time) }"
           />
           <Transition v-bind="FADE">
             <div
               v-if="hover !== null && ready"
-              class="pointer-events-none absolute bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-1"
+              :class="ui.tooltip" data-part="tooltip"
               :style="{ left: `clamp(${preview && previewFrame ? previewSize.width / 2 : 28}px, ${hover * 100}%, calc(100% - ${preview && previewFrame ? previewSize.width / 2 : 28}px))` }"
             >
               <div
                 v-if="preview && previewFrame"
                 :ref="(el) => mountPreview(el as Element | null)"
-                class="overflow-hidden rounded-control bg-black shadow-lg ring-1 ring-white/20 [&>canvas]:size-full [&>canvas]:object-cover"
+                :class="ui.preview" data-part="preview"
                 :style="{ width: `${previewSize.width}px`, height: `${previewSize.height}px` }"
               />
-              <span class="rounded-pill bg-black/70 px-2 py-0.5 font-mono text-xs text-white">{{ formatClipTime(hover * duration, "fixed") }}</span>
+              <span :class="ui.time" data-part="time">{{ formatClipTime(hover * duration, "fixed") }}</span>
             </div>
           </Transition>
         </div>
 
-        <div class="mt-1 flex items-center gap-0.5">
-          <LpButton size="sm" variant="ghost" square :class="OVERLAY_BUTTON" :disabled="!ready" :aria-label="wantsPlay ? text.pause : ended ? text.replay : text.play" :title="wantsPlay ? text.pause : text.play" @click="media.toggle()">
+        <div :class="ui.toolbar" data-part="toolbar">
+          <LpButton size="sm" variant="ghost" square :class="ui.button" data-part="button" :disabled="!ready" :aria-label="wantsPlay ? text.pause : ended ? text.replay : text.play" :title="wantsPlay ? text.pause : text.play" @click="media.toggle()">
             <Transition v-bind="ICON_SWAP">
               <LpIcon :key="wantsPlay ? 'pause' : ended ? 'replay' : 'play'" :name="wantsPlay ? 'lucide:pause' : ended ? 'lucide:rotate-ccw' : 'lucide:play'" :size="16" />
             </Transition>
           </LpButton>
           <!-- On a narrow player the bar sheds, in this order, what the right-click menu and the keys also give: skips, picture in picture, speed. -->
-          <LpButton size="sm" variant="ghost" square :class="[OVERLAY_BUTTON, '@max-[26rem]:hidden']" :disabled="!ready" :aria-label="text.rewind.replace('{n}', String(SKIP))" :title="text.rewind.replace('{n}', String(SKIP))" @click="skip(-SKIP)">
+          <LpButton size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.rewind.replace('{n}', String(SKIP))" :title="text.rewind.replace('{n}', String(SKIP))" @click="skip(-SKIP)">
             <LpIcon name="lucide:rewind" :size="16" />
           </LpButton>
-          <LpButton size="sm" variant="ghost" square :class="[OVERLAY_BUTTON, '@max-[26rem]:hidden']" :disabled="!ready" :aria-label="text.fastForward.replace('{n}', String(SKIP))" :title="text.fastForward.replace('{n}', String(SKIP))" @click="skip(SKIP)">
+          <LpButton size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.fastForward.replace('{n}', String(SKIP))" :title="text.fastForward.replace('{n}', String(SKIP))" @click="skip(SKIP)">
             <LpIcon name="lucide:fast-forward" :size="16" />
           </LpButton>
           <VideoVolume :media="media" :labels="text" :disabled="!ready" overlay />
-          <span class="min-w-0 truncate px-1.5 font-mono text-xs text-white/70">
+          <span :class="ui.clock" data-part="clock">
             <SteadyText class="text-white" :text="formatClipTime(time, 'fixed')" :widest="widest" /> / {{ formatClipTime(duration, "fixed") }}
           </span>
           <span class="flex-1" />
           <Transition v-bind="FADE_SCALE">
-            <LpButton v-if="hasCaptions" size="sm" variant="ghost" square :class="[OVERLAY_BUTTON, captionsOn ? 'bg-white/15 text-white' : '']" :aria-label="text.captions" :title="text.captions" :aria-pressed="captionsOn" @click="toggleCaptions">
+            <LpButton v-if="hasCaptions" size="sm" variant="ghost" square :class="[ui.button, captionsOn ? 'bg-white/15 text-white' : '']" data-part="button" :aria-label="text.captions" :title="text.captions" :aria-pressed="captionsOn" @click="toggleCaptions">
               <LpIcon name="lucide:captions" :size="16" />
             </LpButton>
           </Transition>
-          <slot name="controls" :button-class="OVERLAY_BUTTON" />
+          <slot name="controls" :button-class="ui.button" />
           <LpDropdownMenu :items="rateItems" :title="text.speed" @update:open="(open: boolean) => (menuOpen = open)">
             <template #trigger>
-              <LpButton size="sm" variant="ghost" :class="['min-w-12 px-2 font-mono text-xs @max-[18rem]:hidden', OVERLAY_BUTTON]" :disabled="!ready" :aria-label="text.speed" :title="text.speed">
+              <LpButton size="sm" variant="ghost" :class="['min-w-12 px-2 font-mono text-xs @max-[18rem]:hidden', ui.button]" data-part="button" :disabled="!ready" :aria-label="text.speed" :title="text.speed">
                 <SteadyText :text="`${rate}×`" :widest="`${Math.max(...rates)}×`.replace(/\d/g, '0')" />
               </LpButton>
             </template>
           </LpDropdownMenu>
-          <LpButton v-if="canPip" size="sm" variant="ghost" square :class="[OVERLAY_BUTTON, '@max-[22rem]:hidden']" :disabled="!ready" :aria-label="pip ? text.exitPip : text.pip" :title="pip ? text.exitPip : text.pip" :aria-pressed="pip" @click="togglePip">
+          <LpButton v-if="canPip" size="sm" variant="ghost" square :class="[ui.button, '@max-[22rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="pip ? text.exitPip : text.pip" :title="pip ? text.exitPip : text.pip" :aria-pressed="pip" @click="togglePip">
             <LpIcon name="lucide:picture-in-picture-2" :size="16" />
           </LpButton>
-          <LpButton v-if="canFullscreen" size="sm" variant="ghost" square :class="OVERLAY_BUTTON" :aria-label="fullscreen ? text.exitFullscreen : text.fullscreen" :title="fullscreen ? text.exitFullscreen : text.fullscreen" @click="toggleFullscreen">
+          <LpButton v-if="canFullscreen" size="sm" variant="ghost" square :class="ui.button" data-part="button" :aria-label="fullscreen ? text.exitFullscreen : text.fullscreen" :title="fullscreen ? text.exitFullscreen : text.fullscreen" @click="toggleFullscreen">
             <Transition v-bind="ICON_SWAP">
               <LpIcon :key="fullscreen ? 'min' : 'max'" :name="fullscreen ? 'lucide:minimize' : 'lucide:maximize'" :size="16" />
             </Transition>

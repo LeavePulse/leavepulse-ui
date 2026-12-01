@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The sparkline's parts, for its `ui` prop, `lpConfig({ ui: { sparkline } })` and `[data-part]` CSS. */
+export type SparklinePart = "root" | "loading" | "empty" | "bar" | "area" | "line" | "dot"
+</script>
+
 <script setup lang="ts">
 /*
  * A trend, inline. No axes, no grid, no legend — just the shape of a series,
@@ -21,6 +26,7 @@ import { useSample } from "../composables/useSample"
 import { useReveal } from "../composables/useReveal"
 import { mixValues, useTween } from "../composables/useTween"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { areaPath, extent, linePath, normalise, type Box } from "./chart"
 import { toneLook, type ToneName } from "./tone"
 
@@ -91,6 +97,13 @@ const props = withDefaults(
      */
     sample?: boolean
     labels?: Partial<SparklineLabels>
+    /**
+     * Classes for the parts: root (the chart's svg), loading (the pulsing box
+     * while `loading`), empty (the flat stub without values), bar (each bar
+     * with `bars`), area (the fill under the line), line, dot (the latest
+     * value's dot).
+     */
+    ui?: UiOverrides<SparklinePart>
   }>(),
   { width: 84, height: 24, tone: "brand", smooth: 0.9, animate: true, duration: 900, sample: true },
 )
@@ -277,6 +290,20 @@ const revealStyle = computed(() =>
  */
 const revealClass = computed(() => (props.animate && !revealed.value ? "lp-spark--waiting" : ""))
 
+const ui = useUi<SparklinePart>(
+  "sparkline",
+  () => ({
+    root: "shrink-0 overflow-visible",
+    loading: "inline-flex shrink-0 items-center align-middle",
+    empty: "inline-block shrink-0 rounded-pill bg-surface-soft",
+    bar: "",
+    area: "",
+    line: "",
+    dot: "",
+  }),
+  () => props.ui,
+)
+
 const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
 </script>
 
@@ -299,7 +326,9 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
   <span
     v-if="loading"
     key="loading"
-    class="inline-flex shrink-0 items-center align-middle"
+    :class="ui.loading"
+    data-lp-sparkline
+    data-part="loading"
     :style="{ width: `${width}px`, height: `${height}px` }"
     role="img"
     :aria-label="text.loading"
@@ -319,7 +348,9 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
     :viewBox="`0 0 ${width} ${height}`"
     role="img"
     :aria-label="label"
-    class="shrink-0 overflow-visible"
+    :class="ui.root"
+    data-lp-sparkline
+    data-part="root"
   >
     <defs v-if="area">
       <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
@@ -350,8 +381,9 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
         :fill="stroke"
         :opacity="b.last ? 1 : 0.7"
         class="lp-spark__dot"
-        :class="revealClass"
+        :class="[revealClass, ui.bar]"
         :style="revealStyle"
+        data-part="bar"
       />
     </template>
     <path
@@ -359,7 +391,8 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
       :d="fill"
       :fill="`url(#${gradientId})`"
       class="lp-spark__area"
-      :class="revealClass"
+      :class="[revealClass, ui.area]"
+      data-part="area"
       :style="revealStyle"
     />
     <path
@@ -372,7 +405,8 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
       stroke-linejoin="round"
       vector-effect="non-scaling-stroke"
       class="lp-spark__line"
-      :class="revealClass"
+      :class="[revealClass, ui.line]"
+      data-part="line"
       :style="revealStyle"
     />
     <circle
@@ -382,7 +416,8 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
       r="2"
       :fill="stroke"
       class="lp-spark__dot"
-      :class="revealClass"
+      :class="[revealClass, ui.dot]"
+      data-part="dot"
       :style="revealStyle"
     />
   </svg>
@@ -392,7 +427,9 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
     v-else
     key="empty"
     ref="stub"
-    class="inline-block shrink-0 rounded-pill bg-surface-soft"
+    :class="ui.empty"
+    data-lp-sparkline
+    data-part="empty"
     :style="{ width: `${width}px`, height: '2px' }"
     role="img"
     :aria-label="label"

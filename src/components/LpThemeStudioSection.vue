@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The theme studio row's parts, for its `ui` prop, `lpConfig({ ui: { themeStudioSection } })` and `[data-part]` CSS. */
+export type ThemeStudioSectionPart = "root" | "label"
+</script>
+
 <script setup lang="ts">
 /*
  * One row of LpThemeStudio: a label and its controls. The studio builds its
@@ -9,16 +14,28 @@
  * three-way switch under a label of its own read as three loose rows of
  * buttons, and on a wide page it sat in the corner of an empty stripe.
  */
-defineProps<{ label: string; inline?: boolean }>()
+import { useUi, type UiOverrides } from "../composables/useUi"
+
+const props = defineProps<{
+  label: string
+  inline?: boolean
+  /** Classes for the row's parts: root (the row), label (its caption). */
+  ui?: UiOverrides<ThemeStudioSectionPart>
+}>()
+
+const ui = useUi<ThemeStudioSectionPart>(
+  "themeStudioSection",
+  () => ({
+    root: props.inline ? "flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1.5" : "flex flex-col gap-2",
+    label: "text-xs font-medium text-muted-strong",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
-  <div v-if="inline" class="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-    <span class="text-xs font-medium text-muted-strong">{{ label }}</span>
-    <slot />
-  </div>
-  <div v-else class="flex flex-col gap-2">
-    <span class="text-xs font-medium text-muted-strong">{{ label }}</span>
+  <div :class="ui.root" data-lp-theme-studio-section data-part="root">
+    <span :class="ui.label" data-part="label">{{ label }}</span>
     <slot />
   </div>
 </template>

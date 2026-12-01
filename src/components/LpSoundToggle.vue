@@ -3,6 +3,10 @@
 import type { SoundPack } from "../sound/patches"
 export default { inheritAttrs: false }
 
+/** The sound toggle's parts, for its `ui` prop, `lpConfig({ ui: { soundToggle } })` and `[data-part]` CSS. */
+export type SoundTogglePart =
+  | "root" | "speaker" | "settings" | "chevron" | "panel" | "body" | "volume" | "heading" | "slider" | "value" | "packs" | "preview"
+
 /** Wording of LpSoundToggle. `{pack}` is a pack's name. */
 export type SoundToggleLabels = {
   /** The speaker button's name: it is a toggle, pressed while sound is on. */
@@ -45,6 +49,7 @@ import LpRadioGroup from "./LpRadioGroup.vue"
 import { computed, ref, useId } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { SOUND_PACK_DESCRIPTIONS, SOUND_PACK_NAMES } from "../sound/patches"
 import { useSound } from "../sound/useSound"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -60,6 +65,14 @@ const props = withDefaults(
     panel?: boolean
     size?: "sm" | "md"
     labels?: Partial<SoundToggleLabels>
+    /**
+     * Classes for the parts: root (the pair of buttons), speaker (the on/off
+     * button), settings (the chevron button), chevron (its icon), panel (the
+     * popover), body (its column), volume (the volume block), heading (the
+     * small headings), slider, value (the volume figure), packs (the pack
+     * list), preview (a pack's play button).
+     */
+    ui?: UiOverrides<SoundTogglePart>
   }>(),
   { panel: true, size: "sm" },
 )
@@ -163,19 +176,37 @@ function keepOpen(event: Event) {
 }
 
 const BOX = { sm: "h-8", md: "h-9" } as const
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => `inline-flex items-stretch rounded-control border border-line bg-surface-soft ${BOX[props.size]}`,
+const ui = useUi<SoundTogglePart>(
+  "soundToggle",
+  () => ({
+    root: `inline-flex items-stretch rounded-control border border-line bg-surface-soft ${BOX[props.size]}`,
+    speaker:
+      "lp-tap grid aspect-square place-items-center text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    settings:
+      "grid w-6 place-items-center rounded-e-control border-s border-line text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    chevron: "transition-transform duration-[var(--duration-fast)]",
+    panel: "w-72 p-3",
+    body: "flex flex-col gap-3",
+    volume: "flex flex-col gap-1.5",
+    heading: "text-xs font-medium text-muted",
+    slider: "flex-1",
+    value: "w-8 text-end text-xs tabular-nums text-muted",
+    packs: "gap-1",
+    preview: "rounded-full text-muted hover:text-ink",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-sound-toggle :data-on="sound.enabled.value ? '' : undefined">
+  <div v-bind="rest" :class="rootClass" data-lp-sound-toggle data-part="root" :data-on="sound.enabled.value ? '' : undefined">
     <LpContextMenu :items="menu">
     <LpTooltip :content="labels.toggle" label>
       <button
         type="button"
-        class="lp-tap grid aspect-square place-items-center text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-        :class="[panel ? 'rounded-s-control' : 'rounded-control', sound.enabled.value ? 'text-ink' : '']"
+        data-part="speaker"
+        :class="[ui.speaker, panel ? 'rounded-s-control' : 'rounded-control', sound.enabled.value ? 'text-ink' : '']"
         :aria-pressed="sound.enabled.value ? 'true' : 'false'"
         data-lp-sound-speaker
         @click="flip"
@@ -196,44 +227,47 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     </LpTooltip>
     </LpContextMenu>
 
-    <LpPopover v-if="panel" v-model:open="open" align="end" panel-class="w-72 p-3" :aria-label="labels.settings" @interact-outside="keepOpen">
+    <LpPopover v-if="panel" v-model:open="open" align="end" :panel-class="ui.panel" :aria-label="labels.settings" @interact-outside="keepOpen">
       <template #trigger>
         <button
           type="button"
-          class="grid w-6 place-items-center rounded-e-control border-s border-line text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+          :class="ui.settings"
+          data-part="settings"
           :aria-label="labels.settings"
           data-lp-sound-settings
         >
-          <LpIcon name="lucide:chevron-down" :size="12" class="transition-transform duration-[var(--duration-fast)]" :class="open ? 'rotate-180' : ''" />
+          <LpIcon name="lucide:chevron-down" :size="12" :class="[ui.chevron, open ? 'rotate-180' : '']" data-part="chevron" />
         </button>
       </template>
 
-      <div class="flex flex-col gap-3">
+      <div :class="ui.body" data-part="body">
         <LpSwitch v-model="sound.enabled.value" :label="labels.enabled" />
 
-        <div class="flex flex-col gap-1.5" :class="sound.enabled.value ? '' : 'opacity-55'">
-          <span class="text-xs font-medium text-muted">{{ labels.volume }}</span>
+        <div :class="[ui.volume, sound.enabled.value ? '' : 'opacity-55']" data-part="volume">
+          <span :class="ui.heading" data-part="heading">{{ labels.volume }}</span>
           <div class="flex items-center gap-2">
             <LpIcon name="lucide:volume-1" :size="14" class="text-muted" />
-            <LpSlider v-model="percent" :min="0" :max="100" :aria-label="labels.volume" class="flex-1" @update:model-value="onVolume" />
-            <span class="w-8 text-end text-xs tabular-nums text-muted">{{ percent }}</span>
+            <LpSlider v-model="percent" :min="0" :max="100" :aria-label="labels.volume" :class="ui.slider" data-part="slider" @update:model-value="onVolume" />
+            <span :class="ui.value" data-part="value">{{ percent }}</span>
           </div>
         </div>
 
         <div class="flex flex-col gap-1">
-          <span :id="`${uid}-pack`" class="text-xs font-medium text-muted">{{ labels.pack }}</span>
+          <span :id="`${uid}-pack`" :class="ui.heading" data-part="heading">{{ labels.pack }}</span>
           <!-- The kit's radio group: one Tab stop, arrows move and pick. -->
           <LpRadioGroup
             :model-value="sound.pack.value"
             :options="packOptions"
             :aria-labelledby="`${uid}-pack`"
-            class="gap-1"
+            :class="ui.packs"
+            data-part="packs"
             @update:model-value="(v: string) => choose(v as SoundPack)"
           >
             <template #option-end="{ option }">
               <LpButton
                 variant="ghost" size="xs" square
-                class="rounded-full text-muted hover:text-ink"
+                :class="ui.preview"
+                data-part="preview"
                 :aria-label="labels.preview.replace('{pack}', labels[option.value as SoundPack])"
                 @click.prevent.stop="preview(option.value as SoundPack)"
               >

@@ -2,6 +2,9 @@
 // The consumer's `class` is merged into the root's own rather than appended to
 // it, so opt out of the automatic pass-through that would add it unmerged.
 export default { inheritAttrs: false }
+
+/** The activity line's parts, for its `ui` prop, `lpConfig({ ui: { activityLine } })` and `[data-part]` CSS. */
+export type ActivityLinePart = "root" | "sweep" | "fill" | "shimmer"
 </script>
 
 <script setup lang="ts">
@@ -23,6 +26,7 @@ import { durationToken, prefersReducedMotion } from "../composables/easing"
 import { useLoadingGate } from "../composables/useLoadingGate"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { meterFraction, TONE_COLOR, type MeterTone } from "./meter"
 
 /** Wording of the activity line. */
@@ -52,6 +56,8 @@ const props = withDefaults(
      */
     delay?: number
     labels?: Partial<ActivityLineLabels>
+    /** Classes per part: root (the line), sweep (the moving segment while unknown), fill (the determinate fill), shimmer (the light along it). */
+    ui?: UiOverrides<ActivityLinePart>
   }>(),
   { active: true, value: null, max: 100, tone: "brand", placement: "top", height: 2, delay: 150 },
 )
@@ -98,13 +104,21 @@ const fraction = computed(() =>
   phase.value === "finishing" ? 1 : determinate.value ? meterFraction(props.value as number, 0, props.max) : 0,
 )
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "pointer-events-none overflow-hidden",
-    props.placement === "inline" ? "relative block w-full" : "z-[2]",
-    "transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
-  ].join(" "),
+const ui = useUi<ActivityLinePart>(
+  "activityLine",
+  () => ({
+    root: [
+      "pointer-events-none overflow-hidden",
+      props.placement === "inline" ? "relative block w-full" : "z-[2]",
+      "transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+    ].join(" "),
+    sweep: "lp-sweep lp-activity-sweep absolute inset-y-0 left-0 w-2/5 rounded-pill transition-opacity duration-(--duration-medium)",
+    fill: "absolute inset-0 origin-left rounded-pill transition-transform duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
+    shimmer: "lp-activity-shimmer absolute inset-0",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 /*
  * Edge placement goes inline, not through `absolute top-0` classes: a card's
@@ -136,20 +150,23 @@ const fadeDelay = computed(() => (phase.value === "finishing" ? "var(--duration-
     :class="rootClass"
     :style="{ ...edge, height: `${height}px`, opacity, transitionDelay: fadeDelay, '--lp-al-color': TONE_COLOR[tone] }"
     v-bind="rest"
+    data-lp-activity-line
+    data-part="root"
   >
     <!-- The sweep: a short bright segment crossing the edge. Faded rather than
          cut when the work turns determinate or ends. -->
     <span
-      class="lp-sweep lp-activity-sweep absolute inset-y-0 left-0 w-2/5 rounded-pill transition-opacity duration-(--duration-medium)"
-      :class="determinate || phase === 'finishing' ? 'opacity-0' : 'opacity-100'"
+      :class="[ui.sweep, determinate || phase === 'finishing' ? 'opacity-0' : 'opacity-100']"
+      data-part="sweep"
     />
     <!-- The fill, scaled rather than sized, so it eases on the compositor. A
          shimmer runs along it while it is still filling. -->
     <span
-      class="absolute inset-0 origin-left rounded-pill transition-transform duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none"
+      :class="ui.fill"
+      data-part="fill"
       :style="{ transform: `scaleX(${fraction})`, backgroundColor: 'var(--lp-al-color)' }"
     >
-      <span v-if="determinate && phase === 'running'" class="lp-activity-shimmer absolute inset-0" />
+      <span v-if="determinate && phase === 'running'" :class="ui.shimmer" data-part="shimmer" />
     </span>
   </span>
 </template>

@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The tooltip's parts, for its `ui` prop, `lpConfig({ ui: { tooltip } })` and `[data-part]` CSS. */
+export type TooltipPart = "panel" | "body"
+</script>
+
 <script setup lang="ts">
 /*
  * Tooltip for controls whose meaning is not written on them — an icon button,
@@ -71,6 +76,7 @@ import { useTouchHold } from "../composables/useTouchHold"
 import { prefersReducedMotion } from "../composables/easing"
 import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../composables/useView"
 import { useTravel } from "../composables/useTravelGroup"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -120,6 +126,8 @@ const props = withDefaults(
      * trigger is a chart or canvas with its own touch reading.
      */
     touch?: "hold" | "none"
+    /** Classes for the parts: panel (the floating tip; the trigger is the app's own element), body (the box around its text). */
+    ui?: UiOverrides<TooltipPart>
   }>(),
   { side: "top", touch: "hold" },
 )
@@ -398,6 +406,15 @@ const guardOutside = useOutsideGuard()
 // LpPopover's, as-child) lost its id, ARIA state and click, and its popover
 // never opened. They go to the trigger, which merges them onto the slot's element.
 defineOptions({ inheritAttrs: false })
+
+const ui = useUi<TooltipPart>(
+  "tooltip",
+  () => ({
+    panel: [PANEL_SURFACE, TOOLTIP_ANIM, "z-(--z-tooltip) max-w-[min(20rem,90vw)] px-2.5 py-1.5 text-xs text-ink"].join(" "),
+    body: "",
+  }),
+  () => props.ui,
+)
 // The caller's own listeners on the trigger run beside the hold's, not instead of them.
 const attrs = useAttrs()
 
@@ -555,15 +572,12 @@ const triggerProps = computed(() =>
           :side-offset="sideOffset ?? 6"
           :collision-padding="8"
           :data-lp-follow="followCursor ? '' : undefined"
-          :class="[
-            PANEL_SURFACE,
-            TOOLTIP_ANIM,
-            glide && 'lp-tip-glide',
-            'z-(--z-tooltip) max-w-[min(20rem,90vw)] px-2.5 py-1.5 text-xs text-ink',
-          ]"
+          :class="[ui.panel, glide && 'lp-tip-glide']"
+          data-lp-tooltip
+          data-part="panel"
           :style="followCursor ? { translate: `${offset.x}px ${offset.y}px` } : travel.style.value"
         >
-          <div ref="tipBody"><slot name="content">{{ content }}</slot></div>
+          <div ref="tipBody" :class="ui.body || undefined" data-part="body"><slot name="content">{{ content }}</slot></div>
         </TooltipContent>
       </TooltipPortal>
     </TooltipRoot>

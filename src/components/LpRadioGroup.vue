@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The radio group's parts, for its `ui` prop, `lpConfig({ ui: { radioGroup } })` and `[data-part]` CSS. */
+export type RadioGroupPart = "root" | "option" | "control" | "indicator" | "dot" | "icon" | "text" | "description" | "end"
 </script>
 
 <script setup lang="ts">
@@ -13,6 +16,7 @@ import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from "reka-ui"
 import { useId } from "vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 import type { LpOptionBase } from "./options"
 
@@ -31,15 +35,37 @@ const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelV
    * `cards` lays the options out as selectable cards (icon, title, description),
    * for a choice that deserves a look at each: a server type, a plan, a runtime.
    */
-  variant?: "list" | "cards" }>(), { palette: undefined, variant: "list" })
+  variant?: "list" | "cards"
+  /**
+   * Class overrides per part: root (the group), option (one option's row or card),
+   * control (the round box), indicator (what holds the dot), dot (the filled centre),
+   * icon, text (the label and description column), description, end (the `option-end` slot).
+   */
+  ui?: UiOverrides<RadioGroupPart> }>(), { palette: undefined, variant: "list", ui: undefined })
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 const uid = useId()
 
+const ui = useUi<RadioGroupPart>(
+  "radioGroup",
+  () => ({
+    root: props.variant === "cards" ? CHOICE_GRID : "flex flex-col gap-2",
+    option: "group/radio inline-flex gap-2 text-sm text-ink",
+    control:
+      "lp-tap flex size-[18px] shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:group-hover/radio:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-brand disabled:cursor-not-allowed disabled:opacity-55",
+    indicator: "flex data-[state=checked]:animate-[indicator-in_140ms_var(--ease-emphasized)]",
+    dot: "size-2 rounded-full bg-brand",
+    icon: "shrink-0 text-muted",
+    text: "flex min-w-0 flex-col",
+    description: "text-xs text-muted",
+    end: "ms-auto flex shrink-0 items-center self-center",
+  }),
+  () => props.ui,
+)
+
 // A radio group stacks with a fixed gap; a dense settings list needs it smaller, and a horizontal layout needs it gone.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => (props.variant === "cards" ? CHOICE_GRID : "flex flex-col gap-2"), () => ownAttrs())
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 
 usePaletteControl({ disabled: () => field.value.disabled })
 
@@ -68,6 +94,8 @@ function followFocus(event: KeyboardEvent) {
     :aria-labelledby="field.labelId"
     :aria-invalid="field.invalid || undefined"
     :class="rootClass"
+    data-lp-radio-group
+    data-part="root"
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     @update:model-value="(v) => $emit('update:modelValue', v as string)"
@@ -79,8 +107,9 @@ function followFocus(event: KeyboardEvent) {
       <label
         v-for="(opt, i) in options"
         :key="opt.value"
-        class="group/radio inline-flex gap-2 text-sm text-ink"
+        data-part="option"
         :class="[
+          ui.option,
           variant === 'cards'
             ? CHOICE_CARD
             : '',
@@ -92,23 +121,21 @@ function followFocus(event: KeyboardEvent) {
           :value="opt.value"
           :disabled="opt.disabled"
           :aria-describedby="opt.description ? `${uid}-${i}-desc` : undefined"
-          :class="opt.description ? 'mt-px' : ''"
-          class="lp-tap flex size-[18px] shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:group-hover/radio:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-brand disabled:cursor-not-allowed disabled:opacity-55"
+          :class="[ui.control, opt.description ? 'mt-px' : '']"
+          data-part="control"
         >
-          <RadioGroupIndicator
-            class="flex data-[state=checked]:animate-[indicator-in_140ms_var(--ease-emphasized)]"
-          >
-            <span class="size-2 rounded-full bg-brand" />
+          <RadioGroupIndicator :class="ui.indicator" data-part="indicator">
+            <span :class="ui.dot" data-part="dot" />
           </RadioGroupIndicator>
         </RadioGroupItem>
-        <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" class="shrink-0 text-muted" :class="opt.description ? 'mt-0.5' : ''" />
-        <span v-if="opt.description" class="flex min-w-0 flex-col">
+        <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="[ui.icon, opt.description ? 'mt-0.5' : '']" data-part="icon" />
+        <span v-if="opt.description" :class="ui.text" data-part="text">
           <span>{{ opt.label }}</span>
-          <span :id="`${uid}-${i}-desc`" class="text-xs text-muted">{{ opt.description }}</span>
+          <span :id="`${uid}-${i}-desc`" :class="ui.description" data-part="description">{{ opt.description }}</span>
         </span>
         <template v-else>{{ opt.label }}</template>
         <!-- Something of the option's own at the end of its row: a preview, a price. -->
-        <span v-if="$slots['option-end']" class="ms-auto flex shrink-0 items-center self-center"><slot name="option-end" :option="opt" /></span>
+        <span v-if="$slots['option-end']" :class="ui.end" data-part="end"><slot name="option-end" :option="opt" /></span>
       </label>
     </slot>
   </RadioGroupRoot>

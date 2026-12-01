@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The skeleton's parts, for its `ui` prop, `lpConfig({ ui: { skeleton } })` and `[data-part]` CSS. */
+export type SkeletonPart = "root"
+</script>
+
 <script setup lang="ts">
 /*
  * Loading placeholder, in two shapes.
@@ -37,11 +42,14 @@
  * that is the state itself rather than a stand-in for a request in flight.
  */
 import { computed, useSlots } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
-defineProps<{
+const props = defineProps<{
   rounded?: "control" | "card" | "pill"
   /** Show at once instead of after the short wait that hides fast loads. */
   immediate?: boolean
+  /** Classes for the parts: root (the block, or the wrapper around the items). */
+  ui?: UiOverrides<SkeletonPart>
 }>()
 
 const slots = useSlots()
@@ -49,28 +57,33 @@ const slots = useSlots()
 /* A wrapper must not pulse as a whole — the container would flash behind its
    own items. Only the bare form is a placeholder in its own right. */
 const isBlock = computed(() => !slots.default)
+
+const ui = useUi<SkeletonPart>(
+  "skeleton",
+  () => ({
+    root: [
+      "lp-skeleton",
+      props.immediate ? "lp-skeleton-immediate" : "",
+      // `rounded` describes the PLACEHOLDER's own shape, so it only applies to
+      // the bare form. A wrapper is invisible, so rounding it would clip the
+      // layout inside without anything being drawn to justify the corner.
+      isBlock.value
+        ? `lp-skeleton-item bg-surface-soft ${props.rounded === "card" ? "rounded-card" : props.rounded === "pill" ? "rounded-pill" : "rounded-control"}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
   <div
     aria-hidden="true"
-    class="lp-skeleton"
-    :class="[
-      immediate ? 'lp-skeleton-immediate' : '',
-      // `rounded` describes the PLACEHOLDER's own shape, so it only applies to
-      // the bare form. A wrapper is invisible, so rounding it would clip the
-      // layout inside without anything being drawn to justify the corner.
-      isBlock
-        ? [
-            'lp-skeleton-item bg-surface-soft',
-            {
-              'rounded-control': rounded === 'control' || !rounded,
-              'rounded-card': rounded === 'card',
-              'rounded-pill': rounded === 'pill',
-            },
-          ]
-        : '',
-    ]"
+    :class="ui.root"
+    data-lp-skeleton
+    data-part="root"
   >
     <slot />
   </div>

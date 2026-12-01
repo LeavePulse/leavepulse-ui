@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The event calendar's parts, for its `ui` prop, `lpConfig({ ui: { eventCalendar } })` and `[data-part]` CSS. */
+export type EventCalendarPart = "root" | "header" | "title" | "today" | "nav" | "grid" | "weekday" | "day" | "dayNumber" | "event" | "more"
+
 /** One entry on an LpEventCalendar. */
 export interface CalendarEvent {
   id: string | number
@@ -48,6 +51,7 @@ import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useNow } from "../composables/useNow"
 import { nodeWindow } from "../composables/realm"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -61,6 +65,13 @@ const props = withDefaults(
     labels?: Partial<EventCalendarLabels>
     eventMenu?: (event: CalendarEvent) => ContextMenuItemDef[]
     dayMenu?: (day: Date) => ContextMenuItemDef[]
+    /**
+     * Classes per part: root, header (the month bar), title, today (its Today
+     * button), nav (the previous / next buttons), grid (the month), weekday
+     * (a column heading), day (a cell), dayNumber (its date button), event,
+     * more (the "+N more" button).
+     */
+    ui?: UiOverrides<EventCalendarPart>
   }>(),
   { maxPerDay: 3 },
 )
@@ -175,16 +186,33 @@ function onDayKeydown(event: KeyboardEvent, day: Date) {
   moveFocus(go())
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col overflow-hidden rounded-card border border-line bg-surface-raised")
+const ui = useUi<EventCalendarPart>(
+  "eventCalendar",
+  () => ({
+    root: "flex w-full flex-col overflow-hidden rounded-card border border-line bg-surface-raised",
+    header: "flex items-center gap-2 border-b border-line px-3 py-2",
+    title: "m-0 flex-1 text-sm font-semibold capitalize text-ink",
+    today: "rounded-control px-2 py-1 text-xs text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    nav: CALENDAR_NAV,
+    grid: "grid grid-cols-7",
+    weekday: "border-b border-line px-2 py-1 text-[11px] font-medium uppercase text-muted",
+    day: "flex min-h-24 flex-col gap-0.5 border-b border-e border-line p-1 [&:nth-child(7n)]:border-e-0",
+    dayNumber: "grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring",
+    event: "truncate rounded-[4px] px-1.5 py-0.5 text-start text-[11px] font-medium outline-none transition-[filter] duration-[var(--duration-fast)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring",
+    more: "rounded-[4px] px-1.5 text-start text-[11px] text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-event-calendar>
-    <div class="flex items-center gap-2 border-b border-line px-3 py-2">
-      <h3 class="m-0 flex-1 text-sm font-semibold capitalize text-ink" aria-live="polite">{{ title }}</h3>
-      <button type="button" class="rounded-control px-2 py-1 text-xs text-muted outline-none hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" @click="month = new Date()">{{ labels.today }}</button>
-      <button type="button" :class="CALENDAR_NAV" :aria-label="labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
-      <button type="button" :class="CALENDAR_NAV" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
+  <div v-bind="rest" :class="rootClass" data-lp-event-calendar data-part="root">
+    <div :class="ui.header" data-part="header">
+      <h3 :class="ui.title" aria-live="polite" data-part="title">{{ title }}</h3>
+      <button type="button" :class="ui.today" data-part="today" @click="month = new Date()">{{ labels.today }}</button>
+      <button type="button" :class="ui.nav" data-part="nav" :aria-label="labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
+      <button type="button" :class="ui.nav" data-part="nav" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
     </div>
     <div class="relative overflow-hidden">
     <!-- The new month comes in while the old one leaves over it (inert): Tab right after the change already reaches the new grid. -->
@@ -195,16 +223,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       leave-active-class="absolute inset-x-0 top-0 transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       @before-leave="(el) => (el as HTMLElement).setAttribute('inert', '')"
     >
-    <div :key="monthKey" ref="grid" class="grid grid-cols-7">
+    <div :key="monthKey" ref="grid" :class="ui.grid" data-part="grid">
       <div class="contents" aria-hidden="true">
-        <div v-for="w in weekdays" :key="w" class="border-b border-line px-2 py-1 text-[11px] font-medium uppercase text-muted">{{ w }}</div>
+        <div v-for="w in weekdays" :key="w" :class="ui.weekday" data-part="weekday">{{ w }}</div>
       </div>
       <div v-for="(week, wi) in weeks" :key="wi" class="contents">
         <div
           v-for="day in week"
           :key="dayKey(day)"
-          class="flex min-h-24 flex-col gap-0.5 border-b border-e border-line p-1 [&:nth-child(7n)]:border-e-0"
-          :class="day.getMonth() === month.getMonth() ? '' : 'bg-surface-soft/50'"
+          :class="[ui.day, day.getMonth() === month.getMonth() ? '' : 'bg-surface-soft/50']"
+          data-part="day"
           :data-day="dayKey(day)"
         >
           <LpContextMenu :items="dayMenu ? dayMenu(day) : []" :title="longDate(day)">
@@ -212,8 +240,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
             type="button"
             :tabindex="dayKey(day) === dayKey(focusDay) ? 0 : -1"
             data-day-button
-            class="grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
-            :class="[dayKey(day) === today ? 'bg-brand font-semibold text-ink-inverse' : 'hover:bg-ink/[0.06]', day.getMonth() === month.getMonth() ? 'text-ink' : 'text-muted']"
+            data-part="dayNumber"
+            :class="[ui.dayNumber, dayKey(day) === today ? 'bg-brand font-semibold text-ink-inverse' : 'hover:bg-ink/[0.06]', day.getMonth() === month.getMonth() ? 'text-ink' : 'text-muted']"
             :aria-label="`${longDate(day)}${byDay.get(dayKey(day))?.length ? `, ${labels.events.replace('{n}', String(byDay.get(dayKey(day))!.length))}` : ''}`"
             @click="(focusDay = day), emit('select-day', day)"
             @keydown="onDayKeydown($event, day)"
@@ -224,8 +252,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           <button
             type="button"
             :tabindex="dayKey(day) === dayKey(focusDay) ? 0 : -1"
-            class="truncate rounded-[4px] px-1.5 py-0.5 text-start text-[11px] font-medium outline-none transition-[filter] duration-[var(--duration-fast)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
-            :class="toneLook(ev.tone, 'brand').chip"
+            :class="[ui.event, toneLook(ev.tone, 'brand').chip]"
             :title="ev.title"
             data-part="event"
             @click="emit('select', ev)"
@@ -235,7 +262,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
             v-if="(byDay.get(dayKey(day))?.length ?? 0) > maxPerDay"
             type="button"
             :tabindex="dayKey(day) === dayKey(focusDay) ? 0 : -1"
-            class="rounded-[4px] px-1.5 text-start text-[11px] text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+            :class="ui.more"
+            data-part="more"
             @click="emit('select-day', day)"
           >{{ labels.more.replace("{n}", String(byDay.get(dayKey(day))!.length - maxPerDay)) }}</button>
         </div>

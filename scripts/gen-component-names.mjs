@@ -13,7 +13,7 @@ const out = resolve(here, "../src/component-names.ts")
 // body, a tree's row, a canvas node) are implementation details, and
 // registering them globally would claim generic names in every Nuxt app.
 const exported = new Set(
-  [...readFileSync(resolve(here, "../src/index.ts"), "utf8").matchAll(/default as (\w+) \}/g)].map((m) => m[1]),
+  [...readFileSync(resolve(here, "../src/index.ts"), "utf8").matchAll(/default as (\w+)(?=\s*[,}])/g)].map((m) => m[1]),
 )
 const names = readdirSync(componentsDir)
   .filter((f) => f.endsWith(".vue"))

@@ -1,6 +1,9 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** The liquid toggle's parts, for its `ui` prop, `lpConfig({ ui: { liquidToggle } })` and `[data-part]` CSS. */
+export type LiquidTogglePart = "root" | "track" | "fill" | "thumb" | "label"
 </script>
 
 <script setup lang="ts">
@@ -22,14 +25,17 @@ export default { inheritAttrs: false }
 import { computed, ref, useId, useSlots } from "vue"
 import { durationToken, prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 
 const props = withDefaults(
   defineProps<{
     label?: string
     disabled?: boolean
+    /** Class overrides per part: root, track (the switch itself), fill (the colour that pours in), thumb (the knob), label. */
+    ui?: UiOverrides<LiquidTogglePart>
   }>(),
-  { disabled: false },
+  { disabled: false, ui: undefined },
 )
 const on = defineModel<boolean>({ default: false })
 const sound = useSound()
@@ -59,11 +65,25 @@ function flip() {
   )
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex items-center gap-3 text-sm text-ink")
+const ui = useUi<LiquidTogglePart>(
+  "liquidToggle",
+  () => ({
+    root: "inline-flex items-center gap-3 text-sm text-ink",
+    track:
+      "group/liquid relative h-8 w-14 shrink-0 overflow-hidden rounded-pill border border-line outline-none transition-[background-color] duration-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55",
+    fill: "absolute inset-0 bg-brand transition-[clip-path] duration-[var(--duration-slow)] ease-[var(--ease-travel)] [--lp-pour-at:1rem] motion-reduce:transition-none rtl:[--lp-pour-at:calc(100%-1rem)]",
+    thumb:
+      "absolute left-1 top-1/2 size-6 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25),inset_0_-2px_4px_rgb(0_0_0/0.08),inset_0_2px_3px_rgb(255_255_255/0.9)] transition-[translate] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:left-auto rtl:right-1",
+    label: "select-none",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span :class="rootClass" data-lp-liquid-toggle :data-state="on ? 'on' : 'off'">
+  <span :class="rootClass" data-lp-liquid-toggle data-part="root" :data-state="on ? 'on' : 'off'">
     <button
       v-bind="rest"
       type="button"
@@ -71,26 +91,27 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
       :aria-checked="on ? 'true' : 'false'"
       :aria-labelledby="labelled ? labelId : undefined"
       :disabled="disabled"
-      class="group/liquid relative h-8 w-14 shrink-0 overflow-hidden rounded-pill border border-line outline-none transition-[background-color] duration-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55"
-      :class="on ? 'border-transparent bg-brand delay-[var(--duration-slow)] motion-reduce:delay-0' : 'bg-surface-soft'"
+      data-part="track"
+      :class="[ui.track, on ? 'border-transparent bg-brand delay-[var(--duration-slow)] motion-reduce:delay-0' : 'bg-surface-soft']"
       @click="flip"
     >
       <!-- The colour, poured in from where the thumb started. Once it is in,
            the track takes the colour too, so the rounded ends have no dark
            track under their antialiased edge to show as a rim. -->
       <span
-        class="absolute inset-0 bg-brand transition-[clip-path] duration-[var(--duration-slow)] ease-[var(--ease-travel)] [--lp-pour-at:1rem] motion-reduce:transition-none rtl:[--lp-pour-at:calc(100%-1rem)]"
+        :class="ui.fill"
+        data-part="fill"
         :style="{ clipPath: on ? 'circle(150% at var(--lp-pour-at) 50%)' : 'circle(0% at var(--lp-pour-at) 50%)' }"
         aria-hidden="true"
       />
       <span
         ref="thumb"
-        class="absolute left-1 top-1/2 size-6 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25),inset_0_-2px_4px_rgb(0_0_0/0.08),inset_0_2px_3px_rgb(255_255_255/0.9)] transition-[translate] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:left-auto rtl:right-1"
-        :class="on ? 'translate-x-[1.375rem] rtl:-translate-x-[1.375rem]' : ''"
+        :class="[ui.thumb, on ? 'translate-x-[1.375rem] rtl:-translate-x-[1.375rem]' : '']"
+        data-part="thumb"
         aria-hidden="true"
       />
     </button>
-    <span v-if="labelled" :id="labelId" class="select-none" @click="flip">
+    <span v-if="labelled" :id="labelId" :class="ui.label" data-part="label" @click="flip">
       <slot>{{ label }}</slot>
     </span>
   </span>

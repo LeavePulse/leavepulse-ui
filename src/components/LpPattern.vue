@@ -1,6 +1,9 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** The pattern's parts, for its `ui` prop, `lpConfig({ ui: { pattern } })` and `[data-part]` CSS. */
+export type PatternPart = "root"
 </script>
 
 <script setup lang="ts">
@@ -23,6 +26,7 @@ export default { inheritAttrs: false }
 import { computed, onMounted, ref } from "vue"
 import { nodeWindow } from "../composables/realm"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { toneColor } from "./tone"
 
 const props = withDefaults(
@@ -32,6 +36,8 @@ const props = withDefaults(
     tone?: string
     opacity?: number
     fade?: "radial" | "top" | "bottom" | "none"
+    /** Classes for the parts: root (the patterned layer). */
+    ui?: UiOverrides<PatternPart>
   }>(),
   { variant: "dots", size: 20, tone: "neutral", opacity: 0.35, fade: "radial" },
 )
@@ -67,9 +73,10 @@ onMounted(() => {
   const cs = nodeWindow(parent).getComputedStyle(parent)
   if (cs.isolation !== "isolate" && cs.zIndex === "auto" && cs.position !== "fixed") parent.style.isolation = "isolate"
 })
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "pointer-events-none absolute inset-0 -z-[1]")
+const ui = useUi<PatternPart>("pattern", () => ({ root: "pointer-events-none absolute inset-0 -z-[1]" }), () => props.ui)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="el" v-bind="rest" :class="rootClass" :style="style" aria-hidden="true" data-lp-pattern :data-variant="variant" />
+  <div ref="el" data-part="root" v-bind="rest" :class="rootClass" :style="style" aria-hidden="true" data-lp-pattern :data-variant="variant" />
 </template>

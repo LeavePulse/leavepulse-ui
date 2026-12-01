@@ -2,6 +2,12 @@
 // The consumer's `class` is merged into the root's own rather than appended to
 // it, so opt out of the automatic pass-through that would add it unmerged.
 export default { inheritAttrs: false }
+
+/**
+ * The quota's parts, for its `ui` prop, `lpConfig({ ui: { quota } })` and `[data-part]` CSS.
+ * Named QuotaUiPart because QuotaPart is already one slice of the used amount.
+ */
+export type QuotaUiPart = "root" | "header" | "label" | "reading" | "bar" | "segment" | "footer" | "icon" | "legend" | "chip" | "swatch"
 </script>
 
 <script setup lang="ts">
@@ -22,6 +28,7 @@ import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useRevealedValue } from "../composables/useRevealedValue"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
@@ -81,6 +88,13 @@ const props = withDefaults(
     goal?: boolean
     locale?: string
     labels?: Partial<QuotaLabels>
+    /**
+     * Classes per part: root, header (the row above the bar), label, reading
+     * (used / limit), bar (the track), segment (each part on it), footer (the
+     * line saying what is left), icon (its warning or check), legend, chip (a
+     * legend entry), swatch (its colour dot).
+     */
+    ui?: UiOverrides<QuotaUiPart>
   }>(),
   { limit: null, warnAt: 0.8, dangerAt: 0.9, hideLegend: false, animateOnMount: true, goal: false },
 )
@@ -147,7 +161,24 @@ const valueText = computed(() =>
 // Ink while the reading is fine: a calm quota should not be coloured at all.
 const readingTone = computed(() => (state.value.tone === "ok" || (props.goal && !reached.value) ? "text-ink" : look.value.text))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full flex-col gap-1.5")
+const ui = useUi<QuotaUiPart>(
+  "quota",
+  () => ({
+    root: "flex w-full flex-col gap-1.5",
+    header: `${METER_HEADER} gap-3 text-sm`,
+    label: "truncate text-ink",
+    reading: "ml-auto shrink-0 font-mono text-xs tabular-nums text-muted",
+    bar: "",
+    segment: "",
+    footer: "flex items-center gap-1 text-xs transition-colors duration-(--duration-medium)",
+    icon: "shrink-0 transition-[opacity,width] duration-(--duration-medium)",
+    legend: "",
+    chip: "",
+    swatch: "",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -161,10 +192,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full flex-col g
     :aria-label="label"
     :class="rootClass"
     v-bind="rest"
+    data-lp-quota
+    data-part="root"
   >
-    <div :class="METER_HEADER" class="gap-3 text-sm">
-      <span v-if="label" class="truncate text-ink">{{ label }}</span>
-      <span class="ml-auto shrink-0 font-mono text-xs tabular-nums text-muted">
+    <div :class="ui.header" data-part="header">
+      <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
+      <span :class="ui.reading" data-part="reading">
         <LpNumberFlow
           :value="shownUsed"
           :format="fmt"
@@ -186,22 +219,23 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full flex-col g
       :limit-at="layout.limitAt"
       :legend="false"
       :format="fmt"
+      :ui="ui"
     />
 
     <div
-      class="flex items-center gap-1 text-xs transition-colors duration-(--duration-medium)"
-      :class="(goal ? reached : state.over > 0) ? look.text : 'text-muted'"
+      :class="[ui.footer, (goal ? reached : state.over > 0) ? look.text : 'text-muted']"
+      data-part="footer"
     >
       <LpIcon
         :name="goal ? 'lucide:circle-check' : 'lucide:triangle-alert'"
         :size="12"
-        class="shrink-0 transition-[opacity,width] duration-(--duration-medium)"
-        :class="(goal ? reached : state.over > 0) ? 'w-3 opacity-100' : 'w-0 opacity-0'"
+        :class="[ui.icon, (goal ? reached : state.over > 0) ? 'w-3 opacity-100' : 'w-0 opacity-0']"
+        data-part="icon"
       />
       <LpRollingText :value="footer" align="start" />
     </div>
 
     <!-- The legend under a stacked bar: StackedBar's own, after the footer line. -->
-    <div v-if="parts?.length && !hideLegend" class="mt-1"><StackedBar :segments="layout.segments" :format="fmt" :bar="false" /></div>
+    <div v-if="parts?.length && !hideLegend" class="mt-1"><StackedBar :segments="layout.segments" :format="fmt" :bar="false" :ui="ui" /></div>
   </div>
 </template>

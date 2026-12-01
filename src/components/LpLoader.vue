@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The loader's parts, for its `ui` prop, `lpConfig({ ui: { loader } })` and `[data-part]` CSS. */
+export type LoaderPart = "root" | "placeholder" | "indicator" | "track" | "fill" | "dot" | "cell" | "label"
 </script>
 
 <script setup lang="ts">
@@ -36,6 +39,7 @@ import { computed, useSlots } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLoadingGate } from "../composables/useLoadingGate"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LoaderMark from "./LoaderMark.vue"
 import { useLook } from "../looks/look"
 import LpSwap from "./LpSwap.vue"
@@ -88,6 +92,14 @@ const props = withDefaults(
     /** Spinner only: draw the faint full circle the arc runs along. */
     track?: boolean
     labels?: Partial<LoaderLabels>
+    /**
+     * Classes for the parts: root (the status element), placeholder (the
+     * centred box shown in place of the slot), indicator (the spinner's svg,
+     * the dots' row or the grid), track (the bar's rail), fill (the bar's
+     * moving run), dot (each of the three dots), cell (each square of the
+     * grid), label (the visible text).
+     */
+    ui?: UiOverrides<LoaderPart>
   }>(),
   {
     size: "md",
@@ -118,13 +130,30 @@ const wraps = computed(() => !!slots.default)
  * so `class="w-40"` narrows a bar and `class="text-lg"` scales an `inline`
  * loader, rather than styling a wrapper around them.
  */
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => {
-  const tone = props.tone === "current" ? "" : toneLook(props.tone).text
-  if (variant.value === "bar") {
-    return `flex w-full min-w-12 flex-col gap-1.5 ${tone}`
-  }
-  return `inline-flex items-center gap-2 align-middle ${tone}`
-})
+const ui = useUi<LoaderPart>(
+  "loader",
+  () => {
+    const tone = props.tone === "current" ? "" : toneLook(props.tone).text
+    const bar = variant.value === "bar"
+    return {
+      root: bar ? `flex w-full min-w-12 flex-col gap-1.5 ${tone}` : `inline-flex items-center gap-2 align-middle ${tone}`,
+      placeholder: "flex justify-center py-8",
+      indicator:
+        variant.value === "spinner"
+          ? "lp-loader-spin shrink-0"
+          : variant.value === "grid"
+            ? "grid shrink-0 grid-cols-3"
+            : "inline-flex shrink-0 items-center gap-[0.3em]",
+      track: "lp-loader-bar relative block w-full overflow-hidden rounded-pill bg-current/15",
+      fill: "lp-sweep absolute inset-y-0 left-0 w-2/5 rounded-pill bg-current",
+      dot: "lp-loader-dot rounded-full bg-current",
+      cell: "lp-loader-cell rounded-[1px] bg-current",
+      label: bar ? "text-xs text-muted" : "text-sm text-muted",
+    }
+  },
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const spoken = computed(() => props.label || text.value.loading)
 </script>
@@ -132,8 +161,8 @@ const spoken = computed(() => props.label || text.value.loading)
 <template>
   <div v-if="wraps" :aria-busy="shown ? 'true' : undefined">
     <LpSwap :swap-key="shown ? 'loading' : 'content'">
-      <div v-if="shown" class="flex justify-center py-8">
-        <LoaderMark :class="rootClass" v-bind="rest" :variant="variant" :size="size" :track="track" :label="label" :spoken="spoken" />
+      <div v-if="shown" :class="ui.placeholder" data-part="placeholder">
+        <LoaderMark :class="rootClass" v-bind="rest" :variant="variant" :size="size" :track="track" :label="label" :spoken="spoken" :ui="ui" />
       </div>
       <slot v-else />
     </LpSwap>
@@ -146,6 +175,6 @@ const spoken = computed(() => props.label || text.value.loading)
     leave-active-class="transition-opacity duration-(--duration-fast) ease-out motion-reduce:transition-none"
     leave-to-class="opacity-0"
   >
-    <LoaderMark v-if="shown" :class="rootClass" v-bind="rest" :variant="variant" :size="size" :track="track" :label="label" :spoken="spoken" />
+    <LoaderMark v-if="shown" :class="rootClass" v-bind="rest" :variant="variant" :size="size" :track="track" :label="label" :spoken="spoken" :ui="ui" />
   </Transition>
 </template>

@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The identicon's parts, for its `ui` prop, `lpConfig({ ui: { identicon } })` and `[data-part]` CSS. */
+export type IdenticonPart = "root" | "background" | "shape"
 </script>
 
 <script setup lang="ts">
@@ -21,6 +24,7 @@ import { clamp } from "../composables/clamp"
 import { computed } from "vue"
 import { identicon, identiconRects } from "./identicon"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -38,6 +42,8 @@ const props = withDefaults(
     padding?: number
     /** Accessible name. Unset, the picture is decorative: the name is usually written next to it. */
     label?: string
+    /** Classes for the parts: root (the svg), background (the tinted square behind the shape), shape (the group of pixel cells). */
+    ui?: UiOverrides<IdenticonPart>
   }>(),
   { grid: 5, background: "tint", padding: 0.14 },
 )
@@ -48,22 +54,32 @@ const pad = computed(() => props.grid * clamp(props.padding, 0, 0.4))
 const view = computed(() => props.grid + pad.value * 2)
 const wash = computed(() => `color-mix(in oklab, ${icon.value.color} 16%, var(--color-surface-soft))`)
 
-const { class: rootClass, attrs: rest } = useMergedAttrs("block size-full")
+const ui = useUi<IdenticonPart>(
+  "identicon",
+  () => ({
+    root: "block size-full",
+    background: "transition-[fill] duration-medium motion-reduce:transition-none",
+    shape: "animate-[fade-in_var(--duration-medium)_ease] motion-reduce:animate-none",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <svg
     :class="rootClass"
-    v-bind="rest"
+    data-part="root" v-bind="rest"
     :viewBox="`0 0 ${view} ${view}`"
     shape-rendering="crispEdges"
     :role="label ? 'img' : undefined"
     :aria-label="label"
     :aria-hidden="label ? undefined : 'true'"
+    data-lp-identicon
   >
-    <rect v-if="background === 'tint'" :width="view" :height="view" :style="{ fill: wash }" class="transition-[fill] duration-medium motion-reduce:transition-none" />
+    <rect v-if="background === 'tint'" :width="view" :height="view" :style="{ fill: wash }" :class="ui.background" data-part="background" />
     <!-- Keyed by seed: a new seed is a new face, faded in rather than snapped. -->
-    <g :key="seed" :fill="icon.color" class="animate-[fade-in_var(--duration-medium)_ease] motion-reduce:animate-none">
+    <g :key="seed" :fill="icon.color" :class="ui.shape" data-part="shape">
       <rect v-for="(r, i) in rects" :key="i" :x="r.x + pad" :y="r.y + pad" :width="r.w" height="1" />
     </g>
   </svg>

@@ -7,6 +7,9 @@ export default { inheritAttrs: false }
 export type BadgeLabels = {
   remove: string
 }
+
+/** The badge's parts, for its `ui` prop, `lpConfig({ ui: { badge } })` and `[data-part]` CSS. */
+export type BadgePart = "root" | "frame" | "content" | "dot" | "remove"
 </script>
 
 <script setup lang="ts">
@@ -14,6 +17,7 @@ import { tv, type VariantProps } from "tailwind-variants"
 import { useSlots } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { BADGE_REMOVE } from "./badge"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -86,6 +90,11 @@ const props = defineProps<{
   removable?: boolean
   /** Accessible name of the ✕, e.g. "Remove tag alpha". */
   removeLabel?: string
+  /**
+   * Classes for the parts: root (the chip), frame (the box that eases its
+   * width), content (the row of dot and text), dot, remove (the ✕ button).
+   */
+  ui?: UiOverrides<BadgePart>
 }>()
 
 const emit = defineEmits<{
@@ -101,7 +110,18 @@ defineSlots<{
 
 const text = useLabels<BadgeLabels>("badge", { remove: "Remove" })
 
-const classes = useMergedClass(() => badge({ tone: props.tone, size: props.size, removable: props.removable }))
+const ui = useUi<BadgePart>(
+  "badge",
+  () => ({
+    root: badge({ tone: props.tone, size: props.size, removable: props.removable }),
+    frame: "min-w-0",
+    content: "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap",
+    dot: "size-1.5 shrink-0 rounded-full bg-current",
+    remove: BADGE_REMOVE,
+  }),
+  () => props.ui,
+)
+const classes = useMergedClass(() => ui.value.root)
 
 // Plain words roll to the new ones; richer content only eases its width.
 const slots = useSlots()
@@ -109,19 +129,19 @@ const plainText = () => slotText(slots.default)
 </script>
 
 <template>
-  <span v-bind="$attrs" :class="classes">
+  <span data-lp-badge data-part="root" v-bind="$attrs" :class="classes">
     <!-- min-w-0 / max-w-full: a chip given a max width truncates its words
          instead of spilling them past its edge. -->
-    <LpShift axis="width" class="min-w-0">
-      <span class="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap">
-        <span v-if="dot" class="size-1.5 shrink-0 rounded-full bg-current" />
+    <LpShift axis="width" :class="ui.frame" data-part="frame">
+      <span :class="ui.content" data-part="content">
+        <span v-if="dot" :class="ui.dot" data-part="dot" />
         <LpRollingText v-if="plainText() !== null" :value="plainText()!" align="start" />
         <slot v-else />
       </span>
     </LpShift>
     <template v-if="removable">
       <slot name="remove">
-        <button type="button" :class="BADGE_REMOVE" :aria-label="removeLabel ?? text.remove" @click="emit('remove')">
+        <button type="button" :class="ui.remove" data-part="remove" :aria-label="removeLabel ?? text.remove" @click="emit('remove')">
           <LpIcon name="lucide:x" :size="12" />
         </button>
       </slot>

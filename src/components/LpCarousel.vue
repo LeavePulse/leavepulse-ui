@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The carousel's parts, for its `ui` prop, `lpConfig({ ui: { carousel } })` and `[data-part]` CSS. */
+export type CarouselPart = "root" | "frame" | "track" | "slide" | "arrow" | "footer" | "dots" | "dot" | "dotFill" | "play"
+
 /** Wording of LpCarousel. `{n}` is a slide's number, `{total}` the count. */
 export type CarouselLabels = {
   carousel: string
@@ -49,6 +52,7 @@ import { prefersReducedMotion } from "../composables/easing"
 import { useInView } from "../composables/useInView"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useScrollStrip } from "../composables/useScrollStrip"
 import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
@@ -71,6 +75,13 @@ const props = withDefaults(
     /** Accessible name of the carousel. */
     label?: string
     labels?: Partial<CarouselLabels>
+    /**
+     * Classes per part: root, frame (the box around the track and arrows),
+     * track (the scrolling row), slide, arrow (the previous / next buttons),
+     * footer (the row under it), dots (their group), dot (a page's button),
+     * dotFill (the active dot's filling bar), play (the play / pause button).
+     */
+    ui?: UiOverrides<CarouselPart>
   }>(),
   { perView: 1, gap: 16, step: "slide", autoplay: false, arrows: true, dots: true },
 )
@@ -229,7 +240,23 @@ const slideStyle = computed(() => ({
 
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 useFocusKeeper(() => root.value as HTMLElement | null)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex flex-col gap-3")
+const ui = useUi<CarouselPart>(
+  "carousel",
+  () => ({
+    root: "relative flex flex-col gap-3",
+    frame: "group/carousel relative",
+    track: "lp-scrollbar-none flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:scroll-auto",
+    slide: "min-w-0 snap-start",
+    arrow: "absolute top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none lp-press hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100",
+    footer: "flex items-center justify-center gap-3",
+    dots: "flex items-center gap-1.5",
+    dot: "relative h-1.5 overflow-hidden rounded-full outline-none transition-[width,background-color] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring",
+    dotFill: "absolute inset-y-0 start-0 rounded-full bg-ink",
+    play: "size-6 rounded-full text-muted hover:text-ink",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -240,6 +267,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
     aria-roledescription="carousel"
     :aria-label="label ?? labels.carousel"
     data-lp-carousel
+    data-part="root"
     @pointerenter="hovering = true"
     @pointerleave="hovering = false"
     @focusin="focused = true"
@@ -249,12 +277,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">
-    <div class="group/carousel relative">
+    <div :class="ui.frame" data-part="frame">
       <div
         ref="track"
         tabindex="0"
-        class="lp-scrollbar-none flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:scroll-auto"
-        :class="strip.dragging.value ? 'cursor-grabbing snap-none' : 'cursor-grab'"
+        data-part="track"
+        :class="[ui.track, strip.dragging.value ? 'cursor-grabbing snap-none' : 'cursor-grab']"
         :style="{ gap: `${gap}px` }"
         @scroll.passive="onScroll"
       >
@@ -264,9 +292,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           role="group"
           aria-roledescription="slide"
           :aria-label="labels.slide.replace('{n}', String(i + 1)).replace('{total}', String(items.length))"
-          class="min-w-0 snap-start"
+          :class="ui.slide"
           :style="slideStyle"
           data-lp-carousel-slide
+          data-part="slide"
         >
           <slot :item="item" :index="i" :active="i >= index && i < index + perView" />
         </div>
@@ -275,7 +304,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       <template v-if="arrows && items.length > perView">
         <button
           type="button"
-          class="absolute start-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none lp-press hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
+          :class="[ui.arrow, 'start-2']"
+          data-part="arrow"
           :aria-label="labels.previous"
           :disabled="index <= 0"
           data-lp-carousel-prev
@@ -285,7 +315,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
         </button>
         <button
           type="button"
-          class="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none lp-press hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
+          :class="[ui.arrow, 'end-2']"
+          data-part="arrow"
           :aria-label="labels.next"
           :disabled="index >= lastStart"
           data-lp-carousel-next
@@ -296,14 +327,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       </template>
     </div>
 
-    <div v-if="(dots && pages.length > 1) || every" class="flex items-center justify-center gap-3">
-      <div v-if="dots && pages.length > 1" class="flex items-center gap-1.5">
+    <div v-if="(dots && pages.length > 1) || every" :class="ui.footer" data-part="footer">
+      <div v-if="dots && pages.length > 1" :class="ui.dots" data-part="dots">
         <button
           v-for="p in pages"
           :key="p"
           type="button"
-          class="relative h-1.5 overflow-hidden rounded-full outline-none transition-[width,background-color] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring"
-          :class="p === index ? 'w-6 bg-ink/20' : 'w-1.5 bg-ink/20 hover:bg-ink/40'"
+          data-part="dot"
+          :class="[ui.dot, p === index ? 'w-6 bg-ink/20' : 'w-1.5 bg-ink/20 hover:bg-ink/40']"
           :aria-label="labels.goTo.replace('{n}', String(p + 1))"
           :aria-current="p === index ? 'true' : undefined"
           @click="goTo(p, { announce: true })"
@@ -311,8 +342,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           <span
             v-if="p === index"
             :key="cycle"
-            class="absolute inset-y-0 start-0 rounded-full bg-ink"
-            :class="playing ? 'lp-carousel-fill' : 'w-full'"
+            :class="[ui.dotFill, playing ? 'lp-carousel-fill' : 'w-full']"
+            data-part="dotFill"
             :style="playing ? { animationDuration: `${every}ms` } : undefined"
           />
         </button>
@@ -320,7 +351,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       <LpButton
         v-if="every"
         variant="ghost" size="xs" square
-        class="size-6 rounded-full text-muted hover:text-ink"
+        :class="ui.play"
+        data-part="play"
         :aria-label="stopped ? labels.play : labels.pause"
         @click="stopped = !stopped"
       >

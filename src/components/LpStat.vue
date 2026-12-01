@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The stat's parts, for its `ui` prop, `lpConfig({ ui: { stat } })` and `[data-part]` CSS. */
+export type StatPart = "root" | "header" | "icon" | "label" | "row" | "value" | "delta" | "trend" | "hint"
 </script>
 
 <script setup lang="ts">
@@ -17,6 +20,7 @@ import LpSkeleton from "./LpSkeleton.vue"
 import LpStatus from "./LpStatus.vue"
 import { useFitScale } from "../composables/useFitScale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { TONES, toneOf, type ToneName } from "./tone"
 
 const props = withDefaults(
@@ -68,6 +72,12 @@ const props = withDefaults(
     tone?: ToneName
     /** Size of the figure: `lg` (the tile's own, text-3xl), `md` or `sm` for a dense row. */
     size?: "sm" | "md" | "lg"
+    /**
+     * Classes per part: root, header (the label row), icon, label, row (the
+     * figure's line), value (the figure), delta (the change beside it), trend
+     * (the #trend slot's box), hint (the line under it).
+     */
+    ui?: UiOverrides<StatPart>
   }>(),
   { trend: "auto", decimals: 0, animateOnMount: true, size: "lg" },
 )
@@ -145,21 +155,36 @@ const figureStyle = computed(() => {
 const figureTitle = computed(() => (fit.clipped.value && !props.loading ? `${props.prefix ?? ""}${props.value}${props.valueSuffix ?? ""}` : undefined))
 
 // A stat tile spaces its label and value on a fixed gap; a dense KPI row needs that tighter.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex flex-col gap-2",
+const ui = useUi<StatPart>(
+  "stat",
+  () => ({
+    root: "flex flex-col gap-2",
+    header: "flex items-center gap-2",
+    icon: "text-muted",
+    label: "min-w-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted [overflow-wrap:anywhere]",
+    row: "flex min-w-0 flex-wrap items-baseline gap-x-2",
+    value: "max-w-full whitespace-nowrap font-mono font-medium tracking-tight",
+    delta: "inline-flex items-center gap-0.5 whitespace-nowrap text-sm font-medium tabular-nums",
+    trend: "ml-3 self-center",
+    hint: "text-sm text-muted",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div
     :class="rootClass"
-    v-bind="rest">
-    <div class="flex items-center gap-2">
+    v-bind="rest"
+    data-lp-stat
+    data-part="root">
+    <div :class="ui.header" data-part="header">
       <!-- The kit's own "online" light, so a live tile reads (and is spoken)
            the same as a live server row elsewhere on the page. -->
       <LpStatus v-if="online" state="online" size="sm" hide-label />
-      <LpIcon v-if="icon" :name="icon" :size="14" class="text-muted" />
-      <span class="min-w-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted [overflow-wrap:anywhere]">
+      <LpIcon v-if="icon" :name="icon" :size="14" :class="ui.icon" data-part="icon" />
+      <span :class="ui.label" data-part="label">
         <Transition v-bind="FADE">
           <LpSkeleton v-if="loading && !label" class="inline-block h-[0.8em] w-20 align-middle" />
           <span v-else>{{ label }}</span>
@@ -168,13 +193,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     </div>
     <!-- A narrow tile moves the delta under the figure rather than breaking the
          figure itself: "2085 h" split across two lines reads as two values. -->
-    <div ref="row" class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+    <div ref="row" :class="ui.row" data-part="row">
       <!-- The placeholder sits INSIDE the value's own type size, so its line box
            is the real one: the tile cannot change height when the figure lands. -->
       <span
         ref="figure"
-        class="max-w-full whitespace-nowrap font-mono font-medium tracking-tight"
-        :class="[figureSize.class, figureColor, fit.clipped.value ? 'inline-block overflow-hidden text-ellipsis align-bottom' : '']"
+        data-part="value"
+        :class="[ui.value, figureSize.class, figureColor, fit.clipped.value ? 'inline-block overflow-hidden text-ellipsis align-bottom' : '']"
         :style="figureStyle"
         :title="figureTitle"
       >
@@ -207,8 +232,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </span>
       <span
         v-else-if="showDelta"
-        class="inline-flex items-center gap-0.5 whitespace-nowrap text-sm font-medium tabular-nums"
-        :class="trendColor"
+        :class="[ui.delta, trendColor]"
+        data-part="delta"
       >
         <LpIcon :name="trendIcon" :size="14" />
         <!-- Rolls like the value it sits beside. Two figures on one line, one
@@ -224,10 +249,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </span>
       <!-- A delta says how much it moved; the shape says how it got there. Put
            an LpSparkline (or a ring) here to answer both at once. -->
-      <span v-if="$slots.trend" class="ml-3 self-center">
+      <span v-if="$slots.trend" :class="ui.trend" data-part="trend">
         <slot name="trend" />
       </span>
     </div>
-    <span v-if="hint" class="text-sm text-muted">{{ hint }}</span>
+    <span v-if="hint" :class="ui.hint" data-part="hint">{{ hint }}</span>
   </div>
 </template>

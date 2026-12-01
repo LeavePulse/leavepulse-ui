@@ -2,6 +2,9 @@
 // The consumer's `class` is merged into the root's own rather than appended to
 // it, so opt out of the automatic pass-through that would add it unmerged.
 export default { inheritAttrs: false }
+
+/** The status's parts, for its `ui` prop, `lpConfig({ ui: { status } })` and `[data-part]` CSS. */
+export type StatusPart = "root" | "light" | "halo" | "dot" | "label"
 </script>
 
 <script setup lang="ts">
@@ -19,6 +22,7 @@ export default { inheritAttrs: false }
 import { computed } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpBadge from "./LpBadge.vue"
 import LpRollingText from "./LpRollingText.vue"
 import LpShift from "./LpShift.vue"
@@ -53,6 +57,8 @@ const props = withDefaults(
      */
     announce?: boolean
     labels?: Partial<Record<StatusKind, string>>
+    /** Classes for the parts: root (the line, or the chip under `pill`), light (the box of the light), halo (the pulse ring), dot (the light itself), label (the word). */
+    ui?: UiOverrides<StatusPart>
   }>(),
   { variant: "inline", size: "md", hideLabel: false, announce: false, pulse: undefined },
 )
@@ -64,17 +70,24 @@ const tone = computed(() => props.tone ?? look.value.tone)
 const pulsing = computed(() => props.pulse ?? look.value.pulse)
 const word = computed(() => props.label ?? names.value[props.state] ?? props.state)
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  props.variant === "pill"
-    ? ""
-    : [
-        "inline-flex shrink-0 items-center align-middle font-medium leading-[1.2] whitespace-nowrap text-muted-strong",
-        props.size === "sm" ? "gap-1.5 text-[11px]" : "gap-2 text-xs",
-      ].join(" "),
+const ui = useUi<StatusPart>(
+  "status",
+  () => ({
+    root:
+      props.variant === "pill"
+        ? ""
+        : [
+            "inline-flex shrink-0 items-center align-middle font-medium leading-[1.2] whitespace-nowrap text-muted-strong",
+            props.size === "sm" ? "gap-1.5 text-[11px]" : "gap-2 text-xs",
+          ].join(" "),
+    light: `relative inline-flex shrink-0 ${props.size === "sm" ? "size-1.5" : "size-2"}`,
+    halo: "lp-status-halo absolute inset-0 rounded-full transition-[background-color,opacity] duration-(--duration-medium)",
+    dot: "relative inline-flex size-full rounded-full transition-[background-color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+    label: "",
+  }),
+  () => props.ui,
 )
-
-
-const dotSize = computed(() => (props.size === "sm" ? "size-1.5" : "size-2"))
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -83,24 +96,26 @@ const dotSize = computed(() => (props.size === "sm" ? "size-1.5" : "size-2"))
     :role="announce ? 'status' : undefined"
     :title="hideLabel ? word : undefined"
     :class="rootClass"
-    v-bind="variant === 'pill' ? { ...rest, tone, size } : rest"
+    data-part="root" v-bind="variant === 'pill' ? { ...rest, tone, size } : rest"
+    data-lp-status
   >
-    <span class="relative inline-flex shrink-0" :class="dotSize" aria-hidden="true">
+    <span :class="ui.light" aria-hidden="true" data-part="light">
       <!-- The halo is the same colour as the light and scales out from it, so
            it stays in step with a tone change instead of lagging a beat. -->
       <span
-        class="lp-status-halo absolute inset-0 rounded-full transition-[background-color,opacity] duration-(--duration-medium)"
-        :class="pulsing ? 'lp-status-halo--on' : 'opacity-0'"
+        :class="[ui.halo, pulsing ? 'lp-status-halo--on' : 'opacity-0']"
+        data-part="halo"
         :style="{ backgroundColor: TONE_COLOR[tone] }"
       />
       <span
-        class="relative inline-flex size-full rounded-full transition-[background-color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
+        :class="ui.dot"
+        data-part="dot"
         :style="{ backgroundColor: TONE_COLOR[tone] }"
       />
     </span>
     <span v-if="hideLabel" class="sr-only">{{ word }}</span>
-    <LpRollingText v-else-if="variant === 'pill'" :value="word" align="start" />
-    <LpShift v-else axis="width">
+    <LpRollingText v-else-if="variant === 'pill'" :value="word" align="start" :class="ui.label || undefined" data-part="label" />
+    <LpShift v-else axis="width" :class="ui.label || undefined" data-part="label">
       <LpRollingText :value="word" align="start" />
     </LpShift>
   </component>

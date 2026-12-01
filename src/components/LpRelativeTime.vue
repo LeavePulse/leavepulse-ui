@@ -2,6 +2,9 @@
 // The consumer's `class` is merged into the root's own rather than appended to
 // it, so opt out of the automatic pass-through that would add it unmerged.
 export default { inheritAttrs: false }
+
+/** The relative time's parts, for its `ui` prop, `lpConfig({ ui: { relativeTime } })` and `[data-part]` CSS. */
+export type RelativeTimePart = "root"
 </script>
 
 <script setup lang="ts">
@@ -18,6 +21,7 @@ export default { inheritAttrs: false }
 import { computed } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useNow } from "../composables/useNow"
 import LpRollingText from "./LpRollingText.vue"
 import LpTooltip from "./LpTooltip.vue"
@@ -42,6 +46,8 @@ const props = withDefaults(
     /** How the exact date is written. Defaults to the full date with the time. */
     absolute?: Intl.DateTimeFormatOptions
     locale?: string
+    /** Classes for the parts: root (the `<time>` element). */
+    ui?: UiOverrides<RelativeTimePart>
   }>(),
   { format: "long", tooltip: true, nowWithin: 45_000 },
 )
@@ -68,7 +74,8 @@ const exact = computed(() => {
 })
 const iso = computed(() => (Number.isFinite(at.value) ? new Date(at.value).toISOString() : undefined))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs("inline-flex whitespace-nowrap tabular-nums")
+const ui = useUi<RelativeTimePart>("relativeTime", () => ({ root: "inline-flex whitespace-nowrap tabular-nums" }), () => props.ui)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -79,12 +86,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("inline-flex whitespace
       :datetime="iso"
       tabindex="0"
       :class="[rootClass, 'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring']"
-      v-bind="rest"
+      data-part="root" v-bind="rest"
+      data-lp-relative-time
     >
       <LpRollingText :value="reading.text" align="start" />
     </time>
   </LpTooltip>
-  <time v-else :datetime="iso" :title="exact || undefined" :class="rootClass" v-bind="rest">
+  <time v-else :datetime="iso" :title="exact || undefined" :class="rootClass" data-part="root" v-bind="rest" data-lp-relative-time>
     <LpRollingText :value="reading.text" align="start" />
   </time>
 </template>

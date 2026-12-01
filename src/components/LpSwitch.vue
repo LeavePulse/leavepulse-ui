@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The switch's parts, for its `ui` prop, `lpConfig({ ui: { switch } })` and `[data-part]` CSS. */
+export type SwitchPart = "root" | "track" | "thumb" | "loader" | "label" | "description"
 </script>
 
 <script setup lang="ts">
@@ -14,6 +17,7 @@ import { mergeDescribedBy, useOwnField } from "../composables/useField"
 import { useOptimisticToggle } from "../composables/useOptimisticToggle"
 import LpLoader from "./LpLoader.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -39,6 +43,13 @@ const props = withDefaults(
      * stored on a server needs no busy flag or rollback of its own.
      */
     action?: (value: boolean) => unknown
+    /**
+     * Classes for the parts: root (the label row, when there is text; bare,
+     * the track is the root), track (the rail), thumb (the knob), loader (the
+     * spinner in the thumb while `action` runs), label (the text column),
+     * description.
+     */
+    ui?: UiOverrides<SwitchPart>
   }>(),
   { palette: undefined, labelPosition: "end" },
 )
@@ -62,15 +73,26 @@ const TRACK =
 const THUMB =
   "h-3.5 w-3.5 rounded-full bg-ink shadow transition-[translate,width,background-color] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-active/switch:w-5 group-data-[state=checked]/switch:translate-x-4 group-data-[state=checked]/switch:bg-ink-inverse group-data-[state=checked]/switch:group-active/switch:translate-x-2.5 motion-reduce:group-active/switch:w-3.5"
 
+const ui = useUi<SwitchPart>(
+  "switch",
+  () => ({
+    root:
+      props.labelPosition === "start"
+        ? "flex w-full cursor-pointer items-center justify-between gap-3 text-sm text-ink"
+        : "inline-flex cursor-pointer items-center gap-2 text-sm text-ink",
+    track: TRACK,
+    thumb: `${THUMB} grid place-items-center`,
+    loader: "text-[10px] text-ink-inverse group-data-[state=checked]/switch:text-ink",
+    label: "flex min-w-0 flex-col",
+    description: "text-xs text-muted",
+  }),
+  () => props.ui,
+)
+
 // Bare, the switch is the root, so a consumer asking for a bigger track must not
 // have to depend on stylesheet order to get it. With text, the row is the root
 // and the consumer's class lays out the row, as on LpCheckbox.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => {
-  if (!labelled.value) return TRACK
-  return props.labelPosition === "start"
-    ? "flex w-full cursor-pointer items-center justify-between gap-3 text-sm text-ink"
-    : "inline-flex cursor-pointer items-center gap-2 text-sm text-ink"
-}, () => ownAttrs())
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => (labelled.value ? ui.value.root : ui.value.track), () => ownAttrs())
 
 // Whatever is not class (name, aria-*, @focus…) belongs to the switch itself,
 // labelled or not: on the label row it would land on the <label>.
@@ -91,12 +113,18 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
 
 <template>
   <FieldWrapper v-bind="wrapper">
-  <component :is="labelled ? 'label' : 'span'" :class="labelled ? [rootClass, field.disabled && 'cursor-not-allowed'] : 'contents'">
-    <span v-if="labelled && labelPosition === 'start'" class="flex min-w-0 flex-col">
+  <component
+    :is="labelled ? 'label' : 'span'"
+    :class="labelled ? [rootClass, field.disabled && 'cursor-not-allowed'] : 'contents'"
+    :data-lp-switch="labelled ? '' : undefined"
+    :data-part="labelled ? 'root' : undefined"
+  >
+    <span v-if="labelled && labelPosition === 'start'" :class="ui.label" data-part="label">
       <slot>{{ label }}</slot>
-      <span v-if="description" :id="descriptionId" class="text-xs text-muted">{{ description }}</span>
+      <span v-if="description" :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
     </span>
     <SwitchRoot
+      data-part="track"
       v-bind="rest"
       :id="field.id"
       :model-value="modelValue"
@@ -104,23 +132,25 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :required="field.required"
       :aria-describedby="describedBy"
       :aria-busy="pending || undefined"
-      :class="labelled ? TRACK : rootClass"
+      :class="labelled ? ui.track : rootClass"
+      :data-lp-switch="labelled ? undefined : ''"
       @update:model-value="onUpdate"
     >
-      <SwitchThumb :class="[THUMB, 'grid place-items-center']">
+      <SwitchThumb :class="ui.thumb" data-part="thumb">
         <!-- Hidden from screen readers: the switch itself says aria-busy, and
              a "Loading…" inside it would become part of its name. -->
         <LpLoader
           :active="pending"
           size="inline"
           aria-hidden="true"
-          class="text-[10px] text-ink-inverse group-data-[state=checked]/switch:text-ink"
+          :class="ui.loader"
+          data-part="loader"
         />
       </SwitchThumb>
     </SwitchRoot>
-    <span v-if="labelled && labelPosition === 'end'" class="flex min-w-0 flex-col">
+    <span v-if="labelled && labelPosition === 'end'" :class="ui.label" data-part="label">
       <slot>{{ label }}</slot>
-      <span v-if="description" :id="descriptionId" class="text-xs text-muted">{{ description }}</span>
+      <span v-if="description" :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
     </span>
   </component>
   </FieldWrapper>

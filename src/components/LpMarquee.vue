@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The marquee's parts, for its `ui` prop, `lpConfig({ ui: { marquee } })` and `[data-part]` CSS. */
+export type MarqueePart = "root" | "track"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
@@ -28,6 +31,7 @@ export type MarqueeLabels = {
  */
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -39,19 +43,27 @@ const props = withDefaults(
     /** Space between items, any CSS length. */
     gap?: string
     labels?: Partial<MarqueeLabels>
+    /** Class overrides per part: root (the scrolling region), track (each of the two copies of the items that run along it). */
+    ui?: UiOverrides<MarqueePart>
   }>(),
   { duration: 30, reverse: false, vertical: false, pauseOnHover: true, fade: true, gap: "2.5rem" },
 )
 
 const labels = useLabels<MarqueeLabels>("marquee", { label: "Scrolling list — focus to pause" }, () => props.labels)
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "lp-marquee group/marquee relative flex overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:overflow-auto",
-    props.vertical ? "flex-col" : "flex-row",
-    props.fade ? (props.vertical ? "[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]" : "[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]") : "",
-  ].join(" "),
+const ui = useUi<MarqueePart>(
+  "marquee",
+  () => ({
+    root: [
+      "lp-marquee group/marquee relative flex overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:overflow-auto",
+      props.vertical ? "flex-col" : "flex-row",
+      props.fade ? (props.vertical ? "[mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]" : "[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]") : "",
+    ].join(" "),
+    track: "lp-marquee__track",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -66,8 +78,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     role="region"
     :aria-label="labels.label"
     data-lp-marquee
+    data-part="root"
   >
-    <div v-for="copy in 2" :key="copy" class="lp-marquee__track" :aria-hidden="copy === 2 ? 'true' : undefined" :inert="copy === 2 || undefined">
+    <div v-for="copy in 2" :key="copy" :class="ui.track" data-part="track" :aria-hidden="copy === 2 ? 'true' : undefined" :inert="copy === 2 || undefined">
       <slot />
     </div>
   </div>

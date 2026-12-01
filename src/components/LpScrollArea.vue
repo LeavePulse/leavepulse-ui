@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The scroll area's parts, for its `ui` prop, `lpConfig({ ui: { scrollArea } })` and `[data-part]` CSS. */
+export type ScrollAreaPart = "root" | "scrollbar" | "thumb" | "viewport" | "content"
+</script>
+
 <script setup lang="ts">
 /*
  * Drawn overlay scrollbar (reka ScrollArea). Floats over content — never
@@ -14,6 +19,8 @@ import {
   ScrollAreaViewport,
 } from "reka-ui"
 import { nodeWindow } from "../composables/useView"
+import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import {
   BAR_FADE,
   BAR_X,
@@ -55,6 +62,13 @@ const props = withDefaults(
     floating?: boolean
     contentClass?: string
     barInsetTop?: string
+    /**
+     * Classes for the parts: root, scrollbar (each bar's hit strip, over its
+     * axis' own classes; `data-orientation` tells them apart), thumb (the
+     * visible rail), viewport (the scrolling element), content (the wrapper
+     * inside it, before `contentClass`).
+     */
+    ui?: UiOverrides<ScrollAreaPart>
   }>(),
   { fade: true, instant: false, floating: false },
 )
@@ -64,6 +78,20 @@ const props = withDefaults(
 // bound on ScrollAreaViewport, whose `$attrs` reka forwards onto the scrollable
 // element itself.
 const emit = defineEmits<{ scroll: [event: Event] }>()
+
+// The bars' and thumbs' classes depend on the axis, so the table holds only
+// what they share and the template merges each axis' own under it.
+const ui = useUi<ScrollAreaPart>(
+  "scrollArea",
+  () => ({
+    root: "relative flex flex-col overflow-hidden",
+    scrollbar: "z-1",
+    thumb: "relative",
+    viewport: "w-full min-h-0 min-w-0 flex-1 outline-none [&>div]:!block [&>div]:!min-w-0",
+    content: "",
+  }),
+  () => props.ui,
+)
 
 // Expose the scrollable viewport element so callers can read/write scrollTop
 // (auto-scroll to bottom, "is at bottom" checks). reka's ScrollAreaViewport
@@ -271,8 +299,9 @@ function onThumbPointerDown(event: PointerEvent) {
        viewport grew to the full content height and scrolled nothing while the
        root clipped the overflow. -->
   <ScrollAreaRoot
-    class="relative flex flex-col overflow-hidden"
-    :class="dragging ? 'select-none' : undefined"
+    :class="[ui.root, dragging ? 'select-none' : undefined]"
+    data-lp-scroll-area
+    data-part="root"
     type="hover"
     :scroll-hide-delay="SCROLL_HIDE_DELAY_MS"
   >
@@ -294,8 +323,8 @@ function onThumbPointerDown(event: PointerEvent) {
     <ScrollAreaScrollbar
       orientation="vertical"
       force-mount
-      class="z-1"
-      :class="[BAR_Y, BAR_FADE, BAR_Y_SIZE[edge]]"
+      :class="mergeClass(BAR_Y, BAR_FADE, BAR_Y_SIZE[edge], ui.scrollbar)"
+      data-part="scrollbar"
       :style="barInsetTop ? { marginTop: barInsetTop } : undefined"
       @pointerdown.capture="onTrackPointerDown($event, 'y')"
     >
@@ -307,30 +336,31 @@ function onThumbPointerDown(event: PointerEvent) {
            the positioning reka owns. -->
       <ScrollAreaThumb
         data-lp-thumb
-        class="relative"
-        :class="[THUMB_Y, THUMB_Y_ROUND[edge]]"
+        :class="mergeClass(THUMB_Y, THUMB_Y_ROUND[edge], ui.thumb)"
+        data-part="thumb"
         @pointerdown="onThumbPointerDown"
       />
     </ScrollAreaScrollbar>
 
     <ScrollAreaScrollbar
       orientation="horizontal"
-      class="z-1"
-      :class="[BAR_X, BAR_FADE, BAR_X_SIZE[edge]]"
+      :class="mergeClass(BAR_X, BAR_FADE, BAR_X_SIZE[edge], ui.scrollbar)"
+      data-part="scrollbar"
       @pointerdown.capture="onTrackPointerDown($event, 'x')"
     >
       <ScrollAreaThumb
         data-lp-thumb
-        class="relative"
-        :class="[THUMB_X, THUMB_X_ROUND[edge]]"
+        :class="mergeClass(THUMB_X, THUMB_X_ROUND[edge], ui.thumb)"
+        data-part="thumb"
         @pointerdown="onThumbPointerDown"
       />
     </ScrollAreaScrollbar>
 
     <ScrollAreaViewport
       ref="viewportRef"
-      class="w-full min-h-0 min-w-0 flex-1 outline-none [&>div]:!block [&>div]:!min-w-0"
+      data-part="viewport"
       :class="[
+        ui.viewport,
         // Rounded only while it shows the inset focus ring. Otherwise the
         // root clips it: overflow-hidden on a bordered root cuts at the
         // border's inner curve (the radius less the border), where the root's
@@ -345,7 +375,7 @@ function onThumbPointerDown(event: PointerEvent) {
       @pointerdown="onViewportPointerDown"
       @focusout="(e: FocusEvent) => e.target === e.currentTarget && onViewportBlur()"
     >
-      <div :class="contentClass">
+      <div :class="mergeClass(ui.content, contentClass) || undefined" data-part="content">
         <slot />
       </div>
     </ScrollAreaViewport>

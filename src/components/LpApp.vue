@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — renders no element of its own, only the providers and hosts */
 /*
  * The app's root in one tag: the kit's config, tooltips, toasts, confirm()
  * dialogs and useOverlay() overlays, so none of them is forgotten.

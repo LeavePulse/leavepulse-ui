@@ -37,6 +37,9 @@ export type EmojiPickerLabels = {
   /** A set without emoji and without its own `empty`. */
   empty: string
 }
+
+/** The emoji picker's parts, for its `ui` prop, `lpConfig({ ui: { emojiPicker } })` and `[data-part]` CSS. */
+export type EmojiPickerPart = "root" | "search" | "sets" | "scroller" | "message" | "grid" | "emoji" | "glyph" | "tip"
 </script>
 
 <script setup lang="ts">
@@ -64,6 +67,7 @@ import { computed, nextTick, ref, watch } from "vue"
 import { isHTMLElement } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { arrowFocus } from "../composables/spatialNav"
 import { PANEL_SURFACE } from "./dropdown"
 import LpInput from "./LpInput.vue"
@@ -81,6 +85,13 @@ const props = withDefaults(
     /** Most results a search lists. */
     limit?: number
     labels?: Partial<EmojiPickerLabels>
+    /**
+     * Classes for the parts: root, search (the search field), sets (the set
+     * switcher's row), scroller (the scrolling area), message (loading, empty
+     * or no results), grid, emoji (one emoji's button), glyph (the emoji
+     * inside it), tip (the name shown over the pointed one).
+     */
+    ui?: UiOverrides<EmojiPickerPart>
   }>(),
   { pressed: () => [], searchable: true, columns: 8, limit: 300 },
 )
@@ -182,11 +193,28 @@ const scroller = ref<InstanceType<typeof LpScrollArea> | null>(null)
 watch([set, query], () => void nextTick(() => (scroller.value?.viewportEl as HTMLElement | null | undefined)?.scrollTo({ top: 0 })))
 
 defineExpose({ focus: () => ((searchField.value?.$el as HTMLElement | undefined)?.querySelector("input") ?? firstButton())?.focus() })
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex w-max max-w-full flex-col gap-2")
+const ui = useUi<EmojiPickerPart>(
+  "emojiPicker",
+  () => ({
+    root: "relative flex w-max max-w-full flex-col gap-2",
+    search: "",
+    sets: "-mx-0.5 overflow-x-auto px-0.5",
+    scroller: "max-h-64",
+    message: "m-0 px-1 py-6 text-center text-sm text-muted",
+    grid: "grid gap-0.5",
+    emoji:
+      "group/emoji grid size-9 place-items-center rounded-control text-xl outline-none lp-press hover:bg-ink/[0.06] active:scale-95 focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35 animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none",
+    glyph:
+      "grid scale-[0.8] place-items-center transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-hover/emoji:scale-100 group-focus-visible/emoji:scale-100 group-disabled/emoji:scale-[0.8] motion-reduce:transition-none",
+    tip: "pointer-events-none absolute z-10 whitespace-nowrap px-2 py-1 text-xs text-ink transition-[left,top] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="rootEl" v-bind="rest" :class="rootClass" data-lp-emoji-picker>
+  <div ref="rootEl" data-part="root" v-bind="rest" :class="rootClass" data-lp-emoji-picker>
     <LpInput
       v-if="searchable"
       ref="searchField"
@@ -196,20 +224,21 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex w-
       clearable
       :placeholder="labels.search"
       :aria-label="labels.search"
+      :class="ui.search"
       data-part="search"
       @keydown="onSearchKeydown"
     />
-    <div v-if="sets.length > 1 && !query.trim()" class="-mx-0.5 overflow-x-auto px-0.5" data-part="sets">
+    <div v-if="sets.length > 1 && !query.trim()" :class="ui.sets" data-part="sets">
       <LpSegmented v-model="set" size="sm" :options="sets.map((s) => ({ value: s.id, label: s.label }))" />
     </div>
-    <LpScrollArea ref="scroller" class="max-h-64" fade>
-      <p v-if="message" class="m-0 px-1 py-6 text-center text-sm text-muted" role="status">{{ message }}</p>
+    <LpScrollArea ref="scroller" :class="ui.scroller" data-part="scroller" fade>
+      <p v-if="message" :class="ui.message" data-part="message" role="status">{{ message }}</p>
       <div
         v-else
         ref="grid"
         role="group"
         :aria-label="labels.picker"
-        class="grid gap-0.5"
+        :class="ui.grid"
         :style="{ gridTemplateColumns: `repeat(${columns}, 2.25rem)` }"
         data-part="grid"
         @keydown="onGridKeydown"
@@ -222,8 +251,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex w-
           v-for="(item, i) in shown"
           :key="item.id"
           type="button"
-          class="group/emoji grid size-9 place-items-center rounded-control text-xl outline-none lp-press hover:bg-ink/[0.06] active:scale-95 focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35 animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
-          :class="pressed.includes(item.id) ? 'bg-brand-soft' : ''"
+          :class="[ui.emoji, pressed.includes(item.id) ? 'bg-brand-soft' : '']"
           :style="{ animationDelay: `${Math.min(i, 24) * 12}ms` }"
           :disabled="item.disabled"
           :aria-label="item.label"
@@ -234,7 +262,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex w-
         >
           <!-- At rest a little under full size; the one pointed at (or focused) pops to full, alone. -->
           <span
-            class="grid scale-[0.8] place-items-center transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-hover/emoji:scale-100 group-focus-visible/emoji:scale-100 group-disabled/emoji:scale-[0.8] motion-reduce:transition-none"
+            :class="ui.glyph"
+            data-part="glyph"
             aria-hidden="true"
           >
             <img v-if="item.url" :src="item.url" alt="" loading="lazy" class="size-6 object-contain" />
@@ -251,8 +280,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex w-
     >
       <span
         v-if="tip"
-        class="pointer-events-none absolute z-10 whitespace-nowrap px-2 py-1 text-xs text-ink transition-[left,top] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-        :class="PANEL_SURFACE"
+        :class="[ui.tip, PANEL_SURFACE]"
         :style="{ left: `${tip.x}px`, top: `${tip.y}px`, transform: `translate(-50%, ${tip.below ? '0' : '-100%'})` }"
         aria-hidden="true"
         data-part="tip"

@@ -1,5 +1,8 @@
 <script lang="ts">
 export default { inheritAttrs: false }
+
+/** The textarea's parts, for its `ui` prop, `lpConfig({ ui: { textarea } })` and `[data-part]` CSS. */
+export type TextareaPart = "control" | "counter"
 </script>
 
 <script setup lang="ts">
@@ -10,6 +13,7 @@ import { wrapsItself, useField, fieldWrapperBinds, useFieldControl, mergeDescrib
 import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
 import CharCounter from "./CharCounter.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(defineProps<{
     /** Contextual palette metadata; false excludes this control. */
@@ -36,7 +40,9 @@ const props = withDefaults(defineProps<{
   maxRows?: number
   /** Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box. */
   counter?: boolean
-}>(), { palette: undefined, maxRows: 8 })
+  /** Class overrides per part: control (the <textarea>), counter (the row holding the character count). The label and messages are LpFormField's. */
+  ui?: UiOverrides<TextareaPart>
+}>(), { palette: undefined, maxRows: 8, ui: undefined })
 
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
 
@@ -89,14 +95,20 @@ onMounted(fit)
 
 defineExpose({ el: box, fit })
 
-const textareaClass = computed(() =>
-  mergeClass(
-    props.autosize ? "w-full resize-none" : "w-full resize-y",
-    "lp-entry rounded-control border bg-surface-soft px-3 py-2 text-sm text-ink outline-none transition-colors duration-[var(--duration-fast)] placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
-    field.value.invalid ? "border-danger focus:border-danger focus:ring-danger-soft" : "border-line",
-    hasField.value ? "" : (attrs.class as string),
-  ),
+const ui = useUi<TextareaPart>(
+  "textarea",
+  () => ({
+    control: mergeClass(
+      props.autosize ? "w-full resize-none" : "w-full resize-y",
+      "lp-entry rounded-control border bg-surface-soft px-3 py-2 text-sm text-ink outline-none transition-colors duration-[var(--duration-fast)] placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
+      field.value.invalid ? "border-danger focus:border-danger focus:ring-danger-soft" : "border-line",
+    ),
+    counter: "mt-1 flex justify-end",
+  }),
+  () => props.ui,
 )
+
+const textareaClass = computed(() => mergeClass(ui.value.control, hasField.value ? "" : (attrs.class as string)))
 
 usePaletteControl({ label: () => props.label, disabled: () => field.value.disabled, invalid: () => field.value.invalid, editorProps: () => ({ label: undefined, hint: undefined, error: undefined }) })
 </script>
@@ -117,10 +129,12 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :aria-invalid="field.invalid || undefined"
       :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy, counter ? counterId : undefined)"
       :class="textareaClass"
+      data-lp-textarea
+      data-part="control"
       :style="hasField ? undefined : (attrs.style as never)"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value); fit()"
     />
-    <div v-if="counter" class="mt-1 flex justify-end">
+    <div v-if="counter" :class="ui.counter" data-part="counter">
       <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
     </div>
   </FieldWrapper>

@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The address field's parts, for its `ui` prop, `lpConfig({ ui: { addressInput } })` and `[data-part]` CSS. */
+export type AddressInputPart = "root" | "line" | "search" | "mapButton" | "cityRow" | "mapRow" | "coords" | "preview"
 </script>
 
 <script setup lang="ts">
@@ -45,6 +48,7 @@ import LpSelect from "./LpSelect.vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const LpMapPicker = defineAsyncComponent(() => import("./LpMapPicker.vue"))
 
@@ -75,6 +79,13 @@ const props = withDefaults(
     /** Hide the map button when picking a point makes no sense. */
     hideMap?: boolean
     labels?: Partial<AddressLabels>
+    /**
+     * Class overrides per part: root (the group), line (the street row), search (the
+     * street autocomplete), mapButton (the square map button beside it), cityRow (the
+     * city and postal code row), mapRow (the row under the country), coords (the
+     * picked point), preview (the address read back in the map dialog).
+     */
+    ui?: UiOverrides<AddressInputPart>
   }>(),
   {
     tiles: () => OSM_TILES,
@@ -295,8 +306,21 @@ function confirmPoint() {
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid, disabled: props.disabled }))
 
 // The group stacks its fields on a fixed gap that a tighter form has to close.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex flex-col gap-3", () => ownAttrs())
+const ui = useUi<AddressInputPart>(
+  "addressInput",
+  () => ({
+    root: "flex flex-col gap-3",
+    line: "flex items-stretch gap-2",
+    search: "min-w-0 flex-1",
+    mapButton: "",
+    cityRow: "grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]",
+    mapRow: "flex items-center gap-2",
+    coords: "text-xs text-muted",
+    preview: "mt-3 min-h-5 text-sm",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 </script>
 
 <template>
@@ -306,14 +330,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     :aria-labelledby="field.labelId"
     :aria-invalid="field.invalid || undefined"
     :class="rootClass"
+    data-lp-address-input
+    data-part="root"
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)">
     <LpFormField :label="text.line">
       <!-- Typing is the fast path and stands on its own; the map is one button
            away for when an address is easier pointed at than spelled. -->
-      <div class="flex items-stretch gap-2">
+      <div :class="ui.line" data-part="line">
         <LpAutocomplete
-          class="min-w-0 flex-1"
+          :class="ui.search"
+          data-part="search"
           :model-value="value.line"
           :options="lineSuggestions.options.value"
           :loading="lineSuggestions.loading.value"
@@ -334,6 +361,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           variant="soft"
           :size="size"
           square
+          :class="ui.mapButton"
+          data-part="mapButton"
           :disabled="field.disabled"
           :title="text.pickOnMap"
           :aria-label="text.pickOnMap"
@@ -356,7 +385,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       @update:model-value="(next: string) => patch({ line2: next })"
     />
 
-    <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+    <div :class="ui.cityRow" data-part="cityRow">
       <LpFormField :label="text.city">
         <LpAutocomplete
           :model-value="value.city"
@@ -401,12 +430,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       />
     </LpFormField>
 
-    <div v-if="!hideMap" class="flex items-center gap-2">
+    <div v-if="!hideMap" :class="ui.mapRow" data-part="mapRow">
       <LpButton variant="soft" :size="size === 'lg' ? 'md' : 'sm'" :disabled="field.disabled" @click="mapOpen = true">
         <LpIcon name="lucide:map" :size="15" />
         {{ text.pickOnMap }}
       </LpButton>
-      <span v-if="value.lat != null && value.lon != null" class="text-xs text-muted">
+      <span v-if="value.lat != null && value.lon != null" :class="ui.coords" data-part="coords">
         {{ value.lat.toFixed(5) }}, {{ value.lon.toFixed(5) }}
       </span>
     </div>
@@ -421,7 +450,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <LpMapPicker :model-value="point" :tiles="tiles" @update:model-value="onPick" />
       </slot>
 
-      <p class="mt-3 min-h-5 text-sm" :class="resolved || resolving ? 'text-ink' : 'text-muted'">
+      <p :class="[ui.preview, resolved || resolving ? 'text-ink' : 'text-muted']" data-part="preview">
         {{ preview }}
       </p>
 

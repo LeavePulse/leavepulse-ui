@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The progress's parts, for its `ui` prop, `lpConfig({ ui: { progress } })` and `[data-part]` CSS. */
+export type ProgressPart = "root" | "header" | "title" | "caption" | "track" | "fill" | "svg" | "ringTrack" | "ringFill" | "label" | "ascii"
 </script>
 
 <script setup lang="ts">
@@ -20,7 +23,8 @@ import { clamp } from "../composables/clamp"
 import { ProgressIndicator, ProgressRoot } from "reka-ui"
 import { computed } from "vue"
 import { useLook } from "../looks/look"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useRevealedValue } from "../composables/useRevealedValue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import { capacityThresholds, METER_HEADER, METER_TRACK, meterFraction, toneAt } from "./meter"
@@ -87,6 +91,14 @@ const props = withDefaults(
     animateOnMount?: boolean
     /** How long the fill takes, in ms. The counter in a ring matches it. */
     duration?: number
+    /**
+     * Classes per part: root, header (title and figure above a bar), title,
+     * caption (the figure), track (the bar's rail; the root itself for a bare
+     * bar), fill (the bar's fill), svg (the ring's drawing), ringTrack and
+     * ringFill (its circles), label (the figure inside a ring), ascii (the
+     * bracketed text bar).
+     */
+    ui?: UiOverrides<ProgressPart>
   }>(),
   {
     value: 0,
@@ -207,15 +219,33 @@ const ascii = computed(() => {
  * progress: the ring, the header wrapper, or the bare bar. `h-2` on a bare bar
  * or `w-40` on a titled one then replaces the default instead of racing it.
  */
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  variant.value === "ring"
-    ? "relative inline-flex shrink-0 items-center justify-center"
-    : variant.value === "ascii"
-      ? "inline-flex max-w-full items-center gap-2 font-mono text-xs"
-    : props.title || captionText.value
-      ? "flex w-full flex-col gap-1"
-      : BAR_TRACK,
+const ui = useUi<ProgressPart>(
+  "progress",
+  () => ({
+    root:
+      variant.value === "ring"
+        ? "relative inline-flex shrink-0 items-center justify-center"
+        : variant.value === "ascii"
+          ? "inline-flex max-w-full items-center gap-2 font-mono text-xs"
+          : props.title || captionText.value
+            ? "flex w-full flex-col gap-1"
+            : "",
+    header: `${METER_HEADER} gap-2 text-xs`,
+    title: "text-muted",
+    caption: "font-mono tabular-nums text-muted-strong",
+    track: BAR_TRACK,
+    fill: "h-full rounded-pill transition-colors duration-medium",
+    svg: "-rotate-90",
+    ringTrack: "",
+    ringFill: "",
+    label: "absolute font-mono text-[11px] font-medium text-ink",
+    ascii: "whitespace-pre leading-none",
+  }),
+  () => props.ui,
 )
+// A bare bar is its own track: one element, as it has always been.
+const bareBar = computed(() => variant.value !== "ring" && variant.value !== "ascii" && !(props.title || captionText.value))
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => (bareBar.value ? mergeClass(ui.value.track, ui.value.root) : ui.value.root))
 
 /* A string label is verbatim — it isn't a number and has nothing to count. */
 const staticCaption = computed(() =>
@@ -231,13 +261,17 @@ const staticCaption = computed(() =>
     :max="max"
     :class="rootClass"
     :style="{ width: `${size}px`, height: `${size}px` }"
+    data-lp-progress
+    data-part="root"
     v-bind="rest"
   >
-    <svg :width="size" :height="size" class="-rotate-90">
+    <svg :width="size" :height="size" :class="ui.svg" data-part="svg">
       <circle
         :cx="size / 2"
         :cy="size / 2"
         :r="radius"
+        :class="ui.ringTrack || undefined"
+        data-part="ringTrack"
         fill="none"
         stroke="var(--color-surface-soft)"
         :stroke-width="thickness"
@@ -249,6 +283,8 @@ const staticCaption = computed(() =>
         fill="none"
         :stroke="paintedTone.color"
         :stroke-width="thickness"
+        :class="ui.ringFill || undefined"
+        data-part="ringFill"
         stroke-linecap="round"
         :stroke-dasharray="`${dash} ${circumference - dash}`"
       />
@@ -257,7 +293,8 @@ const staticCaption = computed(() =>
          or the two would drift apart again. -->
     <span
       v-if="label !== false && label !== undefined"
-      class="absolute font-mono text-[11px] font-medium text-ink"
+      :class="ui.label"
+      data-part="label"
     >
       <template v-if="staticCaption">{{ staticCaption }}</template>
       <LpNumberFlow
@@ -277,30 +314,33 @@ const staticCaption = computed(() =>
     :model-value="value"
     :max="max"
     :class="rootClass"
+    data-lp-progress
+    data-part="root"
     v-bind="rest"
   >
-    <span v-if="title" class="text-muted">{{ title }}</span>
-    <span class="whitespace-pre leading-none" aria-hidden="true"><span class="text-muted">[</span><span class="transition-colors duration-medium" :style="{ color: paintedTone.color }">{{ ascii.fill }}</span><span class="text-muted/40">{{ ascii.rest }}</span><span class="text-muted">]</span></span>
-    <span v-if="captionText" class="tabular-nums text-muted-strong">{{ captionText }}</span>
+    <span v-if="title" :class="ui.title" data-part="title">{{ title }}</span>
+    <span :class="ui.ascii" aria-hidden="true" data-part="ascii"><span class="text-muted">[</span><span class="transition-colors duration-medium" :style="{ color: paintedTone.color }">{{ ascii.fill }}</span><span class="text-muted/40">{{ ascii.rest }}</span><span class="text-muted">]</span></span>
+    <span v-if="captionText" :class="ui.caption" data-part="caption">{{ captionText }}</span>
   </ProgressRoot>
 
   <!-- Wrapped only when there is a header to carry. A bare bar stays the single
        element it has always been, so an existing caller's layout is untouched. -->
-  <div v-else-if="title || captionText" :class="rootClass" v-bind="rest">
-    <div :class="METER_HEADER" class="gap-2 text-xs">
-      <span class="text-muted">{{ title }}</span>
+  <div v-else-if="title || captionText" :class="rootClass" data-lp-progress data-part="root" v-bind="rest">
+    <div :class="ui.header" data-part="header">
+      <span :class="ui.title" data-part="title">{{ title }}</span>
       <!-- Tabular, so a figure ticking upward doesn't shuffle its own width. -->
-      <span class="font-mono tabular-nums text-muted-strong">{{ captionText }}</span>
+      <span :class="ui.caption" data-part="caption">{{ captionText }}</span>
     </div>
     <ProgressRoot
       :ref="bindReveal"
       :model-value="value"
       :max="max"
-      :class="BAR_TRACK"
+      :class="ui.track"
+      data-part="track"
     >
       <ProgressIndicator
-        class="h-full rounded-pill transition-colors duration-medium"
-        :class="paintedTone.bg"
+        :class="[ui.fill, paintedTone.bg]"
+        data-part="fill"
         :style="{ width: `${pct}%` }"
       />
     </ProgressRoot>
@@ -312,11 +352,13 @@ const staticCaption = computed(() =>
     :model-value="value"
     :max="max"
     :class="rootClass"
+    data-lp-progress
+    data-part="root"
     v-bind="rest"
   >
     <ProgressIndicator
-      class="h-full rounded-pill transition-colors duration-medium"
-      :class="paintedTone.bg"
+      :class="[ui.fill, paintedTone.bg]"
+      data-part="fill"
       :style="{ width: `${pct}%` }"
     />
   </ProgressRoot>

@@ -29,11 +29,14 @@ Props:
 - collapsible?: boolean = true — Single mode: whether the open section can be closed, leaving none.
 - labels?: Partial<AccordionLabels>
 - headingLevel?: 3 | 2 | 4 | 5 | 6 = 3 — The headers' level in the page outline (3 by default): under an h1, 2.
+- ui?: Partial<Record<AccordionPart, string>> — Classes for the parts: root (the bordered stack), item (one section), heading (the h element), trigger (the header button), icon, text (the column holding title and description), title, description, chevron, body (the folding content's padding box).
 - modelValue?: string | string[] | null = null
 
 Events: update:modelValue [value: string | string[] | null]
 
 Slots: #default { item: AccordionItem; }
+
+Parts (`ui` prop, lpConfig({ ui: { accordion } }), [data-part]): root, item, heading, trigger, icon, text, title, description, chevron, body
 
 Example (Accordion):
 ```vue
@@ -88,10 +91,13 @@ Props:
 - maxWidth?: string — Cap for the bar (or, when `width="full"`, for the row inside it). Any CSS length. Defaults to a comfortable measure for a line of text and two or three buttons — wider for `full`, whose job is to span the page and whose contents therefore sit on the page's own measure, not a card's.
 - ariaLabel?: string — Accessible name for the landmark. Falls back to `title`.
 - labels?: Partial<ActionBarLabels>
+- ui?: Partial<Record<ActionBarPart, string>> — Classes for the bar's parts: root (the fixed layer at the bottom), panel (the bar itself), content (the row on its measure), icon, body (the text column), title, description, actions (the button row), close (the dismiss button).
 
 Events: dismiss []; update:open [value: boolean]
 
 Slots: #default; #actions
+
+Parts (`ui` prop, lpConfig({ ui: { actionBar } }), [data-part]): root, panel, content, icon, body, title, description, actions, close
 
 Example (ActionBar):
 ```vue
@@ -182,8 +188,11 @@ Props:
 - disabled?: boolean = false — Never open (the buttons stay tucked away and out of the Tab order).
 - open?: boolean = undefined — Hold the fan out (true) or shut (false). Left unset, it follows hover and focus; `v-model:open` follows them too and lets the app read or set it.
 - labels?: Partial<ActionFanLabels>
+- ui?: Partial<Record<ActionFanPart, string>> — Classes for the parts: root (the zero-size anchor in the corner), slot (what carries a button along the arc), action (a round button), icon, tip (the pointed button's name).
 
 Events: update:open [open: boolean]; select [item: ActionFanItem]
+
+Parts (`ui` prop, lpConfig({ ui: { actionFan } }), [data-part]): root, slot, action, icon, tip
 
 Example (Action fan):
 ```vue
@@ -231,6 +240,9 @@ Props:
 - height?: number = 2 — Thickness in px.
 - delay?: number = 150 — Ms to wait before showing. Work that finishes within it never shows the line at all: a flash of activity for a 90 ms request is noise.
 - labels?: Partial<ActivityLineLabels>
+- ui?: Partial<Record<ActivityLinePart, string>> — Classes per part: root (the line), sweep (the moving segment while unknown), fill (the determinate fill), shimmer (the light along it).
+
+Parts (`ui` prop, lpConfig({ ui: { activityLine } }), [data-part]): root, sweep, fill, shimmer
 
 Example (Activity Line):
 ```vue
@@ -283,10 +295,13 @@ Props:
 - size?: "md" | "sm" | "lg" = "md"
 - hideMap?: boolean — Hide the map button when picking a point makes no sense.
 - labels?: Partial<AddressLabels>
+- ui?: Partial<Record<AddressInputPart, string>> — Class overrides per part: root (the group), line (the street row), search (the street autocomplete), mapButton (the square map button beside it), cityRow (the city and postal code row), mapRow (the row under the country), coords (the picked point), preview (the address read back in the map dialog).
 
 Events: update:modelValue [value: AddressValue]; pick [value: LatLon]
 
 Slots: #map { point: LatLon | undefined; setPoint: (next: LatLon) => void; tiles: TileSource; }
+
+Parts (`ui` prop, lpConfig({ ui: { addressInput } }), [data-part]): root, line, search, mapButton, cityRow, mapRow, coords, preview
 
 Example (AddressInput):
 ```vue
@@ -349,6 +364,9 @@ Props:
 - size?: "md" | "sm" | "lg" = "md"
 - orbOnly?: boolean — Only the mark; the line is still the mark's accessible name.
 - labels?: Partial<AgentStatusLabels>
+- ui?: Partial<Record<AgentStatusPart, string>> — Class overrides per part: root, mark (the orb, rays or pixels), outcome (the done or error badge over the mark), icon (its tick or cross), line (the text beside the mark), label (the rolling words), elapsed (the count).
+
+Parts (`ui` prop, lpConfig({ ui: { agentStatus } }), [data-part]): root, mark, outcome, icon, line, label, elapsed
 
 Example (AgentStatus):
 ```vue
@@ -382,6 +400,8 @@ Props:
 - ui?: Partial<Record<AlertPart, string>> — Classes for the parts: root, icon, title, body, actions.
 
 Slots: #icon { busy: boolean; }; #title; #default; #actions
+
+Parts (`ui` prop, lpConfig({ ui: { alert } }), [data-part]): root, icon, title, body, actions
 
 Example (Alert):
 ```vue
@@ -431,8 +451,11 @@ real, interactive map; this is a picture of the idea.
 Props:
 - beams: Beam[]
 - duration?: number = 3
+- ui?: Partial<Record<AnimatedBeamPart, string>> — Class overrides per part: root, canvas (the svg the lines are drawn on), line (the still track of a beam), pulse (the light running along it).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { animatedBeam } }), [data-part]): root, canvas, line, pulse
 
 Example (Animated beam):
 ```vue
@@ -541,7 +564,7 @@ Props:
 - compactHotkey?: string | false — The key that folds the rail; false turns it off. Forwarded to LpSidebar.
 - contexts?: AppContext[] — The app's contexts — a server, a workspace, a part of the product — each with its own rail. With more than one, the rail's header becomes the switcher between them (v-model:context), and the `logo` slot draws the switcher's face with the current `context` in its props.
 - context?: string
-- environment?: string | { label: string; tone?: "danger" | "brand" | "warning" | "action" | undefined; } — Marks a non-production copy along the top of the rail. Forwarded to LpSidebar.
+- environment?: string | { label: string; tone?: "danger" | "action" | "brand" | "warning" | undefined; } — Marks a non-production copy along the top of the rail. Forwarded to LpSidebar.
 - hints?: { unreadNews: (page?: string | undefined) => readonly unknown[]; } — The app's hint system; rows with a `hintPage` show unread news as a dot. Forwarded to LpSidebar.
 - bottomNav?: number | boolean | string[] — On phones, the main pages along the bottom instead of the burger, with "More" for the rest (it opens the drawer). `true` takes the first four pages, a number that many, a list of ids those pages. Top-level pages only: an id from `children` is ignored, and such a page stays behind "More".
 - headerCollapse?: boolean — The header leaves as the page scrolls down and returns on the way up, giving a small screen its height back. A keyboard user tabbing into it brings it back too. A full-bleed page owns its scrolling, so the header stays there.
@@ -556,6 +579,8 @@ Props:
 Events: update:modelValue [id: string]; update:open [value: boolean]; select [item: SidebarItem]; update:collapsed [keys: string[]]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:context [id: string]; nav-mode [mode: NavMode]
 
 Slots: #sidebar { open: boolean; setOpen: (v: boolean) => boolean; compact: boolean | undefined; isActive: (item: SidebarItem) => boolean; }; #logo { compact: boolean | undefined; context: AppContext; }; #sidebar-actions; #sidebar-footer { compact: boolean | undefined; }; #sidebar-item { item: SidebarItem; active: boolean; }; #header { openMenu: () => boolean; title: string; }; #header-start; #header-title; #header-actions; #header-center; #context-nav { items: SidebarItem[]; mode: NavMode; }; #default; #aside; #overlays
+
+Parts (`ui` prop, lpConfig({ ui: { appShell } }), [data-part]): root, rail, header, title, actions, nav, page, aside
 
 ## LpAutocomplete
 
@@ -588,6 +613,8 @@ Props:
 Events: update:modelValue [value: string]; select [value: string]
 
 Slots: #empty { query: string; }; #option { option: AutocompleteOption; }
+
+Parts (`ui` prop, lpConfig({ ui: { autocomplete } }), [data-part]): panel, list, option, empty
 
 Example (Autocomplete):
 ```vue
@@ -632,6 +659,9 @@ Props:
 - menuItems?: ContextMenuItemDef[] — Right-click menu (e.g. account quick actions). Consumer-supplied.
 - menuTitle?: string — Heading of that menu. Defaults to `alt` with the picture beside it, so the menu says whose avatar it acts on; an empty string drops it.
 - menuSubtitle?: string — A muted line under the menu heading, e.g. a handle or a role.
+- ui?: Partial<Record<AvatarPart, string>> — Classes for the parts: root (the frame), image (the picture), fallback (the initials, icon or identicon shown without one).
+
+Parts (`ui` prop, lpConfig({ ui: { avatar } }), [data-part]): root, image, fallback
 
 Example (Avatar):
 ```vue
@@ -676,6 +706,9 @@ Props:
 - shape?: "circle" | "soft" | "square" = "circle"
 - spread?: boolean = true — Fan the faces apart on hover.
 - labels?: Partial<AvatarGroupLabels>
+- ui?: Partial<Record<AvatarGroupPart, string>> — Classes for the parts: root (the row), item (each face's slot, which overlaps and fans), avatar (each face), more (the "+N" chip).
+
+Parts (`ui` prop, lpConfig({ ui: { avatarGroup } }), [data-part]): root, item, avatar, more
 
 Example (Avatar group):
 ```vue
@@ -694,15 +727,18 @@ import { LpBadge } from "@leavepulse/ui"
 Section: Basics
 
 Props:
-- tone?: "danger" | "brand" | "ok" | "warning" | "neutral" | "error" | "info" | "success" | "action" | "muted" | "accent" | "outline"
+- tone?: "danger" | "action" | "brand" | "ok" | "warning" | "neutral" | "error" | "info" | "success" | "muted" | "accent" | "outline"
 - size?: "md" | "sm" | "lg" — `sm` is the one that does not disturb a text-sm line it sits on.
 - dot?: boolean
 - removable?: boolean — A ✕ after the content that emits `remove`: a tag, a filter chip.
 - removeLabel?: string — Accessible name of the ✕, e.g. "Remove tag alpha".
+- ui?: Partial<Record<BadgePart, string>> — Classes for the parts: root (the chip), frame (the box that eases its width), content (the row of dot and text), dot, remove (the ✕ button).
 
 Events: remove []
 
 Slots: #default any; #remove any
+
+Parts (`ui` prop, lpConfig({ ui: { badge } }), [data-part]): root, frame, content, dot, remove
 
 Example (Badge):
 ```vue
@@ -747,11 +783,14 @@ Props:
 - icon?: string
 - dismissible?: boolean = false
 - labels?: Partial<BannerLabels>
+- ui?: Partial<Record<BannerPart, string>> — Classes for the banner's parts: root (the strip), icon, title, body (the message), controls (the row of the actions slot and the close button), close (the dismiss button, added to its own classes).
 - open?: boolean = true
 
 Events: dismiss []; update:open [value: boolean]
 
 Slots: #default; #actions
+
+Parts (`ui` prop, lpConfig({ ui: { banner } }), [data-part]): root, icon, title, body, controls, close
 
 Example (Banner):
 ```vue
@@ -799,8 +838,11 @@ Props:
 - itemMenu?: ((item: BarListItem<unknown>) => ContextMenuItemDef[])
 - share?: boolean — Each row's share of the total, as a percentage beside the value.
 - labels?: Partial<BarListLabels>
+- ui?: Partial<Record<BarListPart, string>> — Classes per part: root (the list), row, label (the box with the bar and the name; a link or button when the row is one), bar (the fill), image, icon, name, value (the figures at the end), share (the percentage), amount (the value itself), more (the "+N more" button).
 
 Slots: #meta { item: BarListItem<unknown>; share: number; }
+
+Parts (`ui` prop, lpConfig({ ui: { barList } }), [data-part]): root, row, label, bar, image, icon, name, value, share, amount, more
 
 Example (Bar list):
 ```vue
@@ -826,8 +868,11 @@ Props:
 - cols?: number = 1
 - rows?: number = 1
 - href?: string
+- ui?: Partial<Record<BentoCardPart, string>> — Classes for the parts: root (the card), visual (the slot's area on top), body (the text block under it), icon, title, arrow (the link's arrow), description.
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { bentoCard } }), [data-part]): root, visual, body, icon, title, arrow, description
 
 Example (Bento grid):
 ```vue
@@ -863,8 +908,11 @@ and `rows`); on a phone every card takes the full width.
 Props:
 - columns?: number = 3
 - rowHeight?: string = "14rem"
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the grid).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { bentoGrid } }), [data-part]): root
 
 Example (Bento grid):
 ```vue
@@ -921,6 +969,8 @@ Events: select [item: SidebarItem]; more []
 
 Slots: #item { item: SidebarItem; active: boolean; }
 
+Parts (`ui` prop, lpConfig({ ui: { bottomNav } }), [data-part]): bar, item, marker
+
 Example (Bottom nav):
 ```vue
 <div class="flex flex-col gap-4">
@@ -951,6 +1001,8 @@ Props:
 Events: navigate [item: Crumb, index: number]
 
 Slots: #separator; #item { item: Crumb; index: number; last: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { breadcrumbs } }), [data-part]): list, item, link, current, separator
 
 Example (Breadcrumbs):
 ```vue
@@ -994,6 +1046,8 @@ Props:
 Events: done [value: unknown]; error [error: unknown]
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { button } }), [data-part]): root
 
 Example (Button):
 ```vue
@@ -1057,8 +1111,11 @@ one rises above the others so its ring is whole.
 
 Props:
 - orientation?: "horizontal" | "vertical" = "horizontal"
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the group, which also squares and overlaps its children).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { buttonGroup } }), [data-part]): root
 
 Example (Button group):
 ```vue
@@ -1106,8 +1163,11 @@ Props:
 - locale?: string — Locale of the heading and weekdays; defaults to reka's ConfigProvider, then the browser.
 - weekdayFormat?: "short" | "narrow" | "long" = "short"
 - labels?: Partial<CalendarLabels>
+- ui?: Partial<Record<CalendarPart, string>> = undefined — Class overrides per part: root (the card), header (the month row), nav (the previous and next buttons), heading (the month name), months (the row of month grids), grid (one month), weekdays (the weekday row), weekday (one weekday name), week (one row of days), cell (a day's cell), day (the day button).
 
 Events: update:modelValue [value: string | undefined]
+
+Parts (`ui` prop, lpConfig({ ui: { calendar } }), [data-part]): root, header, nav, heading, months, grid, weekdays, weekday, week, cell, day
 
 Example (Calendar · DatePicker):
 ```vue
@@ -1149,6 +1209,8 @@ Props:
 - ui?: Partial<Record<"root", string>> — Classes for the card's root, over the kit's (and a look's, see `useUi`).
 
 Slots: #loading; #default
+
+Parts (`ui` prop, lpConfig({ ui: { card } }), [data-part]): root
 
 Example (Card):
 ```vue
@@ -1209,11 +1271,14 @@ Props:
 - dots?: boolean = true
 - label?: string — Accessible name of the carousel.
 - labels?: Partial<CarouselLabels>
+- ui?: Partial<Record<CarouselPart, string>> — Classes per part: root, frame (the box around the track and arrows), track (the scrolling row), slide, arrow (the previous / next buttons), footer (the row under it), dots (their group), dot (a page's button), dotFill (the active dot's filling bar), play (the play / pause button).
 - modelValue?: number = 0
 
 Events: update:modelValue [value: number]
 
 Slots: #default { item: T; index: number; active: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { carousel } }), [data-part]): root, frame, track, slide, arrow, footer, dots, dot, dotFill, play
 
 Example (Carousel):
 ```vue
@@ -1262,6 +1327,9 @@ Props:
 - label?: string
 - showLabels?: boolean = false
 - format?: ((value: number) => string)
+- ui?: Partial<Record<CategoryBarPart, string>> — Classes per part: root, bar (the box holding track and marker), track (the row of bands), band (each one), marker (the dot at the value), labels (the row of edges under it), tick (each edge's number).
+
+Parts (`ui` prop, lpConfig({ ui: { categoryBar } }), [data-part]): root, bar, track, band, marker, labels, tick
 
 Example (Category bar):
 ```vue
@@ -1336,10 +1404,13 @@ Props:
 - dataTable?: boolean = false — Render the data as a visually hidden table for screen readers.
 - text?: Partial<ChartText> — Text overrides (`labels` is taken by the x axis).
 - menuItems?: ((point: ChartPointEvent) => ContextMenuItemDef[]) — Right-click menu for a point, built from whatever was hit. Return [] to leave the browser's own menu alone for that point. Which actions a point offers is an application question — "compare with last week", "open the incident", "copy value" — so the chart supplies the context and the caller supplies the items.
+- ui?: Partial<Record<ChartPart, string>> — Classes per part: root, header (title, subtitle and #actions), title, subtitle, legend, legendItem (a series' toggle), legendLabel (its name), plot (the framed drawing area), empty (the no-data state), svg, yLabel and xLabel (the axes' tick labels), markLabel (a threshold's, marker's or annotation's text), tooltip, tooltipLabel, tooltipRow, tooltipValue, reset (the reset-zoom button).
 
 Events: pointClick [payload: ChartPointEvent]; pointContextMenu [payload: ChartPointEvent]; update:range [range: ChartRange | null]
 
 Slots: #actions; #empty
+
+Parts (`ui` prop, lpConfig({ ui: { chart } }), [data-part]): root, header, title, subtitle, legend, legendItem, legendLabel, plot, empty, svg, yLabel, xLabel, markLabel, tooltip, tooltipLabel, tooltipRow, tooltipValue, reset
 
 Example (Chart):
 ```vue
@@ -1474,12 +1545,15 @@ Props:
 - maxLength?: number
 - maxRows?: number = 10 — Rows the box grows to before it scrolls.
 - labels?: Partial<ChatComposerLabels>
+- ui?: Partial<Record<ChatComposerPart, string>> — Class overrides per part: root, box (the framed field), files (the row of attached files), file (one file chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), field (the LpTextarea, whose own `data-part="control"` it keeps), toolbar (the row under it), attach (the paperclip), counter (characters left), send (the send or stop button), drop (the overlay while files are dragged over).
 - modelValue?: string = ""
 - files?: File[] = []
 
 Events: update:modelValue [value: string]; send [draft: ChatMessageDraft]; stop []; update:files [value: File[]]; rejected [reason: FileRejection[]]
 
 Slots: #toolbar; #footer
+
+Parts (`ui` prop, lpConfig({ ui: { chatComposer } }), [data-part]): root, box, files, file, thumb, fileIcon, fileName, fileSize, remove, field, toolbar, attach, counter, send, drop
 
 Example (ChatComposer):
 ```vue
@@ -1527,10 +1601,13 @@ Props:
 - id?: string
 - name?: string
 - action?: ((value: boolean) => unknown) — Saves the new state, as LpSwitch's `action`: the box ticks at once and spins while this runs; a failure unticks it and becomes an error toast (or the `error` event, when the app listens). From the mixed state, `v-model:indeterminate` gets it back as well.
+- ui?: Partial<Record<CheckboxPart, string>> = undefined — Class overrides per part: root (the label row), control (the box), ink (the fill that grows from the centre), mark (the tick or dash), loader (the spinner while `action` runs), text (the label and description column), description.
 
 Events: done [value: boolean]; update:modelValue [value: boolean]; error [error: unknown]; update:indeterminate [value: boolean]; change [value: boolean]
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { checkbox } }), [data-part]): root, control, ink, mark, loader, text, description
 
 Example (Switch · Checkbox · Radio):
 ```vue
@@ -1602,9 +1679,12 @@ Props:
 - variant?: "list" | "cards" = "list"
 - orientation?: "horizontal" | "vertical" = "vertical"
 - labels?: Partial<CheckboxGroupLabels>
+- ui?: Partial<Record<CheckboxGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one LpCheckbox, its row or card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), icon (an option's icon).
 - modelValue?: string[] = []
 
 Events: update:modelValue [value: string[]]
+
+Parts (`ui` prop, lpConfig({ ui: { checkboxGroup } }), [data-part]): root, option, label, icon
 
 Example (Checkbox group):
 ```vue
@@ -1641,11 +1721,14 @@ Props:
 - title?: string
 - celebrate?: boolean = false — Confetti from the list when the last step is done.
 - labels?: Partial<ChecklistLabels>
+- ui?: Partial<Record<ChecklistPart, string>> — Classes for the parts: root (the card), header, title, count (the "2 of 5 done" line), progress (the bar), list, item (one step's row), check (its round tick box), text (the column of label and description), label, description, go (the step's link).
 - modelValue?: string[] = []
 
 Events: update:modelValue [value: string[]]; complete []
 
 Slots: #label { item: ChecklistItem; done: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { checklist } }), [data-part]): root, header, title, count, progress, list, item, check, text, label, description, go
 
 Example (Checklist):
 ```vue
@@ -1691,8 +1774,11 @@ Props:
 - height?: string — Fixed height; defaults to content height.
 - foldImports?: boolean = false — Auto-collapse a leading import/package block (no markers needed).
 - labels?: Partial<CodeBlockLabels>
+- ui?: Partial<Record<CodeBlockPart, string>> — Classes for the parts: root (the panel), header, title, lang (the language chip), actions (the header's button row), lock (the lock toggle), copy (the copy button), body (the scrolling area), editor (the textarea while unlocked), pre, line (one line of code), gutter (its number), fold (a fold's toggle row).
 
 Events: update:modelValue [value: string]; update:locked [value: boolean]
+
+Parts (`ui` prop, lpConfig({ ui: { codeBlock } }), [data-part]): root, header, title, lang, actions, lock, copy, body, editor, pre, line, gutter, fold
 
 Example (CodeBlock):
 ```vue
@@ -1746,12 +1832,15 @@ Props:
 - ack?: boolean — Add the "I've saved this" confirmation (v-model:saved).
 - size?: "md" | "sm" | "lg" = "md"
 - labels?: Partial<CodeDisplayLabels>
+- ui?: Partial<Record<CodeDisplayPart, string>> = undefined — Class overrides per part: root, row (the code and its buttons), code (the characters), group (one run between separators), char (one character cell), separator, actions (the button pair), reveal (the show/hide button), copy (the copy button), expiry (the countdown line), ack (the "I've saved this" box).
 - revealed?: boolean = false
 - saved?: boolean = false
 
 Events: copied [text: string]; expired []; update:revealed [value: boolean]; update:saved [value: boolean]
 
 Slots: #expiry { remaining: number; formatted: string; expired: boolean; fraction: number; }
+
+Parts (`ui` prop, lpConfig({ ui: { codeDisplay } }), [data-part]): root, row, code, group, char, separator, actions, reveal, copy, expiry, ack
 
 Example (CodeDisplay):
 ```vue
@@ -1879,10 +1968,13 @@ Props:
 - recentLimit?: number = 8 — How many recent colours to keep.
 - labels?: ColorPickerLabels — Translations for the strings the picker renders itself.
 - copyToast?: string | false — Toast raised after a successful copy, with `{value}` standing in for the colour. `false` copies silently — for a page that already confirms it, or one where a toast per copy would be noise. Unset, it is the `copyToast` label ("Copied {value}"), so an app translates it with the rest of its strings; a string here wins over the label.
+- ui?: Partial<Record<ColorPickerPart, string>> = undefined — Class overrides per part: root (what the popover anchors to), swatch (the round trigger of `variant="swatch"`), trigger (the field trigger), chip (its colour square), value (its text), chevron, panel (the popover), body (its column), area (the saturation and value field), areaThumb (its knob), hue (the hue rail), alpha (the opacity rail), thumb (the rails' knobs), inputRow (the text field's box), sample (the colour beside it), input, section (a swatch row), heading (its title), grid (its swatches), preset (one swatch).
 
 Events: update:modelValue [value: string]; change [value: string]
 
 Slots: #default { color: string; hsv: { h: number; s: number; v: number; a: number; }; }
+
+Parts (`ui` prop, lpConfig({ ui: { colorPicker } }), [data-part]): root, panel, swatch, trigger, chip, value, chevron, body, area, areaThumb, hue, thumb, alpha, inputRow, sample, input, section, heading, grid, preset
 
 Example (ColorPicker):
 ```vue
@@ -1942,6 +2034,8 @@ Props:
 Events: update:open [value: boolean]; select [command: Command]; update:pinned [items: RecentItem[]]; run [id: string, command: Command]; remember [item: RecentItem, command: Command]
 
 Slots: #preview { command: Command; highlight: (text: string) => HighlightPart[]; query: PaletteQuery; }; #item { command: Command; selected: boolean; highlight: (value: string, extra?: string[] | undefined) => HighlightPart[]; }; #group { label: string; }; #empty { query: string; searching: boolean; }; #search-end { query: string; }; #footer { command: Command | undefined; }
+
+Parts (`ui` prop, lpConfig({ ui: { commandPalette } }), [data-part]): dialog, search, input, list, group, item, empty, pane, footer
 
 Example (CommandPalette):
 ```vue
@@ -2015,10 +2109,13 @@ Props:
 - glass?: boolean = undefined — Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset.
 - history?: OverlayHistoryMode = undefined — Browser history for the dialog, passed to LpModal. Follows `provideOverlayHistory` when unset.
 - labels?: Partial<ConfirmLabels>
+- ui?: Partial<Record<ConfirmDialogPart, string>> — Classes per part: the modal's (panel, header, title, description, actions, close, body, footer, aside), then heading (the title with its marker), marker (the round icon), error (the failure line), cancel and confirm (the buttons).
 
 Events: update:open [value: boolean]; cancel []; confirm []
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { confirmDialog } }), [data-part]): heading, marker, error, cancel, confirm
 
 Example (ConfirmDialog):
 ```vue
@@ -2081,9 +2178,12 @@ Props:
 - prompt?: string = "›"
 - disabled?: boolean = false
 - labels?: Partial<ConsoleInputLabels>
+- ui?: Partial<Record<ConsoleInputPart, string>> — Classes per part: root, completions (the list above the line), option (a completion), input (the field), prompt (the mark before the line), send (the send button).
 - modelValue?: string = ""
 
 Events: update:modelValue [value: string]; submit [line: string]
+
+Parts (`ui` prop, lpConfig({ ui: { consoleInput } }), [data-part]): root, completions, option, input, prompt, send
 
 Example (Console input):
 ```vue
@@ -2114,6 +2214,8 @@ Props:
 Events: update:open [open: boolean]
 
 Slots: #default; #header; #item { item: ContextMenuItemDef; }; #footer
+
+Parts (`ui` prop, lpConfig({ ui: { contextMenu } }), [data-part]): panel, item
 
 Example (ContextMenu):
 ```vue
@@ -2163,6 +2265,8 @@ Props:
 - labels?: Partial<ContextMeterLabels>
 - ui?: Partial<Record<Part, string>>
 
+Parts (`ui` prop, lpConfig({ ui: { contextMeter } }), [data-part]): root, header, value, caption, field, dot, legend
+
 Example (ContextMeter):
 ```vue
 <div class="flex w-full max-w-sm flex-col gap-4">
@@ -2196,10 +2300,13 @@ Props:
 - modelValue?: string — The current context's id (v-model).
 - compact?: boolean = false — The icon rail: the trigger is a square with the icon or an initial.
 - labels?: Partial<ContextSwitcherLabels>
+- ui?: Partial<Record<ContextSwitcherPart, string>> — Classes for the switcher's parts: trigger (the button it is), icon (the context's icon), label, chevron.
 
 Events: update:modelValue [id: string]
 
 Slots: #default { context: AppContext; compact: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { contextSwitcher } }), [data-part]): trigger, icon, label, chevron
 
 ## LpCopyButton
 
@@ -2243,8 +2350,11 @@ Props:
 - side?: "top" | "bottom" | "left" | "right" = "top" — Where the tip opens.
 - sheen?: boolean | HTMLElement | null = false — A soft band of light crosses the copied text when the copy lands. `true` runs it over the element holding the button (the field it sits in, beside its text); an element runs it over that one. Off by default.
 - labels?: Partial<CopyButtonLabels>
+- ui?: Partial<Record<CopyButtonPart, string>> — Classes for the parts: root (the button), glyph (the icon's box), pages (the copy icon), check (the tick), failed (the cross), label (the visible text).
 
 Events: error [error: unknown]; copied [text: string, blob?: Blob | undefined]
+
+Parts (`ui` prop, lpConfig({ ui: { copyButton } }), [data-part]): root, glyph, pages, check, failed, label
 
 Example (CopyButton):
 ```vue
@@ -2301,10 +2411,13 @@ Props:
 - urgentAt?: number — Seconds left at which it turns danger: the end is close enough to act on.
 - announce?: boolean | number[] = true — Announce the time left at these marks (ms remaining) and at the end. `false` keeps it silent apart from what the timer role itself offers.
 - labels?: Partial<CountdownLabels>
+- ui?: Partial<Record<CountdownPart, string>> — Classes per part: root, ring (the progress ring), timer (the figure's box), time (the digits' row), digit (each rolling digit), unit (the separator or unit after a group), done (the #done slot's box), bar (the progress bar).
 
 Events: done []
 
 Slots: #done any
+
+Parts (`ui` prop, lpConfig({ ui: { countdown } }), [data-part]): root, ring, timer, time, digit, unit, done, bar
 
 Example (Countdown):
 ```vue
@@ -2366,8 +2479,11 @@ Props:
 - size?: "md" | "sm" = "md"
 - monoLabels?: boolean = false — Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins.
 - labels?: Partial<DataListLabels>
+- ui?: Partial<Record<DataListPart, string>> — Classes per part: root (the sized box), list (the <dl> grid), row, label (the <dt>), hint (its info button), value (the <dd>), text (the value's own text), empty (the placeholder), copy (the copy button).
 
 Slots: #value { item: DataListItem; value: string | number | null | undefined; }; #label { item: DataListItem; }
+
+Parts (`ui` prop, lpConfig({ ui: { dataList } }), [data-part]): root, list, row, label, hint, value, text, empty, copy
 
 Example (DataList):
 ```vue
@@ -2438,9 +2554,12 @@ Props:
 - defaultTime?: string = "00:00" — Time a freshly picked day starts at, "HH:mm".
 - doneLabel?: string — Label of the button that closes the popover in `time` mode. Wins over `labels.done`.
 - labels?: Partial<DatePickerLabels & CalendarLabels> — The picker's own text, plus `previous` / `next` handed on to the calendar inside (whose app-wide scope is "calendar").
+- ui?: Partial<Record<DatePickerPart, string>> — Class overrides per part: root (the field box), trigger (the button that opens it), icon, value (the shown date), chevron, panel (the popover), presets (the shortcut list), preset (one shortcut), clear (the clear button), calendar (the calendar inside), times (the time row), timeIcon, timeField (the time input), done (the button that closes it).
 - open?: boolean = false — Open from the app as well (v-model:open): a shortcut, a "pick dates" step that opens it for the person.
 
 Events: update:modelValue [value: string | undefined]; update:open [value: boolean]; blur [event: FocusEvent]
+
+Parts (`ui` prop, lpConfig({ ui: { datePicker } }), [data-part]): calendar, times, timeIcon, timeField, done
 
 Example (Calendar · DatePicker):
 ```vue
@@ -2492,9 +2611,12 @@ Props:
 - format?: Intl.DateTimeFormatOptions — Intl format for the displayed ends.
 - labels?: Partial<DateRangePickerLabels & CalendarLabels> — The picker's own text, plus `previous` / `next` handed on to the calendar inside (whose app-wide scope is "rangeCalendar").
 - time?: boolean = false — Each end carries a time of day too.
+- ui?: Partial<Record<DateRangePickerPart, string>> — Class overrides per part: root (the field box), trigger (the button that opens it), icon, value (the shown date), chevron, panel (the popover), presets (the shortcut list), preset (one shortcut), clear (the clear button), calendar (the calendar inside), times (the time row), timeIcon, timeField (each of the two time inputs), separator (the dash between them).
 - open?: boolean = false — Open from the app as well (v-model:open): a shortcut, a "pick dates" step that opens it for the person.
 
 Events: update:modelValue [value: DateRange | undefined]; update:open [value: boolean]; blur [event: FocusEvent]
+
+Parts (`ui` prop, lpConfig({ ui: { dateRangePicker } }), [data-part]): calendar, times, timeIcon, timeField, separator
 
 Example (DateRangePicker):
 ```vue
@@ -2532,6 +2654,9 @@ Props:
 - trend?: "auto" | DeltaDirection = "auto" — Direction for a text value, or to override the sign.
 - variant?: "plain" | "badge" = "badge"
 - noIcon?: boolean = false — Hide the arrow.
+- ui?: Partial<Record<DeltaPart, string>> — Classes per part: root (the pill or the text), icon (the arrow).
+
+Parts (`ui` prop, lpConfig({ ui: { delta } }), [data-part]): root, icon
 
 Example (Delta):
 ```vue
@@ -2562,8 +2687,11 @@ Props:
 - device?: "browser" | "phone" | "window" = "browser"
 - url?: string
 - title?: string
+- ui?: Partial<Record<DeviceFramePart, string>> — Classes for the parts: root (the frame), notch (the phone's camera notch), screen (the area the slot fills), bar (the browser's or window's title bar).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { deviceFrame } }), [data-part]): root, notch, screen, bar
 
 Example (Device frame):
 ```vue
@@ -2604,6 +2732,9 @@ Props:
 - beforeLabel?: string = undefined
 - afterLabel?: string = undefined
 - labels?: Partial<DiffLabels>
+- ui?: Partial<Record<DiffPart, string>> — Classes per part: root, header (the bar on top), title, summary (the +/− counts), toggle (the unified / split switch), body (the scrolling code), legend (which mark is which side), table, sides (the split view's side names), row, gutter (a line number), mark (the + or −), line (a line's text), gap (the button that unfolds unchanged lines).
+
+Parts (`ui` prop, lpConfig({ ui: { diff } }), [data-part]): root, header, title, summary, toggle, body, legend, table, sides, row, gutter, mark, line, gap
 
 Example (Diff):
 ```vue
@@ -2623,10 +2754,13 @@ Props:
 - label?: string — Trigger label (or use the #trigger slot for richer content).
 - icon?: string — Optional iconify name shown left of the label.
 - scrollIntoView?: boolean = false — On open, smooth-scroll the block to the top of the nearest scroll container so its content isn't left below the fold. Fires immediately, in parallel with the expand.
+- ui?: Partial<Record<DisclosurePart, string>> — Class overrides per part: root (the framed block), trigger (the header row), icon, label, chevron, body (the padded content under the header).
 
 Events: update:open [value: boolean]
 
 Slots: #trigger; #default
+
+Parts (`ui` prop, lpConfig({ ui: { disclosure } }), [data-part]): root, trigger, icon, label, chevron, body
 
 Example (Disclosure):
 ```vue
@@ -2658,8 +2792,11 @@ Section: Basics
 Props:
 - vertical?: boolean
 - label?: string
+- ui?: Partial<Record<DividerPart, string>> — Classes for the parts: root (the rule, or the row around a labelled one), line (each hairline beside the label), label.
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { divider } }), [data-part]): root, line, label
 
 Example (Divider · Link):
 ```vue
@@ -2724,10 +2861,13 @@ Props:
 - reach?: number = 150 — How far, in px, the swell reaches to either side of the pointer.
 - tooltipSide?: "top" | "bottom" | "left" | "right" — Which side the tooltips open on; defaults to away from the bar's edge.
 - focusAt?: number | null = null — Drive the swell from outside — a pointer position along the bar, in px from its start. For demos and guided tours; `null` hands it back to the pointer.
+- ui?: Partial<Record<DockPart, string>> — Classes for the parts: root (the bar), item (one icon's slot), button (the icon's tile), icon, dot (the active marker).
 
 Events: select [id: string, item: DockItem]
 
 Slots: #icon { item: DockItem; active: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { dock } }), [data-part]): root, item, button, icon, dot
 
 Example (Dock):
 ```vue
@@ -2801,6 +2941,8 @@ Events: update:open [value: boolean]
 
 Slots: #default; #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #footer { close: () => Promise<void>; }
 
+Parts (`ui` prop, lpConfig({ ui: { drawer } }), [data-part]): panel, handle, header, title, description, close, body, footer
+
 Example (Drawer):
 ```vue
 <div class="flex flex-wrap gap-2">
@@ -2867,6 +3009,8 @@ Events: update:open [open: boolean]
 
 Slots: #trigger; #header; #item { item: ContextMenuItemDef; }; #footer
 
+Parts (`ui` prop, lpConfig({ ui: { dropdownMenu } }), [data-part]): panel, item
+
 Example (DropdownMenu):
 ```vue
 <div class="flex flex-col items-start gap-4">
@@ -2905,11 +3049,14 @@ Props:
 - links?: boolean — Also take an address: dropped from another page, pasted, or typed after "or a link". Arrives as the `link` event.
 - refusals?: boolean = true — Show what was refused in the zone: each file as a chip with its reason that shakes and drops out, read out as well. On by default; off when the app says it its own way (the `rejected` event fires either way).
 - labels?: Partial<DropzoneLabels>
+- ui?: Partial<Record<DropzonePart, string>> — Classes for the parts: root (the zone, under the drag-over state), frame (the dashed outline's svg), content (the default content's column), icon, title, hint (the small line under it), link (the "or a link" button), panel (the floating link field of a narrow zone), refusals (the row of refused files), refused (each refused file's chip).
 - linking?: boolean = false
 
 Events: link [url: string]; files [files: File[]]; rejected [reason: FileRejection[]]; update:linking [value: boolean]
 
 Slots: #default { over: boolean; startLink: () => void; }
+
+Parts (`ui` prop, lpConfig({ ui: { dropzone } }), [data-part]): root, frame, content, icon, title, hint, link, panel, refusals, refused
 
 Example (Dropzone):
 ```vue
@@ -2989,6 +3136,9 @@ Props:
 - idleHeight?: number = 34
 - bounce?: number = 40 — 0..100: how far the morph rings past its size before it settles (40: one visible overshoot; 0 none).
 - tone?: "black" | "white" = "black" — The pill's colour: black (default) or white.
+- ui?: Partial<Record<DynamicIslandPart, string>> — Class overrides per part: root (the pill), content (the box around the shown view).
+
+Parts (`ui` prop, lpConfig({ ui: { dynamicIsland } }), [data-part]): root, content
 
 Example (Dynamic island):
 ```vue
@@ -3067,8 +3217,11 @@ Props:
 - readonly?: boolean — Shown as text, never editable — for a viewer without the right to change it.
 - size?: "md" | "sm" | "lg" | "inherit" = "md" — `inherit` takes the font of the text around it, for a page title or a heading.
 - labels?: Partial<EditableLabels & { required: string; }>
+- ui?: Partial<Record<EditablePart, string>> = undefined — Class overrides per part: root, display (the text while reading), placeholder (shown when empty), text, loader (the spinner while saving), icon (the pencil), box (the frame while editing), input, notice (where an error shows under it).
 
 Events: update:modelValue [value: string]; error [error: unknown]; cancel []; edit []; saved [value: string]
+
+Parts (`ui` prop, lpConfig({ ui: { editable } }), [data-part]): root, display, placeholder, text, loader, icon, box, input, notice
 
 Example (Editable):
 ```vue
@@ -3117,9 +3270,12 @@ Props:
 - columns?: number = 8
 - limit?: number = 300 — Most results a search lists.
 - labels?: Partial<EmojiPickerLabels>
+- ui?: Partial<Record<EmojiPickerPart, string>> — Classes for the parts: root, search (the search field), sets (the set switcher's row), scroller (the scrolling area), message (loading, empty or no results), grid, emoji (one emoji's button), glyph (the emoji inside it), tip (the name shown over the pointed one).
 - set?: string
 
 Events: pick [item: EmojiItem, how: { keep: boolean; from?: HTMLElement | undefined; }]; update:set [value: string | undefined]
+
+Parts (`ui` prop, lpConfig({ ui: { emojiPicker } }), [data-part]): root, search, sets, scroller, message, grid, emoji, glyph, tip
 
 Example (EmojiPicker):
 ```vue
@@ -3157,6 +3313,8 @@ Props:
 
 Slots: #media; #title; #description; #default
 
+Parts (`ui` prop, lpConfig({ ui: { emptyState } }), [data-part]): root, media, title, description, actions
+
 Example (EmptyState):
 ```vue
 <LpEmptyState icon="lucide:inbox" title="No servers yet" description="Add your first server to start monitoring.">
@@ -3192,9 +3350,12 @@ Props:
 - labels?: Partial<EventCalendarLabels>
 - eventMenu?: ((event: CalendarEvent) => ContextMenuItemDef[])
 - dayMenu?: ((day: Date) => ContextMenuItemDef[])
+- ui?: Partial<Record<EventCalendarPart, string>> — Classes per part: root, header (the month bar), title, today (its Today button), nav (the previous / next buttons), grid (the month), weekday (a column heading), day (a cell), dayNumber (its date button), event, more (the "+N more" button).
 - month?: Date = new Date()
 
 Events: select [event: CalendarEvent]; update:month [value: Date]; select-day [day: Date]
+
+Parts (`ui` prop, lpConfig({ ui: { eventCalendar } }), [data-part]): root, header, title, today, nav, grid, weekday, day, dayNumber, event, more
 
 Example (Event calendar):
 ```vue
@@ -3216,6 +3377,9 @@ same note is raised again while showing.
 Props:
 - notice: FieldNotice
 - id?: string
+- ui?: Partial<Record<FieldNoticePart, string>> — Classes for the note's parts: root (the floating box), icon, message.
+
+Parts (`ui` prop, lpConfig({ ui: { fieldNotice } }), [data-part]): root, icon, message
 
 ## LpFileTree
 
@@ -3308,10 +3472,13 @@ Props:
 - renamable?: boolean — F2 renames the focused row in place. Emits `rename`; the app changes `nodes`.
 - virtual?: boolean — Render only the rows in view. See the note above on what it changes.
 - rowHeight?: number = DEFAULT_ROW_HEIGHT — Height of every row in `virtual` mode, in px.
+- ui?: Partial<Record<FileTreePart, string>> — Classes per part: root, skeleton (a placeholder row while loading), search (the field), breadcrumbs, empty (the empty state), scroller (the scroll area), glide (the selection's sliding highlight), tree (the list), summary (the selection line under it); and each row's: item (its <li>), row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch (an open folder's list).
 
 Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; summary [summary: FileTreeSummary]; rename [node: FileNode, name: string]; update:selected [id: string]; update:expanded [ids: string[]]; collapse [node: FileNode]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }; #summary FileTreeSummary
+
+Parts (`ui` prop, lpConfig({ ui: { fileTree } }), [data-part]): root, skeleton, search, breadcrumbs, empty, scroller, glide, tree, summary, item, root
 
 Example (FileTree):
 ```vue
@@ -3393,10 +3560,13 @@ Props:
 - renameValue?: string
 - renameInvalid?: boolean
 - renameLabel?: string
+- ui?: Partial<Record<FileTreeNodePart, string>> — Classes for the row's parts, handed down to the rows under it: root (the list item), row (the tree item), guide (an indent line), chevron (the expander's box), check (the checkbox), icon, name, rename (the rename field), count (the ticked-children badge), meta, modified, size, branch (the list of children).
 
 Events: toggle [node: FileNode]; select [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []; paint-press [node: FileNode, event: PointerEvent, on: "row" | "tick"]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { fileTreeNode } }), [data-part]): root, row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch
 
 ## LpFormField
 
@@ -3424,6 +3594,8 @@ Props:
 - ui?: Partial<Record<FormFieldPart, string>> — Classes for the field's parts: root, label, control, hint, error.
 
 Slots: #label; #label-end; #default { id: string; describedBy: string | undefined; }; #error { error: string; }; #hint
+
+Parts (`ui` prop, lpConfig({ ui: { formField } }), [data-part]): root, label, control, hint, error
 
 Example (FormField):
 ```vue
@@ -3479,8 +3651,11 @@ nothing to centre in.
 Props:
 - height?: string | number — Fixed height (px or any CSS length). Without it the frame grows with its content.
 - title?: string = "Preview" — Read by assistive technology for the frame as a whole.
+- ui?: Partial<Record<"root", string>> — Classes for the frame's parts: root (the iframe).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { frame } }), [data-part]): root
 
 ## LpGauge
 
@@ -3519,6 +3694,9 @@ Props:
 - duration?: number = 900 — Sweep length in ms, shared by the arc and the figure.
 - locale?: string
 - labels?: Partial<GaugeLabels>
+- ui?: Partial<Record<GaugePart, string>> — Classes per part: root, dial (the box around the arc), svg, track (the empty arc), fill (the arc up to the value), notch (a threshold mark), center (the figure's box in the bowl), value (the figure), unit, label, range (the row under the arc), min and max (its ends).
+
+Parts (`ui` prop, lpConfig({ ui: { gauge } }), [data-part]): root, dial, svg, track, fill, notch, center, value, unit, label, range, min, max
 
 Example (Gauge):
 ```vue
@@ -3596,9 +3774,12 @@ Props:
 - invalid?: boolean
 - disabled?: boolean
 - required?: boolean
+- ui?: Partial<Record<GhostInputPart, string>> — Class overrides per part: host (the wrapper round the field), overlay (the layer the suggestion is drawn on, over the field's text), ghost (the suggested rest), word (one word of it, clickable). LpInput's own parts (root, input, prefix, …) are handed to the field inside.
 - modelValue?: string = ""
 
 Events: update:modelValue [value: string]; accept [taken: string]
+
+Parts (`ui` prop, lpConfig({ ui: { ghostInput } }), [data-part]): host, overlay, ghost, word
 
 Example (GhostInput):
 ```vue
@@ -3636,8 +3817,11 @@ Props:
 - speed?: number = 4 — Seconds per revolution. Slower reads as calm, faster as urgent.
 - active?: boolean = true — Light the ring. Off keeps the wrapper (so the layout does not change when an item stops being "new") and removes only the ring.
 - as?: string = "div" — Element to render as.
+- ui?: Partial<Record<"root", string>> — Class overrides per part: root (the wrapper that paints the ring round its edge).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { glowBorder } }), [data-part]): root
 
 Example (Glow border):
 ```vue
@@ -3692,6 +3876,9 @@ Props:
 - columnLabelEvery?: number = 1 — Show every n-th column label (for 24 hours, 3 or 6).
 - caption?: string
 - labels?: Partial<HeatmapLabels>
+- ui?: Partial<Record<HeatmapPart, string>> — Classes per part: root, grid (the table), columnLabel and rowLabel (the headers), cell, legend (the row under the grid), readout (the cell read out in it), swatch (each step of the less-to-more scale).
+
+Parts (`ui` prop, lpConfig({ ui: { heatmap } }), [data-part]): root, grid, columnLabel, rowLabel, cell, legend, readout, swatch
 
 Example (Heatmap):
 ```vue
@@ -3716,11 +3903,14 @@ headline or an onboarding line that carries the point.
   motion it is simply there. The text stays plain text to a screen reader.
 
 Props:
-- variant?: "circle" | "marker" | "underline" = "marker"
+- variant?: "marker" | "circle" | "underline" = "marker"
 - tone?: string = "brand"
 - delay?: number = 150
+- ui?: Partial<Record<TextHighlightPart, string>> — Class overrides per part: root (the phrase), marker (the highlighter sweep), stroke (the drawn underline or circle).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { highlight } }), [data-part]): root, marker, stroke
 
 Example (Highlight):
 ```vue
@@ -3769,8 +3959,11 @@ Props:
 - hint: string | string[] — The hint id this stands in for, as in `v-hint`, or several for a sample with parts.
 - inline?: boolean
 - labels?: Partial<HintExampleLabels>
+- ui?: Partial<Record<HintExamplePart, string>> — Classes for the parts: root (the block or span around the sample), tag (the "Example" tag, added to its own classes).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { hintExample } }), [data-part]): root, tag
 
 Example (Hints):
 ```vue
@@ -3818,8 +4011,11 @@ Props:
 - notes: Record<string, HintNote>
 - limit?: number = 3 — At most this many dots at once, so a page full of news stays calm.
 - labels?: Partial<HintLayerLabels>
+- ui?: Partial<Record<HintLayerPart, string>> — Classes for the parts: marker (the button over a control), pulse (its ping ring), dot, panel (the note), title, text, actions (the "Got it" row).
 
 Events: read [id: string]
+
+Parts (`ui` prop, lpConfig({ ui: { hintLayer } }), [data-part]): marker, pulse, dot, panel, title, text, actions
 
 Example (HintLayer):
 ```vue
@@ -3936,11 +4132,14 @@ Props:
 - holdDelay?: number = 450 — How long a touch must be held to open, in ms.
 - disabled?: boolean = false — Turn the card off: the trigger stays and behaves as itself.
 - panelClass?: string — Extra classes for the card (width, padding). Merged, so `w-80 p-0` replaces the defaults.
+- ui?: Partial<Record<HoverCardPart, string>> — Classes for the card's parts: panel (the card), body (the scroll area inside it), arrow. `panelClass` still wins over `ui.panel`.
 - open?: boolean = false
 
 Events: update:open [value: boolean]
 
 Slots: #trigger; #default { close: () => boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { hoverCard } }), [data-part]): panel, body, arrow
 
 Example (HoverCard):
 ```vue
@@ -4054,6 +4253,9 @@ Props:
 - background?: "none" | "tint" = "tint" — `tint` lays a pale wash of the shape's own hue behind it, mixed into the theme's soft surface so it sits right on dark and light alike; `none` leaves the box behind it showing.
 - padding?: number = 0.14 — Empty margin around the grid as a share of the side; more for a round crop.
 - label?: string — Accessible name. Unset, the picture is decorative: the name is usually written next to it.
+- ui?: Partial<Record<IdenticonPart, string>> — Classes for the parts: root (the svg), background (the tinted square behind the shape), shape (the group of pixel cells).
+
+Parts (`ui` prop, lpConfig({ ui: { identicon } }), [data-part]): root, background, shape
 
 Example (Identicon):
 ```vue
@@ -4105,9 +4307,12 @@ Props:
 - bounce?: number = 10 — How much a panel rings as it settles, 0..100.
 - gap?: number = 8 — Px between panels.
 - labels?: Partial<ImageAccordionLabels>
+- ui?: Partial<Record<ImageAccordionPart, string>> — Classes per part: root (the row), panel (each picture's button), image, caption (the line on an open one).
 - modelValue?: number | null = null
 
 Events: update:modelValue [value: number | null]; select [index: number, item: ImageAccordionItem]
+
+Parts (`ui` prop, lpConfig({ ui: { imageAccordion } }), [data-part]): root, panel, image, caption
 
 Example (ImageAccordion):
 ```vue
@@ -4155,11 +4360,14 @@ Props:
 - hover?: boolean = false — Follow a mouse over the picture without pressing.
 - hideCaptions?: boolean = false — Hide the corner captions.
 - labels?: Partial<ImageCompareLabels>
+- ui?: Partial<Record<ImageComparePart, string>> — Classes per part: root, before and after (the two layers), image (each picture), caption (the Before / After chips), line (the bowed divider's drawing), divider (the slider), rule (the straight divider's line), grip (the round handle).
 - modelValue?: number = 0.5
 
 Events: update:modelValue [value: number]
 
 Slots: #before; #after
+
+Parts (`ui` prop, lpConfig({ ui: { imageCompare } }), [data-part]): root, before, after, image, caption, line, divider, rule, grip
 
 Example (Image compare):
 ```vue
@@ -4212,8 +4420,11 @@ Props:
 - quality?: number = 0.9 — Quality of a lossy export (JPEG, WebP); PNG ignores it.
 - labels?: Partial<ImageEditorLabels> = {} — Labels for the toolbar. Defaulted in English rather than left blank: an icon button with no accessible name is announced as "button", and the kit cannot reach the consumer's translations. Apps with i18n pass their own strings.
 - animate?: boolean = true — Fade the picture in when the editor first comes into view.
+- ui?: Partial<Record<ImageEditorPart, string>> = undefined — Class overrides per part: root, viewport (the crop frame), image, failure (the can't-load notice), grid (the thirds while moving), cell (one of its nine), toolbar, group (the rotate and the zoom button pairs), zoom (the zoom reading), reset (the reset button).
 
 Events: error [error: ImageEditorError]
+
+Parts (`ui` prop, lpConfig({ ui: { imageEditor } }), [data-part]): root, viewport, image, failure, grid, cell, toolbar, group, zoom, reset
 
 Example (ImageEditor):
 ```vue
@@ -4286,8 +4497,11 @@ Props:
 - size?: string = "8rem" — Width of an image, any CSS length.
 - max?: number = 12 — Most images out at once.
 - disabled?: boolean = false
+- ui?: Partial<Record<ImageTrailPart, string>> — Class overrides per part: root, layer (where the images land), image (one trail image), content (the slot above them).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { imageTrail } }), [data-part]): root, layer, image, content
 
 Example (Image trail):
 ```vue
@@ -4325,6 +4539,9 @@ Props:
 - selected?: boolean
 - roles?: Record<string, InfraRoleStyle> — Extra/overriding role styles, merged over the defaults below.
 - actions?: ActionFanItem[] — The node's actions, when it is rendered outside a canvas; `data.actions` otherwise.
+- ui?: Partial<Record<InfraNodePart, string>> — Classes for the node's parts: root (the card), handle (the edge ports), bar (the role stripe on top), body, icon (the role glyph), name, role (the role label), overlay (the network name), badges (the row of chips), badge (one chip).
+
+Parts (`ui` prop, lpConfig({ ui: { infraNode } }), [data-part]): root, handle, bar, body, icon, name, role, overlay, badges, badge
 
 ## LpInput
 
@@ -4354,10 +4571,13 @@ Props:
 - prefix?: string — Fixed text attached to the start or end of the field, inside its border: "https://", ".leavepulse.net", "MB". The `#prefix`/`#suffix` slots take a control instead (a unit select, a Test button); they sit flush, sharing the field's border and focus ring.
 - suffix?: string
 - counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute.
+- ui?: Partial<Record<InputPart, string>> — Classes for the parts: root (the field's bordered shell), prefix, leading (the leading icon's box), input (the native input), clear (the clear button), counter, suffix.
 
 Events: update:modelValue [value: string]; update:raw [value: string]
 
 Slots: #prefix; #leading; #trailing; #suffix
+
+Parts (`ui` prop, lpConfig({ ui: { input } }), [data-part]): root, prefix, leading, input, clear, counter, suffix
 
 Example (Input):
 ```vue
@@ -4430,6 +4650,8 @@ Events: update:open [value: boolean]
 
 Slots: #header { subject: T | null | undefined; }; #title; #actions; #empty; #section-title { section: InspectorSection; }; #default { subject: T | null | undefined; }; #footer { subject: T | null | undefined; close: () => Promise<void>; }
 
+Parts (`ui` prop, lpConfig({ ui: { inspector } }), [data-part]): header, title, body, section, footer
+
 ## LpJsonView
 
 import { LpJsonView } from "@leavepulse/ui"
@@ -4458,8 +4680,11 @@ Props:
 - text?: string — JSON text instead of a value.
 - expandDepth?: number = 1 — Levels open at first.
 - labels?: Partial<JsonViewLabels>
+- ui?: Partial<Record<JsonViewPart, string>> — Classes per part: root (the box), error (the line for text that is not JSON), tree (the outer list), node (each entry), row (its line), toggle (the fold chevron), key, value (a literal), count (the folded size), copy (the copy-path button), children (the nested list).
 
 Events: copy [path: string]
+
+Parts (`ui` prop, lpConfig({ ui: { jsonView } }), [data-part]): root, error, tree, node, row, toggle, key, value, count, copy, children
 
 Example (JSON view):
 ```vue
@@ -4485,8 +4710,11 @@ Props:
 - combo: string | string[] — "Ctrl+K", "Ctrl++", or a sequence "G I". Or keys already split.
 - label?: string — Text after the caps, e.g. what the keys do.
 - size?: "md" | "sm" = "md"
+- ui?: Partial<Record<KeysPart, string>> — Classes for the parts: root, step (one chord), key (a keycap), then (the word between steps), label (the text after).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { keys } }), [data-part]): root, step, key, then, label
 
 Example (CommandPalette):
 ```vue
@@ -4549,6 +4777,9 @@ Props:
 - dragHandle?: string — drag handle query selector
 - data: LaneNodeData — additional data of node
 - events: NodeEventsOn<object>
+- ui?: Partial<Record<LaneNodePart, string>> — Classes for the lane's parts: root (the zone), label (its name tab).
+
+Parts (`ui` prop, lpConfig({ ui: { laneNode } }), [data-part]): root, label
 
 ## LpLightbox
 
@@ -4568,10 +4799,13 @@ Props:
 - loop?: boolean = true — Wrap from the last image back to the first.
 - maxZoom?: number = 8 — Largest zoom level.
 - labels?: Partial<LightboxLabels>
+- ui?: Partial<Record<LightboxPart, string>> — Classes per part: overlay (the backdrop), panel (the full-screen dialog), toolbar (the bar on top), counter (position and zoom), actions (the buttons' group), button (a toolbar button), stage (the picture's area), arrow (previous / next), image, video (the player's frame), notice (the failed or spoiler message), reveal (its show button), loader, footer (caption and filmstrip), caption, title, description, strip (the filmstrip's row), thumb (a thumbnail button), thumbImage.
 
 Events: update:open [value: boolean]; change [index: number, item: LightboxItem]; copy [item: LightboxItem, ok: boolean]; download [item: LightboxItem]; update:index [value: number]
 
 Slots: #caption { item: LightboxItem; index: number; total: number; }; #actions { item: LightboxItem; index: number; }
+
+Parts (`ui` prop, lpConfig({ ui: { lightbox } }), [data-part]): overlay, panel, toolbar, counter, actions, button, stage, arrow, image, video, notice, reveal, loader, footer, caption, title, description, strip, thumb, thumbImage
 
 Example (Lightbox):
 ```vue
@@ -4642,6 +4876,8 @@ Props:
 
 Events: update:liked [value: boolean]; update:count [value: number | undefined]
 
+Parts (`ui` prop, lpConfig({ ui: { likeButton } }), [data-part]): heart, count
+
 Example (Like button):
 ```vue
 <div class="flex flex-wrap items-center gap-4">
@@ -4665,8 +4901,11 @@ Props:
 - as?: string | Component — Root element/component. By default an internal `to`/`href` renders the link component set with provideLpConfig (NuxtLink under the Nuxt module), anything else a native <a>. Pass a component here to override per link.
 - variant?: "default" | "reveal" | "underline" = "default" — "default" — plain hover underline. "underline" — underlined at rest; for links inside running prose, where hover-only underlines leave the link invisible until pointed at. "reveal" — an underline bar that grows in from the left on hover (origin-left scale-x 0→1). The LeavePulse landing "monitoring" link feel; good for inline prose links and nav items that want a bit of motion.
 - revealOn?: "group" | "self" = "self" — Which hover draws the `reveal` bar. "self" — the link's own hover (default), for an inline prose link. "group" — the hover of an ancestor marked `group`, for a link inside a row or card that is itself the click target. The row lights up and the name sweeps with it, instead of the bar waiting for the pointer to cross the text exactly.
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the link; its content is the slot).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { link } }), [data-part]): root
 
 Example (Divider · Link):
 ```vue
@@ -4721,8 +4960,11 @@ Props:
 - fringe?: number = 0.3 — How far the colours part at the rim, 0..0.4.
 - frost?: number = 0 — A blur under the bend, px, for legibility over busy content.
 - radius?: number = undefined — The corner the refraction follows, px; unset reads the element's border radius.
+- ui?: Partial<Record<LiquidGlassPart, string>> — Class overrides per part: root (the pane), rim (the light along its edge).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { liquidGlass } }), [data-part]): root, rim
 
 Example (Liquid glass):
 ```vue
@@ -4762,11 +5004,14 @@ not for a settings list; LpSwitch is the everyday one.
 Props:
 - label?: string
 - disabled?: boolean = false
+- ui?: Partial<Record<LiquidTogglePart, string>> = undefined — Class overrides per part: root, track (the switch itself), fill (the colour that pours in), thumb (the knob), label.
 - modelValue?: boolean = false
 
 Events: update:modelValue [value: boolean]
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { liquidToggle } }), [data-part]): root, track, fill, thumb, label
 
 Example (Liquid toggle):
 ```vue
@@ -4852,8 +5097,11 @@ Props:
 - label?: string — Visible text beside the indicator. Without it the indicator is still announced, with the `loading` label, to screen readers only.
 - track?: boolean = false — Spinner only: draw the faint full circle the arc runs along.
 - labels?: Partial<LoaderLabels>
+- ui?: Partial<Record<LoaderPart, string>> — Classes for the parts: root (the status element), placeholder (the centred box shown in place of the slot), indicator (the spinner's svg, the dots' row or the grid), track (the bar's rail), fill (the bar's moving run), dot (each of the three dots), cell (each square of the grid), label (the visible text).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { loader } }), [data-part]): root, placeholder, indicator, track, fill, dot, cell, label
 
 Example (Loader):
 ```vue
@@ -4936,6 +5184,9 @@ Props:
 - message?: string — The entry's text. Its JSON, if it holds any, becomes the tree.
 - value?: object — A parsed payload, instead of reading one from `message`.
 - labels?: Partial<LogInspectorLabels>
+- ui?: Partial<Record<LogInspectorPart, string>> — Classes for the parts: root, filter (the field search), empty, tree (the list), row, toggle (fold button), key, value, stack (the trace's pre), frame (a frame line), error (the line it starts from), message (plain text).
+
+Parts (`ui` prop, lpConfig({ ui: { logInspector } }), [data-part]): root, filter, empty, tree, row, toggle, key, value, stack, frame, error, message
 
 ## LpLogViewer
 
@@ -4978,14 +5229,19 @@ Props:
 - selectable?: boolean — Click selects a line, Shift+click a range (`v-model:selection`, `select`).
 - inspector?: boolean — Show the selected line in an LpLogInspector under the stream. Needs `selectable`.
 - fileName?: string — File name for a download, without its extension.
+- joinTraces?: boolean = true — Fold each stack trace into the line that logged it (Java `at` frames, `Caused by:`, `... n more`, Node and Python frames): one row, one search hit, one in the error count. The row shows its first line with a "+n lines" toggle that opens the rest. On by default; false shows every line as it came.
+- ui?: Partial<Record<LogViewerPart, string>> — Classes for the parts: root, frozen (the held badge), list, row, rail (the level stripe), number, time, level, source, prompt (the › of a typed line), message, hit (a search match), trace (an opened trace), traceToggle, traceBelow (a trace opened from a long stream), gap, gapLoad, inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
 - labels?: Partial<LogViewerLabels>
 - search?: string = "" — The toolbar's search term. Without the toolbar, `highlight` is the term.
 - levels?: LogLevel[] = [] — Levels to show. Empty shows every level.
 - regex?: boolean = false — Read the search as a regular expression.
 - sources?: string[] = [] — Sources to show. Empty shows every source.
 - selection?: [number, number] | null = null — The selected span as original line numbers, first to last.
+- hideInput?: boolean = false — Hide the lines the user typed (`origin: "input"`); the toolbar's toggle flips it.
 
-Events: filter [by: { source?: string | undefined; level?: LogLevel | undefined; }]; select [payload: { line: LogLine; index: number; }]; update:search [value: string]; update:selection [value: [number, number] | null]; update:levels [value: LogLevel[]]; update:regex [value: boolean]; update:sources [value: string[]]; reach-top []; id-click [payload: { kind: LogIdKind; value: string; line: LogLine; }]
+Events: filter [by: { source?: string | undefined; level?: LogLevel | undefined; }]; select [payload: { line: LogLine; index: number; }]; update:search [value: string]; update:selection [value: [number, number] | null]; update:levels [value: LogLevel[]]; update:regex [value: boolean]; update:sources [value: string[]]; update:hideInput [value: boolean]; reach-top []; id-click [payload: { kind: LogIdKind; value: string; line: LogLine; }]; gap-load [payload: { line: LogLine; index: number; }]
+
+Parts (`ui` prop, lpConfig({ ui: { logViewer } }), [data-part]): root, frozen, list, row, rail, number, time, level, source, prompt, message, hit, trace, traceToggle, traceBelow, gap, gapLoad, inspector, jump
 
 Example (Log Viewer):
 ```vue
@@ -5097,8 +5353,11 @@ Props:
 - locateLabel?: string
 - recentreLabel?: string
 - mapLabel?: string — Accessible name of the map itself.
+- ui?: Partial<Record<MapPickerPart, string>> = undefined — Class overrides per part: root (the box), viewport (the draggable map), layer (one zoom level's tiles), tile, pin (the marker's anchor), marker (the pin glyph), controls (the button column), control (each zoom, recentre and locate button), loader (the tiles-loading spinner), attribution.
 
 Events: update:modelValue [value: LatLon]
+
+Parts (`ui` prop, lpConfig({ ui: { mapPicker } }), [data-part]): root, viewport, layer, tile, pin, marker, controls, loader, attribution, control
 
 Example (MapPicker):
 ```vue
@@ -5137,8 +5396,11 @@ Props:
 - fade?: boolean = true
 - gap?: string = "2.5rem" — Space between items, any CSS length.
 - labels?: Partial<MarqueeLabels>
+- ui?: Partial<Record<MarqueePart, string>> — Class overrides per part: root (the scrolling region), track (each of the two copies of the items that run along it).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { marquee } }), [data-part]): root, track
 
 Example (Marquee):
 ```vue
@@ -5188,8 +5450,11 @@ Props:
 - maxColumns?: number — Upper bound for the derived count.
 - gap?: number = 16 — Space between items, in px, both ways.
 - entrance?: boolean = true — Play the entrance when the block is first seen. Off shows it as is.
+- ui?: Partial<Record<MasonryPart, string>> — Classes for the parts: root (the list box), item (each placed cell), content (the box inside a cell that plays the entrance).
 
 Slots: #default { item: T; index: number; }
+
+Parts (`ui` prop, lpConfig({ ui: { masonry } }), [data-part]): root, item, content
 
 Example (Masonry):
 ```vue
@@ -5252,10 +5517,13 @@ Props:
 - ariaLabel?: string — Accessible name for the grid. Defaults to the `gallery` label.
 - itemMenu?: ((item: LightboxItem, index: number) => ContextMenuItemDef[]) — Right-click menu for a thumbnail (download, copy link, set as cover…), headed by the image's title and the thumbnail itself. Return [] for an image without one; it keeps the browser's own menu.
 - labels?: Partial<MediaGalleryLabels>
+- ui?: Partial<Record<MediaGalleryPart, string>> — Classes per part: root (the grid), tile (a thumbnail's button), image, cover (the spoiler's veil), coverLabel (its word), more (the "+N" on the last tile), hover (the open hint over a tile), icon (its glyph).
 
 Events: update:open [value: boolean]; select [item: LightboxItem, index: number]; reveal [item: LightboxItem]; broken [item: LightboxItem]
 
 Slots: #item { item: LightboxItem; index: number; }; #empty any
+
+Parts (`ui` prop, lpConfig({ ui: { mediaGallery } }), [data-part]): root, tile, image, cover, coverLabel, more, hover, icon
 
 Example (MediaGallery):
 ```vue
@@ -5329,6 +5597,8 @@ Props:
 Events: update:open [value: boolean]
 
 Slots: #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #default; #footer { close: () => Promise<void>; }; #aside; #actions; #asideEnd
+
+Parts (`ui` prop, lpConfig({ ui: { modal } }), [data-part]): panel, header, title, description, actions, close, body, footer, aside
 
 Example (Modal):
 ```vue
@@ -5447,10 +5717,13 @@ Props:
 - navSide?: "end" | "start" = "start" — Stand the rail to the right of the dialog instead of the left.
 - fillBody?: boolean — Let the body fill the height instead of scrolling itself. Off by default, as in a plain modal: it existed here to make the rail a full-height column inside the body, and the rail is no longer in the body.
 - glass?: boolean = undefined — Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset.
+- ui?: Partial<Record<ModalNavPart, string>> — Classes for the parts: the modal's own (panel, header, title, description, actions, close, body, footer, aside), and rail (the wrapper beside the dialog), nav (the section list's panel), heading (the title row), navButton (the button that opens the drawer on a narrow screen).
 
 Events: update:modelValue [value: string]; update:open [value: boolean]
 
 Slots: #title; #actions; #default; #footer
+
+Parts (`ui` prop, lpConfig({ ui: { modalNav } }), [data-part]): rail, nav, heading, navButton
 
 Example (ModalNav):
 ```vue
@@ -5504,11 +5777,14 @@ Props:
 - title: string
 - description?: string
 - size?: "full" | "md" | "sm" | "lg" | "xl" | "2xl" | "3xl" = "lg"
+- ui?: Partial<Record<"root", string>> — Class overrides per part: root (the card button).
 - open?: boolean = false
 
 Events: update:open [value: boolean]
 
 Slots: #card; #default
+
+Parts (`ui` prop, lpConfig({ ui: { morphCard } }), [data-part]): root
 
 Example (Morph card):
 ```vue
@@ -5553,10 +5829,13 @@ Props:
 - labels?: NotificationLabels — Translations for the strings the bell and its feed render themselves.
 - formatTime?: ((iso: string) => string) — Formats `item.createdAt`; defaults to a narrow relative time in the app's locale.
 - chime?: boolean = true — Chime (`notify`) when the unread count goes up while the feed is shut. Off for an app that already toasts each notification as it arrives.
+- ui?: Partial<Record<NotificationBellPart, string>> — Classes for the parts: trigger (the bell button), icon, badge (the unread count), panel (the popover the feed sits in).
 - open?: boolean = false
 - filter?: string = "all"
 
-Events: dismiss [id: string]; update:open [value: boolean]; select [item: NotificationItem]; clear []; action [item: NotificationItem, action: NotificationAction]; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
+Events: dismiss [id: string]; update:open [value: boolean]; action [item: NotificationItem, action: NotificationAction]; select [item: NotificationItem]; clear []; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
+
+Parts (`ui` prop, lpConfig({ ui: { notificationBell } }), [data-part]): trigger, icon, badge, panel
 
 Example (NotificationBell):
 ```vue
@@ -5603,9 +5882,11 @@ Props:
 - ui?: Partial<Record<NotificationFeedPart, string>> — Classes for the parts: item (a row), day (a day's heading).
 - filter?: string = "all"
 
-Events: dismiss [id: string]; select [item: NotificationItem]; clear []; action [item: NotificationItem, action: NotificationAction]; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
+Events: dismiss [id: string]; action [item: NotificationItem, action: NotificationAction]; select [item: NotificationItem]; clear []; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
 
 Slots: #empty { filter: string; }; #item { item: NotificationItem; markRead: () => void; dismiss: () => void; }; #footer
+
+Parts (`ui` prop, lpConfig({ ui: { notificationFeed } }), [data-part]): item, day
 
 ## LpNumberField
 
@@ -5634,10 +5915,13 @@ Props:
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - size?: "md" | "sm" | "lg" = "md" — Control height, matching LpInput.
 - labels?: Partial<NumberFieldLabels>
+- ui?: Partial<Record<NumberFieldPart, string>> = undefined — Class overrides per part: root (the field box), leading (the icon or `leading` slot), stepper (the − and + buttons), stepperIcon (their glyphs), input, unit.
 
 Events: update:modelValue [value: number | null]; blur [event: FocusEvent]
 
 Slots: #leading
+
+Parts (`ui` prop, lpConfig({ ui: { numberField } }), [data-part]): root, leading, stepper, stepperIcon, input, unit
 
 Example (NumberField):
 ```vue
@@ -5703,6 +5987,9 @@ Props:
 - locale?: string
 - trend?: "auto" | "up" | "down" = "auto" — Force the roll direction: "up" and "down" make every column travel the same way regardless of the digit, which reads as one mechanism turning. "auto" lets each column take the shorter route.
 - motion?: "pop" | "roll" = "roll" — How a change shows: "roll" turns the digit wheels through the values in between; "pop" lands at once and pops in only the changed digits, rising from a slight blur one after another (from below when growing, from above when shrinking; `trend` forces one way).
+- ui?: Partial<Record<NumberFlowPart, string>> — Classes per part: root, prefix, track (the row of digits), digit (one digit's window or a separator), suffix.
+
+Parts (`ui` prop, lpConfig({ ui: { numberFlow } }), [data-part]): root, prefix, track, digit, suffix
 
 Example (Number Flow / Rolling Text):
 ```vue
@@ -5795,9 +6082,12 @@ Props:
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - size?: "md" | "sm" | "lg" = "md"
 - labels?: Partial<OtpInputLabels>
+- ui?: Partial<Record<OtpInputPart, string>> = undefined — Class overrides per part: root (the row), cell (one character's place), input (its box), glyph (the drawn character), caret, separator (the dash between groups), capsule (the pill the cells fuse into), verified (the words on it).
 - status?: "error" | "idle" | "success" = "idle" — How the code fared: "success" fuses the cells into a "Verified" capsule, "error" shivers the row and drains the code out; "idle" is plain entry. Bind with `v-model:status`: typing after a refusal sets it back to "idle".
 
 Events: update:modelValue [value: string]; complete [value: string]; update:status [value: "error" | "idle" | "success"]
+
+Parts (`ui` prop, lpConfig({ ui: { otpInput } }), [data-part]): root, cell, input, glyph, caret, separator, capsule, verified
 
 Example (OtpInput):
 ```vue
@@ -5848,6 +6138,9 @@ change eases.
 Props:
 - top?: string = "0px"
 - bottom?: string = "0px"
+- ui?: Partial<Record<PageScrollbarPart, string>> — Classes for the bar's parts: root (the track along the window's edge), thumb.
+
+Parts (`ui` prop, lpConfig({ ui: { pageScrollbar } }), [data-part]): root, thumb
 
 ## LpPagination
 
@@ -5868,6 +6161,8 @@ Props:
 Events: change [value: number]; update:page [value: number]
 
 Slots: #gap; #page { page: number; current: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { pagination } }), [data-part]): root, arrow, page, current, gap, pill
 
 Example (Pagination):
 ```vue
@@ -5914,8 +6209,11 @@ Props:
 - loading?: boolean
 - title?: string — Small heading over the list.
 - plain?: boolean = false — Plain rows instead of soft tiles, for a list read as text.
+- ui?: Partial<Record<PaletteFactsPart, string>> — Classes for the parts: root, title (the small heading), list, row (one fact), dot (its colour), icon, label (name and hint), name, hint, value.
 
 Slots: #value { item: PaletteFact; index: number; }
+
+Parts (`ui` prop, lpConfig({ ui: { paletteFacts } }), [data-part]): root, title, list, row, dot, icon, label, name, hint, value
 
 Example (CommandPalette):
 ```vue
@@ -5988,8 +6286,11 @@ Props:
 - lead?: string | HighlightPart[]
 - icon?: string — Icon beside the title, on a soft tile.
 - image?: string | CommandImage | null — Picture beside the title; wins over `icon`, which becomes its fallback.
+- ui?: Partial<Record<PaletteHeaderPart, string>> — Classes for the header's parts: root, row (picture and name side by side), media (the picture), tile (the icon's soft square), text (the name column), eyebrow, title, subtitle, extra (the default slot's badges), lead.
 
 Slots: #media; #title; #default; #lead
+
+Parts (`ui` prop, lpConfig({ ui: { paletteHeader } }), [data-part]): root, row, media, tile, text, eyebrow, title, subtitle, extra, lead
 
 Example (CommandPalette):
 ```vue
@@ -6052,8 +6353,11 @@ per row; reduced motion shows the blocks at once.
 
 Props:
 - gap?: "md" | "sm" | "lg" = "md" — Space between blocks.
+- ui?: Partial<Record<"root", string>> — Classes for the preview's parts: root (the column the blocks stack in).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { palettePreview } }), [data-part]): root
 
 Example (PalettePreview):
 ```vue
@@ -6107,6 +6411,9 @@ Props:
 - items: PaletteStat[]
 - loading?: boolean
 - columns?: 3 | 2 | 4 = 2 — Tiles per row.
+- ui?: Partial<Record<PaletteStatsPart, string>> — Classes for the parts: root (the grid), tile (one figure), label (its name), value (the figure).
+
+Parts (`ui` prop, lpConfig({ ui: { paletteStats } }), [data-part]): root, tile, label, value
 
 Example (CommandPalette):
 ```vue
@@ -6165,6 +6472,9 @@ Props:
 - colors: string[]
 - background?: string — The surface the swatches sit on, usually the theme's own.
 - label?: string — Accessible name of the strip, e.g. the theme's name.
+- ui?: Partial<Record<PaletteSwatchesPart, string>> — Classes for the strip's parts: root (the surface), swatch (one colour).
+
+Parts (`ui` prop, lpConfig({ ui: { paletteSwatches } }), [data-part]): root, swatch
 
 Example (PalettePreview):
 ```vue
@@ -6206,6 +6516,9 @@ import { LpPaletteTheme } from "@leavepulse/ui"
 Props:
 - studio: PreviewableThemeStudio
 - hide?: ThemeStudioPart[]
+- ui?: Partial<Record<PaletteThemePart, string>> — Classes for the editor's parts: root, actions (the sticky apply / revert bar), sample (the preview box), sampleTitle (its heading).
+
+Parts (`ui` prop, lpConfig({ ui: { paletteTheme } }), [data-part]): root, actions, sample, sampleTitle
 
 ## LpPasswordInput
 
@@ -6225,11 +6538,14 @@ Props:
 - required?: boolean
 - size?: "md" | "sm" | "lg" — Control height, as on LpInput.
 - labels?: Partial<PasswordInputLabels>
+- ui?: Partial<Record<"toggle", string>> = undefined — Class overrides per part: toggle (the show/hide button). The box, input and slots are LpInput's, styled through `class`.
 - visible?: boolean = false — Whether the text shows; bind it to reveal or hide from outside.
 
 Events: update:modelValue [value: string]; update:visible [value: boolean]
 
 Slots: #leading; #actions
+
+Parts (`ui` prop, lpConfig({ ui: { passwordInput } }), [data-part]): toggle
 
 Example (PasswordInput):
 ```vue
@@ -6265,6 +6581,9 @@ Props:
 - minLength?: number = 8 — The length the default rules ask for, and the floor below which a password is weak.
 - checklist?: boolean — List the rules with a tick for each one met.
 - labels?: Partial<PasswordStrengthLabels>
+- ui?: Partial<Record<PasswordStrengthPart, string>> = undefined — Class overrides per part: root, meter (the row of segments and word), segments (the four bars), segment (one bar's rail), fill (one bar's colour), level (the word), checklist, check (one rule's row), mark (the round tick before a rule).
+
+Parts (`ui` prop, lpConfig({ ui: { passwordStrength } }), [data-part]): root, meter, segments, segment, fill, level, checklist, check, mark
 
 Example (PasswordStrength):
 ```vue
@@ -6306,11 +6625,14 @@ be too much (or too heavy for the machine).
   the pattern would sink behind the section's background and vanish.
 
 Props:
-- variant?: "dots" | "lines" | "grid" | "cross" = "dots"
+- variant?: "grid" | "dots" | "lines" | "cross" = "dots"
 - size?: number = 20
 - tone?: string = "neutral"
 - opacity?: number = 0.35
 - fade?: "top" | "bottom" | "none" | "radial" = "radial"
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the patterned layer).
+
+Parts (`ui` prop, lpConfig({ ui: { pattern } }), [data-part]): root
 
 Example (Pattern):
 ```vue
@@ -6356,8 +6678,11 @@ Props:
 - emptyText?: string
 - searchPlaceholder?: string
 - labels?: Partial<PhoneInputLabels>
+- ui?: Partial<Record<PhoneInputPart, string>> = undefined — Class overrides per part: root (the field box), trigger (the country button), flag (its flag and each option's), chevron, panel (the country list's popover), searchRow (the row holding the search box), search, list (the scrolling options), empty (no match), option (one country), name (its name), dial (its code), input (the number).
 
 Events: update:modelValue [value: string]; change [detail: PhoneDetail]
+
+Parts (`ui` prop, lpConfig({ ui: { phoneInput } }), [data-part]): root, trigger, flag, chevron, panel, searchRow, search, list, empty, option, name, dial, input
 
 Example (PhoneInput):
 ```vue
@@ -6426,10 +6751,13 @@ Props:
 - ariaLabel?: string — Accessible name for the chart. Defaults to a generated summary.
 - dataTable?: boolean = false — Render the slices as a visually hidden table for screen readers.
 - text?: Partial<PieText> — Text overrides (`labels` is taken by the callout switch).
+- ui?: Partial<Record<PiePart, string>> — Classes per part: root, header (title and subtitle), title, subtitle, empty (the no-data state), body (the row of circle and legend), canvas (the circle's box), svg, callout (a slice's label beside the circle), center (a donut's hole), centerValue, centerLabel, legend, legendItem (a slice's button), legendLabel, legendCount (an "other" bucket's count), legendValue.
 
 Events: sliceClick [payload: SliceEvent]; selectionChange [payload: SliceEvent[]]; sliceContextMenu [payload: SliceEvent]
 
 Slots: #center { total: number; active: { key: string; d: string; lift: string; label: string; value: number; color: string; fraction: number; isOther: boolean; count: number; } | null; selection: { key: string; d: string; lift: string; label: string; value: number; color: string; fraction: number; isOther: boolean; count: number; }[]; }
+
+Parts (`ui` prop, lpConfig({ ui: { pie } }), [data-part]): root, header, title, subtitle, empty, body, canvas, svg, callout, center, centerValue, centerLabel, legend, legendItem, legendLabel, legendCount, legendValue
 
 Example (Pie / Donut):
 ```vue
@@ -6528,11 +6856,14 @@ Props:
 - autoExpand?: boolean = true — Open a step on its own when it starts running or fails, if it has something inside, and fold it again when it passes. That is the step the viewer would open next anyway; a step the viewer opened stays open.
 - announce?: boolean = true — Announce status changes to screen readers. A nested pipeline turns it off so its parent speaks once.
 - labels?: Partial<PipelineLabels>
+- ui?: Partial<Record<PipelinePart, string>> — Classes per part: root (the list), step (each job), rail (the vertical column of mark and line), mark (the status glyph), connector (the line to the next job), trigger (a compact mark's focusable box), body (a vertical job's column), row (its clickable line), text (the words' column), label, description, meta (elapsed time and progress), progress, chevron (the fold arrow), detail (the folded-open box), nested (a sub-pipeline inside it).
 - expanded?: string[] = [] — Keys of the open steps. Works uncontrolled; bind it to keep it in the app.
 
 Events: update:expanded [value: string[]]
 
 Slots: #detail { step: PipelineStep; index: number; }
+
+Parts (`ui` prop, lpConfig({ ui: { pipeline } }), [data-part]): root, step, rail, mark, connector, trigger, body, row, text, label, description, meta, progress, chevron, detail, nested
 
 Example (Pipeline):
 ```vue
@@ -6586,11 +6917,14 @@ Props:
 - sideOffset?: number = 6
 - panelClass?: string — Extra classes for the floating panel (width, padding, overflow).
 - ariaLabel?: string — Accessible name of the panel, which reka exposes as a dialog. Without one the trigger names it. A heading inside the panel names it better: pass `aria-labelledby` with its id.
+- ui?: Partial<Record<"panel", string>> — Classes for the parts: panel (the floating box; the trigger is the app's own slot).
 - open?: boolean
 
 Events: update:open [value: boolean | undefined]
 
 Slots: #trigger; #default
+
+Parts (`ui` prop, lpConfig({ ui: { popover } }), [data-part]): panel
 
 Example (Popover):
 ```vue
@@ -6651,6 +6985,9 @@ Props:
 - label?: string | boolean — Ring only: print the rounded percentage in the middle. Pass a string to label it with something else ("12.4k", "3/8") — the ring shows progress, the caption says what it is progress of.
 - animateOnMount?: boolean = true — Grow from empty on first render instead of appearing already filled. A dial that arrives complete states a fact; one that fills shows a quantity being measured, and the eye follows the sweep to where it stops — which is the number the tile is actually about. Both variants already ease every later change, so this only concerns the first paint.
 - duration?: number = 900 — How long the fill takes, in ms. The counter in a ring matches it.
+- ui?: Partial<Record<ProgressPart, string>> — Classes per part: root, header (title and figure above a bar), title, caption (the figure), track (the bar's rail; the root itself for a bare bar), fill (the bar's fill), svg (the ring's drawing), ringTrack and ringFill (its circles), label (the figure inside a ring), ascii (the bracketed text bar).
+
+Parts (`ui` prop, lpConfig({ ui: { progress } }), [data-part]): root, header, title, caption, track, fill, svg, ringTrack, ringFill, label, ascii
 
 Example (Progress):
 ```vue
@@ -6725,6 +7062,9 @@ Props:
 - size?: string = "6rem" — How far in from the edge it reaches: any CSS length.
 - strength?: number = 12 — The blur at the very edge, px.
 - tint?: boolean = true — Fade the surface colour in with it.
+- ui?: Partial<Record<ProgressiveBlurPart, string>> — Class overrides per part: root (the edge strip), layer (each blur step), tint (the surface-colour fade).
+
+Parts (`ui` prop, lpConfig({ ui: { progressiveBlur } }), [data-part]): root, layer, tint
 
 Example (Progressive blur):
 ```vue
@@ -6770,8 +7110,11 @@ Props:
 - disabled?: boolean
 - button?: boolean | "auto" = "auto" — A refresh button at the top for a mouse and the keyboard: `auto` where the pointer is fine.
 - labels?: Partial<PullToRefreshLabels>
+- ui?: Partial<Record<PullToRefreshPart, string>> — Classes per part: root, indicator (the strip that rides down with the pull), badge (its round chip), icon (the arrow or spinner in it), button (the refresh button for pointer and keyboard), scroller (the content's scrolling box).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { pullToRefresh } }), [data-part]): root, indicator, badge, icon, button, scroller
 
 Example (PullToRefresh):
 ```vue
@@ -6813,6 +7156,9 @@ Props:
 - goal?: boolean = false — A goal, not a limit: filling up is good. Under it the bar is the brand and says what is still to do; at it, success and "Goal reached"; past it, success and the surplus (never danger). `warnAt`/`dangerAt` do not apply.
 - locale?: string
 - labels?: Partial<QuotaLabels>
+- ui?: Partial<Record<QuotaUiPart, string>> — Classes per part: root, header (the row above the bar), label, reading (used / limit), bar (the track), segment (each part on it), footer (the line saying what is left), icon (its warning or check), legend, chip (a legend entry), swatch (its colour dot).
+
+Parts (`ui` prop, lpConfig({ ui: { quota } }), [data-part]): root, header, label, reading, bar, segment, footer, icon, legend, chip, swatch
 
 Example (Quota):
 ```vue
@@ -6866,11 +7212,14 @@ Props:
 - sweep?: number = 360 — How much of the circle the choices share, degrees: 360 for a full ring, 180 for a fan.
 - disabled?: boolean = false
 - labels?: Partial<RadialMenuLabels>
+- ui?: Partial<Record<RadialMenuPart, string>> — Classes for the parts: root, ring (the menu around the trigger), disc (the round backdrop behind the choices), item (a choice), icon (its icon), initials (its two letters when it has no icon), label (the active choice's name), trigger (the button), triggerIcon.
 - open?: boolean = false
 
 Events: update:open [value: boolean]; select [item: RadialMenuItem]
 
 Slots: #item { item: RadialMenuItem; active: boolean; }; #trigger { open: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { radialMenu } }), [data-part]): root, ring, disc, item, icon, initials, label, trigger, triggerIcon
 
 Example (Radial menu):
 ```vue
@@ -6891,8 +7240,11 @@ Props:
 - value: string
 - label?: string
 - disabled?: boolean
+- ui?: Partial<Record<RadioPart, string>> — Class overrides per part: root (the label row), control (the round box), indicator (what holds the dot), dot (the filled centre).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { radio } }), [data-part]): root, control, indicator, dot
 
 Example (Switch · Checkbox · Radio):
 ```vue
@@ -6951,10 +7303,13 @@ Props:
 - disabled?: boolean
 - error?: string — A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - variant?: "list" | "cards" = "list" — `cards` lays the options out as selectable cards (icon, title, description), for a choice that deserves a look at each: a server type, a plan, a runtime.
+- ui?: Partial<Record<RadioGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one option's row or card), control (the round box), indicator (what holds the dot), dot (the filled centre), icon, text (the label and description column), description, end (the `option-end` slot).
 
 Events: update:modelValue [value: string]
 
 Slots: #default; #option-end { option: RadioOption; }
+
+Parts (`ui` prop, lpConfig({ ui: { radioGroup } }), [data-part]): root, option, control, indicator, dot, icon, text, description, end
 
 Example (Switch · Checkbox · Radio):
 ```vue
@@ -7029,8 +7384,11 @@ Props:
 - locale?: string
 - weekdayFormat?: "short" | "narrow" | "long" = "short"
 - labels?: Partial<CalendarLabels>
+- ui?: Partial<Record<RangeCalendarPart, string>> = undefined — Class overrides per part: root (the card), header (the month row), nav (the previous and next buttons), heading (the month name), months (the row of month grids), grid (one month), weekdays (the weekday row), weekday (one weekday name), week (one row of days), cell (a day's cell), day (the day button).
 
 Events: update:modelValue [value: DateRange, change: RangeChange]
+
+Parts (`ui` prop, lpConfig({ ui: { rangeCalendar } }), [data-part]): root, header, nav, heading, months, grid, weekdays, weekday, week, cell, day
 
 Example (DateRangePicker):
 ```vue
@@ -7065,8 +7423,11 @@ Props:
 - valuePill?: boolean = false — Each end's value in a pill that rises while the slider is hovered, focused or dragged and trails its thumb on a softer spring.
 - lag?: number = 50 — 0..100: how far the value pills hang back behind their thumbs (0 keeps up, 100 trails well behind).
 - rubber?: boolean = false — Dragging past either end stretches the track with diminishing returns and springs back when let go.
+- ui?: Partial<Record<RangeSliderPart, string>> = undefined — Class overrides per part: root, track (the rail), fill (the stretch between the ends), thumb (each knob), label (the `format` reading over a thumb), pill (the `valuePill` reading).
 
 Events: update:modelValue [value: [number, number]]; change [value: [number, number]]
+
+Parts (`ui` prop, lpConfig({ ui: { rangeSlider } }), [data-part]): root, track, fill, thumb, label, pill
 
 Example (RangeSlider):
 ```vue
@@ -7119,9 +7480,12 @@ Props:
 - name?: string — For a form: a hidden input carrying the score.
 - label?: string
 - labels?: Partial<RatingLabels>
+- ui?: Partial<Record<RatingPart, string>> = undefined — Class overrides per part: root, stars (the row of stars), star (one star's button), glyph (the icon-sized frame of a star), empty (the dim star under the fill), fill (the coloured part, clipped to the score), text (the word for the score).
 - modelValue?: number = 0
 
 Events: update:modelValue [value: number]
+
+Parts (`ui` prop, lpConfig({ ui: { rating } }), [data-part]): root, stars, star, glyph, empty, fill, text
 
 Example (Rating):
 ```vue
@@ -7169,8 +7533,11 @@ Props:
 - disabled?: boolean
 - size?: "md" | "sm" = "md"
 - labels?: Partial<ReactionsLabels>
+- ui?: Partial<Record<ReactionsPart, string>> — Classes for the parts: root (the row), item (each reaction's pill, under its own and mine colours), glyph (the emoji in it), count (its number), add (the add button), picker (the add button's floating panel).
 
 Events: toggle [emoji: string, on: boolean]
+
+Parts (`ui` prop, lpConfig({ ui: { reactions } }), [data-part]): root, item, glyph, count, add, picker
 
 Example (Reactions):
 ```vue
@@ -7203,6 +7570,9 @@ Props:
 - tooltip?: boolean = true — Show the exact date on hover and focus. Off, it moves to the native `title` instead, for a dense log where tooltips would get in the way of reading; it is never shown both ways at once, which would stack two hints on one hover.
 - absolute?: Intl.DateTimeFormatOptions — How the exact date is written. Defaults to the full date with the time.
 - locale?: string
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the `<time>` element).
+
+Parts (`ui` prop, lpConfig({ ui: { relativeTime } }), [data-part]): root
 
 ## LpRepeater
 
@@ -7217,11 +7587,14 @@ Props:
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - labels?: Partial<RepeaterLabels>
+- ui?: Partial<Record<RepeaterPart, string>> — Class overrides per part: root, header (the label and Add row), label, add (the Add button), rows (the list), row (one item), content (an item's slot), remove (an item's remove button), empty (the line shown with no items).
 - modelValue?: T[] = []
 
 Events: update:modelValue [value: T[]]
 
 Slots: #default { item: T; index: number; disabled: boolean; update: (item: T) => void; remove: () => void; }; #empty any
+
+Parts (`ui` prop, lpConfig({ ui: { repeater } }), [data-part]): root, header, label, add, rows, row, content, remove, empty
 
 Example (Repeater):
 ```vue
@@ -7293,10 +7666,13 @@ Props:
 - disabled?: boolean = false — Never open; no right-click menu either.
 - open?: boolean = undefined — Hold it open (true) or shut (false); `v-model:open` follows the pointer and focus too.
 - labels?: Partial<RevealActionsLabels>
+- ui?: Partial<Record<RevealActionsPart, string>> — Classes per part: root (the frame), content (the slot's box that moves aside), strip (the uncovered band holding the actions), action (a tile or round button), icon, label.
 
 Events: update:open [open: boolean]; select [item: ActionFanItem]
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { revealActions } }), [data-part]): root, content, strip, action, icon, label
 
 Example (Reveal actions):
 ```vue
@@ -7465,8 +7841,11 @@ Props:
 - align?: "center" | "end" | "start" = "center" — Alignment inside the clipped box, for when the two values differ in width — a value that grows shouldn't shove its neighbours.
 - wrap?: boolean — Wrap to the available width instead of keeping a single line.
 - stagger?: number — Roll per character: only the characters that changed move, each this many ms after the changed one to its right. 0 rolls the changed run as one piece. Ignored with a slot or `wrap`.
+- ui?: Partial<Record<RollingTextPart, string>> — Classes per part: root (the clipped box), column (a rolling column of a per-character or partial roll), text (the text that rolls in and out).
 
 Slots: #default { value: string | number; }
+
+Parts (`ui` prop, lpConfig({ ui: { rollingText } }), [data-part]): root, column, text
 
 Example (Number Flow / Rolling Text):
 ```vue
@@ -7553,8 +7932,11 @@ Props:
 - glyphs?: string — Glyph pool to churn through. Defaults to upper case, digits and a few symbols.
 - animateChanges?: boolean = true — Scramble when `value` changes. Off: a new value lands at once.
 - as?: string = "span" — Element to render.
+- ui?: Partial<Record<ScramblePart, string>> — Class overrides per part: root, text (the run of characters), cell (a churning position), glyph (the random character drawn in a cell).
 
 Events: done []
+
+Parts (`ui` prop, lpConfig({ ui: { scramble } }), [data-part]): root, text, cell, glyph
 
 Example (Scramble):
 ```vue
@@ -7590,10 +7972,13 @@ Props:
 - floating?: boolean = false
 - contentClass?: string
 - barInsetTop?: string
+- ui?: Partial<Record<ScrollAreaPart, string>> — Classes for the parts: root, scrollbar (each bar's hit strip, over its axis' own classes; `data-orientation` tells them apart), thumb (the visible rail), viewport (the scrolling element), content (the wrapper inside it, before `contentClass`).
 
 Events: scroll [event: Event]
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { scrollArea } }), [data-part]): root, scrollbar, thumb, viewport, content
 
 Example (ScrollArea):
 ```vue
@@ -7638,8 +8023,11 @@ Props:
 - drag?: boolean = true — Drag to scroll with a mouse or pen.
 - as?: string = "div" — The row element's tag.
 - inline?: boolean = false — Size to the content up to the parent's width (inline-flex), rather than fill the line.
+- ui?: Partial<Record<ScrollStripPart, string>> — Classes for the parts: root (the frame), row (the scrolling row), button (the previous/next buttons).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { scrollStrip } }), [data-part]): root, row, button
 
 Example (Scroll strip):
 ```vue
@@ -7684,11 +8072,14 @@ Props:
 - disabled?: boolean
 - maskLength?: number = 24 — How many dots stand for the value while hidden.
 - labels?: Partial<SecretFieldLabels>
+- ui?: Partial<Record<SecretFieldPart, string>> = undefined — Class overrides per part. The display form: root (the box), value (what holds the text), empty (shown with no value), text (the revealed value), mask (the dots), actions (the button row), reveal (show/hide), drain (the auto-hide line along the bottom). Both forms: copy, regenerate (their buttons). The input form's box is LpPasswordInput's, styled through `class`.
 - revealed?: boolean = false — Shown or hidden; bind it to drive the reveal from outside.
 
 Events: update:modelValue [value: string]; copied [text: string]; update:revealed [value: boolean]
 
 Slots: #leading; #actions
+
+Parts (`ui` prop, lpConfig({ ui: { secretField } }), [data-part]): root, value, empty, text, mask, actions, reveal, copy, regenerate, drain
 
 Example (SecretField):
 ```vue
@@ -7746,6 +8137,8 @@ Props:
 - ui?: Partial<Record<SectionPart, string>> — Classes for the parts: root, title, description, actions.
 
 Slots: #title any; #description any; #actions any; #meta any
+
+Parts (`ui` prop, lpConfig({ ui: { section } }), [data-part]): root, title, description, actions
 
 Example (Section):
 ```vue
@@ -7816,6 +8209,8 @@ Props:
 
 Events: update:modelValue [Multiple extends true ? string[] : string]
 
+Parts (`ui` prop, lpConfig({ ui: { segmented } }), [data-part]): root, item, pill, icon, label
+
 Example (Segmented):
 ```vue
 <div class="flex flex-col items-start gap-3">
@@ -7865,6 +8260,8 @@ Props:
 Events: update:modelValue [Model]; change [V]; update:searchTerm [string]; blur [FocusEvent]; create [string]
 
 Slots: #chip { option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; color?: string | undefined; value: V; }; }; #selected { option: Shown | undefined; placeholder: string; }; #empty { query: string; }; #option { option: SelectOption<V>; selected: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { select } }), [data-part]): trigger, value, chip, panel, search, list, option, empty
 
 Example (Select):
 ```vue
@@ -7933,6 +8330,8 @@ Events: replace [payload: SelectionReplaceEvent]; action [payload: SelectionActi
 
 Slots: #default; #note { action: { id: string; label: string; icon?: string | undefined; run?: ((text: string, signal: AbortSignal) => string | Promise<string | null | undefined> | null | undefined) | undefined; note?: boolean | undefined; disabled?: boolean | undefined; } | null; text: string; result: string; close: () => void; }
 
+Parts (`ui` prop, lpConfig({ ui: { selectionActions } }), [data-part]): host, pill, action, note
+
 Example (SelectionActions):
 ```vue
 <div class="flex w-96 flex-col gap-3">
@@ -7966,6 +8365,9 @@ Props:
 - data: ServiceNodeData — additional data of node
 - selected?: boolean
 - actions?: ActionFanItem[] — The node's actions, when it is rendered outside a canvas; `data.actions` otherwise.
+- ui?: Partial<Record<ServiceNodePart, string>> — Classes for the node's parts: root (the card), handle (the edge ports), icon (the kind glyph), name, stack.
+
+Parts (`ui` prop, lpConfig({ ui: { serviceNode } }), [data-part]): root, handle, icon, name, stack
 
 ## LpShaderBackdrop
 
@@ -8011,8 +8413,11 @@ Props:
 - fps?: number = 30 — Frame cap. 30 is smooth for slow motion and half the work of 60.
 - paused?: boolean = false — Hold the current frame.
 - still?: boolean = false — Always show the CSS still, never start WebGL: for a low-power mode or a screenshot.
+- ui?: Partial<Record<ShaderBackdropPart, string>> — Class overrides per part: root, fallback (the CSS still under the canvas), canvas (the WebGL picture).
 
 Events: fallback [reason: "unavailable" | "slow" | "lost" | "compile"]
+
+Parts (`ui` prop, lpConfig({ ui: { shaderBackdrop } }), [data-part]): root, fallback, canvas
 
 Example (ShaderBackdrop):
 ```vue
@@ -8059,6 +8464,9 @@ Props:
 - sort?: boolean = false
 - hideLegend?: boolean = false
 - animateOnMount?: boolean = true
+- ui?: Partial<Record<ShareBarPart, string>> — Classes per part: root, label (the name above), bar (the track), segment (each part on the bar), legend (the list), chip (a legend entry), swatch (its colour dot).
+
+Parts (`ui` prop, lpConfig({ ui: { shareBar } }), [data-part]): root, label, bar, segment, legend, chip, swatch
 
 Example (ShareBar):
 ```vue
@@ -8104,8 +8512,11 @@ Props:
 - side?: ShellSide = "left"
 - inset?: boolean = false
 - scroll?: "document" | "region" = "document"
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the grid frame).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shell } }), [data-part]): root
 
 Example (Shell parts):
 ```vue
@@ -8142,7 +8553,12 @@ Example (Shell parts):
 
 import { LpShellAside } from "@leavepulse/ui"
 
+Props:
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the shell aside itself).
+
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shellAside } }), [data-part]): root
 
 Example (Shell parts):
 ```vue
@@ -8179,7 +8595,12 @@ Example (Shell parts):
 
 import { LpShellBottom } from "@leavepulse/ui"
 
+Props:
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the shell bottom bar itself).
+
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shellBottom } }), [data-part]): root
 
 Example (Shell parts):
 ```vue
@@ -8216,7 +8637,12 @@ Example (Shell parts):
 
 import { LpShellHeader } from "@leavepulse/ui"
 
+Props:
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the shell header itself).
+
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shellHeader } }), [data-part]): root
 
 Example (Shell parts):
 ```vue
@@ -8253,7 +8679,12 @@ Example (Shell parts):
 
 import { LpShellMain } from "@leavepulse/ui"
 
+Props:
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the shell main itself).
+
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shellMain } }), [data-part]): root
 
 Example (Shell parts):
 ```vue
@@ -8294,7 +8725,12 @@ The frame's side column, in an LpShell: the full height of the window beside
 the header, or the height under it in `header-first`, in view while the
 window scrolls. Put LpSidebar in it, or anything of the app's. See LpShell.
 
+Props:
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the side column itself).
+
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shellSidebar } }), [data-part]): root
 
 Example (Shell parts):
 ```vue
@@ -8369,8 +8805,11 @@ Props:
 - disabled?: boolean = false — Turn the easing off entirely — the wrapper stays, the box resizes instantly. For a box that is being driven by something else (a drag, a canvas), where a tween would fight the thing already animating it.
 - anchor?: "end" | "start" = "start" — Which edge the content holds to while the box catches up, for a flex row. A box pinned to the right (`ml-auto`) grows leftwards, and content laid out from its left edge throws every unchanged control to the right for the first frame and slides it back: the controls that did not change are the ones that jump. `"end"` keeps them where they are and lets the new one come in from the free side.
 - presence?: boolean = false — Fade the box's own children in and out as they come and go. Without it the box glides but a control still pops into being as the edge uncovers it, and one that leaves is gone in a frame while its space closes up. Anything that takes room counts, at any depth, since controls often arrive by teleport into a wrapper inside the box; an absolutely placed overlay (a tab's marker) does not, it moves nothing and animates itself. Markup put back unchanged by a re-render is not animated either.
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the easing box; it has no look of its own).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shift } }), [data-part]): root
 
 Example (Shift):
 ```vue
@@ -8445,8 +8884,11 @@ Props:
 - speed?: number = 3 — Seconds per sweep. Slower reads as ambient; under ~1.5 s it starts to nag.
 - paused?: boolean = false — Stop the motion (keeps the look). For a word that should only shine while something is happening.
 - as?: string = "span" — Element to render.
+- ui?: Partial<Record<"root", string>> — Class overrides per part: root (the text the sheen is painted on).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { shinyText } }), [data-part]): root
 
 Example (ShinyText):
 ```vue
@@ -8491,8 +8933,11 @@ Props:
 - glass?: boolean = undefined — Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset.
 - history?: OverlayHistoryMode = undefined — Browser history for the dialog, passed to LpModal. Follows `provideOverlayHistory` when unset.
 - hotkey?: string — A key that toggles the reference, e.g. "F1". Bound only while the dialog is mounted, also inside inputs and over other overlays, and the browser's own use of the key (Chrome opens its help page on F1) is suppressed.
+- ui?: Partial<Record<ShortcutsDialogPart, string>> — Classes for the parts: groups (the columns), group (one section), heading (its title), list, row (one shortcut), label (what it does), conflict (the clash marker), keys (the cell with the keycaps).
 
 Events: update:open [value: boolean]
+
+Parts (`ui` prop, lpConfig({ ui: { shortcutsDialog } }), [data-part]): groups, group, heading, list, row, label, conflict, keys
 
 Example (ShortcutsDialog):
 ```vue
@@ -8547,7 +8992,7 @@ Props:
 - mobileBreakpoint?: "md" | "sm" | "lg" | "xl" = "md" — Tailwind breakpoint below which the drawer takes over.
 - edgeOpen?: boolean — Let a pull from the left screen edge drag the mobile drawer open.
 - divider?: boolean = true — Draw a hairline rule between the #header (logo) and the nav. On by default — it visually anchors the brand above the items. Pass false for a flush, header-less look.
-- variant?: "rail" | "panel" = "rail" — Where this nav lives. `rail` is the app shell's edge: one hairline on the inner side, square corners, the raised shell background. `panel` is a nav that sits inside a page next to the content it drives — a settings index, a table picker. It is a card: boxed on all four sides and rounded. Without it the rail's single border reads as a stray line down the middle of the page, and a consumer cannot cancel it with a class of their own.
+- variant?: "panel" | "rail" = "rail" — Where this nav lives. `rail` is the app shell's edge: one hairline on the inner side, square corners, the raised shell background. `panel` is a nav that sits inside a page next to the content it drives — a settings index, a table picker. It is a card: boxed on all four sides and rounded. Without it the rail's single border reads as a stray line down the middle of the page, and a consumer cannot cancel it with a class of their own.
 - side?: "left" | "right" — The side of the page it stands on: its border, its resize edge and its phone drawer follow.
 - ui?: Partial<Record<SidebarPart, string>> — Classes for the sidebar's parts: rail, header, actions, footer, and the nav's section (a group's heading), row and pill (the active marker).
 - width?: string — Rail width. A plain `class` cannot set it — the component's own `w-60` wins, and the kit does not merge conflicting Tailwind classes — so the width is a prop. Any CSS length; a page-embedded nav usually wants to match the column it lives in.
@@ -8563,12 +9008,14 @@ Props:
 - pinnable?: boolean — Rows offer "Pin to top" in their menu, and pinned pages lead the nav (v-model:pinned, ids; remembered under `persist` when unbound).
 - pinned?: string[]
 - previewDelay?: number = 900 — How long the pointer rests on a row with a `preview` before its card opens, in ms.
-- environment?: string | { label: string; tone?: "danger" | "brand" | "warning" | "action" | undefined; } — Mark the app as not production: a coloured band along the top of the rail with the label hanging from it ("staging", "local"). It is there so an edit on the test copy is not mistaken for one on the real thing; leave it unset in production.
+- environment?: string | { label: string; tone?: "danger" | "action" | "brand" | "warning" | undefined; } — Mark the app as not production: a coloured band along the top of the rail with the label hanging from it ("staging", "local"). It is there so an edit on the test copy is not mistaken for one on the real thing; leave it unset in production.
 - hints?: { unreadNews: (page?: string | undefined) => readonly unknown[]; } — The app's hint system (createHintSystem). Rows that name a `hintPage` then mark unread news on it with a dot, with nothing for the app to wire.
 
 Events: update:modelValue [id: string]; update:open [value: boolean]; select [item: SidebarItem]; update:collapsed [keys: string[]]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:search [value: string]
 
 Slots: #header { compact?: boolean | undefined; }; #actions { compact?: boolean | undefined; }; #footer { compact?: boolean | undefined; }; #item { item: SidebarItem; active: boolean; }; #section { section: SidebarSection; open: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { sidebar } }), [data-part]): rail, header, actions, footer, section, group, row, pill
 
 Example (Sidebar):
 ```vue
@@ -8669,6 +9116,8 @@ Events: activate [item: SidebarItem]; toggle-pin [id: string]; toggle-section [k
 
 Slots: #item { item: SidebarItem; active: boolean; }; #section { section: SidebarSection; open: boolean; }
 
+Parts (`ui` prop, lpConfig({ ui: { sidebar } }), [data-part]): section, row, pill
+
 ## LpSidebarRow
 
 import { LpSidebarRow } from "@leavepulse/ui"
@@ -8700,10 +9149,13 @@ Props:
 - itemActive?: ((item: SidebarItem) => boolean)
 - rowClass?: string — The sidebar's `ui.row`, merged over the row's own.
 - pillClass?: string — The sidebar's `ui.pill`, merged over the active marker's own.
+- ui?: Partial<Record<SidebarRowPart, string>> — Classes for the row's parts: root (the box holding the row and its toggle), row (the link or button), pill (the active marker), progress (the busy bar), icon, label, keys (the shortcut shown on hover), badge (the count), toggle (the expand chevron), card (the hover card's content), cardHeader (its title line), cardItem (a page listed in it).
 
 Events: toggle []; hover [item: SidebarItem]; activate [item: SidebarItem]
 
 Slots: #default { item: SidebarItem; active: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { sidebarRow } }), [data-part]): root, row, pill, progress, icon, label, keys, badge, toggle, card, cardHeader, cardItem
 
 ## LpSignaturePad
 
@@ -8735,10 +9187,13 @@ Props:
 - typeable?: boolean = true — Offer typing the name instead of drawing it.
 - exportInk?: string = "#111111" — The ink of the exported picture (the v-model). The pad draws in the theme's text colour, which is light in a dark theme: exported as such, the signature vanished on a white page. The picture is always this ink on a transparent ground, whatever theme it was signed in.
 - labels?: Partial<SignaturePadLabels>
+- ui?: Partial<Record<SignaturePadPart, string>> = undefined — Class overrides per part: root, pad (the drawing box), canvas, line (the dashed line to sign on), placeholder (the hint under it), input (the typed name), toolbar (the button row), button (each of its buttons).
 - modelValue?: string = ""
 - strokes?: SignatureStroke[] = []
 
 Events: update:modelValue [value: string]; end []; update:strokes [value: SignatureStroke[]]
+
+Parts (`ui` prop, lpConfig({ ui: { signaturePad } }), [data-part]): root, pad, canvas, line, placeholder, input, toolbar, button
 
 Example (SignaturePad):
 ```vue
@@ -8794,10 +9249,13 @@ it before it was ever seen. `immediate` skips the wait, for a placeholder
 that is the state itself rather than a stand-in for a request in flight.
 
 Props:
-- rounded?: "pill" | "control" | "card"
+- rounded?: "control" | "pill" | "card"
 - immediate?: boolean — Show at once instead of after the short wait that hides fast loads.
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the block, or the wrapper around the items).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { skeleton } }), [data-part]): root
 
 Example (Skeleton):
 ```vue
@@ -8876,8 +9334,11 @@ page below slides rather than jumps.
 Props:
 - loading: boolean
 - immediate?: boolean — Show the skeleton at once rather than after LpSkeleton's short wait.
+- ui?: Partial<Record<SkeletonMorphPart, string>> — Classes for the parts: root, box (the frame that eases to the content's height), content (the wrapper of the loaded content).
 
 Slots: #skeleton; #default
+
+Parts (`ui` prop, lpConfig({ ui: { skeletonMorph } }), [data-part]): root, box, content
 
 Example (Skeleton morph):
 ```vue
@@ -8933,10 +9394,13 @@ Props:
 - icon?: string = "lucide:chevrons-right" — The knob's icon.
 - resetAfter?: number = 2000 — Ms the `done` state stays before the slider is ready again; 0 keeps it done.
 - labels?: Partial<SlideConfirmLabels>
+- ui?: Partial<Record<SlideConfirmPart, string>> — Classes for the parts: root (the track), fill (the tinted run behind the knob), label (the text area), status (the busy or done word), knob (the handle), icon (the knob's icon).
 
 Events: done [value: unknown]; error [error: unknown]; confirm []
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { slideConfirm } }), [data-part]): root, fill, label, status, knob, icon
 
 Example (Slide confirm):
 ```vue
@@ -8970,8 +9434,11 @@ Props:
 - valuePill?: boolean = false — `rail`, `wake`: the value in a tag over the knob while hovered, focused or dragged, trailing it on a softer spring.
 - lag?: number = 50 — 0..100: how far the value pill hangs back behind the knob (0 keeps up, 100 trails well behind).
 - rubber?: boolean = false — Dragging past either end stretches the track with diminishing returns and springs back when let go.
+- ui?: Partial<Record<SliderPart, string>> — Classes for the parts, per variant: root (the row: under `field` its height, radius and background are the whole control), track (the rail, or the field's full-row track), fill (the filled run, the field's value wash), thumb (the knob, the field's thin line, the wake's hidden one), label (the field's name), reading (the field's value), bar (each of the wake's bars), pill (the value tag over the knob).
 
 Events: update:modelValue [value: number]; change [value: number]
+
+Parts (`ui` prop, lpConfig({ ui: { slider } }), [data-part]): root, track, fill, thumb, label, reading, bar, pill
 
 Example (Slider):
 ```vue
@@ -8983,6 +9450,15 @@ Example (Slider):
   <LpSlider v-model="pill" value-pill :lag="lag" :rubber="rubber" aria-label="With a value pill" />
   <LpSlider v-model="wake" variant="wake" value-pill :lag="lag" :rubber="rubber" aria-label="Wake" />
   <LpSlider v-model="bend" variant="field" label="Bend" :min="0" :max="1" :step="0.01" :rubber="rubber" />
+  <!-- The field row reshaped through `ui` alone: a fat pill, the fill in the brand tone, the words bold inside. -->
+  <LpSlider
+    v-model="volume"
+    variant="field"
+    label="Volume"
+    :format="(v) => v + '%'"
+    :rubber="rubber"
+    :ui="{ root: 'h-12 rounded-pill bg-brand/10 text-base', fill: 'bg-brand/30 group-hover/knob:bg-brand/35 group-data-[dragging]/knob:bg-brand/40', label: 'ms-5 font-semibold text-ink', reading: 'me-5 font-semibold text-brand', thumb: 'hidden' }"
+  />
 </div>
 ```
 
@@ -9025,6 +9501,8 @@ Props:
 Events: move [T, number, number]; update:modelValue [value: T[]]
 
 Slots: #default { item: T; index: number; dragging: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { sortableList } }), [data-part]): root, row, grip, content
 
 Example (SortableList):
 ```vue
@@ -9073,6 +9551,9 @@ Props:
 - panel?: boolean = true — Offer the chevron and its panel (volume, pack).
 - size?: "md" | "sm" = "sm"
 - labels?: Partial<SoundToggleLabels>
+- ui?: Partial<Record<SoundTogglePart, string>> — Classes for the parts: root (the pair of buttons), speaker (the on/off button), settings (the chevron button), chevron (its icon), panel (the popover), body (its column), volume (the volume block), heading (the small headings), slider, value (the volume figure), packs (the pack list), preview (a pack's play button).
+
+Parts (`ui` prop, lpConfig({ ui: { soundToggle } }), [data-part]): root, speaker, settings, chevron, panel, body, volume, heading, slider, value, packs, preview
 
 Example (Sounds):
 ```vue
@@ -9139,6 +9620,9 @@ Props:
 - loading?: boolean — The series is on its way: a pulsing band the size of the line's own box stands in, so a cell or a stat tile does not change size when the trend arrives, and the line then draws itself in as usual.
 - sample?: boolean = true — Inside a `v-hint` element with no values, a tour step on that hint draws a made-up trend here (no tag: it would not fit inline; the tour card says it is an example). Off: the flat stub shows on the tour too.
 - labels?: Partial<SparklineLabels>
+- ui?: Partial<Record<SparklinePart, string>> — Classes for the parts: root (the chart's svg), loading (the pulsing box while `loading`), empty (the flat stub without values), bar (each bar with `bars`), area (the fill under the line), line, dot (the latest value's dot).
+
+Parts (`ui` prop, lpConfig({ ui: { sparkline } }), [data-part]): root, loading, empty, bar, area, line, dot
 
 Example (Sparkline):
 ```vue
@@ -9204,8 +9688,11 @@ Props:
 - loading?: boolean — The main part is busy (the caret waits with it); as LpButton's `loading`.
 - type?: "button" | "submit" | "reset" — The main part's button type: `submit` sends the form it sits in.
 - labels?: Partial<SplitButtonLabels>
+- ui?: Partial<Record<SplitButtonPart, string>> — Classes for the parts: root (the joined group), main (the action's button), more (the caret's button), caret (its chevron).
 
 Events: click [event: MouseEvent]
+
+Parts (`ui` prop, lpConfig({ ui: { splitButton } }), [data-part]): root, main, more, caret
 
 Example (Button group):
 ```vue
@@ -9267,11 +9754,14 @@ Props:
 - persist?: string — Remember the share under this key.
 - disabled?: boolean
 - labels?: Partial<SplitPaneLabels>
+- ui?: Partial<Record<SplitPanePart, string>> — Classes for the parts: root, start (the first pane), content (the box inside it that folds away), divider (the hairline between them), grip (the handle on the divider), end (the second pane).
 - modelValue?: number
 
 Events: update:modelValue [value: number | undefined]; resize-start []; resize-end [size: number]
 
 Slots: #start; #end
+
+Parts (`ui` prop, lpConfig({ ui: { splitPane } }), [data-part]): root, start, content, divider, grip, end
 
 Example (SplitPane):
 ```vue
@@ -9315,8 +9805,11 @@ Props:
 - strength?: number = 18 — How much of the colour mixes in, 0–100. Keep it low on text-heavy surfaces.
 - disabled?: boolean = false — Keep the wrapper but draw nothing — for a tile that is disabled or busy.
 - as?: string = "div" — Element to render as.
+- ui?: Partial<Record<"root", string>> — Class overrides per part: root (the wrapper the glow is painted on).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { spotlight } }), [data-part]): root
 
 Example (Spotlight):
 ```vue
@@ -9356,8 +9849,11 @@ Props:
 - loading?: boolean — The figure is still on its way. The tile keeps its shape and every line its height: the value and the delta pulse as blocks set in their own type size, so the tile is exactly as tall loading as loaded and the row of tiles does not move when the numbers land. A known label stays readable (it names the tile, it is not data); an empty one pulses too.
 - tone?: ToneName — Colour of the figure, from the kit's tones (`danger` for offenders, `success`, `warning`…). Unset, it is ink. The delta keeps its own colour.
 - size?: "md" | "sm" | "lg" = "lg" — Size of the figure: `lg` (the tile's own, text-3xl), `md` or `sm` for a dense row.
+- ui?: Partial<Record<StatPart, string>> — Classes per part: root, header (the label row), icon, label, row (the figure's line), value (the figure), delta (the change beside it), trend (the #trend slot's box), hint (the line under it).
 
 Slots: #trend
+
+Parts (`ui` prop, lpConfig({ ui: { stat } }), [data-part]): root, header, icon, label, row, value, delta, trend, hint
 
 Example (Stat):
 ```vue
@@ -9398,6 +9894,9 @@ Props:
 - hideLabel?: boolean = false — Light only. The word is still there for screen readers and as a native hint on hover, so a dense list can drop it visually without going silent.
 - announce?: boolean = false — Speak changes as they happen (`role="status"`). Off by default: a table of twenty servers announcing each flip would drown everything else. Turn it on for the one status the user is waiting on.
 - labels?: Partial<Record<StatusKind, string>>
+- ui?: Partial<Record<StatusPart, string>> — Classes for the parts: root (the line, or the chip under `pill`), light (the box of the light), halo (the pulse ring), dot (the light itself), label (the word).
+
+Parts (`ui` prop, lpConfig({ ui: { status } }), [data-part]): root, light, halo, dot, label
 
 Example (Status):
 ```vue
@@ -9454,6 +9953,9 @@ Props:
 - number?: string | number — Shown inside a pending mark: the step's number in a numbered flow.
 - icon?: string — Shown inside a pending mark instead of the number.
 - label?: string — Accessible name; without it the mark is hidden from assistive tech.
+- ui?: Partial<Record<StepMarkPart, string>> — Classes per part: root (the round mark), halo (the running ring), glyph (the icon, number or spinner inside).
+
+Parts (`ui` prop, lpConfig({ ui: { stepMark } }), [data-part]): root, halo, glyph
 
 Example (Pipeline):
 ```vue
@@ -9505,6 +10007,9 @@ Props:
 - steps: Step[]
 - current: string | number — The active step: an index, or a step `key` for keyed flows.
 - completed?: (string | number)[] — Which steps count as done. Omit it and everything before `current` is complete, which is the linear case. Pass keys (or indices) when a flow can finish steps out of order — a verification that succeeds before its prerequisite is filled in, say.
+- ui?: Partial<Record<StepperPart, string>> — Classes for the parts: root (the list), step (one step), mark (its number or tick), label (its name), connector (the line to the next).
+
+Parts (`ui` prop, lpConfig({ ui: { stepper } }), [data-part]): root, step, mark, label, connector
 
 Example (Stepper):
 ```vue
@@ -9539,10 +10044,13 @@ landing page's "how it works" and a launcher's first run.
 
 Props:
 - steps: StickyStep[]
+- ui?: Partial<Record<StickyScrollPart, string>> — Class overrides per part: root, steps (the list of steps), step (one step), stepMedia (the picture above a step on a phone), title, description, aside (the column beside the steps), media (the sticky frame of the picture).
 
 Events: change [step: StickyStep]
 
 Slots: #media { step: StickyStep; index: number; }; #step { step: StickyStep; index: number; active: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { stickyScroll } }), [data-part]): root, steps, step, stepMedia, title, description, aside, media
 
 Example (Sticky scroll):
 ```vue
@@ -9586,8 +10094,11 @@ Props:
 - disabled?: boolean — Turn the motion off (the content still swaps).
 - direction?: "none" | "back" | "forward" = "none" — A step: `forward` comes in from the end, `back` from the start; `none` rises in place.
 - axis?: ShiftAxis = "height" — Which size eases between the two: height (default), width or both.
+- ui?: Partial<Record<SwapPart, string>> — Classes for the parts: root (the easing box), content (the wrapper of the current content, the one that swaps).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { swap } }), [data-part]): root, content
 
 Example (Swap):
 ```vue
@@ -9643,11 +10154,14 @@ Props:
 - depth?: number = 2 — Cards visible in the stack behind the top one.
 - hideButtons?: boolean = false — Hide the buttons under the deck.
 - labels?: Partial<SwipeDeckLabels>
+- ui?: Partial<Record<SwipeDeckPart, string>> — Classes per part: root, deck (the stack), card, stamp (the side a dragged card leans toward, said on it), empty (the box once all are done), actions (the row of buttons), button (the left / right buttons), counter ("3 / 10").
 - modelValue?: number = 0
 
 Events: swipe [T, "left" | "right"]; update:modelValue [value: number]
 
 Slots: #default { item: T; index: number; lean: number; }; #empty
+
+Parts (`ui` prop, lpConfig({ ui: { swipeDeck } }), [data-part]): root, deck, card, stamp, empty, actions, button, counter
 
 Example (SwipeDeck):
 ```vue
@@ -9685,10 +10199,13 @@ Props:
 - description?: string — Secondary line under the label.
 - labelPosition?: "end" | "start" = "end" — Where the text sits. `end` (default) reads like LpCheckbox: switch, then text. `start` is the settings-row shape: text on the left, the switch pushed to the right edge of the row.
 - action?: ((value: boolean) => unknown) — Saves the new state. The switch flips at once and shows a spinner in its thumb while this runs; if it fails, the switch flips back and the error becomes a toast (or the `error` event, when the app listens). A setting stored on a server needs no busy flag or rollback of its own.
+- ui?: Partial<Record<SwitchPart, string>> — Classes for the parts: root (the label row, when there is text; bare, the track is the root), track (the rail), thumb (the knob), loader (the spinner in the thumb while `action` runs), label (the text column), description.
 
 Events: done [value: boolean]; update:modelValue [value: boolean]; error [error: unknown]
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { switch } }), [data-part]): root, track, thumb, loader, label, description
 
 Example (Switch · Checkbox · Radio):
 ```vue
@@ -9757,6 +10274,9 @@ Props:
 - active?: boolean
 - iconSize?: number
 - expand?: boolean — Bottom bar only: the label opens beside the icon while active, folded otherwise.
+- ui?: Partial<Record<TabFacePart, string>> — Classes for the face's parts: icon (the icon with its corner dot or count), label, badge (the count chip).
+
+Parts (`ui` prop, lpConfig({ ui: { tabFace } }), [data-part]): icon, label, badge
 
 ## LpTable
 
@@ -9826,6 +10346,8 @@ Props:
 Events: update:selected [RowKey[]]; update:sort [SortState | null]; update:filters [TableFilters]; resetFilters []; update:allMatching [boolean]; update:selectionToken [TableSelectionToken | null]; update:sorts [SortState[]]; update:columnWidths [Record<string, number>]; update:columnPreset [string | null]; update:collapsedGroups [string[]]; update:expanded [RowKey[]]; cellEdit [TableCellEdit<T>]; rowClick [T]; update:layout [TableLayout]; update:loading [boolean]
 
 Slots: #toolbar; #bulk { selected: RowKey[]; allMatching: boolean; clear: () => void; }; #empty { failed: boolean; filteredOut: boolean; resetFilters: () => void; }; #group { value: unknown; rows: T[]; label: string; collapsed: boolean; toggle: () => void; }; #expanded { row: T; close: () => void; }; #card { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #line { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #pagination { page: number; total: number; pageSize: number; busy: boolean; setPage: (p: number) => number; }
+
+Parts (`ui` prop, lpConfig({ ui: { table } }), [data-part]): root, head, headCell, row, cell, empty, emptyCell
 
 Example (Table):
 ```vue
@@ -9935,8 +10457,11 @@ Props:
 - options: TableFilterOption[]
 - hidden: ReadonlySet<unknown>
 - labels: TableFilterLabels
+- ui?: Partial<Record<TableFilterPart, string>> — Classes for the filter's parts: root, search (the search field), actions (the row of bulk buttons), action (one of them), list (the scrolling list of values), item (a value's row), label (its name), count (rows holding it), only (its "Only" button), empty (the "no values" line).
 
 Events: update:hidden [value: Set<unknown>]
+
+Parts (`ui` prop, lpConfig({ ui: { tableFilter } }), [data-part]): root, search, actions, action, list, item, label, count, only, empty
 
 ## LpTableOfContents
 
@@ -9960,6 +10485,9 @@ Props:
 - offset?: number = 96 — The least distance, px from the top, of the scroll-spy trigger line. The line sits at a quarter of the view when that is lower: a heading a couple of lines down already starts what is being read, and a fixed line near the top kept the previous section lit under it.
 - labels?: Partial<TableOfContentsLabels>
 - hoverFollow?: boolean = true — The bar glides under the hovered link and springs back on leave (the default), as in LpTabs. False pins it to the section in view: calmer for a rail beside the text, which the pointer crosses on its way to scroll.
+- ui?: Partial<Record<TableOfContentsPart, string>> — Class overrides per part: root (the nav), title (the heading above the list), list (the rail), item (one row), link, indicator (the bar beside the lit link).
+
+Parts (`ui` prop, lpConfig({ ui: { tableOfContents } }), [data-part]): root, title, list, item, link, indicator
 
 Example (TableOfContents):
 ```vue
@@ -10003,6 +10531,8 @@ Props:
 Events: update:modelValue [value: string]
 
 Slots: #tab { item: TabItem; active: boolean; }; #panel { value: string; }; #default
+
+Parts (`ui` prop, lpConfig({ ui: { tabs } }), [data-part]): list, row, tablist, trigger, indicator, panel
 
 Example (Tabs):
 ```vue
@@ -10060,8 +10590,11 @@ Props:
 - loading?: boolean = false — Suggestions are being fetched (listen to `search` to fetch them).
 - filter?: boolean = true — Filter `options` against the typed text here. Off when the parent narrows them itself.
 - size?: "md" | "sm" | "lg" = "md" — Box height and text size, as LpInput.
+- ui?: Partial<Record<TagsInputPart, string>> = undefined — Class overrides per part: root (the box), tag (one chip), image (a chip's picture), tagText (its label), hint (its muted second word), remove (its ×), input (where tags are typed), panel (the suggestions popover), loading (the line shown while they load), option (one suggestion).
 
 Events: update:modelValue [value: string[]]; search [text: string]; blur [event: FocusEvent]; reject [rejected: TagRejection[]]
+
+Parts (`ui` prop, lpConfig({ ui: { tagsInput } }), [data-part]): root, tag, image, tagText, hint, remove, input, panel, loading, option
 
 Example (TagsInput):
 ```vue
@@ -10108,6 +10641,9 @@ Props:
 - speed?: number = 35 — Typing speed, ms per character.
 - loop?: boolean = false
 - labels?: Partial<TerminalLabels>
+- ui?: Partial<Record<TerminalPart, string>> — Classes for the parts: root (the window), bar (the title bar), body (the script area), line (each line), prompt (the `$` before a command), command (a command's text), cursor (the typing caret), output (an output line's text, over its tone).
+
+Parts (`ui` prop, lpConfig({ ui: { terminal } }), [data-part]): root, bar, body, line, prompt, command, cursor, output
 
 Example (Terminal):
 ```vue
@@ -10134,8 +10670,11 @@ Props:
 - autosize?: boolean — Grows with what is typed, wrapped lines included, from `rows` up to `maxRows`, then scrolls; the drag handle goes, since the height is the text's. For a composer, where a fixed box is either cramped or empty.
 - maxRows?: number = 8
 - counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box.
+- ui?: Partial<Record<TextareaPart, string>> = undefined — Class overrides per part: control (the <textarea>), counter (the row holding the character count). The label and messages are LpFormField's.
 
 Events: update:modelValue [value: string]
+
+Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter
 
 Example (Textarea):
 ```vue
@@ -10185,8 +10724,11 @@ Props:
 - play?: boolean = undefined — Hold the text hidden until true. Leave unset to play the first time the text is on screen.
 - replayKey?: unknown — Changing this plays the whole text again (the old one fades out first).
 - as?: string = "span" — Element to render: `h1`…`h6` or `p` for a heading or a paragraph.
+- ui?: Partial<Record<TextRevealPart, string>> — Class overrides per part: root, word (one word), letter (one letter, with `by="letter"`).
 
 Events: done []
+
+Parts (`ui` prop, lpConfig({ ui: { textReveal } }), [data-part]): root, word, letter
 
 Example (TextReveal):
 ```vue
@@ -10226,8 +10768,11 @@ Props:
 - theme: TokenSet — Replace the object to change the theme: a mutation inside it is not seen.
 - as?: string | Component = "div" — Root element. A wrapper that should not affect layout can use `class="contents"`.
 - transition?: boolean = false — Reveal a change of `theme` with the circular transition.
+- ui?: Partial<Record<"root", string>> — Classes for the parts: root (the element the theme is declared on, painting its surface and text).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { themeProvider } }), [data-part]): root
 
 Example (ThemeSwitcher):
 ```vue
@@ -10271,8 +10816,11 @@ Props:
 - brands?: string[] — Brand swatches offered beside the free colour picker.
 - hide?: ThemeStudioPart[] — Built-in rows to leave out.
 - labels?: Partial<ThemeStudioLabels>
+- ui?: Partial<Record<ThemeStudioUiPart, string>> — Classes for the parts: root, header (the title and Reset row), title, themes (the grid of base themes), tile (one theme), frame (its miniature), name (its name), swatches (the brand row), swatch (one brand colour), tuning (the corners, size and motion rows), exportLabel (the export fold's heading), exportBody (inside the fold), code (the exported code).
 
 Slots: #start { studio: ThemeStudio; }; #end { studio: ThemeStudio; }
+
+Parts (`ui` prop, lpConfig({ ui: { themeStudio } }), [data-part]): root, header, title, themes, tile, frame, name, swatches, swatch, tuning, exportLabel, exportBody, code
 
 Example (ThemeSwitcher):
 ```vue
@@ -10321,8 +10869,11 @@ buttons, and on a wide page it sat in the corner of an empty stripe.
 Props:
 - label: string
 - inline?: boolean
+- ui?: Partial<Record<ThemeStudioSectionPart, string>> — Classes for the row's parts: root (the row), label (its caption).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { themeStudioSection } }), [data-part]): root, label
 
 ## LpThemeSwitcher
 
@@ -10345,10 +10896,13 @@ Props:
 - studio?: boolean — The right-click menu ends with "Theme studio…", set apart from the themes, which opens LpThemeStudio by the trigger: the theme plus brand colour, corners, control size and motion, remembered under `studioKey`. Picks and left-click cycling go through the studio then, so a tuned brand or corner survives the next theme. Rows of the app's own go in the `#studio-start` / `#studio-end` slots, built-in ones leave with `studioHide`.
 - studioKey?: string
 - studioHide?: ThemeStudioPart[]
+- ui?: Partial<Record<ThemeSwitcherPart, string>> — Classes for the parts: root (the wrapper the studio hangs from), trigger (the button), chip (the theme's swatch), icon (the sun or moon), label (the theme's name), panel (the studio's popover).
 
 Events: update:modelValue [name: string]; change [theme: TokenSet]
 
 Slots: #studio-start { studio: ThemeStudio; }; #studio-end { studio: ThemeStudio; }
+
+Parts (`ui` prop, lpConfig({ ui: { themeSwitcher } }), [data-part]): root, trigger, chip, icon, label, panel
 
 Example (ThemeSwitcher):
 ```vue
@@ -10417,6 +10971,8 @@ Props:
 
 Events: done [seconds: number]; update:open [value: boolean]
 
+Parts (`ui` prop, lpConfig({ ui: { thinkingTrace } }), [data-part]): root, header, rail, step, bullet, label, detail
+
 Example (ThinkingTrace):
 ```vue
 <div class="flex w-full max-w-md flex-col gap-6">
@@ -10456,8 +11012,11 @@ Props:
 - scale?: number = 1.03 — Scale on hover.
 - glare?: boolean = false — Render a pointer-tracking glare highlight over the content.
 - perspective?: number = 900 — Perspective depth for the 3D stage, in px. Lower = stronger.
+- ui?: Partial<Record<TiltPart, string>> — Class overrides per part: root (the perspective stage), inner (the element that tilts), glare (the highlight over the content).
 
 Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { tilt } }), [data-part]): root, inner, glare
 
 Example (Tilt):
 ```vue
@@ -10496,8 +11055,11 @@ Props:
 - icon?: boolean = true — Show the clock icon at the start of the field.
 - disableWheelChange?: boolean — The wheel over a focused segment steps it unless this is set.
 - invertWheelChange?: boolean — Rolling the wheel down steps the segment earlier instead of later.
+- ui?: Partial<Record<TimeFieldPart, string>> = undefined — Class overrides per part: root (the field box), icon (the clock), segment (an hour, minute or AM/PM), literal (the ":" between).
 
 Events: update:modelValue [value: string | undefined]; blur [event: FocusEvent]
+
+Parts (`ui` prop, lpConfig({ ui: { timeField } }), [data-part]): root, icon, segment, literal
 
 Example (TimeField):
 ```vue
@@ -10534,8 +11096,11 @@ Props:
 - items: TimelineItem[]
 - pending?: string — A trailing event still underway ("Deploying…").
 - itemMenu?: ((item: TimelineItem) => ContextMenuItemDef[]) — An event's right-click menu.
+- ui?: Partial<Record<TimelinePart, string>> — Classes per part: root (the list), item (an event), line (the rule to the next one), marker (the dot's or icon's box), dot (the plain dot), content (the text column), header (title and time), title, time, description, pending (the trailing event underway).
 
 Slots: #item { item: TimelineItem; index: number; }
+
+Parts (`ui` prop, lpConfig({ ui: { timeline } }), [data-part]): root, item, line, marker, dot, content, header, title, time, description, pending
 
 Example (Timeline):
 ```vue
@@ -10598,8 +11163,11 @@ Props:
 - disabled?: boolean = false
 - hideReadout?: boolean = false — Hide the big readout above the ruler (the app shows the time itself).
 - labels?: Partial<TimeScrubberLabels>
+- ui?: Partial<Record<TimeScrubberPart, string>> = undefined — Class overrides per part: root, readout (the big time above), ruler (the strip that is dragged), tick (one line on it), tickLabel (an hour's name over its tick), mark (the fixed line the time reads off).
 
 Events: update:modelValue [value: string]
+
+Parts (`ui` prop, lpConfig({ ui: { timeScrubber } }), [data-part]): root, readout, ruler, tick, tickLabel, mark
 
 Example (TimeScrubber):
 ```vue
@@ -10627,6 +11195,8 @@ Props:
 - stackOrder?: "urgent" | "newest" — Which toast the stack puts in front. `urgent` (default): an error, then a warning, stays in front while it is up, and calmer news lines up behind it, so "read your mail" never covers "the deploy failed"; newest first within the same urgency. `newest`: strictly the latest in front.
 
 Slots: #toast { toast: ToastItem; close: () => void; runAction: (action: ToastAction) => Promise<void>; }
+
+Parts (`ui` prop, lpConfig({ ui: { toaster } }), [data-part]): viewport, toast, icon, title, message, actions, action, close, progress
 
 ## LpTooltip
 
@@ -10680,8 +11250,11 @@ Props:
 - followCursor?: boolean — Track the pointer instead of anchoring to the trigger's edge. For a trigger that is large or oddly shaped — a chart slice, a canvas, a map region — where the element's bounding box says little about what the pointer is actually over: anchored to the box, the tip can appear far from the thing it describes. Following the cursor keeps it next to the reading.
 - disabled?: boolean — Suppress the tip. For a trigger whose tip only applies to part of it — a chart wrapper where the pointer may be over a mark or over empty canvas — so an empty panel never opens over the gaps. This also FORCES CLOSED a tip that is already showing. reka's own `disabled` does not: it stops managing the tooltip where it stands, so one that was open when the flag flipped stayed on screen for good — outliving the pointer, letting a second chart open its own beside it, and surviving a scroll that should have dismissed it.
 - touch?: "none" | "hold" = "hold" — Touch has no hover, and a tap is the control's own. With `hold` a press-and-hold shows the tip (and that press does not also press the control); the next touch anywhere, or Escape, hides it. `none` leaves touch to the trigger. A followed tip (`followCursor`) never holds: its trigger is a chart or canvas with its own touch reading.
+- ui?: Partial<Record<TooltipPart, string>> — Classes for the parts: panel (the floating tip; the trigger is the app's own element), body (the box around its text).
 
 Slots: #default; #content
+
+Parts (`ui` prop, lpConfig({ ui: { tooltip } }), [data-part]): panel, body
 
 Example (Tooltip):
 ```vue
@@ -10813,11 +11386,14 @@ Props:
 - maxZoom?: number = 2
 - zoomOnDoubleClick?: boolean = true — A double click or double tap zooms in. Default true.
 - labels?: Partial<TopologyLabels> = undefined
+- ui?: Partial<Record<TopologyCanvasPart, string>> — Classes for the canvas's parts: root, minimap, search (its panel), searchResults (the match count), selection (the selected-nodes bar), timeline (the version slider's panel), legend (the legend box), legendItem (one of its rows).
 - timelineIndex?: number = undefined — Index into `timeline`; unset follows the newest version.
 
 Events: update:timelineIndex [value: number | undefined]; connect [value: Connection]; node-select [id: string]; node-activate [id: string]; node-contextmenu [value: { id: string; x: number; y: number; }]; edge-contextmenu [value: { id: string; x: number; y: number; }]; pane-click []; selection-change [ids: string[]]; update:nodes [value: TopologyNode[]]; node-drag-stop [value: { id: string; position: { x: number; y: number; }; }]; path-change [value: GraphPath | null]; selection-action [value: { action: string; ids: string[]; }]; viewport-change [value: { zoom: number; x: number; y: number; }]
 
 Slots: #legend-extra
+
+Parts (`ui` prop, lpConfig({ ui: { topologyCanvas } }), [data-part]): root, minimap, search, searchResults, selection, timeline, legend, legendItem
 
 ## LpTour
 
@@ -10846,12 +11422,15 @@ Props:
 - steps: TourStep[]
 - padding?: number = 6 — Room around the target inside the lit hole, px.
 - labels?: Partial<TourLabels>
+- ui?: Partial<Record<TourPart, string>> — Classes for the parts: root (the layer over the page), scrim (the dim), ring (the outline round the target), card, header (title and close), title, close, text, keys (the shortcut), try (the "press it" line), example (the "this is a sample" line), footer, progress (the count), buttons (Back, Next and the rest).
 - open?: boolean = false
 - step?: number = 0
 
 Events: dismiss [index: number]; update:open [value: boolean]; update:step [value: number]; finish []
 
 Slots: #card { step: TourStep | undefined; index: number; next: () => void; back: () => void; dismiss: () => void; }
+
+Parts (`ui` prop, lpConfig({ ui: { tour } }), [data-part]): root, scrim, ring, card, header, title, close, text, keys, try, example, footer, progress, buttons
 
 Example (Tour):
 ```vue
@@ -10914,9 +11493,12 @@ Props:
 - disabled?: boolean = false
 - error?: string — A message under the field, as on LpInput (what `form.field()` hands it).
 - labels?: Partial<TreeSelectLabels>
+- ui?: Partial<Record<TreeSelectPart, string>> = undefined — Class overrides per part: root, trigger (the field button), value (its text), chevron, panel (the popover), body (the box the tree scrolls in), tree (the LpFileTree).
 - modelValue?: string | string[]
 
 Events: update:modelValue [value: string | string[] | undefined]
+
+Parts (`ui` prop, lpConfig({ ui: { treeSelect } }), [data-part]): root, trigger, value, chevron, panel, body, tree
 
 Example (Tree select):
 ```vue
@@ -10962,6 +11544,9 @@ Props:
 - copyable?: boolean — A copy button after the text, for values people paste elsewhere.
 - side?: "top" | "bottom" | "left" | "right" = "top" — Where the tip opens.
 - noTooltip?: boolean — Never show the tip, even when cut (the full text is shown elsewhere).
+- ui?: Partial<Record<TruncatePart, string>> — Classes for the parts: root (the row), text (the box that cuts), copy (the copy button).
+
+Parts (`ui` prop, lpConfig({ ui: { truncate } }), [data-part]): root, text, copy
 
 Example (Truncate):
 ```vue
@@ -11021,8 +11606,11 @@ Props:
 - reserve?: boolean = true — Reserve the longest string's size so the surroundings hold still.
 - play?: boolean = undefined — Hold it until true. Leave unset to start the first time it is on screen.
 - as?: string = "span" — Element to render.
+- ui?: Partial<Record<TypewriterPart, string>> — Class overrides per part: root, text (the typed line, and the invisible copies that reserve its size), caret.
 
 Events: typed [index: number, text: string]; finished []
+
+Parts (`ui` prop, lpConfig({ ui: { typewriter } }), [data-part]): root, text, caret
 
 Example (Typewriter):
 ```vue
@@ -11063,8 +11651,11 @@ Pairs with useUploadQueue (which runs them) and LpDropzone (which takes them).
 Props:
 - items: UploadItem[]
 - labels?: Partial<UploadListLabels>
+- ui?: Partial<Record<UploadListPart, string>> — Class overrides per part: root (the list), row (one file's item), chip (its box), fill (the progress behind it), icon (the status glyph), body (the name and error column), line (the name and status row), name, status (sizes, waiting, canceled), error (the failure line), action (the cancel, retry and remove buttons).
 
 Events: cancel [id: string]; remove [id: string]; retry [id: string]
+
+Parts (`ui` prop, lpConfig({ ui: { uploadList } }), [data-part]): root, row, chip, fill, icon, body, line, name, status, error, action
 
 Example (Upload list):
 ```vue
@@ -11093,6 +11684,9 @@ Props:
 - labels?: Partial<UptimeBarLabels> — Status names, for the tooltip and screen readers.
 - loading?: boolean = false — The history is on its way. The row of ticks pulses in place of the slices (as many as `segments` already holds, else `skeletonSlices`) at the bar's own height, and the uptime figure waits as a block; the captions stay, so nothing around the bar moves when the data lands.
 - skeletonSlices?: number = 45 — Ticks drawn while loading with no segments yet.
+- ui?: Partial<Record<UptimeBarPart, string>> — Classes per part: root, title, bar (the row of slices), slot (a slice's button), mark (its coloured tick), tip (the tooltip's readout), footer (the dates line), start and end (its dates), rule (the lines between), uptime (the figure).
+
+Parts (`ui` prop, lpConfig({ ui: { uptimeBar } }), [data-part]): root, title, bar, slot, mark, tip, footer, start, end, rule, uptime
 
 Example (Uptime Bar):
 ```vue
@@ -11160,8 +11754,11 @@ Props:
 - paused?: boolean = false
 - playWithReducedMotion?: boolean = false — Keep playing when the system asks for reduced motion (it shows a still otherwise).
 - easePlayback?: number = 600 — Milliseconds over which a pause slows the picture to a halt and a resume brings it back up; 0 stops dead.
+- ui?: Partial<Record<VideoBackdropPart, string>> — Class overrides per part: root, poster (the still under the video), media (the layer the video fades in on), video (each video element), veil (the `dim` overlay).
 
 Events: error []; loaded [info: { duration: number; width: number; height: number; }]
+
+Parts (`ui` prop, lpConfig({ ui: { videoBackdrop } }), [data-part]): root, poster, media, video, veil
 
 Example (VideoBackdrop):
 ```vue
@@ -11216,9 +11813,12 @@ Props:
 - maxClip?: number = undefined — The longest clip allowed, in seconds.
 - disabled?: boolean
 - labels?: Partial<VideoCompressLabels> = {}
+- ui?: Partial<Record<VideoCompressPart, string>> = undefined — Class overrides per part: root, trim (the LpVideoTrim), quality (the preset section), label (its heading), presets (the preset switch), estimate (the size line), note (the line shown when the browser cannot encode), error, progress (the encoding bar's block), progressLabel, actions (the button row).
 - preset?: string = "p720"
 
 Events: done [file: File, info: { range: TimeRange; preset: string; }]; busy [value: boolean]; skip []; update:preset [value: string]
+
+Parts (`ui` prop, lpConfig({ ui: { videoCompress } }), [data-part]): root, trim, quality, label, presets, estimate, note, error, progress, progressLabel, actions
 
 Example (VideoCompress):
 ```vue
@@ -11294,10 +11894,13 @@ Props:
 - fit?: boolean — Fit inside the box the player is given (a lightbox's stage) at the video's own proportions, as a picture with object-fit: contain does, instead of taking the full width at its own height. The parent sets the size; a portrait phone video stands tall and narrow in a wide box.
 - menuItems?: (() => ContextMenuItemDef[]) = undefined — More items for the right-click menu.
 - labels?: Partial<VideoPlayerLabels> = {}
+- ui?: Partial<Record<VideoPlayerPart, string>> — Class overrides per part: root, frame (the box sized to the video), stage (what holds the picture), video, bigPlay (the play button in the middle), spinner (the buffering loader's box), osd (the volume or speed note at the top), failure (the can't-play notice), actions (the `actions` slot's shade), controls (the bottom shade with the bar), seek (the seek strip), rail (its line), buffered, hover (the part up to the pointer), progress (the played part), thumb (the knob), tooltip (the preview over the pointer), preview (its frame), time (its time), toolbar (the button row), button (each control button, also handed to the slots as `buttonClass`), clock.
 
-Events: error [error: { cause: VideoErrorCause; message: string; }]; pause []; play []; ended []
+Events: error [error: { cause: VideoErrorCause; message: string; }]; play []; pause []; ended []
 
-Slots: #default; #actions { buttonClass: "text-white/85 hover:bg-white/15 hover:text-white"; }; #controls { buttonClass: "text-white/85 hover:bg-white/15 hover:text-white"; }
+Slots: #default; #actions { buttonClass: string; }; #controls { buttonClass: string; }
+
+Parts (`ui` prop, lpConfig({ ui: { videoPlayer } }), [data-part]): root, frame, stage, video, bigPlay, spinner, osd, failure, actions, controls, seek, rail, buffered, hover, progress, thumb, tooltip, preview, time, toolbar, clock, button
 
 Example (VideoPlayer):
 ```vue
@@ -11354,10 +11957,13 @@ Props:
 - menuItems?: ((at: number) => ContextMenuItemDef[]) — More items for the right-click menu, given the time it was opened at (under the pointer on the timeline, the playhead elsewhere).
 - disabled?: boolean
 - labels?: Partial<VideoTrimLabels> = {}
+- ui?: Partial<Record<VideoTrimPart, string>> = undefined — Class overrides per part: root, stage (the picture's frame), video, region (the drawn rectangle), corner (its resize handles), knob (the dot on each), hint (the "draw a region" line), actions (the `actions` slot's box), failure (the can't-play notice), toolbar (transport, sound and zoom), clock, ruler (the time marks), mark (one of them), track (the strip of stills), still (one frame), dim (what falls outside the clip), range (the clip's frame), handle (an end's hit area), grip (its bar), playhead (its line), playheadDot, overview (the whole-video bar while zoomed), fields (the typed times row), field (one time input), length (the clip's length), left (the time left).
 
 Events: error [error: { cause: VideoErrorCause; message: string; }]; update:range [value: TimeRange]; change [value: TimeRange]; update:region [value: FrameRegion | null]
 
 Slots: #actions { buttonClass: "text-white/85 hover:bg-white/15 hover:text-white"; }
+
+Parts (`ui` prop, lpConfig({ ui: { videoTrim } }), [data-part]): root, stage, video, region, corner, knob, hint, actions, failure, toolbar, clock, ruler, mark, track, still, range, handle, grip, playhead, playheadDot, overview, fields, field, length, left, dim
 
 Example (VideoTrim):
 ```vue
@@ -11417,9 +12023,12 @@ Props:
 - barGap?: number = 2
 - height?: number = 32 — Height, px.
 - labels?: Partial<WaveformLabels>
+- ui?: Partial<Record<WaveformPart, string>> — Classes per part: root, skeleton (the placeholder while loading), bars (the svg), bar (each level), hoverTime (the time over the pointer, `data-part="hover-time"`).
 - progress?: number = 0
 
 Events: seek [seconds: number]; update:progress [value: number]
+
+Parts (`ui` prop, lpConfig({ ui: { waveform } }), [data-part]): root, skeleton, bars, bar, hoverTime
 
 Example (Waveform):
 ```vue
@@ -11445,6 +12054,9 @@ Props:
 - targetPosition?: Position
 - data?: { waypoints?: { x: number; y: number; }[] | undefined; }
 - markerEnd?: string
+- ui?: Partial<Record<"path", string>> — Classes for the edge's parts: path (the drawn line).
+
+Parts (`ui` prop, lpConfig({ ui: { waypointEdge } }), [data-part]): path
 
 ## LpWheelPicker
 
@@ -11474,9 +12086,12 @@ Props:
 - rows?: number = 5 — Rows in view; odd, so one sits in the middle.
 - rowHeight?: number = 36 — Row height in px.
 - disabled?: boolean
+- ui?: Partial<Record<WheelPickerPart, string>> = undefined — Class overrides per part: root, window (the frame the chosen row sits in), list (the turning drum), option (one row).
 - modelValue?: T
 
 Events: update:modelValue [value: T | undefined]
+
+Parts (`ui` prop, lpConfig({ ui: { wheelPicker } }), [data-part]): root, window, list, option
 
 Example (WheelPicker):
 ```vue
@@ -11544,6 +12159,8 @@ Events: update:open [value: boolean]; change [value: { rect: WindowRect; dock: W
 
 Slots: #titlebar { close: () => Promise<void>; titleId: string; }; #title; #actions; #default { close: () => Promise<void>; }
 
+Parts (`ui` prop, lpConfig({ ui: { window } }), [data-part]): titlebar, title, body
+
 ## LpWorkspaceSwitcher
 
 import { LpWorkspaceSwitcher } from "@leavepulse/ui"
@@ -11561,5 +12178,8 @@ page) calls useWorkspaces directly and leaves this out.
 Props:
 - workspaces: UseWorkspaces
 - labels?: Partial<WorkspaceSwitcherLabels>
+- ui?: Partial<Record<WorkspaceSwitcherPart, string>> — Classes for the switcher's parts: trigger (the default button), dialog (the naming dialog's panel), form (the name form inside it).
 
 Slots: #trigger { workspace: string; label: string; }
+
+Parts (`ui` prop, lpConfig({ ui: { workspaceSwitcher } }), [data-part]): trigger, dialog, form

@@ -12,6 +12,9 @@ export interface DockItem {
   href?: string
   disabled?: boolean
 }
+
+/** The dock's parts, for its `ui` prop, `lpConfig({ ui: { dock } })` and `[data-part]` CSS. */
+export type DockPart = "root" | "item" | "button" | "icon" | "dot"
 </script>
 
 <script setup lang="ts">
@@ -41,6 +44,7 @@ export interface DockItem {
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { springSettled, springStep, type SpringState } from "../composables/usePillTransition"
 import { useRovingFocus } from "../composables/useRovingFocus"
 import { isHTMLElement } from "../composables/useView"
@@ -69,6 +73,8 @@ const props = withDefaults(
      * pointer.
      */
     focusAt?: number | null
+    /** Classes for the parts: root (the bar), item (one icon's slot), button (the icon's tile), icon, dot (the active marker). */
+    ui?: UiOverrides<DockPart>
   }>(),
   { orientation: "horizontal", size: 44, magnify: 72, reach: 150, focusAt: null },
 )
@@ -81,12 +87,22 @@ defineSlots<{
 
 const vertical = computed(() => props.orientation === "vertical")
 
-const { class: classes, attrs: rest } = useMergedAttrs(() =>
-  [
-    "lp-skin-panel inline-flex rounded-card border border-line bg-surface-raised p-1.5 gap-1.5",
-    vertical.value ? "flex-col items-start" : "flex-row items-end",
-  ].join(" "),
+const ui = useUi<DockPart>(
+  "dock",
+  () => ({
+    root: [
+      "lp-skin-panel inline-flex rounded-card border border-line bg-surface-raised p-1.5 gap-1.5",
+      vertical.value ? "flex-col items-start" : "flex-row items-end",
+    ].join(" "),
+    item: "relative flex shrink-0 items-center justify-center",
+    button:
+      "flex items-center justify-center rounded-control bg-surface-soft text-ink outline-none transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50",
+    icon: "size-[52%]",
+    dot: "pointer-events-none absolute size-1 rounded-pill bg-brand transition-[opacity,scale] duration-(--duration-medium) ease-(--ease-emphasized)",
+  }),
+  () => props.ui,
 )
+const { class: classes, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const activeIds = computed(() => new Set(Array.isArray(props.active) ? props.active : props.active ? [props.active] : []))
 
@@ -221,6 +237,8 @@ const tipSide = computed(() => props.tooltipSide ?? (vertical.value ? "right" : 
     :class="classes"
     :style="{ '--lp-dock-rest': `${size}px` }"
     :data-orientation="orientation"
+    data-lp-dock
+    data-part="root"
     v-bind="rest"
     @keydown="roving.onKeydown"
     @pointermove="onPointerMove"
@@ -231,7 +249,8 @@ const tipSide = computed(() => props.tooltipSide ?? (vertical.value ? "right" : 
     <div
       v-for="item in items"
       :key="item.id"
-      class="relative flex shrink-0 items-center justify-center"
+      :class="ui.item"
+      data-part="item"
     >
       <LpTooltip :content="item.label" label :side="tipSide" :delay="0">
         <component
@@ -243,18 +262,21 @@ const tipSide = computed(() => props.tooltipSide ?? (vertical.value ? "right" : 
           :aria-disabled="item.disabled || undefined"
           :aria-current="activeIds.has(item.id) ? 'true' : undefined"
           v-bind="roving.itemProps(item.id)"
-          class="lp-dock-item flex items-center justify-center rounded-control bg-surface-soft text-ink outline-none transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
+          class="lp-dock-item"
+          :class="ui.button"
+          data-part="button"
           @click="select(item.id)"
         >
           <slot name="icon" :item="item" :active="activeIds.has(item.id)">
-            <LpIcon v-if="item.icon" :name="item.icon" class="size-[52%]" aria-hidden="true" />
+            <LpIcon v-if="item.icon" :name="item.icon" :class="ui.icon" data-part="icon" aria-hidden="true" />
           </slot>
         </component>
       </LpTooltip>
       <span
         aria-hidden="true"
-        class="pointer-events-none absolute size-1 rounded-pill bg-brand transition-[opacity,scale] duration-(--duration-medium) ease-(--ease-emphasized)"
+        data-part="dot"
         :class="[
+          ui.dot,
           dotSide === 'bottom' ? '-bottom-1 left-1/2 -translate-x-1/2' : '-left-1 top-1/2 -translate-y-1/2',
           activeIds.has(item.id) ? 'opacity-100 scale-100' : 'opacity-0 scale-0',
         ]"

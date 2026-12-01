@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The keycaps' parts, for their `ui` prop, `lpConfig({ ui: { keys } })` and `[data-part]` CSS. */
+export type KeysPart = "root" | "step" | "key" | "then" | "label"
+</script>
+
 <script setup lang="ts">
 /*
  * A key combination drawn as keycaps: "Ctrl+K" is two caps, "G I" is G then
@@ -9,6 +14,7 @@
  * On an Apple keyboard Ctrl and Alt read as the symbols printed on its keys.
  */
 import { computed } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { appleModifierLabel, useAppleKeyboard } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { comboSteps } from "./keys"
@@ -21,8 +27,16 @@ const props = withDefaults(
     /** Text after the caps, e.g. what the keys do. */
     label?: string
     size?: "sm" | "md"
+    /** Classes for the parts: root, step (one chord), key (a keycap), then (the word between steps), label (the text after). */
+    ui?: UiOverrides<KeysPart>
   }>(),
   { size: "md" },
+)
+
+const ui = useUi<KeysPart>(
+  "keys",
+  () => ({ root: "lp-keys", step: "lp-keys__step", key: "", then: "lp-keys__then", label: "lp-keys__label" }),
+  () => props.ui,
 )
 
 const text = useLabels<Pick<ShortcutsLabels, "then">>("shortcuts", { then: "then" })
@@ -32,16 +46,16 @@ const steps = computed(() => (Array.isArray(props.combo) ? [props.combo] : combo
 </script>
 
 <template>
-  <span class="lp-keys" :class="`lp-keys--${size}`">
+  <span :class="[ui.root, `lp-keys--${size}`]" data-part="root" data-lp-keys>
     <template v-for="(step, stepIndex) in steps" :key="stepIndex">
-      <span v-if="stepIndex" class="lp-keys__then">{{ text.then }}</span>
+      <span v-if="stepIndex" :class="ui.then" data-part="then">{{ text.then }}</span>
       <!-- A chord never splits: squeezed, the keys wrap between steps, not
            between Ctrl and K. -->
-      <span class="lp-keys__step">
-        <kbd v-for="(key, index) in step" :key="`${key}-${index}`">{{ appleModifierLabel(key.trim(), apple) }}</kbd>
+      <span :class="ui.step" data-part="step">
+        <kbd :class="ui.key || undefined" data-part="key" v-for="(key, index) in step" :key="`${key}-${index}`">{{ appleModifierLabel(key.trim(), apple) }}</kbd>
       </span>
     </template>
-    <span v-if="label || $slots.default" class="lp-keys__label"><slot>{{ label }}</slot></span>
+    <span v-if="label || $slots.default" :class="ui.label" data-part="label"><slot>{{ label }}</slot></span>
   </span>
 </template>
 

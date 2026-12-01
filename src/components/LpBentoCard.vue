@@ -1,6 +1,9 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** The bento card's parts, for its `ui` prop, `lpConfig({ ui: { bentoCard } })` and `[data-part]` CSS. */
+export type BentoCardPart = "root" | "visual" | "body" | "icon" | "title" | "arrow" | "description"
 </script>
 
 <script setup lang="ts">
@@ -13,33 +16,62 @@ import { computed } from "vue"
 import { useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink } from "./link"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 
-const props = withDefaults(defineProps<{ title: string; description?: string; icon?: string; cols?: number; rows?: number; href?: string }>(), { cols: 1, rows: 1 })
+const props = withDefaults(
+  defineProps<{
+    title: string
+    description?: string
+    icon?: string
+    cols?: number
+    rows?: number
+    href?: string
+    /**
+     * Classes for the parts: root (the card), visual (the slot's area on top),
+     * body (the text block under it), icon, title, arrow (the link's arrow),
+     * description.
+     */
+    ui?: UiOverrides<BentoCardPart>
+  }>(),
+  { cols: 1, rows: 1 },
+)
 // Through the app's router when it has one (lpConfig linkComponent), as LpLink does: an internal href does not reload the page.
 const linkComponent = useLinkComponent()
 const link = computed(() => (props.href ? resolveLink(linkComponent.value, { href: props.href }) : null))
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => "group/bento relative flex flex-col overflow-hidden rounded-card border border-line bg-surface-raised outline-none transition-[border-color,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring max-sm:!col-span-1",
+const ui = useUi<BentoCardPart>(
+  "bentoCard",
+  () => ({
+    root: "group/bento relative flex flex-col overflow-hidden rounded-card border border-line bg-surface-raised outline-none transition-[border-color,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring max-sm:!col-span-1",
+    visual: "relative min-h-0 flex-1 overflow-hidden",
+    body: "flex flex-col gap-1 p-4",
+    icon: "mb-1 text-brand",
+    title: "m-0 flex items-center gap-1 text-sm font-semibold text-ink",
+    arrow: "text-muted transition-transform duration-[var(--duration-fast)] group-hover/bento:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover/bento:-translate-x-0.5",
+    description: "m-0 text-sm text-muted",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <component
     :is="link ? link.is : 'article'"
+    data-part="root"
     v-bind="{ ...rest, ...link?.props }"
     :class="rootClass"
     :style="{ gridColumn: `span ${props.cols} / span ${props.cols}`, gridRow: `span ${props.rows} / span ${props.rows}` }"
     data-lp-bento-card
   >
-    <div class="relative min-h-0 flex-1 overflow-hidden" data-part="visual"><slot /></div>
-    <div class="flex flex-col gap-1 p-4" data-part="body">
-      <LpIcon v-if="icon" :name="icon" :size="18" class="mb-1 text-brand" />
-      <h3 class="m-0 flex items-center gap-1 text-sm font-semibold text-ink">
+    <div :class="ui.visual" data-part="visual"><slot /></div>
+    <div :class="ui.body" data-part="body">
+      <LpIcon v-if="icon" :name="icon" :size="18" :class="ui.icon" data-part="icon" />
+      <h3 :class="ui.title" data-part="title">
         {{ title }}
-        <LpIcon v-if="href" name="lucide:arrow-right" :size="14" class="text-muted transition-transform duration-[var(--duration-fast)] group-hover/bento:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover/bento:-translate-x-0.5" />
+        <LpIcon v-if="href" name="lucide:arrow-right" :size="14" :class="ui.arrow" data-part="arrow" />
       </h3>
-      <p v-if="description" class="m-0 text-sm text-muted">{{ description }}</p>
+      <p v-if="description" :class="ui.description" data-part="description">{{ description }}</p>
     </div>
   </component>
 </template>

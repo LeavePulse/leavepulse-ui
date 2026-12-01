@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The swap's parts, for its `ui` prop, `lpConfig({ ui: { swap } })` and `[data-part]` CSS. */
+export type SwapPart = "root" | "content"
+</script>
+
 <script setup lang="ts">
 /*
  * One piece of content standing in for another: the section picked in a side
@@ -25,6 +30,7 @@
 import { computed } from "vue"
 import type { ShiftAxis } from "../composables/useShift"
 import LpShift from "./LpShift.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -36,9 +42,13 @@ const props = withDefaults(
     direction?: "none" | "forward" | "back"
     /** Which size eases between the two: height (default), width or both. */
     axis?: ShiftAxis
+    /** Classes for the parts: root (the easing box), content (the wrapper of the current content, the one that swaps). */
+    ui?: UiOverrides<SwapPart>
   }>(),
   { direction: "none", axis: "height" },
 )
+
+const ui = useUi<SwapPart>("swap", () => ({ root: "", content: "" }), () => props.ui)
 
 const SLIDE = "transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
 const motion = computed(() => {
@@ -56,7 +66,7 @@ const motion = computed(() => {
 </script>
 
 <template>
-  <LpShift :axis="axis" :disabled="disabled">
+  <LpShift :axis="axis" :disabled="disabled" :class="ui.root" data-lp-swap data-part="root">
     <Transition
       mode="out-in"
       :css="!disabled"
@@ -65,7 +75,7 @@ const motion = computed(() => {
       :leave-active-class="motion.leaveActive"
       :leave-to-class="motion.leaveTo"
     >
-      <div :key="swapKey">
+      <div :key="swapKey" :class="ui.content" data-part="content">
         <slot />
       </div>
     </Transition>

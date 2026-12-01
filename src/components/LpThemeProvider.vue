@@ -16,6 +16,9 @@ function trackPresses(win: Window) {
 }
 
 export default { inheritAttrs: false }
+
+/** The theme provider's parts, for its `ui` prop, `lpConfig({ ui: { themeProvider } })` and `[data-part]` CSS. */
+export type ThemeProviderPart = "root"
 </script>
 
 <script setup lang="ts">
@@ -34,6 +37,7 @@ import { computed, nextTick, onMounted, ref, shallowRef, watch, type Component, 
 import type { TokenSet } from "../theme/tokens"
 import { revealTransition, themeEntries, type RevealOrigin } from "../theme/useTheme"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { isElement, nodeWindow, useView, viewWindow } from "../composables/useView"
 
 const props = withDefaults(
@@ -44,13 +48,16 @@ const props = withDefaults(
     as?: string | Component
     /** Reveal a change of `theme` with the circular transition. */
     transition?: boolean
+    /** Classes for the parts: root (the element the theme is declared on, painting its surface and text). */
+    ui?: UiOverrides<ThemeProviderPart>
   }>(),
   { as: "div", transition: false },
 )
 
 // Paints its own surface and text so the scoped theme reads as one; a class
 // like `bg-transparent` overrides that.
-const { class: rootClass, attrs: rest } = useMergedAttrs("bg-surface text-ink")
+const ui = useUi<ThemeProviderPart>("themeProvider", () => ({ root: "bg-surface text-ink" }), () => props.ui)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const root = ref<HTMLElement | ComponentPublicInstance | null>(null)
 const shown = shallowRef(props.theme)
@@ -94,7 +101,7 @@ watch(
 </script>
 
 <template>
-  <component :is="as" ref="root" :style="style" :data-theme-mode="shown.mode" :class="rootClass" v-bind="rest">
+  <component :is="as" ref="root" :style="style" :data-theme-mode="shown.mode" :class="rootClass" data-lp-theme-provider data-part="root" v-bind="rest">
     <slot />
   </component>
 </template>

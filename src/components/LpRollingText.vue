@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The rolling text's parts, for its `ui` prop, `lpConfig({ ui: { rollingText } })` and `[data-part]` CSS. */
+export type RollingTextPart = "root" | "column" | "text"
+</script>
+
 <script setup lang="ts">
 /*
  * Text that CHANGES rather than being replaced.
@@ -29,6 +34,7 @@
  */
 import { computed, onMounted, ref, useSlots, watch } from "vue"
 import { splitChange } from "./rolling"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -51,6 +57,11 @@ const props = withDefaults(
      * one piece. Ignored with a slot or `wrap`.
      */
     stagger?: number
+    /**
+     * Classes per part: root (the clipped box), column (a rolling column of a
+     * per-character or partial roll), text (the text that rolls in and out).
+     */
+    ui?: UiOverrides<RollingTextPart>
   }>(),
   { mode: "slide", direction: "up", duration: 320, align: "center" },
 )
@@ -112,6 +123,16 @@ const justify = computed(
     ({ start: "justify-start", center: "justify-center", end: "justify-end" })[props.align],
 )
 
+const ui = useUi<RollingTextPart>(
+  "rollingText",
+  () => ({
+    root: "lp-roll relative inline-flex overflow-hidden align-bottom",
+    column: "relative inline-flex overflow-hidden",
+    text: "lp-roll__item",
+  }),
+  () => props.ui,
+)
+
 const style = computed(() => ({
   "--lp-roll-duration": `${props.duration}ms`,
   // The leaving copy is taken out of flow so both can occupy the same line;
@@ -122,33 +143,35 @@ const style = computed(() => ({
 
 <template>
   <span
-    class="lp-roll relative inline-flex overflow-hidden align-bottom"
-    :class="[justify, wrap && 'lp-roll--wrap']"
+    :class="[ui.root, justify, wrap && 'lp-roll--wrap']"
     :style="style"
+    data-lp-rolling-text
+    data-part="root"
   >
     <template v-if="columnar">
       <span
         v-for="col in columns"
         :key="col.place"
-        class="lp-roll__col relative inline-flex overflow-hidden"
+        :class="['lp-roll__col', ui.column]"
+        data-part="column"
         :style="{ '--lp-roll-delay': `${col.delay}ms` }"
       >
         <Transition :name="name" :appear="ready">
-          <span :key="col.ch" class="lp-roll__item whitespace-pre">{{ col.ch }}</span>
+          <span :key="col.ch" :class="[ui.text, 'whitespace-pre']" data-part="text">{{ col.ch }}</span>
         </Transition>
       </span>
     </template>
     <template v-else-if="partial">
       <span v-if="parts.head" class="whitespace-pre">{{ parts.head }}</span>
-      <span class="relative inline-flex overflow-hidden">
+      <span :class="ui.column" data-part="column">
         <Transition :name="name">
-          <span :key="midKey" class="lp-roll__item whitespace-pre">{{ parts.mid }}</span>
+          <span :key="midKey" :class="[ui.text, 'whitespace-pre']" data-part="text">{{ parts.mid }}</span>
         </Transition>
       </span>
       <span v-if="parts.tail" class="whitespace-pre">{{ parts.tail }}</span>
     </template>
     <Transition v-else :name="name">
-      <span :key="key" class="lp-roll__item">
+      <span :key="key" :class="ui.text" data-part="text">
         <slot :value="value">{{ value }}</slot>
       </span>
     </Transition>

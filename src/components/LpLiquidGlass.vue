@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The liquid glass's parts, for its `ui` prop, `lpConfig({ ui: { liquidGlass } })` and `[data-part]` CSS. */
+export type LiquidGlassPart = "root" | "rim"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -23,6 +26,7 @@ export default { inheritAttrs: false }
  */
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/realm"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { glassMap, refractsBackdrop, type GlassMap } from "./liquidGlass"
@@ -37,6 +41,8 @@ const props = withDefaults(
     frost?: number
     /** The corner the refraction follows, px; unset reads the element's border radius. */
     radius?: number
+    /** Class overrides per part: root (the pane), rim (the light along its edge). */
+    ui?: UiOverrides<LiquidGlassPart>
   }>(),
   { bend: 0.75, fringe: 0.3, frost: 0, radius: undefined },
 )
@@ -83,13 +89,19 @@ const backdrop = computed(() => {
   return `blur(${props.frost || 18}px) saturate(170%)`
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => "lp-liquid-glass relative isolate overflow-hidden bg-[color-mix(in_srgb,var(--color-surface-raised)_14%,transparent)] shadow-[0_9px_26px_-8px_rgb(0_0_0/0.3)]",
+const ui = useUi<LiquidGlassPart>(
+  "liquidGlass",
+  () => ({
+    root: "lp-liquid-glass relative isolate overflow-hidden bg-[color-mix(in_srgb,var(--color-surface-raised)_14%,transparent)] shadow-[0_9px_26px_-8px_rgb(0_0_0/0.3)]",
+    rim: "lp-liquid-glass__rim pointer-events-none absolute inset-0 rounded-[inherit]",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="el" v-bind="rest" :class="rootClass" :style="{ backdropFilter: backdrop, WebkitBackdropFilter: backdrop }" data-lp-liquid-glass :data-refracts="refracts && map ? '' : undefined">
+  <div ref="el" v-bind="rest" :class="rootClass" :style="{ backdropFilter: backdrop, WebkitBackdropFilter: backdrop }" data-lp-liquid-glass data-part="root" :data-refracts="refracts && map ? '' : undefined">
     <!-- The lens: the map pulls each channel by a slightly different amount, then the three are put back together. -->
     <svg v-if="refracts && map" class="pointer-events-none absolute size-0" aria-hidden="true" focusable="false">
       <filter :id="id" x="0" y="0" :width="size.w" :height="size.h" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
@@ -105,7 +117,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </filter>
     </svg>
     <!-- The rim light: bright where the light falls (top left), a faint line on the far side. -->
-    <span class="lp-liquid-glass__rim pointer-events-none absolute inset-0 rounded-[inherit]" aria-hidden="true" />
+    <span :class="ui.rim" data-part="rim" aria-hidden="true" />
     <slot />
   </div>
 </template>

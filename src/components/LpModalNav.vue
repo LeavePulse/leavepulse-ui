@@ -1,3 +1,17 @@
+<script lang="ts">
+import type { ModalPart } from "./LpModal.vue"
+
+/** The modal's parts plus the rail's, for its `ui` prop, `lpConfig({ ui: { modalNav } })` and `[data-part]` CSS. */
+export type ModalNavPart = ModalPart | "rail" | "nav" | "heading" | "navButton"
+
+export type { SidebarItem, SidebarSection } from "./sidebar"
+
+/** Wording of the modal's section navigation. */
+export type ModalNavLabels = {
+  nav: string
+}
+</script>
+
 <script setup lang="ts">
 /*
  * A dialog whose sections stand BESIDE it rather than inside it — settings, a
@@ -16,6 +30,7 @@
 import { computed, ref } from "vue"
 import { useGlass } from "../composables/useGlass"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import { MODAL_MAX_HEIGHT } from "./modalDepth"
@@ -23,14 +38,7 @@ import LpModal from "./LpModal.vue"
 import LpSidebar from "./LpSidebar.vue"
 import type { SidebarItem, SidebarSection } from "./sidebar"
 
-export type { SidebarItem, SidebarSection } from "./sidebar"
-
 type Breakpoint = "sm" | "md" | "lg" | "xl"
-
-/** Wording of the modal's section navigation. */
-export type ModalNavLabels = {
-  nav: string
-}
 
 const props = withDefaults(
   defineProps<{
@@ -65,6 +73,13 @@ const props = withDefaults(
     fillBody?: boolean
     /** Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset. */
     glass?: boolean
+    /**
+     * Classes for the parts: the modal's own (panel, header, title,
+     * description, actions, close, body, footer, aside), and rail (the wrapper
+     * beside the dialog), nav (the section list's panel), heading (the title
+     * row), navButton (the button that opens the drawer on a narrow screen).
+     */
+    ui?: UiOverrides<ModalNavPart>
   }>(),
   {
     size: "2xl",
@@ -144,6 +159,22 @@ const railPanel = computed(() => [
   "rounded-card border border-line p-2 shadow-panel",
   frosted.value ? "lp-glass-overlay" : "bg-surface-raised",
 ])
+const MODAL_PARTS: ModalPart[] = ["panel", "header", "title", "description", "actions", "close", "body", "footer", "aside"]
+
+const ui = useUi<ModalNavPart>(
+  "modalNav",
+  () => ({
+    ...(Object.fromEntries(MODAL_PARTS.map((part) => [part, ""])) as Record<ModalPart, string>),
+    rail: railClass.value,
+    nav: railPanel.value.join(" "),
+    heading: "flex items-center gap-2",
+    navButton: triggerClass.value,
+  }),
+  () => props.ui,
+)
+// The modal's parts go on to LpModal, which merges them over its own.
+const modalUi = computed(() => Object.fromEntries(MODAL_PARTS.filter((part) => ui.value[part]).map((part) => [part, ui.value[part]])))
+
 const railSlot = computed(() => (props.navSide === "end" ? "asideEnd" : "aside"))
 </script>
 
@@ -156,13 +187,15 @@ const railSlot = computed(() => (props.navSide === "end" ? "asideEnd" : "aside")
     :size="size"
     :width="width"
     :fill-body="fillBody"
+    :ui="modalUi"
+    data-lp-modal-nav
     @update:open="emit('update:open', $event)"
   >
     <!-- The gap sits on a wrapper rather than on LpSidebar itself: LpSidebar
          splits its `class` between its root and the inner `nav`, so a margin
          given to it lands on both. -->
     <template v-if="hasNav" #[railSlot]>
-      <div :class="railClass">
+      <div :class="ui.rail" data-part="rail">
         <LpSidebar
           v-model="active"
           v-model:open="navOpen"
@@ -176,20 +209,22 @@ const railSlot = computed(() => (props.navSide === "end" ? "asideEnd" : "aside")
           responsive
           :mobile-breakpoint="mobileBreakpoint"
           :style="railStyle"
-          :class="railPanel"
+          :class="ui.nav"
+          data-part="nav"
         />
       </div>
     </template>
 
     <template #title>
-      <div class="flex items-center gap-2">
+      <div :class="ui.heading" data-part="heading">
         <LpButton
           v-if="hasNav"
           variant="ghost"
           size="sm"
           square
           :aria-label="navName"
-          :class="triggerClass"
+          :class="ui.navButton"
+          data-part="navButton"
           @click="navOpen = true"
         >
           <LpIcon name="lucide:menu" :size="18" />

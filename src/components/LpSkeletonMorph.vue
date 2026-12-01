@@ -1,6 +1,9 @@
 <script lang="ts">
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
+
+/** The skeleton morph's parts, for its `ui` prop, `lpConfig({ ui: { skeletonMorph } })` and `[data-part]` CSS. */
+export type SkeletonMorphPart = "root" | "box" | "content"
 </script>
 
 <script setup lang="ts">
@@ -22,22 +25,26 @@ export default { inheritAttrs: false }
  *   Under reduced motion it switches at once.
  */
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpShift from "./LpShift.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 
-defineProps<{
+const props = defineProps<{
   loading: boolean
   /** Show the skeleton at once rather than after LpSkeleton's short wait. */
   immediate?: boolean
+  /** Classes for the parts: root, box (the frame that eases to the content's height), content (the wrapper of the loaded content). */
+  ui?: UiOverrides<SkeletonMorphPart>
 }>()
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
+const ui = useUi<SkeletonMorphPart>("skeletonMorph", () => ({ root: "relative", box: "relative", content: "" }), () => props.ui)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" :aria-busy="loading ? 'true' : undefined" data-lp-skeleton-morph :data-state="loading ? 'loading' : 'ready'">
+  <div data-part="root" v-bind="rest" :class="rootClass" :aria-busy="loading ? 'true' : undefined" data-lp-skeleton-morph :data-state="loading ? 'loading' : 'ready'">
     <!-- The box eases to the content's height (LpShift), so the page below slides rather than jumps. -->
-    <LpShift axis="height" class="relative">
+    <LpShift axis="height" :class="ui.box" data-part="box">
     <Transition
       enter-active-class="transition-[opacity,filter,translate] duration-[var(--duration-slow)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       enter-from-class="opacity-0 blur-[6px] translate-y-1"
@@ -47,7 +54,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
       <LpSkeleton v-if="loading" key="skeleton" :immediate="immediate">
         <slot name="skeleton" />
       </LpSkeleton>
-      <div v-else key="content">
+      <div v-else key="content" :class="ui.content || undefined" data-part="content">
         <slot />
       </div>
     </Transition>

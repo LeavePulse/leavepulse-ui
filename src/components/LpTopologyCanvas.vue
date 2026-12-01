@@ -27,6 +27,7 @@ import { computed, defineComponent, h, markRaw, nextTick, ref, shallowRef, watch
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { isHTMLElement, nodeWindow } from "../composables/useView"
 import { backgroundOf, resolveCssColor, svgToPng } from "./exportData"
 import LpButton from "./LpButton.vue"
@@ -64,6 +65,9 @@ import {
 // "@leavepulse/ui/canvas.css" export (a plain CSS file). Component-local CSS
 // imports don't reach apps through the built dist, so the consuming app imports
 // that one file. See src/canvas.css.
+
+/** The topology canvas's parts, for its `ui` prop, `lpConfig({ ui: { topologyCanvas } })` and `[data-part]` CSS. */
+export type TopologyCanvasPart = "root" | "minimap" | "search" | "searchResults" | "selection" | "timeline" | "legend" | "legendItem"
 
 export type EdgeObserved = "applied" | "pending" | "drift"
 
@@ -283,6 +287,13 @@ const props = withDefaults(
     /** A double click or double tap zooms in. Default true. */
     zoomOnDoubleClick?: boolean
     labels?: Partial<TopologyLabels>
+    /**
+     * Classes for the canvas's parts: root, minimap, search (its panel),
+     * searchResults (the match count), selection (the selected-nodes bar),
+     * timeline (the version slider's panel), legend (the legend box),
+     * legendItem (one of its rows).
+     */
+    ui?: UiOverrides<TopologyCanvasPart>
   }>(),
   {
     connectable: false,
@@ -306,6 +317,21 @@ const props = withDefaults(
     zoomOnDoubleClick: true,
     labels: undefined,
   },
+)
+const panel = "rounded-card border border-line bg-surface-overlay/90 px-3 py-2 backdrop-blur"
+const ui = useUi<TopologyCanvasPart>(
+  "topologyCanvas",
+  () => ({
+    root: "lp-topology @container",
+    minimap: "@max-[40rem]:!hidden",
+    search: "nodrag nopan w-56",
+    searchResults: "mt-1 text-xs text-muted",
+    selection: `nodrag nopan ${panel} flex items-center gap-2 text-xs text-muted`,
+    timeline: `nodrag nopan ${panel} flex w-72 max-w-[60%] flex-col gap-1 text-xs text-muted`,
+    legend: `${panel} flex flex-col gap-1.5 text-[11px]`,
+    legendItem: "flex items-center gap-2 text-muted",
+  }),
+  () => props.ui,
 )
 
 const text = useLabels("topology", TOPOLOGY_LABELS, () => props.labels)
@@ -936,7 +962,9 @@ defineExpose({
     :min-zoom="minZoom"
     :max-zoom="maxZoom"
     :zoom-on-double-click="zoomOnDoubleClick"
-    class="lp-topology @container"
+    :class="ui.root"
+    data-lp-topology-canvas
+    data-part="root"
   >
     <Background :gap="22" :size="1.4" pattern-color="var(--color-line-strong)" />
     <!-- On a phone the minimap, the zoom controls and the legend would all
@@ -944,7 +972,8 @@ defineExpose({
          other and the graph; pinch-zoom and panning do the minimap's job there. -->
     <MiniMap
       v-if="minimap"
-      class="@max-[40rem]:!hidden"
+      :class="ui.minimap"
+      data-part="minimap"
       pannable
       zoomable
       node-color="var(--color-surface-soft)"
@@ -952,7 +981,7 @@ defineExpose({
     />
     <Controls v-if="controls" :fit-view-params="controlsFit" />
 
-    <Panel v-if="search" position="top-left" class="nodrag nopan w-56">
+    <Panel v-if="search" position="top-left" :class="ui.search" data-part="search">
       <LpInput
         v-model="query"
         type="search"
@@ -960,7 +989,7 @@ defineExpose({
         :placeholder="text.search"
         @keydown.enter.prevent="nextMatch"
       />
-      <p v-if="query.trim()" class="mt-1 text-xs text-muted" role="status">
+      <p v-if="query.trim()" :class="ui.searchResults" data-part="searchResults" role="status">
         {{ text.searchResults.replace("{n}", String(matches.length)) }}
       </p>
     </Panel>
@@ -968,7 +997,8 @@ defineExpose({
     <Panel
       v-if="selectionActions?.length && selectedIds.length > 1"
       position="top-right"
-      class="nodrag nopan flex items-center gap-2 rounded-card border border-line bg-surface-overlay/90 px-3 py-2 text-xs text-muted backdrop-blur"
+      :class="ui.selection"
+      data-part="selection"
     >
       <span>{{ text.selected.replace("{n}", String(selectedIds.length)) }}</span>
       <LpButton
@@ -987,7 +1017,8 @@ defineExpose({
     <Panel
       v-if="(timeline?.length ?? 0) > 1"
       position="bottom-center"
-      class="nodrag nopan flex w-72 max-w-[60%] flex-col gap-1 rounded-card border border-line bg-surface-overlay/90 px-3 py-2 text-xs text-muted backdrop-blur"
+      :class="ui.timeline"
+      data-part="timeline"
     >
       <span>{{ timeline?.[versionIndex]?.label ?? `${text.timeline} ${versionIndex + 1}` }}</span>
       <LpSlider
@@ -1006,12 +1037,14 @@ defineExpose({
     <Panel v-if="legend" :position="legendPosition" :class="legendOffset" class="@max-[40rem]:hidden">
       <div
         ref="legendBox"
-        class="flex flex-col gap-1.5 rounded-card border border-line bg-surface-overlay/90 px-3 py-2 text-[11px] backdrop-blur"
+        :class="ui.legend"
+        data-part="legend"
       >
         <div
           v-for="l in legendItems"
           :key="l.label"
-          class="flex items-center gap-2 text-muted"
+          :class="ui.legendItem"
+          data-part="legendItem"
         >
           <svg width="22" height="6" class="shrink-0" aria-hidden="true">
             <line

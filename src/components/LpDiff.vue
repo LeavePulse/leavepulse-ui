@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The diff's parts, for its `ui` prop, `lpConfig({ ui: { diff } })` and `[data-part]` CSS. */
+export type DiffPart = "root" | "header" | "title" | "summary" | "toggle" | "body" | "legend" | "table" | "sides" | "row" | "gutter" | "mark" | "line" | "gap"
+
 /** Wording of LpDiff. */
 export type DiffLabels = {
   /** "{added} added, {removed} removed" in the header. */
@@ -44,6 +47,7 @@ import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { diffLines, foldUnchanged, type DiffLine } from "./diff"
 import { useClipboard } from "../composables/useClipboard"
 import { forwardContextMenu } from "../composables/menuRoot"
@@ -69,6 +73,14 @@ const props = withDefaults(
     beforeLabel?: string
     afterLabel?: string
     labels?: Partial<DiffLabels>
+    /**
+     * Classes per part: root, header (the bar on top), title, summary (the
+     * +/− counts), toggle (the unified / split switch), body (the scrolling
+     * code), legend (which mark is which side), table, sides (the split
+     * view's side names), row, gutter (a line number), mark (the + or −),
+     * line (a line's text), gap (the button that unfolds unchanged lines).
+     */
+    ui?: UiOverrides<DiffPart>
   }>(),
   { mode: "unified", toggle: false, context: 3, sideLabels: false, beforeLabel: undefined, afterLabel: undefined },
 )
@@ -142,17 +154,37 @@ const said = (op?: string) => (op === "add" ? labels.value.added : op === "remov
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 const keep = ref<HTMLElement | null>(null)
 useFocusKeeper(keep)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden rounded-card border border-line bg-surface-soft text-xs")
+const ui = useUi<DiffPart>(
+  "diff",
+  () => ({
+    root: "overflow-hidden rounded-card border border-line bg-surface-soft text-xs",
+    header: "flex items-center gap-3 border-b border-line bg-surface-raised px-3 py-2",
+    title: "truncate font-mono font-medium text-ink",
+    summary: "text-muted",
+    toggle: "ms-auto",
+    body: "overflow-x-auto font-mono leading-5",
+    legend: "flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-3 py-1 font-sans text-muted",
+    table: "w-full border-collapse",
+    sides: "border-b border-line bg-surface font-sans text-muted",
+    row: "",
+    gutter: "w-10 select-none px-2 text-end text-muted/70",
+    mark: "w-4 select-none text-center",
+    line: "text-ink",
+    gap: "w-full bg-surface px-3 py-1 text-start text-muted hover:text-ink",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-diff :data-mode="shownMode" @contextmenu="forwardContextMenu">
+  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-diff data-part="root" :data-mode="shownMode" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu" :title="title">
     <div class="contents">
-    <div class="flex items-center gap-3 border-b border-line bg-surface-raised px-3 py-2" data-part="header">
-      <span v-if="title" class="truncate font-mono font-medium text-ink">{{ title }}</span>
-      <span class="text-muted">
+    <div :class="ui.header" data-part="header">
+      <span v-if="title" :class="ui.title" data-part="title">{{ title }}</span>
+      <span :class="ui.summary" data-part="summary">
         <template v-if="unchanged">{{ labels.noChanges }}</template>
         <template v-else>
           <span class="text-action">+{{ added }}</span> <span class="text-danger">−{{ removed }}</span>
@@ -163,7 +195,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
         v-if="toggle"
         v-model="shownMode"
         size="sm"
-        class="ms-auto"
+        :class="ui.toggle"
+        data-part="toggle"
         :options="[{ value: 'unified', label: labels.unified }, { value: 'split', label: labels.split }]"
         :aria-label="title"
       />
@@ -175,50 +208,50 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
       leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
       leave-to-class="opacity-0"
     >
-    <div :key="shownMode" class="overflow-x-auto font-mono leading-5">
+    <div :key="shownMode" :class="ui.body" data-part="body">
       <!-- Which mark is which side, once, rather than a header over line numbers. -->
       <div
         v-if="sides && shownMode === 'unified'"
-        class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-3 py-1 font-sans text-muted"
+        :class="ui.legend"
         data-part="legend"
       >
         <span data-side="before"><span class="me-1 text-danger" aria-hidden="true">−</span>{{ sides.before }}</span>
         <span data-side="after"><span class="me-1 text-action" aria-hidden="true">+</span>{{ sides.after }}</span>
       </div>
-      <table v-if="shownMode === 'unified'" class="w-full border-collapse">
+      <table v-if="shownMode === 'unified'" :class="ui.table" data-part="table">
         <tbody>
-          <tr v-for="(r, i) in rows" :key="i" :class="[r.op === 'gap' ? '' : tint(r.op), 'fresh' in r ? 'animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none' : '']" :data-op="r.op">
+          <tr v-for="(r, i) in rows" :key="i" data-part="row" :class="[ui.row, r.op === 'gap' ? '' : tint(r.op), 'fresh' in r ? 'animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none' : '']" :data-op="r.op">
             <td v-if="r.op === 'gap'" colspan="4" class="p-0">
-              <button type="button" class="w-full bg-surface px-3 py-1 text-start text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring" @click="open(r.at)">⋯ {{ labels.expand.replace("{n}", String(r.count)) }}</button>
+              <button type="button" :class="[ui.gap, 'focus-visible:outline-2 focus-visible:outline-ring']" data-part="gap" @click="open(r.at)">⋯ {{ labels.expand.replace("{n}", String(r.count)) }}</button>
             </td>
             <template v-else>
-              <td class="w-10 select-none px-2 text-end text-muted/70">{{ r.a }}</td>
-              <td class="w-10 select-none px-2 text-end text-muted/70">{{ r.b }}</td>
-              <td class="w-4 select-none text-center" :class="r.op === 'add' ? 'text-action' : 'text-danger'" aria-hidden="true">{{ mark(r.op) }}</td>
-              <td class="whitespace-pre pe-3 text-ink"><span v-if="said(r.op)" class="sr-only">{{ said(r.op) }}: </span>{{ r.text }}</td>
+              <td :class="ui.gutter" data-part="gutter">{{ r.a }}</td>
+              <td :class="ui.gutter" data-part="gutter">{{ r.b }}</td>
+              <td :class="[ui.mark, r.op === 'add' ? 'text-action' : 'text-danger']" aria-hidden="true" data-part="mark">{{ mark(r.op) }}</td>
+              <td :class="['whitespace-pre pe-3', ui.line]" data-part="line"><span v-if="said(r.op)" class="sr-only">{{ said(r.op) }}: </span>{{ r.text }}</td>
             </template>
           </tr>
         </tbody>
       </table>
-      <table v-else class="w-full table-fixed border-collapse">
+      <table v-else :class="[ui.table, 'table-fixed']" data-part="table">
         <!-- Widths from here, not from the first row: the sides' heading spans two columns each. -->
         <colgroup><col class="w-10"><col><col class="w-10"><col></colgroup>
         <thead v-if="sides">
-          <tr class="border-b border-line bg-surface font-sans text-muted" data-part="sides">
+          <tr :class="ui.sides" data-part="sides">
             <th colspan="2" scope="colgroup" class="border-e border-line px-2 py-1 text-start font-medium" data-side="before">{{ sides.before }}</th>
             <th colspan="2" scope="colgroup" class="px-2 py-1 text-start font-medium" data-side="after">{{ sides.after }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(p, i) in pairs" :key="i">
+          <tr v-for="(p, i) in pairs" :key="i" :class="ui.row || undefined" data-part="row">
             <td v-if="p.kind === 'gap'" colspan="4" class="p-0">
-              <button type="button" class="w-full bg-surface px-3 py-1 text-start text-muted hover:text-ink" @click="open(p.at)">⋯ {{ labels.expand.replace("{n}", String(p.count)) }}</button>
+              <button type="button" :class="ui.gap" data-part="gap" @click="open(p.at)">⋯ {{ labels.expand.replace("{n}", String(p.count)) }}</button>
             </td>
             <template v-else>
-              <td class="w-10 select-none px-2 text-end align-top text-muted/70" :class="tint(p.left?.op === 'same' ? '' : p.left?.op)">{{ p.left?.a }}</td>
-              <td class="whitespace-pre-wrap break-all border-e border-line pe-2 text-ink" :class="tint(p.left?.op === 'same' ? '' : p.left?.op)"><span v-if="p.left && p.left.op !== 'same'" class="sr-only">{{ labels.removed }}: </span>{{ p.left?.text }}</td>
-              <td class="w-10 select-none px-2 text-end align-top text-muted/70" :class="tint(p.right?.op === 'same' ? '' : p.right?.op)">{{ p.right?.b }}</td>
-              <td class="whitespace-pre-wrap break-all pe-2 text-ink" :class="tint(p.right?.op === 'same' ? '' : p.right?.op)"><span v-if="p.right && p.right.op !== 'same'" class="sr-only">{{ labels.added }}: </span>{{ p.right?.text }}</td>
+              <td :class="[ui.gutter, 'align-top', tint(p.left?.op === 'same' ? '' : p.left?.op)]" data-part="gutter">{{ p.left?.a }}</td>
+              <td :class="['whitespace-pre-wrap break-all border-e border-line pe-2', ui.line, tint(p.left?.op === 'same' ? '' : p.left?.op)]" data-part="line"><span v-if="p.left && p.left.op !== 'same'" class="sr-only">{{ labels.removed }}: </span>{{ p.left?.text }}</td>
+              <td :class="[ui.gutter, 'align-top', tint(p.right?.op === 'same' ? '' : p.right?.op)]" data-part="gutter">{{ p.right?.b }}</td>
+              <td :class="['whitespace-pre-wrap break-all pe-2', ui.line, tint(p.right?.op === 'same' ? '' : p.right?.op)]" data-part="line"><span v-if="p.right && p.right.op !== 'same'" class="sr-only">{{ labels.added }}: </span>{{ p.right?.text }}</td>
             </template>
           </tr>
         </tbody>

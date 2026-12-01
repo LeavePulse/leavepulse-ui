@@ -21,6 +21,9 @@ export type SignaturePadLabels = {
 
 /** One stroke: points with their pressure, in CSS pixels of the pad. */
 export type SignatureStroke = { x: number; y: number; p: number }[]
+
+/** The signature pad's parts, for its `ui` prop, `lpConfig({ ui: { signaturePad } })` and `[data-part]` CSS. */
+export type SignaturePadPart = "root" | "pad" | "canvas" | "line" | "placeholder" | "input" | "toolbar" | "button"
 </script>
 
 <script setup lang="ts">
@@ -47,6 +50,7 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -69,8 +73,14 @@ const props = withDefaults(
      */
     exportInk?: string
     labels?: Partial<SignaturePadLabels>
+    /**
+     * Class overrides per part: root, pad (the drawing box), canvas, line (the dashed
+     * line to sign on), placeholder (the hint under it), input (the typed name),
+     * toolbar (the button row), button (each of its buttons).
+     */
+    ui?: UiOverrides<SignaturePadPart>
   }>(),
-  { height: 180, width: 2.6, typeable: true, exportInk: "#111111" },
+  { ui: undefined, height: 180, width: 2.6, typeable: true, exportInk: "#111111" },
 )
 
 const model = defineModel<string>({ default: "" })
@@ -312,23 +322,38 @@ function toSVG(): string {
 }
 defineExpose({ clear, undo, toSVG })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col gap-2")
+const ui = useUi<SignaturePadPart>(
+  "signaturePad",
+  () => ({
+    root: "flex w-full flex-col gap-2",
+    pad: "relative overflow-hidden rounded-card border border-line bg-surface-soft text-ink transition-colors duration-[var(--duration-fast)]",
+    canvas: "absolute inset-0 size-full touch-none rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    line: "pointer-events-none absolute inset-x-6 border-b border-dashed border-line-strong",
+    placeholder: "pointer-events-none absolute start-6 flex items-center gap-1.5 text-sm text-muted",
+    input: "absolute inset-x-4 top-3 rounded-control border border-line bg-surface-raised px-3 py-1.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-ring",
+    toolbar: "flex items-center gap-1",
+    button: "inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted outline-none transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-signature-pad :data-empty="empty ? '' : undefined" @contextmenu="forwardContextMenu">
+  <div v-bind="rest" :class="rootClass" data-lp-signature-pad data-part="root" :data-empty="empty ? '' : undefined" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">
     <div
       ref="box"
-      class="relative overflow-hidden rounded-card border border-line bg-surface-soft text-ink transition-colors duration-[var(--duration-fast)]"
-      :class="[disabled ? 'opacity-55' : '', typing ? '' : 'cursor-crosshair', 'focus-within:border-brand']"
+      data-part="pad"
+      :class="[ui.pad, disabled ? 'opacity-55' : '', typing ? '' : 'cursor-crosshair', 'focus-within:border-brand']"
       :style="{ height: `${height}px` }"
     >
       <canvas
         ref="canvas"
-        class="absolute inset-0 size-full touch-none rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        :class="ui.canvas"
+        data-part="canvas"
         role="img"
         :tabindex="typing || disabled ? -1 : 0"
         :aria-label="`${labels.pad}: ${empty ? labels.placeholder : labels.signed}`"
@@ -339,7 +364,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         @keydown="onKeydown"
       />
       <!-- The line to sign on, and what to do while it is empty. -->
-      <div class="pointer-events-none absolute inset-x-6 border-b border-dashed border-line-strong" :style="{ top: `${height * 0.7}px` }" aria-hidden="true" />
+      <div :class="ui.line" data-part="line" :style="{ top: `${height * 0.7}px` }" aria-hidden="true" />
       <Transition
         enter-active-class="transition-opacity duration-[var(--duration-fast)]"
         enter-from-class="opacity-0"
@@ -348,7 +373,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       >
         <span
           v-if="empty && !typing"
-          class="pointer-events-none absolute start-6 flex items-center gap-1.5 text-sm text-muted"
+          :class="ui.placeholder"
+          data-part="placeholder"
           :style="{ top: `${height * 0.7 + 6}px` }"
           aria-hidden="true"
         >
@@ -364,14 +390,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         :aria-label="labels.typedName"
         :placeholder="labels.typedName"
         :disabled="disabled"
-        class="absolute inset-x-4 top-3 rounded-control border border-line bg-surface-raised px-3 py-1.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-ring"
+        :class="ui.input"
+        data-part="input"
       />
     </div>
-    <div class="flex items-center gap-1">
+    <div :class="ui.toolbar" data-part="toolbar">
       <button
         v-if="typeable"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted outline-none transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+        :class="ui.button"
+        data-part="button"
         :disabled="disabled"
         @click="typing = !typing"
       >
@@ -381,7 +409,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       <button
         v-if="!typing"
         type="button"
-        class="ms-auto inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted outline-none transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+        :class="['ms-auto', ui.button, 'disabled:opacity-40']"
+        data-part="button"
         :disabled="disabled || !strokes.length"
         @click="undo"
       >
@@ -389,8 +418,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
       </button>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted outline-none transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
-        :class="typing ? 'ms-auto' : ''"
+        :class="[ui.button, 'disabled:opacity-40', typing ? 'ms-auto' : '']"
+        data-part="button"
         :disabled="disabled || empty"
         @click="clearFromButton"
       >

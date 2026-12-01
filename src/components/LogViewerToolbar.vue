@@ -21,6 +21,8 @@ defineProps<{
   levelCounts: Map<LogLevel, number>
   presentSources: string[]
   tools: boolean
+  /** Some line was typed by the user: the toggle that hides them is worth showing. */
+  hasInput?: boolean
 }>()
 
 const query = defineModel<string>("query", { required: true })
@@ -28,6 +30,7 @@ const levels = defineModel<LogLevel[]>("levels", { required: true })
 const sources = defineModel<string[]>("sources", { required: true })
 const regex = defineModel<boolean>("regex", { required: true })
 const grouped = defineModel<boolean>("grouped", { required: true })
+const hideInput = defineModel<boolean>("hideInput", { default: false })
 
 const emit = defineEmits<{
   (e: "step", direction: 1 | -1): void
@@ -142,6 +145,18 @@ defineExpose({ focus: () => searchEl.value?.focus() })
         @click="grouped = !grouped"
       >
         <LpIcon name="lucide:layers" :size="14" />
+      </button>
+      <button
+        v-if="hasInput"
+        type="button"
+        class="rounded-xs p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        :class="hideInput ? 'bg-surface-soft text-ink' : 'text-muted hover:text-ink'"
+        :aria-label="text.hideInput"
+        :title="text.hideInput"
+        :aria-pressed="hideInput"
+        @click="hideInput = !hideInput"
+      >
+        <LpIcon name="lucide:square-chevron-right" :size="14" />
       </button>
       <button type="button" class="rounded-xs p-1 text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" :aria-label="text.copySelection" @click="emit('copy')">
         <LpIcon name="lucide:copy" :size="14" />

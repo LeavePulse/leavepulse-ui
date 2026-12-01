@@ -57,7 +57,8 @@ test("checkbox under reduced motion: each state is simply there", async ({ page 
   const state = await box.evaluate((el) => {
     const win = el.ownerDocument.defaultView!
     return {
-      running: el.getAnimations({ subtree: true }).length,
+      // Reduced motion leaves a colour change of 0.01ms (the global reset); that is the state being there, not a motion.
+      running: el.getAnimations({ subtree: true }).filter((a) => Number(a.effect?.getTiming().duration) > 1).length,
       scale: win.getComputedStyle(el.querySelector(".lp-check__ink")!).scale,
       offset: win.getComputedStyle(el.querySelector("svg path")!).strokeDashoffset,
     }

@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The field notice's parts, for its `ui` prop, `lpConfig({ ui: { fieldNotice } })` and `[data-part]` CSS. */
+export type FieldNoticePart = "root" | "icon" | "message"
+</script>
+
 <script setup lang="ts">
 /*
  * The floating note from useFieldNotice: anchored under the nearest
@@ -9,11 +14,24 @@ import { ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import type { FieldNotice } from "../composables/useFieldNotice"
 import LpIcon from "./LpIcon.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = defineProps<{
   notice: FieldNotice
   id?: string
+  /** Classes for the note's parts: root (the floating box), icon, message. */
+  ui?: UiOverrides<FieldNoticePart>
 }>()
+
+const ui = useUi<FieldNoticePart>(
+  "fieldNotice",
+  () => ({
+    root: "pointer-events-none absolute top-full left-0 z-20 mt-1.5 flex max-w-full items-center gap-1.5 rounded-control border px-2 py-1 text-xs shadow-sm",
+    icon: "shrink-0",
+    message: "truncate",
+  }),
+  () => props.ui,
+)
 
 const el = ref<HTMLElement | null>(null)
 
@@ -46,20 +64,22 @@ watch(
       :id="id"
       ref="el"
       role="status"
-      class="pointer-events-none absolute top-full left-0 z-20 mt-1.5 flex max-w-full items-center gap-1.5 rounded-control border px-2 py-1 text-xs shadow-sm"
-      :class="
+      :class="[
+        ui.root,
         notice.tone.value === 'danger'
           ? 'border-danger/40 bg-surface-raised bg-[linear-gradient(var(--color-danger-soft),var(--color-danger-soft))] text-danger'
-          : 'border-line bg-surface-raised text-ink'
-      "
+          : 'border-line bg-surface-raised text-ink',
+      ]"
+      data-lp-field-notice
+      data-part="root"
     >
       <LpIcon
         :name="notice.tone.value === 'danger' ? 'lucide:circle-alert' : 'lucide:info'"
         :size="13"
-        class="shrink-0"
-        :class="notice.tone.value === 'danger' ? '' : 'text-muted'"
+        :class="[ui.icon, notice.tone.value === 'danger' ? '' : 'text-muted']"
+        data-part="icon"
       />
-      <span class="truncate">{{ notice.message.value }}</span>
+      <span :class="ui.message" data-part="message">{{ notice.message.value }}</span>
     </div>
   </Transition>
 </template>

@@ -1,3 +1,10 @@
+<script lang="ts">
+/** The lightbox's parts, for its `ui` prop, `lpConfig({ ui: { lightbox } })` and `[data-part]` CSS. */
+export type LightboxPart =
+  | "overlay" | "panel" | "toolbar" | "counter" | "actions" | "button" | "stage" | "arrow" | "image" | "video"
+  | "notice" | "reveal" | "loader" | "footer" | "caption" | "title" | "description" | "strip" | "thumb" | "thumbImage"
+</script>
+
 <script setup lang="ts">
 import { useSound } from "../sound/useSound"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
@@ -27,6 +34,7 @@ import {
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useZoomPan } from "../composables/useZoomPan"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpScrollStrip from "./LpScrollStrip.vue"
 import { createDragSession, slopFor, type DragSession } from "../composables/gesture"
 import { clickLink } from "./exportData"
@@ -83,6 +91,16 @@ const props = withDefaults(
     /** Largest zoom level. */
     maxZoom?: number
     labels?: Partial<LightboxLabels>
+    /**
+     * Classes per part: overlay (the backdrop), panel (the full-screen
+     * dialog), toolbar (the bar on top), counter (position and zoom), actions
+     * (the buttons' group), button (a toolbar button), stage (the picture's
+     * area), arrow (previous / next), image, video (the player's frame),
+     * notice (the failed or spoiler message), reveal (its show button), loader,
+     * footer (caption and filmstrip), caption, title, description, strip (the
+     * filmstrip's row), thumb (a thumbnail button), thumbImage.
+     */
+    ui?: UiOverrides<LightboxPart>
   }>(),
   {
     history: undefined,
@@ -546,6 +564,33 @@ const BTN =
 const ARROW =
   "absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-pill bg-black/45 text-white/75 ring-1 ring-white/0 outline-none backdrop-blur-sm lp-press hover:bg-white/20 hover:text-white hover:ring-white/30 hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
 
+const ui = useUi<LightboxPart>(
+  "lightbox",
+  () => ({
+    overlay: "lp-scrim fixed inset-0 data-[state=open]:animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[fade-out_120ms_ease]",
+    panel: "fixed inset-0 flex flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] outline-none data-[state=open]:animate-[lightbox-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[lightbox-out_140ms_cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none",
+    toolbar: "flex shrink-0 items-center gap-1 p-3 text-sm text-white/70 [--chrome-from:-8px] animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_60ms_both] motion-reduce:animate-none",
+    counter: "px-2 tabular-nums",
+    actions: "ml-auto flex items-center gap-1",
+    button: BTN,
+    stage: "relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden",
+    arrow: ARROW,
+    image: "max-h-full max-w-full select-none object-contain transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] animate-[lightbox-frame-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none motion-reduce:transition-none",
+    video: "size-full px-14 py-2 animate-[lightbox-frame-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none max-sm:px-2",
+    notice: "flex flex-col items-center gap-3",
+    reveal: "rounded-control bg-white/15 px-3 py-1.5 text-sm text-white outline-none transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-ring",
+    loader: "absolute text-[28px] text-white/50",
+    footer: "shrink-0 p-3 pt-2 animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_60ms_both] motion-reduce:animate-none",
+    caption: "mb-2 text-center",
+    title: "truncate text-sm font-medium text-white",
+    description: "truncate text-xs text-white/55",
+    strip: "mx-auto flex w-max gap-2 p-1",
+    thumb: "relative size-14 shrink-0 overflow-hidden rounded-control outline-none ring-2 lp-press hover:scale-105 focus-visible:ring-ring animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--thumb-delay)] motion-reduce:animate-none",
+    thumbImage: "size-full object-cover",
+  }),
+  () => props.ui,
+)
+
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
@@ -560,15 +605,17 @@ const guardOutside = useOutsideGuard()
            full dark backdrop around the picture, not the lighter nested tint.
            The blur is handed up the stack like every scrim's. -->
       <DialogOverlay
-        :class="{ 'lp-scrim--covered': layer.covered }"
-        class="lp-scrim fixed inset-0 data-[state=open]:animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[fade-out_120ms_ease]"
+        :class="[ui.overlay, { 'lp-scrim--covered': layer.covered }]"
+        data-part="overlay"
         :style="{ zIndex: layer.scrim }"
       />
       <DialogContent
         @interact-outside="guardOutside"
         @escape-key-down="guardOutside"
         ref="contentRef"
-        class="fixed inset-0 flex flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] outline-none data-[state=open]:animate-[lightbox-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[lightbox-out_140ms_cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none"
+        :class="ui.panel"
+        data-lp-lightbox
+        data-part="panel"
         :style="{ zIndex: layer.panel }"
         @keydown="onKeydown"
       >
@@ -581,25 +628,27 @@ const guardOutside = useOutsideGuard()
         <!-- Toolbar. Chrome drifts in from its own edge, slightly behind the
              image, so the picture is what arrives first. -->
         <div
-          class="flex shrink-0 items-center gap-1 p-3 text-sm text-white/70 [--chrome-from:-8px] animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_60ms_both] motion-reduce:animate-none"
+          :class="ui.toolbar"
+          data-part="toolbar"
         >
-          <span v-if="total > 1" class="px-2 tabular-nums">{{ current + 1 }} / {{ total }}</span>
-          <span v-if="isZoomed" class="px-2 tabular-nums">
+          <span v-if="total > 1" :class="ui.counter" data-part="counter">{{ current + 1 }} / {{ total }}</span>
+          <span v-if="isZoomed" :class="ui.counter" data-part="counter">
             {{ Math.round(scale * 100) }}%
           </span>
 
-          <div class="ml-auto flex items-center gap-1">
+          <div :class="ui.actions" data-part="actions">
             <slot name="actions" :item="item!" :index="current" />
 
-            <button v-if="!isVideo" :class="BTN" type="button" :title="text.zoomOut" @click="zoom.zoomBy(1 / 1.3)">
+            <button v-if="!isVideo" :class="ui.button" data-part="button" type="button" :title="text.zoomOut" @click="zoom.zoomBy(1 / 1.3)">
               <LpIcon name="lucide:zoom-out" :size="18" />
             </button>
-            <button v-if="!isVideo" :class="BTN" type="button" :title="text.zoomIn" @click="zoom.zoomBy(1.3)">
+            <button v-if="!isVideo" :class="ui.button" data-part="button" type="button" :title="text.zoomIn" @click="zoom.zoomBy(1.3)">
               <LpIcon name="lucide:zoom-in" :size="18" />
             </button>
             <button
               v-if="rotatable && !isVideo"
-              :class="BTN"
+              :class="ui.button"
+              data-part="button"
               type="button"
               :title="text.rotate"
               @click="rotate"
@@ -610,21 +659,23 @@ const guardOutside = useOutsideGuard()
               v-if="copyable"
               :value="imageToCopy"
               :icon-size="18"
-              :class="BTN"
+              :class="ui.button"
+              data-part="button"
               :labels="{ copy: text.copy }"
               @copied="copyDone(true)"
               @error="copyDone(false)"
             />
             <button
               v-if="downloadable"
-              :class="BTN"
+              :class="ui.button"
+              data-part="button"
               type="button"
               :title="text.download"
               @click="download"
             >
               <LpIcon name="lucide:download" :size="18" />
             </button>
-            <button :class="BTN" type="button" :title="text.close" @click="close">
+            <button :class="ui.button" data-part="button" type="button" :title="text.close" @click="close">
               <LpIcon name="lucide:x" :size="20" />
             </button>
           </div>
@@ -633,8 +684,8 @@ const guardOutside = useOutsideGuard()
         <!-- Stage -->
         <div
           ref="viewport"
-          class="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden"
-          :class="isPanning ? 'cursor-grabbing' : isZoomed ? 'cursor-grab' : ''"
+          data-part="stage"
+          :class="[ui.stage, isPanning ? 'cursor-grabbing' : isZoomed ? 'cursor-grab' : '']"
           @wheel="onStageWheel"
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
@@ -644,7 +695,8 @@ const guardOutside = useOutsideGuard()
           @click="onViewportClick"
         >
           <button
-            :class="[ARROW, 'left-4']"
+            :class="[ui.arrow, 'left-4']"
+            data-part="arrow"
             type="button"
             :disabled="!canPrev"
             :aria-label="text.previous"
@@ -655,20 +707,23 @@ const guardOutside = useOutsideGuard()
 
           <div
             v-if="failed"
-            class="flex flex-col items-center gap-3 text-white/60"
+            :class="[ui.notice, 'text-white/60']"
+            data-part="notice"
           >
             <LpIcon name="lucide:image-off" :size="40" />
             <p class="text-sm">{{ text.failed }}</p>
           </div>
           <div
             v-else-if="item && covered(current)"
-            class="flex flex-col items-center gap-3 text-white/70"
+            :class="[ui.notice, 'text-white/70']"
+            data-part="notice"
           >
             <LpIcon name="lucide:eye-off" :size="36" />
             <p class="text-sm font-medium">{{ text.spoiler }}</p>
             <button
               type="button"
-              class="rounded-control bg-white/15 px-3 py-1.5 text-sm text-white outline-none transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-ring"
+              :class="ui.reveal"
+              data-part="reveal"
               @click.stop="reveal(current)"
             >
               {{ text.reveal }}
@@ -682,7 +737,8 @@ const guardOutside = useOutsideGuard()
             v-else-if="item && isVideo"
             :key="`${current}:${item.src}`"
             data-lightbox-image
-            class="size-full px-14 py-2 animate-[lightbox-frame-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none max-sm:px-2"
+            :class="ui.video"
+            data-part="video"
             :style="{ '--frame-from': `${direction * 24}px` }"
           >
             <LpVideoPlayer ref="player" fit autoplay :src="item.src" :poster="item.poster" :title="item.title ?? position(current)" />
@@ -697,7 +753,8 @@ const guardOutside = useOutsideGuard()
             data-lightbox-image
             :src="item.src"
             :alt="item.title ?? ''"
-            class="max-h-full max-w-full select-none object-contain transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] animate-[lightbox-frame-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none motion-reduce:transition-none"
+            :class="ui.image"
+            data-part="image"
             :style="imageStyle"
             draggable="false"
             @load="imageSettled($event, true)"
@@ -710,11 +767,13 @@ const guardOutside = useOutsideGuard()
           <LpLoader
             :active="loading && !failed && !covered(current)"
             size="inline"
-            class="absolute text-[28px] text-white/50"
+            :class="ui.loader"
+            data-part="loader"
           />
 
           <button
-            :class="[ARROW, 'right-4']"
+            :class="[ui.arrow, 'right-4']"
+            data-part="arrow"
             type="button"
             :disabled="!canNext"
             :aria-label="text.next"
@@ -726,14 +785,15 @@ const guardOutside = useOutsideGuard()
 
         <!-- Caption + filmstrip -->
         <div
-          class="shrink-0 p-3 pt-2 animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_60ms_both] motion-reduce:animate-none"
+          :class="ui.footer"
+          data-part="footer"
         >
           <slot name="caption" :item="item!" :index="current" :total="total">
-            <div v-if="item?.title || item?.description" class="mb-2 text-center">
-              <p v-if="item.title" class="truncate text-sm font-medium text-white">
+            <div v-if="item?.title || item?.description" :class="ui.caption" data-part="caption">
+              <p v-if="item.title" :class="ui.title" data-part="title">
                 {{ item.title }}
               </p>
-              <p v-if="item.description" class="truncate text-xs text-white/55">
+              <p v-if="item.description" :class="ui.description" data-part="description">
                 {{ item.description }}
               </p>
             </div>
@@ -744,15 +804,15 @@ const guardOutside = useOutsideGuard()
             ref="stripEl"
             :buttons="false"
           >
-            <div class="mx-auto flex w-max gap-2 p-1">
+            <div :class="ui.strip" data-part="strip">
             <button
               v-for="(entry, i) in items"
               :key="entry.src + i"
               :data-index="i"
               type="button"
               :style="{ '--thumb-delay': `${Math.min(i * 30, 240)}ms` }"
-              class="relative size-14 shrink-0 overflow-hidden rounded-control outline-none ring-2 lp-press hover:scale-105 focus-visible:ring-ring animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--thumb-delay)] motion-reduce:animate-none"
-              :class="i === current ? 'opacity-100 ring-brand' : 'opacity-45 ring-transparent hover:opacity-80'"
+              data-part="thumb"
+              :class="[ui.thumb, i === current ? 'opacity-100 ring-brand' : 'opacity-45 ring-transparent hover:opacity-80']"
               :aria-label="entry.title ?? position(i)"
               @click="go(i)"
             >
@@ -767,8 +827,8 @@ const guardOutside = useOutsideGuard()
                 v-else
                 :src="entry.thumb ?? entry.src"
                 :alt="entry.title ?? ''"
-                class="size-full object-cover"
-                :class="covered(i) ? 'scale-110 blur-md' : ''"
+                :class="[ui.thumbImage, covered(i) ? 'scale-110 blur-md' : '']"
+                data-part="thumbImage"
                 draggable="false"
               />
             </button>

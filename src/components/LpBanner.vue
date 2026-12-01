@@ -4,6 +4,9 @@ export default { inheritAttrs: false }
 
 /** Wording of LpBanner. */
 export type BannerLabels = { dismiss: string }
+
+/** The banner's parts, for its `ui` prop, `lpConfig({ ui: { banner } })` and `[data-part]` CSS. */
+export type BannerPart = "root" | "icon" | "title" | "body" | "controls" | "close"
 </script>
 
 <script setup lang="ts">
@@ -31,6 +34,7 @@ import { durationToken } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import IconCloseButton from "./IconCloseButton.vue"
 import LpAlert from "./LpAlert.vue"
 import LpCollapse from "./LpCollapse.vue"
@@ -47,6 +51,12 @@ const props = withDefaults(
     icon?: string
     dismissible?: boolean
     labels?: Partial<BannerLabels>
+    /**
+     * Classes for the banner's parts: root (the strip), icon, title, body (the
+     * message), controls (the row of the actions slot and the close button),
+     * close (the dismiss button, added to its own classes).
+     */
+    ui?: UiOverrides<BannerPart>
   }>(),
   { tone: "brand", dismissible: false },
 )
@@ -89,7 +99,20 @@ function dismiss() {
   emit("dismiss")
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => `w-full items-center rounded-none border-x-0 border-t-0 px-4 py-2 ${look.value.panel}`)
+const ui = useUi<BannerPart>(
+  "banner",
+  () => ({
+    root: `w-full items-center rounded-none border-x-0 border-t-0 px-4 py-2 ${look.value.panel}`,
+    icon: `mt-0 ${look.value.text}`,
+    title: "mr-2 inline font-medium",
+    body: "inline",
+    controls: "flex items-center gap-2",
+    close: "",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -103,15 +126,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `w-full items-cen
         :title="title"
         :icon="icon"
         live="polite"
-        :ui="{ icon: `mt-0 ${look.text}`, title: 'mr-2 inline font-medium', body: 'inline' }"
+        :ui="{ icon: ui.icon, title: ui.title, body: ui.body }"
         data-lp-banner
         :data-tone="tone"
       >
         <slot>{{ description }}</slot>
         <template v-if="$slots.actions || dismissible" #actions>
-          <div class="flex items-center gap-2">
+          <div :class="ui.controls" data-part="controls">
             <slot name="actions" />
-            <IconCloseButton v-if="dismissible" :label="labels.dismiss" @click="dismiss" />
+            <IconCloseButton v-if="dismissible" :label="labels.dismiss" :class="ui.close || undefined" data-part="close" @click="dismiss" />
           </div>
         </template>
       </LpAlert>

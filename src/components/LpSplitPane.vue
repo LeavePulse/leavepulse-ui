@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The split pane's parts, for its `ui` prop, `lpConfig({ ui: { splitPane } })` and `[data-part]` CSS. */
+export type SplitPanePart = "root" | "start" | "content" | "divider" | "grip" | "end"
+
 /** Wording of LpSplitPane. */
 export type SplitPaneLabels = {
   /** The divider's name for a screen reader. */
@@ -44,6 +47,7 @@ import { clamp } from "../composables/clamp"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { usePersisted } from "../composables/usePersisted"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { nodeWindow } from "../composables/useView"
@@ -71,6 +75,12 @@ const props = withDefaults(
     persist?: string
     disabled?: boolean
     labels?: Partial<SplitPaneLabels>
+    /**
+     * Classes for the parts: root, start (the first pane), content (the box
+     * inside it that folds away), divider (the hairline between them), grip
+     * (the handle on the divider), end (the second pane).
+     */
+    ui?: UiOverrides<SplitPanePart>
   }>(),
   { direction: "horizontal", defaultSize: 50, min: 10, max: 90, resistance: 8 },
 )
@@ -288,14 +298,26 @@ const contentStyle = computed(() => {
   }
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  ["flex min-h-0 min-w-0 overflow-hidden", vertical.value ? "flex-col" : "flex-row"].join(" "),
+const ui = useUi<SplitPanePart>(
+  "splitPane",
+  () => ({
+    root: ["flex min-h-0 min-w-0 overflow-hidden", vertical.value ? "flex-col" : "flex-row"].join(" "),
+    start: "min-h-0 min-w-0 shrink-0 grow-0",
+    content: "h-full motion-reduce:!transition-none",
+    divider:
+      "group/divider relative z-[1] shrink-0 touch-none bg-line outline-none transition-[background-color,box-shadow] duration-[var(--duration-fast)] focus-visible:bg-brand focus-visible:ring-2 focus-visible:ring-ring",
+    grip: "pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-surface-raised opacity-0 shadow-sm transition-[opacity,scale] duration-[var(--duration-fast)] group-hover/divider:opacity-100 group-focus-visible/divider:opacity-100 group-focus-visible/divider:border-brand",
+    end: "min-h-0 min-w-0 flex-1 overflow-auto",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div
     ref="root"
+    data-part="root"
     v-bind="rest"
     :class="rootClass"
     data-lp-split-pane
@@ -306,13 +328,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     <div
       :id="startId"
       ref="startEl"
-      class="min-h-0 min-w-0 shrink-0 grow-0"
-      :class="folding || collapsed ? 'overflow-hidden' : 'overflow-auto'"
+      :class="[ui.start, folding || collapsed ? 'overflow-hidden' : 'overflow-auto']"
+      data-part="start"
       :style="startStyle"
       :inert="collapsed || undefined"
       data-lp-split-start
     >
-      <div class="h-full motion-reduce:!transition-none" :style="contentStyle">
+      <div :class="ui.content" :style="contentStyle" data-part="content">
         <slot name="start" />
       </div>
     </div>
@@ -327,8 +349,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       :aria-valuemin="collapsible ? 0 : min"
       :aria-valuemax="max"
       :aria-disabled="disabled ? 'true' : undefined"
-      class="group/divider relative z-[1] shrink-0 touch-none bg-line outline-none transition-[background-color,box-shadow] duration-[var(--duration-fast)] focus-visible:bg-brand focus-visible:ring-2 focus-visible:ring-ring"
+      data-part="divider"
       :class="[
+        ui.divider,
         vertical ? 'h-px w-full' : 'h-full w-px',
         disabled ? '' : vertical ? 'cursor-row-resize hover:bg-brand' : 'cursor-col-resize hover:bg-brand',
         dragging ? 'bg-brand' : '',
@@ -343,13 +366,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       <!-- A hit area wider than the hairline, and a grip that shows on hover and focus. -->
       <span class="absolute" :class="vertical ? '-inset-y-1.5 inset-x-0' : '-inset-x-1.5 inset-y-0'" aria-hidden="true" />
       <span
-        class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-surface-raised opacity-0 shadow-sm transition-[opacity,scale] duration-[var(--duration-fast)] group-hover/divider:opacity-100 group-focus-visible/divider:opacity-100 group-focus-visible/divider:border-brand"
-        :class="[vertical ? 'h-1.5 w-8' : 'h-8 w-1.5', dragging ? 'scale-110 opacity-100' : '', resisting ? 'border-brand' : '']"
+        data-part="grip"
+        :class="[ui.grip, vertical ? 'h-1.5 w-8' : 'h-8 w-1.5', dragging ? 'scale-110 opacity-100' : '', resisting ? 'border-brand' : '']"
         aria-hidden="true"
       />
     </div>
     </LpContextMenu>
-    <div class="min-h-0 min-w-0 flex-1 overflow-auto" data-lp-split-end>
+    <div :class="ui.end" data-lp-split-end data-part="end">
       <slot name="end" />
     </div>
   </div>

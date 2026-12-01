@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The shift box's parts, for its `ui` prop, `lpConfig({ ui: { shift } })` and `[data-part]` CSS. */
+export type ShiftPart = "root"
+</script>
+
 <script setup lang="ts">
 /*
  * Wraps content whose size is derived from what's inside it, so that everything
@@ -34,6 +39,7 @@ import { isElement, isHTMLElement, nodeWindow } from "../composables/useView"
 import { computed, onBeforeUnmount, onUpdated, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useShift, type ShiftAxis } from "../composables/useShift"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -69,9 +75,13 @@ const props = withDefaults(
      * Markup put back unchanged by a re-render is not animated either.
      */
     presence?: boolean
+    /** Classes for the parts: root (the easing box; it has no look of its own). */
+    ui?: UiOverrides<ShiftPart>
   }>(),
   { axis: "height", disabled: false, anchor: "start", presence: false },
 )
+
+const ui = useUi<ShiftPart>("shift", () => ({ root: "" }), () => props.ui)
 
 const { el, tweening, resizing } = useShift({
   axis: () => props.axis,
@@ -349,7 +359,7 @@ defineExpose({ resizing })
        baseline-aligned row grew by its descenders for the whole tween.
        The classes are put on in script (`applyShiftClasses`), so a
        tween starting or ending never renders the content again. -->
-  <div ref="el">
+  <div ref="el" :class="ui.root" data-lp-shift data-part="root">
     <slot />
   </div>
 </template>

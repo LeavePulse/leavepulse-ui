@@ -4,6 +4,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+/* lp-ui: none — the bare fold of the consumer's slot: no chrome of its own, and its one box already takes the consumer's class */
 import { nodeWindow } from "../composables/realm"
 /*
  * Shows and hides content by folding it open and shut: the box grows from

@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The hover card's parts, for its `ui` prop, `lpConfig({ ui: { hoverCard } })` and `[data-part]` CSS. */
+export type HoverCardPart = "panel" | "body" | "arrow"
+</script>
+
 <script setup lang="ts">
 /*
  * A preview card that opens when the pointer rests on something: a username
@@ -51,6 +56,7 @@ import {
 import { computed, mergeProps, ref, useAttrs, watch, type ComponentPublicInstance } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useTouchHold } from "../composables/useTouchHold"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { isElement, useOutsideGuard, usePortalTarget } from "../composables/useView"
 import { PANEL_FIT_FRAME, POPOVER_PANEL } from "./dropdown"
 import LpScrollArea from "./LpScrollArea.vue"
@@ -79,6 +85,8 @@ const props = withDefaults(
     disabled?: boolean
     /** Extra classes for the card (width, padding). Merged, so `w-80 p-0` replaces the defaults. */
     panelClass?: string
+    /** Classes for the card's parts: panel (the card), body (the scroll area inside it), arrow. `panelClass` still wins over `ui.panel`. */
+    ui?: UiOverrides<HoverCardPart>
   }>(),
   {
     side: "bottom",
@@ -97,9 +105,17 @@ const props = withDefaults(
 // touch hold opens the card from outside reka's own hover handling.
 const open = defineModel<boolean>("open", { default: false })
 
-const panel = computed(() =>
-  mergeClass(POPOVER_PANEL, PANEL_FIT_FRAME, "z-(--z-popover) w-72 rounded-card p-4 text-sm text-ink outline-none", props.panelClass),
+const ui = useUi<HoverCardPart>(
+  "hoverCard",
+  () => ({
+    panel: mergeClass(POPOVER_PANEL, PANEL_FIT_FRAME, "z-(--z-popover) w-72 rounded-card p-4 text-sm text-ink outline-none"),
+    body: "min-h-0",
+    arrow: "fill-surface-raised",
+  }),
+  () => props.ui,
 )
+
+const panel = computed(() => mergeClass(ui.value.panel, props.panelClass))
 
 const portalTo = usePortalTarget()
 const guardOutside = useOutsideGuard()
@@ -166,13 +182,15 @@ const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers, { onFocusCa
         :side-offset="sideOffset"
         :collision-padding="8"
         :class="panel"
+        data-lp-hover-card
+        data-part="panel"
         @pointer-down-outside="guardOutside"
         @escape-key-down="guardOutside"
       >
-        <LpScrollArea floating class="min-h-0">
+        <LpScrollArea floating :class="ui.body" data-part="body">
           <slot :close="() => (open = false)" />
         </LpScrollArea>
-        <HoverCardArrow v-if="arrow" :width="14" :height="7" class="fill-surface-raised" />
+        <HoverCardArrow v-if="arrow" :width="14" :height="7" :class="ui.arrow" data-part="arrow" />
       </HoverCardContent>
     </HoverCardPortal>
   </HoverCardRoot>

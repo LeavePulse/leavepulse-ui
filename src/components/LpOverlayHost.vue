@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — renders the overlays opened through useOverlay(), styled through their own ui */
 /*
  * Renders the overlays opened through `useOverlay()`. Mount one near the app
  * root, beside LpToaster and LpConfirmHost (LpApp mounts all three).

@@ -62,5 +62,8 @@ jobs:
       - name: Check bundle budgets
         run: bun run check:size
 
+      - name: Check every component can be restyled part by part
+        run: bun run check:parts
+
       - name: Check package contents
         run: npm run check:pack

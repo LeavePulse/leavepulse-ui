@@ -14,6 +14,7 @@
  */
 import { computed } from "vue"
 import { useRovingFocus } from "../composables/useRovingFocus"
+import { mergeClass } from "../composables/useMergedClass"
 import { METER_TRACK } from "./meter"
 import type { QuotaSegment } from "./quota"
 
@@ -34,6 +35,8 @@ const props = withDefaults(
     tall?: boolean
     /** The legend takes the keyboard: one Tab stop, arrows walk the chips, focus lights one. */
     keys?: boolean
+    /** The owner's part classes (its `ui`), merged over the bar's own: bar, segment, legend, chip, swatch. */
+    ui?: Partial<Record<"bar" | "segment" | "legend" | "chip" | "swatch", string>>
   }>(),
   { revealed: true, limitAt: null, bar: true, legend: true, percent: undefined, tall: false, keys: false },
 )
@@ -54,13 +57,12 @@ function onLegendFocusOut(event: FocusEvent) {
 </script>
 
 <template>
-  <div v-if="bar" class="relative" :class="[METER_TRACK, tall ? 'h-2.5' : '']" aria-hidden="true" data-part="bar">
+  <div v-if="bar" class="relative" :class="mergeClass(METER_TRACK, tall ? 'h-2.5' : '', ui?.bar)" aria-hidden="true" data-part="bar">
     <div class="flex h-full w-full gap-px overflow-hidden rounded-pill" @pointerleave="lit = null">
       <span
         v-for="(seg, i) in segments"
         :key="seg.label"
-        class="h-full shrink-0 transition-[width,background-color,opacity] ease-(--ease-emphasized) [transition-duration:700ms,700ms,var(--duration-medium)] motion-reduce:transition-none"
-        :class="dim(i)"
+        :class="[mergeClass('h-full shrink-0 transition-[width,background-color,opacity] ease-(--ease-emphasized) [transition-duration:700ms,700ms,var(--duration-medium)] motion-reduce:transition-none', ui?.segment), dim(i)]"
         :style="{ width: revealed ? `${seg.share * 100}%` : '0%', backgroundColor: seg.color }"
         data-part="segment"
         @pointerenter="lit = i"
@@ -76,8 +78,7 @@ function onLegendFocusOut(event: FocusEvent) {
   <ul
     v-if="legend"
     v-bind="legendKeys"
-    :class="bar ? 'mt-2' : ''"
-    class="flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-muted"
+    :class="mergeClass('flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-muted', bar ? 'mt-2' : '', ui?.legend)"
     data-part="legend"
     @pointerleave="lit = null"
     @focusout="keys && onLegendFocusOut($event)"
@@ -86,12 +87,11 @@ function onLegendFocusOut(event: FocusEvent) {
       v-for="(seg, i) in segments"
       :key="seg.label"
       v-bind="chipProps(i)"
-      class="flex items-center gap-1.5 transition-opacity duration-[var(--duration-medium)]"
-      :class="[dim(i), keys && '-mx-1.5 rounded-pill px-1.5 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring']"
+      :class="[mergeClass('flex items-center gap-1.5 transition-opacity duration-[var(--duration-medium)]', keys && '-mx-1.5 rounded-pill px-1.5 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring', ui?.chip), dim(i)]"
       data-part="chip"
       @pointerenter="lit = i"
     >
-      <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: seg.color }" aria-hidden="true" />
+      <span :class="mergeClass('size-2 shrink-0 rounded-full', ui?.swatch)" :style="{ backgroundColor: seg.color }" aria-hidden="true" data-part="swatch" />
       <span>{{ seg.label }}</span>
       <span class="font-mono tabular-nums text-muted-strong">{{ format(seg.value) }}</span>
       <span v-if="percent" class="font-mono tabular-nums">{{ percent(seg.share) }}</span>

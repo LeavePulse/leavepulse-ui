@@ -3,6 +3,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+/* lp-ui: none — a pure effect: it animates the consumer's slot in and draws nothing of its own */
 /*
  * LpRevealOnScroll — content that arrives when it is first scrolled into view.
  *

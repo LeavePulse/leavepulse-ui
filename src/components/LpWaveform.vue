@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The waveform's parts, for its `ui` prop, `lpConfig({ ui: { waveform } })` and `[data-part]` CSS. */
+export type WaveformPart = "root" | "skeleton" | "bars" | "bar" | "hoverTime"
+
 /** Wording of LpWaveform. `{time}` and `{total}` are clock times ("0:12"). */
 export type WaveformLabels = { position: string; seek: string }
 </script>
@@ -32,6 +35,7 @@ import { decodeLevels } from "../composables/audioLevels"
 import { nodeWindow } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import LpSkeleton from "./LpSkeleton.vue"
@@ -59,6 +63,12 @@ const props = withDefaults(
     /** Height, px. */
     height?: number
     labels?: Partial<WaveformLabels>
+    /**
+     * Classes per part: root, skeleton (the placeholder while loading), bars
+     * (the svg), bar (each level), hoverTime (the time over the pointer,
+     * `data-part="hover-time"`).
+     */
+    ui?: UiOverrides<WaveformPart>
   }>(),
   { stepMs: 100, offset: 0, tone: "brand", muted: false, loading: false, interactive: true, barWidth: 3, barGap: 2, height: 32 },
 )
@@ -148,7 +158,19 @@ function onPointermove(event: PointerEvent) {
 }
 const hoverTime = computed(() => (hoverX.value === null || !root.value ? "" : clock((hoverX.value / (root.value.clientWidth || 1)) * total.value)))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative block w-full touch-none select-none outline-none rounded-inner focus-visible:ring-2 focus-visible:ring-ring")
+const ui = useUi<WaveformPart>(
+  "waveform",
+  () => ({
+    root: "relative block w-full touch-none select-none outline-none rounded-inner focus-visible:ring-2 focus-visible:ring-ring",
+    skeleton: "absolute inset-0",
+    bars: "absolute inset-0 size-full overflow-visible rtl:-scale-x-100",
+    bar: "transition-[fill] duration-[var(--duration-fast)]",
+    hoverTime:
+      "pointer-events-none absolute -top-6 -translate-x-1/2 rounded-inner bg-surface-raised px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-ink shadow-sm ring-1 ring-line",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -166,14 +188,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative block w
     :aria-valuetext="valueText"
     :aria-busy="loading ? 'true' : undefined"
     data-lp-waveform
+    data-part="root"
     :data-muted="muted ? '' : undefined"
     @pointerdown="onPointerdown"
     @pointermove="onPointermove"
     @pointerleave="hoverX = null"
     @keydown="onKeydown"
   >
-    <LpSkeleton v-if="loading" immediate class="absolute inset-0" rounded="control" />
-    <svg v-else class="absolute inset-0 size-full overflow-visible rtl:-scale-x-100" aria-hidden="true" data-part="bars">
+    <LpSkeleton v-if="loading" immediate :class="ui.skeleton" rounded="control" data-part="skeleton" />
+    <svg v-else :class="ui.bars" aria-hidden="true" data-part="bars">
       <template v-for="(bar, i) in bars" :key="i">
         <!-- Near silence is a flat line; sound a rounded bar from the middle. -->
         <rect
@@ -184,14 +207,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative block w
           :height="bar.level < 8 ? 1 : Math.max(2, (bar.level / 255) * height)"
           :rx="bar.level < 8 ? 0 : barWidth / 2"
           :fill="bar.at < progress ? color : 'currentColor'"
-          :class="bar.at < progress ? '' : 'text-ink/25'"
-          class="transition-[fill] duration-[var(--duration-fast)]"
+          :class="[ui.bar, bar.at < progress ? '' : 'text-ink/25']"
+          data-part="bar"
         />
       </template>
     </svg>
     <span
       v-if="hoverTime && !loading"
-      class="pointer-events-none absolute -top-6 -translate-x-1/2 rounded-inner bg-surface-raised px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-ink shadow-sm ring-1 ring-line"
+      :class="ui.hoverTime"
       :style="{ left: `${hoverX}px` }"
       aria-hidden="true"
       data-part="hover-time"

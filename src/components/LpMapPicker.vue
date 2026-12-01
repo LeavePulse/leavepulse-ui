@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The map picker's parts, for its `ui` prop, `lpConfig({ ui: { mapPicker } })` and `[data-part]` CSS. */
+export type MapPickerPart = "root" | "viewport" | "layer" | "tile" | "pin" | "marker" | "controls" | "loader" | "attribution" | "control"
 </script>
 
 <script setup lang="ts">
@@ -29,6 +32,7 @@ import { type LatLon, OSM_TILES, type TileSource, project, tileUrl, unproject } 
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
 
@@ -62,8 +66,16 @@ const props = withDefaults(
     recentreLabel?: string
     /** Accessible name of the map itself. */
     mapLabel?: string
+    /**
+     * Class overrides per part: root (the box), viewport (the draggable map), layer
+     * (one zoom level's tiles), tile, pin (the marker's anchor), marker (the pin
+     * glyph), controls (the button column), control (each zoom, recentre and locate
+     * button), loader (the tiles-loading spinner), attribution.
+     */
+    ui?: UiOverrides<MapPickerPart>
   }>(),
   {
+    ui: undefined,
     tiles: () => OSM_TILES,
     zoom: 13,
     center: () => ({ lat: 50.11, lon: 14.44 }),
@@ -532,21 +544,37 @@ const CONTROL =
   "flex size-8 items-center justify-center rounded-control bg-black/45 text-white/90 outline-none backdrop-blur-sm lp-press hover:bg-black/65 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
 
 // The picker is a bordered box with a fixed frame; a consumer fitting it into a panel of their own needs the border and radius to be overridable.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "relative overflow-hidden rounded-control border border-line bg-surface-soft",
+const ui = useUi<MapPickerPart>(
+  "mapPicker",
+  () => ({
+    root: "relative overflow-hidden rounded-control border border-line bg-surface-soft",
+    viewport: "absolute inset-0 touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    layer: "absolute left-0 top-0 will-change-transform motion-reduce:transition-none",
+    tile: "absolute max-w-none",
+    pin: "pointer-events-none absolute",
+    marker: "block animate-[map-pin-in_var(--duration-medium)_var(--ease-emphasized)] text-danger drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] motion-reduce:animate-none",
+    controls: "absolute right-2 top-2 flex flex-col gap-1.5",
+    loader: "pointer-events-none absolute left-2 top-2 text-[16px] text-white/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]",
+    attribution: "pointer-events-none absolute bottom-0 right-0 rounded-tl-control bg-black/45 px-1.5 py-0.5 text-[10px] text-white/75 backdrop-blur-sm",
+    control: CONTROL,
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div
     :class="rootClass"
+    data-lp-map-picker
+    data-part="root"
     v-bind="rest"
     :style="{ height }"
   >
     <div
       ref="viewport"
-      class="absolute inset-0 touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      :class="disabled ? 'cursor-not-allowed opacity-55' : panning ? 'cursor-grabbing' : 'cursor-grab'"
+      :class="[ui.viewport, disabled ? 'cursor-not-allowed opacity-55' : panning ? 'cursor-grabbing' : 'cursor-grab']"
+      data-part="viewport"
       :tabindex="disabled ? -1 : 0"
       role="application"
       :aria-label="text.map"
@@ -563,7 +591,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       <div
         v-for="layer in layers"
         :key="layer.id"
-        class="absolute left-0 top-0 will-change-transform motion-reduce:transition-none"
+        :class="ui.layer" data-part="layer"
         :style="layerStyle(layer)"
       >
         <img
@@ -572,8 +600,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :src="tile.url"
           alt=""
           draggable="false"
-          class="absolute max-w-none"
-          :class="tile.loaded ? '' : 'animate-[map-tile-in_var(--duration-medium)_ease] motion-reduce:animate-none'"
+          :class="[ui.tile, tile.loaded ? '' : 'animate-[map-tile-in_var(--duration-medium)_ease] motion-reduce:animate-none']"
+          data-part="tile"
           :style="{
             left: `${tile.left}px`,
             top: `${tile.top}px`,
@@ -586,20 +614,21 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 
       <span
         v-if="pin"
-        class="pointer-events-none absolute"
+        :class="ui.pin" data-part="pin"
         :style="{ left: `${pin.left}px`, top: `${pin.top}px`, transform: 'translate(-50%, -100%)' }"
       >
         <LpIcon
           name="lucide:map-pin"
           :size="30"
-          class="block animate-[map-pin-in_var(--duration-medium)_var(--ease-emphasized)] text-danger drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] motion-reduce:animate-none"
+          :class="ui.marker" data-part="marker"
         />
       </span>
     </div>
 
-    <div class="absolute right-2 top-2 flex flex-col gap-1.5">
+    <div :class="ui.controls" data-part="controls">
       <button
-        :class="CONTROL"
+        :class="ui.control"
+        data-part="control"
         type="button"
         :disabled="disabled || level >= maxZoom"
         :title="text.zoomIn"
@@ -609,7 +638,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <LpIcon name="lucide:plus" :size="16" />
       </button>
       <button
-        :class="CONTROL"
+        :class="ui.control"
+        data-part="control"
         type="button"
         :disabled="disabled || level <= minZoom"
         :title="text.zoomOut"
@@ -620,7 +650,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </button>
       <button
         v-if="canRecentre"
-        :class="CONTROL"
+        :class="ui.control"
+        data-part="control"
         type="button"
         :title="text.recentre"
         :aria-label="text.recentre"
@@ -630,7 +661,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </button>
       <button
         v-if="locatable"
-        :class="CONTROL"
+        :class="ui.control"
+        data-part="control"
         type="button"
         :disabled="disabled || locating"
         :title="text.locate"
@@ -652,12 +684,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       :active="loadingTiles"
       size="inline"
       aria-hidden="true"
-      class="pointer-events-none absolute left-2 top-2 text-[16px] text-white/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+      :class="ui.loader" data-part="loader"
     />
 
     <p
       v-if="props.tiles.attribution"
-      class="pointer-events-none absolute bottom-0 right-0 rounded-tl-control bg-black/45 px-1.5 py-0.5 text-[10px] text-white/75 backdrop-blur-sm"
+      :class="ui.attribution" data-part="attribution"
     >
       {{ props.tiles.attribution }}
     </p>

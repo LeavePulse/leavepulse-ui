@@ -7,6 +7,9 @@ export type AgentState = "idle" | "thinking" | "searching" | "writing" | "waitin
 
 /** Wording of LpAgentStatus: one line per state. The elapsed time uses the kit's `time` units. */
 export type AgentStatusLabels = Record<AgentState, string>
+
+/** The agent status's parts, for its `ui` prop, `lpConfig({ ui: { agentStatus } })` and `[data-part]` CSS. */
+export type AgentStatusPart = "root" | "mark" | "outcome" | "icon" | "line" | "label" | "elapsed"
 </script>
 
 <script setup lang="ts">
@@ -46,6 +49,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useInView } from "../composables/useInView"
 import LpIcon from "./LpIcon.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
@@ -77,6 +81,12 @@ const props = withDefaults(
     /** Only the mark; the line is still the mark's accessible name. */
     orbOnly?: boolean
     labels?: Partial<AgentStatusLabels>
+    /**
+     * Class overrides per part: root, mark (the orb, rays or pixels), outcome
+     * (the done or error badge over the mark), icon (its tick or cross), line
+     * (the text beside the mark), label (the rolling words), elapsed (the count).
+     */
+    ui?: UiOverrides<AgentStatusPart>
   }>(),
   { state: "thinking", size: "md", stepEvery: 2000, elapsedFormat: "clock", mark: "orb" },
 )
@@ -194,19 +204,30 @@ const { el: orb, inView } = useInView()
 const TEXT = { sm: "text-xs", md: "text-sm", lg: "text-base" } as const
 const PILL = { sm: "px-2.5 py-1", md: "px-3 py-1.5", lg: "px-4 py-2" } as const
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () =>
-    `inline-flex items-center gap-2 ${TEXT[props.size]}` +
-    (props.pill ? ` ${PILL[props.size]} rounded-pill border border-line bg-surface-raised shadow-sm` : ""),
+const ui = useUi<AgentStatusPart>(
+  "agentStatus",
+  () => ({
+    root:
+      `inline-flex items-center gap-2 ${TEXT[props.size]}` +
+      (props.pill ? ` ${PILL[props.size]} rounded-pill border border-line bg-surface-raised shadow-sm` : ""),
+    mark: "relative grid shrink-0 place-items-center",
+    outcome: "absolute inset-0 grid place-items-center rounded-full",
+    icon: "text-ink-inverse",
+    line: "flex min-w-0 items-baseline gap-1.5",
+    label: "min-w-0 font-medium",
+    elapsed: "shrink-0 text-xs tabular-nums text-muted",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span v-bind="rest" :class="rootClass" :data-state="state" :data-mark="mark" data-lp-agent-status>
+  <span v-bind="rest" :class="rootClass" :data-state="state" :data-mark="mark" data-lp-agent-status data-part="root">
     <span
       ref="orb"
-      class="relative grid shrink-0 place-items-center"
-      :class="[ORB[size], TONE[state], mark === 'orb' ? 'lp-agent-orb' : 'lp-agent-mark']"
+      data-part="mark"
+      :class="[ui.mark, ORB[size], TONE[state], mark === 'orb' ? 'lp-agent-orb' : 'lp-agent-mark']"
       :data-state="state"
       :data-paused="inView ? undefined : ''"
       role="img"
@@ -260,11 +281,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <span
           v-if="settled"
           :key="state"
-          class="absolute inset-0 grid place-items-center rounded-full"
-          :class="mark === 'orb' ? '' : 'bg-current'"
+          :class="[ui.outcome, mark === 'orb' ? '' : 'bg-current']"
           data-lp-agent-outcome
+          data-part="outcome"
         >
-          <LpIcon :name="state === 'done' ? 'lucide:check' : 'lucide:x'" class="text-ink-inverse" :size="ICON[size]" />
+          <LpIcon :name="state === 'done' ? 'lucide:check' : 'lucide:x'" :class="ui.icon" data-part="icon" :size="ICON[size]" />
         </span>
         <span v-else-if="mark === 'orb' && state === 'writing'" key="writing" class="relative flex gap-[2px]">
           <span v-for="i in 3" :key="i" class="lp-agent-orb__dot size-[3px] rounded-full bg-white" :style="{ animationDelay: `${i * 140}ms` }" />
@@ -272,8 +293,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       </Transition>
     </span>
     <component :is="pill ? LpShift : 'span'" v-if="!orbOnly" v-bind="pill ? { axis: 'width' } : {}" class="min-w-0" aria-hidden="true">
-      <span class="flex min-w-0 items-baseline gap-1.5" data-lp-agent-line>
-        <LpRollingText :value="line" align="start" class="min-w-0 font-medium">
+      <span :class="ui.line" data-lp-agent-line data-part="line">
+        <LpRollingText :value="line" align="start" :class="ui.label" data-part="label">
           <template #default="{ value }">
             <LpShinyText v-if="working && value === line" tone="neutral">{{ value }}</LpShinyText>
             <span v-else :class="state === 'idle' ? 'text-muted' : 'text-ink'">{{ value }}</span>
@@ -288,10 +309,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             :duration="90"
             :animate-on-mount="false"
             trend="up"
-            class="shrink-0 text-xs tabular-nums text-muted"
+            :class="ui.elapsed"
             data-lp-agent-elapsed
+            data-part="elapsed"
           />
-          <span v-else class="shrink-0 text-xs tabular-nums text-muted" data-lp-agent-elapsed>{{ elapsedText }}</span>
+          <span v-else :class="ui.elapsed" data-lp-agent-elapsed data-part="elapsed">{{ elapsedText }}</span>
         </template>
       </span>
     </component>

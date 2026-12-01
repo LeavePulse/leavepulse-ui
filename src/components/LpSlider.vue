@@ -3,11 +3,14 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The slider's parts, for its `ui` prop, `lpConfig({ ui: { slider } })` and `[data-part]` CSS. */
+export type SliderPart = "root" | "track" | "fill" | "thumb" | "label" | "reading" | "bar" | "pill"
 </script>
 
 <script setup lang="ts">
 import FieldWrapper from "./FieldWrapper.vue"
-import SliderRail from "./SliderRail.vue"
+import SliderRail, { RAIL_FILL, RAIL_TRACK } from "./SliderRail.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 /*
  * A single value on a track (reka Slider underneath, a plain number outside).
@@ -38,6 +41,7 @@ import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { nodeWindow } from "../composables/realm"
 import { PILL, PILL_ANCHOR, SLIDER_GLIDE, WAKE_BARS, WAKE_RISE, stretchShift, stretchTrack, useSliderDrag, useSliderWheel, useValuePill, useWake } from "./slider"
@@ -71,6 +75,15 @@ const props = withDefaults(
     lag?: number
     /** Dragging past either end stretches the track with diminishing returns and springs back when let go. */
     rubber?: boolean
+    /**
+     * Classes for the parts, per variant: root (the row: under `field` its
+     * height, radius and background are the whole control), track (the rail,
+     * or the field's full-row track), fill (the filled run, the field's value
+     * wash), thumb (the knob, the field's thin line, the wake's hidden one),
+     * label (the field's name), reading (the field's value), bar (each of the
+     * wake's bars), pill (the value tag over the knob).
+     */
+    ui?: UiOverrides<SliderPart>
   }>(),
   { palette: undefined, modelValue: 0, min: 0, max: 100, step: 1, variant: "rail", valuePill: false, lag: 50, rubber: false },
 )
@@ -96,13 +109,47 @@ function onCommit(v: number[] | undefined) {
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 
 // A slider is full-width by default; putting one in a toolbar means constraining it, and a fixed h-5 has to yield to a denser row.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
+const ui = useUi<SliderPart>(
+  "slider",
   () =>
     props.variant === "field"
-      ? `group/knob relative flex h-9 w-full cursor-ew-resize touch-none select-none items-center overflow-hidden rounded-control bg-surface-soft text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 ${SLIDER_GLIDE}`
+      ? {
+          root: `group/knob relative flex h-9 w-full cursor-ew-resize touch-none select-none items-center overflow-hidden rounded-control bg-surface-soft text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+          track: "absolute inset-0",
+          fill: "absolute inset-y-0 bg-ink/[0.08] transition-colors duration-[var(--duration-fast)] group-hover/knob:bg-ink/[0.11] group-data-[dragging]/knob:bg-ink/[0.13]",
+          thumb:
+            "block h-3.5 w-0.5 -translate-x-1.5 rounded-pill bg-ink/35 outline-none transition-[background-color,height,opacity] duration-[var(--duration-fast)] data-[hidden]:opacity-0 group-hover/knob:bg-ink/55 group-data-[dragging]/knob:h-4.5 group-data-[dragging]/knob:bg-ink/70 rtl:translate-x-1.5",
+          label: "pointer-events-none relative ms-3 truncate text-muted-strong",
+          reading: "pointer-events-none relative me-3 ms-auto shrink-0 tabular-nums text-ink",
+          bar: "",
+          pill: PILL,
+        }
       : props.variant === "wake"
-        ? `group/slider relative flex h-8 w-62 cursor-ew-resize touch-none select-none items-center justify-between rounded-control outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55`
-        : `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+        ? {
+            root: `group/slider relative flex h-8 w-62 cursor-ew-resize touch-none select-none items-center justify-between rounded-control outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55`,
+            track: "",
+            fill: "",
+            thumb: "block size-px opacity-0 outline-none",
+            label: "",
+            reading: "",
+            bar: "pointer-events-none h-3 w-[3px] shrink-0 rounded-pill transition-colors duration-[var(--duration-fast)]",
+            pill: PILL,
+          }
+        : {
+            root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+            track: RAIL_TRACK,
+            fill: RAIL_FILL,
+            thumb:
+              "block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
+            label: "",
+            reading: "",
+            bar: "",
+            pill: PILL,
+          },
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(
+  () => ui.value.root,
   () => ownAttrs(),
 )
 const locale = useLocale()
@@ -200,9 +247,10 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :disabled="field.disabled"
     :class="rootClass"
     :style="rowStyle"
-    v-bind="rest"
+    data-part="root" v-bind="rest"
     :data-dragging="dragging || wheel.wheeling.value || undefined"
     :data-variant="variant"
+    data-lp-slider
     @pointerdown="onPointerDown"
     @wheel="wheel.onWheel"
     @update:model-value="onUpdate"
@@ -210,11 +258,11 @@ usePaletteControl({ disabled: () => field.value.disabled })
   >
     <template v-if="variant === 'field'">
       <!-- The row is the track: the fill is the value, the name and the reading ride on top. -->
-      <SliderTrack class="absolute inset-0">
-        <SliderRange class="absolute inset-y-0 bg-ink/[0.08] transition-colors duration-[var(--duration-fast)] group-hover/knob:bg-ink/[0.11] group-data-[dragging]/knob:bg-ink/[0.13]" data-part="fill" />
+      <SliderTrack :class="ui.track" data-part="track">
+        <SliderRange :class="ui.fill" data-part="fill" />
       </SliderTrack>
-      <span ref="labelEl" class="pointer-events-none relative ms-3 truncate text-muted-strong" :style="wordStyle" data-part="label">{{ label }}</span>
-      <span ref="readingEl" class="pointer-events-none relative me-3 ms-auto shrink-0 tabular-nums text-ink" :style="wordStyle" data-part="reading">{{ reading }}</span>
+      <span ref="labelEl" :class="ui.label" :style="wordStyle" data-part="label">{{ label }}</span>
+      <span ref="readingEl" :class="ui.reading" :style="wordStyle" data-part="reading">{{ reading }}</span>
       <SliderThumb
         :id="field.id"
         :aria-label="ariaLabel ?? label"
@@ -222,7 +270,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-valuetext="reading"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
         :data-hidden="thumbHidden || undefined"
-        class="block h-3.5 w-0.5 -translate-x-1.5 rounded-pill bg-ink/35 outline-none transition-[background-color,height,opacity] duration-[var(--duration-fast)] data-[hidden]:opacity-0 group-hover/knob:bg-ink/55 group-data-[dragging]/knob:h-4.5 group-data-[dragging]/knob:bg-ink/70 rtl:translate-x-1.5"
+        :class="ui.thumb"
         data-part="thumb"
       />
     </template>
@@ -234,8 +282,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         aria-hidden="true"
         data-part="bar"
         :data-lit="bar.lit || undefined"
-        class="pointer-events-none h-3 w-[3px] shrink-0 rounded-pill transition-colors duration-[var(--duration-fast)]"
-        :class="bar.lit ? 'bg-ink' : 'bg-ink/20'"
+        :class="[ui.bar, bar.lit ? 'bg-ink' : 'bg-ink/20']"
         :style="bar.rise > 1 ? { scale: `1 ${bar.rise}` } : undefined"
       />
       <SliderThumb
@@ -244,12 +291,12 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-labelledby="ariaLabel ? undefined : field.labelId"
         :aria-valuetext="format ? reading : undefined"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
-        class="block size-px opacity-0 outline-none"
+        :class="ui.thumb"
         data-part="thumb"
       />
     </template>
     <template v-else>
-      <SliderRail :style="railStyle" />
+      <SliderRail :style="railStyle" :track-class="ui.track" :fill-class="ui.fill" />
       <SliderThumb
         :id="field.id"
         :aria-label="ariaLabel"
@@ -257,12 +304,12 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-valuetext="format ? reading : undefined"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
         :style="thumbShift"
-        class="block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+        :class="ui.thumb"
         data-part="thumb"
       />
     </template>
     <span v-if="valuePill && variant !== 'field'" :class="PILL_ANCHOR" :style="pillStyle" aria-hidden="true">
-      <span :class="PILL" data-part="pill">{{ reading }}</span>
+      <span :class="ui.pill" data-part="pill">{{ reading }}</span>
     </span>
   </SliderRoot>
   </FieldWrapper>

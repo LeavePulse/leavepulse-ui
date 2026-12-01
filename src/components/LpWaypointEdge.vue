@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The waypoint edge's parts, for its `ui` prop, `lpConfig({ ui: { waypointEdge } })` and `[data-part]` CSS. */
+export type WaypointEdgePart = "path"
+</script>
+
 <script setup lang="ts">
 /**
  * An edge that curves THROUGH a list of waypoints.
@@ -13,6 +18,7 @@
  */
 import { BaseEdge, getBezierPath, Position } from "@vue-flow/core"
 import { computed } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = defineProps<{
   id: string
@@ -25,7 +31,10 @@ const props = defineProps<{
   data?: { waypoints?: { x: number; y: number }[] }
   markerEnd?: string
   style?: Record<string, unknown>
+  /** Classes for the edge's parts: path (the drawn line). */
+  ui?: UiOverrides<WaypointEdgePart>
 }>()
+const ui = useUi<WaypointEdgePart>("waypointEdge", () => ({ path: "" }), () => props.ui)
 
 /*
  * Catmull-Rom through the points, converted to cubic beziers — the standard way
@@ -73,5 +82,5 @@ const path = computed(() => {
 </script>
 
 <template>
-  <BaseEdge :id="id" :path="path" :marker-end="markerEnd" :style="style" />
+  <BaseEdge :id="id" :path="path" :marker-end="markerEnd" :style="style" :class="ui.path || undefined" data-lp-waypoint-edge data-part="path" />
 </template>

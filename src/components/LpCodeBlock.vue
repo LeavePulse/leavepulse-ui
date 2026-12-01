@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The code block's parts, for its `ui` prop, `lpConfig({ ui: { codeBlock } })` and `[data-part]` CSS. */
+export type CodeBlockPart = "root" | "header" | "title" | "lang" | "actions" | "lock" | "copy" | "body" | "editor" | "pre" | "line" | "gutter" | "fold"
 </script>
 
 <script setup lang="ts">
@@ -28,6 +31,7 @@ import { useLabels } from "../composables/useLpConfig"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 /** Wording of the code block. `{n}` in `lines` is the line count. */
 export type CodeBlockLabels = {
@@ -62,6 +66,14 @@ const props = withDefaults(
     /** Auto-collapse a leading import/package block (no markers needed). */
     foldImports?: boolean
     labels?: Partial<CodeBlockLabels>
+    /**
+     * Classes for the parts: root (the panel), header, title, lang (the
+     * language chip), actions (the header's button row), lock (the lock
+     * toggle), copy (the copy button), body (the scrolling area), editor (the
+     * textarea while unlocked), pre, line (one line of code), gutter (its
+     * number), fold (a fold's toggle row).
+     */
+    ui?: UiOverrides<CodeBlockPart>
   }>(),
   {
     lang: "plain",
@@ -230,16 +242,34 @@ function onInput(e: Event) {
 }
 
 // A code block is a framed panel; embedding one inside another panel means dropping its border or its radius, which a consumer can only do from the outside.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "overflow-hidden rounded-card border border-line bg-surface font-mono text-xs",
+const ui = useUi<CodeBlockPart>(
+  "codeBlock",
+  () => ({
+    root: "overflow-hidden rounded-card border border-line bg-surface font-mono text-xs",
+    header: "flex items-center gap-2 border-b border-line bg-surface-soft px-3 py-1.5 text-muted",
+    title: "truncate text-ink",
+    lang: "rounded-small bg-surface px-1.5 py-0.5 text-[10px] uppercase tracking-wide",
+    actions: "ml-auto flex items-center gap-1",
+    lock: "group/lock flex items-center gap-1 rounded-small px-1.5 py-1 outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    copy: "size-auto aspect-auto rounded-small px-1.5 py-1 font-normal hover:bg-transparent",
+    body: "lp-scrollbar-none relative",
+    editor:
+      "lp-entry lp-scrollbar-none absolute inset-0 size-full resize-none overflow-auto whitespace-pre bg-transparent p-3 leading-relaxed text-transparent caret-brand outline-none",
+    pre: "lp-scrollbar-none m-0 overflow-auto p-3 leading-relaxed",
+    line: "block min-h-[1.4em]",
+    gutter: "mr-3 inline-block w-7 select-none text-right text-muted/60",
+    fold: "lp-fold-toggle flex w-full items-center gap-1.5 rounded-small px-1 py-0.5 text-left text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 // One line of code, plain or inside a fold. Built without a template so no
 // whitespace can reach the <pre> it renders into.
 const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
-  h("span", { class: "block min-h-[1.4em]" }, [
+  h("span", { class: ui.value.line, "data-part": "line" }, [
     props.lineNumbers
-      ? h("span", { class: "mr-3 inline-block w-7 select-none text-right text-muted/60", "aria-hidden": "true" }, n)
+      ? h("span", { class: ui.value.gutter, "data-part": "gutter", "aria-hidden": "true" }, n)
       : null,
     ...tokens(n).map((tok, j) => h("span", { key: j, class: tok.cls }, tok.text)),
   ])
@@ -247,22 +277,26 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
 
 <template>
   <div
+    data-part="root"
     :class="rootClass"
-    v-bind="rest">
+    v-bind="rest"
+    data-lp-code-block>
     <!-- Header -->
     <div
       v-if="showHeader"
-      class="flex items-center gap-2 border-b border-line bg-surface-soft px-3 py-1.5 text-muted"
+      :class="ui.header"
+      data-part="header"
     >
-      <span v-if="title" class="truncate text-ink">{{ title }}</span>
-      <span v-if="lang !== 'plain'" class="rounded-small bg-surface px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
+      <span v-if="title" :class="ui.title" data-part="title">{{ title }}</span>
+      <span v-if="lang !== 'plain'" :class="ui.lang" data-part="lang">
         {{ lang }}
       </span>
-      <div class="ml-auto flex items-center gap-1">
+      <div :class="ui.actions" data-part="actions">
         <button
           v-if="lockToggle"
           type="button"
-          class="group/lock flex items-center gap-1 rounded-small px-1.5 py-1 outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+          :class="ui.lock"
+          data-part="lock"
           :aria-label="locked ? text.unlock : text.lock"
           @click="toggleLock"
         >
@@ -280,7 +314,8 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
           :value="copyText"
           size="xs"
           variant="muted"
-          class="size-auto aspect-auto rounded-small px-1.5 py-1 font-normal hover:bg-transparent"
+          :class="ui.copy"
+          data-part="copy"
           :labels="{ copy: text.copy, copied: text.copied }"
         />
       </div>
@@ -290,24 +325,25 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
          folds we render segments (the textarea editor is folding-agnostic and is
          only used when unlocked, which authored docs never combine with folds). -->
     <div
-      class="lp-scrollbar-none relative"
       :style="height ? { height } : undefined"
-      :class="height ? (editing ? 'overflow-hidden' : 'overflow-auto') : ''"
+      :class="[ui.body, height ? (editing ? 'overflow-hidden' : 'overflow-auto') : '']"
+      data-part="body"
     >
       <!-- Editable overlay: only when unlocked and there are no folds. -->
       <textarea
         v-if="!locked && !hasFolds"
         :value="code"
         spellcheck="false"
-        class="lp-entry lp-scrollbar-none absolute inset-0 size-full resize-none overflow-auto whitespace-pre bg-transparent p-3 leading-relaxed text-transparent caret-brand outline-none"
-        :class="[wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre', lineNumbers ? 'pl-13' : '']"
+        data-part="editor"
+        :class="[ui.editor, wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre', lineNumbers ? 'pl-13' : '']"
         @input="onInput"
         @scroll="syncScroll"
       />
       <pre
         ref="preEl"
-        class="lp-scrollbar-none m-0 overflow-auto p-3 leading-relaxed"
+        data-part="pre"
         :class="[
+          ui.pre,
           wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre',
           editing ? 'lp-entry pointer-events-none' : '',
           editing && height ? 'h-full overflow-hidden' : '',
@@ -323,7 +359,8 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
             v-else
           ><button
               type="button"
-              class="lp-fold-toggle flex w-full items-center gap-1.5 rounded-small px-1 py-0.5 text-left text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              :class="ui.fold"
+              data-part="fold"
               :aria-expanded="openState[seg.id]"
               @click="toggleFold(seg.id)"
             ><LpIcon

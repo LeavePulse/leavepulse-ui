@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — a display:contents scope for palette commands, nothing to style */
 import { bindPaletteScopeElement, createPaletteRegistry, providePaletteScope, usePaletteCommands, usePaletteScope, type PaletteScope } from "../composables/usePaletteCommands"
 import type { ComponentPublicInstance } from "vue"
 import type { Command } from "./LpCommandPalette.vue"

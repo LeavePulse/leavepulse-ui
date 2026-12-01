@@ -1,6 +1,9 @@
 <script lang="ts">
 export default { inheritAttrs: false }
 
+/** The password field's own parts, for its `ui` prop, `lpConfig({ ui: { passwordInput } })` and `[data-part]` CSS; the field itself is LpInput's. */
+export type PasswordInputPart = "toggle"
+
 export interface PasswordInputLabels extends Record<string, string> {
   show: string
   hide: string
@@ -18,6 +21,7 @@ import { useFieldControl } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import LpInput from "./LpInput.vue"
 import RevealToggle from "./RevealToggle.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(defineProps<{
   modelValue?: string
@@ -35,7 +39,9 @@ const props = withDefaults(defineProps<{
   /** Control height, as on LpInput. */
   size?: "sm" | "md" | "lg"
   labels?: Partial<PasswordInputLabels>
-}>(), { revealable: true })
+  /** Class overrides per part: toggle (the show/hide button). The box, input and slots are LpInput's, styled through `class`. */
+  ui?: UiOverrides<PasswordInputPart>
+}>(), { revealable: true, ui: undefined })
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
 /** Whether the text shows; bind it to reveal or hide from outside. */
 const visible = defineModel<boolean>("visible", { default: false })
@@ -52,6 +58,8 @@ defineExpose({
   blur: () => inner.value?.blur(),
   select: () => inner.value?.select(),
 })
+
+const ui = useUi<PasswordInputPart>("passwordInput", () => ({ toggle: "size-auto rounded-inner p-1 hover:bg-transparent" }), () => props.ui)
 
 suppressPaletteDiscovery()
 </script>
@@ -84,7 +92,8 @@ suppressPaletteDiscovery()
         :show-label="text.show"
         :hide-label="text.hide"
         :disabled="field.disabled"
-        class="size-auto rounded-inner p-1 hover:bg-transparent"
+        :class="ui.toggle"
+        data-part="toggle"
       />
     </template>
   </LpInput>

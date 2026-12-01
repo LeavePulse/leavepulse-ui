@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The share bar's parts, for its `ui` prop, `lpConfig({ ui: { shareBar } })` and `[data-part]` CSS. */
+export type ShareBarPart = "root" | "label" | "bar" | "segment" | "legend" | "chip" | "swatch"
+
 /** One part of an LpShareBar. */
 export interface SharePart<D = unknown> {
   label: string
@@ -29,6 +32,7 @@ export interface SharePart<D = unknown> {
 import { computed } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useRevealedValue } from "../composables/useRevealedValue"
 import { formatNumber } from "./format"
 import { quotaSegments } from "./quota"
@@ -44,6 +48,12 @@ const props = withDefaults(
     sort?: boolean
     hideLegend?: boolean
     animateOnMount?: boolean
+    /**
+     * Classes per part: root, label (the name above), bar (the track),
+     * segment (each part on the bar), legend (the list), chip (a legend
+     * entry), swatch (its colour dot).
+     */
+    ui?: UiOverrides<ShareBarPart>
   }>(),
   { sort: false, hideLegend: false, animateOnMount: true },
 )
@@ -60,13 +70,18 @@ const segments = computed(() => {
 })
 const { el: anchor, revealed } = useRevealedValue(() => props.parts.length, { animateOnMount: () => props.animateOnMount })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col")
+const ui = useUi<ShareBarPart>(
+  "shareBar",
+  () => ({ root: "flex w-full flex-col", label: "mb-1.5 text-sm text-ink", bar: "", segment: "", legend: "", chip: "", swatch: "" }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div :ref="(el) => (anchor = el as Element | null)" v-bind="rest" :class="rootClass" data-lp-share-bar>
-    <span v-if="label" class="mb-1.5 text-sm text-ink" data-part="label">{{ label }}</span>
-    <StackedBar :segments="segments" :revealed="revealed" :format="fmt" :percent="pct" :legend="!hideLegend" tall />
+  <div :ref="(el) => (anchor = el as Element | null)" v-bind="rest" :class="rootClass" data-lp-share-bar data-part="root">
+    <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
+    <StackedBar :segments="segments" :revealed="revealed" :format="fmt" :percent="pct" :legend="!hideLegend" tall :ui="ui" />
     <!-- The legend is read as it is; without it, the same list for a screen reader. -->
     <ul v-if="hideLegend" class="sr-only" :aria-label="label">
       <li v-for="seg in segments" :key="seg.label">{{ seg.label }}, {{ fmt(seg.value) }}, {{ pct(seg.share) }}</li>

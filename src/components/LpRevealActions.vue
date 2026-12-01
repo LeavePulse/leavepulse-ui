@@ -12,6 +12,9 @@ export type RevealActionsSide = "auto" | "auto-x" | "auto-y" | "start" | "end" |
 /** `slide`: the content moves aside, cut off by the frame. `squeeze`: it shrinks away from them, still whole. */
 export type RevealActionsMode = "slide" | "squeeze"
 
+/** The reveal actions' parts, for their `ui` prop, `lpConfig({ ui: { revealActions } })` and `[data-part]` CSS. */
+export type RevealActionsPart = "root" | "content" | "strip" | "action" | "icon" | "label"
+
 /** Wording of LpRevealActions. */
 export type RevealActionsLabels = {
   /** Accessible name of the group of buttons. */
@@ -53,6 +56,7 @@ import { nodeWindow } from "../composables/realm"
 import { useGesture } from "../composables/useGesture"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
 import { useLook } from "../looks/look"
@@ -91,6 +95,12 @@ const props = withDefaults(
     /** Hold it open (true) or shut (false); `v-model:open` follows the pointer and focus too. */
     open?: boolean
     labels?: Partial<RevealActionsLabels>
+    /**
+     * Classes per part: root (the frame), content (the slot's box that moves
+     * aside), strip (the uncovered band holding the actions), action (a tile or
+     * round button), icon, label.
+     */
+    ui?: UiOverrides<RevealActionsPart>
   }>(),
   { side: "auto", mode: "slide", trigger: "hover", variant: "tiles", thickness: undefined, showLabels: true, bounce: 30, stagger: 40, disabled: false, open: undefined },
 )
@@ -362,10 +372,19 @@ const keyOf = (item: ActionFanItem, i: number) => item.id ?? `${item.label}-${i}
 onMounted(() => aim(null))
 onBeforeUnmount(() => clearTimeout(leaveTimer))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () =>
-    `group/reveal relative isolate block overflow-hidden rounded-card bg-surface-soft outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${swipeAxis.value === "x" ? "touch-pan-y" : "touch-pan-x"}`,
+const ui = useUi<RevealActionsPart>(
+  "revealActions",
+  () => ({
+    root: `group/reveal relative isolate block overflow-hidden rounded-card bg-surface-soft outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${swipeAxis.value === "x" ? "touch-pan-y" : "touch-pan-x"}`,
+    content: "relative z-10 size-full overflow-hidden will-change-transform",
+    strip: "absolute z-0 flex",
+    action: "lp-press flex items-center justify-center border shadow-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring",
+    icon: "",
+    label: "max-w-full truncate text-xs font-medium",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -379,6 +398,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       :data-side="edge"
       :data-mode="mode"
       data-lp-reveal-actions
+      data-part="root"
       @pointerenter="onEnter"
       @pointerleave="onLeave"
       @click="onClick"
@@ -388,8 +408,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     >
       <!-- Sliding, the frame clips the outer corners and the edge toward the actions stays straight; squeezed, the content is a smaller card of its own. -->
       <div
-        class="relative z-10 size-full overflow-hidden will-change-transform"
-        :class="mode === 'squeeze' && 'rounded-[max(4px,calc(var(--radius-card)-4px))]'"
+        :class="[ui.content, mode === 'squeeze' && 'rounded-[max(4px,calc(var(--radius-card)-4px))]']"
         :style="contentStyle"
         data-part="content"
       >
@@ -399,13 +418,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         role="group"
         :aria-label="labels.group"
         :inert="!open || undefined"
-        class="absolute z-0 flex"
-        :class="{
-          'inset-y-0 left-0 flex-col': edge === 'left',
-          'inset-y-0 right-0 flex-col': edge === 'right',
-          'inset-x-0 top-0': edge === 'top',
-          'inset-x-0 bottom-0': edge === 'bottom',
-        }"
+        :class="[
+          ui.strip,
+          {
+            'inset-y-0 left-0 flex-col': edge === 'left',
+            'inset-y-0 right-0 flex-col': edge === 'right',
+            'inset-x-0 top-0': edge === 'top',
+            'inset-x-0 bottom-0': edge === 'bottom',
+          },
+        ]"
         :style="[stripStyle, { padding: `${PAD}px`, gap: `${PAD}px` }]"
         :data-variant="variant"
         data-part="strip"
@@ -418,8 +439,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             :aria-disabled="item.disabled ? 'true' : undefined"
             :data-index="i"
             data-part="action"
-            class="lp-press flex items-center justify-center border shadow-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
             :class="[
+              ui.action,
               tileTone(item),
               variant === 'buttons'
                 ? 'm-auto size-10 shrink-0 rounded-full'
@@ -433,8 +454,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
               :class="[open ? 'opacity-100' : 'opacity-0', stepped() && 'transition-none']"
               :style="tileStyle(i)"
             >
-              <LpIcon :name="item.icon" :size="20" />
-              <span v-if="labelled" class="max-w-full truncate text-xs font-medium" data-part="label">{{ item.label }}</span>
+              <LpIcon :name="item.icon" :size="20" :class="ui.icon || undefined" data-part="icon" />
+              <span v-if="labelled" :class="ui.label" data-part="label">{{ item.label }}</span>
             </span>
           </button>
         </LpTooltip>

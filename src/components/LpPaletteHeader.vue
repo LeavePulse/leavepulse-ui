@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The preview header's parts, for its `ui` prop, `lpConfig({ ui: { paletteHeader } })` and `[data-part]` CSS. */
+export type PaletteHeaderPart = "root" | "row" | "media" | "tile" | "text" | "eyebrow" | "title" | "subtitle" | "extra" | "lead"
+</script>
+
 <script setup lang="ts">
 /*
  * The head of a palette preview: what kind of thing this is (eyebrow), its
@@ -24,6 +29,7 @@
  * to the initials or the icon when the link is dead.
  */
 import { computed } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpAvatar from "./LpAvatar.vue"
 import LpIcon from "./LpIcon.vue"
 import HighlightText from "./HighlightText.vue"
@@ -40,7 +46,30 @@ const props = defineProps<{
   icon?: string
   /** Picture beside the title; wins over `icon`, which becomes its fallback. */
   image?: string | CommandImage | null
+  /**
+   * Classes for the header's parts: root, row (picture and name side by side),
+   * media (the picture), tile (the icon's soft square), text (the name column),
+   * eyebrow, title, subtitle, extra (the default slot's badges), lead.
+   */
+  ui?: UiOverrides<PaletteHeaderPart>
 }>()
+
+const ui = useUi<PaletteHeaderPart>(
+  "paletteHeader",
+  () => ({
+    root: "lp-palette-header",
+    row: "lp-palette-header__row",
+    media: "lp-palette-header__media",
+    tile: "lp-palette-header__tile",
+    text: "lp-palette-header__text",
+    eyebrow: "lp-palette-header__eyebrow",
+    title: "lp-palette-header__title",
+    subtitle: "lp-palette-header__subtitle",
+    extra: "lp-palette-header__extra",
+    lead: "lp-palette-header__lead",
+  }),
+  () => props.ui,
+)
 
 const picture = computed<CommandImage | null>(() => {
   if (!props.image) return null
@@ -50,8 +79,8 @@ const picture = computed<CommandImage | null>(() => {
 </script>
 
 <template>
-  <header class="lp-palette-header">
-    <div class="lp-palette-header__row">
+  <header :class="ui.root" data-part="root" data-lp-palette-header>
+    <div :class="ui.row" data-part="row">
       <slot name="media">
         <LpAvatar
           v-if="picture"
@@ -61,22 +90,23 @@ const picture = computed<CommandImage | null>(() => {
           :icon="picture.icon"
           :shape="picture.shape ?? 'soft'"
           :pixel-size="44"
-          class="lp-palette-header__media"
+          :class="ui.media"
+          data-part="media"
         />
-        <span v-else-if="icon" class="lp-palette-header__tile">
+        <span v-else-if="icon" :class="ui.tile" data-part="tile">
           <LpIcon :name="icon" :size="18" />
         </span>
       </slot>
-      <div class="lp-palette-header__text">
-        <p v-if="eyebrow" class="lp-palette-header__eyebrow">{{ eyebrow }}</p>
-        <h3 v-if="title?.length || $slots.title" class="lp-palette-header__title">
+      <div :class="ui.text" data-part="text">
+        <p v-if="eyebrow" :class="ui.eyebrow" data-part="eyebrow">{{ eyebrow }}</p>
+        <h3 v-if="title?.length || $slots.title" :class="ui.title" data-part="title">
           <slot name="title"><HighlightText v-if="title" :text="title" /></slot>
         </h3>
-        <p v-if="subtitle?.length" class="lp-palette-header__subtitle"><HighlightText :text="subtitle" /></p>
+        <p v-if="subtitle?.length" :class="ui.subtitle" data-part="subtitle"><HighlightText :text="subtitle" /></p>
       </div>
     </div>
-    <div v-if="$slots.default" class="lp-palette-header__extra"><slot /></div>
-    <p v-if="lead?.length || $slots.lead" class="lp-palette-header__lead">
+    <div v-if="$slots.default" :class="ui.extra" data-part="extra"><slot /></div>
+    <p v-if="lead?.length || $slots.lead" :class="ui.lead" data-part="lead">
       <slot name="lead"><HighlightText v-if="lead" :text="lead" /></slot>
     </p>
   </header>

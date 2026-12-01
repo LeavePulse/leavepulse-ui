@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The glow border's parts, for its `ui` prop, `lpConfig({ ui: { glowBorder } })` and `[data-part]` CSS. */
+export type GlowBorderPart = "root"
+
 export default { inheritAttrs: false }
 </script>
 
@@ -21,6 +24,7 @@ export default { inheritAttrs: false }
  */
 import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -39,11 +43,14 @@ const props = withDefaults(
     active?: boolean
     /** Element to render as. */
     as?: string
+    /** Class overrides per part: root (the wrapper that paints the ring round its edge). */
+    ui?: UiOverrides<GlowBorderPart>
   }>(),
   { width: 1.5, speed: 4, active: true, as: "div" },
 )
 
-const { class: classes, attrs: rest } = useMergedAttrs(() => "lp-glow-border rounded-card")
+const ui = useUi<GlowBorderPart>("glowBorder", () => ({ root: "lp-glow-border rounded-card" }), () => props.ui)
+const { class: classes, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const style = computed(() => ({
   "--lp-glow-width": `${props.width}px`,
@@ -54,7 +61,7 @@ const style = computed(() => ({
 </script>
 
 <template>
-  <component :is="as" :class="classes" :style="style" :data-lp-glow-off="active ? undefined : ''" v-bind="rest">
+  <component :is="as" :class="classes" :style="style" data-lp-glow-border data-part="root" :data-lp-glow-off="active ? undefined : ''" v-bind="rest">
     <slot />
   </component>
 </template>

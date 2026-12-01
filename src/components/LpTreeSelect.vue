@@ -22,6 +22,9 @@ export type TreeSelectLabels = {
   expandAll: string
   collapseAll: string
 }
+
+/** The tree select's parts, for its `ui` prop, `lpConfig({ ui: { treeSelect } })` and `[data-part]` CSS. */
+export type TreeSelectPart = "root" | "trigger" | "value" | "chevron" | "panel" | "body" | "tree"
 </script>
 
 <script setup lang="ts">
@@ -57,6 +60,7 @@ import { mergeDescribedBy, useOwnField } from "../composables/useField"
 import FieldWrapper from "./FieldWrapper.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { ancestorIds, subtreeIds, type FileNode } from "./fileTree"
 import LpFileTree from "./LpFileTree.vue"
 import LpIcon from "./LpIcon.vue"
@@ -73,8 +77,13 @@ const props = withDefaults(
     /** A message under the field, as on LpInput (what `form.field()` hands it). */
     error?: string
     labels?: Partial<TreeSelectLabels>
+    /**
+     * Class overrides per part: root, trigger (the field button), value (its text),
+     * chevron, panel (the popover), body (the box the tree scrolls in), tree (the LpFileTree).
+     */
+    ui?: UiOverrides<TreeSelectPart>
   }>(),
-  { multiple: false, branches: false, searchable: true, disabled: false },
+  { ui: undefined, multiple: false, branches: false, searchable: true, disabled: false },
 )
 const model = defineModel<string | string[] | undefined>()
 const labels = useLabels<TreeSelectLabels>(
@@ -208,16 +217,30 @@ function onSelect(node: FileNode) {
 /* Inside LpFormField: named by its label plus the pick, its error linked, the tree named too. */
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 const valueId = `${useId()}-value`
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full", () => ownAttrs())
+const ui = useUi<TreeSelectPart>(
+  "treeSelect",
+  () => ({
+    root: "w-full",
+    trigger:
+      "flex h-(--size-control-md) w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-start text-sm text-ink outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
+    value: "min-w-0 flex-1 truncate",
+    chevron: "shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]",
+    panel: "w-(--reka-popover-trigger-width) min-w-56 p-0",
+    body: "flex max-h-80 flex-col p-1 [&>*]:min-h-0",
+    tree: "",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 </script>
 
 <template>
   <FieldWrapper v-bind="wrapper">
-  <div :class="rootClass" data-lp-tree-select>
+  <div :class="rootClass" data-lp-tree-select data-part="root">
     <LpPopover
       v-model:open="open"
       align="start"
-      panel-class="w-(--reka-popover-trigger-width) min-w-56 p-0"
+      :panel-class="ui.panel"
       @open-auto-focus="onOpenFocus"
       @close-auto-focus="onCloseFocus"
     >
@@ -228,22 +251,24 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "w-full", () => o
           type="button"
           :id="field.id"
           :disabled="field.disabled"
-          class="flex h-(--size-control-md) w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-start text-sm text-ink outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55"
-          :class="field.invalid ? 'border-danger' : 'border-line'"
+          :class="[ui.trigger, field.invalid ? 'border-danger' : 'border-line']"
+          data-part="trigger"
           aria-haspopup="tree"
           :aria-labelledby="field.labelId ? `${field.labelId} ${valueId}` : undefined"
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
           @keydown="onTriggerKey"
         >
-          <span :id="valueId" class="min-w-0 flex-1 truncate" :class="triggerText ? '' : 'text-muted'">{{ triggerText || labels.placeholder }}</span>
-          <LpIcon name="lucide:chevron-down" :size="16" class="shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]" :class="open ? 'rotate-180' : ''" />
+          <span :id="valueId" :class="[ui.value, triggerText ? '' : 'text-muted']" data-part="value">{{ triggerText || labels.placeholder }}</span>
+          <LpIcon name="lucide:chevron-down" :size="16" :class="[ui.chevron, open ? 'rotate-180' : '']" data-part="chevron" />
         </button>
       </template>
       <!-- The tree fills the box and scrolls inside it; its root must be allowed to shrink to it. -->
-      <div class="flex max-h-80 flex-col p-1 [&>*]:min-h-0" @keydown="onPanelKey">
+      <div :class="ui.body" data-part="body" @keydown="onPanelKey">
         <LpFileTree
           ref="tree"
+          :class="ui.tree"
+          data-part="tree"
           v-model:expanded="expanded"
           v-model:query="query"
           :nodes="mapped.nodes"

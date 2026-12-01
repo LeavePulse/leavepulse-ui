@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The number flow's parts, for its `ui` prop, `lpConfig({ ui: { numberFlow } })` and `[data-part]` CSS. */
+export type NumberFlowPart = "root" | "prefix" | "track" | "digit" | "suffix"
+</script>
+
 <script setup lang="ts">
 /*
  * A number whose DIGITS roll, like an odometer.
@@ -41,6 +46,7 @@ import { useLocale } from "../composables/useLocale"
 import { decimalMark } from "./format"
 import { useRevealedValue } from "../composables/useRevealedValue"
 import { compactNumber } from "./format"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -76,6 +82,11 @@ const props = withDefaults(
      * above when shrinking; `trend` forces one way).
      */
     motion?: "roll" | "pop"
+    /**
+     * Classes per part: root, prefix, track (the row of digits), digit (one
+     * digit's window or a separator), suffix.
+     */
+    ui?: UiOverrides<NumberFlowPart>
   }>(),
   { duration: 700, decimals: 0, animateOnMount: true, trend: "auto", motion: "roll" },
 )
@@ -427,6 +438,18 @@ const offsetFor = (digit: number) => {
 const label = computed(
   () => `${props.prefix ?? ""}${formatAt(props.value, false)}${props.suffix ?? ""}`,
 )
+
+const ui = useUi<NumberFlowPart>(
+  "numberFlow",
+  () => ({
+    root: "lp-nf inline-flex items-baseline tabular-nums",
+    prefix: "whitespace-pre",
+    track: "lp-nf__track inline-flex items-baseline",
+    digit: "lp-nf__cell",
+    suffix: "whitespace-pre",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
@@ -434,21 +457,22 @@ const label = computed(
        from assistive tech, which would otherwise announce every frame. -->
   <span
     ref="revealAnchor"
-    class="lp-nf inline-flex items-baseline tabular-nums"
-    :class="popping && ['lp-nf--pop', `lp-nf--pop-${popDir}`]"
+    :class="[ui.root, popping && ['lp-nf--pop', `lp-nf--pop-${popDir}`]]"
+    data-lp-number-flow
+    data-part="root"
   >
     <span class="sr-only">{{ label }}</span>
     <!-- `pre`: a flex item drops its leading and trailing spaces, so " ms"
          as a suffix printed "12.8ms". -->
-    <span v-if="prefix" aria-hidden="true" class="whitespace-pre">{{ prefix }}</span>
+    <span v-if="prefix" aria-hidden="true" :class="ui.prefix" data-part="prefix">{{ prefix }}</span>
 
-    <span class="lp-nf__track inline-flex items-baseline" aria-hidden="true">
+    <span :class="ui.track" aria-hidden="true" data-part="track">
       <TransitionGroup name="lp-nf-cell" @before-leave="pinLeaving">
         <span
           v-for="cell in cells"
           :key="cell.key"
-          class="lp-nf__cell"
-          :class="{ 'lp-nf__cell--pad': cell.isPad, 'lp-nf__cell--gap': cell.isGap }"
+          :class="[ui.digit, { 'lp-nf__cell--pad': cell.isPad, 'lp-nf__cell--gap': cell.isGap }]"
+          data-part="digit"
           :style="popping ? { '--lp-nf-i': popOrder.get(cell.key) ?? 0 } : undefined"
         >
           <!-- A digit is a window onto its strip; a separator is just a glyph.
@@ -469,7 +493,7 @@ const label = computed(
       </TransitionGroup>
     </span>
 
-    <span v-if="suffix" aria-hidden="true" class="whitespace-pre">{{ suffix }}</span>
+    <span v-if="suffix" aria-hidden="true" :class="ui.suffix" data-part="suffix">{{ suffix }}</span>
   </span>
 </template>
 

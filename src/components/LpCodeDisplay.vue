@@ -9,6 +9,9 @@ export interface CodeDisplayLabels extends Record<string, string> {
   expired: string
   saved: string
 }
+
+/** The code display's parts, for its `ui` prop, `lpConfig({ ui: { codeDisplay } })` and `[data-part]` CSS. */
+export type CodeDisplayPart = "root" | "row" | "code" | "group" | "char" | "separator" | "actions" | "reveal" | "copy" | "expiry" | "ack"
 </script>
 
 <script setup lang="ts">
@@ -40,6 +43,7 @@ import FieldWrapper from "./FieldWrapper.vue"
 import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useNow } from "../composables/useNow"
 import LpCheckbox from "./LpCheckbox.vue"
 import LpCopyButton from "./LpCopyButton.vue"
@@ -77,8 +81,15 @@ const props = withDefaults(
     ack?: boolean
     size?: "sm" | "md" | "lg"
     labels?: Partial<CodeDisplayLabels>
+    /**
+     * Class overrides per part: root, row (the code and its buttons), code (the
+     * characters), group (one run between separators), char (one character cell),
+     * separator, actions (the button pair), reveal (the show/hide button), copy (the
+     * copy button), expiry (the countdown line), ack (the "I've saved this" box).
+     */
+    ui?: UiOverrides<CodeDisplayPart>
   }>(),
-  { separator: "", copyAs: "raw", copyable: true, size: "md" },
+  { ui: undefined, separator: "", copyAs: "raw", copyable: true, size: "md" },
 )
 
 const emit = defineEmits<{
@@ -152,25 +163,43 @@ const SIZE = {
 
 /* `label`, `hint`, `error` as on LpInput: the display wraps itself in LpFormField and is named by its label. */
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ label: props.label, hint: props.hint, error: props.error }))
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-w-full flex-col gap-3", () => ownAttrs())
+const ui = useUi<CodeDisplayPart>(
+  "codeDisplay",
+  () => ({
+    root: "inline-flex max-w-full flex-col gap-3",
+    row: "flex flex-wrap items-center gap-x-2 gap-y-1",
+    code: "flex flex-wrap items-center font-mono font-semibold tracking-normal text-ink tabular-nums transition-opacity duration-(--duration-medium)",
+    group: "inline-flex",
+    char: "w-[1ch]",
+    separator: "-mx-1 select-none text-muted/70",
+    actions: "flex items-center gap-0.5",
+    reveal: "",
+    copy: "text-muted hover:text-ink",
+    expiry: "flex max-w-64 flex-wrap items-center gap-1.5 text-xs",
+    ack: "",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 </script>
 
 <template>
   <FieldWrapper v-bind="wrapper">
-  <div :class="rootClass" v-bind="rest" :role="field.labelId ? 'group' : undefined" :aria-labelledby="field.labelId">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+  <div :class="rootClass" data-lp-code-display data-part="root" v-bind="rest" :role="field.labelId ? 'group' : undefined" :aria-labelledby="field.labelId">
+    <div :class="ui.row" data-part="row">
       <div
-        class="flex flex-wrap items-center font-mono font-semibold tracking-normal text-ink tabular-nums transition-opacity duration-(--duration-medium)"
-        :class="[SIZE[size].text, SIZE[size].gap, expired ? 'opacity-35' : '']"
+        data-part="code"
+        :class="[ui.code, SIZE[size].text, SIZE[size].gap, expired ? 'opacity-35' : '']"
       >
         <span class="sr-only">{{ hidden ? text.hidden : spoken }}</span>
         <template v-for="(group, g) in parts" :key="g">
           <span
             v-if="g > 0 && separator"
             aria-hidden="true"
-            class="-mx-1 select-none text-muted/70"
+            :class="ui.separator"
+            data-part="separator"
           >{{ separator }}</span>
-          <span aria-hidden="true" class="inline-flex">
+          <span aria-hidden="true" :class="ui.group" data-part="group">
             <!-- One cell per character, each exactly 1ch, so dots and
                  characters take the same room and nothing shifts on reveal. -->
             <LpRollingText
@@ -179,16 +208,19 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
               :value="hidden ? '•' : char"
               mode="flip"
               :duration="260 + (g * 4 + c) * 28"
-              class="w-[1ch]"
+              :class="ui.char"
+              data-part="char"
             />
           </span>
         </template>
       </div>
 
-      <div class="flex items-center gap-0.5">
+      <div :class="ui.actions" data-part="actions">
         <RevealToggle
           v-if="masked"
           v-model="revealed"
+          :class="ui.reveal"
+          data-part="reveal"
           :icon-size="SIZE[size].icon"
           :show-label="text.show"
           :hide-label="text.hide"
@@ -197,7 +229,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
           v-if="copyable"
           :value="copyText"
           size="sm"
-          class="text-muted hover:text-ink"
+          :class="ui.copy"
+          data-part="copy"
           :disabled="expired"
           @copied="(t: string) => emit('copied', t)"
         />
@@ -215,7 +248,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
       <!-- LpCountdown lays its digits and its bar out itself; `contents` lets
            them join this row instead, so the label sits beside the digits and
            the bar wraps onto a line of its own under all three. -->
-      <div class="flex max-w-64 flex-wrap items-center gap-1.5 text-xs" :class="expired ? 'text-danger' : 'text-muted'">
+      <div :class="[ui.expiry, expired ? 'text-danger' : 'text-muted']" data-part="expiry">
         <LpIcon :name="expired ? 'lucide:timer-off' : 'lucide:timer'" :size="12" />
         <LpRollingText :value="expired ? text.expired : text.expiresIn" align="start" />
         <LpCountdown
@@ -232,7 +265,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex max-
       </div>
     </slot>
 
-    <LpCheckbox v-if="ack" v-model="saved" :label="text.saved" />
+    <LpCheckbox v-if="ack" v-model="saved" :label="text.saved" :class="ui.ack" />
   </div>
   </FieldWrapper>
 </template>

@@ -7,6 +7,9 @@ export interface EditableLabels extends Record<string, string> {
   saving: string
   failed: string
 }
+
+/** The editable text's parts, for its `ui` prop, `lpConfig({ ui: { editable } })` and `[data-part]` CSS. */
+export type EditablePart = "root" | "display" | "placeholder" | "text" | "loader" | "icon" | "box" | "input" | "notice"
 </script>
 
 <script setup lang="ts">
@@ -37,6 +40,7 @@ import { computed, nextTick, ref, watch } from "vue"
 import { useFieldNotice } from "../composables/useFieldNotice"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useView, viewDocument } from "../composables/useView"
 import LpFieldNotice from "./LpFieldNotice.vue"
 import LpIcon from "./LpIcon.vue"
@@ -75,8 +79,14 @@ const props = withDefaults(
     /** `inherit` takes the font of the text around it, for a page title or a heading. */
     size?: "sm" | "md" | "lg" | "inherit"
     labels?: Partial<EditableLabels & { required: string }>
+    /**
+     * Class overrides per part: root, display (the text while reading), placeholder
+     * (shown when empty), text, loader (the spinner while saving), icon (the pencil),
+     * box (the frame while editing), input, notice (where an error shows under it).
+     */
+    ui?: UiOverrides<EditablePart>
   }>(),
-  { modelValue: "", trim: true, size: "md" },
+  { ui: undefined, modelValue: "", trim: true, size: "md" },
 )
 
 const view = useView()
@@ -211,11 +221,27 @@ const PAD = { sm: "px-1.5 py-0.5 text-xs", md: "px-2 py-1 text-sm", lg: "px-2.5 
 const spinnerSize = computed(() => (props.size === "sm" ? 11 : 13))
 const singleLineRoll = computed(() => !props.multiline && shown.value.length <= 60 && !!shown.value)
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-block max-w-full align-baseline")
+const ui = useUi<EditablePart>(
+  "editable",
+  () => ({
+    root: "relative inline-block max-w-full align-baseline",
+    display:
+      "group/edit relative inline-flex max-w-full items-baseline gap-1.5 rounded-control border border-transparent outline-none transition-[background-color,border-color,opacity] duration-(--duration-fast)",
+    placeholder: "text-muted italic",
+    text: "min-w-0",
+    loader: "shrink-0 self-center text-muted",
+    icon: "shrink-0 self-center text-muted opacity-0 transition-opacity duration-(--duration-fast) group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 [@media(hover:none)]:opacity-60",
+    box: "relative inline-grid max-w-full min-w-0 rounded-control border bg-surface-soft focus-within:ring-2 focus-within:ring-ring",
+    input: "lp-entry col-start-1 row-start-1 w-full min-w-0 resize-none overflow-hidden bg-transparent text-ink outline-none placeholder:text-muted",
+    notice: "pointer-events-none absolute top-full left-0 h-0 w-[min(22rem,80vw)]",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span :class="rootClass">
+  <span :class="rootClass" data-lp-editable data-part="root">
     <LpShift axis="both" class="max-w-full">
       <!-- Reading: the text itself, a button to assistive tech. -->
       <span
@@ -228,8 +254,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
         :aria-label="interactive ? `${text.edit} ${label ?? ''}: ${shown || placeholder || text.empty}`.replace(' :', ':') : undefined"
         :aria-busy="pending !== null || undefined"
         :title="pending !== null ? text.saving : undefined"
-        class="group/edit relative inline-flex max-w-full items-baseline gap-1.5 rounded-control border border-transparent outline-none transition-[background-color,border-color,opacity] duration-(--duration-fast)"
+        data-part="display"
         :class="[
+          ui.display,
           PAD[size],
           interactive ? 'cursor-text hover:border-line hover:bg-ink/[0.04] focus-visible:ring-2 focus-visible:ring-ring' : '',
           disabled ? 'cursor-not-allowed opacity-55' : '',
@@ -239,9 +266,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
         @click="open()"
         @keydown="onIdleKey"
       >
-        <span v-if="!shown" class="text-muted italic">{{ placeholder ?? text.empty }}</span>
-        <LpRollingText v-else-if="singleLineRoll" :value="shown" align="start" class="min-w-0" />
-        <span v-else class="min-w-0" :class="multiline ? '' : 'truncate'">{{ shown }}</span>
+        <span v-if="!shown" :class="ui.placeholder" data-part="placeholder">{{ placeholder ?? text.empty }}</span>
+        <LpRollingText v-else-if="singleLineRoll" :value="shown" align="start" :class="ui.text" data-part="text" />
+        <span v-else :class="[ui.text, multiline ? '' : 'truncate']" data-part="text">{{ shown }}</span>
         <!-- At once, since it takes the pencil's place; silent, since the
              text's aria-busy already says it. -->
         <LpLoader
@@ -249,14 +276,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
           size="inline"
           :delay="0"
           aria-hidden="true"
-          class="shrink-0 self-center text-muted"
+          :class="ui.loader"
+          data-part="loader"
           :style="{ fontSize: `${spinnerSize}px` }"
         />
         <LpIcon
           v-else-if="interactive"
           name="lucide:pencil"
           :size="spinnerSize"
-          class="shrink-0 self-center text-muted opacity-0 transition-opacity duration-(--duration-fast) group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 [@media(hover:none)]:opacity-60"
+          :class="ui.icon"
+          data-part="icon"
         />
       </span>
 
@@ -266,8 +295,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
            ~20 characters would be the box's minimum. -->
       <span v-else class="inline-flex max-w-full items-baseline gap-1.5">
       <span
-        class="relative inline-grid max-w-full min-w-0 rounded-control border bg-surface-soft focus-within:ring-2 focus-within:ring-ring"
-        :class="notice.tone.value === 'danger' && notice.message.value ? 'border-danger' : 'border-brand'"
+        data-part="box"
+        :class="[ui.box, notice.tone.value === 'danger' && notice.message.value ? 'border-danger' : 'border-brand']"
       >
         <span
           aria-hidden="true"
@@ -287,8 +316,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
           :disabled="disabled"
           :readonly="readonly"
           :rows="multiline ? 1 : undefined"
-          class="lp-entry col-start-1 row-start-1 w-full min-w-0 resize-none overflow-hidden bg-transparent text-ink outline-none placeholder:text-muted"
-          :class="PAD[size]"
+          :class="[ui.input, PAD[size]]"
+          data-part="input"
           @input="draft = ($event.target as HTMLInputElement).value"
           @keydown="onFieldKey"
           @blur="commit(false)"
@@ -299,7 +328,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative inline-
     </LpShift>
     <!-- The note may be wider than a short text: it gets its own room under
          the text rather than being clipped to the text's width. -->
-    <span class="pointer-events-none absolute top-full left-0 h-0 w-[min(22rem,80vw)]">
+    <span :class="ui.notice" data-part="notice">
       <LpFieldNotice :notice="notice" />
     </span>
   </span>

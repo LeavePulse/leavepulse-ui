@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The page scrollbar's parts, for its `ui` prop, `lpConfig({ ui: { pageScrollbar } })` and `[data-part]` CSS. */
+export type PageScrollbarPart = "root" | "thumb"
+</script>
+
 <script setup lang="ts">
 /*
  * The kit's overlay scrollbar for the document itself, for a page that scrolls
@@ -23,11 +28,19 @@
  * change eases.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
-import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
 import { BAR_FADE, BAR_Y, BAR_Y_SIZE, hideNativeBar, pageToward, SCROLL_HIDE_DELAY_MS, THUMB_Y, THUMB_Y_ROUND } from "./scrollbar"
 
-const props = withDefaults(defineProps<{ top?: string; bottom?: string }>(), { top: "0px", bottom: "0px" })
+const props = withDefaults(
+  defineProps<{
+    top?: string
+    bottom?: string
+    /** Classes for the bar's parts: root (the track along the window's edge), thumb. */
+    ui?: UiOverrides<PageScrollbarPart>
+  }>(),
+  { top: "0px", bottom: "0px" },
+)
 
 /* Shorter than this the thumb is hard to catch; reka's bar holds the same floor. */
 const MIN_THUMB_PX = 18
@@ -176,13 +189,13 @@ onBeforeUnmount(() => {
   releaseNative?.()
 })
 
-const barClass = computed(() =>
-  mergeClass(
-    BAR_Y,
-    BAR_Y_SIZE.wall,
-    BAR_FADE,
-    "fixed right-0 z-(--z-sticky) transition-[top,bottom] duration-[var(--duration-medium)] ease-[var(--ease-settle)] print:hidden",
-  ),
+const ui = useUi<PageScrollbarPart>(
+  "pageScrollbar",
+  () => ({
+    root: `${BAR_Y} ${BAR_Y_SIZE.wall} ${BAR_FADE} fixed right-0 z-(--z-sticky) transition-[top,bottom] duration-[var(--duration-medium)] ease-[var(--ease-settle)] print:hidden`,
+    thumb: `absolute right-px ${THUMB_Y} ${THUMB_Y_ROUND.wall}`,
+  }),
+  () => props.ui,
 )
 </script>
 
@@ -192,7 +205,8 @@ const barClass = computed(() =>
     ref="barEl"
     aria-hidden="true"
     data-lp-page-scrollbar
-    :class="barClass"
+    :class="ui.root"
+    data-part="root"
     :data-state="active && scrollable ? state : undefined"
     :style="{ top: props.top, bottom: props.bottom, visibility: active && scrollable ? undefined : 'hidden' }"
     @pointerenter="onEnter"
@@ -201,8 +215,8 @@ const barClass = computed(() =>
   >
     <div
       data-lp-thumb
-      class="absolute right-px"
-      :class="[THUMB_Y, THUMB_Y_ROUND.wall]"
+      :class="ui.thumb"
+      data-part="thumb"
       :style="{ top: `${thumb.top}px`, height: `${thumb.height}px` }"
       @pointerdown.stop="onThumbPointerDown"
     />

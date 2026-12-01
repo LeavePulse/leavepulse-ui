@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The pull-to-refresh's parts, for its `ui` prop, `lpConfig({ ui: { pullToRefresh } })` and `[data-part]` CSS. */
+export type PullToRefreshPart = "root" | "indicator" | "badge" | "icon" | "button" | "scroller"
+
 /** Wording of LpPullToRefresh. */
 export type PullToRefreshLabels = {
   pull: string
@@ -39,6 +42,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -54,6 +58,13 @@ const props = withDefaults(
     /** A refresh button at the top for a mouse and the keyboard: `auto` where the pointer is fine. */
     button?: boolean | "auto"
     labels?: Partial<PullToRefreshLabels>
+    /**
+     * Classes per part: root, indicator (the strip that rides down with the
+     * pull), badge (its round chip), icon (the arrow or spinner in it), button
+     * (the refresh button for pointer and keyboard), scroller (the content's
+     * scrolling box).
+     */
+    ui?: UiOverrides<PullToRefreshPart>
   }>(),
   { threshold: 72, button: "auto" },
 )
@@ -136,29 +147,41 @@ async function run() {
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 const keep = ref<HTMLElement | null>(null)
 useFocusKeeper(keep)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex min-h-0 flex-col overflow-hidden")
+const ui = useUi<PullToRefreshPart>(
+  "pullToRefresh",
+  () => ({
+    root: "relative flex min-h-0 flex-col overflow-hidden",
+    indicator: "pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center",
+    badge: "grid size-9 place-items-center rounded-full border border-line bg-surface-raised text-muted shadow-md",
+    icon: "",
+    button: "absolute end-2 top-2 z-[2] rounded-full text-muted hover:text-ink aria-busy:cursor-progress",
+    scroller: "min-h-0 flex-1 overflow-y-auto overscroll-y-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-pull-to-refresh :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'" @contextmenu="forwardContextMenu">
+  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-pull-to-refresh data-part="root" :data-state="busy ? 'refreshing' : armed ? 'armed' : pulling ? 'pulling' : 'idle'" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">
     <!-- The indicator rides down with the pull and turns as it nears the threshold. -->
     <div
-      class="pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center"
       :style="{ transform: `translateY(${pull - 40}px)`, opacity: Math.min(1, pull / (threshold * 0.6)) }"
-      :class="pulling ? '' : 'transition-[transform,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none'"
+      :class="[ui.indicator, pulling ? '' : 'transition-[transform,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none']"
       aria-hidden="true"
+      data-part="indicator"
     >
-      <span class="grid size-9 place-items-center rounded-full border border-line bg-surface-raised text-muted shadow-md">
-        <LpLoader v-if="busy" size="inline" :delay="0" class="text-[18px] text-brand" />
+      <span :class="ui.badge" data-part="badge">
+        <LpLoader v-if="busy" size="inline" :delay="0" :class="['text-[18px] text-brand', ui.icon]" data-part="icon" />
         <LpIcon
           v-else
           name="lucide:arrow-down"
           :size="17"
-          class="transition-[rotate,color] duration-[var(--duration-fast)]"
-          :class="armed ? 'rotate-180 text-brand' : ''"
+          :class="['transition-[rotate,color] duration-[var(--duration-fast)]', ui.icon, armed ? 'rotate-180 text-brand' : '']"
+          data-part="icon"
           :style="armed ? undefined : { rotate: `${Math.min(1, pull / threshold) * 150}deg` }"
         />
       </span>
@@ -166,7 +189,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
     <LpButton
       v-if="showButton"
       variant="ghost" size="xs" square
-      class="absolute end-2 top-2 z-[2] rounded-full text-muted hover:text-ink aria-busy:cursor-progress"
+      :class="ui.button"
+      data-part="button"
       :aria-label="labels.refresh"
       :disabled="disabled"
       :aria-disabled="busy ? 'true' : undefined"
@@ -179,8 +203,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex mi
     <div
       ref="scroller"
       tabindex="0"
-      class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      :class="pulling ? '' : 'transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none'"
+      data-part="scroller"
+      :class="[ui.scroller, pulling ? '' : 'transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none']"
       :style="{ transform: pull ? `translateY(${pull}px)` : undefined }"
       @touchstart.passive="onTouchstart"
       @touchend="onTouchend"

@@ -63,6 +63,7 @@ import {
 } from "./color"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -76,6 +77,9 @@ import { useOutsideGuard, usePortalTarget } from "../composables/useView"
  * the component usable bare. Without this an app in another language would
  * still announce "Saturation and brightness" to a screen reader.
  */
+/** The colour picker's parts, for its `ui` prop, `lpConfig({ ui: { colorPicker } })` and `[data-part]` CSS. */
+export type ColorPickerPart = "root" | "panel" | "swatch" | "trigger" | "chip" | "value" | "chevron" | "body" | "area" | "areaThumb" | "hue" | "thumb" | "alpha" | "inputRow" | "sample" | "input" | "section" | "heading" | "grid" | "preset"
+
 export interface ColorPickerLabels extends Partial<Record<string, string>> {
   saturation?: string
   hue?: string
@@ -167,8 +171,19 @@ const props = withDefaults(
      * strings; a string here wins over the label.
      */
     copyToast?: string | false
+    /**
+     * Class overrides per part: root (what the popover anchors to), swatch (the
+     * round trigger of `variant="swatch"`), trigger (the field trigger), chip (its
+     * colour square), value (its text), chevron, panel (the popover), body (its
+     * column), area (the saturation and value field), areaThumb (its knob), hue (the
+     * hue rail), alpha (the opacity rail), thumb (the rails' knobs), inputRow (the
+     * text field's box), sample (the colour beside it), input, section (a swatch
+     * row), heading (its title), grid (its swatches), preset (one swatch).
+     */
+    ui?: UiOverrides<ColorPickerPart>
   }>(),
   {
+    ui: undefined,
     modelValue: "#3b82f6",
     format: "hex",
     alpha: false,
@@ -699,6 +714,33 @@ const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
 // the page) is not "outside" for this layer.
 const guardOutside = useOutsideGuard()
+
+const ui = useUi<ColorPickerPart>(
+  "colorPicker",
+  () => ({
+    root: props.variant === "swatch" ? "inline-block" : "block w-full",
+    panel: [POPOVER_PANEL, PANEL_FIT, "z-(--z-popover) w-64 select-none rounded-card p-3 outline-none"].join(" "),
+    swatch: "relative shrink-0 overflow-hidden rounded-full outline-none ring-2 ring-offset-2 ring-offset-surface-raised lp-press hover:scale-110 focus-visible:ring-ring data-[state=open]:ring-brand disabled:cursor-not-allowed disabled:opacity-55",
+    trigger: "group inline-flex w-full items-center gap-2 rounded-control border bg-surface-soft px-2 text-left text-ink outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-brand disabled:cursor-not-allowed disabled:opacity-55",
+    chip: "relative size-5 shrink-0 overflow-hidden rounded-inner",
+    value: "min-w-0 flex-1 truncate font-mono text-xs text-muted-strong",
+    chevron: "shrink-0 text-muted transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-data-[state=open]:rotate-180",
+    body: "flex flex-col gap-3",
+    area: "group/sv relative h-36 w-full cursor-crosshair touch-none overflow-hidden outline-none [clip-path:inset(0_round_var(--radius-control))]",
+    areaThumb: "pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30",
+    hue: "relative h-3 w-full cursor-pointer touch-none rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    thumb: "pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30",
+    alpha: "group/alpha relative h-3 w-full cursor-pointer touch-none outline-none",
+    inputRow: "flex h-(--size-control-sm) items-center gap-2 overflow-hidden rounded-control border border-line bg-surface-soft px-2 transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
+    sample: "size-4 shrink-0 rounded-[5px] border border-line",
+    input: "lp-entry min-w-0 flex-1 select-text bg-transparent font-mono text-xs text-ink outline-none placeholder:text-muted",
+    section: "flex flex-col gap-1.5",
+    heading: "text-[11px] font-medium uppercase tracking-wide text-muted",
+    grid: "grid gap-1.5",
+    preset: "relative flex items-center justify-center overflow-hidden rounded-inner outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed motion-reduce:hover:scale-100 motion-reduce:active:scale-95",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
@@ -713,7 +755,7 @@ const guardOutside = useOutsideGuard()
          menu's trigger and the popover's trigger both. LpContextMenu renders
          just its slot when `items` is empty, so `menu="none"` with no items of
          your own leaves the native browser menu in place. -->
-    <PopoverAnchor :class="variant === 'swatch' ? 'inline-block' : 'block w-full'">
+    <PopoverAnchor :class="ui.root" data-lp-color-picker data-part="root">
       <LpContextMenu :items="menuItems">
       <PopoverTrigger as-child>
         <button
@@ -723,8 +765,8 @@ const guardOutside = useOutsideGuard()
           :disabled="field.disabled"
           :aria-label="ariaLabel ?? current"
           :title="current"
-          class="relative shrink-0 overflow-hidden rounded-full outline-none ring-2 ring-offset-2 ring-offset-surface-raised lp-press hover:scale-110 focus-visible:ring-ring data-[state=open]:ring-brand disabled:cursor-not-allowed disabled:opacity-55"
-          :class="[SWATCH_SIZE[size], selected ? 'ring-ink' : 'ring-line']"
+          :class="[ui.swatch, [SWATCH_SIZE[size], selected ? 'ring-ink' : 'ring-line']]"
+          data-part="swatch"
           :style="selected ? underlay(previewCss) : undefined"
         >
           <span class="block size-full" :style="{ background: selected ? previewCss : ANY_COLOUR }" />
@@ -738,11 +780,11 @@ const guardOutside = useOutsideGuard()
           :aria-label="ariaLabel"
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy)"
-          class="group inline-flex w-full items-center gap-2 rounded-control border bg-surface-soft px-2 text-left text-ink outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-brand disabled:cursor-not-allowed disabled:opacity-55"
-          :class="[
+          :class="[ui.trigger, [
             triggerSize[size],
             field.invalid ? 'border-danger focus-visible:ring-danger-soft' : 'border-line focus-visible:border-brand',
-          ]"
+          ]]"
+          data-part="trigger"
         >
           <!-- The swatch sits on the checkerboard so a transparent colour looks
                transparent rather than like the panel behind it. One radius on
@@ -751,19 +793,19 @@ const guardOutside = useOutsideGuard()
                would be painted over the checkerboard and, being translucent
                white, would show it through as a see-through outline. -->
           <span
-            class="relative size-5 shrink-0 overflow-hidden rounded-inner"
+            :class="ui.chip" data-part="chip"
             :style="underlay(previewCss)"
           >
             <span class="block size-full" :style="{ backgroundColor: previewCss }" />
             <span class="pointer-events-none absolute inset-0 rounded-inner ring-1 ring-inset ring-line" />
           </span>
-          <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-strong">
+          <span :class="ui.value" data-part="value">
             {{ label ?? current }}
           </span>
           <LpIcon
             name="lucide:chevron-down"
             :size="15"
-            class="shrink-0 text-muted transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-data-[state=open]:rotate-180"
+            :class="ui.chevron" data-part="chevron"
           />
         </button>
       </PopoverTrigger>
@@ -778,14 +820,15 @@ const guardOutside = useOutsideGuard()
         :side="side"
         :align="align"
         :side-offset="6"
-        :class="[POPOVER_PANEL, PANEL_FIT, 'z-(--z-popover) w-64 select-none rounded-card p-3 outline-none']"
+        :class="ui.panel"
+        data-part="panel"
         @open-auto-focus="onPanelOpen"
       >
         <!-- The same menu inside the panel: copy/paste is wanted most while
              you are actually choosing, and right-clicking the area you are
              working in should not fall through to the browser's menu. -->
         <LpContextMenu :items="menuItems">
-          <div class="flex flex-col gap-3">
+          <div :class="ui.body" data-part="body">
             <!-- Saturation (x) × value (y), over the flat hue — all three as
                  one background; see fieldStyle for why it is not layered. -->
             <div
@@ -796,7 +839,7 @@ const guardOutside = useOutsideGuard()
               :aria-valuemax="100"
               :aria-valuenow="Math.round(hsv.s * 100)"
               :aria-valuetext="fill(l.saturationValueText, { s: Math.round(hsv.s * 100), v: Math.round(hsv.v * 100) })"
-              class="group/sv relative h-36 w-full cursor-crosshair touch-none overflow-hidden outline-none [clip-path:inset(0_round_var(--radius-control))]"
+              :class="ui.area" data-part="area"
               :style="fieldStyle"
               @pointerdown="onFieldPointer"
               :ref="fieldWheel.el"
@@ -804,7 +847,7 @@ const guardOutside = useOutsideGuard()
               @wheel="fieldWheel.on"
             >
               <span
-                class="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30"
+                :class="ui.areaThumb" data-part="areaThumb"
                 :style="{
                   left: `${hsv.s * 100}%`,
                   top: `${(1 - hsv.v) * 100}%`,
@@ -823,7 +866,7 @@ const guardOutside = useOutsideGuard()
               :aria-valuemax="360"
               :aria-valuenow="Math.round(hsv.h)"
               :tabindex="disabled ? -1 : 0"
-              class="relative h-3 w-full cursor-pointer touch-none rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              :class="ui.hue" data-part="hue"
               style="background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)"
               @pointerdown="onHuePointer"
               :ref="hueWheel.el"
@@ -831,7 +874,7 @@ const guardOutside = useOutsideGuard()
               @wheel="hueWheel.on"
             >
               <span
-                class="pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30"
+                :class="ui.thumb" data-part="thumb"
                 :style="{ left: `${(hsv.h / 360) * 100}%`, backgroundColor: hueCss }"
               />
             </div>
@@ -846,7 +889,7 @@ const guardOutside = useOutsideGuard()
               :aria-valuemax="100"
               :aria-valuenow="Math.round(hsv.a * 100)"
               :tabindex="disabled ? -1 : 0"
-              class="group/alpha relative h-3 w-full cursor-pointer touch-none outline-none"
+              :class="ui.alpha" data-part="alpha"
               @pointerdown="onAlphaPointer"
               :ref="alphaWheel.el"
               @keydown="step($event, 'a')"
@@ -867,7 +910,7 @@ const guardOutside = useOutsideGuard()
               <span class="pointer-events-none absolute inset-0 rounded-pill ring-1 ring-inset ring-line" aria-hidden="true" />
               <span class="pointer-events-none absolute inset-0 hidden rounded-pill ring-2 ring-inset ring-ring group-focus-visible/alpha:block" aria-hidden="true" />
               <span
-                class="pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30"
+                :class="ui.thumb" data-part="thumb"
                 :style="{ left: `${hsv.a * 100}%`, backgroundColor: previewCss }"
               />
             </div>
@@ -876,10 +919,10 @@ const guardOutside = useOutsideGuard()
             <div
               v-if="!hideInput"
               data-lp-ring-owner
-              class="flex h-(--size-control-sm) items-center gap-2 overflow-hidden rounded-control border border-line bg-surface-soft px-2 transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring"
+              :class="ui.inputRow" data-part="inputRow"
             >
               <span
-                class="size-4 shrink-0 rounded-[5px] border border-line"
+                :class="ui.sample" data-part="sample"
                 :style="{ backgroundColor: previewCss }"
               />
               <span class="relative flex min-w-0 flex-1 items-center">
@@ -898,8 +941,8 @@ const guardOutside = useOutsideGuard()
                 autocapitalize="off"
                 autocomplete="off"
                 :aria-label="l.value"
-                class="lp-entry min-w-0 flex-1 select-text bg-transparent font-mono text-xs text-ink outline-none placeholder:text-muted"
-                :class="rolling ? 'text-transparent' : ''"
+                :class="[ui.input, rolling ? 'text-transparent' : '']"
+                data-part="input"
                 @input="onInput"
                 @keydown.enter="commitTyped"
                 @blur="onInputBlur"
@@ -911,14 +954,14 @@ const guardOutside = useOutsideGuard()
                  changes: what you reached for last time is a better guess than
                  a fixed palette, so the eye should land on it first. Both rows
                  are the same markup — one swatch button, described by `rows`. -->
-            <div v-for="row in swatchRows" :key="row.key" class="flex flex-col gap-1.5">
+            <div v-for="row in swatchRows" :key="row.key" :class="ui.section" data-part="section">
               <span
                 v-if="row.heading"
-                class="text-[11px] font-medium uppercase tracking-wide text-muted"
+                :class="ui.heading" data-part="heading"
               >
                 {{ row.heading }}
               </span>
-              <div class="grid gap-1.5" :class="row.cols">
+              <div :class="[ui.grid, row.cols]" data-part="grid">
                 <button
                   v-for="c in row.colors"
                   :key="c"
@@ -926,8 +969,8 @@ const guardOutside = useOutsideGuard()
                   :disabled="disabled"
                   :aria-label="c"
                   :aria-pressed="isActiveSwatch(c)"
-                  class="relative flex items-center justify-center overflow-hidden rounded-inner outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed motion-reduce:hover:scale-100 motion-reduce:active:scale-95"
-                  :class="row.size"
+                  :class="[ui.preset, row.size]"
+                  data-part="preset"
                   :style="underlay(c)"
                   @click="pickSwatch(c)"
                 >

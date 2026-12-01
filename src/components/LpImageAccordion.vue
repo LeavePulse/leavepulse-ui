@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The image accordion's parts, for its `ui` prop, `lpConfig({ ui: { imageAccordion } })` and `[data-part]` CSS. */
+export type ImageAccordionPart = "root" | "panel" | "image" | "caption"
+
 /** One picture of an LpImageAccordion. */
 /** Wording of LpImageAccordion's panel menu. */
 export type ImageAccordionLabels = { openImage: string; copyAddress: string }
@@ -35,6 +38,7 @@ export interface ImageAccordionItem {
  */
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { prefersReducedMotion } from "../composables/easing"
 import { nodeWindow } from "../composables/realm"
 import { springOf, stepSpring } from "../composables/useSpring"
@@ -55,6 +59,8 @@ const props = withDefaults(
     /** Px between panels. */
     gap?: number
     labels?: Partial<ImageAccordionLabels>
+    /** Classes per part: root (the row), panel (each picture's button), image, caption (the line on an open one). */
+    ui?: UiOverrides<ImageAccordionPart>
   }>(),
   { open: 50, reach: 35, bounce: 10, gap: 8 },
 )
@@ -145,7 +151,18 @@ function pick(i: number) {
   emit("select", i, props.items[i]!)
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex h-72 w-full min-w-0")
+const ui = useUi<ImageAccordionPart>(
+  "imageAccordion",
+  () => ({
+    root: "flex h-72 w-full min-w-0",
+    panel: "group/panel relative min-w-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+    image: "pointer-events-none absolute inset-0 size-full select-none object-cover",
+    caption:
+      "pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-3 pb-2.5 pt-8 text-start text-sm font-medium text-white transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -156,6 +173,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex h-72 w-full
     :style="{ gap: `${gap}px` }"
     role="group"
     data-lp-image-accordion
+    data-part="root"
     @pointerleave="pointed = null"
   >
     <LpContextMenu v-for="(item, i) in items" :key="i" :items="menuOf(item)" :title="item.alt">
@@ -165,7 +183,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex h-72 w-full
       :tabindex="i === stop ? 0 : -1"
       :aria-label="item.alt"
       :aria-pressed="picked === i ? 'true' : 'false'"
-      class="group/panel relative min-w-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+      :class="ui.panel"
       :style="{ flex: `${state[i]?.x ?? 1} 1 0%`, borderRadius: `${Math.max(6, gap * 1.75)}px` }"
       data-part="panel"
       :data-open="active === i ? '' : undefined"
@@ -175,11 +193,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex h-72 w-full
       @click="pick(i)"
       @keydown="onKeydown($event, i)"
     >
-      <img :src="item.src" alt="" draggable="false" class="pointer-events-none absolute inset-0 size-full select-none object-cover" />
+      <img :src="item.src" alt="" draggable="false" :class="ui.image" data-part="image" />
       <span
         v-if="item.caption"
-        class="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-3 pb-2.5 pt-8 text-start text-sm font-medium text-white transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-        :class="active === i ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'"
+        :class="[ui.caption, active === i ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0']"
         aria-hidden="true"
         data-part="caption"
       >{{ item.caption }}</span>

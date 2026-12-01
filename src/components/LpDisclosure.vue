@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The disclosure's parts, for its `ui` prop, `lpConfig({ ui: { disclosure } })` and `[data-part]` CSS. */
+export type DisclosurePart = "root" | "trigger" | "icon" | "label" | "chevron" | "body"
+
 // The consumer's `class` is merged into the root's own (below) rather than
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
@@ -29,6 +32,7 @@ import { type ComponentPublicInstance, computed, getCurrentInstance, nextTick, r
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -46,6 +50,8 @@ const props = withDefaults(
      * in parallel with the expand.
      */
     scrollIntoView?: boolean
+    /** Class overrides per part: root (the framed block), trigger (the header row), icon, label, chevron, body (the padded content under the header). */
+    ui?: UiOverrides<DisclosurePart>
   }>(),
   { palette: undefined, defaultOpen: false, scrollIntoView: false },
 )
@@ -112,9 +118,20 @@ function onToggle(value: boolean) {
  * the header plus the animating body. Nothing outside gets to shorten that —
  * the column it sits in is the thing that should scroll instead.
  */
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "shrink-0 overflow-hidden rounded-control border border-line bg-surface-soft",
+const ui = useUi<DisclosurePart>(
+  "disclosure",
+  () => ({
+    root: "shrink-0 overflow-hidden rounded-control border border-line bg-surface-soft",
+    trigger:
+      "group flex w-full items-center gap-2 px-3 py-2.5 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    icon: "text-muted",
+    label: "min-w-0 flex-1 text-left",
+    chevron: "text-muted transition-transform duration-[var(--duration-fast)] group-data-[state=open]:rotate-180",
+    body: "grid gap-2.5 px-3 pt-1 pb-3 motion-reduce:animate-none",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 usePaletteAction({ label: () => props.label, element: () => (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>("button"), disabled: () => false })
 </script>
@@ -125,22 +142,26 @@ usePaletteAction({ label: () => props.label, element: () => (root.value?.$el as 
     :open="rootOpen"
     :default-open="defaultOpen"
     :class="rootClass"
+    data-lp-disclosure
+    data-part="root"
     v-bind="rest"
     @update:open="onToggle"
   >
     <template #default="{ open: isOpen }">
       <CollapsibleTrigger
         :aria-controls="bodyId"
-        class="group flex w-full items-center gap-2 px-3 py-2.5 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        :class="ui.trigger"
+        data-part="trigger"
       >
-        <LpIcon v-if="icon" :name="icon" :size="14" class="text-muted" />
-        <span class="min-w-0 flex-1 text-left">
+        <LpIcon v-if="icon" :name="icon" :size="14" :class="ui.icon" data-part="icon" />
+        <span :class="ui.label" data-part="label">
           <slot name="trigger">{{ label }}</slot>
         </span>
         <LpIcon
           name="lucide:chevron-down"
           :size="16"
-          class="text-muted transition-transform duration-[var(--duration-fast)] group-data-[state=open]:rotate-180"
+          :class="ui.chevron"
+          data-part="chevron"
         />
       </CollapsibleTrigger>
 
@@ -157,8 +178,8 @@ usePaletteAction({ label: () => props.label, element: () => (root.value?.$el as 
           smaller because the trigger's own padding already separates the two.
         -->
         <div
-          class="grid gap-2.5 px-3 pt-1 pb-3 motion-reduce:animate-none"
-          :class="drift ? 'animate-[rise-in_300ms_var(--ease-emphasized)] [--rise:-4px]' : ''"
+          :class="[ui.body, drift ? 'animate-[rise-in_300ms_var(--ease-emphasized)] [--rise:-4px]' : '']"
+          data-part="body"
         >
           <slot />
         </div>

@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The terminal's parts, for its `ui` prop, `lpConfig({ ui: { terminal } })` and `[data-part]` CSS. */
+export type TerminalPart = "root" | "bar" | "body" | "line" | "prompt" | "command" | "cursor" | "output"
+
 /** One line of an LpTerminal script. */
 export interface TerminalLine {
   /** A command is typed out after the prompt; output appears at once. */
@@ -33,7 +36,8 @@ export type TerminalLabels = { copy: string; replay: string }
 import WindowBar from "./WindowBar.vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
@@ -51,6 +55,13 @@ const props = withDefaults(
     speed?: number
     loop?: boolean
     labels?: Partial<TerminalLabels>
+    /**
+     * Classes for the parts: root (the window), bar (the title bar), body (the
+     * script area), line (each line), prompt (the `$` before a command),
+     * command (a command's text), cursor (the typing caret), output (an output
+     * line's text, over its tone).
+     */
+    ui?: UiOverrides<TerminalPart>
   }>(),
   { prompt: "$", speed: 35, loop: false },
 )
@@ -104,24 +115,38 @@ const menu = computed<ContextMenuItemDef[]>(() => [
 
 const firstCommand = computed(() => props.lines.find((l) => l.type === "command")?.text)
 const toneText = (tone?: string) => (tone === "muted" || !tone ? "text-muted-strong" : toneLook(tone).text)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden rounded-card border border-line bg-[oklch(0.17_0_0)] text-[oklch(0.92_0_0)] shadow-panel")
+const ui = useUi<TerminalPart>(
+  "terminal",
+  () => ({
+    root: "overflow-hidden rounded-card border border-line bg-[oklch(0.17_0_0)] text-[oklch(0.92_0_0)] shadow-panel",
+    bar: "",
+    body: "min-h-24 p-4 font-mono text-[13px] leading-6",
+    line: "",
+    prompt: "me-2 text-brand",
+    command: "",
+    cursor: "ms-px inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-white/70",
+    output: "",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="el" v-bind="rest" :class="rootClass" data-lp-terminal @contextmenu="forwardContextMenu">
+  <div ref="el" data-part="root" v-bind="rest" :class="rootClass" data-lp-terminal @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu" :title="title">
     <div class="contents">
-    <WindowBar :title="title" dark>
+    <WindowBar :title="title" dark :class="ui.bar || undefined" data-part="bar">
       <template #actions><LpCopyButton v-if="firstCommand" :value="firstCommand" class="text-white/60" /></template>
     </WindowBar>
     <pre class="sr-only">{{ lines.map((l) => (l.type === "command" ? `${prompt} ${l.text}` : l.text)).join("\n") }}</pre>
-    <div class="min-h-24 p-4 font-mono text-[13px] leading-6" aria-hidden="true">
-      <div v-for="(line, i) in lines.slice(0, shownLines + 1)" :key="i" :class="i === shownLines && line.type === 'output' ? 'hidden' : ''">
+    <div :class="ui.body" aria-hidden="true" data-part="body">
+      <div v-for="(line, i) in lines.slice(0, shownLines + 1)" :key="i" :class="[ui.line, i === shownLines && line.type === 'output' ? 'hidden' : '']" data-part="line">
         <template v-if="line.type === 'command'">
-          <span class="me-2 text-brand">{{ prompt }}</span><span>{{ i < shownLines ? line.text : line.text.slice(0, typed) }}</span><span v-if="i === shownLines" class="ms-px inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-white/70" />
+          <span :class="ui.prompt" data-part="prompt">{{ prompt }}</span><span :class="ui.command || undefined" data-part="command">{{ i < shownLines ? line.text : line.text.slice(0, typed) }}</span><span v-if="i === shownLines" :class="ui.cursor" data-part="cursor" />
         </template>
-        <span v-else :class="toneText(line.tone)">{{ line.text }}</span>
+        <span v-else :class="mergeClass(toneText(line.tone), ui.output)" data-part="output">{{ line.text }}</span>
       </div>
     </div>
       </div>

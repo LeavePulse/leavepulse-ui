@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The step mark's parts, for its `ui` prop, `lpConfig({ ui: { stepMark } })` and `[data-part]` CSS. */
+export type StepMarkPart = "root" | "halo" | "glyph"
 </script>
 
 <script setup lang="ts">
@@ -27,6 +30,7 @@ export default { inheritAttrs: false }
  */
 import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -48,6 +52,8 @@ const props = withDefaults(
     icon?: string
     /** Accessible name; without it the mark is hidden from assistive tech. */
     label?: string
+    /** Classes per part: root (the round mark), halo (the running ring), glyph (the icon, number or spinner inside). */
+    ui?: UiOverrides<StepMarkPart>
   }>(),
   { variant: "status", size: "md" },
 )
@@ -92,9 +98,16 @@ const glyph = computed(() => {
   return props.number !== undefined ? `n:${props.number}` : "pending"
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  `relative inline-flex shrink-0 items-center justify-center rounded-pill border font-semibold tabular-nums transition-[color,background-color,border-color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none ${BOX[props.size]} ${(props.variant === "step" && STEP_TONE[props.status]) || TONE[props.status]}`,
+const ui = useUi<StepMarkPart>(
+  "stepMark",
+  () => ({
+    root: `relative inline-flex shrink-0 items-center justify-center rounded-pill border font-semibold tabular-nums transition-[color,background-color,border-color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none ${BOX[props.size]} ${(props.variant === "step" && STEP_TONE[props.status]) || TONE[props.status]}`,
+    halo: "lp-step-halo pointer-events-none absolute -inset-px rounded-pill border border-brand",
+    glyph: "",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -104,10 +117,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     :aria-label="label || undefined"
     :aria-hidden="label ? undefined : 'true'"
     :data-status="status"
+    data-lp-step-mark
+    data-part="root"
     v-bind="rest"
   >
-    <span v-if="status === 'running'" class="lp-step-halo pointer-events-none absolute -inset-px rounded-pill border border-brand" />
-    <LpRollingText mode="flip" :duration="260" :value="glyph">
+    <span v-if="status === 'running'" :class="ui.halo" data-part="halo" />
+    <LpRollingText mode="flip" :duration="260" :value="glyph" :class="ui.glyph || undefined" data-part="glyph">
       <template #default="{ value }">
         <LpLoader
           v-if="value === 'running'"

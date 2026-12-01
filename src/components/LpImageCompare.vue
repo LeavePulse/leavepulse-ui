@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The image compare's parts, for its `ui` prop, `lpConfig({ ui: { imageCompare } })` and `[data-part]` CSS. */
+export type ImageComparePart = "root" | "before" | "after" | "image" | "caption" | "line" | "divider" | "rule" | "grip"
+
 /** Wording of LpImageCompare. */
 export type ImageCompareLabels = {
   before: string
@@ -49,6 +52,7 @@ import { useGesture } from "../composables/useGesture"
 import { useWheelValue } from "../composables/useWheelValue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -65,6 +69,13 @@ const props = withDefaults(
     /** Hide the corner captions. */
     hideCaptions?: boolean
     labels?: Partial<ImageCompareLabels>
+    /**
+     * Classes per part: root, before and after (the two layers), image (each
+     * picture), caption (the Before / After chips), line (the bowed divider's
+     * drawing), divider (the slider), rule (the straight divider's line), grip
+     * (the round handle).
+     */
+    ui?: UiOverrides<ImageComparePart>
   }>(),
   { hover: false, hideCaptions: false },
 )
@@ -215,9 +226,22 @@ const menu = computed<ContextMenuItemDef[]>(() => [
   { label: labels.value.middle, icon: "lucide:columns-2", separatorBefore: true, disabled: Math.abs(position.value - 0.5) < 0.005, onSelect: () => glideTo(0.5) },
 ])
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => "group/compare relative isolate select-none overflow-hidden rounded-card bg-surface-soft touch-pan-y",
+const ui = useUi<ImageComparePart>(
+  "imageCompare",
+  () => ({
+    root: "group/compare relative isolate select-none overflow-hidden rounded-card bg-surface-soft touch-pan-y",
+    before: "absolute inset-0",
+    after: "absolute inset-0",
+    image: "size-full object-cover",
+    caption: "pointer-events-none absolute top-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm transition-opacity duration-[var(--duration-fast)]",
+    line: "pointer-events-none absolute inset-0 z-10 size-full overflow-visible",
+    divider: "absolute inset-y-0 z-10 w-0 outline-none",
+    rule: "absolute inset-y-0 -start-px w-0.5 bg-white/90 shadow-[0_0_10px_rgb(0_0_0/0.45)]",
+    grip: "absolute top-1/2 start-0 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-black/45 text-white shadow-lg backdrop-blur-md transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-active/compare:scale-90 rtl:translate-x-1/2 [:focus-visible>&]:ring-2 [:focus-visible>&]:ring-ring",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -226,30 +250,31 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     v-bind="rest"
     :class="[rootClass, gesture.dragging.value ? 'cursor-grabbing' : 'cursor-ew-resize']"
     data-lp-image-compare
+    data-part="root"
     @pointermove="onPointermove"
     @wheel="onWheel"
    @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">
-    <div class="absolute inset-0">
+    <div :class="ui.before" data-part="before">
       <slot name="before">
-        <img v-if="before" :src="before" :alt="beforeAlt ?? labels.before" class="size-full object-cover" draggable="false" />
+        <img v-if="before" :src="before" :alt="beforeAlt ?? labels.before" :class="ui.image" draggable="false" data-part="image" />
       </slot>
     </div>
-    <div class="absolute inset-0" :class="curve ? '' : '[clip-path:inset(0_0_0_var(--lp-split))] rtl:[clip-path:inset(0_var(--lp-split)_0_0)]'" :style="afterClip">
+    <div data-part="after" :class="[ui.after, curve ? '' : '[clip-path:inset(0_0_0_var(--lp-split))] rtl:[clip-path:inset(0_var(--lp-split)_0_0)]']" :style="afterClip">
       <slot name="after">
-        <img v-if="after" :src="after" :alt="afterAlt ?? labels.after" class="size-full object-cover" draggable="false" />
+        <img v-if="after" :src="after" :alt="afterAlt ?? labels.after" :class="ui.image" draggable="false" data-part="image" />
       </slot>
     </div>
 
     <template v-if="!hideCaptions">
-      <span class="pointer-events-none absolute top-3 start-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm transition-opacity duration-[var(--duration-fast)]" :class="position < 0.12 ? 'opacity-0' : ''" aria-hidden="true">{{ labels.before }}</span>
-      <span class="pointer-events-none absolute top-3 end-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm transition-opacity duration-[var(--duration-fast)]" :class="position > 0.88 ? 'opacity-0' : ''" aria-hidden="true">{{ labels.after }}</span>
+      <span :class="[ui.caption, 'start-3', position < 0.12 ? 'opacity-0' : '']" aria-hidden="true" data-part="caption">{{ labels.before }}</span>
+      <span :class="[ui.caption, 'end-3', position > 0.88 ? 'opacity-0' : '']" aria-hidden="true" data-part="caption">{{ labels.after }}</span>
     </template>
 
     <!-- The line itself, drawn so it can bow; the grip and the slider sit on it. -->
-    <svg v-if="curve" class="pointer-events-none absolute inset-0 z-10 size-full overflow-visible" aria-hidden="true" data-part="line">
+    <svg v-if="curve" :class="ui.line" aria-hidden="true" data-part="line">
       <path :d="curve.line" fill="none" stroke="rgb(255 255 255 / 0.9)" stroke-width="2" style="filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.45))" />
     </svg>
     <!-- The divider: a grip, the slider a keyboard moves. -->
@@ -261,15 +286,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       :aria-valuemax="100"
       :aria-valuenow="Math.round(position * 100)"
       :aria-valuetext="`${labels.before} ${Math.round(position * 100)}%`"
-      class="absolute inset-y-0 z-10 w-0 outline-none"
+      :class="ui.divider"
+      data-part="divider"
       :style="{ insetInlineStart: percent }"
       data-lp-compare-divider
       @keydown="onKeydown"
     >
-      <span v-if="!curve" class="absolute inset-y-0 -start-px w-0.5 bg-white/90 shadow-[0_0_10px_rgb(0_0_0/0.45)]" aria-hidden="true" />
+      <span v-if="!curve" :class="ui.rule" aria-hidden="true" data-part="rule" />
       <span
-        class="absolute top-1/2 start-0 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-black/45 text-white shadow-lg backdrop-blur-md transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-active/compare:scale-90 rtl:translate-x-1/2 [:focus-visible>&]:ring-2 [:focus-visible>&]:ring-ring"
+        :class="ui.grip"
         aria-hidden="true"
+        data-part="grip"
       >
         <LpIcon name="lucide:chevrons-left-right" :size="16" />
       </span>

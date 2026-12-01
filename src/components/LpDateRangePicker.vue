@@ -1,5 +1,10 @@
 <script lang="ts">
+import type { PickerFieldPart } from "./calendar"
+
 export default { inheritAttrs: false }
+
+/** The date range picker's parts, for its `ui` prop, `lpConfig({ ui: { dateRangePicker } })` and `[data-part]` CSS. */
+export type DateRangePickerPart = PickerFieldPart | "calendar" | "times" | "timeIcon" | "timeField" | "separator"
 </script>
 
 <script setup lang="ts">
@@ -31,7 +36,8 @@ import {
   normalizeRange,
   sameRange,
 } from "./dateRange"
-import type { CalendarLabels, PickerFieldProps } from "./calendar"
+import { pickerFieldUi, type CalendarLabels, type PickerFieldProps } from "./calendar"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import PickerField from "./PickerField.vue"
 import LpRangeCalendar, { type RangeChange } from "./LpRangeCalendar.vue"
 
@@ -71,6 +77,13 @@ const props = withDefaults(
     labels?: Partial<DateRangePickerLabels & CalendarLabels>
     /** Each end carries a time of day too. */
     time?: boolean
+    /**
+     * Class overrides per part: root (the field box), trigger (the button that opens
+     * it), icon, value (the shown date), chevron, panel (the popover), presets (the
+     * shortcut list), preset (one shortcut), clear (the clear button), calendar
+     * (the calendar inside), times (the time row), timeIcon, timeField (each of the two time inputs), separator (the dash between them).
+     */
+    ui?: UiOverrides<DateRangePickerPart>
   }>(),
   { size: "md", time: false },
 )
@@ -80,6 +93,18 @@ const emit = defineEmits<{
   (e: "blur", event: FocusEvent): void
 }>()
 
+const ui = useUi<DateRangePickerPart>(
+  "dateRangePicker",
+  () => ({
+    ...pickerFieldUi(props.size, "sm:w-40"),
+    calendar: "border-0 bg-transparent",
+    times: "flex items-center gap-2 border-t border-line px-3 py-2",
+    timeIcon: "shrink-0 text-muted",
+    timeField: "flex-1",
+    separator: "text-muted",
+  }),
+  () => props.ui,
+)
 const text = useLabels<DateRangePickerLabels>(
   "dateRangePicker",
   {
@@ -191,12 +216,12 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
     :display="display"
     :placeholder="placeholder || text.placeholder"
     icon="lucide:calendar-range"
-    :size="size"
+    :ui="ui"
+    marker="date-range-picker"
     :clearable="showClear"
     :clear-label="text.clear"
     :presets-label="text.presets"
     :presets="presetOptions"
-    presets-class="sm:w-40"
     @clear="emit('update:modelValue', undefined)"
     @blur="emit('blur', $event)"
   >
@@ -210,14 +235,15 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
       :months="wide ? 2 : 1"
       :locale="locale"
       :labels="labels"
-      class="border-0 bg-transparent"
+      :class="ui.calendar"
+      data-part="calendar"
       @update:model-value="pick"
     />
-    <div v-if="time" class="flex items-center gap-2 border-t border-line px-3 py-2" data-part="times">
-      <LpIcon name="lucide:clock" :size="15" class="shrink-0 text-muted" />
-      <LpTimeField :model-value="startMinute" :disabled="!value" :icon="false" :locale="locale" size="sm" class="flex-1" :aria-label="text.startTime" @update:model-value="(at) => onTime('start', at)" />
-      <span class="text-muted">–</span>
-      <LpTimeField :model-value="endMinute" :disabled="!value" :icon="false" :locale="locale" size="sm" class="flex-1" :aria-label="text.endTime" @update:model-value="(at) => onTime('end', at)" />
+    <div v-if="time" :class="ui.times" data-part="times">
+      <LpIcon name="lucide:clock" :size="15" :class="ui.timeIcon" data-part="timeIcon" />
+      <LpTimeField :model-value="startMinute" :disabled="!value" :icon="false" :locale="locale" size="sm" :class="ui.timeField" data-part="timeField" :aria-label="text.startTime" @update:model-value="(at) => onTime('start', at)" />
+      <span :class="ui.separator" data-part="separator">–</span>
+      <LpTimeField :model-value="endMinute" :disabled="!value" :icon="false" :locale="locale" size="sm" :class="ui.timeField" data-part="timeField" :aria-label="text.endTime" @update:model-value="(at) => onTime('end', at)" />
     </div>
   </PickerField>
   </FieldWrapper>

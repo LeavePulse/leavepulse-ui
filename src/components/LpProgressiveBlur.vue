@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The progressive blur's parts, for its `ui` prop, `lpConfig({ ui: { progressiveBlur } })` and `[data-part]` CSS. */
+export type ProgressiveBlurPart = "root" | "layer" | "tint"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -24,6 +27,7 @@ export default { inheritAttrs: false }
  */
 import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
   defineProps<{
@@ -34,6 +38,8 @@ const props = withDefaults(
     strength?: number
     /** Fade the surface colour in with it. */
     tint?: boolean
+    /** Class overrides per part: root (the edge strip), layer (each blur step), tint (the surface-colour fade). */
+    ui?: UiOverrides<ProgressiveBlurPart>
   }>(),
   { side: "bottom", size: "6rem", strength: 12, tint: true },
 )
@@ -56,13 +62,20 @@ const tintStyle = computed(() => ({
 }))
 
 const horizontal = computed(() => props.side === "left" || props.side === "right")
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "pointer-events-none z-[1] isolate",
-    horizontal.value ? "top-0 h-full" : "left-0 w-full",
-    { top: "top-0", bottom: "bottom-0", left: "left-0", right: "right-0" }[props.side],
-  ].join(" "),
+const ui = useUi<ProgressiveBlurPart>(
+  "progressiveBlur",
+  () => ({
+    root: [
+      "pointer-events-none z-[1] isolate",
+      horizontal.value ? "top-0 h-full" : "left-0 w-full",
+      { top: "top-0", bottom: "bottom-0", left: "left-0", right: "right-0" }[props.side],
+    ].join(" "),
+    layer: "absolute inset-0",
+    tint: "absolute inset-0",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -72,9 +85,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     :style="horizontal ? { width: size } : { height: size }"
     aria-hidden="true"
     data-lp-progressive-blur
+    data-part="root"
     :data-side="side"
   >
-    <div v-for="(layer, i) in layers" :key="i" class="absolute inset-0" :style="layer" />
-    <div v-if="tint" class="absolute inset-0" :style="tintStyle" />
+    <div v-for="(layer, i) in layers" :key="i" :class="ui.layer" data-part="layer" :style="layer" />
+    <div v-if="tint" :class="ui.tint" data-part="tint" :style="tintStyle" />
   </div>
 </template>

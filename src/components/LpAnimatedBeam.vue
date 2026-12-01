@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The animated beam's parts, for its `ui` prop, `lpConfig({ ui: { animatedBeam } })` and `[data-part]` CSS. */
+export type AnimatedBeamPart = "root" | "canvas" | "line" | "pulse"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
@@ -31,10 +34,19 @@ export interface Beam {
  */
 import { onBeforeUnmount, onMounted, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { toneColor } from "./tone"
 
-const props = withDefaults(defineProps<{ beams: Beam[]; duration?: number }>(), { duration: 3 })
+const props = withDefaults(
+  defineProps<{
+    beams: Beam[]
+    duration?: number
+    /** Class overrides per part: root, canvas (the svg the lines are drawn on), line (the still track of a beam), pulse (the light running along it). */
+    ui?: UiOverrides<AnimatedBeamPart>
+  }>(),
+  { duration: 3 },
+)
 const root = ref<HTMLElement | null>(null)
 const paths = ref<{ d: string; key: string; color: string; reverse: boolean; delay: number }[]>([])
 const size = ref({ w: 0, h: 0 })
@@ -73,14 +85,24 @@ onMounted(() => {
 onBeforeUnmount(() => ends?.disconnect())
 onMounted(() => requestAnimationFrame(layout))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative isolate")
+const ui = useUi<AnimatedBeamPart>(
+  "animatedBeam",
+  () => ({
+    root: "relative isolate",
+    canvas: "pointer-events-none absolute inset-0 -z-[1] overflow-visible",
+    line: "",
+    pulse: "lp-beam",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" v-bind="rest" :class="rootClass" data-lp-animated-beam>
-    <svg class="pointer-events-none absolute inset-0 -z-[1] overflow-visible" :width="size.w" :height="size.h" aria-hidden="true">
+  <div ref="root" v-bind="rest" :class="rootClass" data-lp-animated-beam data-part="root">
+    <svg :class="ui.canvas" data-part="canvas" :width="size.w" :height="size.h" aria-hidden="true">
       <g v-for="p in paths" :key="p.key">
-        <path :d="p.d" fill="none" stroke="var(--color-line-strong)" stroke-width="1.5" />
+        <path :d="p.d" :class="ui.line" data-part="line" fill="none" stroke="var(--color-line-strong)" stroke-width="1.5" />
         <path
           :d="p.d"
           fill="none"
@@ -88,7 +110,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative isolate
           stroke-width="2"
           stroke-linecap="round"
           pathLength="100"
-          class="lp-beam"
+          :class="ui.pulse"
+          data-part="pulse"
           :style="{ animationDuration: `${duration}s`, animationDelay: `${p.delay}s`, animationDirection: p.reverse ? 'reverse' : 'normal', filter: `drop-shadow(0 0 4px ${p.color})` }"
         />
       </g>

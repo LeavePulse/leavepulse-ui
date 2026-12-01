@@ -3,6 +3,11 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The pie's parts, for its `ui` prop, `lpConfig({ ui: { pie } })` and `[data-part]` CSS. */
+export type PiePart =
+  | "root" | "header" | "title" | "subtitle" | "empty" | "body" | "canvas" | "svg" | "callout"
+  | "center" | "centerValue" | "centerLabel" | "legend" | "legendItem" | "legendLabel" | "legendCount" | "legendValue"
 </script>
 
 <script setup lang="ts">
@@ -38,6 +43,7 @@ import LpSkeleton from "./LpSkeleton.vue"
 import LpSwap from "./LpSwap.vue"
 import LpTooltip from "./LpTooltip.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 
 export interface PieText {
@@ -140,6 +146,15 @@ const props = withDefaults(
     dataTable?: boolean
     /** Text overrides (`labels` is taken by the callout switch). */
     text?: Partial<PieText>
+    /**
+     * Classes per part: root, header (title and subtitle), title, subtitle,
+     * empty (the no-data state), body (the row of circle and legend), canvas
+     * (the circle's box), svg, callout (a slice's label beside the circle),
+     * center (a donut's hole), centerValue, centerLabel, legend, legendItem
+     * (a slice's button), legendLabel, legendCount (an "other" bucket's
+     * count), legendValue.
+     */
+    ui?: UiOverrides<PiePart>
   }>(),
   {
     type: "donut",
@@ -821,19 +836,42 @@ const summary = computed(
 )
 
 // The pie sets its own gap between chart and legend, which a narrow card has to close up.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex flex-col gap-3",
+const ui = useUi<PiePart>(
+  "pie",
+  () => ({
+    root: "flex flex-col gap-3",
+    header: "flex flex-col gap-0.5",
+    title: "text-sm font-medium text-ink",
+    subtitle: "text-xs text-muted",
+    empty: "justify-center rounded-control border border-dashed border-line px-3 py-0",
+    body: "flex flex-wrap items-start gap-x-6 gap-y-3",
+    canvas: "relative max-w-full shrink-0 max-sm:mx-auto",
+    svg: "block size-full touch-none select-none",
+    callout: "text-[11px]",
+    center: "pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center",
+    centerValue: "font-mono text-xl font-medium text-ink",
+    centerLabel: "max-w-[80%] text-[11px] text-muted",
+    legend: "flex min-w-0 flex-col gap-1.5",
+    legendItem: "group flex cursor-pointer items-center gap-2 rounded-inner px-1 py-0.5 text-xs outline-none transition-[opacity,background-color] duration-fast focus-visible:ring-2 focus-visible:ring-ring",
+    legendLabel: "truncate text-muted-strong group-hover:text-ink",
+    legendCount: "shrink-0 text-muted",
+    legendValue: "ml-auto shrink-0 pl-2 text-right font-mono tabular-nums text-muted",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div ref="revealAnchor"
     :class="rootClass"
     :aria-busy="loading || undefined"
-    v-bind="rest">
-    <div v-if="title || subtitle" class="flex flex-col gap-0.5">
-      <span v-if="title" class="text-sm font-medium text-ink">{{ title }}</span>
-      <span v-if="subtitle" class="text-xs text-muted">{{ subtitle }}</span>
+    v-bind="rest"
+    data-lp-pie
+    data-part="root">
+    <div v-if="title || subtitle" :class="ui.header" data-part="header">
+      <span v-if="title" :class="ui.title" data-part="title">{{ title }}</span>
+      <span v-if="subtitle" :class="ui.subtitle" data-part="subtitle">{{ subtitle }}</span>
     </div>
 
     <!-- Placeholder, empty state and chart differ in height (a legend can run
@@ -863,14 +901,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       compact
       icon="lucide:chart-pie"
       :title="emptyLabel ?? strings.empty"
-      class="justify-center rounded-control border border-dashed border-line px-3 py-0"
+      :class="ui.empty"
+      data-part="empty"
       :style="{ width: `${size}px`, height: `${size}px` }"
     />
 
     <!-- items-start, not items-center: an unfolded legend can be taller than
          the circle, and centring would push the circle down past it. -->
     <LpContextMenu v-else :items="menuEntries" :always="!!menuItems">
-        <div class="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <div :class="ui.body" data-part="body">
         <!--
           One tooltip for the whole circle, following the cursor, rather than one
           per slice. reka anchors a tip to an HTML box, and an SVG <path> gives
@@ -928,14 +967,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
                  the callout labels widen the box well past the circle, and at a
                  fixed width they ran off the screen. -->
             <div
-              class="relative max-w-full shrink-0 max-sm:mx-auto"
+              :class="ui.canvas"
+              data-part="canvas"
               :style="{ width: `${canvasWidth}px`, aspectRatio: `${canvasWidth} / ${canvasHeight}` }"
             >
             <!-- Clicking the empty middle (or the gaps) clears, so a selection can
                  be dropped without hunting for somewhere outside the chart. -->
             <svg
               :viewBox="`0 0 ${canvasWidth} ${canvasHeight}`"
-              class="block size-full touch-none select-none"
+              :class="ui.svg"
+              data-part="svg"
               role="img"
               :aria-label="summary"
               @pointerleave="leaveChart"
@@ -1012,8 +1053,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
                     :y="c.y"
                     :text-anchor="c.side === 'right' ? 'start' : 'end'"
                     dominant-baseline="middle"
-                    class="text-[11px]"
-                    :class="active === c.index ? 'fill-[var(--color-ink)]' : 'fill-[var(--color-muted-strong)]'"
+                    data-part="callout"
+                    :class="[ui.callout, active === c.index ? 'fill-[var(--color-ink)]' : 'fill-[var(--color-muted-strong)]']"
                   >
                     {{ arcs[c.index].label }}: {{ pct(arcs[c.index].fraction) }}
                   </text>
@@ -1024,7 +1065,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             <!-- The hole carries the headline: the hovered slice, or the total. -->
             <div
               v-if="type === 'donut' && (showTotal || $slots.center)"
-              class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+              :class="ui.center"
+              data-part="center"
             >
               <slot
                 name="center"
@@ -1038,14 +1080,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
                      between slices reads as one readout changing rather than as
                      two unrelated labels blinking. -->
                 <LpNumberFlow
-                  class="font-mono text-xl font-medium text-ink"
+                  :class="ui.centerValue"
+                  data-part="centerValue"
                   :value="centreValue"
                   :duration="360"
                   :format="fmt"
                   :animate-on-mount="false"
                 />
                 <LpRollingText
-                  class="max-w-[80%] text-[11px] text-muted"
+                  :class="ui.centerLabel"
+                  data-part="centerLabel"
                   :value="centreLabel"
                   :duration="260"
                 />
@@ -1058,13 +1102,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
              modifiers, and slivers too small to hit are reachable here. -->
         <!-- Eases when the figures need more room or less. -->
         <LpShift v-if="legendShown" axis="width" class="min-w-0">
-          <div class="flex min-w-0 flex-col gap-1.5" @pointerup="endDrag">
+          <div :class="ui.legend" data-part="legend" @pointerup="endDrag">
             <button
               v-for="(a, i) in arcs"
               :key="a.key"
               type="button"
-              class="group flex cursor-pointer items-center gap-2 rounded-inner px-1 py-0.5 text-xs outline-none transition-[opacity,background-color] duration-fast focus-visible:ring-2 focus-visible:ring-ring"
-              :class="[dimmed(i) ? 'opacity-45' : '', isSelected(i) ? 'bg-surface-soft' : '']"
+              data-part="legendItem"
+              :class="[ui.legendItem, dimmed(i) ? 'opacity-45' : '', isSelected(i) ? 'bg-surface-soft' : '']"
               :aria-pressed="isSelected(i)"
               @pointerenter="onSlicePointerEnter(i)"
               @pointerleave="onSlicePointerLeave(i)"
@@ -1075,12 +1119,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
               @contextmenu="onSliceContextMenu(i)"
             >
               <LegendSwatch :color="a.color" />
-              <span class="truncate text-muted-strong group-hover:text-ink">{{ a.label }}</span>
+              <span :class="ui.legendLabel" data-part="legendLabel">{{ a.label }}</span>
               <!-- What the bucket stands for, so a fold is never a silent loss. -->
-              <span v-if="a.isOther" class="shrink-0 text-muted">({{ a.count }})</span>
+              <span v-if="a.isOther" :class="ui.legendCount" data-part="legendCount">({{ a.count }})</span>
               <!-- Counts to the new figure, on the same beat as its slice resizing. -->
               <LpNumberFlow
-                class="ml-auto shrink-0 pl-2 text-right font-mono tabular-nums text-muted"
+                :class="ui.legendValue"
+                data-part="legendValue"
                 :style="{ minWidth: `calc(${figureChars}ch + 0.5rem)` }"
                 :value="showPercent ? a.fraction : a.value"
                 :duration="360"

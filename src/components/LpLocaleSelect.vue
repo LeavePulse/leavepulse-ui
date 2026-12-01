@@ -4,6 +4,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+/* lp-ui: none — a wrapper over LpSelect; its attributes, `ui` included, go to the select */
 /*
  * The language picker: each language named in itself ("Deutsch", "Русский"),
  * the kit's packs by default. The app applies the choice (its own i18n and the

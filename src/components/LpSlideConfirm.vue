@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The slide confirm's parts, for its `ui` prop, `lpConfig({ ui: { slideConfirm } })` and `[data-part]` CSS. */
+export type SlideConfirmPart = "root" | "fill" | "label" | "status" | "knob" | "icon"
+
 /** Wording of LpSlideConfirm. */
 export type SlideConfirmLabels = {
   /** The track's text before it is slid, when the default slot gives none. */
@@ -41,6 +44,7 @@ import { useGesture } from "../composables/useGesture"
 import { nodeWindow } from "../composables/useView"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 import LpShinyText from "./LpShinyText.vue"
@@ -58,6 +62,12 @@ const props = withDefaults(
     /** Ms the `done` state stays before the slider is ready again; 0 keeps it done. */
     resetAfter?: number
     labels?: Partial<SlideConfirmLabels>
+    /**
+     * Classes for the parts: root (the track), fill (the tinted run behind the
+     * knob), label (the text area), status (the busy or done word), knob (the
+     * handle), icon (the knob's icon).
+     */
+    ui?: UiOverrides<SlideConfirmPart>
   }>(),
   { tone: "brand", size: "md", icon: "lucide:chevrons-right", resetAfter: 2000 },
 )
@@ -199,11 +209,23 @@ const SIZES = {
   md: "[--knob:2.5rem] text-sm",
 } as const
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => [
-  "relative isolate flex h-[calc(var(--knob)+2*var(--pad)+2px)] w-80 max-w-full select-none items-center overflow-hidden rounded-full border border-line bg-surface-soft font-semibold [--pad:0.25rem]",
-  SIZES[props.size],
-  props.disabled ? "opacity-55" : "",
-].join(" "))
+const ui = useUi<SlideConfirmPart>(
+  "slideConfirm",
+  () => ({
+    root: [
+      "relative isolate flex h-[calc(var(--knob)+2*var(--pad)+2px)] w-80 max-w-full select-none items-center overflow-hidden rounded-full border border-line bg-surface-soft font-semibold [--pad:0.25rem]",
+      SIZES[props.size],
+      props.disabled ? "opacity-55" : "",
+    ].join(" "),
+    fill: "pointer-events-none absolute inset-y-0 start-0 rounded-full",
+    label: "pointer-events-none flex min-w-0 flex-1 items-center justify-center truncate ps-[calc(var(--knob)+2*var(--pad))] pe-4",
+    status: "animate-[rise-in_var(--duration-fast)_var(--ease-emphasized)] [--rise:3px] motion-reduce:animate-none",
+    knob: "absolute top-(--pad) grid size-(--knob) touch-pan-y place-items-center rounded-full text-ink-inverse shadow-[0_4px_12px_color-mix(in_srgb,var(--color-ink)_22%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+    icon: "rtl:-scale-x-100",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const ease = computed(() => (dragging.value ? "none" : "inset-inline-start var(--duration-medium) var(--ease-settle), width var(--duration-medium) var(--ease-settle)"))
 const along = computed(() => `calc((100% - var(--knob) - 2 * var(--pad)) * ${progress.value})`)
@@ -225,14 +247,15 @@ const valueText = computed(() => shownText.value ?? `${Math.round(progress.value
 </script>
 
 <template>
-  <div ref="track" v-bind="rest" :class="rootClass" data-lp-slide-confirm :data-state="phase">
-    <span class="pointer-events-none absolute inset-y-0 start-0 rounded-full" :style="fillStyle" aria-hidden="true" />
+  <div ref="track" data-part="root" v-bind="rest" :class="rootClass" data-lp-slide-confirm :data-state="phase">
+    <span :class="ui.fill" :style="fillStyle" aria-hidden="true" data-part="fill" />
     <span
-      class="pointer-events-none flex min-w-0 flex-1 items-center justify-center truncate ps-[calc(var(--knob)+2*var(--pad))] pe-4"
+      :class="ui.label"
+      data-part="label"
       :style="{ opacity: shownText ? 1 : Math.max(0, 1 - progress * 1.6) }"
       aria-hidden="true"
     >
-      <span v-if="shownText" :class="look.text" class="animate-[rise-in_var(--duration-fast)_var(--ease-emphasized)] [--rise:3px] motion-reduce:animate-none">{{ shownText }}</span>
+      <span v-if="shownText" :class="[ui.status, look.text]" data-part="status">{{ shownText }}</span>
       <LpShinyText v-else tone="neutral" :paused="disabled" class="truncate">
         <slot>{{ labels.slide }}</slot>
       </LpShinyText>
@@ -249,15 +272,15 @@ const valueText = computed(() => shownText.value ?? `${Math.round(progress.value
       :aria-valuetext="valueText"
       :aria-disabled="locked ? 'true' : undefined"
       :aria-busy="phase === 'busy' ? 'true' : undefined"
-      class="absolute top-(--pad) grid size-(--knob) touch-pan-y place-items-center rounded-full text-ink-inverse shadow-[0_4px_12px_color-mix(in_srgb,var(--color-ink)_22%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      :class="locked ? 'cursor-default' : dragging ? 'cursor-grabbing' : 'cursor-grab'"
+      :class="[ui.knob, locked ? 'cursor-default' : dragging ? 'cursor-grabbing' : 'cursor-grab']"
+      data-part="knob"
       :style="knobStyle"
       data-lp-slide-knob
       @keydown="onKeydown"
       @blur="onBlur"
     >
       <LpLoader v-if="phase === 'busy'" size="inline" tone="current" :delay="0" />
-      <LpIcon v-else :name="phase === 'done' ? 'lucide:check' : icon" :size="size === 'sm' ? 16 : 18" class="rtl:-scale-x-100" />
+      <LpIcon v-else :name="phase === 'done' ? 'lucide:check' : icon" :size="size === 'sm' ? 16 : 18" :class="ui.icon" data-part="icon" />
     </div>
     <!-- The slot's words name the slider for a screen reader. -->
     <span v-if="slots.default" :id="labelId" class="sr-only"><slot /></span>

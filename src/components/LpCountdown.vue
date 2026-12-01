@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The countdown's parts, for its `ui` prop, `lpConfig({ ui: { countdown } })` and `[data-part]` CSS. */
+export type CountdownPart = "root" | "ring" | "timer" | "time" | "digit" | "unit" | "done" | "bar"
 </script>
 
 <script setup lang="ts">
@@ -34,6 +37,7 @@ import { clamp } from "../composables/clamp"
 import { computed, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useNow } from "../composables/useNow"
 import LpProgress from "./LpProgress.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -96,6 +100,13 @@ const props = withDefaults(
      */
     announce?: boolean | number[]
     labels?: Partial<CountdownLabels>
+    /**
+     * Classes per part: root, ring (the progress ring), timer (the figure's
+     * box), time (the digits' row), digit (each rolling digit), unit (the
+     * separator or unit after a group), done (the #done slot's box), bar (the
+     * progress bar).
+     */
+    ui?: UiOverrides<CountdownPart>
   }>(),
   { format: "auto", places: 2, ringSize: 56, announce: true },
 )
@@ -237,11 +248,24 @@ const fraction = computed(() => {
   return clamp(remaining.value / total.value, 0, 1)
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  props.progress === "bar"
-    ? "flex w-full min-w-0 flex-col gap-1.5"
-    : "relative inline-flex items-center justify-center align-baseline",
+const ui = useUi<CountdownPart>(
+  "countdown",
+  () => ({
+    root:
+      props.progress === "bar"
+        ? "flex w-full min-w-0 flex-col gap-1.5"
+        : "relative inline-flex items-center justify-center align-baseline",
+    ring: "",
+    timer: "inline-flex items-baseline font-mono tabular-nums transition-colors duration-(--duration-medium) motion-reduce:transition-none",
+    time: "inline-flex items-baseline whitespace-nowrap",
+    digit: "",
+    unit: clock.value ? "px-px" : "font-sans text-[0.85em] text-muted",
+    done: "inline-flex font-sans",
+    bar: "",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -250,6 +274,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     :data-urgent="urgent || undefined"
     :data-done="isDone || undefined"
     v-bind="rest"
+    data-lp-countdown
+    data-part="root"
   >
     <LpProgress
       v-if="progress === 'ring' && fraction !== null"
@@ -261,12 +287,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       :animate-on-mount="false"
       :duration="1000"
       aria-hidden="true"
+      :class="ui.ring || undefined"
+      data-part="ring"
     />
     <span
       role="timer"
       :aria-label="isDone ? text.done : spokenTime"
-      class="inline-flex items-baseline font-mono tabular-nums transition-colors duration-(--duration-medium) motion-reduce:transition-none"
+      data-part="timer"
       :class="[
+        ui.timer,
         urgent ? 'text-danger' : '',
         progress === 'ring' && fraction !== null ? 'absolute text-xs font-medium' : '',
       ]"
@@ -279,10 +308,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
           leave-active-class="transition-opacity duration-(--duration-fast) ease-out motion-reduce:transition-none"
           leave-to-class="opacity-0"
         >
-          <span v-if="isDone && $slots.done" key="done" class="inline-flex font-sans">
+          <span v-if="isDone && $slots.done" key="done" :class="ui.done" data-part="done">
             <slot name="done" />
           </span>
-          <span v-else key="time" class="inline-flex items-baseline whitespace-nowrap" aria-hidden="true">
+          <span v-else key="time" :class="ui.time" aria-hidden="true" data-part="time">
             <template v-for="(cell, ci) in cells" :key="cell.part.unit">
               <LpRollingText
                 v-for="digit in cell.digits"
@@ -290,9 +319,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
                 :value="digit.d"
                 direction="down"
                 :duration="260"
+                :class="ui.digit || undefined"
+                data-part="digit"
               />
-              <span v-if="clock" class="px-px">{{ cell.part.after }}</span>
-              <span v-else class="font-sans text-[0.85em] text-muted" :class="ci < cells.length - 1 && 'mr-[0.35em]'">{{ cell.part.after }}</span>
+              <span :class="[ui.unit, !clock && ci < cells.length - 1 && 'mr-[0.35em]']" data-part="unit">{{ cell.part.after }}</span>
             </template>
           </span>
         </Transition>
@@ -305,6 +335,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       :animate-on-mount="false"
       :duration="1000"
       aria-hidden="true"
+      :class="ui.bar || undefined"
+      data-part="bar"
     />
     <LpLiveRegion v-if="announce !== false" :text="announcement.text" />
   </span>

@@ -3,11 +3,15 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The range slider's parts, for its `ui` prop, `lpConfig({ ui: { rangeSlider } })` and `[data-part]` CSS. */
+export type RangeSliderPart = "root" | "track" | "fill" | "thumb" | "label" | "pill"
 </script>
 
 <script setup lang="ts">
 import FieldWrapper from "./FieldWrapper.vue"
-import SliderRail from "./SliderRail.vue"
+import SliderRail, { RAIL_FILL, RAIL_TRACK } from "./SliderRail.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 /*
  * Two thumbs on one track: a range rather than a value. A price "from – to",
@@ -58,8 +62,14 @@ const props = withDefaults(
     lag?: number
     /** Dragging past either end stretches the track with diminishing returns and springs back when let go. */
     rubber?: boolean
+    /**
+     * Class overrides per part: root, track (the rail), fill (the stretch between
+     * the ends), thumb (each knob), label (the `format` reading over a thumb), pill
+     * (the `valuePill` reading).
+     */
+    ui?: UiOverrides<RangeSliderPart>
   }>(),
-  { palette: undefined, modelValue: () => [0, 100], min: 0, max: 100, step: 1, minGap: 0, valuePill: false, lag: 50, rubber: false },
+  { palette: undefined, ui: undefined, modelValue: () => [0, 100], min: 0, max: 100, step: 1, minGap: 0, valuePill: false, lag: 50, rubber: false },
 )
 
 const emit = defineEmits<{
@@ -83,8 +93,19 @@ function onCommit(v: number[] | undefined) {
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`, () => ownAttrs())
+const ui = useUi<RangeSliderPart>(
+  "rangeSlider",
+  () => ({
+    root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+    track: RAIL_TRACK,
+    fill: RAIL_FILL,
+    thumb: thumbClass,
+    label: labelClass,
+    pill: PILL,
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 const { dragging, onPointerDown, stretch } = useSliderDrag({ rubber: () => props.rubber && !field.value.disabled })
 
 const fraction = (value: number) => (props.max > props.min ? Math.min(1, Math.max(0, (value - props.min) / (props.max - props.min))) : 0)
@@ -140,6 +161,8 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :disabled="field.disabled"
     ref="root"
     :class="rootClass"
+    data-lp-range-slider
+    data-part="root"
     v-bind="rest"
     :data-dragging="dragging || wheel.wheeling.value || undefined"
     @pointerdown="onPointerDown"
@@ -147,7 +170,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     @update:model-value="onUpdate"
     @value-commit="onCommit"
   >
-    <SliderRail :style="railStyle" />
+    <SliderRail :track-class="ui.track" :fill-class="ui.fill" :style="railStyle" />
     <SliderThumb
       v-for="index in [0, 1] as const"
       :key="index"
@@ -155,10 +178,11 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :aria-label="ariaLabels?.[index]"
       :aria-labelledby="ariaLabels ? undefined : field.labelId"
       :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
-      :class="thumbClass"
+      :class="ui.thumb"
+      data-part="thumb"
       :style="shift(index) ? { translate: shift(index) } : undefined"
     >
-      <span v-if="format && !valuePill" :class="labelClass">{{ format(props.modelValue[index]) }}</span>
+      <span v-if="format && !valuePill" :class="ui.label" data-part="label">{{ format(props.modelValue[index]) }}</span>
     </SliderThumb>
     <template v-if="valuePill">
       <span
@@ -168,7 +192,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :style="shift(index) ? { ...pills[index].style.value, translate: shift(index) } : pills[index].style.value"
         aria-hidden="true"
       >
-        <span :class="PILL" data-part="pill">{{ reading(props.modelValue[index]) }}</span>
+        <span :class="ui.pill" data-part="pill">{{ reading(props.modelValue[index]) }}</span>
       </span>
     </template>
   </SliderRoot>

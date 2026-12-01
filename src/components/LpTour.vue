@@ -1,4 +1,8 @@
 <script lang="ts">
+/** The tour's parts, for its `ui` prop, `lpConfig({ ui: { tour } })` and `[data-part]` CSS. */
+export type TourPart =
+  | "root" | "scrim" | "ring" | "card" | "header" | "title" | "close" | "text" | "keys" | "try" | "example" | "footer" | "progress" | "buttons"
+
 export interface TourContext {
   /** Undo something when this step is left, in either direction (close the menu it opened). */
   onLeave(cleanup: () => void): void
@@ -66,6 +70,7 @@ import { durationToken, prefersReducedMotion } from "../composables/easing"
 import { hints } from "../composables/useHints"
 import { useHotkeys } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { isElement, useView, viewDocument, viewWindow } from "../composables/useView"
 import { scrollToElement } from "../composables/scroll"
@@ -93,6 +98,14 @@ const props = withDefaults(
     /** Room around the target inside the lit hole, px. */
     padding?: number
     labels?: Partial<TourLabels>
+    /**
+     * Classes for the parts: root (the layer over the page), scrim (the dim),
+     * ring (the outline round the target), card, header (title and close),
+     * title, close, text, keys (the shortcut), try (the "press it" line),
+     * example (the "this is a sample" line), footer, progress (the count),
+     * buttons (Back, Next and the rest).
+     */
+    ui?: UiOverrides<TourPart>
   }>(),
   { padding: 6 },
 )
@@ -439,6 +452,27 @@ useHotkeys(
 // when it carries over from the step before. The tour sits above all of them.
 const CARD = `${PANEL_SURFACE} pointer-events-auto! rounded-card w-80 max-w-[calc(100vw-24px)] p-4 text-sm text-ink outline-none`
 
+const ui = useUi<TourPart>(
+  "tour",
+  () => ({
+    root: "lp-tour pointer-events-none fixed inset-0 z-(--z-tour)",
+    scrim: "lp-scrim absolute inset-0",
+    ring: "absolute left-0 top-0 rounded-control ring-2 ring-brand",
+    card: CARD,
+    header: "flex items-start justify-between gap-3",
+    title: "font-medium",
+    close: "lp-tap text-muted hover:text-ink",
+    text: "mt-1.5 text-muted",
+    keys: "mt-2",
+    try: "mt-2 text-xs text-brand",
+    example: "mt-2 text-xs text-muted",
+    footer: "mt-4 flex items-center justify-between gap-2",
+    progress: "text-xs tabular-nums text-muted",
+    buttons: "flex gap-2",
+  }),
+  () => props.ui,
+)
+
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
 </script>
@@ -451,13 +485,13 @@ const portalTo = usePortalTarget()
       enter-from-class="opacity-0"
       leave-to-class="opacity-0"
     >
-    <div v-if="open" class="lp-tour pointer-events-none fixed inset-0 z-(--z-tour)" @pointerdown.stop>
+    <div v-if="open" :class="ui.root" data-lp-tour data-part="root" @pointerdown.stop>
       <!-- The glide is !important: .lp-scrim's own transition (the blur's
            hand-over, unlayered in tokens.css) outranks a utility, and the hole
            jumped to the next target while the ring was still on its way. -->
       <div
-        class="lp-scrim absolute inset-0"
-        :class="gliding && 'transition-[mask-position,mask-size]! duration-[var(--duration-medium)]! ease-[var(--ease-emphasized)]! motion-reduce:transition-none!'"
+        data-part="scrim"
+        :class="[ui.scrim, gliding && 'transition-[mask-position,mask-size]! duration-[var(--duration-medium)]! ease-[var(--ease-emphasized)]! motion-reduce:transition-none!']"
         :style="mask"
       />
       <div
@@ -468,8 +502,9 @@ const portalTo = usePortalTarget()
       />
       <div
         v-if="hole"
-        class="absolute left-0 top-0 rounded-control ring-2 ring-brand"
+        data-part="ring"
         :class="[
+          ui.ring,
           gliding && 'transition-[transform,width,height] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none',
           step?.try ? 'pointer-events-none animate-pulse' : 'pointer-events-auto',
         ]"
@@ -487,8 +522,10 @@ const portalTo = usePortalTarget()
           :collision-padding="12"
           update-position-strategy="always"
           :trap-focus="false"
-          :class="[CARD, 'z-[calc(var(--z-tour)+1)] data-[state=open]:animate-[popover-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[popover-out_var(--duration-fast)_ease-out] motion-reduce:animate-none']"
+          :class="[ui.card, 'z-[calc(var(--z-tour)+1)] data-[state=open]:animate-[popover-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[popover-out_var(--duration-fast)_ease-out] motion-reduce:animate-none']"
           :data-lp-glide-position="gliding || undefined"
+          data-lp-tour-card
+          data-part="card"
           role="dialog"
           :aria-label="step?.title"
           @pointerdown.stop
@@ -497,7 +534,7 @@ const portalTo = usePortalTarget()
           @focus-outside.prevent
         >
           <slot name="card" :step="step" :index="index" :next="next" :back="back" :dismiss="dismiss">
-            <TourCard :step="step" :index="index" :last="last" :progress="progress" :labels="labels" @next="next" @back="back" @perform="perform" @dismiss="dismiss" />
+            <TourCard :step="step" :index="index" :last="last" :progress="progress" :labels="labels" :ui="ui" @next="next" @back="back" @perform="perform" @dismiss="dismiss" />
           </slot>
         </PopoverContent>
       </PopoverPortal>
@@ -506,13 +543,15 @@ const portalTo = usePortalTarget()
     <Transition leave-active-class="lp-tour-gone animate-[rise-out_var(--duration-fast)_ease-out] motion-reduce:animate-none">
     <div
       v-if="open && !wide && ready"
-      :class="[CARD, 'pointer-events-auto fixed inset-x-3 bottom-3 z-[calc(var(--z-tour)+1)] w-auto animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none']"
+      :class="[ui.card, 'pointer-events-auto fixed inset-x-3 bottom-3 z-[calc(var(--z-tour)+1)] w-auto animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none']"
       role="dialog"
       :aria-label="step?.title"
+      data-lp-tour-card
+      data-part="card"
       @pointerdown.stop
     >
       <slot name="card" :step="step" :index="index" :next="next" :back="back" :dismiss="dismiss">
-            <TourCard :step="step" :index="index" :last="last" :progress="progress" :labels="labels" @next="next" @back="back" @perform="perform" @dismiss="dismiss" />
+            <TourCard :step="step" :index="index" :last="last" :progress="progress" :labels="labels" :ui="ui" @next="next" @back="back" @perform="perform" @dismiss="dismiss" />
           </slot>
     </div>
     </Transition>

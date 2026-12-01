@@ -1,3 +1,13 @@
+<script lang="ts">
+import type { ModalPart } from "./LpModal.vue"
+
+/**
+ * The confirm dialog's parts, for its `ui` prop, `lpConfig({ ui: { confirmDialog } })` and `[data-part]` CSS:
+ * the modal's own (panel, header, title, description, body, footer...) and its own pieces.
+ */
+export type ConfirmDialogPart = ModalPart | "heading" | "marker" | "error" | "cancel" | "confirm"
+</script>
+
 <script setup lang="ts">
 // Confirmation dialog built on LpModal. Resolves an action via confirm/cancel.
 import { useSound } from "../sound/useSound"
@@ -6,6 +16,7 @@ import { useLabels } from "../composables/useLpConfig"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpModal from "./LpModal.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import type { OverlayHistoryMode } from "../composables/useOverlayHistory"
 
 export type ConfirmLabels = {
@@ -59,6 +70,13 @@ const props = withDefaults(
     /** Browser history for the dialog, passed to LpModal. Follows `provideOverlayHistory` when unset. */
     history?: OverlayHistoryMode
     labels?: Partial<ConfirmLabels>
+    /**
+     * Classes per part: the modal's (panel, header, title, description,
+     * actions, close, body, footer, aside), then heading (the title with its
+     * marker), marker (the round icon), error (the failure line), cancel and
+     * confirm (the buttons).
+     */
+    ui?: UiOverrides<ConfirmDialogPart>
   }>(),
   { glass: undefined, history: undefined },
 )
@@ -68,6 +86,32 @@ const emit = defineEmits<{
   (e: "confirm"): void
   (e: "cancel"): void
 }>()
+
+const ui = useUi<ConfirmDialogPart>(
+  "confirmDialog",
+  () => ({
+    panel: "",
+    header: "",
+    title: "",
+    description: "",
+    actions: "",
+    close: "",
+    body: "",
+    footer: "",
+    aside: "",
+    heading: "inline-flex items-center gap-2.5",
+    marker: "flex size-9 shrink-0 items-center justify-center rounded-full",
+    error: "mt-3 text-sm text-danger",
+    cancel: "",
+    confirm: "",
+  }),
+  () => props.ui,
+)
+// The modal's own parts go on to it, where they merge over its classes.
+const modalUi = computed(() => {
+  const { panel, header, title, description, actions, close, body, footer, aside } = ui.value
+  return { panel, header, title, description, actions, close, body, footer, aside }
+})
 
 const text = useLabels<ConfirmLabels>(
   "confirm",
@@ -139,6 +183,8 @@ function dismiss(open: boolean) {
 
 <template>
   <LpModal
+    :ui="modalUi"
+    data-lp-confirm-dialog
     :glass="glass"
     :history="history"
     :open="open"
@@ -148,14 +194,15 @@ function dismiss(open: boolean) {
     @update:open="dismiss"
   >
     <template v-if="marker" #title>
-      <span class="inline-flex items-center gap-2.5">
+      <span :class="ui.heading" data-part="heading">
         <span
-          class="flex size-9 shrink-0 items-center justify-center rounded-full"
-          :class="
+          data-part="marker"
+          :class="[
+            ui.marker,
             danger
               ? 'border border-danger/30 bg-danger-soft text-danger'
-              : 'border border-line bg-surface-soft text-muted-strong'
-          "
+              : 'border border-line bg-surface-soft text-muted-strong',
+          ]"
         >
           <LpIcon :name="marker" :size="20" />
         </span>
@@ -163,14 +210,16 @@ function dismiss(open: boolean) {
       </span>
     </template>
     <slot />
-    <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
+    <p v-if="error" role="alert" :class="ui.error" data-part="error">{{ error }}</p>
     <template #footer>
-      <LpButton variant="ghost" :disabled="busy" @click="dismiss(false)">
+      <LpButton variant="ghost" :disabled="busy" :class="ui.cancel || undefined" data-part="cancel" @click="dismiss(false)">
         {{ cancelLabel ?? text.cancel }}
       </LpButton>
       <LpButton
         :variant="danger ? 'danger' : 'solid'"
         :disabled="busy"
+        :class="ui.confirm || undefined"
+        data-part="confirm"
         @click="confirm"
       >
         {{ busy ? (loadingLabel ?? text.loading) : (confirmLabel ?? text.confirm) }}

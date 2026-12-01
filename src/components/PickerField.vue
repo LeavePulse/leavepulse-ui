@@ -2,24 +2,25 @@
 import { useAttrs } from "vue"
 import { mergeDescribedBy, useFieldBlur, type useFieldControl } from "../composables/useField"
 import { mergeClass } from "../composables/useMergedClass"
-import { PICKER_CLEAR, PICKER_PRESET, PICKER_PRESETS, PICKER_SIZE, PICKER_TRIGGER, pickerTone } from "./calendar"
+import { pickerTone, type PickerFieldPart } from "./calendar"
 import LpIcon from "./LpIcon.vue"
 import LpPopover from "./LpPopover.vue"
 import LpRollingText from "./LpRollingText.vue"
 
 defineOptions({ inheritAttrs: false })
-withDefaults(defineProps<{
+defineProps<{
   field: ReturnType<typeof useFieldControl>["value"]
   display: string
   placeholder: string
   icon: string
-  size?: "sm" | "md" | "lg"
   clearable: boolean
   clearLabel: string
   presetsLabel: string
   presets: { label: string; disabled: boolean; selected: boolean; select: () => void }[]
-  presetsClass: string
-}>(), { size: "md" })
+  /** The picker's resolved part classes (pickerFieldUi plus its `ui`); `marker` names its `data-lp-*` attribute. */
+  ui: Record<PickerFieldPart, string>
+  marker: string
+}>()
 const open = defineModel<boolean>("open")
 const emit = defineEmits<{ clear: []; blur: [event: FocusEvent] }>()
 const { partId, onFocusOut } = useFieldBlur((event) => emit("blur", event))
@@ -27,8 +28,8 @@ const attrs = useAttrs()
 </script>
 
 <template>
-  <div :data-lp-field-part="partId" @focusout="onFocusOut" :class="mergeClass('relative w-full', attrs.class as string)" :style="attrs.style as never">
-    <LpPopover v-model:open="open" :data-lp-field-part="partId" @focusout="onFocusOut" align="start" panel-class="flex w-auto max-w-[calc(100vw-1rem)] flex-col rounded-card p-0 sm:flex-row">
+  <div v-bind="{ [`data-lp-${marker}`]: '' }" data-part="root" :data-lp-field-part="partId" @focusout="onFocusOut" :class="mergeClass(ui.root, attrs.class as string)" :style="attrs.style as never">
+    <LpPopover v-model:open="open" :data-lp-field-part="partId" @focusout="onFocusOut" align="start" :panel-class="ui.panel">
       <template #trigger>
         <button
           v-bind="{ ...attrs, class: undefined, style: undefined }"
@@ -37,22 +38,23 @@ const attrs = useAttrs()
           :disabled="field.disabled"
           :aria-invalid="field.invalid || undefined"
           :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy)"
-          :class="[PICKER_TRIGGER, PICKER_SIZE[size], pickerTone(field.invalid)]"
+          :class="[ui.trigger, pickerTone(field.invalid)]"
+          data-part="trigger"
         >
-          <LpIcon :name="icon" :size="16" class="shrink-0 text-muted" />
-          <LpRollingText :value="display || placeholder" align="start" class="min-w-0 flex-1" :class="!display && 'text-muted'" />
+          <LpIcon :name="icon" :size="16" :class="ui.icon" data-part="icon" />
+          <LpRollingText :value="display || placeholder" align="start" :class="[ui.value, !display && 'text-muted']" data-part="value" />
           <span v-if="clearable" class="w-[15px] shrink-0" aria-hidden="true" />
-          <LpIcon name="lucide:chevron-down" :size="15" class="shrink-0 text-muted transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
+          <LpIcon name="lucide:chevron-down" :size="15" :class="ui.chevron" data-part="chevron" />
         </button>
       </template>
-      <div v-if="presets.length" role="group" :aria-label="presetsLabel" :class="[PICKER_PRESETS, presetsClass]">
-        <button v-for="(preset, i) in presets" :key="`${i}:${preset.label}`" type="button" :disabled="preset.disabled" :aria-pressed="preset.selected" :class="PICKER_PRESET" @click="preset.select">
+      <div v-if="presets.length" role="group" :aria-label="presetsLabel" :class="ui.presets" data-part="presets">
+        <button v-for="(preset, i) in presets" :key="`${i}:${preset.label}`" type="button" :disabled="preset.disabled" :aria-pressed="preset.selected" :class="ui.preset" data-part="preset" @click="preset.select">
           {{ preset.label }}
         </button>
       </div>
       <slot />
     </LpPopover>
-    <button v-if="clearable" type="button" :aria-label="clearLabel" :class="PICKER_CLEAR" @click="$emit('clear')">
+    <button v-if="clearable" type="button" :aria-label="clearLabel" :class="ui.clear" data-part="clear" @click="$emit('clear')">
       <LpIcon name="lucide:x" :size="15" />
     </button>
   </div>

@@ -10,11 +10,15 @@
  */
 import { Handle, Position, type NodeProps } from "@vue-flow/core"
 import { computed } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpActionFan, { type ActionFanItem } from "./LpActionFan.vue"
 import LpBadge from "./LpBadge.vue"
 import LpStatus from "./LpStatus.vue"
 import { TONE_COLOR } from "./meter"
 import { STATUS_LOOK, type StatusKind } from "./status"
+
+/** The infra node's parts, for its `ui` prop, `lpConfig({ ui: { infraNode } })` and `[data-part]` CSS. */
+export type InfraNodePart = "root" | "handle" | "bar" | "body" | "icon" | "name" | "role" | "overlay" | "badges" | "badge"
 
 export interface InfraNodeData {
   name: string
@@ -90,7 +94,30 @@ const props = defineProps<Omit<NodeProps<InfraNodeData>, "selected"> & {
   roles?: Record<string, InfraRoleStyle>
   /** The node's actions, when it is rendered outside a canvas; `data.actions` otherwise. */
   actions?: ActionFanItem[]
+  /**
+   * Classes for the node's parts: root (the card), handle (the edge ports),
+   * bar (the role stripe on top), body, icon (the role glyph), name, role
+   * (the role label), overlay (the network name), badges (the row of chips),
+   * badge (one chip).
+   */
+  ui?: UiOverrides<InfraNodePart>
 }>()
+const ui = useUi<InfraNodePart>(
+  "infraNode",
+  () => ({
+    root: "relative w-[168px] rounded-card border bg-surface-raised shadow-panel transition-[border-color,box-shadow,opacity] duration-medium ease-[var(--ease-emphasized)]",
+    handle: "!size-2 !border-2 !border-[var(--accent)] !bg-surface",
+    bar: "h-[3px] rounded-t-[calc(var(--radius-card)-1px)] transition-[background-color] duration-medium ease-[var(--ease-emphasized)]",
+    body: "px-[11px] pb-2.5 pt-[9px]",
+    icon: "text-[13px] text-[var(--accent)]",
+    name: "flex-1 truncate text-[13px] font-semibold text-ink",
+    role: "text-[10px] font-semibold uppercase tracking-wide text-[var(--accent)]",
+    overlay: "font-mono text-[10px] text-muted",
+    badges: "mt-1.5 flex items-center gap-1.5",
+    badge: "text-[9px]",
+  }),
+  () => props.ui,
+)
 const fanActions = computed(() => props.actions ?? props.data.actions ?? [])
 
 /** Fill `{n}` / `{age}` in a label template. */
@@ -170,8 +197,10 @@ const stateColor = computed(() =>
     signals on a node agree instead of arguing.
   -->
   <div
-    class="relative w-[168px] rounded-card border bg-surface-raised shadow-panel transition-[border-color,box-shadow,opacity] duration-medium ease-[var(--ease-emphasized)]"
+    data-lp-infra-node
+    data-part="root"
     :class="[
+      ui.root,
       selected ? 'border-[var(--accent)]' : troubled ? 'border-[var(--state-line)]' : 'border-[var(--accent-line)]',
       !selected && lost ? 'border-dashed' : '',
     ]"
@@ -188,12 +217,14 @@ const stateColor = computed(() =>
     <Handle
       type="target"
       :position="Position.Left"
-      class="!size-2 !border-2 !border-[var(--accent)] !bg-surface"
+      :class="ui.handle"
+      data-part="handle"
     />
     <Handle
       type="source"
       :position="Position.Right"
-      class="!size-2 !border-2 !border-[var(--accent)] !bg-surface"
+      :class="ui.handle"
+      data-part="handle"
     />
 
     <!-- The role bar reads as "this node is alive and is a proxy"; on a host
@@ -201,25 +232,26 @@ const stateColor = computed(() =>
     <!-- Rounded to the card's inner curve rather than clipped by the card:
          the card cannot clip, or the action fan could not leave its corner. -->
     <div
-      class="h-[3px] rounded-t-[calc(var(--radius-card)-1px)] transition-[background-color] duration-medium ease-[var(--ease-emphasized)]"
-      :class="troubled ? 'bg-[var(--state-line)]' : 'bg-[var(--accent)]'"
+      :class="[ui.bar, troubled ? 'bg-[var(--state-line)]' : 'bg-[var(--accent)]']"
+      data-part="bar"
     />
-    <div class="px-[11px] pb-2.5 pt-[9px]">
+    <div :class="ui.body" data-part="body">
       <div class="flex items-center gap-[7px]">
-        <span class="text-[13px] text-[var(--accent)]">{{ icon }}</span>
-        <span class="flex-1 truncate text-[13px] font-semibold text-ink">{{ data.name }}</span>
+        <span :class="ui.icon" data-part="icon">{{ icon }}</span>
+        <span :class="ui.name" data-part="name">{{ data.name }}</span>
         <!-- The kit's status light, with LpStatus's own tone and pulse for each state. -->
         <LpStatus v-if="state" :state="state" hide-label />
       </div>
       <div class="mt-1.5 flex items-center justify-between">
-        <span class="text-[10px] font-semibold uppercase tracking-wide text-[var(--accent)]">
+        <span :class="ui.role" data-part="role">
           {{ data.roleLabel ?? data.role }}
         </span>
-        <span v-if="data.overlay" class="font-mono text-[10px] text-muted">{{ data.overlay }}</span>
+        <span v-if="data.overlay" :class="ui.overlay" data-part="overlay">{{ data.overlay }}</span>
       </div>
       <div
         v-if="data.firewallCount || data.serviceCount !== undefined || data.staleFor"
-        class="mt-1.5 flex items-center gap-1.5"
+        :class="ui.badges"
+        data-part="badges"
       >
         <!-- LpBadge's small chip, with the card's own 9px type: at the badge's
              11px three of them (a firewall count, a service count, an age)
@@ -228,7 +260,8 @@ const stateColor = computed(() =>
           v-if="data.firewallCount"
           tone="danger"
           size="sm"
-          class="text-[9px]"
+          :class="ui.badge"
+          data-part="badge"
           :title="fill(text.firewallRules, { n: data.firewallCount! })"
         >
           ⛨ {{ data.firewallCount }}
@@ -236,7 +269,8 @@ const stateColor = computed(() =>
         <LpBadge
           v-if="data.serviceCount !== undefined"
           size="sm"
-          class="text-[9px] text-muted"
+          :class="[ui.badge, 'text-muted']"
+          data-part="badge"
           :title="
             data.staleFor
               ? fill(text.servicesStale, { n: data.serviceCount!, age: data.staleFor })
@@ -249,7 +283,8 @@ const stateColor = computed(() =>
           v-if="data.staleFor"
           tone="danger"
           size="sm"
-          class="text-[9px]"
+          :class="ui.badge"
+          data-part="badge"
           :title="fill(text.noContact, { age: data.staleFor })"
         >
           ⚠ {{ data.staleFor }} {{ text.old }}

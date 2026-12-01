@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The typewriter's parts, for its `ui` prop, `lpConfig({ ui: { typewriter } })` and `[data-part]` CSS. */
+export type TypewriterPart = "root" | "text" | "caret"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -35,6 +38,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useInView } from "../composables/useInView"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
 import { graphemes } from "./scramble"
 import { typewriterNext, typewriterStart, type TypewriterState } from "./typewriter"
@@ -61,6 +65,8 @@ const props = withDefaults(
     play?: boolean
     /** Element to render. */
     as?: string
+    /** Class overrides per part: root, text (the typed line, and the invisible copies that reserve its size), caret. */
+    ui?: UiOverrides<TypewriterPart>
   }>(),
   {
     speed: 55,
@@ -82,9 +88,16 @@ const emit = defineEmits<{
   finished: []
 }>()
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  () => "lp-typewriter relative inline-grid whitespace-pre-wrap align-bottom",
+const ui = useUi<TypewriterPart>(
+  "typewriter",
+  () => ({
+    root: "lp-typewriter relative inline-grid whitespace-pre-wrap align-bottom",
+    text: "[grid-area:1/1]",
+    caret: "lp-typewriter__caret",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const strings = computed(() => (Array.isArray(props.text) ? props.text : [props.text]))
 const split = computed(() => strings.value.map((s) => graphemes(s)))
@@ -187,20 +200,20 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <component :is="as" :ref="setRoot" :class="rootClass" v-bind="rest">
+  <component :is="as" :ref="setRoot" :class="rootClass" data-lp-typewriter data-part="root" v-bind="rest">
     <LpLiveRegion :text="announced" />
     <!-- The zero-width space keeps a baseline while nothing is typed yet, so
          the empty box does not sink below the text around it. -->
-    <span aria-hidden="true" class="[grid-area:1/1]"
+    <span aria-hidden="true" :class="ui.text" data-part="text"
       >&#8203;{{ visible
       }}<span
         v-if="caret"
-        class="lp-typewriter__caret"
-        :class="idle ? 'lp-typewriter__caret--blink' : ''"
+        :class="[ui.caret, idle ? 'lp-typewriter__caret--blink' : '']"
+        data-part="caret"
     /></span>
     <template v-if="reserve">
-      <span v-for="(s, i) in strings" :key="i" aria-hidden="true" class="invisible [grid-area:1/1]"
-        >{{ s }}<span v-if="caret" class="lp-typewriter__caret"
+      <span v-for="(s, i) in strings" :key="i" aria-hidden="true" :class="['invisible', ui.text]"
+        >{{ s }}<span v-if="caret" :class="ui.caret"
       /></span>
     </template>
   </component>

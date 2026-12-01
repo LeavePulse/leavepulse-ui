@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The shader backdrop's parts, for its `ui` prop, `lpConfig({ ui: { shaderBackdrop } })` and `[data-part]` CSS. */
+export type ShaderBackdropPart = "root" | "fallback" | "canvas"
+
 // The consumer's `class` is merged into the root's own (below) rather than
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
@@ -48,6 +51,7 @@ import { isBrokenBackdropEngine } from "../theme/backdrop"
 import { durationToken } from "../composables/easing"
 import { useInView } from "../composables/useInView"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { useResizeObserver } from "../composables/useResizeObserver"
 
@@ -64,6 +68,8 @@ const props = withDefaults(
     paused?: boolean
     /** Always show the CSS still, never start WebGL: for a low-power mode or a screenshot. */
     still?: boolean
+    /** Class overrides per part: root, fallback (the CSS still under the canvas), canvas (the WebGL picture). */
+    ui?: UiOverrides<ShaderBackdropPart>
   }>(),
   { intensity: 0.7, speed: 1, fps: 30, paused: false, still: false },
 )
@@ -420,11 +426,20 @@ onBeforeUnmount(() => {
   probe?.remove()
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs("pointer-events-none absolute inset-0 overflow-hidden bg-surface")
+const ui = useUi<ShaderBackdropPart>(
+  "shaderBackdrop",
+  () => ({
+    root: "pointer-events-none absolute inset-0 overflow-hidden bg-surface",
+    fallback: "absolute inset-0 transition-opacity duration-medium",
+    canvas: "absolute inset-0 size-full transition-opacity duration-medium ease-out",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" :class="rootClass" v-bind="rest" aria-hidden="true" :data-mode="shown ? 'gl' : 'css'">
+  <div ref="root" :class="rootClass" v-bind="rest" aria-hidden="true" data-lp-shader-backdrop data-part="root" :data-mode="shown ? 'gl' : 'css'">
     <Transition
       enter-active-class="transition-opacity duration-medium ease-out motion-reduce:transition-none"
       leave-active-class="transition-opacity duration-medium ease-out motion-reduce:transition-none"
@@ -432,14 +447,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("pointer-events-none ab
       leave-to-class="opacity-0"
     >
       <div :key="preset" class="absolute inset-0">
-        <div class="absolute inset-0 transition-opacity duration-medium" :style="fallbackStyle" />
+        <div :class="ui.fallback" data-part="fallback" :style="fallbackStyle" />
       </div>
     </Transition>
     <canvas
       :key="canvasKey"
       ref="canvas"
-      class="absolute inset-0 size-full transition-opacity duration-medium ease-out"
-      :class="shown ? 'opacity-100' : 'opacity-0'"
+      :class="[ui.canvas, shown ? 'opacity-100' : 'opacity-0']"
+      data-part="canvas"
     />
   </div>
 </template>

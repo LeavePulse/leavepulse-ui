@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The dropzone's parts, for its `ui` prop, `lpConfig({ ui: { dropzone } })` and `[data-part]` CSS. */
+export type DropzonePart = "root" | "frame" | "content" | "icon" | "title" | "hint" | "link" | "panel" | "refusals" | "refused"
 </script>
 
 <script setup lang="ts">
@@ -49,7 +52,8 @@ import { useAnnounce } from "../composables/useAnnounce"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { formatBytes } from "./format"
 import { durationToken } from "../composables/easing"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui"
 import DropzoneLinkField from "./DropzoneLinkField.vue"
@@ -121,6 +125,14 @@ const props = withDefaults(
      */
     refusals?: boolean
     labels?: Partial<DropzoneLabels>
+    /**
+     * Classes for the parts: root (the zone, under the drag-over state), frame
+     * (the dashed outline's svg), content (the default content's column), icon,
+     * title, hint (the small line under it), link (the "or a link" button),
+     * panel (the floating link field of a narrow zone), refusals (the row of
+     * refused files), refused (each refused file's chip).
+     */
+    ui?: UiOverrides<DropzonePart>
   }>(),
   {
     accept: "",
@@ -453,13 +465,34 @@ defineExpose({ browse: () => input.value?.click(), link: startLink })
 // the right shape on a page and the wrong one in a sidebar — `class="w-40"`
 // and `class="py-2"` have to be able to say so. The drag/reveal state classes
 // go through the same merge so there is a single class source on the root.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => [
-  "lp-dropzone relative flex w-full flex-col items-center justify-center gap-2 rounded-card px-6 py-8 text-center transition-colors duration-[var(--duration-fast)] has-[>.lp-dropzone__press:focus-visible]:ring-2 has-[>.lp-dropzone__press:focus-visible]:ring-ring",
-  props.disabled ? "cursor-not-allowed opacity-55" : "",
-  over.value ? "bg-brand-soft" : TONES[props.tone],
-  over.value ? "lp-dropzone--over" : "",
-  props.animate && !revealed.value ? "lp-dropzone--waiting" : "",
-].join(" "))
+const ui = useUi<DropzonePart>(
+  "dropzone",
+  () => ({
+    root: [
+      "lp-dropzone relative flex w-full flex-col items-center justify-center gap-2 rounded-card px-6 py-8 text-center transition-colors duration-[var(--duration-fast)] has-[>.lp-dropzone__press:focus-visible]:ring-2 has-[>.lp-dropzone__press:focus-visible]:ring-ring",
+      props.disabled ? "cursor-not-allowed opacity-55" : "",
+      TONES[props.tone],
+    ].join(" "),
+    frame: "lp-dropzone__frame pointer-events-none absolute inset-0 size-full",
+    content: "pointer-events-none relative flex w-full flex-1 flex-col items-center justify-center gap-[inherit]",
+    icon: "text-muted transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+    title: "text-sm font-medium text-ink",
+    hint: "text-xs text-muted",
+    link: "pointer-events-auto rounded-inner font-medium text-brand underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none",
+    panel: [POPOVER_PANEL, PANEL_FIT, "z-(--z-popover) w-80 rounded-card p-3 outline-none"].join(" "),
+    refusals: "pointer-events-none absolute inset-x-3 bottom-2 z-10 m-0 flex list-none flex-wrap justify-center gap-1.5 p-0",
+    refused: "lp-dropzone__refused inline-flex max-w-full items-center gap-1 rounded-full border border-danger/30 bg-danger-soft px-2 py-0.5 text-xs text-danger",
+  }),
+  () => props.ui,
+)
+// The drag-over wash replaces the tone's background, as it always has.
+const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
+  mergeClass(
+    ui.value.root,
+    over.value ? "bg-brand-soft lp-dropzone--over" : "",
+    props.animate && !revealed.value ? "lp-dropzone--waiting" : "",
+  ),
+)
 
 // The dashed frame is an SVG rect, which cannot inherit the box's
 // border-radius: a zone rounded by the consumer (`rounded-control`) kept the
@@ -488,6 +521,8 @@ const guardOutside = useOutsideGuard()
   <div
     ref="revealAnchor"
     :class="rootClass"
+    data-lp-dropzone
+    data-part="root"
     :aria-disabled="disabled || undefined"
     :style="heldHeight ? { minHeight: `${heldHeight}px` } : undefined"
     @dragenter.prevent="onDragOver"
@@ -513,7 +548,8 @@ const guardOutside = useOutsideGuard()
          this box. -->
     <svg
       aria-hidden="true"
-      class="lp-dropzone__frame pointer-events-none absolute inset-0 size-full"
+      :class="ui.frame"
+      data-part="frame"
     >
       <rect
         x="0.5"
@@ -547,21 +583,23 @@ const guardOutside = useOutsideGuard()
         v-else
         :id="contentId"
         key="zone"
-        class="pointer-events-none relative flex w-full flex-1 flex-col items-center justify-center gap-[inherit]"
+        :class="ui.content"
+        data-part="content"
       >
         <slot :over="over" :start-link="startLink">
           <LpIcon
             :name="icon"
             :size="22"
-            class="text-muted transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-            :class="over ? 'scale-110 text-brand' : ''"
+            :class="[ui.icon, over ? 'scale-110 text-brand' : '']"
+            data-part="icon"
           />
-          <span v-if="title" class="text-sm font-medium text-ink">{{ title }}</span>
-          <span v-if="hint || links" class="text-xs text-muted">
+          <span v-if="title" :class="ui.title" data-part="title">{{ title }}</span>
+          <span v-if="hint || links" :class="ui.hint" data-part="hint">
             {{ hint }}<template v-if="hint && links"> · </template><button
               v-if="links"
               type="button"
-              class="pointer-events-auto rounded-inner font-medium text-brand underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+              :class="ui.link"
+              data-part="link"
               :disabled="disabled"
               @click.stop="startLink"
             >{{ labels.orLink }}</button>
@@ -584,8 +622,8 @@ const guardOutside = useOutsideGuard()
           side="bottom"
           align="start"
           :side-offset="6"
-          :class="[POPOVER_PANEL, PANEL_FIT]"
-          class="z-(--z-popover) w-80 rounded-card p-3 outline-none"
+          :class="ui.panel"
+          data-part="panel"
           @open-auto-focus.prevent
         >
           <DropzoneLinkField ref="linkField" v-model="draft" :invalid="invalid" :labels="labels" @add="addLink" @key="onLinkKey" />
@@ -597,13 +635,14 @@ const guardOutside = useOutsideGuard()
     <ul
       v-if="refused.length"
       aria-hidden="true"
-      class="pointer-events-none absolute inset-x-3 bottom-2 z-10 m-0 flex list-none flex-wrap justify-center gap-1.5 p-0"
+      :class="ui.refusals"
+      data-part="refusals"
     >
       <li
         v-for="item in refused"
         :key="item.id"
         data-part="refused"
-        class="lp-dropzone__refused inline-flex max-w-full items-center gap-1 rounded-full border border-danger/30 bg-danger-soft px-2 py-0.5 text-xs text-danger"
+        :class="ui.refused"
         @animationend="refusalGone(item.id)"
       >
         <LpIcon name="lucide:circle-alert" :size="13" class="shrink-0" />

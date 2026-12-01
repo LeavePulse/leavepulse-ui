@@ -19,6 +19,9 @@ export interface ActionFanItem {
   danger?: boolean
 }
 
+/** The fan's parts, for its `ui` prop, `lpConfig({ ui: { actionFan } })` and `[data-part]` CSS. */
+export type ActionFanPart = "root" | "slot" | "action" | "icon" | "tip"
+
 /** Corner of the host the fan lives in. */
 export type ActionFanCorner = "top-right" | "top-left" | "bottom-right" | "bottom-left"
 
@@ -56,7 +59,8 @@ export type ActionFanLabels = {
 import { computed, effectScope, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { nodeWindow, isHTMLElement } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { useSpring, type Spring } from "../composables/useSpring"
 import { useSound } from "../sound/useSound"
@@ -96,6 +100,12 @@ const props = withDefaults(
      */
     open?: boolean
     labels?: Partial<ActionFanLabels>
+    /**
+     * Classes for the parts: root (the zero-size anchor in the corner), slot
+     * (what carries a button along the arc), action (a round button), icon,
+     * tip (the pointed button's name).
+     */
+    ui?: UiOverrides<ActionFanPart>
   }>(),
   { corner: "top-right", offset: 40, size: 36, gap: 12, travel: 55, bounce: 20, stagger: 50, disabled: false, open: undefined },
 )
@@ -360,11 +370,26 @@ function run(i: number) {
 const keyOf = (item: ActionFanItem, i: number) => item.id ?? `${item.label}-${i}`
 const named = computed(() => (pointed.value >= 0 ? pointed.value : -1))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => [
-  "pointer-events-none absolute z-20 size-0",
-  props.corner.startsWith("top") ? "top-0" : "bottom-0",
-  props.corner.endsWith("right") ? "right-0" : "left-0",
-].join(" "))
+const ui = useUi<ActionFanPart>(
+  "actionFan",
+  () => ({
+    root: "pointer-events-none absolute z-20 size-0",
+    slot: "absolute left-0 top-0 block will-change-transform",
+    action:
+      "nodrag nopan lp-press grid size-full place-items-center rounded-full border shadow-panel outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90",
+    icon: "",
+    tip: "pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-control bg-ink px-2 py-0.5 text-xs font-medium text-ink-inverse shadow-panel",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
+  mergeClass(
+    ui.value.root,
+    props.corner.startsWith("top") ? "top-0" : "bottom-0",
+    props.corner.endsWith("right") ? "right-0" : "left-0",
+  ),
+)
 </script>
 
 <template>
@@ -378,13 +403,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [
     :data-state="open ? 'open' : 'closed'"
     :data-corner="corner"
     data-lp-action-fan
+    data-part="root"
     @keydown="onKeydown"
   >
     <span
       v-for="(item, i) in actions"
       :key="keyOf(item, i)"
-      class="absolute left-0 top-0 block will-change-transform"
-      :class="open ? 'pointer-events-auto' : 'pointer-events-none'"
+      :class="[ui.slot, open ? 'pointer-events-auto' : 'pointer-events-none']"
       :style="place(i)"
       data-part="slot"
     >
@@ -396,8 +421,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [
         :aria-disabled="item.disabled ? 'true' : undefined"
         :data-index="i"
         data-part="action"
-        class="nodrag nopan lp-press grid size-full place-items-center rounded-full border shadow-panel outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90"
         :class="[
+          ui.action,
           item.disabled
             ? 'cursor-not-allowed border-line bg-surface-raised text-muted opacity-50'
             : item.danger
@@ -410,13 +435,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [
         @pointerenter="pointed = i"
         @pointerleave="pointed === i && (pointed = -1)"
       >
-        <LpIcon :name="item.icon" :size="Math.round(size * 0.44)" />
+        <LpIcon :name="item.icon" :size="Math.round(size * 0.44)" :class="ui.icon || undefined" data-part="icon" />
       </button>
     </span>
     <!-- The pointed or focused button's name, outside the arc. -->
     <span
       v-if="open && named >= 0 && actions[named]"
-      class="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-control bg-ink px-2 py-0.5 text-xs font-medium text-ink-inverse shadow-panel"
+      :class="ui.tip"
       :style="tipPlace(named)"
       aria-hidden="true"
       data-part="tip"

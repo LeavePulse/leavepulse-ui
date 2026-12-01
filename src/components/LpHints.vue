@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — draws nothing of its own; LpTour, LpHintLayer and LpActionBar take theirs through lpConfig({ ui }) */
 /*
  * Drop-in onboarding: put it once next to the app's root, hand it a hint
  * system, and the tour offer, the "new" dots, "what changed" and nudges all

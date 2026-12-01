@@ -5,6 +5,9 @@ export default { inheritAttrs: false }
 export type InputLabels = {
   clear: string
 }
+
+/** The input's parts, for its `ui` prop, `lpConfig({ ui: { input } })` and `[data-part]` CSS. */
+export type InputPart = "root" | "prefix" | "leading" | "input" | "clear" | "counter" | "suffix"
 </script>
 
 <script setup lang="ts">
@@ -17,6 +20,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useInputFilter } from "../composables/useInputFilter"
 import { DEFAULT_MASK_TOKENS, useInputMask, type MaskSpec, type MaskTokens } from "../composables/useInputMask"
 import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
 import FieldLeading from "./FieldLeading.vue"
 import CharCounter from "./CharCounter.vue"
@@ -103,6 +107,12 @@ const props = withDefaults(
     suffix?: string
     /** Count characters as they are typed, "n/max" with the `maxlength` attribute. */
     counter?: boolean
+    /**
+     * Classes for the parts: root (the field's bordered shell), prefix,
+     * leading (the leading icon's box), input (the native input), clear (the
+     * clear button), counter, suffix.
+     */
+    ui?: UiOverrides<InputPart>
   }>(),
   { palette: undefined, type: "text", size: "md" },
 )
@@ -167,8 +177,18 @@ const field = useFieldControl(() => ({
 const text = useLabels<InputLabels>("input", { clear: "Clear" }, () => props.labels)
 const showClear = computed(() => props.clearable && !!props.modelValue && !field.value.disabled && !isAttrOn(attrs.readonly) && !isAttrOn(attrs.readOnly))
 const isInvalidState = computed(() => field.value.invalid)
-const shellClass = computed(() =>
-  shell({ size: props.size, invalid: isInvalidState.value }),
+const ui = useUi<InputPart>(
+  "input",
+  () => ({
+    root: shell({ size: props.size, invalid: isInvalidState.value }),
+    prefix: "flex shrink-0 items-center self-stretch border-e border-line bg-surface text-muted",
+    leading: "",
+    input: "lp-autofill lp-entry min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted",
+    clear: "lp-tap shrink-0 rounded-inner p-1 text-muted outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    counter: "px-1.5",
+    suffix: "flex shrink-0 items-center self-stretch border-s border-line bg-surface text-muted",
+  }),
+  () => props.ui,
 )
 
 // class/style belong to the wrapper (so `<LpInput class="...">` lays out the
@@ -214,22 +234,24 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
   >
     <div
       data-lp-ring-owner
-      :class="mergeClass(shellClass, hasLeading && !hasPrefix ? 'pl-2.5' : '', (hasTrailing || counter) && !hasSuffix ? 'pr-1.5' : '', hasField ? '' : (attrs.class as string))"
+      data-lp-input
+      data-part="root"
+      :class="mergeClass(ui.root, hasLeading && !hasPrefix ? 'pl-2.5' : '', (hasTrailing || counter) && !hasSuffix ? 'pr-1.5' : '', hasField ? '' : (attrs.class as string))"
       :style="hasField ? undefined : attrs.style"
     >
       <div
         v-if="hasPrefix"
-        class="flex shrink-0 items-center self-stretch border-e border-line bg-surface text-muted"
-        :class="prefix ? padX[size ?? 'md'] : ''"
+        :class="[ui.prefix, prefix ? padX[size ?? 'md'] : '']"
         data-part="prefix"
       >
         <slot name="prefix">{{ prefix }}</slot>
       </div>
-      <FieldLeading v-if="!hasPrefix || hasLeading" :icon="icon">
+      <FieldLeading v-if="!hasPrefix || hasLeading" :icon="icon" :class="ui.leading" data-part="leading">
         <template v-if="$slots.leading" #default><slot name="leading" /></template>
       </FieldLeading>
       <input
         ref="inputEl"
+        data-part="input"
         v-bind="inputAttrs"
         :id="field.id"
         :type="type"
@@ -240,7 +262,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         :aria-invalid="isInvalidState || undefined"
         :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy, counter ? counterId : undefined)"
         :class="[
-          'lp-autofill lp-entry min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted',
+          ui.input,
           clearable && '[&::-webkit-search-cancel-button]:hidden',
           hasLeading ? 'pl-2' : padX[size ?? 'md'],
           hasTrailing || counter ? '' : padX[size ?? 'md'],
@@ -251,14 +273,13 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         @input="onInputEvent"
       />
       <slot name="trailing" />
-      <button v-if="showClear" type="button" :aria-label="text.clear" class="lp-tap shrink-0 rounded-inner p-1 text-muted outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ring" @pointerdown.prevent @click="clear">
+      <button v-if="showClear" type="button" :aria-label="text.clear" :class="ui.clear" data-part="clear" @pointerdown.prevent @click="clear">
         <LpIcon name="lucide:x" :size="size === 'sm' ? 12 : 16" />
       </button>
-      <CharCounter v-if="counter" :id="counterId" :value="modelValue" :max="maxLength" class="px-1.5" />
+      <CharCounter v-if="counter" :id="counterId" :value="modelValue" :max="maxLength" :class="ui.counter" data-part="counter" />
       <div
         v-if="hasSuffix"
-        class="flex shrink-0 items-center self-stretch border-s border-line bg-surface text-muted"
-        :class="suffix ? padX[size ?? 'md'] : ''"
+        :class="[ui.suffix, suffix ? padX[size ?? 'md'] : '']"
         data-part="suffix"
       >
         <slot name="suffix">{{ suffix }}</slot>

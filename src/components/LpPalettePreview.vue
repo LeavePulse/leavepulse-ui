@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The preview body's parts, for its `ui` prop, `lpConfig({ ui: { palettePreview } })` and `[data-part]` CSS. */
+export type PalettePreviewPart = "root"
+</script>
+
 <script setup lang="ts">
 /*
  * The body of LpCommandPalette's `#preview` slot. It spaces the blocks inside
@@ -16,17 +21,23 @@
  * The pane remounts its body for every highlighted row, so the entrance plays
  * per row; reduced motion shows the blocks at once.
  */
-withDefaults(
+import { useUi, type UiOverrides } from "../composables/useUi"
+
+const props = withDefaults(
   defineProps<{
     /** Space between blocks. */
     gap?: "sm" | "md" | "lg"
+    /** Classes for the preview's parts: root (the column the blocks stack in). */
+    ui?: UiOverrides<PalettePreviewPart>
   }>(),
   { gap: "md" },
 )
+
+const ui = useUi<PalettePreviewPart>("palettePreview", () => ({ root: "lp-palette-preview" }), () => props.ui)
 </script>
 
 <template>
-  <div class="lp-palette-preview" :class="`lp-palette-preview--${gap}`">
+  <div :class="[ui.root, `lp-palette-preview--${gap}`]" data-part="root" data-lp-palette-preview>
     <slot />
   </div>
 </template>

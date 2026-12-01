@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The workspace switcher's parts, for its `ui` prop, `lpConfig({ ui: { workspaceSwitcher } })` and `[data-part]` CSS. */
+export type WorkspaceSwitcherPart = "trigger" | "dialog" | "form"
+</script>
+
 <script setup lang="ts">
 /*
  * The menu for useWorkspaces: which layout is showing, the others, and making,
@@ -12,6 +17,7 @@
  */
 import { computed, nextTick, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import type { UseWorkspaces } from "../layout/useWorkspaces"
 import LpButton from "./LpButton.vue"
 import LpDropdownMenu, { type MenuItem } from "./LpDropdownMenu.vue"
@@ -34,7 +40,11 @@ export type WorkspaceSwitcherLabels = {
 const props = defineProps<{
   workspaces: UseWorkspaces
   labels?: Partial<WorkspaceSwitcherLabels>
+  /** Classes for the switcher's parts: trigger (the default button), dialog (the naming dialog's panel), form (the name form inside it). */
+  ui?: UiOverrides<WorkspaceSwitcherPart>
 }>()
+
+const ui = useUi<WorkspaceSwitcherPart>("workspaceSwitcher", () => ({ trigger: "", dialog: "", form: "" }), () => props.ui)
 
 const text = useLabels<WorkspaceSwitcherLabels>(
   "workspaces",
@@ -106,12 +116,12 @@ const items = computed<MenuItem[]>(() => {
     <template #trigger>
       <!-- #trigger is the app's own button (a pill, an avatar); it must be one element that takes the menu's trigger props. -->
       <slot name="trigger" :workspace="activeName" :label="`${text.menu}: ${activeName}`">
-        <LpButton variant="ghost" size="sm" :aria-label="`${text.menu}: ${activeName}`">{{ activeName }}</LpButton>
+        <LpButton variant="ghost" size="sm" :class="ui.trigger || undefined" data-lp-workspace-switcher data-part="trigger" :aria-label="`${text.menu}: ${activeName}`">{{ activeName }}</LpButton>
       </slot>
     </template>
   </LpDropdownMenu>
-  <LpModal :open="naming !== null" :title="naming === 'create' ? text.create : text.rename" size="sm" @update:open="naming = null">
-    <form id="lp-workspace-name" @submit.prevent="confirm">
+  <LpModal :open="naming !== null" :title="naming === 'create' ? text.create : text.rename" size="sm" :class="ui.dialog || undefined" @update:open="naming = null">
+    <form id="lp-workspace-name" :class="ui.form || undefined" data-part="form" @submit.prevent="confirm">
       <LpInput v-model="draft" :label="text.name" :error="nameError" />
     </form>
     <template #footer>

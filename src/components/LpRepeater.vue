@@ -5,6 +5,9 @@ export type RepeaterLabels = {
   remove: string
   empty: string
 }
+
+/** The repeater's parts, for its `ui` prop, `lpConfig({ ui: { repeater } })` and `[data-part]` CSS. */
+export type RepeaterPart = "root" | "header" | "label" | "add" | "rows" | "row" | "content" | "remove" | "empty"
 </script>
 
 <script setup lang="ts" generic="T extends object">
@@ -13,6 +16,7 @@ import { nextTick, ref } from "vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useRepeater, type RepeaterItemKey } from "../composables/useRepeater"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import LpButton from "./LpButton.vue"
@@ -30,6 +34,12 @@ const props = defineProps<{
   /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
   error?: string
   labels?: Partial<RepeaterLabels>
+  /**
+   * Class overrides per part: root, header (the label and Add row), label, add (the
+   * Add button), rows (the list), row (one item), content (an item's slot), remove
+   * (an item's remove button), empty (the line shown with no items).
+   */
+  ui?: UiOverrides<RepeaterPart>
 }>()
 const model = defineModel<T[]>({ default: () => [] })
 defineSlots<{
@@ -90,7 +100,22 @@ async function remove(index: number) {
   else (addButton.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true })
 }
 defineExpose({ add, remove, update: list.update })
-const { class: rootClass, attrs: rest } = useMergedAttrs("flex min-w-0 flex-col gap-2", () => ownAttrs())
+const ui = useUi<RepeaterPart>(
+  "repeater",
+  () => ({
+    root: "flex min-w-0 flex-col gap-2",
+    header: "flex items-center justify-between gap-2",
+    label: "text-sm font-medium text-ink",
+    add: "",
+    rows: "relative flex min-w-0 flex-col gap-2",
+    row: "flex min-w-0 items-start gap-2",
+    content: "min-w-0 flex-1",
+    remove: "",
+    empty: "text-xs text-muted",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 </script>
 
 <template>
@@ -102,25 +127,27 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("flex min-w-0 flex-col 
     :aria-label="label || undefined"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     :class="rootClass"
+    data-lp-repeater
+    data-part="root"
   >
-    <div class="flex items-center justify-between gap-2">
-      <span v-if="label" class="text-sm font-medium text-ink">{{ label }}</span>
-      <LpButton ref="addButton" size="xs" variant="ghost" :disabled="field.disabled" @click="add">
+    <div :class="ui.header" data-part="header">
+      <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
+      <LpButton ref="addButton" size="xs" variant="ghost" :class="ui.add" data-part="add" :disabled="field.disabled" @click="add">
         <LpIcon name="lucide:plus" :size="14" />{{ text.add }}
       </LpButton>
     </div>
     <LpShift axis="height">
-      <div ref="rowsHost" class="relative flex min-w-0 flex-col gap-2">
+      <div ref="rowsHost" :class="ui.rows" data-part="rows">
         <TransitionGroup name="lp-repeater" :css="!reducedMotion" @before-enter="beforeEnter" @before-leave="beforeLeave">
-          <div v-for="({ item, key }, index) in rows" :key="key" data-lp-repeater-row class="flex min-w-0 items-start gap-2">
-            <div class="min-w-0 flex-1">
+          <div v-for="({ item, key }, index) in rows" :key="key" data-lp-repeater-row :class="ui.row" data-part="row">
+            <div :class="ui.content" data-part="content">
               <slot :item="item" :index="index" :disabled="field.disabled" :update="(next: T) => list.update(index, next)" :remove="() => remove(index)" />
             </div>
-            <LpButton variant="ghost" size="sm" square :disabled="field.disabled" :aria-label="text.remove.replace('{index}', String(index + 1))" @click="remove(index)">
+            <LpButton variant="ghost" size="sm" square :class="ui.remove" data-part="remove" :disabled="field.disabled" :aria-label="text.remove.replace('{index}', String(index + 1))" @click="remove(index)">
               <LpIcon name="lucide:x" :size="14" />
             </LpButton>
           </div>
-          <div v-if="!rows.length" key="empty" class="text-xs text-muted"><slot name="empty">{{ text.empty }}</slot></div>
+          <div v-if="!rows.length" key="empty" :class="ui.empty" data-part="empty"><slot name="empty">{{ text.empty }}</slot></div>
         </TransitionGroup>
       </div>
     </LpShift>

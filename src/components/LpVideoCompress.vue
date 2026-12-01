@@ -33,6 +33,10 @@ import LpProgress from "./LpProgress.vue"
 import LpSegmented from "./LpSegmented.vue"
 import LpVideoTrim from "./LpVideoTrim.vue"
 import type { TimeRange } from "./videoTrim"
+import { useUi, type UiOverrides } from "../composables/useUi"
+
+/** The compressor's parts, for its `ui` prop, `lpConfig({ ui: { videoCompress } })` and `[data-part]` CSS. */
+export type VideoCompressPart = "root" | "trim" | "quality" | "label" | "presets" | "estimate" | "note" | "error" | "progress" | "progressLabel" | "actions"
 
 /** Wording of the compressor. `{size}`, `{original}`, `{percent}` and `{error}` are filled in. */
 export type VideoCompressLabels = {
@@ -70,8 +74,15 @@ const props = withDefaults(
     maxClip?: number
     disabled?: boolean
     labels?: Partial<VideoCompressLabels>
+    /**
+     * Class overrides per part: root, trim (the LpVideoTrim), quality (the preset
+     * section), label (its heading), presets (the preset switch), estimate (the size
+     * line), note (the line shown when the browser cannot encode), error, progress
+     * (the encoding bar's block), progressLabel, actions (the button row).
+     */
+    ui?: UiOverrides<VideoCompressPart>
   }>(),
-  { presets: undefined, maxClip: undefined, labels: () => ({}) },
+  { ui: undefined, presets: undefined, maxClip: undefined, labels: () => ({}) },
 )
 
 const preset = defineModel<string>("preset", { default: "p720" })
@@ -203,33 +214,52 @@ function cancel(): void {
 }
 
 const percent = computed(() => Math.round((progress.value ?? 0) * 100))
+
+const ui = useUi<VideoCompressPart>(
+  "videoCompress",
+  () => ({
+    root: "flex flex-col gap-4",
+    trim: "",
+    quality: "flex flex-col gap-2",
+    label: "text-xs font-medium text-muted",
+    presets: "max-w-full overflow-x-auto",
+    estimate: "text-sm text-muted",
+    note: "text-sm text-muted",
+    error: "text-sm text-danger",
+    progress: "flex flex-col gap-1.5",
+    progressLabel: "text-xs text-muted",
+    actions: "flex flex-wrap justify-end gap-2",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
-  <div class="flex flex-col gap-4" data-lp-video-compress>
-    <LpVideoTrim v-model:range="range" :src="url" :max-clip="maxClip" :disabled="disabled || busy" />
-    <div v-if="supported !== false" class="flex flex-col gap-2">
-      <span class="text-xs font-medium text-muted">{{ text.quality }}</span>
+  <div :class="ui.root" data-lp-video-compress data-part="root">
+    <LpVideoTrim v-model:range="range" :src="url" :max-clip="maxClip" :disabled="disabled || busy" :class="ui.trim || undefined" data-part="trim" />
+    <div v-if="supported !== false" :class="ui.quality" data-part="quality">
+      <span :class="ui.label" data-part="label">{{ text.quality }}</span>
       <LpSegmented
         v-model="preset"
         :options="choices.map((p) => ({ value: p.key, label: p.label }))"
         :disabled="disabled || busy"
         size="sm"
-        class="max-w-full overflow-x-auto"
+        :class="ui.presets"
+        data-part="presets"
       />
-      <p class="text-sm text-muted" aria-live="polite">{{ estimateLine }}</p>
+      <p :class="ui.estimate" data-part="estimate" aria-live="polite">{{ estimateLine }}</p>
     </div>
-    <p v-else class="text-sm text-muted">{{ text.unsupported }}</p>
+    <p v-else :class="ui.note" data-part="note">{{ text.unsupported }}</p>
     <LpCollapse :open="!!error">
-      <p class="text-sm text-danger" role="alert">{{ error }}</p>
+      <p :class="ui.error" data-part="error" role="alert">{{ error }}</p>
     </LpCollapse>
     <LpCollapse :open="busy">
-      <div class="flex flex-col gap-1.5">
+      <div :class="ui.progress" data-part="progress">
         <LpProgress :value="percent" :max="100" />
-        <span class="text-xs text-muted" aria-live="polite">{{ text.encoding.replace("{percent}", String(percent)) }}</span>
+        <span :class="ui.progressLabel" data-part="progressLabel" aria-live="polite">{{ text.encoding.replace("{percent}", String(percent)) }}</span>
       </div>
     </LpCollapse>
-    <div class="flex flex-wrap justify-end gap-2">
+    <div :class="ui.actions" data-part="actions">
       <LpButton v-if="busy" variant="ghost" @click="cancel">{{ text.cancel }}</LpButton>
       <template v-else>
         <LpButton variant="ghost" :disabled="disabled" @click="emit('skip')">{{ text.skip }}</LpButton>

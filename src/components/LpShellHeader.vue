@@ -1,11 +1,15 @@
 <script lang="ts">
 export default { inheritAttrs: false }
+
+/** The shell header's parts, for its `ui` prop, `lpConfig({ ui: { shellHeader } })` and `[data-part]` CSS. */
+export type ShellHeaderPart = "root"
 </script>
 
 <script setup lang="ts">
 /* The frame's top bar, in an LpShell: in view while the window scrolls, the top of the card when `inset`. See LpShell. */
 import { computed, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useShellContext } from "./shellContext"
 import { insetClasses } from "./shellLayout"
@@ -21,11 +25,16 @@ const own = computed(() =>
     shell.inset.value ? insetClasses(shell.side.value, shell.layout.value).header : "",
   ].join(" "),
 )
-const { class: cls, attrs } = useMergedAttrs(own)
+const props = defineProps<{
+  /** Classes for the parts: root (the shell header itself). */
+  ui?: UiOverrides<ShellHeaderPart>
+}>()
+const ui = useUi<ShellHeaderPart>("shellHeader", () => ({ root: own.value }), () => props.ui)
+const { class: cls, attrs } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <header ref="el" v-bind="attrs" :class="cls" style="grid-area: header" data-lp-shell-header>
+  <header ref="el" data-part="root" v-bind="attrs" :class="cls" style="grid-area: header" data-lp-shell-header>
     <slot />
   </header>
 </template>

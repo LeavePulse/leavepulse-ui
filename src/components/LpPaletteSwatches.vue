@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The swatch strip's parts, for its `ui` prop, `lpConfig({ ui: { paletteSwatches } })` and `[data-part]` CSS. */
+export type PaletteSwatchesPart = "root" | "swatch"
+</script>
+
 <script setup lang="ts">
 /*
  * A theme's colours as a strip of swatches on its own surface, for a palette
@@ -12,23 +17,31 @@
  * A swatch that changes (the same row after a keepOpen pick) eases to its
  * new colour.
  */
-defineProps<{
+import { useUi, type UiOverrides } from "../composables/useUi"
+
+const props = defineProps<{
   colors: string[]
   /** The surface the swatches sit on, usually the theme's own. */
   background?: string
   /** Accessible name of the strip, e.g. the theme's name. */
   label?: string
+  /** Classes for the strip's parts: root (the surface), swatch (one colour). */
+  ui?: UiOverrides<PaletteSwatchesPart>
 }>()
+
+const ui = useUi<PaletteSwatchesPart>("paletteSwatches", () => ({ root: "lp-palette-swatches", swatch: "" }), () => props.ui)
 </script>
 
 <template>
   <div
-    class="lp-palette-swatches"
+    :class="ui.root"
+    data-part="root"
+    data-lp-palette-swatches
     role="img"
     :aria-label="label"
     :style="{ background, gridTemplateColumns: `repeat(${Math.max(colors.length, 1)}, minmax(0, 1fr))` }"
   >
-    <span v-for="(color, index) in colors" :key="index" :title="color" :style="{ background: color }" />
+    <span v-for="(color, index) in colors" :key="index" :class="ui.swatch || undefined" data-part="swatch" :title="color" :style="{ background: color }" />
   </div>
 </template>
 

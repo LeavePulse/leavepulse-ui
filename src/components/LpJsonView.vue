@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The JSON view's parts, for its `ui` prop, `lpConfig({ ui: { jsonView } })` and `[data-part]` CSS. */
+export type JsonViewPart = "root" | "error" | "tree" | "node" | "row" | "toggle" | "key" | "value" | "count" | "copy" | "children"
+
 /** Wording of LpJsonView. `{n}` is a count. */
 export type JsonViewLabels = {
   items: string
@@ -41,6 +44,7 @@ import { computed, onMounted, provide, ref } from "vue"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import JsonNode from "./JsonNode.vue"
 
 const props = withDefaults(
@@ -51,6 +55,13 @@ const props = withDefaults(
     /** Levels open at first. */
     expandDepth?: number
     labels?: Partial<JsonViewLabels>
+    /**
+     * Classes per part: root (the box), error (the line for text that is not
+     * JSON), tree (the outer list), node (each entry), row (its line), toggle
+     * (the fold chevron), key, value (a literal), count (the folded size),
+     * copy (the copy-path button), children (the nested list).
+     */
+    ui?: UiOverrides<JsonViewPart>
   }>(),
   { expandDepth: 1 },
 )
@@ -148,13 +159,32 @@ onMounted(() => {
   if (first) first.tabIndex = 0
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-auto rounded-card border border-line bg-surface-soft p-2 font-mono text-xs leading-6")
+const ui = useUi<JsonViewPart>(
+  "jsonView",
+  () => ({
+    root: "overflow-auto rounded-card border border-line bg-surface-soft p-2 font-mono text-xs leading-6",
+    error: "m-0 px-1 text-danger",
+    tree: "m-0 p-0",
+    node: "group/json list-none rounded-inner outline-none focus-visible:[&>div:first-of-type]:ring-2 focus-visible:[&>div:first-of-type]:ring-inset focus-visible:[&>div:first-of-type]:ring-ring",
+    row: "flex min-h-6 items-center gap-1 rounded-inner pe-1 transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.04]",
+    toggle: "grid size-4 shrink-0 place-items-center text-muted",
+    key: "shrink-0 cursor-default",
+    value: "min-w-0 break-all",
+    count: "text-[10px]",
+    copy: "ms-auto grid size-5 shrink-0 place-items-center rounded-inner text-muted opacity-0 outline-none transition-opacity hover:text-ink group-hover/json:opacity-100 [li:focus-visible>div>&]:opacity-100",
+    children: "ms-2 border-s border-line ps-2",
+  }),
+  () => props.ui,
+)
+// The nodes draw themselves (JsonNode, recursive), so they read the table from here.
+provide("lp-json-ui", ui)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-json-view>
-    <p v-if="!parsed.ok" class="m-0 px-1 text-danger">{{ labels.invalid.replace("{error}", parsed.error) }}</p>
-    <ul v-else ref="tree" role="tree" class="m-0 p-0" @keydown="onTreeKeydown">
+  <div v-bind="rest" :class="rootClass" data-lp-json-view data-part="root">
+    <p v-if="!parsed.ok" :class="ui.error" data-part="error">{{ labels.invalid.replace("{error}", parsed.error) }}</p>
+    <ul v-else ref="tree" role="tree" :class="ui.tree" data-part="tree" @keydown="onTreeKeydown">
       <JsonNode :value="parsed.value" path="" :depth="0" :expand-depth="expandDepth" :count-label="count" :labels="labels" @copy="copy" @copy-value="copyValue" @fold="foldUnder" />
     </ul>
     <LpLiveRegion :text="status.text" />

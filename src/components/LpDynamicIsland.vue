@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The dynamic island's parts, for its `ui` prop, `lpConfig({ ui: { dynamicIsland } })` and `[data-part]` CSS. */
+export type DynamicIslandPart = "root" | "content"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -38,6 +41,7 @@ import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
 import { prefersReducedMotion } from "../composables/easing"
@@ -55,6 +59,8 @@ const props = withDefaults(
     bounce?: number
     /** The pill's colour: black (default) or white. */
     tone?: "black" | "white"
+    /** Class overrides per part: root (the pill), content (the box around the shown view). */
+    ui?: UiOverrides<DynamicIslandPart>
   }>(),
   { view: null, idleWidth: 120, idleHeight: 34, bounce: 40, tone: "black" },
 )
@@ -179,11 +185,18 @@ watch(current, async (next) => {
   said.say(next ? (inner.value?.textContent ?? "").replace(/\s+/g, " ").trim() : "")
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  props.tone === "white"
-    ? "relative overflow-hidden bg-white text-black shadow-panel ring-1 ring-black/10"
-    : "relative overflow-hidden bg-[oklch(0.16_0_0)] text-white shadow-panel ring-1 ring-white/10",
+const ui = useUi<DynamicIslandPart>(
+  "dynamicIsland",
+  () => ({
+    root:
+      props.tone === "white"
+        ? "relative overflow-hidden bg-white text-black shadow-panel ring-1 ring-black/10"
+        : "relative overflow-hidden bg-[oklch(0.16_0_0)] text-white shadow-panel ring-1 ring-white/10",
+    content: "w-max max-w-[min(32rem,calc(100vw-2rem))] origin-top",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -193,6 +206,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
     :class="rootClass"
     :style="boxStyle"
     data-lp-dynamic-island
+    data-part="root"
     :data-view="current ?? 'idle'"
     :data-tone="tone"
   >
@@ -206,7 +220,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         :key="current"
         :ref="keepInner"
         :data-view="current"
-        class="w-max max-w-[min(32rem,calc(100vw-2rem))] origin-top"
+        :class="ui.content"
+        data-part="content"
         :style="contentStyle"
       >
         <slot :name="current" />

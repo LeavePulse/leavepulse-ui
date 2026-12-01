@@ -1,5 +1,8 @@
 <script lang="ts">
 export default { inheritAttrs: false }
+
+/** The truncated text's parts, for its `ui` prop, `lpConfig({ ui: { truncate } })` and `[data-part]` CSS. */
+export type TruncatePart = "root" | "text" | "copy"
 </script>
 
 <script setup lang="ts">
@@ -28,6 +31,7 @@ export default { inheritAttrs: false }
 import { nodeWindow } from "../composables/useView"
 import { computed, nextTick, onMounted, ref, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpTooltip from "./LpTooltip.vue"
@@ -48,6 +52,8 @@ const props = withDefaults(
     side?: "top" | "right" | "bottom" | "left"
     /** Never show the tip, even when cut (the full text is shown elsewhere). */
     noTooltip?: boolean
+    /** Classes for the parts: root (the row), text (the box that cuts), copy (the copy button). */
+    ui?: UiOverrides<TruncatePart>
   }>(),
   { lines: 1, side: "top" },
 )
@@ -107,16 +113,25 @@ const boxClass = computed(() =>
   props.middle ? "block overflow-hidden whitespace-pre" : props.lines > 1 ? "break-words" : "block truncate",
 )
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex min-w-0 max-w-full items-center gap-1 align-bottom")
+const ui = useUi<TruncatePart>(
+  "truncate",
+  () => ({
+    root: "inline-flex min-w-0 max-w-full items-center gap-1 align-bottom",
+    text: "min-w-0 flex-1 rounded-[2px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    copy: "-my-1 size-6 shrink-0 text-muted",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span :class="rootClass" v-bind="rest">
+  <span data-part="root" :class="rootClass" v-bind="rest" data-lp-truncate>
     <LpTooltip :content="text" :side="side" :disabled="noTooltip || !truncated">
       <span
         ref="box"
-        class="min-w-0 flex-1 rounded-[2px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        :class="boxClass"
+        :class="[ui.text, boxClass]"
+        data-part="text"
         :style="clampStyle"
         :tabindex="truncated && !noTooltip ? 0 : undefined"
       >
@@ -131,6 +146,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex min-
         <template v-else>{{ text }}</template>
       </span>
     </LpTooltip>
-    <LpCopyButton v-if="copyable" :value="text" size="xs" class="-my-1 size-6 shrink-0 text-muted" />
+    <LpCopyButton v-if="copyable" :value="text" size="xs" :class="ui.copy" data-part="copy" />
   </span>
 </template>

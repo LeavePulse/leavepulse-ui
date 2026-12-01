@@ -3,12 +3,16 @@
 // it, so opt out of the automatic pass-through that would add it a second
 // time, unmerged.
 export default { inheritAttrs: false }
+
+/** The link's parts, for its `ui` prop, `lpConfig({ ui: { link } })` and `[data-part]` CSS. */
+export type LinkPart = "root"
 </script>
 
 <script setup lang="ts">
 import { computed, type Component } from "vue"
 import { useLinkComponent } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { resolveLink, type LinkTarget } from "./link"
 
 const props = withDefaults(
@@ -51,6 +55,8 @@ const props = withDefaults(
      *   cross the text exactly.
      */
     revealOn?: "self" | "group"
+    /** Classes for the parts: root (the link; its content is the slot). */
+    ui?: UiOverrides<LinkPart>
   }>(),
   { variant: "default", revealOn: "self" },
 )
@@ -118,22 +124,29 @@ const revealClass = computed(
 // A link is inline text: the gap to its icon and the underline treatment are
 // the parts a consumer restyles, and `class="gap-0"` or `class="no-underline"`
 // must beat the default rather than depend on stylesheet order.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "inline-flex items-center gap-1 underline-offset-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-    colorClass.value,
-    props.variant === "reveal"
-      ? revealClass.value
-      : props.variant === "underline"
-        ? "underline decoration-current/40 hover:decoration-current"
-        : "hover:underline",
-  ].join(" "),
+const ui = useUi<LinkPart>(
+  "link",
+  () => ({
+    root: [
+      "inline-flex items-center gap-1 underline-offset-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+      colorClass.value,
+      props.variant === "reveal"
+        ? revealClass.value
+        : props.variant === "underline"
+          ? "underline decoration-current/40 hover:decoration-current"
+          : "hover:underline",
+    ].join(" "),
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <component
     :is="resolved.is"
+    data-lp-link
+    data-part="root"
     v-bind="{ ...resolved.props, ...rest }"
     :target="target"
     :rel="rel"

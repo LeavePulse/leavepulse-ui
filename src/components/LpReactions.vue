@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The reactions' parts, for their `ui` prop, `lpConfig({ ui: { reactions } })` and `[data-part]` CSS. */
+export type ReactionsPart = "root" | "item" | "glyph" | "count" | "add" | "picker"
+
 /** Wording of LpReactions. */
 export type ReactionsLabels = {
   /** The add button's name. */
@@ -68,6 +71,7 @@ import { durationToken, easingToken, prefersReducedMotion } from "../composables
 import { nodeWindow } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
@@ -84,6 +88,12 @@ const props = withDefaults(
     disabled?: boolean
     size?: "sm" | "md"
     labels?: Partial<ReactionsLabels>
+    /**
+     * Classes for the parts: root (the row), item (each reaction's pill, under
+     * its own and mine colours), glyph (the emoji in it), count (its number),
+     * add (the add button), picker (the add button's floating panel).
+     */
+    ui?: UiOverrides<ReactionsPart>
   }>(),
   { choices: () => ["👍", "❤️", "😂", "🎉", "😮", "😢", "🔥", "👀"], max: 20, size: "md" },
 )
@@ -305,11 +315,23 @@ const PILL = {
 
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 useFocusKeeper(root)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex flex-wrap items-center gap-1.5")
+const ui = useUi<ReactionsPart>(
+  "reactions",
+  () => ({
+    root: "relative flex flex-wrap items-center gap-1.5",
+    item: "lp-tap inline-flex select-none items-center rounded-full border font-medium tabular-nums lp-press active:scale-90 motion-reduce:active:scale-100 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55",
+    glyph: "leading-none",
+    count: "",
+    add: "lp-tap inline-grid place-items-center rounded-full border border-dashed border-line text-muted lp-press hover:border-line-strong hover:text-ink active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    picker: "w-auto p-1.5",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" v-bind="rest" :class="rootClass" role="group" :aria-label="labels.group" data-lp-reactions>
+  <div ref="root" data-part="root" v-bind="rest" :class="rootClass" role="group" :aria-label="labels.group" data-lp-reactions>
     <TransitionGroup
       enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
       enter-from-class="scale-50 opacity-0"
@@ -321,8 +343,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       <LpTooltip :content="r.people?.length ? r.people.join(', ') : undefined" :disabled="!r.people?.length">
         <button
           type="button"
-          class="lp-tap inline-flex select-none items-center rounded-full border font-medium tabular-nums lp-press active:scale-90 motion-reduce:active:scale-100 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55"
+          data-part="item"
           :class="[
+            ui.item,
             PILL[size],
             r.mine ? 'border-brand/60 bg-brand/15 text-brand' : 'border-line bg-surface-soft text-muted-strong hover:border-line-strong',
           ]"
@@ -332,12 +355,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           @click="toggle(r.emoji, $event.currentTarget as HTMLElement)"
         >
           <span
-            class="leading-none"
-            :class="arriving.has(r.emoji) ? 'opacity-0' : ''"
+            :class="[ui.glyph, arriving.has(r.emoji) ? 'opacity-0' : '']"
             aria-hidden="true"
             data-part="glyph"
           >{{ r.emoji }}</span>
-          <LpNumberFlow :value="countOf(r)" :duration="320" aria-hidden="true" />
+          <LpNumberFlow :value="countOf(r)" :duration="320" aria-hidden="true" :class="ui.count || undefined" data-part="count" />
           <!-- The name as text rather than aria-label: the visible emoji and count are in it. -->
           <span class="sr-only">{{ pillName(r) }}</span>
         </button>
@@ -345,12 +367,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       </span>
     </TransitionGroup>
 
-    <LpPopover v-if="canAdd" v-model:open="pickerOpen" side="top" panel-class="w-auto p-1.5" :aria-label="labels.add">
+    <LpPopover v-if="canAdd" v-model:open="pickerOpen" side="top" :panel-class="ui.picker" :aria-label="labels.add">
       <template #trigger>
         <button
           type="button"
-          class="lp-tap inline-grid place-items-center rounded-full border border-dashed border-line text-muted lp-press hover:border-line-strong hover:text-ink active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          :class="size === 'sm' ? 'size-6' : 'size-7'"
+          data-part="add"
+          :class="[ui.add, size === 'sm' ? 'size-6' : 'size-7']"
           :aria-label="labels.add"
           data-lp-reactions-add
         >

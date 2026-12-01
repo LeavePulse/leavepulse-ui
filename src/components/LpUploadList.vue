@@ -14,6 +14,9 @@ export type UploadListLabels = {
   retry: string
   remove: string
 }
+
+/** The upload list's parts, for its `ui` prop, `lpConfig({ ui: { uploadList } })` and `[data-part]` CSS. */
+export type UploadListPart = "root" | "row" | "chip" | "fill" | "icon" | "body" | "line" | "name" | "status" | "error" | "action"
 </script>
 
 <script setup lang="ts">
@@ -43,6 +46,7 @@ import { ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import type { UploadItem } from "../composables/useUploadQueue"
 import { formatBytes } from "./format"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -53,7 +57,17 @@ import { springEasing } from "../composables/useSpring"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { isHTMLElement } from "../composables/realm"
 
-const props = defineProps<{ items: UploadItem[]; labels?: Partial<UploadListLabels> }>()
+const props = defineProps<{
+  items: UploadItem[]
+  labels?: Partial<UploadListLabels>
+  /**
+   * Class overrides per part: root (the list), row (one file's item), chip (its
+   * box), fill (the progress behind it), icon (the status glyph), body (the name and
+   * error column), line (the name and status row), name, status (sizes, waiting,
+   * canceled), error (the failure line), action (the cancel, retry and remove buttons).
+   */
+  ui?: UiOverrides<UploadListPart>
+}>()
 const emit = defineEmits<{ (e: "cancel", id: string): void; (e: "retry", id: string): void; (e: "remove", id: string): void }>()
 
 const labels = useLabels<UploadListLabels>(
@@ -158,7 +172,24 @@ const BTN = "shrink-0 text-muted hover:text-ink"
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 const keep = ref<{ $el: HTMLElement } | null>(null)
 useFocusKeeper(() => keep.value?.$el)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-none flex-col gap-1 p-0")
+const ui = useUi<UploadListPart>(
+  "uploadList",
+  () => ({
+    root: "m-0 flex list-none flex-col gap-1 p-0",
+    row: "",
+    chip: "relative isolate flex items-center gap-3 overflow-hidden rounded-control bg-surface-soft px-2.5 py-2",
+    fill: "pointer-events-none absolute inset-y-0 start-0 -z-10 bg-brand-soft transition-[width,opacity] duration-[var(--duration-medium)] ease-[var(--ease-travel)] motion-reduce:transition-none",
+    icon: "shrink-0",
+    body: "flex min-w-0 flex-1 flex-col gap-1",
+    line: "flex items-baseline justify-between gap-3 text-sm",
+    name: "truncate text-ink",
+    status: "shrink-0 text-xs tabular-nums text-muted",
+    error: "m-0 truncate text-xs text-danger",
+    action: `${BTN} animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none`,
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -170,19 +201,19 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
     :aria-label="labels.list"
     :css="false"
     data-lp-upload-list
+    data-part="root"
     @enter="chipIn"
     @leave="rowOut"
   >
     <!-- The row is the group's child itself (a menu wrapper around it is not one element, and could not be animated). -->
-    <li v-for="item in items" :key="item.id" :data-status="item.status" data-part="row">
+    <li v-for="item in items" :key="item.id" :data-status="item.status" :class="ui.row || undefined" data-part="row">
     <LpContextMenu :items="rowMenu(item)" :title="item.name">
-    <div data-part="chip" class="relative isolate flex items-center gap-3 overflow-hidden rounded-control bg-surface-soft px-2.5 py-2">
+    <div data-part="chip" :class="ui.chip">
       <!-- The progress fill: from the start edge as far as the file has got. -->
       <span
         aria-hidden="true"
         data-part="fill"
-        class="pointer-events-none absolute inset-y-0 start-0 -z-10 bg-brand-soft transition-[width,opacity] duration-[var(--duration-medium)] ease-[var(--ease-travel)] motion-reduce:transition-none"
-        :class="sending(item) ? 'opacity-100' : 'opacity-0 delay-[var(--duration-fast)]'"
+        :class="[ui.fill, sending(item) ? 'opacity-100' : 'opacity-0 delay-[var(--duration-fast)]']"
         :style="{ width: `${item.status === 'done' ? 100 : pct(item)}%` }"
       />
       <Transition
@@ -192,11 +223,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
         leave-active-class="transition-opacity duration-[var(--duration-fast)]"
         leave-to-class="opacity-0"
       >
-        <LpIcon :key="icon(item)" :name="icon(item)" :size="18" class="shrink-0" :class="tone(item)" />
+        <LpIcon :key="icon(item)" :name="icon(item)" :size="18" :class="[ui.icon, tone(item)]" data-part="icon" />
       </Transition>
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <div class="flex items-baseline justify-between gap-3 text-sm">
-          <span class="truncate text-ink">{{ item.name }}</span>
+      <div :class="ui.body" data-part="body">
+        <div :class="ui.line" data-part="line">
+          <span :class="ui.name" data-part="name">{{ item.name }}</span>
           <Transition
             mode="out-in"
             enter-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
@@ -204,7 +235,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
             leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
             leave-to-class="opacity-0"
           >
-            <span :key="item.status === 'uploading' ? 'up' : item.status" class="shrink-0 text-xs tabular-nums text-muted">
+            <span :key="item.status === 'uploading' ? 'up' : item.status" :class="ui.status" data-part="status">
               <template v-if="item.status === 'uploading'">{{ labels.progress.replace("{loaded}", size(item.loaded)).replace("{total}", size(item.size)) }}</template>
               <template v-else-if="item.status === 'queued'">{{ labels.queued }} · {{ size(item.size) }}</template>
               <template v-else-if="item.status === 'done'">{{ size(item.size) }}</template>
@@ -214,16 +245,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
         </div>
         <!-- The error folds in under the name. -->
         <LpCollapse :open="item.status === 'error'" fade>
-          <p class="m-0 truncate text-xs text-danger">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
+          <p :class="ui.error" data-part="error">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
         </LpCollapse>
       </div>
-      <LpButton variant="ghost" size="xs" square v-if="item.status === 'queued' || item.status === 'uploading'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.cancel, item.name)" :title="fill(labels.cancel, item.name)" @click="emit('cancel', item.id)">
+      <LpButton variant="ghost" size="xs" square v-if="item.status === 'queued' || item.status === 'uploading'" :class="ui.action" data-part="action" :aria-label="fill(labels.cancel, item.name)" :title="fill(labels.cancel, item.name)" @click="emit('cancel', item.id)">
         <LpIcon name="lucide:x" :size="15" />
       </LpButton>
-      <LpButton variant="ghost" size="xs" square v-if="item.status === 'error' || item.status === 'canceled'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
+      <LpButton variant="ghost" size="xs" square v-if="item.status === 'error' || item.status === 'canceled'" :class="ui.action" data-part="action" :aria-label="fill(labels.retry, item.name)" :title="fill(labels.retry, item.name)" @click="emit('retry', item.id)">
         <LpIcon name="lucide:rotate-cw" :size="15" />
       </LpButton>
-      <LpButton variant="ghost" size="xs" square v-if="item.status !== 'queued' && item.status !== 'uploading'" :class="[BTN, 'animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none']" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="removeRow(item.id)">
+      <LpButton variant="ghost" size="xs" square v-if="item.status !== 'queued' && item.status !== 'uploading'" :class="ui.action" data-part="action" :aria-label="fill(labels.remove, item.name)" :title="fill(labels.remove, item.name)" @click="removeRow(item.id)">
         <LpIcon name="lucide:trash-2" :size="15" />
       </LpButton>
     </div>

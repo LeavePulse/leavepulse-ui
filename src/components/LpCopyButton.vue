@@ -2,6 +2,9 @@
 // Attributes (class, aria-*, data-*) reach the button itself, merged by LpButton.
 export default { inheritAttrs: false }
 
+/** The copy button's parts, for its `ui` prop, `lpConfig({ ui: { copyButton } })` and `[data-part]` CSS. */
+export type CopyButtonPart = "root" | "glyph" | "pages" | "check" | "failed" | "label"
+
 export interface CopyButtonLabels extends Record<string, string> {
   copy: string
   copied: string
@@ -49,6 +52,7 @@ import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed, ref, useAttrs } from "vue"
 import { COPY_LABELS, useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { sheenOnce } from "../composables/sheen"
 import { isHTMLElement } from "../composables/realm"
 import DrawnMark from "./DrawnMark.vue"
@@ -92,6 +96,12 @@ const props = withDefaults(
      */
     sheen?: boolean | HTMLElement | null
     labels?: Partial<CopyButtonLabels>
+    /**
+     * Classes for the parts: root (the button), glyph (the icon's box), pages
+     * (the copy icon), check (the tick), failed (the cross), label (the
+     * visible text).
+     */
+    ui?: UiOverrides<CopyButtonPart>
   }>(),
   { size: "sm", variant: "ghost", toast: false, side: "top", sheen: false },
 )
@@ -165,13 +175,31 @@ const tip = computed(() =>
 )
 const iconSize = computed(() => props.iconSize ?? { xs: 13, sm: 14, md: 16, lg: 16 }[props.size])
 const attrs = useAttrs()
+
+// The root goes to LpButton as its own `ui.root`, so the consumer's class,
+// merged there over it, still wins.
+const ui = useUi<CopyButtonPart>(
+  "copyButton",
+  () => ({
+    root: "",
+    glyph: "relative inline-grid shrink-0 place-items-center",
+    pages: "col-start-1 row-start-1 size-full",
+    check: "col-start-1 row-start-1 size-full text-action",
+    failed: "col-start-1 row-start-1 text-danger",
+    label: "",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
   <LpTooltip :content="tip" :label="!label" :side="side">
     <LpButton
       ref="button"
+      data-lp-copy-button
+      data-part="root"
       v-bind="attrs"
+      :ui="{ root: ui.root }"
       :variant="variant"
       :size="size"
       :square="!label"
@@ -180,7 +208,7 @@ const attrs = useAttrs()
       :data-state="state"
       @click="run"
     >
-      <span class="lp-copy-glyph relative inline-grid shrink-0 place-items-center" :data-state="state" :style="{ width: `${iconSize}px`, height: `${iconSize}px` }">
+      <span class="lp-copy-glyph" :class="ui.glyph" data-part="glyph" :data-state="state" :style="{ width: `${iconSize}px`, height: `${iconSize}px` }">
         <!-- One drawing in one spot: the copy icon's two pages merge and fold
              away as the tick draws in over them. -->
         <svg
@@ -191,20 +219,24 @@ const attrs = useAttrs()
           stroke-linecap="round"
           stroke-linejoin="round"
           aria-hidden="true"
-          class="lp-copy-glyph__pages col-start-1 row-start-1 size-full"
+          class="lp-copy-glyph__pages"
+          :class="ui.pages"
+          data-part="pages"
         >
           <rect data-page="front" x="8" y="8" width="14" height="14" rx="2" />
           <path data-page="back" d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
         </svg>
-        <DrawnMark :mark="state === 'copied' ? 'check' : null" class="col-start-1 row-start-1 size-full text-action" />
+        <DrawnMark :mark="state === 'copied' ? 'check' : null" :class="ui.check" data-part="check" />
         <LpIcon
           name="lucide:x"
           :size="iconSize"
-          class="lp-glyph-swap col-start-1 row-start-1 text-danger"
+          class="lp-glyph-swap"
+          :class="ui.failed"
+          data-part="failed"
           :data-on="state === 'failed' || undefined"
         />
       </span>
-      <span v-if="label">{{ label }}</span>
+      <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
     </LpButton>
   </LpTooltip>
   <!-- The tip only speaks on hover/focus; the result is announced either way. -->

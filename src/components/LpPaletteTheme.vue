@@ -1,5 +1,11 @@
+<script lang="ts">
+/** The palette theme editor's parts, for its `ui` prop, `lpConfig({ ui: { paletteTheme } })` and `[data-part]` CSS. */
+export type PaletteThemePart = "root" | "actions" | "sample" | "sampleTitle"
+</script>
+
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import type { StudioState, PreviewableThemeStudio } from "../theme/studio"
 import { useLabels } from "../composables/useLpConfig"
 import { suppressPaletteDiscovery } from "../composables/usePaletteCommands"
@@ -21,7 +27,22 @@ export type PaletteThemeLabels = {
   placeholder: string
 }
 
-const props = defineProps<{ studio: PreviewableThemeStudio; hide?: ThemeStudioPart[] }>()
+const props = defineProps<{
+  studio: PreviewableThemeStudio
+  hide?: ThemeStudioPart[]
+  /** Classes for the editor's parts: root, actions (the sticky apply / revert bar), sample (the preview box), sampleTitle (its heading). */
+  ui?: UiOverrides<PaletteThemePart>
+}>()
+const ui = useUi<PaletteThemePart>(
+  "paletteTheme",
+  () => ({
+    root: "flex min-w-0 flex-col gap-4",
+    actions: "sticky top-0 z-10 flex gap-2 border-b border-line bg-surface-overlay pb-3",
+    sample: "flex flex-col gap-3 rounded-card border border-line p-4",
+    sampleTitle: "text-sm font-semibold",
+  }),
+  () => props.ui,
+)
 suppressPaletteDiscovery()
 const text = useLabels<PaletteThemeLabels>("paletteTheme", { title: "Theme", apply: "Apply theme", revert: "Revert draft", sample: "Preview", action: "Continue", placeholder: "A field in this theme" })
 const snapshot = ref({ ...props.studio.state.value })
@@ -46,13 +67,13 @@ function apply() {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4">
-    <div class="sticky top-0 z-10 flex gap-2 border-b border-line bg-surface-overlay pb-3">
+  <div :class="ui.root" data-lp-palette-theme data-part="root">
+    <div :class="ui.actions" data-part="actions">
       <LpButton :disabled="!changed" @click="apply">{{ text.apply }}</LpButton>
       <LpButton variant="ghost" :disabled="!changed" @click="draft.reset()">{{ text.revert }}</LpButton>
     </div>
-    <LpThemeProvider :theme="preview.theme" class="flex flex-col gap-3 rounded-card border border-line p-4">
-      <span class="text-sm font-semibold">{{ text.sample }}</span>
+    <LpThemeProvider :theme="preview.theme" :class="ui.sample" data-part="sample">
+      <span :class="ui.sampleTitle" data-part="sampleTitle">{{ text.sample }}</span>
       <LpInput :placeholder="text.placeholder" readonly :tabindex="-1" />
       <LpButton :tabindex="-1">{{ text.action }}</LpButton>
     </LpThemeProvider>

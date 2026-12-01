@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The swipe deck's parts, for its `ui` prop, `lpConfig({ ui: { swipeDeck } })` and `[data-part]` CSS. */
+export type SwipeDeckPart = "root" | "deck" | "card" | "stamp" | "empty" | "actions" | "button" | "counter"
+
 /** Wording of LpSwipeDeck. */
 export type SwipeDeckLabels = {
   /** The button that sends the top card left: skip, reject, later. */
@@ -50,6 +53,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { useWheelValue } from "../composables/useWheelValue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -65,6 +69,13 @@ const props = withDefaults(
     /** Hide the buttons under the deck. */
     hideButtons?: boolean
     labels?: Partial<SwipeDeckLabels>
+    /**
+     * Classes per part: root, deck (the stack), card, stamp (the side a
+     * dragged card leans toward, said on it), empty (the box once all are
+     * done), actions (the row of buttons), button (the left / right buttons),
+     * counter ("3 / 10").
+     */
+    ui?: UiOverrides<SwipeDeckPart>
   }>(),
   { depth: 2, hideButtons: false },
 )
@@ -218,16 +229,31 @@ function cardStyle(i: number) {
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 const keep = ref<HTMLElement | null>(null)
 useFocusKeeper(keep)
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-w-sm flex-col items-center gap-4")
+const ui = useUi<SwipeDeckPart>(
+  "swipeDeck",
+  () => ({
+    root: "flex w-full max-w-sm flex-col items-center gap-4",
+    deck: "relative grid w-full outline-none [&>*]:col-start-1 [&>*]:row-start-1 focus-visible:[&>[data-top]]:ring-2 focus-visible:[&>[data-top]]:ring-ring",
+    card: "relative select-none overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel transition-[transform,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+    stamp: "pointer-events-none absolute top-4 rounded-control border-2 px-2 py-0.5 text-sm font-bold uppercase",
+    empty: "grid min-h-40 place-items-center rounded-card border border-dashed border-line p-6 text-sm text-muted",
+    actions: "flex items-center gap-4",
+    button: "grid size-12 place-items-center rounded-full border border-line bg-surface-raised shadow-sm outline-none lp-press active:scale-90 focus-visible:ring-2 focus-visible:ring-ring",
+    counter: "text-xs tabular-nums text-muted",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-swipe-deck @contextmenu="forwardContextMenu">
+  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-swipe-deck data-part="root" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">
     <div
-      class="relative grid w-full outline-none [&>*]:col-start-1 [&>*]:row-start-1 focus-visible:[&>[data-top]]:ring-2 focus-visible:[&>[data-top]]:ring-ring"
+      :class="ui.deck"
+      data-part="deck"
       role="group"
       :aria-label="labels.deck"
       :aria-roledescription="labels.deck"
@@ -239,8 +265,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
         v-for="(item, i) in visible"
         :key="done + i"
         :ref="(el) => i === 0 && (top = el as HTMLElement | null)"
-        class="relative select-none overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel transition-[transform,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-        :class="i === 0 ? 'cursor-grab touch-pan-y active:cursor-grabbing' : 'pointer-events-none'"
+        data-part="card"
+        :class="[ui.card, i === 0 ? 'cursor-grab touch-pan-y active:cursor-grabbing' : 'pointer-events-none']"
         :style="cardStyle(i)"
         :data-top="i === 0 ? '' : undefined"
         :aria-hidden="i === 0 ? undefined : 'true'"
@@ -251,34 +277,38 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
         <!-- The side the card is leaning toward, said on the card as it is dragged. -->
         <template v-if="i === 0">
           <span
-            class="pointer-events-none absolute start-4 top-4 rounded-control border-2 border-danger px-2 py-0.5 text-sm font-bold uppercase text-danger"
+            :class="[ui.stamp, 'start-4 border-danger text-danger']"
+            data-part="stamp"
             :style="{ opacity: Math.max(0, -lean), rotate: '-12deg' }"
             aria-hidden="true"
           >{{ labels.left }}</span>
           <span
-            class="pointer-events-none absolute end-4 top-4 rounded-control border-2 border-action px-2 py-0.5 text-sm font-bold uppercase text-action"
+            :class="[ui.stamp, 'end-4 border-action text-action']"
+            data-part="stamp"
             :style="{ opacity: Math.max(0, lean), rotate: '12deg' }"
             aria-hidden="true"
           >{{ labels.right }}</span>
         </template>
       </div>
-      <div v-if="!remaining.length" class="grid min-h-40 place-items-center rounded-card border border-dashed border-line p-6 text-sm text-muted">
+      <div v-if="!remaining.length" :class="ui.empty" data-part="empty">
         <slot name="empty">{{ labels.done }}</slot>
       </div>
     </div>
-    <div v-if="!hideButtons && remaining.length" class="flex items-center gap-4">
+    <div v-if="!hideButtons && remaining.length" :class="ui.actions" data-part="actions">
       <button
         type="button"
-        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-danger shadow-sm outline-none lp-press hover:bg-danger-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
+        :class="[ui.button, 'text-danger hover:bg-danger-soft']"
+        data-part="button"
         :aria-label="labels.left"
         @click="decide('left')"
       >
         <LpIcon name="lucide:x" :size="20" />
       </button>
-      <span class="text-xs tabular-nums text-muted" aria-hidden="true">{{ done + 1 }} / {{ items.length }}</span>
+      <span :class="ui.counter" aria-hidden="true" data-part="counter">{{ done + 1 }} / {{ items.length }}</span>
       <button
         type="button"
-        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-action shadow-sm outline-none lp-press hover:bg-action-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
+        :class="[ui.button, 'text-action hover:bg-action-soft']"
+        data-part="button"
         :aria-label="labels.right"
         @click="decide('right')"
       >

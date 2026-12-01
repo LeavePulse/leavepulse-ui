@@ -1,3 +1,8 @@
+<script lang="ts">
+/** A tab face's parts, for its `ui` prop, `lpConfig({ ui: { tabFace } })` and `[data-part]` CSS. */
+export type TabFacePart = "icon" | "label" | "badge"
+</script>
+
 <script setup lang="ts">
 /*
  * What a tab shows: its icon with a dot or a count on the corner, its label,
@@ -14,8 +19,9 @@ import AttentionDot from "./AttentionDot.vue"
 import LpBadge from "./LpBadge.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
-defineProps<{
+const props = defineProps<{
   item: { label: string; icon?: string; dot?: boolean; badge?: number | string }
   bottom?: boolean
   compact?: boolean
@@ -23,11 +29,25 @@ defineProps<{
   iconSize?: number
   /** Bottom bar only: the label opens beside the icon while active, folded otherwise. */
   expand?: boolean
+  /** Classes for the face's parts: icon (the icon with its corner dot or count), label, badge (the count chip). */
+  ui?: UiOverrides<TabFacePart>
 }>()
+
+const ui = useUi<TabFacePart>(
+  "tabFace",
+  () => ({
+    icon: "relative z-10 inline-flex",
+    label: props.expand && props.item.icon
+      ? "relative z-10 grid min-w-0 transition-[grid-template-columns,opacity] duration-[var(--duration-slow)] ease-[var(--ease-spring)] motion-reduce:transition-none"
+      : "relative z-10",
+    badge: props.bottom && props.item.icon ? "absolute -right-3 -top-1.5 min-w-[18px] justify-center" : "relative z-10 min-w-[18px] justify-center",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
-  <span v-if="item.icon" class="relative z-10 inline-flex">
+  <span v-if="item.icon" :class="ui.icon" data-part="icon">
     <LpIcon :name="item.icon" :size="iconSize ?? (bottom ? 22 : 14)" />
     <AttentionDot v-if="item.dot" corner />
     <!-- On a bottom bar the count rides on the icon's corner, as phone
@@ -37,7 +57,8 @@ defineProps<{
         v-if="bottom && item.badge != null"
         size="sm"
         :tone="active ? 'brand' : 'neutral'"
-        class="absolute -right-3 -top-1.5 min-w-[18px] justify-center"
+        :class="ui.badge"
+        data-part="badge"
       >
         <LpRollingText :value="item.badge" />
       </LpBadge>
@@ -45,13 +66,13 @@ defineProps<{
   </span>
   <span
     v-if="expand && item.icon"
-    class="relative z-10 grid min-w-0 transition-[grid-template-columns,opacity] duration-[var(--duration-slow)] ease-[var(--ease-spring)] motion-reduce:transition-none"
-    :class="active ? 'grid-cols-[1fr] opacity-100' : 'grid-cols-[0fr] opacity-0'"
+    :class="[ui.label, active ? 'grid-cols-[1fr] opacity-100' : 'grid-cols-[0fr] opacity-0']"
     data-lp-tab-label
+    data-part="label"
   >
     <span class="min-w-0 truncate"><span class="ps-1.5">{{ item.label }}</span></span>
   </span>
-  <span v-else class="relative z-10" :class="bottom ? 'max-w-full truncate' : compact && item.icon ? 'sr-only' : ''">{{ item.label }}</span>
+  <span v-else :class="[ui.label, bottom ? 'max-w-full truncate' : compact && item.icon ? 'sr-only' : '']" data-part="label">{{ item.label }}</span>
   <AttentionDot v-if="item.dot && !item.icon" />
   <!-- The count rolls when it changes, and the chip scales in and out
        rather than popping. -->
@@ -60,7 +81,8 @@ defineProps<{
       v-if="!(bottom && item.icon) && item.badge != null"
       size="sm"
       :tone="active ? 'brand' : 'neutral'"
-      class="relative z-10 min-w-[18px] justify-center"
+      :class="ui.badge"
+      data-part="badge"
     >
       <LpRollingText :value="item.badge" />
     </LpBadge>

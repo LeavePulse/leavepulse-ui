@@ -18,6 +18,24 @@ export type ChatComposerLabels = {
   tooLong: string
 }
 
+/** The chat composer's parts, for its `ui` prop, `lpConfig({ ui: { chatComposer } })` and `[data-part]` CSS. */
+export type ChatComposerPart =
+  | "root"
+  | "box"
+  | "files"
+  | "file"
+  | "thumb"
+  | "fileIcon"
+  | "fileName"
+  | "fileSize"
+  | "remove"
+  | "field"
+  | "toolbar"
+  | "attach"
+  | "counter"
+  | "send"
+  | "drop"
+
 /** What a send hands the app. */
 export interface ChatMessageDraft {
   text: string
@@ -55,6 +73,7 @@ import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { pastedFiles, useFileDrop, type FileRejection } from "../composables/useFileDrop"
 import { useSound } from "../sound/useSound"
 import { formatBytes } from "./format"
@@ -81,6 +100,16 @@ const props = withDefaults(
     /** Rows the box grows to before it scrolls. */
     maxRows?: number
     labels?: Partial<ChatComposerLabels>
+    /**
+     * Class overrides per part: root, box (the framed field), files (the row
+     * of attached files), file (one file chip), thumb (an image's preview),
+     * fileIcon (the icon of a file that is not an image), fileName, fileSize,
+     * remove (a chip's remove button), field (the LpTextarea, whose own
+     * `data-part="control"` it keeps), toolbar (the row
+     * under it), attach (the paperclip), counter (characters left), send (the
+     * send or stop button), drop (the overlay while files are dragged over).
+     */
+    ui?: UiOverrides<ChatComposerPart>
   }>(),
   { submit: "enter", attachments: true, maxFiles: 10, maxRows: 10 },
 )
@@ -205,14 +234,35 @@ onBeforeUnmount(() => previews.forEach((url) => URL.revokeObjectURL(url)))
 
 defineExpose({ focus, send })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col gap-1.5")
+const ui = useUi<ChatComposerPart>(
+  "chatComposer",
+  () => ({
+    root: "flex w-full flex-col gap-1.5",
+    box: "relative flex flex-col rounded-card border bg-surface-soft transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
+    files: "flex flex-wrap gap-1.5 px-2.5 transition-[padding] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]",
+    file: "group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs",
+    thumb: "size-8 shrink-0 rounded-inner object-cover",
+    fileIcon: "grid size-8 shrink-0 place-items-center rounded-inner bg-ink/[0.06] text-muted",
+    fileName: "truncate font-medium text-ink",
+    fileSize: "text-muted",
+    remove: "absolute end-1 top-1/2 -translate-y-1/2",
+    field: "!rounded-none !border-0 !bg-transparent px-3.5 pb-1 pt-3 !shadow-none !ring-0",
+    toolbar: "flex items-center gap-1 px-2 pb-2",
+    attach: "rounded-full text-muted hover:text-ink",
+    counter: "ms-auto text-xs tabular-nums",
+    send: "relative grid size-8 place-items-center overflow-hidden rounded-full outline-none lp-press focus-visible:ring-2 focus-visible:ring-ring active:scale-90 motion-reduce:active:scale-100",
+    drop: "pointer-events-none absolute inset-0 grid place-items-center rounded-card border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-chat-composer>
+  <div v-bind="rest" :class="rootClass" data-lp-chat-composer data-part="root">
     <div
-      class="relative flex flex-col rounded-card border bg-surface-soft transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring"
-      :class="[over ? 'border-danger' : 'border-line', disabled ? 'opacity-60' : '']"
+      data-part="box"
+      :class="[ui.box, over ? 'border-danger' : 'border-line', disabled ? 'opacity-60' : '']"
       @dragenter="fileDrop.onDragOver"
       @dragover="fileDrop.onDragOver"
       @dragleave="fileDrop.onDragLeave"
@@ -220,8 +270,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
     >
       <TransitionGroup
         tag="ul"
-        class="flex flex-wrap gap-1.5 px-2.5 transition-[padding] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]"
-        :class="files.length ? 'pt-2.5' : 'pt-0'"
+        :class="[ui.files, files.length ? 'pt-2.5' : 'pt-0']"
+        data-part="files"
         enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
         enter-from-class="scale-90 opacity-0"
         leave-active-class="transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
@@ -232,18 +282,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         <li
           v-for="file in files"
           :key="`${file.name}:${file.size}:${file.lastModified}`"
-          class="group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs"
+          :class="ui.file"
+          data-part="file"
         >
-          <img v-if="preview(file)" :src="preview(file)" alt="" class="size-8 shrink-0 rounded-inner object-cover" />
-          <span v-else class="grid size-8 shrink-0 place-items-center rounded-inner bg-ink/[0.06] text-muted" aria-hidden="true">
+          <img v-if="preview(file)" :src="preview(file)" alt="" :class="ui.thumb" data-part="thumb" />
+          <span v-else :class="ui.fileIcon" data-part="fileIcon" aria-hidden="true">
             <LpIcon name="lucide:file" :size="14" />
           </span>
           <span class="flex min-w-0 flex-col">
-            <span class="truncate font-medium text-ink">{{ file.name }}</span>
-            <span class="text-muted">{{ formatBytes(file.size) }}</span>
+            <span :class="ui.fileName" data-part="fileName">{{ file.name }}</span>
+            <span :class="ui.fileSize" data-part="fileSize">{{ formatBytes(file.size) }}</span>
           </span>
           <IconCloseButton
-            class="absolute end-1 top-1/2 -translate-y-1/2"
+            :class="ui.remove"
+            data-part="remove"
             :label="labels.remove.replace('{name}', file.name)"
             @click="remove(file)"
           />
@@ -259,18 +311,19 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         :disabled="disabled"
         :placeholder="placeholder ?? labels.placeholder"
         :aria-label="labels.field"
-        class="!rounded-none !border-0 !bg-transparent px-3.5 pb-1 pt-3 !shadow-none !ring-0"
+        :class="ui.field"
         @keydown="onKeydown"
         @paste="onPaste"
       />
 
-      <div class="flex items-center gap-1 px-2 pb-2">
+      <div :class="ui.toolbar" data-part="toolbar">
         <template v-if="attachments">
           <input ref="picker" type="file" class="hidden" multiple :accept="accept" tabindex="-1" aria-hidden="true" @change="onPick" />
           <LpTooltip :content="labels.attach" label>
             <LpButton
               variant="ghost" size="xs" square
-              class="rounded-full text-muted hover:text-ink"
+              :class="ui.attach"
+              data-part="attach"
               :aria-label="labels.attach"
               :disabled="disabled || files.length >= maxFiles"
               data-lp-chat-attach
@@ -284,8 +337,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
 
         <span
           v-if="maxLength && left <= Math.max(20, maxLength * 0.1)"
-          class="ms-auto text-xs tabular-nums"
-          :class="over ? 'text-danger' : 'text-muted'"
+          :class="[ui.counter, over ? 'text-danger' : 'text-muted']"
+          data-part="counter"
           aria-hidden="true"
         >{{ left }}</span>
         <LpLiveRegion :text="overNote" />
@@ -293,8 +346,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         <LpTooltip :content="busy ? labels.stop : labels.send" label>
           <button
             type="button"
-            class="relative grid size-8 place-items-center overflow-hidden rounded-full outline-none lp-press focus-visible:ring-2 focus-visible:ring-ring active:scale-90 motion-reduce:active:scale-100"
+            data-part="send"
             :class="[
+              ui.send,
               maxLength && left <= Math.max(20, maxLength * 0.1) ? '' : 'ms-auto',
               busy ? 'bg-ink text-surface hover:bg-ink/85' : canSend ? 'bg-brand text-ink-inverse hover:bg-brand/90' : 'bg-ink/[0.08] text-muted',
             ]"
@@ -325,7 +379,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         <div
           v-if="dragging"
           data-lp-chat-drop
-          class="pointer-events-none absolute inset-0 grid place-items-center rounded-card border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]"
+          data-part="drop"
+          :class="ui.drop"
         >
           <span class="flex items-center gap-2"><LpIcon name="lucide:upload" :size="16" /> {{ labels.drop }}</span>
         </div>

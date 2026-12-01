@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — a bare svg with no classes of its own, sized by props and coloured by currentColor; the parent's `class` and `data-part` land on it */
 /*
  * Icon — wrapper over @iconify/vue. Names follow iconify convention
  * (e.g. "lucide:check"), matching the frontend's icon usage. lucide is bundled

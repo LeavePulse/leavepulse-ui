@@ -10,6 +10,9 @@ export type TagsInputLabels = {
   loading: string
   suggestions: string
 }
+
+/** The tags field's parts, for its `ui` prop, `lpConfig({ ui: { tagsInput } })` and `[data-part]` CSS. */
+export type TagsInputPart = "root" | "tag" | "image" | "tagText" | "hint" | "remove" | "input" | "panel" | "loading" | "option"
 </script>
 
 <script setup lang="ts">
@@ -48,6 +51,7 @@ import { useFieldNotice, type FieldNoticeOptions } from "../composables/useField
 import { useShift } from "../composables/useShift"
 import { useLabels } from "../composables/useLpConfig"
 import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import LpFieldNotice from "./LpFieldNotice.vue"
 import FieldWrapper from "./FieldWrapper.vue"
 import { BADGE_REMOVE } from "./badge"
@@ -106,8 +110,15 @@ const props = withDefaults(
     filter?: boolean
     /** Box height and text size, as LpInput. */
     size?: "sm" | "md" | "lg"
+    /**
+     * Class overrides per part: root (the box), tag (one chip), image (a chip's
+     * picture), tagText (its label), hint (its muted second word), remove (its ×),
+     * input (where tags are typed), panel (the suggestions popover), loading (the
+     * line shown while they load), option (one suggestion).
+     */
+    ui?: UiOverrides<TagsInputPart>
   }>(),
-  { palette: undefined,
+  { palette: undefined, ui: undefined,
     modelValue: () => [],
     delimiter: () => [",", "\n", "\t"],
     duplicates: "reject",
@@ -436,6 +447,27 @@ const portalTo = usePortalTarget()
 const guardOutside = useOutsideGuard()
 
 usePaletteControl({ label: () => props.label, disabled: () => field.value.disabled, invalid: () => field.value.invalid, editorProps: () => ({ label: undefined, hint: undefined, error: undefined }) })
+
+const ui = useUi<TagsInputPart>(
+  "tagsInput",
+  () => ({
+    root: [
+      "flex w-full flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-soft px-2 text-ink transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55",
+      sizeCls[props.size],
+      field.value.invalid ? "border-danger focus-within:border-danger focus-within:ring-danger-soft" : "",
+    ].join(" "),
+    tag: "max-w-full bg-surface-raised text-ink outline-none data-[state=active]:ring-2 data-[state=active]:ring-ring",
+    image: "size-4 shrink-0 rounded-full object-cover",
+    tagText: "flex min-w-0 items-baseline gap-1",
+    hint: "truncate font-normal text-muted",
+    remove: BADGE_REMOVE,
+    input: "lp-entry min-w-24 flex-1 bg-transparent px-1 outline-none placeholder:text-muted",
+    panel: [POPOVER_PANEL, "z-(--z-popover) max-h-[min(18rem,var(--reka-popper-available-height,18rem))] w-(--reka-popper-anchor-width) overflow-y-auto p-1 outline-none"].join(" "),
+    loading: "px-3 py-4 text-center text-sm italic text-muted",
+    option: [OPTION_ITEM, "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50"].join(" "),
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
@@ -455,9 +487,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         :ref="(c) => (boxEl = (c as { $el?: HTMLElement } | null)?.$el ?? null)"
         :class="
           mergeClass(
-            'flex w-full flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-soft px-2 text-ink transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55',
-            sizeCls[size],
-            field.invalid ? 'border-danger focus-within:border-danger focus-within:ring-danger-soft' : '',
+            ui.root,
             hasField ? '' : (attrs.class as string),
             tweening
               ? 'transition-[height,border-color,box-shadow] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none'
@@ -466,6 +496,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
           )
         "
         :style="hasField ? undefined : attrs.style"
+        data-lp-tags-input
+        data-part="root"
         @update:model-value="onModel"
       >
         <!-- Tags grow in when added and shrink out when removed; the ones
@@ -486,14 +518,14 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
           <LpBadge
             removable
             :data-tag-key="key"
-            class="max-w-full bg-surface-raised text-ink outline-none data-[state=active]:ring-2 data-[state=active]:ring-ring"
-            :class="shown?.image ? 'pl-0.5' : ''"
+            :class="[ui.tag, shown?.image ? 'pl-0.5' : '']"
+            data-part="tag"
           >
-            <img v-if="shown?.image" :src="shown.image" alt="" class="size-4 shrink-0 rounded-full object-cover" />
-            <TagsInputItemText class="flex min-w-0 items-baseline gap-1">
+            <img v-if="shown?.image" :src="shown.image" alt="" :class="ui.image" data-part="image" />
+            <TagsInputItemText :class="ui.tagText" data-part="tagText">
               <template v-if="shown">
                 <span class="truncate">{{ shown.label }}</span>
-                <span v-if="shown.hint" class="truncate font-normal text-muted">{{ shown.hint }}</span>
+                <span v-if="shown.hint" :class="ui.hint" data-part="hint">{{ shown.hint }}</span>
               </template>
               <span v-else class="truncate">{{ tag }}</span>
             </TagsInputItemText>
@@ -501,7 +533,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
               <TagsInputItemDelete
                 :aria-labelledby="undefined"
                 :aria-label="text.remove.replace('{tag}', shown?.label ?? tag)"
-                :class="BADGE_REMOVE"
+                :class="ui.remove"
+                data-part="remove"
               >
                 <LpIcon name="lucide:x" :size="12" />
               </TagsInputItemDelete>
@@ -520,7 +553,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
           :aria-expanded="options ? listOpen : undefined"
           :aria-controls="options ? listId : undefined"
           :aria-activedescendant="listOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-          class="lp-entry min-w-24 flex-1 bg-transparent px-1 outline-none placeholder:text-muted"
+          :class="ui.input"
+          data-part="input"
           @focus="onFocus"
           @keydown="onKeydown"
           @beforeinput="onBeforeInput"
@@ -542,12 +576,13 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
             align="start"
             :side-offset="6"
             :collision-padding="8"
-            :class="[POPOVER_PANEL, 'z-(--z-popover) max-h-[min(18rem,var(--reka-popper-available-height,18rem))] w-(--reka-popper-anchor-width) overflow-y-auto p-1 outline-none']"
+            :class="ui.panel"
+            data-part="panel"
             @open-auto-focus.prevent
             @close-auto-focus.prevent
             @interact-outside="keepOpenInside"
           >
-            <div v-if="loading" class="px-3 py-4 text-center text-sm italic text-muted">
+            <div v-if="loading" :class="ui.loading" data-part="loading">
               {{ text.loading }}
             </div>
             <template v-else>
@@ -561,7 +596,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
                 :data-highlighted="i === activeIndex ? '' : undefined"
                 :data-disabled="opt.disabled ? '' : undefined"
                 :style="optionStagger(i)"
-                :class="[OPTION_ITEM, 'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50']"
+                :class="ui.option"
+                data-part="option"
                 @pointerdown.prevent
                 @pointermove="activeIndex = i"
                 @click="!opt.disabled && choose(opt)"

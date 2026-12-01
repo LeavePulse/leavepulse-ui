@@ -2,6 +2,9 @@
 // Opt out of auto attr inheritance: the root is LpContextMenu, so fallthrough
 // class/attrs/events are bound explicitly onto AvatarRoot instead.
 export default { inheritAttrs: false }
+
+/** The avatar's parts, for its `ui` prop, `lpConfig({ ui: { avatar } })` and `[data-part]` CSS. */
+export type AvatarPart = "root" | "image" | "fallback"
 </script>
 
 <script setup lang="ts">
@@ -13,6 +16,7 @@ import { MenuWhen } from "./menuWhen"
 import LpIcon from "./LpIcon.vue"
 import LpIdenticon from "./LpIdenticon.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const avatar = tv({
   base: "inline-flex shrink-0 select-none items-center justify-center overflow-hidden bg-surface-soft font-medium text-muted-strong",
@@ -73,6 +77,8 @@ const props = withDefaults(
     menuTitle?: string
     /** A muted line under the menu heading, e.g. a handle or a role. */
     menuSubtitle?: string
+    /** Classes for the parts: root (the frame), image (the picture), fallback (the initials, icon or identicon shown without one). */
+    ui?: UiOverrides<AvatarPart>
   }>(),
   { size: "md", shape: "circle", ring: false },
 )
@@ -108,9 +114,16 @@ const initials = computed(() => {
 })
 
 // A consumer's `size-20` must beat the preset's `size-9`, not race it.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  avatar({ size: props.pixelSize ? undefined : props.size, shape: props.shape, ring: props.ring }),
+const ui = useUi<AvatarPart>(
+  "avatar",
+  () => ({
+    root: avatar({ size: props.pixelSize ? undefined : props.size, shape: props.shape, ring: props.ring }),
+    image: "size-full object-cover animate-[fade-in_var(--duration-medium)_ease] motion-reduce:animate-none",
+    fallback: "",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 // reka's AvatarImage resolves the image load on the client, so SSR renders the
 // fallback while the client swaps in <img> — a hydration mismatch for every
@@ -141,9 +154,9 @@ onMounted(() => {
     :title-image="menuHeading && mounted ? src : undefined"
     :title-icon="menuHeading && !src ? icon : undefined"
   >
-    <AvatarRoot :class="rootClass" :style="sizeStyle" v-bind="rest">
-      <AvatarImage v-if="src && mounted" :src="src" :alt="alt" class="size-full object-cover animate-[fade-in_var(--duration-medium)_ease] motion-reduce:animate-none" />
-      <AvatarFallback :class="identiconSeed ? 'size-full' : undefined">
+    <AvatarRoot data-part="root" :class="rootClass" :style="sizeStyle" v-bind="rest" data-lp-avatar>
+      <AvatarImage v-if="src && mounted" :src="src" :alt="alt" :class="ui.image" data-part="image" />
+      <AvatarFallback :class="[ui.fallback, identiconSeed ? 'size-full' : undefined]" data-part="fallback">
         <LpIdenticon v-if="identiconSeed" :seed="identiconSeed" :padding="shape === 'circle' ? 0.24 : 0.14" />
         <LpIcon v-else-if="icon && !fallback" :name="icon" :size="iconSize" />
         <template v-else>{{ initials }}</template>

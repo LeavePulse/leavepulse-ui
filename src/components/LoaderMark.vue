@@ -5,7 +5,7 @@
  * placeholder swapped with content without writing it out twice. Its root
  * takes the class and attributes LpLoader merged for it.
  */
-import type { LoaderSize, LoaderVariant } from "./LpLoader.vue"
+import type { LoaderPart, LoaderSize, LoaderVariant } from "./LpLoader.vue"
 
 defineProps<{
   variant: LoaderVariant
@@ -14,6 +14,8 @@ defineProps<{
   label?: string
   /** What a screen reader hears when there is no visible label. */
   spoken: string
+  /** LpLoader's resolved part classes (root goes through the class attribute). */
+  ui: Record<LoaderPart, string>
 }>()
 
 const SPINNER = { inline: "size-[1em]", sm: "size-3.5", md: "size-5", lg: "size-8" }
@@ -24,37 +26,37 @@ const CELL_GAP = { inline: "gap-[0.08em]", sm: "gap-px", md: "gap-0.5", lg: "gap
 </script>
 
 <template>
-  <span role="status">
+  <span role="status" data-lp-loader data-part="root">
     <template v-if="variant === 'bar'">
-      <span v-if="label" class="text-xs text-muted">{{ label }}</span>
-      <span class="lp-loader-bar relative block w-full overflow-hidden rounded-pill bg-current/15" :class="BAR[size]" aria-hidden="true">
-        <span class="lp-sweep absolute inset-y-0 left-0 w-2/5 rounded-pill bg-current" />
+      <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
+      <span :class="[ui.track, BAR[size]]" aria-hidden="true" data-part="track">
+        <span :class="ui.fill" data-part="fill" />
       </span>
     </template>
     <template v-else>
-      <svg v-if="variant === 'spinner'" viewBox="0 0 24 24" fill="none" class="lp-loader-spin shrink-0" :class="SPINNER[size]" aria-hidden="true">
+      <svg v-if="variant === 'spinner'" viewBox="0 0 24 24" fill="none" :class="[ui.indicator, SPINNER[size]]" aria-hidden="true" data-part="indicator">
         <circle v-if="track" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" opacity="0.2" />
         <path d="M21 12a9 9 0 1 1-6.219-8.56" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       </svg>
-      <span v-else-if="variant === 'grid'" class="grid shrink-0 grid-cols-3" :class="CELL_GAP[size]" aria-hidden="true">
+      <span v-else-if="variant === 'grid'" :class="[ui.indicator, CELL_GAP[size]]" aria-hidden="true" data-part="indicator">
         <span
           v-for="i in 9"
           :key="i"
-          class="lp-loader-cell rounded-[1px] bg-current"
-          :class="CELL[size]"
+          :class="[ui.cell, CELL[size]]"
+          data-part="cell"
           :style="{ animationDelay: `${(((i - 1) % 3) + Math.floor((i - 1) / 3)) * 110}ms` }"
         />
       </span>
-      <span v-else class="inline-flex shrink-0 items-center gap-[0.3em]" aria-hidden="true">
+      <span v-else :class="ui.indicator" aria-hidden="true" data-part="indicator">
         <span
           v-for="i in 3"
           :key="i"
-          class="lp-loader-dot rounded-full bg-current"
-          :class="DOT[size]"
+          :class="[ui.dot, DOT[size]]"
+          data-part="dot"
           :style="{ animationDelay: `${(i - 1) * 160}ms` }"
         />
       </span>
-      <span v-if="label" class="text-sm text-muted">{{ label }}</span>
+      <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
     </template>
     <span v-if="!label" class="sr-only">{{ spoken }}</span>
   </span>

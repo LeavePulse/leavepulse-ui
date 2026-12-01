@@ -2,6 +2,9 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
+/** The category bar's parts, for its `ui` prop, `lpConfig({ ui: { categoryBar } })` and `[data-part]` CSS. */
+export type CategoryBarPart = "root" | "bar" | "track" | "band" | "marker" | "labels" | "tick"
+
 /** One band of an LpCategoryBar: from the previous band's end up to `to`. */
 export interface CategoryBand {
   to: number
@@ -25,6 +28,7 @@ export interface CategoryBand {
  */
 import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { toneColor } from "./tone"
 import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
@@ -37,6 +41,12 @@ const props = withDefaults(
     label?: string
     showLabels?: boolean
     format?: (value: number) => string
+    /**
+     * Classes per part: root, bar (the box holding track and marker), track
+     * (the row of bands), band (each one), marker (the dot at the value),
+     * labels (the row of edges under it), tick (each edge's number).
+     */
+    ui?: UiOverrides<CategoryBarPart>
   }>(),
   { min: 0, showLabels: false },
 )
@@ -58,7 +68,21 @@ const band = computed(() => (props.value == null ? undefined : segments.value.fi
 const locale = useLocale()
 const fmt = (v: number) => (props.format ? props.format(v) : formatNumber(v, locale.value))
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col gap-1")
+const ui = useUi<CategoryBarPart>(
+  "categoryBar",
+  () => ({
+    root: "flex w-full flex-col gap-1",
+    bar: "relative h-2",
+    track: "flex h-full gap-0.5 overflow-hidden rounded-pill",
+    band: "h-full",
+    marker:
+      "absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface shadow transition-[inset-inline-start] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:translate-x-1/2",
+    labels: "relative h-4 text-[10px] tabular-nums text-muted",
+    tick: "absolute",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -72,22 +96,23 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
     :aria-valuenow="value"
     :aria-valuetext="value == null ? undefined : `${fmt(value)}${band?.label ? `, ${band.label}` : ''}`"
     data-lp-category-bar
+    data-part="root"
   >
-    <div class="relative h-2">
-      <div class="flex h-full gap-0.5 overflow-hidden rounded-pill">
-        <span v-for="(s, i) in segments" :key="i" class="h-full" :style="{ width: `${s.width}%`, background: s.color, opacity: band === s || value == null ? 1 : 0.35 }" />
+    <div :class="ui.bar" data-part="bar">
+      <div :class="ui.track" data-part="track">
+        <span v-for="(s, i) in segments" :key="i" :class="ui.band" data-part="band" :style="{ width: `${s.width}%`, background: s.color, opacity: band === s || value == null ? 1 : 0.35 }" />
       </div>
       <span
         v-if="at != null"
-        class="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface shadow transition-[inset-inline-start] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:translate-x-1/2"
+        :class="ui.marker"
         :style="{ insetInlineStart: `${at}%`, background: band?.color }"
         aria-hidden="true"
         data-part="marker"
       />
     </div>
-    <div v-if="showLabels" class="relative h-4 text-[10px] tabular-nums text-muted" aria-hidden="true">
-      <span class="absolute start-0">{{ fmt(min) }}</span>
-      <span v-for="(s, i) in segments" :key="i" class="absolute -translate-x-1/2" :style="{ insetInlineStart: `${((s.to - min) / (max - min || 1)) * 100}%` }" :class="i === segments.length - 1 ? '!translate-x-[-100%] rtl:!translate-x-0' : 'rtl:translate-x-1/2'">{{ fmt(s.to) }}</span>
+    <div v-if="showLabels" :class="ui.labels" aria-hidden="true" data-part="labels">
+      <span :class="[ui.tick, 'start-0']" data-part="tick">{{ fmt(min) }}</span>
+      <span v-for="(s, i) in segments" :key="i" :class="[ui.tick, '-translate-x-1/2', i === segments.length - 1 ? '!translate-x-[-100%] rtl:!translate-x-0' : 'rtl:translate-x-1/2']" data-part="tick" :style="{ insetInlineStart: `${((s.to - min) / (max - min || 1)) * 100}%` }">{{ fmt(s.to) }}</span>
     </div>
   </div>
 </template>

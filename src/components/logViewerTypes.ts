@@ -37,6 +37,22 @@ export interface LogViewerLabels {
   groupRepeats: string
   download: string
   copySelection: string
+  /** The toggle on a folded stack trace; `{n}` is how many lines it holds. */
+  traceLines: string
+  /** The same toggle while the trace is open. */
+  hideTrace: string
+  /** A gap row; `{n}` is how many lines were skipped. */
+  gapLines: string
+  /** A gap row when only the size is known; `{size}` is it ("12 KB"). */
+  gapBytes: string
+  /** A gap row that knows neither. */
+  gapUnknown: string
+  /** The gap row's button. */
+  gapLoad: string
+  /** The toolbar toggle that hides the user's own commands. */
+  hideInput: string
+  /** The level column of a line the user typed. */
+  inputMark: string
 }
 
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal" | "success"
@@ -54,4 +70,22 @@ export interface LogLine {
    * console's ANSI-coloured line. Search hits and links still show over them.
    */
   runs?: LogColorRun[]
+  /**
+   * The line's place in the stream (a byte offset, a counter). A line whose
+   * `seq` was already shown is dropped, so a range read again after a
+   * reconnect can be handed over whole.
+   */
+  seq?: number
+  /**
+   * Who wrote it. `input`: a command the user typed, echoed back: drawn apart
+   * from the output and hidden by `hideInput`.
+   */
+  origin?: "input" | "output"
+  /**
+   * Not text but a hole in the stream (a reader that fell behind a ring
+   * buffer): a row says how much was skipped and offers to load it
+   * (`gap-load`); the app reads the range and puts the lines in its place.
+   * `loading` shows a spinner instead of the button.
+   */
+  gap?: { lines?: number; bytes?: number; loading?: boolean }
 }

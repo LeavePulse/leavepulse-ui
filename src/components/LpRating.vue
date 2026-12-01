@@ -13,6 +13,9 @@ export type RatingLabels = {
   /** The right-click menu's item that takes the rating back to none. */
   clear: string
 }
+
+/** The rating's parts, for its `ui` prop, `lpConfig({ ui: { rating } })` and `[data-part]` CSS. */
+export type RatingPart = "root" | "stars" | "star" | "glyph" | "empty" | "fill" | "text"
 </script>
 
 <script setup lang="ts">
@@ -39,6 +42,7 @@ import { useSound } from "../sound/useSound"
 import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -61,8 +65,14 @@ const props = withDefaults(
     name?: string
     label?: string
     labels?: Partial<RatingLabels>
+    /**
+     * Class overrides per part: root, stars (the row of stars), star (one star's
+     * button), glyph (the icon-sized frame of a star), empty (the dim star under the
+     * fill), fill (the coloured part, clipped to the score), text (the word for the score).
+     */
+    ui?: UiOverrides<RatingPart>
   }>(),
-  { max: 5, clearable: true, icon: "lucide:star", tone: "warning", size: "md" },
+  { max: 5, clearable: true, icon: "lucide:star", tone: "warning", size: "md", ui: undefined },
 )
 
 const model = defineModel<number>({ default: 0 })
@@ -143,11 +153,25 @@ const ICON = { sm: 14, md: 20, lg: 28 } as const
 const color = computed(() => toneLook(props.tone).color)
 const groupName = computed(() => props.label ?? labels.value.rating)
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex items-center gap-2")
+const ui = useUi<RatingPart>(
+  "rating",
+  () => ({
+    root: "inline-flex items-center gap-2",
+    stars: "inline-flex items-center gap-0.5",
+    star: "relative inline-grid rounded-inner p-0.5 outline-none transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+    glyph: "relative inline-grid",
+    empty: "text-ink/15",
+    fill: "absolute inset-y-0 start-0 overflow-hidden",
+    text: "text-sm text-muted-strong",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-rating :data-value="model" @contextmenu="forwardContextMenu">
+  <div v-bind="rest" :class="rootClass" data-lp-rating data-part="root" :data-value="model" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">
     <div class="contents">
@@ -155,11 +179,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
       v-if="readonly"
       role="img"
       :aria-label="labels.readonly.replace('{value}', String(model)).replace('{max}', String(max))"
-      class="inline-flex items-center gap-0.5"
+      :class="ui.stars"
+      data-part="stars"
     >
-      <span v-for="i in max" :key="i" class="relative inline-grid" aria-hidden="true">
-        <LpIcon :name="icon" :size="ICON[size]" class="text-ink/15" />
-        <span class="absolute inset-y-0 start-0 overflow-hidden" :style="{ width: `${fill(i) * 100}%`, color }">
+      <span v-for="i in max" :key="i" :class="ui.glyph" data-part="glyph" aria-hidden="true">
+        <LpIcon :name="icon" :size="ICON[size]" :class="ui.empty" data-part="empty" />
+        <span :class="ui.fill" data-part="fill" :style="{ width: `${fill(i) * 100}%`, color }">
           <LpIcon :name="icon" :size="ICON[size]" class="[&_*]:fill-current" />
         </span>
       </span>
@@ -169,8 +194,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
       role="radiogroup"
       :aria-label="groupName"
       :aria-disabled="disabled ? 'true' : undefined"
-      class="inline-flex items-center gap-0.5"
-      :class="disabled ? 'opacity-55' : ''"
+      :class="[ui.stars, disabled ? 'opacity-55' : '']"
+      data-part="stars"
       @pointerleave="(hover = null), (settledAt = null)"
       @keydown="onKeydown"
     >
@@ -184,18 +209,18 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
         :aria-label="labels.value.replace('{value}', String(Math.ceil(model) === i ? model : i)).replace('{max}', String(max)) + (texts?.[i - 1] ? ` — ${texts[i - 1]}` : '')"
         :tabindex="(Math.ceil(model) || 1) === i && !disabled ? 0 : -1"
         :disabled="disabled"
-        class="relative inline-grid rounded-inner p-0.5 outline-none transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-        :class="interactive ? 'cursor-pointer hover:scale-110 active:scale-95' : ''"
+        data-part="star"
+        :class="[ui.star, interactive ? 'cursor-pointer hover:scale-110 active:scale-95' : '']"
         @pointermove="interactive && valueAt($event, i) !== settledAt && ((settledAt = null), (hover = valueAt($event, i)))"
         @click="set(valueAt($event, i))"
       >
         <!-- Sized to the icon, so a half fill is half the star, not half the button. -->
-        <span class="relative inline-grid">
-          <LpIcon :name="icon" :size="ICON[size]" class="text-ink/15" />
+        <span :class="ui.glyph" data-part="glyph">
+          <LpIcon :name="icon" :size="ICON[size]" :class="ui.empty" data-part="empty" />
           <span
             :key="`${i}:${wave}`"
-            class="absolute inset-y-0 start-0 overflow-hidden transition-[width] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
-            :class="[hover === null && wave && i <= landed ? 'lp-rating-wave' : '', hover === null && wave && i === landed ? 'lp-rating-pop' : '']"
+            data-part="fill"
+            :class="[ui.fill, 'transition-[width] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none', hover === null && wave && i <= landed ? 'lp-rating-wave' : '', hover === null && wave && i === landed ? 'lp-rating-pop' : '']"
             :style="{ width: `${fill(i) * 100}%`, color, animationDelay: `${(i - 1) * 35}ms` }"
           >
             <LpIcon :name="icon" :size="ICON[size]" class="[&_*]:fill-current" />
@@ -210,7 +235,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "inline-flex item
       leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
       leave-to-class="opacity-0"
     >
-      <span v-if="text" :key="text" class="text-sm text-muted-strong" aria-hidden="true">{{ text }}</span>
+      <span v-if="text" :key="text" :class="ui.text" data-part="text" aria-hidden="true">{{ text }}</span>
     </Transition>
     <input v-if="name" type="hidden" :name="name" :value="model" />
       </div>

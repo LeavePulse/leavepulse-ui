@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The theme switcher's parts, for its `ui` prop, `lpConfig({ ui: { themeSwitcher } })` and `[data-part]` CSS. */
+export type ThemeSwitcherPart = "root" | "trigger" | "chip" | "icon" | "label" | "panel"
+</script>
+
 <script setup lang="ts">
 import { usePaletteTheme } from "../theme/palette"
 /*
@@ -15,6 +20,7 @@ import { usePaletteTheme } from "../theme/palette"
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui"
 import { computed, onMounted, ref, useId } from "vue"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 import { presets } from "../theme/presets"
 import { STUDIO_SYSTEM, useThemeStudio } from "../theme/studio"
@@ -87,6 +93,12 @@ const props = withDefaults(
     studio?: boolean
     studioKey?: string
     studioHide?: ThemeStudioPart[]
+    /**
+     * Classes for the parts: root (the wrapper the studio hangs from),
+     * trigger (the button), chip (the theme's swatch), icon (the sun or moon),
+     * label (the theme's name), panel (the studio's popover).
+     */
+    ui?: UiOverrides<ThemeSwitcherPart>
   }>(),
   {
     variant: "swatch",
@@ -171,6 +183,20 @@ const SIZES = { sm: "size-7", md: "size-8", lg: "size-9" } as const
 const HEIGHTS = { sm: "h-7", md: "h-8", lg: "h-9" } as const
 const ICON_SIZE = { sm: 15, md: 16, lg: 18 } as const
 const CHIP = { sm: "size-3.5", md: "size-4", lg: "size-[18px]" } as const
+
+const ui = useUi<ThemeSwitcherPart>(
+  "themeSwitcher",
+  () => ({
+    root: "inline-flex shrink-0",
+    trigger:
+      "inline-flex shrink-0 items-center justify-center gap-2 outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring",
+    chip: "shrink-0 rounded-full shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_22%,transparent)]",
+    icon: "grid shrink-0 place-items-center",
+    label: "text-sm font-medium",
+    panel: "z-(--z-popover) w-96 rounded-card p-3 text-sm text-ink outline-none",
+  }),
+  () => props.ui,
+)
 
 const wantsLabel = computed(() => props.showLabel || props.variant === "pill")
 
@@ -318,21 +344,22 @@ usePaletteTheme(() => tuner ?? undefined, { hide: props.studioHide })
   <!-- The studio opens by the trigger, from the last item of its menu. -->
   <PopoverRoot v-model:open="studioOpen">
     <PopoverAnchor as-child>
-      <span :data-lp-theme-trigger="anchorId" class="inline-flex shrink-0">
+      <span :data-lp-theme-trigger="anchorId" :class="ui.root" data-lp-theme-switcher data-part="root">
         <LpContextMenu :items="menu">
         <button
           type="button"
           :aria-label="triggerLabel"
           :title="triggerLabel"
-          class="inline-flex shrink-0 items-center justify-center gap-2 outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
-          :class="
+          data-part="trigger"
+          :class="[
+            ui.trigger,
             wantsLabel
               ? [
                   HEIGHTS[size],
                   'rounded-full border border-line bg-surface-raised pl-2 pr-3 text-ink hover:border-line-strong hover:bg-surface-soft',
                 ]
-              : [SIZES[size], 'rounded-control text-muted hover:bg-surface-soft hover:text-ink']
-          "
+              : [SIZES[size], 'rounded-control text-muted hover:bg-surface-soft hover:text-ink'],
+          ]"
           @click="cycle"
         >
           <!-- A preview of the applied theme: its surface and brand halves. Read from
@@ -340,12 +367,12 @@ usePaletteTheme(() => tuner ?? undefined, { hide: props.studioHide })
                render (painted from the cookie) and the client's agree. -->
           <span
             v-if="variant !== 'icon'"
-            class="shrink-0 rounded-full shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_22%,transparent)]"
-            :class="CHIP[size]"
+            :class="[ui.chip, CHIP[size]]"
+            data-part="chip"
             style="background: linear-gradient(135deg, var(--color-surface) 50%, var(--color-brand) 50%)"
           />
           <!-- sun/moon by mode, chosen by CSS from the applied theme's mode -->
-          <span v-else class="grid shrink-0 place-items-center">
+          <span v-else :class="ui.icon" data-part="icon">
             <LpIcon
               name="lucide:moon"
               :size="ICON_SIZE[size]"
@@ -361,7 +388,7 @@ usePaletteTheme(() => tuner ?? undefined, { hide: props.studioHide })
           <!-- The name rolls and the pill eases to its width: the studio hangs
                from this button, and a jump here jumped the whole panel. -->
           <LpShift v-if="wantsLabel" axis="width">
-            <LpRollingText class="text-sm font-medium" :value="labelName" align="start" />
+            <LpRollingText :class="ui.label" data-part="label" :value="labelName" align="start" />
           </LpShift>
         </button>
         </LpContextMenu>
@@ -374,7 +401,8 @@ usePaletteTheme(() => tuner ?? undefined, { hide: props.studioHide })
         align="end"
         :side-offset="6"
         :aria-label="text.studio"
-        :class="[POPOVER_PANEL, PANEL_FIT, 'z-(--z-popover) w-96 rounded-card p-3 text-sm text-ink outline-none']"
+        :class="[POPOVER_PANEL, PANEL_FIT, ui.panel]"
+        data-part="panel"
         data-lp-glide-position
         @interact-outside="keepForTrigger"
         @escape-key-down="guardOutside"

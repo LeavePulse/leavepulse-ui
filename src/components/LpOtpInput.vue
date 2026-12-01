@@ -11,6 +11,9 @@ export type OtpInputLabels = {
   /** Announced when the code is refused, as the digits drain out. */
   rejected: string
 }
+
+/** The one-time code field's parts, for its `ui` prop, `lpConfig({ ui: { otpInput } })` and `[data-part]` CSS. */
+export type OtpInputPart = "root" | "cell" | "input" | "glyph" | "caret" | "separator" | "capsule" | "verified"
 </script>
 
 <script setup lang="ts">
@@ -52,6 +55,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useSound } from "../sound/useSound"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { groupBreaks, joinCells, splitCode, upperCells, type OtpCells } from "./otp"
 
 const props = withDefaults(
@@ -83,8 +87,14 @@ const props = withDefaults(
     error?: string
     size?: "sm" | "md" | "lg"
     labels?: Partial<OtpInputLabels>
+    /**
+     * Class overrides per part: root (the row), cell (one character's place), input
+     * (its box), glyph (the drawn character), caret, separator (the dash between
+     * groups), capsule (the pill the cells fuse into), verified (the words on it).
+     */
+    ui?: UiOverrides<OtpInputPart>
   }>(),
-  { length: 6, size: "md", alphanumeric: false, uppercase: undefined },
+  { ui: undefined, length: 6, size: "md", alphanumeric: false, uppercase: undefined },
 )
 
 const emit = defineEmits<{
@@ -322,8 +332,23 @@ function drain() {
   if (held) void nextTick(() => el()?.querySelector("input")?.focus())
 }
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "relative flex min-w-0 max-w-full items-center gap-1.5 sm:gap-2", () => ownAttrs())
+const ui = useUi<OtpInputPart>(
+  "otpInput",
+  () => ({
+    root: "relative flex min-w-0 max-w-full items-center gap-1.5 sm:gap-2",
+    cell: "lp-otp__cell relative flex aspect-square min-w-0 flex-1 basis-0",
+    input:
+      "lp-otp__box size-full min-w-0 p-0 rounded-control border text-center font-semibold text-transparent caret-transparent selection:bg-transparent outline-none transition-colors duration-[var(--duration-fast)] disabled:cursor-not-allowed disabled:opacity-55",
+    glyph: "pointer-events-none absolute inset-0 flex items-center justify-center font-semibold",
+    caret: "lp-otp__caret h-[1.1em] w-0.5 rounded-pill bg-brand",
+    separator: "h-0.5 w-2 shrink-0 rounded-full bg-muted transition-opacity duration-[var(--duration-fast)]",
+    capsule: "lp-otp__capsule absolute -translate-x-1/2 rounded-pill bg-action",
+    verified:
+      "lp-otp__verified pointer-events-none absolute flex -translate-x-1/2 items-center justify-center gap-1.5 font-semibold text-ink-inverse",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 const invalid = computed(() => field.value.invalid || phase.value === "shiver" || phase.value === "drain")
 /* The goo layer is up and the real boxes are hidden. */
 const fusing = computed(() => phase.value === "fuse" || phase.value === "fused" || phase.value === "settled")
@@ -345,6 +370,7 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
     :style="{ '--lp-otp-n': Math.max(1, length - 1) }"
     v-bind="rest"
     data-lp-otp-input
+    data-part="root"
     :data-status="status"
     :data-phase="phase"
     @complete="onComplete"
@@ -355,7 +381,7 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
       <span
         :class="[
           cellSize[size],
-          'lp-otp__cell relative flex aspect-square min-w-0 flex-1 basis-0',
+          ui.cell,
         ]"
         :style="{ '--lp-otp-i': i - 1 }"
         :data-swell="swellOf(i - 1)"
@@ -371,11 +397,9 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
           :readonly="tinted || undefined"
           autocorrect="off"
           :spellcheck="false"
+          data-part="input"
           :class="[
-            'lp-otp__box size-full min-w-0 p-0',
-            'rounded-control border text-center font-semibold text-transparent caret-transparent selection:bg-transparent',
-            'outline-none transition-colors duration-[var(--duration-fast)]',
-            'disabled:cursor-not-allowed disabled:opacity-55',
+            ui.input,
             tinted
               ? 'border-action bg-action'
               : ['bg-surface-soft focus:border-brand focus:ring-2 focus:ring-ring', invalid ? 'border-danger focus:border-danger focus:ring-danger-soft' : 'border-line'],
@@ -388,21 +412,20 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
              The input underneath holds the real value for keys and readers. -->
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold"
-          :class="[tinted ? 'text-ink-inverse' : 'text-ink', fusing ? 'opacity-0' : 'transition-colors duration-[var(--duration-fast)]']"
+          :class="[ui.glyph, tinted ? 'text-ink-inverse' : 'text-ink', fusing ? 'opacity-0' : 'transition-colors duration-[var(--duration-fast)]']"
           data-part="glyph"
         >
           <Transition name="lp-otp-glyph">
             <span v-if="glyph(i - 1)" :key="glyph(i - 1)" class="lp-otp__glyph">{{ glyph(i - 1) }}</span>
           </Transition>
-          <span v-if="caretAt === i - 1" class="lp-otp__caret h-[1.1em] w-0.5 rounded-pill bg-brand" data-part="caret" />
+          <span v-if="caretAt === i - 1" :class="ui.caret" data-part="caret" />
         </span>
       </span>
       <span
         v-if="breaks.has(i - 1)"
         aria-hidden="true"
-        class="h-0.5 w-2 shrink-0 rounded-full bg-muted transition-opacity duration-[var(--duration-fast)]"
-        :class="tinted ? 'opacity-0' : 'opacity-60'"
+        :class="[ui.separator, tinted ? 'opacity-0' : 'opacity-60']"
+        data-part="separator"
       />
     </template>
 
@@ -423,8 +446,7 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
         <!-- Grows out of the merged blob: invisible and as narrow as a cell
              until the shapes have nearly met. -->
         <span
-          class="lp-otp__capsule absolute -translate-x-1/2 rounded-pill bg-action"
-          :class="phase === 'fuse' ? 'opacity-0' : 'opacity-100'"
+          :class="[ui.capsule, phase === 'fuse' ? 'opacity-0' : 'opacity-100']"
           :style="{
             left: `${capsule.center}px`, top: `${capsule.top}px`, height: `${capsule.height}px`,
             width: phase === 'fuse' ? `${capsule.height}px` : `${capsule.width}px`,
@@ -448,8 +470,7 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
       >{{ glyph(k) }}</span>
       <span
         aria-hidden="true"
-        class="lp-otp__verified pointer-events-none absolute flex -translate-x-1/2 items-center justify-center gap-1.5 font-semibold text-ink-inverse"
-        :class="phase === 'settled' ? 'opacity-100' : 'opacity-0'"
+        :class="[ui.verified, phase === 'settled' ? 'opacity-100' : 'opacity-0']"
         :style="{ left: `${capsule.center}px`, top: `${capsule.top}px`, height: `${capsule.height}px`, width: `${capsule.width}px` }"
         data-part="verified"
       >

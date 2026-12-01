@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The number field's parts, for its `ui` prop, `lpConfig({ ui: { numberField } })` and `[data-part]` CSS. */
+export type NumberFieldPart = "root" | "leading" | "stepper" | "stepperIcon" | "input" | "unit"
 </script>
 
 <script setup lang="ts">
@@ -22,6 +25,7 @@ import LpIcon from "./LpIcon.vue"
 import { focusLeft, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 export interface NumberFieldLabels extends Record<string, string> {
   increase: string
@@ -77,7 +81,12 @@ const props = withDefaults(defineProps<{
   /** Control height, matching LpInput. */
   size?: "sm" | "md" | "lg"
   labels?: Partial<NumberFieldLabels>
-}>(), { palette: undefined, size: "md", stepSnapping: true, steppers: true, focusOnChange: true })
+  /**
+   * Class overrides per part: root (the field box), leading (the icon or `leading`
+   * slot), stepper (the − and + buttons), stepperIcon (their glyphs), input, unit.
+   */
+  ui?: UiOverrides<NumberFieldPart>
+}>(), { palette: undefined, size: "md", stepSnapping: true, steppers: true, focusOnChange: true, ui: undefined })
 
 // The value is committed when the field loses focus or Enter is pressed, and on
 // every step, not on each keystroke: "1." or "-" is not a number yet, and a
@@ -123,14 +132,27 @@ function onFocusOut(event: FocusEvent) {
 }
 
 // The field is full-width with its own control frame — the two things a consumer laying out a compact numeric column needs to change.
-const rootClass = useMergedClass(() =>
-  [
-    "@container flex w-full items-center rounded-control border bg-surface-soft transition-colors duration-[var(--duration-fast)] focus-within:ring-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
-    SIZE[props.size],
-    field.value.invalid
-      ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"
-      : "border-line focus-within:border-brand focus-within:ring-ring",
-  ].join(" "), () => ownAttrs())
+const ui = useUi<NumberFieldPart>(
+  "numberField",
+  () => ({
+    root: [
+      "@container flex w-full items-center rounded-control border bg-surface-soft transition-colors duration-[var(--duration-fast)] focus-within:ring-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
+      SIZE[props.size],
+      field.value.invalid
+        ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"
+        : "border-line focus-within:border-brand focus-within:ring-ring",
+    ].join(" "),
+    leading: "pl-2.5",
+    stepper: "group grid h-full w-8 shrink-0 place-items-center @max-[8.5rem]:hidden text-muted transition-colors duration-[var(--duration-fast)] hover:text-ink disabled:opacity-40",
+    stepperIcon: "transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-active:scale-75 motion-reduce:group-active:scale-100",
+    input:
+      "lp-entry min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none",
+    unit: "shrink-0 pr-1 text-xs text-muted",
+  }),
+  () => props.ui,
+)
+
+const rootClass = useMergedClass(() => ui.value.root, () => ownAttrs())
 
 usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.value.invalid })
 </script>
@@ -152,24 +174,28 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
     :disabled="field.disabled"
     :required="field.required"
     data-lp-ring-owner
+    data-lp-number-field
+    data-part="root"
     :class="rootClass"
     :style="ownAttrs() ? attrs.style : undefined"
     :name="typeof attrs.name === 'string' ? attrs.name : undefined"
     @update:model-value="(v) => emit('update:modelValue', Number.isNaN(v) ? null : (v ?? null))"
     @focusout="onFocusOut"
   >
-    <FieldLeading :icon="icon" class="pl-2.5">
+    <FieldLeading :icon="icon" :class="ui.leading" data-part="leading">
       <template v-if="$slots.leading" #default><slot name="leading" /></template>
     </FieldLeading>
     <NumberFieldDecrement
       v-if="steppers"
       :aria-label="text.decrease"
-      class="group grid h-full w-8 shrink-0 place-items-center @max-[8.5rem]:hidden text-muted transition-colors duration-[var(--duration-fast)] hover:text-ink disabled:opacity-40"
+      :class="ui.stepper"
+      data-part="stepper"
     >
       <LpIcon
         name="lucide:minus"
         :size="15"
-        class="transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-active:scale-75 motion-reduce:group-active:scale-100"
+        :class="ui.stepperIcon"
+        data-part="stepperIcon"
       />
     </NumberFieldDecrement>
     <NumberFieldInput
@@ -177,22 +203,24 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
       :id="field.id"
       :aria-describedby="describedBy"
       :aria-invalid="field.invalid || undefined"
-      class="lp-entry min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-      :class="steppers ? 'text-center @max-[8.5rem]:px-3 @max-[8.5rem]:text-left' : icon || $slots.leading ? 'pl-2 pr-3' : 'px-3'"
+      data-part="input"
+      :class="[ui.input, steppers ? 'text-center @max-[8.5rem]:px-3 @max-[8.5rem]:text-left' : icon || $slots.leading ? 'pl-2 pr-3' : 'px-3']"
     />
     <!-- The unit sits between the value and the increment button, so a long one
          narrows the field rather than covering the digits. Not focusable and
          not part of the value: it is read, never typed. -->
-    <span v-if="unit" :id="unitId" class="shrink-0 pr-1 text-xs text-muted" :class="!steppers && 'pr-3'">{{ unit }}</span>
+    <span v-if="unit" :id="unitId" :class="[ui.unit, !steppers && 'pr-3']" data-part="unit">{{ unit }}</span>
     <NumberFieldIncrement
       v-if="steppers"
       :aria-label="text.increase"
-      class="group grid h-full w-8 shrink-0 place-items-center @max-[8.5rem]:hidden text-muted transition-colors duration-[var(--duration-fast)] hover:text-ink disabled:opacity-40"
+      :class="ui.stepper"
+      data-part="stepper"
     >
       <LpIcon
         name="lucide:plus"
         :size="15"
-        class="transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-active:scale-75 motion-reduce:group-active:scale-100"
+        :class="ui.stepperIcon"
+        data-part="stepperIcon"
       />
     </NumberFieldIncrement>
   </NumberFieldRoot>

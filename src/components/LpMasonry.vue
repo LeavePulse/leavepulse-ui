@@ -1,5 +1,8 @@
 <script lang="ts">
 export default { inheritAttrs: false }
+
+/** The masonry's parts, for its `ui` prop, `lpConfig({ ui: { masonry } })` and `[data-part]` CSS. */
+export type MasonryPart = "root" | "item" | "content"
 </script>
 
 <script setup lang="ts" generic="T">
@@ -30,6 +33,7 @@ import { isHTMLElement, nodeWindow } from "../composables/useView"
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { easingToken, prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
 import { masonryColumnCount, placeMasonry } from "./masonry"
 import { staggerDelay } from "./reveal"
@@ -54,6 +58,8 @@ const props = withDefaults(
     gap?: number
     /** Play the entrance when the block is first seen. Off shows it as is. */
     entrance?: boolean
+    /** Classes for the parts: root (the list box), item (each placed cell), content (the box inside a cell that plays the entrance). */
+    ui?: UiOverrides<MasonryPart>
   }>(),
   { minColumnWidth: 240, gap: 16, entrance: true },
 )
@@ -62,9 +68,16 @@ defineSlots<{
   default?(props: { item: T; index: number }): unknown
 }>()
 
-const { class: classes, attrs: rest } = useMergedAttrs(
-  () => "relative w-full transition-[height] duration-(--duration-slow) ease-(--ease-emphasized)",
+const ui = useUi<MasonryPart>(
+  "masonry",
+  () => ({
+    root: "relative w-full transition-[height] duration-(--duration-slow) ease-(--ease-emphasized)",
+    item: "absolute top-0 left-0",
+    content: "",
+  }),
+  () => props.ui,
 )
+const { class: classes, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 function keyOf(item: T, index: number): string | number {
   const key = props.itemKey
@@ -222,7 +235,8 @@ watch(
     :class="classes"
     role="list"
     :style="{ height: `${layout.height}px`, opacity: hidden ? 0 : undefined }"
-    v-bind="rest"
+    data-part="root" v-bind="rest"
+    data-lp-masonry
   >
     <TransitionGroup
       enter-active-class="transition-[opacity,scale] duration-(--duration-slow) ease-(--ease-emphasized)"
@@ -235,13 +249,13 @@ watch(
         :key="keys[index]"
         :ref="(el) => setItem(keys[index]!, el)"
         role="listitem"
-        class="absolute top-0 left-0"
-        :class="placed.has(keys[index]!) && 'transition-[translate] duration-(--duration-slow) ease-(--ease-emphasized)'"
+        :class="[ui.item, placed.has(keys[index]!) && 'transition-[translate] duration-(--duration-slow) ease-(--ease-emphasized)']"
+        data-part="item"
         :style="itemStyle(keys[index]!)"
       >
         <!-- The inner box takes the entrance, so its transform never fights
              the placement transform on the outer one. -->
-        <div>
+        <div :class="ui.content || undefined" data-part="content">
           <slot :item="item" :index="index" />
         </div>
       </div>

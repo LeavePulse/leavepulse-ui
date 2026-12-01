@@ -1,3 +1,12 @@
+<script lang="ts">
+/**
+ * The studio's drawn parts, for its `ui` prop, `lpConfig({ ui: { themeStudio } })`
+ * and `[data-part]` CSS. Named apart from ThemeStudioPart, which is the rows `hide` takes.
+ */
+export type ThemeStudioUiPart =
+  | "root" | "header" | "title" | "themes" | "tile" | "frame" | "name" | "swatches" | "swatch" | "tuning" | "exportLabel" | "exportBody" | "code"
+</script>
+
 <script setup lang="ts">
 import { usePaletteTheme } from "../theme/palette"
 /*
@@ -12,6 +21,7 @@ import { usePaletteTheme } from "../theme/palette"
  */
 import { computed, h, ref, type FunctionalComponent } from "vue"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { STUDIO_BRANDS, STUDIO_SYSTEM, useThemeStudio, type StudioState, type ThemeStudio } from "../theme/studio"
 import type { TokenSet } from "../theme/tokens"
 import type { RevealOrigin } from "../theme/useTheme"
@@ -59,6 +69,14 @@ const props = defineProps<{
   /** Built-in rows to leave out. */
   hide?: ThemeStudioPart[]
   labels?: Partial<ThemeStudioLabels>
+  /**
+   * Classes for the parts: root, header (the title and Reset row), title,
+   * themes (the grid of base themes), tile (one theme), frame (its miniature),
+   * name (its name), swatches (the brand row), swatch (one brand colour),
+   * tuning (the corners, size and motion rows), exportLabel (the export
+   * fold's heading), exportBody (inside the fold), code (the exported code).
+   */
+  ui?: UiOverrides<ThemeStudioUiPart>
 }>()
 
 const studio = props.studio ?? useThemeStudio({ themes: props.themes, storageKey: props.storageKey })
@@ -109,6 +127,26 @@ const ring = (name: string) =>
   state.value.theme === name ? "ring-2 ring-brand" : "ring-1 ring-line group-hover:ring-line-strong"
 
 /** A theme as it would look with the tuning picked here: the brand rides on whichever theme is chosen. */
+const ui = useUi<ThemeStudioUiPart>(
+  "themeStudio",
+  () => ({
+    root: "@container flex flex-col gap-4",
+    header: "flex items-center justify-between",
+    title: "text-sm font-semibold text-ink",
+    themes: "grid grid-cols-3 gap-2 @md:grid-cols-4 @2xl:grid-cols-8",
+    tile: TILE,
+    frame: FRAME,
+    name: "max-w-full truncate",
+    swatches: "flex flex-wrap items-center gap-2",
+    swatch: "size-6 rounded-full ring-2 ring-offset-2 ring-offset-surface-raised lp-press hover:scale-110",
+    tuning: "flex flex-col gap-1.5",
+    exportLabel: "text-xs font-medium text-muted-strong",
+    exportBody: "flex flex-col gap-2 pt-1",
+    code: "text-[11px]",
+  }),
+  () => props.ui,
+)
+
 const tuned = (theme: TokenSet): TokenSet => (state.value.brand ? withBrand(theme, state.value.brand) : theme)
 
 // A window of the theme in miniature: its surfaces, text and a button in its
@@ -130,11 +168,11 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
 </script>
 
 <template>
-  <div class="@container flex flex-col gap-4">
+  <div :class="ui.root" data-lp-theme-studio data-part="root">
     <!-- An app that titles the studio itself (a settings section) passes an
          empty title; the row then shows only while Reset has something to undo. -->
-    <div v-if="text.title || changed" class="flex items-center justify-between">
-      <p class="text-sm font-semibold text-ink">{{ text.title }}</p>
+    <div v-if="text.title || changed" :class="ui.header" data-part="header">
+      <p :class="ui.title" data-part="title">{{ text.title }}</p>
       <LpButton v-if="changed" variant="ghost" size="xs" @click="studio.reset(origin($event))">
         <LpIcon name="lucide:rotate-ccw" :size="12" />{{ text.reset }}
       </LpButton>
@@ -143,45 +181,47 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
     <slot name="start" :studio="studio" />
 
     <LpThemeStudioSection v-if="shows('themes')" :label="text.themes">
-      <div class="grid grid-cols-3 gap-2 @md:grid-cols-4 @2xl:grid-cols-8">
+      <div :class="ui.themes" data-part="themes">
         <!-- Follows the OS between its pair: both halves, split corner to corner. -->
         <button
           v-if="studio.system.value"
           type="button"
-          :class="TILE"
+          :class="ui.tile"
+          data-part="tile"
           :aria-pressed="state.theme === STUDIO_SYSTEM"
           @click="studio.pickTheme(STUDIO_SYSTEM, origin($event))"
         >
-          <span :class="[FRAME, ring(STUDIO_SYSTEM)]">
+          <span :class="[ui.frame, ring(STUDIO_SYSTEM)]" data-part="frame">
             <Miniature :theme="tuned(studio.system.value.light)" />
             <span class="absolute inset-0 [clip-path:polygon(100%_0,100%_100%,0_100%)]">
               <Miniature :theme="tuned(studio.system.value.dark)" />
             </span>
           </span>
-          <span class="max-w-full truncate">{{ text.system }}</span>
+          <span :class="ui.name" data-part="name">{{ text.system }}</span>
         </button>
         <button
           v-for="t in studio.themes.value"
           :key="t.name"
           type="button"
-          :class="TILE"
+          :class="ui.tile"
+          data-part="tile"
           :aria-pressed="state.theme === t.name"
           @click="studio.pickTheme(t.name, origin($event))"
         >
-          <span :class="[FRAME, ring(t.name)]"><Miniature :theme="tuned(t)" /></span>
-          <span class="max-w-full truncate">{{ t.name }}</span>
+          <span :class="[ui.frame, ring(t.name)]" data-part="frame"><Miniature :theme="tuned(t)" /></span>
+          <span :class="ui.name" data-part="name">{{ t.name }}</span>
         </button>
       </div>
     </LpThemeStudioSection>
 
     <LpThemeStudioSection v-if="shows('brand')" :label="text.brand">
-      <div class="flex flex-wrap items-center gap-2">
+      <div :class="ui.swatches" data-part="swatches">
         <button
           v-for="color in swatches"
           :key="color"
           type="button"
-          class="size-6 rounded-full ring-2 ring-offset-2 ring-offset-surface-raised lp-press hover:scale-110"
-          :class="brand === color ? 'ring-ink' : 'ring-transparent'"
+          :class="[ui.swatch, brand === color ? 'ring-ink' : 'ring-transparent']"
+          data-part="swatch"
           :style="{ background: color }"
           :aria-label="`${text.brand} ${color}`"
           :aria-pressed="brand === color"
@@ -199,7 +239,7 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
       </div>
     </LpThemeStudioSection>
 
-    <div v-if="shows('corners') || shows('size') || shows('motion')" class="flex flex-col gap-1.5">
+    <div v-if="shows('corners') || shows('size') || shows('motion')" :class="ui.tuning" data-part="tuning">
       <LpThemeStudioSection v-if="shows('corners')" inline :label="text.corners">
         <LpSegmented
           :model-value="state.corners"
@@ -233,9 +273,9 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
          empty block of code. -->
     <LpDisclosure v-if="shows('export')">
       <template #trigger>
-        <span class="text-xs font-medium text-muted-strong">{{ text.export }}</span>
+        <span :class="ui.exportLabel" data-part="exportLabel">{{ text.export }}</span>
       </template>
-      <div class="flex flex-col gap-2 pt-1">
+      <div :class="ui.exportBody" data-part="exportBody">
         <LpSegmented
           v-model="format"
           size="sm"
@@ -246,7 +286,8 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
           :lang="format === 'json' ? 'json' : format === 'css' ? 'plain' : 'ts'"
           copyable
           height="140px"
-          class="text-[11px]"
+          :class="ui.code"
+          data-part="code"
         />
       </div>
     </LpDisclosure>

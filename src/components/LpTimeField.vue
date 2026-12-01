@@ -3,12 +3,16 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The time field's parts, for its `ui` prop, `lpConfig({ ui: { timeField } })` and `[data-part]` CSS. */
+export type TimeFieldPart = "root" | "icon" | "segment" | "literal"
 </script>
 
 <script setup lang="ts">
 import { nodeWindow } from "../composables/realm"
 import FieldWrapper from "./FieldWrapper.vue"
 import { CONTROL_SIZE } from "./controlSize"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 /*
  * Time-of-day field: hour and minute segments, typed or stepped with the arrow
@@ -56,8 +60,10 @@ const props = withDefaults(
     disableWheelChange?: boolean
     /** Rolling the wheel down steps the segment earlier instead of later. */
     invertWheelChange?: boolean
+    /** Class overrides per part: root (the field box), icon (the clock), segment (an hour, minute or AM/PM), literal (the ":" between). */
+    ui?: UiOverrides<TimeFieldPart>
   }>(),
-  { palette: undefined, size: "md", hourCycle: 24, icon: true },
+  { palette: undefined, size: "md", hourCycle: 24, icon: true, ui: undefined },
 )
 
 const emit = defineEmits<{
@@ -89,12 +95,22 @@ const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, in
 const shellSize = CONTROL_SIZE
 
 // `w-full` is the default, not a rule: a time column of `w-28` must win over it.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "lp-entry flex w-full items-center gap-0.5 rounded-control border bg-surface-soft px-3 text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2 focus-within:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
-    shellSize[props.size],
-    field.value.invalid ? "border-danger focus-within:ring-danger-soft" : "border-line focus-within:border-brand",
-  ].join(" "), () => ownAttrs())
+const ui = useUi<TimeFieldPart>(
+  "timeField",
+  () => ({
+    root: [
+      "lp-entry flex w-full items-center gap-0.5 rounded-control border bg-surface-soft px-3 text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2 focus-within:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
+      shellSize[props.size],
+      field.value.invalid ? "border-danger focus-within:ring-danger-soft" : "border-line focus-within:border-brand",
+    ].join(" "),
+    icon: "mr-1.5 shrink-0 text-muted",
+    segment: "rounded-sm px-0.5 tabular-nums outline-none focus:bg-brand-soft focus:text-brand data-[placeholder]:text-muted",
+    literal: "text-muted",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 
 usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.value.invalid })
 
@@ -160,23 +176,26 @@ function passEscape(event: KeyboardEvent) {
     :aria-invalid="field.invalid || undefined"
     :aria-labelledby="field.labelId"
     :class="rootClass"
+    data-lp-time-field
+    data-part="root"
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     @update:model-value="onUpdate"
     @focusout="onFocusOut"
     @wheel="onWheel"
   >
-    <LpIcon v-if="icon" name="lucide:clock" :size="15" class="mr-1.5 shrink-0 text-muted" />
+    <LpIcon v-if="icon" name="lucide:clock" :size="15" :class="ui.icon" data-part="icon" />
     <!-- Indexed keys: in 12-hour mode the segments hold two "literal" parts
          (the ":" and the space before AM/PM), which a key by part repeats. -->
     <template v-for="(item, i) in segments" :key="i">
-      <TimeFieldInput v-if="item.part === 'literal'" :part="item.part" class="text-muted">
+      <TimeFieldInput v-if="item.part === 'literal'" :part="item.part" :class="ui.literal" data-part="literal">
         {{ item.value }}
       </TimeFieldInput>
       <TimeFieldInput
         v-else
         :part="item.part"
-        class="rounded-sm px-0.5 tabular-nums outline-none focus:bg-brand-soft focus:text-brand data-[placeholder]:text-muted"
+        :class="ui.segment"
+        data-part="segment"
       >
         {{ item.value }}
       </TimeFieldInput>

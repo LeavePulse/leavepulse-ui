@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The popover's parts, for its `ui` prop, `lpConfig({ ui: { popover } })` and `[data-part]` CSS. */
+export type PopoverPart = "panel"
+</script>
+
 <script setup lang="ts">
 import {
   PopoverContent,
@@ -7,6 +12,7 @@ import {
 } from "reka-ui"
 import { computed, useAttrs } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
@@ -26,6 +32,8 @@ const props = withDefaults(
      * pass `aria-labelledby` with its id.
      */
     ariaLabel?: string
+    /** Classes for the parts: panel (the floating box; the trigger is the app's own slot). */
+    ui?: UiOverrides<PopoverPart>
   }>(),
   { side: "bottom", align: "center", sideOffset: 6 },
 )
@@ -36,9 +44,12 @@ const open = defineModel<boolean>("open")
 
 // Merged rather than appended, so `panelClass="w-80 p-0"` replaces the default
 // width and padding instead of racing them in stylesheet order.
-const panel = computed(() =>
-  mergeClass(POPOVER_PANEL, PANEL_FIT, "z-(--z-popover) w-64 rounded-card p-3 text-sm text-ink outline-none", props.panelClass),
+const ui = useUi<PopoverPart>(
+  "popover",
+  () => ({ panel: mergeClass(POPOVER_PANEL, PANEL_FIT, "z-(--z-popover) w-64 rounded-card p-3 text-sm text-ink outline-none") }),
+  () => props.ui,
 )
+const panel = computed(() => mergeClass(ui.value.panel, props.panelClass))
 
 /*
  * reka writes the trigger's id into `aria-labelledby` after the attributes it
@@ -80,6 +91,8 @@ const guardOutside = useOutsideGuard()
         :side-offset="sideOffset"
         :aria-label="ariaLabel"
         :class="panel"
+        data-lp-popover
+        data-part="panel"
       >
         <slot />
       </PopoverContent>

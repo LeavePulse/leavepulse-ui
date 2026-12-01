@@ -4,6 +4,9 @@
 // a second time, unmerged.
 export default { inheritAttrs: false }
 export type { UptimeEvent, UptimeSegment, UptimeStatus } from "./uptimeBar"
+
+/** The uptime bar's parts, for its `ui` prop, `lpConfig({ ui: { uptimeBar } })` and `[data-part]` CSS. */
+export type UptimeBarPart = "root" | "title" | "bar" | "slot" | "mark" | "tip" | "footer" | "start" | "end" | "rule" | "uptime"
 </script>
 
 <script setup lang="ts">
@@ -16,6 +19,7 @@ import LpSwap from "./LpSwap.vue"
 import LpTooltip from "./LpTooltip.vue"
 import { TONES } from "./tone"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { DEFAULT_UNIT_LABELS, formatTime, toEpoch, type TimeUnitLabels } from "./timeSpan"
@@ -61,6 +65,13 @@ const props = withDefaults(
     loading?: boolean
     /** Ticks drawn while loading with no segments yet. */
     skeletonSlices?: number
+    /**
+     * Classes per part: root, title, bar (the row of slices), slot (a slice's
+     * button), mark (its coloured tick), tip (the tooltip's readout), footer
+     * (the dates line), start and end (its dates), rule (the lines between),
+     * uptime (the figure).
+     */
+    ui?: UiOverrides<UptimeBarPart>
   }>(),
   { showUptime: true, loading: false, skeletonSlices: 45 },
 )
@@ -184,19 +195,36 @@ function onSlotKeydown(e: KeyboardEvent, i: number) {
 const figure = computed(() => (uptimePct.value == null ? null : uptimeFigure(uptimePct.value)))
 
 // The bar sets its own gap between the strip and its caption, which a compact status row has to close.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex flex-col gap-1.5",
+const ui = useUi<UptimeBarPart>(
+  "uptimeBar",
+  () => ({
+    root: "flex flex-col gap-1.5",
+    title: "font-medium text-ink",
+    bar: "lp-uptime flex h-[34px] items-stretch",
+    slot: "lp-uptime__slot min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    mark: "lp-uptime__mark block h-full rounded-[1px] transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none",
+    tip: "flex min-w-36 flex-col gap-1",
+    footer: "flex items-center gap-2 text-xs text-muted",
+    start: "shrink-0",
+    end: "shrink-0",
+    rule: "h-px flex-1 bg-line",
+    uptime: "shrink-0 text-muted-strong",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div
     :class="rootClass"
     :aria-busy="loading || undefined"
-    v-bind="rest">
+    v-bind="rest"
+    data-lp-uptime-bar
+    data-part="root">
     <span v-if="loading" class="sr-only">{{ statusLabel.loading }}</span>
     <div v-if="title" class="text-xs">
-      <span class="font-medium text-ink">{{ title }}</span>
+      <span :class="ui.title" data-part="title">{{ title }}</span>
     </div>
 
     <!--
@@ -222,7 +250,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     <LpTooltip v-else :delay="80" follow-cursor side="top" :disabled="hovered === null">
       <template #content>
         <LpShift v-if="tip" axis="both" class="flex">
-          <span class="flex min-w-36 flex-col gap-1">
+          <span :class="ui.tip" data-part="tip">
             <span class="flex items-center gap-1.5">
               <span
                 class="size-1.5 shrink-0 rounded-full transition-colors duration-[var(--duration-fast)]"
@@ -257,13 +285,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         so a year's worth doesn't lose its gaps and a week's doesn't grow
         canyons.
       -->
-      <div class="lp-uptime flex h-[34px] items-stretch" @pointerleave="hovered = null">
+      <div :class="ui.bar" data-part="bar" @pointerleave="hovered = null">
         <button
           v-for="(seg, i) in segments"
           :key="i"
           ref="slots"
           type="button"
-          class="lp-uptime__slot min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          :class="ui.slot"
+          data-part="slot"
           :tabindex="i === tabStop ? 0 : -1"
           :aria-label="[seg.label ?? statusLabel[seg.status], seg.start !== undefined ? uptimeRange(seg.start, seg.end, locale) : ''].filter(Boolean).join(', ')"
           @pointerenter="hovered = i"
@@ -272,7 +301,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           @keydown="onSlotKeydown($event, i)"
         >
           <span
-            class="lp-uptime__mark block h-full rounded-[1px] transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
+            :class="ui.mark"
+            data-part="mark"
             :style="{
               backgroundColor: colorFor(seg.status),
               opacity: hovered === i ? 1 : opacityFor(seg.status),
@@ -295,11 +325,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     -->
     <div
       v-if="startLabel || endLabel || showUptime"
-      class="flex items-center gap-2 text-xs text-muted"
+      :class="ui.footer"
+      data-part="footer"
     >
-      <span class="shrink-0">{{ startLabel }}</span>
-      <span class="h-px flex-1 bg-line" />
-      <span v-if="showUptime" class="shrink-0 text-muted-strong">
+      <span :class="ui.start" data-part="start">{{ startLabel }}</span>
+      <span :class="ui.rule" data-part="rule" />
+      <span v-if="showUptime" :class="ui.uptime" data-part="uptime">
         <LpSkeleton
           v-if="loading"
           class="inline-block h-[0.9em] w-8 align-middle"
@@ -314,8 +345,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <template v-else>—</template>
         <span class="ml-1 text-muted">{{ statusLabel.uptime }}</span>
       </span>
-      <span class="h-px flex-1 bg-line" />
-      <span class="shrink-0">{{ endLabel }}</span>
+      <span :class="ui.rule" data-part="rule" />
+      <span :class="ui.end" data-part="end">{{ endLabel }}</span>
     </div>
   </div>
 </template>

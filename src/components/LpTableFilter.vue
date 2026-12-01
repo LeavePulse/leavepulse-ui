@@ -16,6 +16,9 @@ export interface TableFilterLabels {
   addShown: string
   noValues: string
 }
+
+/** The column filter's parts, for its `ui` prop, `lpConfig({ ui: { tableFilter } })` and `[data-part]` CSS. */
+export type TableFilterPart = "root" | "search" | "actions" | "action" | "list" | "item" | "label" | "count" | "only" | "empty"
 </script>
 
 <script setup lang="ts">
@@ -30,12 +33,20 @@ import LpCheckbox from "./LpCheckbox.vue"
 import LpInput from "./LpInput.vue"
 import LpShift from "./LpShift.vue"
 import { usePaintSelect } from "../composables/usePaintSelect"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { hideAllValues, invertHidden, matchesQuery, onlyValues, settleHidden, showsNothing, unhideValues } from "./tableFilter"
 
 const props = defineProps<{
   options: TableFilterOption[]
   hidden: ReadonlySet<unknown>
   labels: TableFilterLabels
+  /**
+   * Classes for the filter's parts: root, search (the search field), actions
+   * (the row of bulk buttons), action (one of them), list (the scrolling list
+   * of values), item (a value's row), label (its name), count (rows holding
+   * it), only (its "Only" button), empty (the "no values" line).
+   */
+  ui?: UiOverrides<TableFilterPart>
 }>()
 
 const emit = defineEmits<{ (e: "update:hidden", value: Set<unknown>): void }>()
@@ -98,12 +109,27 @@ function onListKeydown(event: KeyboardEvent) {
   next.focus()
 }
 
-const action =
-  "rounded-control px-1.5 py-0.5 text-xs font-medium text-muted outline-none transition-colors duration-fast hover:bg-surface-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+const ui = useUi<TableFilterPart>(
+  "tableFilter",
+  () => ({
+    root: "flex flex-col gap-2",
+    search: "",
+    actions: "flex flex-wrap items-center gap-1",
+    action:
+      "rounded-control px-1.5 py-0.5 text-xs font-medium text-muted outline-none transition-colors duration-fast hover:bg-surface-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+    list: "-mx-1 flex max-h-64 flex-col overflow-y-auto overscroll-contain",
+    item: "group/opt flex items-center gap-2 rounded-control px-1.5 py-1 transition-colors duration-fast select-none hover:bg-surface-soft",
+    label: "truncate",
+    count: "text-xs text-muted tabular-nums",
+    only: "rounded-control px-1.5 py-0.5 text-xs font-medium text-brand opacity-0 outline-none transition-opacity duration-fast group-hover/opt:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-brand-soft focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring",
+    empty: "px-1.5 py-2 text-xs text-muted",
+  }),
+  () => props.ui,
+)
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
+  <div :class="ui.root" data-lp-table-filter data-part="root">
     <LpInput
       v-if="options.length >= SEARCH_FROM"
       v-model="query"
@@ -113,13 +139,14 @@ const action =
       :placeholder="labels.search"
       :aria-label="labels.search"
       enterkeyhint="search"
+      :class="ui.search || undefined"
     />
 
-    <div class="flex flex-wrap items-center gap-1">
+    <div :class="ui.actions" data-part="actions">
       <template v-if="query">
         <button
           type="button"
-          :class="action"
+          :class="ui.action" data-part="action"
           :disabled="!shown.length"
           @click="set(onlyValues(values, shown.map((o) => o.value)))"
         >
@@ -127,7 +154,7 @@ const action =
         </button>
         <button
           type="button"
-          :class="action"
+          :class="ui.action" data-part="action"
           :disabled="!shown.length"
           @click="set(unhideValues(hiddenNow, shown.map((o) => o.value)))"
         >
@@ -135,18 +162,18 @@ const action =
         </button>
       </template>
       <template v-else>
-        <button type="button" :class="action" :disabled="!hiddenNow.size" @click="set(new Set())">
+        <button type="button" :class="ui.action" data-part="action" :disabled="!hiddenNow.size" @click="set(new Set())">
           {{ labels.all }}
         </button>
         <button
           type="button"
-          :class="action"
+          :class="ui.action" data-part="action"
           :disabled="nothing || !options.length"
           @click="set(hideAllValues(values))"
         >
           {{ labels.none }}
         </button>
-        <button type="button" :class="action" @click="set(invertHidden(values, hiddenNow))">
+        <button type="button" :class="ui.action" data-part="action" @click="set(invertHidden(values, hiddenNow))">
           {{ labels.invert }}
         </button>
       </template>
@@ -155,13 +182,15 @@ const action =
     <LpShift>
       <div
         ref="list"
-        class="-mx-1 flex max-h-64 flex-col overflow-y-auto overscroll-contain"
+        :class="ui.list"
+        data-part="list"
         @keydown="onListKeydown"
       >
         <div
           v-for="option in shown"
           :key="String(option.value)"
-          class="group/opt flex items-center gap-2 rounded-control px-1.5 py-1 transition-colors duration-fast select-none hover:bg-surface-soft"
+          :class="ui.item"
+          data-part="item"
           :data-paint-key="String(option.value)"
         >
           <LpCheckbox
@@ -170,18 +199,19 @@ const action =
             @pointerdown="paint.onPointerDown($event, option.value)"
             @update:model-value="toggle(option.value)"
           >
-            <span class="truncate">{{ option.label }}</span>
+            <span :class="ui.label" data-part="label">{{ option.label }}</span>
           </LpCheckbox>
-          <span v-if="option.count !== undefined" class="text-xs text-muted tabular-nums">{{ option.count }}</span>
+          <span v-if="option.count !== undefined" :class="ui.count" data-part="count">{{ option.count }}</span>
           <button
             type="button"
-            class="rounded-control px-1.5 py-0.5 text-xs font-medium text-brand opacity-0 outline-none transition-opacity duration-fast group-hover/opt:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-brand-soft focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+            :class="ui.only"
+            data-part="only"
             @click="set(onlyValues(values, [option.value]))"
           >
             {{ labels.only }}
           </button>
         </div>
-        <p v-if="!shown.length" class="px-1.5 py-2 text-xs text-muted">{{ labels.noValues }}</p>
+        <p v-if="!shown.length" :class="ui.empty" data-part="empty">{{ labels.noValues }}</p>
       </div>
     </LpShift>
   </div>

@@ -1,5 +1,8 @@
 <script lang="ts">
 export default { inheritAttrs: false }
+
+/** The video trimmer's parts, for its `ui` prop, `lpConfig({ ui: { videoTrim } })` and `[data-part]` CSS. */
+export type VideoTrimPart = "root" | "stage" | "video" | "region" | "corner" | "knob" | "hint" | "actions" | "failure" | "toolbar" | "clock" | "ruler" | "mark" | "track" | "still" | "range" | "handle" | "grip" | "playhead" | "playheadDot" | "overview" | "fields" | "field" | "length" | "left" | "dim"
 </script>
 
 <script setup lang="ts">
@@ -33,6 +36,7 @@ import { createGesture } from "../composables/useGesture"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { useVideoMedia } from "../composables/useVideoMedia"
@@ -126,8 +130,20 @@ const props = withDefaults(
     menuItems?: (at: number) => ContextMenuItemDef[]
     disabled?: boolean
     labels?: Partial<VideoTrimLabels>
+    /**
+     * Class overrides per part: root, stage (the picture's frame), video, region (the
+     * drawn rectangle), corner (its resize handles), knob (the dot on each), hint (the
+     * "draw a region" line), actions (the `actions` slot's box), failure (the
+     * can't-play notice), toolbar (transport, sound and zoom), clock, ruler (the
+     * time marks), mark (one of them), track (the strip of stills), still (one
+     * frame), dim (what falls outside the clip), range (the clip's frame), handle
+     * (an end's hit area), grip (its bar), playhead (its line), playheadDot,
+     * overview (the whole-video bar while zoomed), fields (the typed times row),
+     * field (one time input), length (the clip's length), left (the time left).
+     */
+    ui?: UiOverrides<VideoTrimPart>
   }>(),
-  { poster: undefined, range: undefined, maxClip: undefined, minClip: 0.1, region: null, frameRate: 30, labels: () => ({}) },
+  { ui: undefined, poster: undefined, range: undefined, maxClip: undefined, minClip: 0.1, region: null, frameRate: 30, labels: () => ({}) },
 )
 
 const emit = defineEmits<{
@@ -181,7 +197,39 @@ const text = useLabels<VideoTrimLabels>(
   () => props.labels,
 )
 
-const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full min-w-0 flex-col gap-3 select-none")
+const ui = useUi<VideoTrimPart>(
+  "videoTrim",
+  () => ({
+    root: "flex w-full min-w-0 flex-col gap-3 select-none",
+    stage: "relative aspect-video w-full overflow-hidden rounded-card bg-black",
+    video: "absolute inset-0 size-full object-contain",
+    region: "absolute cursor-move rounded-inner border-2 border-dashed border-white/90 bg-white/10 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)] outline-none transition-[left,top,width,height] duration-(--duration-medium) ease-(--ease-emphasized) focus-visible:ring-2 focus-visible:ring-ring data-[live]:transition-none motion-reduce:transition-none",
+    corner: "absolute grid size-6 place-items-center pointer-coarse:size-11",
+    knob: "size-3 rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_3px_rgb(0_0_0/0.35)]",
+    hint: "pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-pill bg-black/55 px-3 py-1 text-xs whitespace-nowrap text-white/85",
+    actions: "absolute top-2 right-2 flex gap-0.5 rounded-control bg-black/45",
+    failure: "absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white/80",
+    toolbar: "flex items-center gap-0.5",
+    clock: "min-w-0 truncate px-1.5 font-mono text-xs text-muted",
+    ruler: "relative h-4 overflow-hidden text-[10px] text-muted tabular-nums",
+    mark: "absolute top-0 whitespace-nowrap",
+    track: "relative h-14 touch-none rounded-control bg-surface-soft transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
+    still: "absolute inset-y-0 overflow-hidden [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:size-full [&>canvas]:object-cover",
+    range: "absolute inset-y-0 rounded-control border-y-2 border-white/85 shadow-[0_0_0_1px_rgb(0_0_0/0.25)]",
+    handle: "group/handle absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 touch-none justify-center outline-none pointer-coarse:w-11",
+    grip: "my-1 flex w-2 items-center justify-center rounded-inner bg-white/90 shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_3px_rgb(0_0_0/0.35)] transition-[background-color,scale] duration-(--duration-fast) ease-(--ease-emphasized) group-hover/handle:bg-white group-data-active/handle:scale-x-125 group-data-active/handle:bg-white group-focus-visible/handle:ring-2 group-focus-visible/handle:ring-ring motion-reduce:transition-none motion-reduce:group-data-active/handle:scale-x-100",
+    playhead: "absolute inset-y-0 -left-px w-0.5 rounded-pill bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.35)]",
+    playheadDot: "absolute -top-0.5 -left-1.5 size-3 rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_3px_rgb(0_0_0/0.35)] group-focus-visible/playhead:ring-2 group-focus-visible/playhead:ring-ring",
+    overview: "relative mt-1.5 h-2.5 cursor-pointer touch-none rounded-pill bg-surface-soft",
+    fields: "flex flex-wrap items-end gap-x-3 gap-y-2",
+    field: "w-28",
+    length: "font-mono text-sm text-ink",
+    left: "pb-1 font-mono text-xs text-muted",
+    dim: "absolute inset-y-0 bg-black/55",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const reduced = usePrefersReducedMotion()
 
 const videoEl = ref<HTMLVideoElement | null>(null)
@@ -789,7 +837,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
 </script>
 
 <template>
-  <div :class="rootClass" v-bind="rest" :data-disabled="disabled || undefined" @keydown="onKeydown">
+  <div :class="rootClass" data-lp-video-trim data-part="root" v-bind="rest" :data-disabled="disabled || undefined" @keydown="onKeydown">
     <!--
       The picture. Its own controls are off: the region is drawn on it, and the
       keys are the editor's. A right-click here is about the picture (play, the
@@ -798,10 +846,10 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
     <!-- The menu's trigger is a wrapper of its own: reka's as-child puts its ref on the element it wraps, which would take the stage's. -->
     <LpContextMenu :items="videoMenu" :title="clockTitle" always>
     <div>
-    <div ref="stageEl" class="relative aspect-video w-full overflow-hidden rounded-card bg-black">
+    <div ref="stageEl" :class="ui.stage" data-part="stage">
       <video
         ref="videoEl"
-        class="absolute inset-0 size-full object-contain"
+        :class="ui.video" data-part="video"
         :src="src"
         :poster="poster"
         preload="metadata"
@@ -833,7 +881,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
           <Transition v-bind="FADE_SCALE" :enter-from-class="draft ? 'opacity-0' : FADE_SCALE.enterFromClass">
             <div
               v-if="shownRegion"
-              class="absolute cursor-move rounded-inner border-2 border-dashed border-white/90 bg-white/10 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)] outline-none transition-[left,top,width,height] duration-(--duration-medium) ease-(--ease-emphasized) focus-visible:ring-2 focus-visible:ring-ring data-[live]:transition-none motion-reduce:transition-none"
+              :class="ui.region" data-part="region"
               :data-live="draft ? '' : undefined"
               :style="{ left: `${shownRegion.x * 100}%`, top: `${shownRegion.y * 100}%`, width: `${shownRegion.w * 100}%`, height: `${shownRegion.h * 100}%` }"
               tabindex="0"
@@ -846,16 +894,16 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
               <span
                 v-for="corner in (['nw', 'ne', 'sw', 'se'] as const)"
                 :key="corner"
-                class="absolute grid size-6 place-items-center pointer-coarse:size-11"
-                :class="[
+                :class="[ui.corner, [
                   corner[0] === 'n' ? 'top-0 -translate-y-1/2' : 'bottom-0 translate-y-1/2',
                   corner[1] === 'w' ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2',
                   corner === 'nw' || corner === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize',
-                ]"
+                ]]"
+                data-part="corner"
                 :data-lp-corner="corner"
                 @pointerdown="onRegionDown(corner, $event)"
               >
-                <span class="size-3 rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_3px_rgb(0_0_0/0.35)]" />
+                <span :class="ui.knob" data-part="knob" />
               </span>
             </div>
           </Transition>
@@ -864,18 +912,18 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
       <Transition v-bind="FADE">
         <span
           v-if="regionSelect && ready && !shownRegion && !playing && !disabled"
-          class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-pill bg-black/55 px-3 py-1 text-xs whitespace-nowrap text-white/85"
+          :class="ui.hint" data-part="hint"
         >{{ text.regionHint }}</span>
       </Transition>
       <!-- The app's own actions over the picture's top right corner: a bin that takes the video back out of a dropzone, say. -->
-      <div v-if="$slots.actions" class="absolute top-2 right-2 flex gap-0.5 rounded-control bg-black/45">
+      <div v-if="$slots.actions" :class="ui.actions" data-part="actions">
         <slot name="actions" :button-class="OVERLAY_BUTTON" />
       </div>
       <Transition v-bind="FADE">
         <div
           v-if="failure"
           role="alert"
-          class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white/80"
+          :class="ui.failure" data-part="failure"
         >
           <LpIcon name="lucide:video-off" :size="32" />
           <p>{{ failure === "unsupported" ? text.unsupported : text.failed }}</p>
@@ -886,7 +934,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
     </LpContextMenu>
 
     <!-- Transport, sound and zoom. One line at every width: a row that wraps re-wraps as its numbers change. -->
-    <div class="flex items-center gap-0.5">
+    <div :class="ui.toolbar" data-part="toolbar">
       <LpButton size="sm" variant="ghost" square :disabled="off" :aria-label="wantsPlay ? text.pause : text.play" :title="wantsPlay ? text.pause : text.play" @click="togglePlay">
         <Transition v-bind="ICON_SWAP">
           <LpIcon :key="wantsPlay ? 'pause' : 'play'" :name="wantsPlay ? 'lucide:pause' : 'lucide:play'" :size="16" />
@@ -898,7 +946,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
       <LpButton size="sm" variant="ghost" square :disabled="off" :aria-label="text.stepForward" :title="text.stepForward" @click="step(frameStep)">
         <LpIcon name="lucide:step-forward" :size="16" />
       </LpButton>
-      <span class="min-w-0 truncate px-1.5 font-mono text-xs text-muted" data-lp-clock>
+      <span :class="ui.clock" data-part="clock" data-lp-clock>
         <SteadyText class="text-ink" :text="formatClipTime(time, 'fixed')" :widest="widest" /> / {{ formatClipTime(duration, "fixed") }}
       </span>
       <VideoVolume :media="media" :labels="text" :disabled="!ready" />
@@ -924,20 +972,20 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
     -->
     <LpContextMenu :items="timeMenu" :title="menuTitle" always>
     <div class="relative" :class="TRACK_GLIDE" :data-live="live || undefined" @wheel="onWheel" @contextmenu="onTimeContextMenu">
-      <TransitionGroup tag="div" class="relative h-4 overflow-hidden text-[10px] text-muted tabular-nums" aria-hidden="true" v-bind="FADE">
+      <TransitionGroup tag="div" :class="ui.ruler" data-part="ruler" aria-hidden="true" v-bind="FADE">
         <span
           v-for="m in marks"
           :key="m"
-          class="absolute top-0 whitespace-nowrap"
-          :class="xOf(m) < 16 ? '' : xOf(m) > trackWidth - 16 ? '-translate-x-full' : '-translate-x-1/2'"
+          :class="[ui.mark, xOf(m) < 16 ? '' : xOf(m) > trackWidth - 16 ? '-translate-x-full' : '-translate-x-1/2']"
+          data-part="mark"
           :style="{ left: pct(m) }"
           data-glide
         >{{ formatClipTime(m, markDigits) }}</span>
       </TransitionGroup>
       <div
         ref="trackEl"
-        class="relative h-14 touch-none rounded-control bg-surface-soft transition-opacity duration-(--duration-fast) motion-reduce:transition-none"
-        :class="off ? 'opacity-60' : 'cursor-text'"
+        :class="[ui.track, off ? 'opacity-60' : 'cursor-text']"
+        data-part="track"
         :aria-label="text.timeline"
         role="group"
         v-bind="track.handlers"
@@ -948,16 +996,16 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
               v-for="s in stills"
               :key="s.key"
               :ref="(el) => mountFrame(s, el as Element | null)"
-              class="absolute inset-y-0 overflow-hidden [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:size-full [&>canvas]:object-cover"
-              :class="{ 'lp-trim-still-in': !reduced }"
+              :class="[ui.still, { 'lp-trim-still-in': !reduced }]"
+              data-part="still"
               :style="{ left: s.left, width: s.width }"
               :data-lp-still="frames.has(s.key) ? 'ready' : 'pending'"
               data-glide
             />
           </TransitionGroup>
           <!-- What falls outside the clip is dimmed, not hidden: it is still where the clip could move. -->
-          <div class="absolute inset-y-0 left-0 bg-black/55" :style="{ width: pct(local[0]) }" data-glide />
-          <div class="absolute inset-y-0 right-0 bg-black/55" :style="{ left: pct(local[1]) }" data-glide />
+          <div :class="[ui.dim, 'left-0']" data-part="dim" :style="{ width: pct(local[0]) }" data-glide />
+          <div :class="[ui.dim, 'right-0']" data-part="dim" :style="{ left: pct(local[1]) }" data-glide />
         </div>
         <!-- The range and its grips arrive with the video's length, faded in rather than popped onto the strip. -->
         <div
@@ -965,7 +1013,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
           :class="ready ? '' : 'opacity-0'"
         >
           <div
-            class="absolute inset-y-0 rounded-control border-y-2 border-white/85 shadow-[0_0_0_1px_rgb(0_0_0/0.25)]"
+            :class="ui.range" data-part="range"
             :style="{ left: pct(local[0]), width: `${(clipLength / span) * 100}%` }"
             data-lp-range
             data-glide
@@ -974,8 +1022,8 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
           <div
             v-for="end in ([0, 1] as const)"
             :key="end"
-            class="group/handle absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 touch-none justify-center outline-none pointer-coarse:w-11"
-            :class="[off ? '' : 'cursor-ew-resize', ready ? 'pointer-events-auto' : '']"
+            :class="[ui.handle, [off ? '' : 'cursor-ew-resize', ready ? 'pointer-events-auto' : '']]"
+            data-part="handle"
             :style="{ left: pct(local[end]) }"
             role="slider"
             :tabindex="off ? -1 : 0"
@@ -992,7 +1040,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
             @pointerdown="onHandleDown(end, $event)"
           >
             <span
-              class="my-1 flex w-2 items-center justify-center rounded-inner bg-white/90 shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_3px_rgb(0_0_0/0.35)] transition-[background-color,scale] duration-(--duration-fast) ease-(--ease-emphasized) group-hover/handle:bg-white group-data-active/handle:scale-x-125 group-data-active/handle:bg-white group-focus-visible/handle:ring-2 group-focus-visible/handle:ring-ring motion-reduce:transition-none motion-reduce:group-data-active/handle:scale-x-100"
+              :class="ui.grip" data-part="grip"
             >
               <span class="h-4 w-px rounded-pill bg-black/35" />
             </span>
@@ -1016,8 +1064,8 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
             class="pointer-events-none absolute inset-0 transition-opacity duration-(--duration-fast) motion-reduce:transition-none"
             :class="ready && time >= view.start && time <= view.end ? '' : 'opacity-0'"
           >
-            <span class="absolute inset-y-0 -left-px w-0.5 rounded-pill bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.35)]" />
-            <span class="absolute -top-0.5 -left-1.5 size-3 rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.3),0_1px_3px_rgb(0_0_0/0.35)] group-focus-visible/playhead:ring-2 group-focus-visible/playhead:ring-ring" />
+            <span :class="ui.playhead" data-part="playhead" />
+            <span :class="ui.playheadDot" data-part="playheadDot" />
           </span>
         </div>
       </div>
@@ -1025,7 +1073,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
       <Transition v-bind="FADE">
         <div
           v-if="zoomed"
-          class="relative mt-1.5 h-2.5 cursor-pointer touch-none rounded-pill bg-surface-soft"
+          :class="ui.overview" data-part="overview"
           :aria-label="text.overview"
           role="presentation"
           data-lp-overview
@@ -1039,12 +1087,12 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
     </LpContextMenu>
 
     <!-- Exact times, typed, and the clip's length. Every value holds its width, so nothing on the line moves as they change. -->
-    <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
+    <div :class="ui.fields" data-part="fields">
       <LpInput
         v-for="end in ([0, 1] as const)"
         :key="end"
         size="sm"
-        class="w-28"
+        :class="ui.field" data-part="field"
         :label="end === 0 ? text.start : text.end"
         :model-value="fieldText(end)"
         :disabled="off"
@@ -1061,10 +1109,10 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
       />
       <div class="flex flex-col gap-0.5 pb-0.5 text-xs">
         <span class="text-muted">{{ text.length }}</span>
-        <span class="font-mono text-sm text-ink" data-lp-length><SteadyText :text="formatClipTime(clipLength, 'fixed')" :widest="widest" /></span>
+        <span :class="ui.length" data-part="length" data-lp-length><SteadyText :text="formatClipTime(clipLength, 'fixed')" :widest="widest" /></span>
       </div>
       <Transition v-bind="FADE">
-        <span v-if="leftText" class="pb-1 font-mono text-xs text-muted" data-lp-left><SteadyText :text="leftText" :widest="widestLeft" /></span>
+        <span v-if="leftText" :class="ui.left" data-part="left" data-lp-left><SteadyText :text="leftText" :widest="widestLeft" /></span>
       </Transition>
       <span class="flex-1" />
       <Transition v-bind="FADE_SCALE">

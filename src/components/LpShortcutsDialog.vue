@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The reference's parts, for its `ui` prop, `lpConfig({ ui: { shortcutsDialog } })` and `[data-part]` CSS. */
+export type ShortcutsDialogPart = "groups" | "group" | "heading" | "list" | "row" | "label" | "conflict" | "keys"
+</script>
+
 <script setup lang="ts">
 /*
  * A keyboard reference, conventionally opened with F1.
@@ -26,6 +31,7 @@ import {
   type ShortcutGroup,
 } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 /**
  * Wording of the shortcuts dialog. The scope is shared with LpKeys, which reads
@@ -56,8 +62,29 @@ const props = withDefaults(
      * own use of the key (Chrome opens its help page on F1) is suppressed.
      */
     hotkey?: string
+    /**
+     * Classes for the parts: groups (the columns), group (one section),
+     * heading (its title), list, row (one shortcut), label (what it does),
+     * conflict (the clash marker), keys (the cell with the keycaps).
+     */
+    ui?: UiOverrides<ShortcutsDialogPart>
   }>(),
   { open: false, groups: () => [], live: false, title: undefined, glass: undefined, history: undefined },
+)
+
+const ui = useUi<ShortcutsDialogPart>(
+  "shortcutsDialog",
+  () => ({
+    groups: "shortcut-groups",
+    group: "shortcut-group",
+    heading: "",
+    list: "",
+    row: "shortcut-row",
+    label: "",
+    conflict: "shortcut-conflict",
+    keys: "",
+  }),
+  () => props.ui,
 )
 
 const text = useLabels<Omit<ShortcutsLabels, "then">>("shortcuts", {
@@ -94,24 +121,26 @@ useHotkeys(() =>
     size="lg"
     :title="props.title ?? text.title"
     :description="props.description"
+    data-lp-shortcuts-dialog
     @update:open="(value: boolean) => emit('update:open', value)"
   >
-    <div class="shortcut-groups">
-      <section v-for="group in shown" :key="group.title" class="shortcut-group">
-        <h3>{{ group.title }}</h3>
-        <dl>
-          <div v-for="entry in group.entries" :key="entry.combo" class="shortcut-row">
-            <dt>
+    <div :class="ui.groups" data-part="groups">
+      <section v-for="group in shown" :key="group.title" :class="ui.group" data-part="group">
+        <h3 :class="ui.heading || undefined" data-part="heading">{{ group.title }}</h3>
+        <dl :class="ui.list || undefined" data-part="list">
+          <div v-for="entry in group.entries" :key="entry.combo" :class="ui.row" data-part="row">
+            <dt :class="ui.label || undefined" data-part="label">
               {{ entry.label }}
               <span
                 v-if="entry.conflict"
-                class="shortcut-conflict"
+                :class="ui.conflict"
+                data-part="conflict"
                 role="img"
                 :aria-label="text.conflict"
                 :title="text.conflict"
               >!</span>
             </dt>
-            <dd>
+            <dd :class="ui.keys || undefined" data-part="keys">
               <LpKeys :combo="entry.combo" />
             </dd>
           </div>

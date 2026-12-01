@@ -23,6 +23,9 @@ export type ChecklistLabels = {
   markDone: string
   markUndone: string
 }
+
+/** The checklist's parts, for its `ui` prop, `lpConfig({ ui: { checklist } })` and `[data-part]` CSS. */
+export type ChecklistPart = "root" | "header" | "title" | "count" | "progress" | "list" | "item" | "check" | "text" | "label" | "description" | "go"
 </script>
 
 <script setup lang="ts">
@@ -49,6 +52,7 @@ import { computed, onMounted, ref, watch } from "vue"
 import { confetti } from "../composables/confetti"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -62,6 +66,13 @@ const props = withDefaults(
     /** Confetti from the list when the last step is done. */
     celebrate?: boolean
     labels?: Partial<ChecklistLabels>
+    /**
+     * Classes for the parts: root (the card), header, title, count (the "2 of
+     * 5 done" line), progress (the bar), list, item (one step's row), check
+     * (its round tick box), text (the column of label and description), label,
+     * description, go (the step's link).
+     */
+    ui?: UiOverrides<ChecklistPart>
   }>(),
   { celebrate: false },
 )
@@ -113,15 +124,34 @@ watch([allDone, () => props.items.length], ([now, count], [before, countBefore])
   if (props.celebrate && root.value) confetti({ from: root.value, count: 80, spread: 100 })
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col gap-3 rounded-card border border-line bg-surface-raised p-4")
+const ui = useUi<ChecklistPart>(
+  "checklist",
+  () => ({
+    root: "flex w-full flex-col gap-3 rounded-card border border-line bg-surface-raised p-4",
+    header: "flex flex-col gap-2",
+    title: "text-sm font-semibold text-ink",
+    count: "text-xs tabular-nums text-muted",
+    progress: "",
+    list: "flex flex-col gap-1",
+    item: "group/step flex items-start gap-3 rounded-control px-1 py-1.5",
+    check:
+      "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 outline-none transition-[background-color,border-color,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+    text: "min-w-0 flex-1",
+    label: "text-sm transition-[color,opacity] duration-[var(--duration-medium)]",
+    description: "mt-0.5 text-xs text-muted",
+    go: "inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-xs font-medium text-brand outline-none transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <section ref="root" v-bind="rest" :class="rootClass" :aria-label="title" data-lp-checklist :data-complete="allDone ? '' : undefined">
-    <header class="flex flex-col gap-2">
+  <section ref="root" data-part="root" v-bind="rest" :class="rootClass" :aria-label="title" data-lp-checklist :data-complete="allDone ? '' : undefined">
+    <header :class="ui.header" data-part="header">
       <div class="flex items-baseline justify-between gap-3">
-        <h3 v-if="title" class="text-sm font-semibold text-ink">{{ title }}</h3>
-        <span class="text-xs tabular-nums text-muted">
+        <h3 v-if="title" :class="ui.title" data-part="title">{{ title }}</h3>
+        <span :class="ui.count" data-part="count">
           <Transition
             mode="out-in"
             enter-active-class="transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
@@ -135,23 +165,25 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         </span>
       </div>
       <LpProgress
+        :class="ui.progress"
+        data-part="progress"
         :value="count"
         :max="Math.max(total, 1)"
         :tone="allDone ? 'success' : 'brand'"
         :aria-label="labels.progress.replace('{done}', String(count)).replace('{total}', String(total))"
       />
     </header>
-    <ul class="flex flex-col gap-1">
+    <ul :class="ui.list" data-part="list">
       <LpContextMenu v-for="item in items" :key="item.id" :items="rowMenu(item)" :title="item.label">
-      <li class="group/step flex items-start gap-3 rounded-control px-1 py-1.5" :data-done="isDone(item) ? '' : undefined">
+      <li :class="ui.item" data-part="item" :data-done="isDone(item) ? '' : undefined">
         <button
           type="button"
           role="checkbox"
           :aria-checked="isDone(item) ? 'true' : 'false'"
           :aria-label="item.label"
           :aria-disabled="item.auto ? 'true' : undefined"
-          class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 outline-none transition-[background-color,border-color,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-          :class="[isDone(item) ? 'scale-100 border-action bg-action text-ink-inverse' : 'border-line-strong hover:border-brand', item.auto ? 'cursor-default' : 'active:scale-90']"
+          data-part="check"
+          :class="[ui.check, isDone(item) ? 'scale-100 border-action bg-action text-ink-inverse' : 'border-line-strong hover:border-brand', item.auto ? 'cursor-default' : 'active:scale-90']"
           @click="toggle(item)"
         >
           <!-- The tick draws itself: a stroke that runs along its own length. -->
@@ -169,14 +201,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
             />
           </svg>
         </button>
-        <div class="min-w-0 flex-1">
+        <div :class="ui.text" data-part="text">
           <p
-            class="text-sm transition-[color,opacity] duration-[var(--duration-medium)]"
-            :class="isDone(item) ? 'text-muted line-through decoration-muted/50' : 'text-ink'"
+            :class="[ui.label, isDone(item) ? 'text-muted line-through decoration-muted/50' : 'text-ink']"
+            data-part="label"
           >
             <slot name="label" :item="item" :done="isDone(item)">{{ item.label }}</slot>
           </p>
-          <p v-if="item.description && !isDone(item)" class="mt-0.5 text-xs text-muted">{{ item.description }}</p>
+          <p v-if="item.description && !isDone(item)" :class="ui.description" data-part="description">{{ item.description }}</p>
         </div>
         <!-- Through the app's router when it has one, as LpLink does; the menu's "Go" presses this. -->
         <component
@@ -184,7 +216,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           v-if="item.href && !isDone(item)"
           v-bind="linkOf(item.href).props"
           :data-go="item.id"
-          class="inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-xs font-medium text-brand outline-none transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring"
+          :class="ui.go"
+          data-part="go"
         >
           {{ labels.go }} <LpIcon name="lucide:arrow-right" :size="12" class="rtl:-scale-x-100" />
         </component>

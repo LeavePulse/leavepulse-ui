@@ -12,6 +12,9 @@ export type TimeScrubberLabels = {
   hourEarlier: string
   hourLater: string
 }
+
+/** The time scrubber's parts, for its `ui` prop, `lpConfig({ ui: { timeScrubber } })` and `[data-part]` CSS. */
+export type TimeScrubberPart = "root" | "readout" | "ruler" | "tick" | "tickLabel" | "mark"
 </script>
 
 <script setup lang="ts">
@@ -57,6 +60,7 @@ import { momentumDistance } from "../composables/gesture"
 import { useWheelValue } from "../composables/useWheelValue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
 import { useSound } from "../sound/useSound"
@@ -86,8 +90,14 @@ const props = withDefaults(
     /** Hide the big readout above the ruler (the app shows the time itself). */
     hideReadout?: boolean
     labels?: Partial<TimeScrubberLabels>
+    /**
+     * Class overrides per part: root, readout (the big time above), ruler (the strip
+     * that is dragged), tick (one line on it), tickLabel (an hour's name over its
+     * tick), mark (the fixed line the time reads off).
+     */
+    ui?: UiOverrides<TimeScrubberPart>
   }>(),
-  { step: 15, min: "00:00", max: "23:59", maxCoast: 180, pxPerMinute: 2, hourCycle: 24, disabled: false, hideReadout: false },
+  { ui: undefined, step: 15, min: "00:00", max: "23:59", maxCoast: 180, pxPerMinute: 2, hourCycle: 24, disabled: false, hideReadout: false },
 )
 
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>()
@@ -305,18 +315,31 @@ const menu = computed<ContextMenuItemDef[]>(() => {
   ]
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex-col items-center gap-2 select-none")
+const ui = useUi<TimeScrubberPart>(
+  "timeScrubber",
+  () => ({
+    root: "flex w-full flex-col items-center gap-2 select-none",
+    readout: "text-3xl font-semibold tabular-nums text-ink",
+    ruler: "relative h-14 w-full touch-pan-y overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    tick: "pointer-events-none absolute bottom-2 left-1/2 origin-bottom rounded-full bg-ink",
+    tickLabel: "pointer-events-none absolute top-0.5 left-1/2 whitespace-nowrap text-[10px] tabular-nums text-muted",
+    mark: "pointer-events-none absolute inset-y-1 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-brand",
+  }),
+  () => props.ui,
+)
+
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-time-scrubber :data-disabled="disabled || undefined" @contextmenu="forwardContextMenu">
+  <div v-bind="rest" :class="rootClass" data-lp-time-scrubber data-part="root" :data-disabled="disabled || undefined" @contextmenu="forwardContextMenu">
     <LpContextMenu :items="disabled ? [] : menu">
       <div class="contents">
         <LpNumberFlow
           v-if="!hideReadout"
           data-part="readout"
           aria-hidden="true"
-          class="text-3xl font-semibold tabular-nums text-ink"
+          :class="ui.readout"
           :value="shown"
           :format="text"
           :duration="260"
@@ -334,8 +357,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           :aria-disabled="disabled || undefined"
           data-part="ruler"
           dir="ltr"
-          class="relative h-14 w-full touch-pan-y overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          :class="disabled ? 'cursor-not-allowed opacity-55' : gesture.dragging.value ? 'cursor-grabbing' : 'cursor-grab'"
+:class="[ui.ruler, disabled ? 'cursor-not-allowed opacity-55' : gesture.dragging.value ? 'cursor-grabbing' : 'cursor-grab']"
           @keydown="onKeydown"
           @wheel="onWheel"
         >
@@ -344,20 +366,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
             :key="t.m"
             data-part="tick"
             :data-hour="t.hour || undefined"
-            class="pointer-events-none absolute bottom-2 left-1/2 origin-bottom rounded-full bg-ink"
-            :class="t.hour ? 'w-0.5' : 'w-px'"
+            :class="[ui.tick, t.hour ? 'w-0.5' : 'w-px']"
             :style="{ height: `${t.h * 26}px`, opacity: t.ink, translate: `${t.x}px 0` }"
             aria-hidden="true"
           />
           <span
             v-for="t in ticks.filter((t) => t.label)"
             :key="`l${t.m}`"
-            class="pointer-events-none absolute top-0.5 left-1/2 whitespace-nowrap text-[10px] tabular-nums text-muted"
+            :class="ui.tickLabel"
+            data-part="tickLabel"
             :style="{ transform: `translateX(calc(${t.x}px - 50%))`, opacity: t.ink * t.tag }"
             aria-hidden="true"
           >{{ t.label }}</span>
           <!-- The fixed mark the time reads off. -->
-          <span data-part="mark" class="pointer-events-none absolute inset-y-1 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-brand" aria-hidden="true" />
+          <span data-part="mark" :class="ui.mark" aria-hidden="true" />
         </div>
       </div>
     </LpContextMenu>

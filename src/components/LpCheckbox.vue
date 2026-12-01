@@ -3,6 +3,9 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The checkbox's parts, for its `ui` prop, `lpConfig({ ui: { checkbox } })` and `[data-part]` CSS. */
+export type CheckboxPart = "root" | "control" | "ink" | "mark" | "loader" | "text" | "description"
 </script>
 
 <script setup lang="ts">
@@ -26,7 +29,8 @@ import DrawnMark from "./DrawnMark.vue"
 import LpLoader from "./LpLoader.vue"
 import { isAttrOn, mergeDescribedBy, useOwnField } from "../composables/useField"
 import { useOptimisticToggle } from "../composables/useOptimisticToggle"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { useMergedAttrs, mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(defineProps<{
     /** Contextual palette metadata; false excludes this control. */
@@ -49,7 +53,13 @@ const props = withDefaults(defineProps<{
    * `v-model:indeterminate` gets it back as well.
    */
   action?: (value: boolean) => unknown
-}>(), { palette: undefined })
+  /**
+   * Class overrides per part: root (the label row), control (the box), ink (the
+   * fill that grows from the centre), mark (the tick or dash), loader (the spinner
+   * while `action` runs), text (the label and description column), description.
+   */
+  ui?: UiOverrides<CheckboxPart>
+}>(), { palette: undefined, ui: undefined })
 const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void
   (e: "update:indeterminate", value: boolean): void
@@ -83,11 +93,22 @@ function onUpdate(v: boolean | "indeterminate") {
 
 // The label sits a fixed distance from the box; a dense list of options needs that closer.
 // With a description the box aligns with the first line rather than the middle of two.
+const ui = useUi<CheckboxPart>(
+  "checkbox",
+  () => ({
+    root: "group/check inline-flex cursor-pointer gap-2 text-sm text-ink",
+    control:
+      "lp-check lp-tap relative flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:not-data-[state=indeterminate]:group-hover/check:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=indeterminate]:border-transparent disabled:cursor-not-allowed disabled:opacity-55",
+    ink: "lp-check__ink pointer-events-none absolute -inset-px rounded-[inherit] bg-brand",
+    mark: "relative size-[13px] text-ink-inverse",
+    loader: "absolute text-[12px]",
+    text: "flex min-w-0 flex-col",
+    description: "text-xs text-muted",
+  }),
+  () => props.ui,
+)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "group/check inline-flex cursor-pointer gap-2 text-sm text-ink",
-    props.description ? "items-start" : "items-center",
-  ].join(" "), () => ownAttrs())
+  mergeClass(ui.value.root, props.description ? "items-start" : "items-center"), () => ownAttrs())
 
 /*
  * The box is the control, so what describes it (aria-*, name, title) goes to
@@ -124,6 +145,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
   <FieldWrapper v-bind="wrapper">
   <label
     :class="rootClass"
+    data-lp-checkbox
+    data-part="root"
     v-bind="parts.label">
     <CheckboxRoot
       v-bind="parts.control"
@@ -134,19 +157,19 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :required="field.required"
       :aria-describedby="describedBy"
       :aria-busy="pending || undefined"
-      :class="description ? 'mt-px' : ''"
-      class="lp-check lp-tap relative flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:not-data-[state=indeterminate]:group-hover/check:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=indeterminate]:border-transparent disabled:cursor-not-allowed disabled:opacity-55"
+      :class="[ui.control, description ? 'mt-px' : '']"
+      data-part="control"
       :data-swell="swell || undefined"
       @update:model-value="onUpdate"
       @animationend.self="swell = false"
     >
       <!-- The ink: the box's fill, grown from its centre. -->
-      <span aria-hidden="true" class="lp-check__ink pointer-events-none absolute -inset-px rounded-[inherit] bg-brand" />
+      <span aria-hidden="true" :class="ui.ink" data-part="ink" />
       <DrawnMark
         :mark="indeterminate ? 'dash' : modelValue ? 'check' : null"
         :stroke="2.75"
-        class="relative size-[13px] text-ink-inverse"
-        :class="pending && 'opacity-0'"
+        :class="[ui.mark, pending && 'opacity-0']"
+        data-part="mark"
       />
       <!-- At once, since the check already gave way to it, and hidden from
            screen readers: the box says aria-busy, and a "Loading…" inside it
@@ -156,13 +179,13 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         size="inline"
         :delay="0"
         aria-hidden="true"
-        class="absolute text-[12px]"
-        :class="modelValue ? 'text-ink-inverse' : 'text-muted'"
+        :class="[ui.loader, modelValue ? 'text-ink-inverse' : 'text-muted']"
+        data-part="loader"
       />
     </CheckboxRoot>
-    <span v-if="description" class="flex min-w-0 flex-col">
+    <span v-if="description" :class="ui.text" data-part="text">
       <slot>{{ label }}</slot>
-      <span :id="descriptionId" class="text-xs text-muted">{{ description }}</span>
+      <span :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
     </span>
     <slot v-else>{{ label }}</slot>
   </label>

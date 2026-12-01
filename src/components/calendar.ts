@@ -58,3 +58,22 @@ export interface PickerFieldProps {
   /** Locale of the shown date and the calendar; defaults to reka's ConfigProvider, then the browser. */
   locale?: string
 }
+
+/** The parts of the field the two pickers share (PickerField), in their `ui` tables. */
+export type PickerFieldPart = "root" | "trigger" | "icon" | "value" | "chevron" | "panel" | "presets" | "preset" | "clear"
+
+/** The classes PickerField's parts have by default; the picker's own `ui` lands on top. */
+export function pickerFieldUi(size: "sm" | "md" | "lg", presetsClass: string): Record<PickerFieldPart, string> {
+  return {
+    root: "relative w-full",
+    trigger: `${PICKER_TRIGGER} ${PICKER_SIZE[size]}`,
+    icon: "shrink-0 text-muted",
+    value: "min-w-0 flex-1",
+    chevron:
+      "shrink-0 text-muted transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-data-[state=open]:rotate-180 motion-reduce:transition-none",
+    panel: "flex w-auto max-w-[calc(100vw-1rem)] flex-col rounded-card p-0 sm:flex-row",
+    presets: `${PICKER_PRESETS} ${presetsClass}`,
+    preset: PICKER_PRESET,
+    clear: PICKER_CLEAR,
+  }
+}

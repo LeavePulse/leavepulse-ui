@@ -3,6 +3,15 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+import type { FileTreeNodePart } from "./LpFileTreeNode.vue"
+
+/**
+ * The file tree's parts, for its `ui` prop, `lpConfig({ ui: { fileTree } })` and `[data-part]` CSS:
+ * its own, and each row's (item is a row's <li>, the rest as LpFileTreeNode names them).
+ */
+export type FileTreePart =
+  | "root" | "skeleton" | "search" | "breadcrumbs" | "empty" | "scroller" | "glide" | "tree" | "summary"
+  | "item" | Exclude<FileTreeNodePart, "root">
 
 /* One text-sm line with the row's own vertical padding. */
 const DEFAULT_ROW_HEIGHT = 28
@@ -99,7 +108,8 @@ import LpInput from "./LpInput.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import { usePersisted } from "../composables/usePersisted"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
@@ -220,6 +230,15 @@ const props = withDefaults(
     virtual?: boolean
     /** Height of every row in `virtual` mode, in px. */
     rowHeight?: number
+    /**
+     * Classes per part: root, skeleton (a placeholder row while loading),
+     * search (the field), breadcrumbs, empty (the empty state), scroller (the
+     * scroll area), glide (the selection's sliding highlight), tree (the
+     * list), summary (the selection line under it); and each row's: item (its
+     * <li>), row, guide, chevron, check, icon, name, rename, count, meta,
+     * modified, size, branch (an open folder's list).
+     */
+    ui?: UiOverrides<FileTreePart>
   }>(),
   {
     rowHeight: DEFAULT_ROW_HEIGHT,
@@ -1003,6 +1022,7 @@ const rowProps = computed(() => ({
   renameValue: renaming.value?.value,
   renameInvalid: renameInvalid.value,
   renameLabel: text.value.rename,
+  ui: nodeUi.value,
 }))
 
 /*
@@ -1151,19 +1171,54 @@ const glideStyle = computed(() => ({
 }))
 
 // The tree fills its container; a consumer giving it a fixed height or width in a split pane must be able to say so.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "flex h-full w-full min-w-0 flex-col gap-1 overflow-hidden",
+const ui = useUi<FileTreePart>(
+  "fileTree",
+  () => ({
+    root: "flex h-full w-full min-w-0 flex-col",
+    skeleton: "h-7 shrink-0",
+    search: "mb-1 shrink-0",
+    breadcrumbs: "mb-1 shrink-0 text-xs",
+    empty: "",
+    scroller: "min-h-0 w-full min-w-0 flex-1",
+    glide: "pointer-events-none absolute inset-x-0 top-0 rounded-control bg-brand-soft transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none",
+    tree: "flex min-w-0 flex-col",
+    summary: "shrink-0 border-t border-line px-2 py-1.5 text-xs text-muted",
+    item: "",
+    row: "",
+    guide: "",
+    chevron: "",
+    check: "",
+    icon: "",
+    name: "",
+    rename: "",
+    count: "",
+    meta: "",
+    modified: "",
+    size: "",
+    branch: "",
+  }),
+  () => props.ui,
 )
+// Each row draws itself (LpFileTreeNode), so its parts go on to it; the tree's `item` is a row's root.
+const nodeUi = computed<UiOverrides<FileTreeNodePart>>(() => {
+  const { item, row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch } = ui.value
+  return { root: item, row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch }
+})
+// The loading box takes the consumer's class (the tree itself never has).
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.value.root, "gap-1 overflow-hidden"))
 </script>
 
 <template>
   <div v-if="loading"
     :class="rootClass"
-    v-bind="rest">
+    v-bind="rest"
+    data-lp-file-tree
+    data-part="root">
     <LpSkeleton
       v-for="n in skeletonRows"
       :key="n"
-      class="h-7 shrink-0"
+      :class="ui.skeleton"
+      data-part="skeleton"
 :style="{ marginLeft: `${(n % 3) * indent}px` }"
     />
   </div>
@@ -1173,17 +1228,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     icon="lucide:folder-search"
     :title="emptyLabel ?? text.empty"
     :description="emptyDescription ?? text.emptyDescription"
+    :class="ui.empty || undefined"
+    data-part="empty"
   />
 
   <!-- h-full so the tree fills whatever box the caller gave it and the scroll
        area below gets a bounded height; without it the rows just grow past the
        container and nothing ever scrolls. min-w-0/w-full for the same reason
        sideways: a long path must truncate inside the box rather than widen it. -->
-  <div v-else class="flex h-full w-full min-w-0 flex-col">
+  <div v-else :class="ui.root" data-lp-file-tree data-part="root">
     <LpInput
       v-if="searchable"
       type="search"
-      class="mb-1 shrink-0"
+      :class="ui.search"
+      data-part="search"
       :model-value="queryText"
       :placeholder="text.search"
       :aria-label="text.search"
@@ -1192,7 +1250,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     />
     <LpBreadcrumbs
       v-if="crumbs.length"
-      class="mb-1 shrink-0 text-xs"
+      :class="ui.breadcrumbs"
+      data-part="breadcrumbs"
       :items="crumbs"
       :as="CrumbButton"
       :labels="{ nav: text.path }"
@@ -1202,14 +1261,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       v-if="!roots.length"
       icon="lucide:search-x"
       :title="text.noMatches"
+      :class="ui.empty || undefined"
+      data-part="empty"
     />
-    <LpScrollArea v-else ref="scrollArea" class="min-h-0 w-full min-w-0 flex-1" @scroll="onScroll">
+    <LpScrollArea v-else ref="scrollArea" :class="ui.scroller" data-part="scroller" @scroll="onScroll">
       <div ref="content" class="relative min-w-0">
       <!-- Under the rows (earlier in the DOM, the rows positioned after it). -->
       <div
         aria-hidden="true"
         data-tree-glide
-        class="pointer-events-none absolute inset-x-0 top-0 rounded-control bg-brand-soft transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+        :class="ui.glide"
+        data-part="glide"
         :style="glideStyle"
       />
       <ul
@@ -1218,8 +1280,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :aria-label="rest['aria-label'] as string | undefined"
         :aria-labelledby="rest['aria-labelledby'] as string | undefined"
         :aria-multiselectable="checkable || multiple"
-        class="flex min-w-0 flex-col"
-        :class="virtual ? 'relative' : ''"
+        :class="[ui.tree, virtual ? 'relative' : '']"
+        data-part="tree"
         :style="virtual ? { height: `${rows.length * rowHeight}px` } : undefined"
         @keydown="onKeydown"
       >
@@ -1266,7 +1328,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
          render your own, or ignore both and read the `summary` event. -->
     <div
       v-if="checkable && ($slots.summary || summary.files || summary.dirs)"
-      class="shrink-0 border-t border-line px-2 py-1.5 text-xs text-muted"
+      :class="ui.summary"
+      data-part="summary"
     >
       <slot name="summary" v-bind="summary">
         {{ summary.files }} {{ summary.files === 1 ? text.file : text.files }}<template

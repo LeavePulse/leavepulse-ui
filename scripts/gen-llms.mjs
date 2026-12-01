@@ -69,6 +69,7 @@ for (const [dir, module] of [["src/components", "@leavepulse/ui"], ["src/editor"
       props: (m.props ?? []).map(({ name, type, required, default: def, description }) => ({ name, type, required, default: def, description })),
       events: (m.events ?? []).map(({ name, type, description }) => ({ name, type, description })),
       slots: (m.slots ?? []).map(({ name, type, description }) => ({ name, type, description })),
+      ui: m.ui,
       examples: [],
       section: undefined,
     }
@@ -163,6 +164,7 @@ for (const c of catalog.components) {
   }
   if (c.events.length) full.push("Events: " + c.events.map((e) => `${e.name} ${e.type}`).join("; "), "")
   if (c.slots.length) full.push("Slots: " + c.slots.map((s) => `#${s.name}${s.type && s.type !== "{}" ? ` ${s.type}` : ""}`).join("; "), "")
+  if (c.ui) full.push(`Parts (\`ui\` prop, lpConfig({ ui: { ${c.ui.key} } }), [data-part]): ${c.ui.parts.join(", ")}`, "")
   const ex = c.examples[0]
   if (ex?.template) full.push(`Example (${ex.title}):`, "```vue", ex.template.trim(), "```", "")
 }

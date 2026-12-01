@@ -3,6 +3,11 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** A file tree row's parts, for its `ui` prop, `lpConfig({ ui: { fileTreeNode } })` and `[data-part]` CSS. */
+export type FileTreeNodePart =
+  | "root" | "row" | "guide" | "chevron" | "check" | "icon" | "name" | "rename"
+  | "count" | "meta" | "modified" | "size" | "branch"
 </script>
 
 <script setup lang="ts">
@@ -42,6 +47,7 @@ import { staggerDelay } from "./reveal"
 import { useLocale } from "../composables/useLocale"
 import { clamp } from "../composables/clamp"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = defineProps<{
   node: FileNode
@@ -87,6 +93,14 @@ const props = defineProps<{
   renameValue?: string
   renameInvalid?: boolean
   renameLabel?: string
+  /**
+   * Classes for the row's parts, handed down to the rows under it: root (the
+   * list item), row (the tree item), guide (an indent line), chevron (the
+   * expander's box), check (the checkbox), icon, name, rename (the rename
+   * field), count (the ticked-children badge), meta, modified, size, branch
+   * (the list of children).
+   */
+  ui?: UiOverrides<FileTreeNodePart>
 }>()
 
 const emit = defineEmits<{
@@ -288,9 +302,26 @@ function onMoveStart(event: DragEvent) {
 }
 
 // A node is a list row whose min-width the consumer may need to release when the tree scrolls horizontally.
-const { class: rootClass, attrs: rest } = useMergedAttrs(
-  "min-w-0",
+const ui = useUi<FileTreeNodePart>(
+  "fileTreeNode",
+  () => ({
+    root: "min-w-0",
+    row: "group/row relative flex min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-control py-1 pr-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    guide: "pointer-events-none absolute w-px",
+    chevron: "flex size-4 shrink-0 items-center justify-center",
+    check: "shrink-0",
+    icon: "shrink-0",
+    name: "min-w-0 flex-1 shrink-[2] truncate",
+    rename: "lp-entry w-full min-w-0 rounded-sm border bg-surface-soft px-1 text-sm text-ink outline-none",
+    count: "tabular-nums",
+    meta: "min-w-0 shrink truncate text-xs text-muted",
+    modified: "shrink-0 text-xs tabular-nums text-muted/80",
+    size: "w-16 shrink-0 text-right text-xs tabular-nums text-muted",
+    branch: "relative flex min-w-0 flex-col overflow-hidden [&:hover:not(:has([data-branch]:hover))>[data-guide]]:bg-line-strong",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
@@ -301,6 +332,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
   <li
     role="none"
     :class="rootClass"
+    data-lp-file-tree-node
+    data-part="root"
     v-bind="rest"
   >
     <!-- Passthrough when the node has no menu, so the row keeps the native one.
@@ -328,8 +361,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :draggable="movable && !node.disabled && !isRenaming ? 'true' : undefined"
         :data-drop-target="dropTargetId === node.id ? '' : undefined"
         :data-paint-key="checkable || multiple ? node.id : undefined"
-        class="group/row relative flex min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-control py-1 pr-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        data-part="row"
         :class="[
+          ui.row,
           node.disabled
             ? 'cursor-not-allowed text-muted/50'
             : paintsOwnPick
@@ -356,7 +390,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             :key="level"
             aria-hidden="true"
             data-guide
-            class="pointer-events-none absolute inset-y-0 w-px bg-line"
+            data-part="guide"
+            :class="[ui.guide, 'inset-y-0 bg-line']"
             :style="{ left: `${guideX(level - 1)}px` }"
           />
         </template>
@@ -368,8 +403,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
              a tree that drives a details pane the two must not be the same
              click. The row as a whole still does both. -->
         <span
-          class="flex size-4 shrink-0 items-center justify-center"
-          :class="canExpand ? 'cursor-pointer rounded-sm hover:bg-line' : ''"
+          data-part="chevron"
+          :class="[ui.chevron, canExpand ? 'cursor-pointer rounded-sm hover:bg-line' : '']"
           @click.stop="canExpand && !node.disabled ? emit('toggle', node) : undefined"
         >
           <!-- At once, since it takes the chevron's place; silent, since a
@@ -398,7 +433,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :model-value="checkState === 'checked'"
           :indeterminate="checkState === 'indeterminate'"
           :disabled="node.disabled"
-          class="shrink-0"
+          :class="ui.check"
+          data-part="check"
           tabindex="-1"
           :aria-label="node.name"
           @click.stop
@@ -410,16 +446,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           v-if="icon"
           :name="icon"
           :size="iconSize"
-          class="shrink-0"
-          :class="node.disabled ? '' : isDir ? 'text-brand' : 'text-muted'"
+          data-part="icon"
+          :class="[ui.icon, node.disabled ? '' : isDir ? 'text-brand' : 'text-muted']"
         />
 
-        <span class="min-w-0 flex-1 shrink-[2] truncate">
+        <span :class="ui.name" data-part="name">
           <input
             v-if="isRenaming"
             ref="renameField"
-            class="lp-entry w-full min-w-0 rounded-sm border bg-surface-soft px-1 text-sm text-ink outline-none"
-            :class="renameInvalid ? 'border-danger' : 'border-line-strong'"
+            data-part="rename"
+            :class="[ui.rename, renameInvalid ? 'border-danger' : 'border-line-strong']"
             :value="renameValue"
             :aria-label="renameLabel"
             :aria-invalid="renameInvalid || undefined"
@@ -435,23 +471,25 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 
         <!-- Partial-selection counter: says outright how much of the folder is
              ticked, which a half-state checkbox alone doesn't convey. -->
-        <LpBadge v-if="countLabel" tone="brand" size="sm" class="tabular-nums">{{ countLabel }}</LpBadge>
+        <LpBadge v-if="countLabel" tone="brand" size="sm" :class="ui.count" data-part="count">{{ countLabel }}</LpBadge>
 
         <!-- Metadata columns: tabular figures so sizes line up down the tree.
              `meta` is free text, so it truncates rather than pushing the size
              column off the row. -->
-        <span v-if="node.meta" class="min-w-0 shrink truncate text-xs text-muted">
+        <span v-if="node.meta" :class="ui.meta" data-part="meta">
           {{ node.meta }}
         </span>
         <span
           v-if="modifiedLabel"
-          class="shrink-0 text-xs tabular-nums text-muted/80"
+          :class="ui.modified"
+          data-part="modified"
         >
           {{ modifiedLabel }}
         </span>
         <span
           v-if="sizeLabel"
-          class="w-16 shrink-0 text-right text-xs tabular-nums text-muted"
+          :class="ui.size"
+          data-part="size"
         >
           {{ sizeLabel }}
         </span>
@@ -467,14 +505,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       <ul
         role="group"
         data-branch
-        class="relative flex min-w-0 flex-col overflow-hidden [&:hover:not(:has([data-branch]:hover))>[data-guide]]:bg-line-strong"
+        :class="ui.branch"
+        data-part="branch"
       >
         <span
           aria-hidden="true"
           data-guide
           :data-active="activeBranchId === node.id ? '' : undefined"
-          class="pointer-events-none absolute bottom-1.5 top-0 z-[1] w-px transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none"
-          :class="activeBranchId === node.id ? 'bg-line-strong' : 'bg-line'"
+          data-part="guide"
+          :class="[ui.guide, 'bottom-1.5 top-0 z-[1] transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none', activeBranchId === node.id ? 'bg-line-strong' : 'bg-line']"
           :style="{ left: `${guideX(depth)}px` }"
         />
         <LpFileTreeNode
@@ -507,6 +546,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :rename-value="renameValue"
           :rename-invalid="renameInvalid"
           :rename-label="renameLabel"
+          :ui="props.ui"
           @select="emit('select', $event)"
           @toggle="emit('toggle', $event)"
           @focus="emit('focus', $event)"

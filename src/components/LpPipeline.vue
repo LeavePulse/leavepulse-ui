@@ -3,6 +3,11 @@
 // appended to it, so opt out of the automatic pass-through that would add it
 // a second time, unmerged.
 export default { inheritAttrs: false }
+
+/** The pipeline's parts, for its `ui` prop, `lpConfig({ ui: { pipeline } })` and `[data-part]` CSS. */
+export type PipelinePart =
+  | "root" | "step" | "rail" | "mark" | "connector" | "trigger" | "body" | "row" | "text"
+  | "label" | "description" | "meta" | "progress" | "chevron" | "detail" | "nested"
 </script>
 
 <script setup lang="ts">
@@ -33,6 +38,7 @@ import { isElement } from "../composables/useView"
 import { devWarn } from "../composables/devWarn"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useNow } from "../composables/useNow"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
@@ -91,6 +97,16 @@ const props = withDefaults(
     /** Announce status changes to screen readers. A nested pipeline turns it off so its parent speaks once. */
     announce?: boolean
     labels?: Partial<PipelineLabels>
+    /**
+     * Classes per part: root (the list), step (each job), rail (the vertical
+     * column of mark and line), mark (the status glyph), connector (the line
+     * to the next job), trigger (a compact mark's focusable box), body (a
+     * vertical job's column), row (its clickable line), text (the words'
+     * column), label, description, meta (elapsed time and progress), progress,
+     * chevron (the fold arrow), detail (the folded-open box), nested (a
+     * sub-pipeline inside it).
+     */
+    ui?: UiOverrides<PipelinePart>
   }>(),
   { orientation: "vertical", autoExpand: true, announce: true },
 )
@@ -226,34 +242,60 @@ watch(current, async (i) => {
   })
 })
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  vertical.value
-    ? "flex w-full min-w-0 flex-col"
-    : `flex w-full min-w-0 items-start overflow-x-auto ${props.compact ? "gap-1.5 py-1" : "gap-3 pb-1"}`,
+const ui = useUi<PipelinePart>(
+  "pipeline",
+  () => ({
+    root: vertical.value
+      ? "flex w-full min-w-0 flex-col"
+      : `flex w-full min-w-0 items-start overflow-x-auto ${props.compact ? "gap-1.5 py-1" : "gap-3 pb-1"}`,
+    step: vertical.value
+      ? "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3"
+      : "flex min-w-0 flex-1 items-start last:flex-none " + (props.compact ? "min-w-6 gap-1.5" : "min-w-28 gap-3"),
+    rail: "flex flex-col items-center",
+    mark: vertical.value ? (props.compact ? "mt-0.5" : "mt-px") : "",
+    connector: vertical.value ? "my-1 min-h-3" : `min-w-4 self-start ${props.compact ? "mt-[7px]" : "mt-[11px]"}`,
+    trigger: "inline-flex rounded-pill focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+    body: "min-w-0",
+    row: "group/row flex w-full min-w-0 items-start gap-2 rounded-control text-left",
+    text: vertical.value ? "flex min-w-0 flex-1 flex-col" : "flex min-w-0 shrink flex-col",
+    label: vertical.value
+      ? `truncate transition-colors duration-(--duration-medium) ${props.compact ? "text-xs" : "text-sm"}`
+      : "truncate text-sm transition-colors duration-(--duration-medium)",
+    description: "truncate text-xs text-muted",
+    meta: vertical.value
+      ? "flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums"
+      : "flex h-4 items-center gap-1.5 font-mono text-[11px] tabular-nums",
+    progress: vertical.value ? "text-muted" : "",
+    chevron: "text-muted transition-transform duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+    detail: "flex flex-col gap-2 pt-2",
+    nested: "rounded-card border border-line bg-surface-soft/40 px-3 py-2",
+  }),
+  () => props.ui,
 )
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
   <div class="contents">
-    <ol :class="rootClass" v-bind="rest">
+    <ol :class="rootClass" v-bind="rest" data-lp-pipeline data-part="root">
       <li
         v-for="(step, i) in steps"
         :key="stepKey(step, i)"
         :ref="bindItem(i)"
         :aria-current="i === current ? 'step' : undefined"
-        :class="vertical
-          ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3'
-          : 'flex min-w-0 flex-1 items-start last:flex-none ' + (compact ? 'min-w-6 gap-1.5' : 'min-w-28 gap-3')"
+        :class="ui.step"
+        data-part="step"
       >
         <!-- ── Vertical: mark and line in a rail, the job beside it. -->
         <template v-if="vertical">
-          <div class="flex flex-col items-center">
+          <div :class="ui.rail" data-part="rail">
             <LpStepMark
               :status="step.status"
               :size="markSize"
               :number="numbered ? i + 1 : undefined"
               :icon="step.icon"
-              :class="compact ? 'mt-0.5' : 'mt-px'"
+              :class="ui.mark"
+              data-part="mark"
             />
             <StepConnector
               v-if="i < steps.length - 1"
@@ -261,36 +303,37 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
               :filled="connectorFilled(step.status)"
               :fill="FILL[step.status] ?? TONES.success.bg"
               :flowing="step.status === 'running'"
-              class="my-1 min-h-3"
+              :class="ui.connector"
+              data-part="connector"
             />
           </div>
 
-          <div class="min-w-0" :class="i < steps.length - 1 ? (compact ? 'pb-2' : 'pb-4') : ''">
+          <div :class="[ui.body, i < steps.length - 1 ? (compact ? 'pb-2' : 'pb-4') : '']" data-part="body">
             <component
               :is="expandable(step) ? 'button' : 'div'"
               :type="expandable(step) ? 'button' : undefined"
               :aria-expanded="expandable(step) ? isOpen(step, i) : undefined"
               :aria-controls="expandable(step) ? `${uid}-${i}` : undefined"
-              class="group/row flex w-full min-w-0 items-start gap-2 rounded-control text-left"
-              :class="expandable(step) && '-mx-1.5 -my-0.5 w-[calc(100%+0.75rem)] px-1.5 py-0.5 transition-colors duration-(--duration-fast) hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'"
+              data-part="row"
+              :class="[ui.row, expandable(step) && '-mx-1.5 -my-0.5 w-[calc(100%+0.75rem)] px-1.5 py-0.5 transition-colors duration-(--duration-fast) hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none']"
               @click="expandable(step) && toggle(step, i)"
             >
-              <span class="flex min-w-0 flex-1 flex-col">
+              <span :class="ui.text" data-part="text">
                 <span
-                  class="truncate transition-colors duration-(--duration-medium)"
-                  :class="[compact ? 'text-xs' : 'text-sm', step.status === 'pending' || step.status === 'skipped' ? 'text-muted' : 'text-ink', step.status === 'running' && 'font-medium']"
+                  data-part="label"
+                  :class="[ui.label, step.status === 'pending' || step.status === 'skipped' ? 'text-muted' : 'text-ink', step.status === 'running' && 'font-medium']"
                 >
                   {{ step.label }}
                   <span class="sr-only">({{ statusText(step) }})</span>
                 </span>
-                <span v-if="step.description && !compact" class="truncate text-xs text-muted">{{ step.description }}</span>
+                <span v-if="step.description && !compact" :class="ui.description" data-part="description">{{ step.description }}</span>
               </span>
               <span
-                class="flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums"
-                :class="step.status === 'failed' ? TONES.danger.text : 'text-muted'"
+                :class="[ui.meta, step.status === 'failed' ? TONES.danger.text : 'text-muted']"
                 aria-hidden="true"
+                data-part="meta"
               >
-                <span v-if="progressText(step)" class="text-muted">{{ progressText(step) }}</span>
+                <span v-if="progressText(step)" :class="ui.progress" data-part="progress">{{ progressText(step) }}</span>
                 <LpShift axis="width">
                   <LpRollingText v-if="elapsed(step)" :value="elapsed(step)" align="end" :duration="200" />
                 </LpShift>
@@ -298,14 +341,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
                   v-if="expandable(step)"
                   name="lucide:chevron-down"
                   :size="14"
-                  class="text-muted transition-transform duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
-                  :class="isOpen(step, i) && 'rotate-180'"
+                  :class="[ui.chevron, isOpen(step, i) && 'rotate-180']"
+                  data-part="chevron"
                 />
               </span>
             </component>
 
             <LpCollapse :open="expandable(step) && isOpen(step, i)">
-              <div :id="`${uid}-${i}`" class="flex flex-col gap-2 pt-2">
+              <div :id="`${uid}-${i}`" :class="ui.detail" data-part="detail">
                 <LpPipeline
                   v-if="step.steps?.length"
                   :steps="step.steps"
@@ -313,7 +356,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
                   :announce="false"
                   :auto-expand="false"
                   :labels="labels"
-                  class="rounded-card border border-line bg-surface-soft/40 px-3 py-2"
+                  :ui="$props.ui"
+                  :class="ui.nested"
+                  data-part="nested"
                 />
                 <slot name="detail" :step="step" :index="i" />
               </div>
@@ -326,13 +371,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
           <LpTooltip v-if="compact" :content="`${step.label}: ${statusText(step)}`">
             <span
               tabindex="0"
-              class="inline-flex rounded-pill focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              :class="ui.trigger"
+              data-part="trigger"
             >
               <LpStepMark
                 :status="step.status"
                 size="sm"
                 :number="numbered ? i + 1 : undefined"
                 :icon="step.icon"
+                data-part="mark"
               />
               <span class="sr-only">{{ step.label }} ({{ statusText(step) }})</span>
             </span>
@@ -343,24 +390,25 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
               :size="markSize"
               :number="numbered ? i + 1 : undefined"
               :icon="step.icon"
+              data-part="mark"
             />
-            <span class="flex min-w-0 shrink flex-col">
+            <span :class="ui.text" data-part="text">
               <span
-                class="truncate text-sm transition-colors duration-(--duration-medium)"
-                :class="[step.status === 'pending' || step.status === 'skipped' ? 'text-muted' : 'text-ink', step.status === 'running' && 'font-medium']"
+                data-part="label"
+                :class="[ui.label, step.status === 'pending' || step.status === 'skipped' ? 'text-muted' : 'text-ink', step.status === 'running' && 'font-medium']"
               >
                 {{ step.label }}
                 <span class="sr-only">({{ statusText(step) }})</span>
               </span>
               <span
-                class="flex h-4 items-center gap-1.5 font-mono text-[11px] tabular-nums"
-                :class="step.status === 'failed' ? TONES.danger.text : 'text-muted'"
+                :class="[ui.meta, step.status === 'failed' ? TONES.danger.text : 'text-muted']"
                 aria-hidden="true"
+                data-part="meta"
               >
                 <LpShift axis="width">
                   <LpRollingText :value="elapsed(step) || text[step.status]" align="start" :duration="200" />
                 </LpShift>
-                <span v-if="progressText(step)">· {{ progressText(step) }}</span>
+                <span v-if="progressText(step)" :class="ui.progress || undefined" data-part="progress">· {{ progressText(step) }}</span>
               </span>
             </span>
           </template>
@@ -369,8 +417,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
             :filled="connectorFilled(step.status)"
             :fill="FILL[step.status] ?? TONES.success.bg"
             :flowing="step.status === 'running'"
-            class="min-w-4 self-start"
-            :class="compact ? 'mt-[7px]' : 'mt-[11px]'"
+            :class="ui.connector"
+            data-part="connector"
           />
         </template>
       </li>

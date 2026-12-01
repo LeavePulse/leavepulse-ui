@@ -1,4 +1,7 @@
 <script lang="ts">
+/** The text reveal's parts, for its `ui` prop, `lpConfig({ ui: { textReveal } })` and `[data-part]` CSS. */
+export type TextRevealPart = "root" | "word" | "letter"
+
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 </script>
@@ -32,6 +35,7 @@ export default { inheritAttrs: false }
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
 import { splitText, wordKeys, type TextPiece } from "./textSplit"
 
@@ -58,6 +62,8 @@ const props = withDefaults(
     replayKey?: unknown
     /** Element to render: `h1`…`h6` or `p` for a heading or a paragraph. */
     as?: string
+    /** Class overrides per part: root, word (one word), letter (one letter, with `by="letter"`). */
+    ui?: UiOverrides<TextRevealPart>
   }>(),
   { by: "word", duration: 560, rise: 8, blur: true, play: undefined, as: "span" },
 )
@@ -67,7 +73,16 @@ const emit = defineEmits<{
   done: []
 }>()
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "lp-reveal")
+const ui = useUi<TextRevealPart>(
+  "textReveal",
+  () => ({
+    root: "lp-reveal",
+    word: props.by === "letter" ? "inline-block whitespace-nowrap" : "",
+    letter: "",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 const LEAVE_MS = 180
 
@@ -165,6 +180,8 @@ function partClass(key: string) {
     ref="el"
     :class="[rootClass, ready ? '' : 'lp-reveal--waiting']"
     :style="style"
+    data-lp-text-reveal
+    data-part="root"
     v-bind="rest"
   >
     <span class="sr-only">{{ text }}</span>
@@ -173,17 +190,19 @@ function partClass(key: string) {
         ><template v-if="piece.kind === 'space'">{{ piece.text }}</template
         ><span
           v-else-if="by === 'word'"
-          :class="partClass(piece.key)"
+          :class="[ui.word, partClass(piece.key)]"
+          data-part="word"
           :style="{ '--lp-reveal-i': order.map.get(piece.key) ?? 0 }"
           >{{ piece.text }}</span
         ><span
           v-else
-          class="inline-block whitespace-nowrap"
-          :class="leaving.has(piece.key) ? 'lp-reveal__part--out' : ''"
+          :class="[ui.word, leaving.has(piece.key) ? 'lp-reveal__part--out' : '']"
+          data-part="word"
           ><span
             v-for="(letter, j) in piece.parts"
             :key="j"
-            :class="leaving.has(piece.key) ? 'lp-reveal__part' : partClass(piece.key)"
+            :class="[ui.letter, leaving.has(piece.key) ? 'lp-reveal__part' : partClass(piece.key)]"
+            data-part="letter"
             :style="{ '--lp-reveal-i': (order.map.get(piece.key) ?? 0) + j }"
             >{{ letter }}</span
           ></span
