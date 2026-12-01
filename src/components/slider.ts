@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref, type Ref } from "vue"
+import { useWheelValue } from "../composables/useWheelValue"
 import { useSpring } from "../composables/useSpring"
 import { clamp } from "../composables/clamp"
 import { prefersReducedMotion } from "../composables/easing"
@@ -207,4 +208,98 @@ export function useWake(root: () => Element | null) {
     if (frame) view()?.cancelAnimationFrame(frame)
   })
   return { energy, cross }
+}
+
+/*
+ * The wheel on a slider (useWheelValue). A notch steps the value by `step`,
+ * toward more as it rolls down, but only while the slider has focus: a
+ * horizontal slider under a rolling wheel must not stop the page. A sideways
+ * swipe or Shift + wheel moves the thumb with the fingers on hover (rightward
+ * is more, mirrored in RTL), emitting only whole steps, and commits once they
+ * rest. Two thumbs: the focused one moves, else the one nearest the pointer,
+ * and neither passes the other (`minGap`). At an end the page scrolls on.
+ * `wheeling` is true while a swipe moves the thumb, so the glide stands down.
+ */
+export function useSliderWheel(o: {
+  values: () => number[]
+  min: () => number
+  max: () => number
+  step: () => number
+  minGap?: () => number
+  disabled: () => boolean
+  root: () => Element | null
+  /** The new values, live. */
+  set: (values: number[]) => void
+  /** The values once a notch lands or a swipe rests. */
+  commit: (values: number[]) => void
+}) {
+  const wheeling = ref(false)
+  let index = 0
+  let drift: number | null = null
+
+  const bounds = (i: number, values: number[]): [number, number] => {
+    const gap = o.minGap?.() ?? 0
+    return [i > 0 ? values[i - 1]! + gap : o.min(), i < values.length - 1 ? values[i + 1]! - gap : o.max()]
+  }
+  const snap = (v: number) => {
+    const step = o.step()
+    const places = (String(step).split(".")[1] ?? "").length
+    return Number((Math.round((v - o.min()) / step) * step + o.min()).toFixed(places))
+  }
+  const put = (v: number) => {
+    const values = o.values().slice()
+    values[index] = v
+    o.set(values)
+    return values
+  }
+
+  const handler = useWheelValue({
+    enabled: () => !o.disabled(),
+    page: () => o.root()?.clientWidth ?? 0,
+    notchNeedsFocus: true,
+    notch(dir) {
+      const values = o.values()
+      const [lo, hi] = bounds(index, values)
+      const next = clamp(snap(values[index]! + dir * o.step()), lo, hi)
+      if (next === values[index]) return false
+      o.commit(put(next))
+      return true
+    },
+    pixels(delta, axis) {
+      const el = o.root()
+      const width = el?.clientWidth
+      if (!el || !width) return false
+      const values = o.values()
+      const [lo, hi] = bounds(index, values)
+      const flip = axis === "x" && nodeWindow(el).getComputedStyle(el).direction === "rtl" ? -1 : 1
+      const from = drift ?? values[index]!
+      const next = clamp(from + (flip * delta * (o.max() - o.min())) / width, lo, hi)
+      if (next === from) return false
+      drift = next
+      wheeling.value = true
+      const stepped = clamp(snap(next), lo, hi)
+      if (stepped !== values[index]) put(stepped)
+      return true
+    },
+    rest() {
+      drift = null
+      wheeling.value = false
+      o.commit(o.values())
+    },
+  })
+
+  function onWheel(event: WheelEvent) {
+    const thumbs = [...(o.root()?.querySelectorAll('[role="slider"]') ?? [])]
+    if (drift === null && thumbs.length > 1) {
+      // The focused thumb, else the one nearest the pointer.
+      const focused = thumbs.findIndex((t) => t.matches(":focus"))
+      const near = (t: Element) => {
+        const box = t.getBoundingClientRect()
+        return Math.abs(box.left + box.width / 2 - event.clientX)
+      }
+      index = focused >= 0 ? focused : thumbs.reduce((best, t, i) => (near(t) < near(thumbs[best]!) ? i : best), 0)
+    }
+    handler(event)
+  }
+  return { wheeling, onWheel }
 }

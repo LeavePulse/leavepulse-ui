@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "RangeSlider",
   description:
-    "Two thumbs on one track for a range rather than a value: a price from-to, a stretch of a clip, a span of years. The thumbs cannot cross, minGap keeps them apart, and format puts a label over a thumb while it is hovered, focused or dragged.",
+    "Two thumbs on one track for a range rather than a value: a price from-to, a stretch of a clip, a span of years. The thumbs cannot cross, minGap keeps them apart, and format puts a label over a thumb while it is hovered, focused or dragged. The wheel moves the focused thumb or the one nearest the pointer: a notch steps it while focused, a sideways swipe or Shift + wheel slides it on hover; at an end the page scrolls.",
   components: { LpRangeSlider },
   state: () => reactive({ price: [20, 80] as [number, number], clip: [2, 9] as [number, number], formatClipTime }),
   template: `<div class="flex w-80 flex-col gap-6 pt-6">

@@ -20,12 +20,18 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * browser's chrome rather than the kit's. Here the clock is fixed by
  * `hourCycle` (24 by default) and the segments are themed like every other
  * field.
+ *
+ * The wheel over the focused segment steps it, as LpNumberField's does: a
+ * mouse notch is one step (rolling down is later; `invertWheelChange` flips
+ * it), an up/down touchpad swipe a step per 24px. Over a segment without
+ * focus, sideways, or with `disableWheelChange`, the page scrolls.
  */
 import { Time } from "@internationalized/date"
 import { TimeFieldInput, TimeFieldRoot } from "reka-ui"
 import { computed } from "vue"
 import { focusLeft, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useWheelValue } from "../composables/useWheelValue"
 import LpIcon from "./LpIcon.vue"
 import { parseTimeOfDay, timeOfDay } from "./timeOfDay"
 
@@ -46,6 +52,10 @@ const props = withDefaults(
     locale?: string
     /** Show the clock icon at the start of the field. */
     icon?: boolean
+    /** The wheel over a focused segment steps it unless this is set. */
+    disableWheelChange?: boolean
+    /** Rolling the wheel down steps the segment earlier instead of later. */
+    invertWheelChange?: boolean
   }>(),
   { palette: undefined, size: "md", hourCycle: 24, icon: true },
 )
@@ -88,6 +98,40 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
 
 usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.value.invalid })
 
+/* The wheel steps the focused segment by handing it the arrow key that would. */
+const WHEEL_STEP_PX = 24
+let segment: HTMLElement | null = null
+let travel = 0
+function stepSegment(dir: 1 | -1) {
+  if (!segment) return false
+  const up = props.invertWheelChange ? dir < 0 : dir > 0
+  const key = up ? "ArrowUp" : "ArrowDown"
+  segment.dispatchEvent(new (nodeWindow(segment).KeyboardEvent)("keydown", { key, code: key, bubbles: true, cancelable: true }))
+  return true
+}
+const wheel = useWheelValue({
+  enabled: () => !props.disableWheelChange && !field.value.disabled,
+  notchNeedsFocus: true,
+  notch: stepSegment,
+  pixels(delta, axis) {
+    if (axis !== "y") return false
+    travel += delta
+    while (Math.abs(travel) >= WHEEL_STEP_PX) {
+      stepSegment(travel > 0 ? 1 : -1)
+      travel -= Math.sign(travel) * WHEEL_STEP_PX
+    }
+    return true
+  },
+  rest: () => (travel = 0),
+})
+function onWheel(event: WheelEvent) {
+  const target = event.target as HTMLElement | null
+  // Only the segment that has focus, and never the literal ":" between them.
+  if (!target?.matches('[data-reka-time-field-segment]:focus:not([data-reka-time-field-segment="literal"])')) return
+  segment = target
+  wheel(event)
+}
+
 /*
  * reka's segments cancel every key but Tab, Escape too, so a popover or a
  * dialog around the field took it as handled and stayed open. Escape is kept
@@ -120,6 +164,7 @@ function passEscape(event: KeyboardEvent) {
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     @update:model-value="onUpdate"
     @focusout="onFocusOut"
+    @wheel="onWheel"
   >
     <LpIcon v-if="icon" name="lucide:clock" :size="15" class="mr-1.5 shrink-0 text-muted" />
     <!-- Indexed keys: in 12-hour mode the segments hold two "literal" parts

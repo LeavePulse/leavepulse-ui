@@ -48,12 +48,13 @@ export type TimeScrubberLabels = {
  *   face does: later is always to the right.
  * - Reduced motion: every move lands at once.
  */
-import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
 import { clamp } from "../composables/clamp"
 import { useGesture } from "../composables/useGesture"
-import { momentumDistance, wheelPixels } from "../composables/gesture"
+import { momentumDistance } from "../composables/gesture"
+import { useWheelValue } from "../composables/useWheelValue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
@@ -233,62 +234,35 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 /*
- * The wheel. It only takes what the ruler can use, so a page never gets stuck
- * on a scrubber the pointer happens to pass over:
- * - A mouse wheel's notch is one step (a tick), toward later as it rolls
- *   down. Quick notches add up: the landing moves on and the glide retargets.
- * - A sideways wheel or touchpad swipe (or Shift + wheel) moves the ruler
- *   under the fingers, pixel for pixel; once they rest it settles on the step.
- * - An up/down touchpad swipe is the page's, unless the scrubber has focus.
- * - At min or max the wheel is let go, and the page scrolls on.
+ * The wheel (useWheelValue): a notch is one step, toward later as it rolls
+ * down, and quick notches add up (the landing moves on, the glide retargets).
+ * A sideways swipe or Shift + wheel moves the ruler under the fingers, pixel
+ * for pixel, and settles on the step once they rest. An up/down touchpad swipe
+ * is the page's unless the scrubber has focus; at min or max the page scrolls on.
  */
-const WHEEL_REST = 120
-const NOTCH_REST = 260
 let wheelTarget: number | null = null
-let notchTimer: ReturnType<typeof setTimeout> | undefined
-let restTimer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => {
-  clearTimeout(notchTimer)
-  clearTimeout(restTimer)
-})
-
-function onWheel(event: WheelEvent) {
-  if (props.disabled || gesture.dragging.value || event.ctrlKey) return
-  const page = width.value || 300
-  let dx = wheelPixels(event.deltaX, event.deltaMode, page)
-  let dy = wheelPixels(event.deltaY, event.deltaMode, page)
-  if (event.shiftKey && !dx) {
-    dx = dy
-    dy = 0
-  }
-  const sideways = Math.abs(dx) > Math.abs(dy)
-  // A wheel that clicks: whole lines (Firefox), or big even jumps with nothing sideways (Chromium's ~100px a notch).
-  const notch = !sideways && (event.deltaMode !== 0 || Math.abs(event.deltaY) >= 40)
-
-  if (notch) {
+const onWheel = useWheelValue({
+  enabled: () => !props.disabled && !gesture.dragging.value,
+  page: () => width.value,
+  notch(dir) {
     const from = wheelTarget ?? base.value
-    const next = snap(from + Math.sign(dy) * props.step)
-    if (next === snap(from)) return // at an end: the page's to scroll
-    event.preventDefault()
+    const next = snap(from + dir * props.step)
+    if (next === snap(from)) return false // at an end: the page's to scroll
     wheelTarget = next
     land(next)
-    clearTimeout(notchTimer)
-    notchTimer = setTimeout(() => (wheelTarget = null), NOTCH_REST)
-    return
-  }
-
-  const focused = !!root.value?.matches(":focus")
-  if (!sideways && !focused) return
-  const minutes = (sideways ? dx : dy) / props.pxPerMinute
-  // On from where the ruler is going, not where a glide has got to: notches just rolled are not lost.
-  const next = fit(base.value + minutes)
-  if (Math.abs(next - base.value) < 0.01) return // nowhere to go that way
-  event.preventDefault()
-  wheelTarget = null
-  base.value = next
-  clearTimeout(restTimer)
-  restTimer = setTimeout(() => land(snap(base.value)), WHEEL_REST)
-}
+    return true
+  },
+  notchRest: () => (wheelTarget = null),
+  pixels(delta) {
+    // On from where the ruler is going, not where a glide has got to: notches just rolled are not lost.
+    const next = fit(base.value + delta / props.pxPerMinute)
+    if (Math.abs(next - base.value) < 0.01) return false // nowhere to go that way
+    wheelTarget = null
+    base.value = next
+    return true
+  },
+  rest: () => land(snap(base.value)),
+})
 
 /* The ticks in view (plus a margin), one per five minutes. */
 const TICK = 5

@@ -30,6 +30,10 @@ export type SwipeDeckLabels = {
  * - Drag the top card: it leans with the pull, and let go past a third of its
  *   width (or flicked fast) it flies off that way; short of that it springs
  *   back. A finger scrolling the page up and down is left alone.
+ * - A sideways touchpad swipe (or Shift + wheel) over the deck pulls the top
+ *   card the same way: past a third of its width it flies off, short of that
+ *   it springs back once the fingers rest; the rest of that swipe is spent,
+ *   so its momentum never throws the next card. Up and down stay the page's.
  * - The buttons below and ← → on the focused deck do the same, for a mouse
  *   that would rather not drag and for the keyboard.
  * - `swipe(item, "left" | "right")` per card; `v-model` is how many are done.
@@ -43,6 +47,7 @@ import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { startPointerDrag } from "../composables/pointerDrag"
+import { useWheelValue } from "../composables/useWheelValue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useSound } from "../sound/useSound"
@@ -158,6 +163,34 @@ function onPointerdown(event: PointerEvent) {
   })
 }
 
+/* The wheel: a sideways swipe drags the top card as a hand would (the card goes the way the content scrolls). */
+let wheeling = false
+let spent = false
+const onWheel = useWheelValue({
+  enabled: () => remaining.value.length > 0 && (wheeling || !dragging.value),
+  page: () => top.value?.offsetWidth ?? 300,
+  pixels(delta, axis) {
+    if (axis !== "x") return false
+    if (spent) return true // the tail of the swipe that threw a card
+    if (leaving.value) return false
+    wheeling = dragging.value = true
+    dx.value -= delta
+    if (Math.abs(dx.value) > (top.value?.offsetWidth ?? 300) / 3) {
+      spent = true
+      wheeling = dragging.value = false
+      decide(dx.value > 0 ? "right" : "left")
+    }
+    return true
+  },
+  rest() {
+    spent = false
+    if (!wheeling) return
+    wheeling = dragging.value = false
+    dx.value = 0
+    dy.value = 0
+  },
+})
+
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "ArrowLeft") decide("left")
   else if (event.key === "ArrowRight") decide("right")
@@ -200,6 +233,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
       :aria-roledescription="labels.deck"
       tabindex="0"
       @keydown="onKeydown"
+      @wheel="onWheel"
     >
       <div
         v-for="(item, i) in visible"

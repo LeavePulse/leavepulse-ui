@@ -4,7 +4,7 @@ import type { EntryDef } from "../shared"
 
 export default {
   name: "TimeField",
-  description: "Time of day as hour and minute segments (reka TimeField): type or step with the arrow keys. Model is \"HH:mm\", like a native time input, but the clock is fixed by `hourCycle` (24 by default) instead of the browser locale, and it is themed like the other fields. Full width by default; a class like `w-32` wins over it.",
+  description: "Time of day as hour and minute segments (reka TimeField): type or step with the arrow keys or the wheel over the focused segment (rolling down is later; `invertWheelChange` flips it, `disableWheelChange` turns it off). Model is \"HH:mm\", like a native time input, but the clock is fixed by `hourCycle` (24 by default) instead of the browser locale, and it is themed like the other fields. Full width by default; a class like `w-32` wins over it.",
   components: { LpTimeField },
   state: () => reactive({ at: "18:30", twelve: "" }),
   template: `<div class="flex w-56 flex-col gap-3">

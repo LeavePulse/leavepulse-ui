@@ -3260,6 +3260,18 @@ px in. The selection is one highlight that glides from row to row on a
 spring (bounce 30) and follows its row as folders above it open and close.
 Under reduced motion all of it lands at once.
 
+Big folders: one with more than 40 entries opens with its first 40 and
+mounts the rest a batch a frame (sized to about 8ms of work), so opening a
+thousand files does not stall; End or a reveal reaches past them at once.
+A tree with no `menu` on any entry mounts no context menus. For tens of
+thousands, `virtual` is still the way.
+
+Sweeping (as LpTable's tick column, usePaintSelect): with `checkable`,
+press a row's tick and sweep over the rows to tick or clear the run;
+with `multiple`, hold a row still for a moment and sweep to pick. The run
+follows the rows as shown, in `virtual` too, and a held sweep never starts a
+`movable` drag.
+
 Props:
 - nodes: FileNode[]
 - selected?: string — Selected node id (v-model:selected).
@@ -3350,6 +3362,7 @@ Props:
 - node: FileNode
 - depth: number — Nesting depth, 0 at the root — drives the indent guide and aria-level.
 - indent: number — Px each level steps in.
+- menus?: boolean — Whether any entry in the tree has a `menu`. Without one no row mounts a context menu at all: in a folder of thousands it was most of what a row cost.
 - activeBranchId?: string — The folder whose branch holds the selection: its guide brightens.
 - expanded: Set<string>
 - loading: Set<string>
@@ -3375,7 +3388,7 @@ Props:
 - renameInvalid?: boolean
 - renameLabel?: string
 
-Events: toggle [node: FileNode]; select [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []
+Events: toggle [node: FileNode]; select [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []; paint-press [node: FileNode, event: PointerEvent, on: "row" | "tick"]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }
 
@@ -4115,6 +4128,10 @@ the original, a map from two dates.
   `hover` makes it follow a mouse without pressing.
 - The divider is a slider to the keyboard: arrows step 5% (Shift 20%),
   Home/End go to the edges.
+- The wheel: a sideways swipe or Shift + wheel over the picture moves the
+  divider with the fingers; while the divider has focus a mouse notch
+  steps it 5% (rolling down moves it right). At an edge, or a plain
+  wheel over an unfocused picture, the page scrolls on.
 - `v-model` is the divider's place, 0 (all after) to 1 (all before).
 - The two corners say which side is which (`labels`); `#before`/`#after`
   slots take any content in place of an image (two renders of a chart).
@@ -9520,6 +9537,10 @@ flung left or right; the next one comes up from behind.
 - Drag the top card: it leans with the pull, and let go past a third of its
   width (or flicked fast) it flies off that way; short of that it springs
   back. A finger scrolling the page up and down is left alone.
+- A sideways touchpad swipe (or Shift + wheel) over the deck pulls the top
+  card the same way: past a third of its width it flies off, short of that
+  it springs back once the fingers rest; the rest of that swipe is spent,
+  so its momentum never throws the next card. Up and down stay the page's.
 - The buttons below and ← → on the focused deck do the same, for a mouse
   that would rather not drag and for the keyboard.
 - `swipe(item, "left" | "right")` per card; `v-model` is how many are done.
@@ -10384,6 +10405,8 @@ Props:
 - hourCycle?: 12 | 24 = 24 — 24 or 12-hour clock, independent of the browser locale.
 - locale?: string — Locale for segment order and the AM/PM marker in 12-hour mode.
 - icon?: boolean = true — Show the clock icon at the start of the field.
+- disableWheelChange?: boolean — The wheel over a focused segment steps it unless this is set.
+- invertWheelChange?: boolean — Rolling the wheel down steps the segment earlier instead of later.
 
 Events: update:modelValue [value: string | undefined]; blur [event: FocusEvent]
 
@@ -10460,9 +10483,13 @@ is the same "HH:mm" string, read and written by the same helpers.
   hand's speed, so the throw and the settle are one motion. The model takes
   the landing the moment the hand lets go.
 - A tap on the ruler brings the time under it to the mark.
+- The wheel: a mouse notch is one step; a sideways swipe (or Shift + wheel)
+  drags the ruler and settles on the step; at either end the page scrolls.
 - Each step that passes the mark ticks (sound `tick`), each hour a firmer
   `tap`; nothing sounds at mount or while sound is off.
-- The readout's changed digits blur-swap (LpNumberFlow `pop`, ~250ms).
+- The readout's digits roll like an odometer (LpNumberFlow, 260ms): under a
+  quick scrub a pop would fade the old digit out before the new one is in,
+  and the time would blink; wheels always show a digit.
 - Keyboard: a slider. Arrows step, PageUp/PageDown an hour, Home/End the
   first and last time; aria-valuetext is the time as the readout says it.
 - Right-click (or Shift+F10): now, round to the hour, an hour either way.

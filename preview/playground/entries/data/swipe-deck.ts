@@ -12,7 +12,7 @@ const ALERTS = [
 export default {
   name: "SwipeDeck",
   description:
-    "One decision at a time from a stack of cards: triage alerts, review suggestions, sort an import.\n\n- Drag the top card: it leans with the pull and shows which side it is heading for; let go past a third of its width (or flick it) and it flies off, short of that it springs back. A finger scrolling the page up and down is left alone.\n- The buttons under the deck and ← → on the focused deck do the same.\n- `swipe(item, \"left\" | \"right\")` per card, `v-model` how many are done, `labels.left/right` name the sides, `#empty` when all are decided. A decided card is announced.",
+    "One decision at a time from a stack of cards: triage alerts, review suggestions, sort an import.\n\n- Drag the top card: it leans with the pull and shows which side it is heading for; let go past a third of its width (or flick it) and it flies off, short of that it springs back. A finger scrolling the page up and down is left alone.\n- A sideways touchpad swipe over the deck pulls the top card the same way; the rest of that swipe is spent, so its momentum never throws the next card.\n- The buttons under the deck and ← → on the focused deck do the same.\n- `swipe(item, \"left\" | \"right\")` per card, `v-model` how many are done, `labels.left/right` name the sides, `#empty` when all are decided. A decided card is announced.",
   components: { LpSwipeDeck, LpBadge, LpButton },
   state: () => {
     const s = reactive({ done: 0, alerts: ALERTS, log: [] as string[], reset: () => { s.done = 0; s.log = [] } })

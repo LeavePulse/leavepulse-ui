@@ -25,6 +25,10 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * - `rubber`: dragging past either end stretches the track (the row, for
  *   `field` and `wake`) along the pull with diminishing returns, then springs
  *   back with a small overshoot when let go.
+ * - The wheel: while the slider has focus a mouse notch steps the value
+ *   (rolling down is more); a sideways swipe or Shift + wheel moves it on
+ *   hover too, by whole steps, with `change` once the fingers rest. A wheel
+ *   the slider cannot use (at an end, not focused) scrolls the page.
  * - Under reduced motion the pill sits on the knob, the track does not
  *   stretch and the bars do not rise.
  */
@@ -36,7 +40,7 @@ import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { nodeWindow } from "../composables/realm"
-import { PILL, PILL_ANCHOR, SLIDER_GLIDE, WAKE_BARS, WAKE_RISE, stretchShift, stretchTrack, useSliderDrag, useValuePill, useWake } from "./slider"
+import { PILL, PILL_ANCHOR, SLIDER_GLIDE, WAKE_BARS, WAKE_RISE, stretchShift, stretchTrack, useSliderDrag, useSliderWheel, useValuePill, useWake } from "./slider"
 
 const props = withDefaults(
   defineProps<{
@@ -157,6 +161,17 @@ const thumbShift = computed(() => (stretch.value ? { translate: `${stretchShift(
 const rowStyle = computed(() => (props.variant !== "rail" ? stretchTrack(stretch.value, width.value) : undefined))
 const wordStyle = computed(() => (stretch.value && width.value ? { scale: `${1 / (1 + Math.abs(stretch.value) / width.value)} 1` } : undefined))
 
+const wheel = useSliderWheel({
+  values: () => [props.modelValue],
+  min: () => props.min,
+  max: () => props.max,
+  step: () => props.step,
+  disabled: () => !!field.value.disabled,
+  root: rootEl,
+  set: onUpdate,
+  commit: onCommit,
+})
+
 /* The value pill, on its own softer spring. */
 const pill = useValuePill({ fraction: () => fraction(props.modelValue), lag: () => props.lag, thumb: props.variant === "wake" ? 0 : 16, root })
 watch(() => props.modelValue, () => props.valuePill && pill.follow())
@@ -186,9 +201,10 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :class="rootClass"
     :style="rowStyle"
     v-bind="rest"
-    :data-dragging="dragging || undefined"
+    :data-dragging="dragging || wheel.wheeling.value || undefined"
     :data-variant="variant"
     @pointerdown="onPointerDown"
+    @wheel="wheel.onWheel"
     @update:model-value="onUpdate"
     @value-commit="onCommit"
   >

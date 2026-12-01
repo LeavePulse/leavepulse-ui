@@ -28,6 +28,10 @@ export type ImageCompareLabels = {
  *   `hover` makes it follow a mouse without pressing.
  * - The divider is a slider to the keyboard: arrows step 5% (Shift 20%),
  *   Home/End go to the edges.
+ * - The wheel: a sideways swipe or Shift + wheel over the picture moves the
+ *   divider with the fingers; while the divider has focus a mouse notch
+ *   steps it 5% (rolling down moves it right). At an edge, or a plain
+ *   wheel over an unfocused picture, the page scrolls on.
  * - `v-model` is the divider's place, 0 (all after) to 1 (all before).
  * - The two corners say which side is which (`labels`); `#before`/`#after`
  *   slots take any content in place of an image (two renders of a chart).
@@ -42,6 +46,7 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
 import { clamp } from "../composables/clamp"
 import { useGesture } from "../composables/useGesture"
+import { useWheelValue } from "../composables/useWheelValue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
@@ -138,6 +143,28 @@ function onPointermove(event: PointerEvent) {
   if (props.hover && event.pointerType === "mouse" && !gesture.dragging.value) placeAt(event.clientX)
 }
 
+/* The wheel: in shares of the width, rightward (or down) toward "before"; mirrored in RTL for a sideways move. */
+const onWheel = useWheelValue({
+  enabled: () => !gesture.dragging.value,
+  page: () => size.value.w,
+  notchNeedsFocus: true,
+  notch(dir) {
+    const from = knob.target.value
+    const next = clamp(from + dir * 0.05, 0, 1)
+    if (next === from) return false
+    glideTo(next)
+    return true
+  },
+  pixels(delta, axis) {
+    if (!size.value.w) return false
+    const from = knob.target.value
+    const next = clamp(from + ((axis === "x" && rtl() ? -1 : 1) * delta) / size.value.w, 0, 1)
+    if (next === from) return false
+    knob.set(next)
+    return true
+  },
+})
+
 function onKeydown(event: KeyboardEvent) {
   const el = event.currentTarget as HTMLElement
   const rtl = nodeWindow(el).getComputedStyle(el).direction === "rtl"
@@ -200,6 +227,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     :class="[rootClass, gesture.dragging.value ? 'cursor-grabbing' : 'cursor-ew-resize']"
     data-lp-image-compare
     @pointermove="onPointermove"
+    @wheel="onWheel"
    @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu">

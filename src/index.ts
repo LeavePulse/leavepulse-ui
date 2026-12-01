@@ -884,3 +884,4 @@ export {
   type SelectionActionsPart,
   type SelectionReplaceEvent,
 } from "./components/LpSelectionActions.vue"
+export { useWheelValue, type WheelValueOptions } from "./composables/useWheelValue"

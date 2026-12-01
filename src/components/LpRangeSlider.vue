@@ -19,6 +19,11 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * in use and follow their thumbs on a softer spring (`lag` 0..100), trailing
  * a beat and leaning into the move. With `rubber`, dragging past either end
  * stretches the track with diminishing returns and springs it back on release.
+ * The wheel moves the focused thumb, or the one nearest the pointer: a mouse
+ * notch steps it while the slider has focus (rolling down is more), a
+ * sideways swipe or Shift + wheel slides it on hover too, by whole steps,
+ * with `change` once the fingers rest. A thumb at its end (or against the
+ * other) leaves the wheel to the page.
  */
 import { SliderRoot, SliderThumb } from "reka-ui"
 import { computed, ref, watch } from "vue"
@@ -28,7 +33,7 @@ import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import { PILL, PILL_ANCHOR, SLIDER_GLIDE, stretchShift, stretchTrack, useSliderDrag, useValuePill } from "./slider"
+import { PILL, PILL_ANCHOR, SLIDER_GLIDE, stretchShift, stretchTrack, useSliderDrag, useSliderWheel, useValuePill } from "./slider"
 
 const props = withDefaults(
   defineProps<{
@@ -99,6 +104,18 @@ const shift = (index: 0 | 1) => {
   return `${stretchShift(stretch.value, rtl() ? 1 - f : f)}px 0`
 }
 
+const wheel = useSliderWheel({
+  values: () => [props.modelValue[0], props.modelValue[1]],
+  min: () => props.min,
+  max: () => props.max,
+  step: () => props.step,
+  minGap: () => Math.round(props.minGap / props.step) * props.step,
+  disabled: () => !!field.value.disabled,
+  root: rootEl,
+  set: onUpdate,
+  commit: onCommit,
+})
+
 const pills = ([0, 1] as const).map((index) => useValuePill({ fraction: () => fraction(props.modelValue[index]), lag: () => props.lag, thumb: 16, root }))
 watch(() => [props.modelValue[0], props.modelValue[1]], () => props.valuePill && pills.forEach((p) => p.follow()))
 const locale = useLocale()
@@ -124,8 +141,9 @@ usePaletteControl({ disabled: () => field.value.disabled })
     ref="root"
     :class="rootClass"
     v-bind="rest"
-    :data-dragging="dragging || undefined"
+    :data-dragging="dragging || wheel.wheeling.value || undefined"
     @pointerdown="onPointerDown"
+    @wheel="wheel.onWheel"
     @update:model-value="onUpdate"
     @value-commit="onCommit"
   >

@@ -5812,6 +5812,12 @@
     "description": "Px each level steps in."
    },
    {
+    "name": "menus",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Whether any entry in the tree has a `menu`. Without one no row mounts a\ncontext menu at all: in a folder of thousands it was most of what a row cost."
+   },
+   {
     "name": "activeBranchId",
     "type": "string | undefined",
     "required": false,
@@ -5993,6 +5999,10 @@
    {
     "name": "rename-cancel",
     "type": "[]"
+   },
+   {
+    "name": "paint-press",
+    "type": "[node: FileNode, event: PointerEvent, on: \"row\" | \"tick\"]"
    }
   ],
   "slots": [
@@ -15958,6 +15968,18 @@
     "required": false,
     "default": "true",
     "description": "Show the clock icon at the start of the field."
+   },
+   {
+    "name": "disableWheelChange",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The wheel over a focused segment steps it unless this is set."
+   },
+   {
+    "name": "invertWheelChange",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Rolling the wheel down steps the segment earlier instead of later."
    }
   ],
   "events": [
