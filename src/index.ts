@@ -862,3 +862,4 @@ export { default as LpWaveform, type WaveformLabels } from "./components/LpWavef
 export { audioLevels, decodeLevels, levelOf, type AudioLevelsOptions } from "./composables/audioLevels"
 export { default as LpShareBar, type SharePart } from "./components/LpShareBar.vue"
 export { paperDarkTheme, paperTheme, softLook } from "./look-soft"
+export { releaseVelocity, springOf, springTransition, useSpring, type Spring, type SpringFeel } from "./composables/useSpring"
