@@ -207,7 +207,7 @@ test.describe("split pane feel", () => {
     await expect.poll(async () => Math.round(((await pane.boundingBox())!.width / 600) * 100)).toBe(40)
   })
 
-  test("a fold is animated: the pane's width passes through the middle on the way", async ({ page }) => {
+  test("a fold is animated: the width passes through the middle and never rebounds", async ({ page }) => {
     await page.goto(split)
     const divider = page.getByRole("separator", { name: "Resize panes" })
     await divider.focus()
@@ -219,13 +219,15 @@ test.describe("split pane feel", () => {
           const out: number[] = []
           const tick = () => {
             out.push(el.getBoundingClientRect().width)
-            if (out.length < 20) requestAnimationFrame(tick)
+            if (out.length < 50) requestAnimationFrame(tick)
             else resolve(out)
           }
           tick()
         }),
     )
     expect(widths.some((w) => w > 20 && w < 220), `widths ${widths.join(",")}`).toBe(true)
+    // It lands shut against the wall: no frame grows again, no rebound off zero.
+    expect(widths.every((w, i) => i === 0 || w <= widths[i - 1]! + 0.5), `widths ${widths.join(",")}`).toBe(true)
     await expect(value(page)).toHaveText("0")
   })
 

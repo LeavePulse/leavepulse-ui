@@ -214,12 +214,14 @@ function onKeydown(event: KeyboardEvent) {
  * (the divider stays under the pointer); a fold, an unfold, a key or the menu
  * springs it there, and a drag that catches a spring still moving chases it
  * instead of jumping. A fold snaps (bounce 30): the pane lets go once it is
- * pulled past what it would give. Its content keeps the width it had open and
+ * pulled past what it would give, and it lands shut without a ring. Its content keeps the width it had open and
  * slides under the divider while it fades, instead of being squeezed into a
  * sliver and rewrapping on the way. Reduced motion lands every move at once.
  */
 const FOLD_BOUNCE = 30
-const shown = useSpring(size.value, { bounce: FOLD_BOUNCE }, () => (root.value ? nodeWindow(root.value) : undefined))
+/* Going shut it lands against the wall with no ring: an overshoot past nothing would be clipped and read as a rebound. */
+const shutting = ref(false)
+const shown = useSpring(size.value, () => ({ bounce: shutting.value ? 0 : FOLD_BOUNCE }), () => (root.value ? nodeWindow(root.value) : undefined))
 const folding = ref(false)
 const openPx = ref<number | null>(null)
 const startEl = ref<HTMLElement | null>(null)
@@ -227,6 +229,7 @@ const startEl = ref<HTMLElement | null>(null)
 const springMoving = () => Math.abs(shown.value.value - shown.target.value) > 0.01 || Math.abs(shown.velocity.value) > 0.5
 
 watch(size, (next, prev) => {
+  shutting.value = next === 0
   const crossing = (next === 0) !== (prev === 0)
   if (!crossing) {
     if (dragging.value && !springMoving()) shown.set(next)
@@ -329,6 +332,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         vertical ? 'h-px w-full' : 'h-full w-px',
         disabled ? '' : vertical ? 'cursor-row-resize hover:bg-brand' : 'cursor-col-resize hover:bg-brand',
         dragging ? 'bg-brand' : '',
+        // Shut, the divider lies on the frame's own edge: its hairline would double that edge into a wider stripe.
+        collapsed && !dragging ? 'bg-transparent' : '',
       ]"
       data-lp-split-divider
       @pointerdown="onPointerdown"
