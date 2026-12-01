@@ -10,6 +10,7 @@
  */
 import { Handle, Position, type NodeProps } from "@vue-flow/core"
 import { computed } from "vue"
+import LpActionFan, { type ActionFanItem } from "./LpActionFan.vue"
 import LpBadge from "./LpBadge.vue"
 import LpStatus from "./LpStatus.vue"
 import { TONE_COLOR } from "./meter"
@@ -55,6 +56,11 @@ export interface InfraNodeData {
    * never reach it.
    */
   labels?: InfraNodeLabels
+  /**
+   * The node's own actions (start, stop, console, settings), fanned out of its
+   * top-right corner on hover or focus (LpActionFan).
+   */
+  actions?: ActionFanItem[]
 }
 
 /**
@@ -82,7 +88,10 @@ const props = defineProps<Omit<NodeProps<InfraNodeData>, "selected"> & {
   selected?: boolean
   /** Extra/overriding role styles, merged over the defaults below. */
   roles?: Record<string, InfraRoleStyle>
+  /** The node's actions, when it is rendered outside a canvas; `data.actions` otherwise. */
+  actions?: ActionFanItem[]
 }>()
+const fanActions = computed(() => props.actions ?? props.data.actions ?? [])
 
 /** Fill `{n}` / `{age}` in a label template. */
 function fill(tpl: string, vars: Record<string, string | number>): string {
@@ -161,7 +170,7 @@ const stateColor = computed(() =>
     signals on a node agree instead of arguing.
   -->
   <div
-    class="w-[168px] overflow-hidden rounded-card border bg-surface-raised shadow-panel transition-[border-color,box-shadow,opacity] duration-medium ease-[var(--ease-emphasized)]"
+    class="relative w-[168px] rounded-card border bg-surface-raised shadow-panel transition-[border-color,box-shadow,opacity] duration-medium ease-[var(--ease-emphasized)]"
     :class="[
       selected ? 'border-[var(--accent)]' : troubled ? 'border-[var(--state-line)]' : 'border-[var(--accent-line)]',
       !selected && lost ? 'border-dashed' : '',
@@ -189,8 +198,10 @@ const stateColor = computed(() =>
 
     <!-- The role bar reads as "this node is alive and is a proxy"; on a host
          in trouble it must not keep asserting the first half. -->
+    <!-- Rounded to the card's inner curve rather than clipped by the card:
+         the card cannot clip, or the action fan could not leave its corner. -->
     <div
-      class="h-[3px] transition-[background-color] duration-medium ease-[var(--ease-emphasized)]"
+      class="h-[3px] rounded-t-[calc(var(--radius-card)-1px)] transition-[background-color] duration-medium ease-[var(--ease-emphasized)]"
       :class="troubled ? 'bg-[var(--state-line)]' : 'bg-[var(--accent)]'"
     />
     <div class="px-[11px] pb-2.5 pt-[9px]">
@@ -245,5 +256,7 @@ const stateColor = computed(() =>
         </LpBadge>
       </div>
     </div>
+    <!-- The host is the canvas's node wrapper when there is one: it is what takes focus. -->
+    <LpActionFan v-if="fanActions.length" :actions="fanActions" host=".vue-flow__node" />
   </div>
 </template>

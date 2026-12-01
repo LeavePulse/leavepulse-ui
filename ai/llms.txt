@@ -28,6 +28,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpEmojiPicker: Pick an emoji: the picker LpReactions opens, on its own for a composer, a status or a reaction anywhere.
 - LpEmptyState: Placeholder for empty lists.
 - LpIdenticon: A face for whatever has no picture: a mirrored pixel pattern and a colour derived from a string. The same seed always draws the same identicon, and the colour stays in a band that reads on dark and li
+- LpLikeButton: A heart with its count. Liking it: the heart vanishes, a disc blooms and hollows into a ring, seven pairs of dots burst out in the `burst` tones, and the heart springs back filled, past its size. Only
 - LpLoader: The kit's loading indicator: spinner, dots, an indeterminate bar or a 3×3 grid lit corner to corner, in four sizes (`inline` follows the font) and the kit tones. It waits `delay` ms before appearing, 
 - LpMasonry: Items of different heights packed into columns without the gaps a grid leaves: memo cards, screenshots, mod tiles.
 - LpPattern: A quiet pattern behind a section: dots, a grid, diagonal lines, a cross grid. For a hero, an empty state, a login or a splash, where a shader backdrop would be too much or too heavy.
@@ -74,7 +75,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpSegmented: Compact mutually-exclusive control with a sliding pill (reka ToggleGroup). For short option sets where Tabs is too heavy — view/density toggles. icon and/or label per option, a `dot` to ask for attent
 - LpSelect: Searchable or multiple select on reka-ui.
 - LpSignaturePad: A signature drawn with a finger, a pen or a mouse.
-- LpSlider: Single-value slider, min/max/step.
+- LpSlider: Single-value slider, min/max/step. Arrows, Page keys, Home and End move it.
 - LpSwitch: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
 - LpTagsInput: Free-form list of short values.
 - LpTextarea: Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field.
@@ -132,6 +133,8 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 ## Navigation
 
 - LpActionBar: A bar that rises from the bottom of the viewport to ask for ONE decision and stays until something resolves it: unsaved changes, a cookie notice, a bulk action on a selection.
+- LpActionFan: A card's own actions, tucked into its corner until they are wanted: a game server's start, console and settings, a node's restart and stop.
+- LpBottomNav: A phone app's bottom navigation: the main pages as real links (or buttons that emit `select`), the current one marked, and `more` last for everything else.
 - LpBreadcrumbs: Hierarchical navigation trail, an ordered list with the last crumb marked as the current page. A crumb with `to` (or an app-relative `href`) renders the link component from `provideLpConfig`, so it na
 - LpCommandPalette: ⌘K command palette (reka Dialog and Listbox): grouped, searchable commands with icons, shortcut hints and keyboard navigation.
 - LpContextMenu: Right-click menu (reka ContextMenu) with icons, shortcut hints, danger items, separators and nested submenus.
@@ -148,6 +151,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 
 - LpAgentStatus: What an assistant or a background agent is up to, as an orb and a line: thinking, searching, writing, waiting on the person, done or failed.
 - LpChatComposer: Where a message to an assistant (or a person) is written.
+- LpContextMeter: How full an AI chat's context window is, and with what: a field of dots, one per 1k tokens (20 × 10), each kind of content in its own band and tone, or the same as one bar.
 - LpGhostInput: A field that offers the rest of the line greyed after the caret: a search that knows the common queries, a command, a prompt.
 
 ## Overlays and feedback
@@ -170,6 +174,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpGlowBorder: A gradient running round the edge, for the one item that must be noticed first: a new release, the recommended option.
 - LpHighlight: A phrase marked the way a pen would, drawn as it comes into view: a highlighter `marker`, an `underline`, or a `circle` round it, in any `tone`. For the one phrase in a headline or an onboarding line 
 - LpImageTrail: Images left behind the pointer as it crosses an area: a landing page's hero, a gallery cover, a wall of screenshots. Each pops up where the pointer is, then shrinks and fades.
+- LpLiquidGlass: A pane of liquid glass: the page behind is not just blurred but bent. Toward the rim the glass curves and gathers in what lies just outside, the colours part a little at the edge, and a thin light run
 - LpMagnetic: Leans what it wraps toward a nearby mouse and springs back when it leaves, so the one primary action of a screen (the launcher's Play) meets the cursor a little way. Keep it to one or two per screen. 
 - LpMarquee: A row that scrolls on its own, round and round: partner logos, games supported, testimonials, a news ticker.
 - LpMorphCard: A card that grows into its own dialog and shrinks back into place: a server card into its details, a game tile into its page. The eye follows the card, so it never loses where it was.
@@ -202,7 +207,6 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpApp: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
 - LpAppShell: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
 - LpBentoCard: One cell of LpBentoGrid: a visual on top (the default slot), then an icon, a title and a line under it. `cols` / `rows` span the grid; `href` makes the whole card a link whose arrow nudges on hover.
-- LpBottomNav: A phone app's bottom navigation: the main pages along the bottom edge, each a real link (or a button that emits `select`), the current one marked by a bar that slides between them, and "More" last for
 - LpCheckbox: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
 - LpCommandScope: 
 - LpConfirmHost: Renders the requests made through `confirm()` / `useConfirm()`. Mount one near the app root, next to LpToaster.
@@ -257,4 +261,4 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 
 ## Composables and helpers
 
-confetti, confirm, defineTheme, lpConfig, useActionFailure, useAnnounce, useAppUpdate, useAppleKeyboard, useAsyncTask, useChartSync, useClipboard, useCloseGuard, useCommands, useConfirm, useConfirmPress, useDocumentTitle, useDocumentVisible, useDragDrop, useField, useFieldControl, useFieldNotice, useFileDrop, useFocusKeeper, useForm, useFormDraft, useGamepadNav, useGesture, useGlass, useHintSystem, useHotkeys, useIdle, useInView, useInputFilter, useInputMask, useKitStorage, useLabels, useLayout, useLinkComponent, useLinkedView, useLoadingGate, useLook, useLpConfig, useMediaQuery, useMergedAttrs, useMergedClass, useModalLayer, useNow, useOnline, useOptimisticToggle, useOverlay, useOverlayHistory, usePageGuard, usePaintSelect, usePaletteCommands, usePaletteTheme, usePersisted, usePointerFrame, usePolling, usePortalTarget, usePrefersReducedMotion, useResizeObserver, useReveal, useRevealedValue, useRovingFocus, useScramble, useScrollStrip, useSettled, useShift, useSound, useSpotlight, useSpring, useStepHistory, useTableFilterChoice, useTheme, useThemeStudio, useTilt, useToast, useUi, useUploadQueue, useVideoMedia, useView, useWindowLayer, useWorkspaces, useZoomPan, vBusy, vHint, vPalette
+confetti, confirm, defineTheme, lpConfig, useActionFailure, useAnnounce, useAppUpdate, useAppleKeyboard, useAsyncTask, useChartSync, useClipboard, useCloseGuard, useCommands, useConfirm, useConfirmPress, useDocumentTitle, useDocumentVisible, useDragDrop, useField, useFieldControl, useFieldNotice, useFileDrop, useFocusKeeper, useForm, useFormDraft, useGamepadNav, useGesture, useGlass, useHintSystem, useHotkeys, useIdle, useInView, useInputFilter, useInputMask, useJellyPill, useKitStorage, useLabels, useLayout, useLinkComponent, useLinkedView, useLoadingGate, useLook, useLpConfig, useMediaQuery, useMergedAttrs, useMergedClass, useModalLayer, useNow, useOnline, useOptimisticToggle, useOverlay, useOverlayHistory, usePageGuard, usePaintSelect, usePaletteCommands, usePaletteTheme, usePersisted, usePillMode, usePointerFrame, usePolling, usePortalTarget, usePrefersReducedMotion, useResizeObserver, useReveal, useRevealedValue, useRovingFocus, useScramble, useScrollStrip, useSettled, useShift, useSound, useSpotlight, useSpring, useStepHistory, useTableFilterChoice, useTheme, useThemeStudio, useTilt, useToast, useUi, useUploadQueue, useVideoMedia, useView, useWindowLayer, useWorkspaces, useZoomPan, vBusy, vHint, vPalette

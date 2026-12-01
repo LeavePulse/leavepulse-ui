@@ -6,7 +6,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Tabs",
   description:
-    "Tabs with a sliding indicator and animated panels.\n\n- Variants: `variant=\"plain\"` drops the bar chrome for nav rows; `variant=\"bottom\"` is a phone's bottom navigation (equal-share tabs, icon over label, a sliding bar along the top edge, safe-area padding), where an item's `dot` flags a tab that wants a look and `label` names the tab list.\n- Overflow: a row wider than its container scrolls sideways (an LpScrollStrip: the wheel, a mouse drag and edge buttons reach the tabs past the edge, the clipped edges fade) and keeps the active tab in view (the narrow box below). A mouse picks a tab on click, so a drag across the row does not pick the tab it started on.\n- Hover: by default the marker glides under the hovered tab; `:hover-follow=\"false\"` (the row under the full-width one) pins it to the selected one for a dense header the pointer keeps crossing, and hover then only tints the tab.\n- Items: an item can carry a `badge` count (rolls when it changes), be `disabled` (skipped by arrows and hover), and take a right-click `menu` headed by its label.\n- Without v-model the tabs pick the first enabled item when `items` arrive late or the current one disappears (the row with \"Reload items\").",
+    "Tabs with a sliding indicator and animated panels.\n\n- Variants: `variant=\"plain\"` drops the bar chrome for nav rows; `variant=\"bottom\"` is a phone's bottom navigation (equal-share tabs, icon over label, a sliding bar along the top edge, safe-area padding), where an item's `dot` flags a tab that wants a look and `label` names the tab list.\n- Overflow: a row wider than its container scrolls sideways (an LpScrollStrip: the wheel, a mouse drag and edge buttons reach the tabs past the edge, the clipped edges fade) and keeps the active tab in view (the narrow box below). A mouse picks a tab on click, so a drag across the row does not pick the tab it started on.\n- Hover: by default the marker glides under the hovered tab; `:hover-follow=\"false\"` (the row under the full-width one) pins it to the selected one for a dense header the pointer keeps crossing, and hover then only tints the tab.\n- Items: an item can carry a `badge` count (rolls when it changes), be `disabled` (skipped by arrows and hover), and take a right-click `menu` headed by its label.\n- Without v-model the tabs pick the first enabled item when `items` arrive late or the current one disappears (the row with \"Reload items\").\n- Jelly: `pill=\"jelly\"` (the default under the soft look) stretches the marker over the old and new tab, its front edge first, then lands it with a small wobble; the underline and bottom bars stretch the same way.",
   components: { LpTabs, LpButton, LpSkeleton },
   state: () => {
     const loaded = () => [
@@ -58,6 +58,8 @@ export default {
   <LpTabs v-model="tab" :items="items" :hover-follow="false" />
   <LpTabs v-model="tab" :items="items" variant="plain" />
   <LpTabs v-model="tab" :items="items" variant="plain" accent />
+  <LpTabs v-model="tab" :items="items" pill="jelly" />
+  <LpTabs v-model="tab" :items="items" variant="underline" pill="jelly" />
   <div class="flex h-48 w-[360px] max-w-full flex-col overflow-hidden rounded-card border border-line">
     <div class="flex-1 p-3 text-sm text-muted">Page: {{ nav }}</div>
     <LpTabs v-model="nav" :items="navItems" variant="bottom" accent label="Main" />

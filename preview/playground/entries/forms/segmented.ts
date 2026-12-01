@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Segmented",
   description:
-    "Compact mutually-exclusive control with a sliding pill (reka ToggleGroup). For short option sets where Tabs is too heavy — view/density toggles. icon and/or label per option, a `dot` to ask for attention, `disabled` per option; block stretches it full-width; size sm, md or lg. `multiple` makes it a bar of independent toggles (log levels, chart series): v-model is an array and each segment that is on has its own pill. The pill follows the hovered segment and springs back (`:hover-follow=\"false\"` pins it); a mouse pick hands the arrow keys back to the page.",
+    "Compact mutually-exclusive control with a sliding pill (reka ToggleGroup). For short option sets where Tabs is too heavy — view/density toggles. icon and/or label per option, a `dot` to ask for attention, `disabled` per option; block stretches it full-width; size sm, md or lg. `multiple` makes it a bar of independent toggles (log levels, chart series): v-model is an array and each segment that is on has its own pill. The pill follows the hovered segment and springs back (`:hover-follow=\"false\"` pins it); a mouse pick hands the arrow keys back to the page. `pill=\"jelly\"` (the default under the soft look) stretches the pill over the old and new segment, front edge first, and lands it with a small wobble.",
   components: { LpSegmented },
   state: () =>
     reactive({
@@ -41,6 +41,8 @@ export default {
   <LpSegmented v-model="view" :options="viewOpts" block class="w-80" />
   <LpSegmented v-model="inbox" :options="inboxOpts" size="lg" />
   <LpSegmented v-model="inbox" :options="inboxOpts" :hover-follow="false" />
+  <p class="mt-2 text-xs text-muted">\`pill="jelly"\`: the pill stretches across, then wobbles into place</p>
+  <LpSegmented v-model="density" :options="densityOpts" pill="jelly" />
   <p class="mt-2 text-xs text-muted">\`multiple\`: independent toggles, v-model is an array ({{ levels.join(", ") || "none" }})</p>
   <LpSegmented v-model="levels" :options="levelOpts" multiple size="sm" aria-label="Log levels" />
 </div>`,

@@ -23,6 +23,11 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * `multiple` turns it into a bar of independent toggles (log levels to show,
  * series on a chart): `v-model` is then an array, each segment that is on
  * carries its own pill, and none has to stay on.
+ *
+ * `pill="jelly"` (the default under the soft look) swaps the sliding pill for
+ * one that stretches over the old and the new segment as it moves, its front
+ * edge first, then lands with a small wobble (useJellyPill). Keys, hover and
+ * reduced motion behave the same either way.
  */
 import { Motion } from "motion-v"
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui"
@@ -32,6 +37,7 @@ import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { toneLook } from "./tone"
 import { usePillTransition } from "../composables/usePillTransition"
+import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import AttentionDot from "./AttentionDot.vue"
 import LpIcon from "./LpIcon.vue"
 import type { LpOptionBase } from "./options"
@@ -69,10 +75,16 @@ const props = withDefaults(
      * only tints the label.
      */
     hoverFollow?: boolean
+    /**
+     * How the single-choice pill moves: "slide" flies it to the new segment,
+     * "jelly" stretches it over both and lands with a wobble. Unset follows
+     * the look (`Look.pill`; jelly under the soft look), else "slide".
+     */
+    pill?: PillMode
     /** Classes for the parts: root, item, pill, icon, label. */
     ui?: UiOverrides<SegmentedPart>
   }>(),
-  { palette: undefined, size: "md", block: false, hoverFollow: true, multiple: undefined },
+  { palette: undefined, size: "md", block: false, hoverFollow: true, multiple: undefined, pill: undefined },
 )
 
 const emit = defineEmits<{
@@ -95,6 +107,8 @@ const isOn = (value: string) =>
   Array.isArray(props.modelValue) ? props.modelValue.includes(value) : props.modelValue === value
 
 const sizeCls = CONTROL_SIZE
+const pillMode = usePillMode(() => props.pill)
+const jelly = computed(() => pillMode.value === "jelly" && !isMultiple.value)
 
 // The bar sizes itself from `size` and `block`, which is right until a consumer
 // needs it flush against something — `class="p-0"` and `class="rounded-none"`
@@ -108,6 +122,7 @@ const ui = useUi<SegmentedPart>(
       // `w-fit`, not left to the parent: in a column a flex item stretches, and
       // the options sat on the left of an empty bar (the theme studio met it).
       props.block ? "flex w-full" : "w-fit",
+      jelly.value ? "relative" : "",
     ].join(" "),
     item: "lp-tap relative inline-flex h-full items-center justify-center gap-1.5 rounded-inner font-medium outline-none transition-colors duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
     pill: "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
@@ -137,6 +152,19 @@ function pillUnder(value: string): boolean {
   return hovered.value ? hovered.value === value : value === props.modelValue
 }
 
+// The jelly pill is one element for the whole bar, under the same segment.
+const rootRef = ref<{ $el: HTMLElement } | null>(null)
+const jellyKey = computed(() => {
+  if (!jelly.value) return null
+  const key = hovered.value ?? (typeof props.modelValue === "string" ? props.modelValue : null)
+  return props.options.some((opt) => opt.value === key && !opt.disabled) ? key : null
+})
+const jellyPill = useJellyPill({ container: () => rootRef.value?.$el, key: () => jellyKey.value, enabled: () => jelly.value })
+const jellyTone = computed(() => {
+  const opt = props.options.find((o) => o.value === jellyKey.value)
+  return opt && isOn(opt.value) ? tonePill(opt) : ""
+})
+
 /*
  * Drop focus after a pointer pick, as LpTabs does: the bar is a roving-focus
  * group, so a click that leaves focus on a segment quietly hands the arrow
@@ -155,6 +183,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
 <template>
   <FieldWrapper v-bind="wrapper">
   <ToggleGroupRoot
+    ref="rootRef"
     :model-value="isMultiple ? (Array.isArray(modelValue) ? modelValue : []) : modelValue"
     :type="isMultiple ? 'multiple' : 'single'"
     :disabled="field.disabled"
@@ -166,12 +195,23 @@ usePaletteControl({ disabled: () => field.value.disabled })
     @update:model-value="onChange"
     @pointerleave="hovered = null"
   >
+    <!-- The jelly pill: one box for the bar, its edges on two springs. -->
+    <span
+      v-if="jelly && jellyPill.shown.value"
+      class="pointer-events-none absolute z-0"
+      :style="jellyPill.style.value"
+      aria-hidden="true"
+      data-lp-jelly-pill
+    >
+      <span :class="mergeClass(ui.pill, 'transition-colors duration-[var(--duration-medium)]', jellyTone)" data-part="pill" />
+    </span>
     <ToggleGroupItem
       v-for="opt in options"
       :key="opt.value"
       :value="opt.value"
       :disabled="opt.disabled"
       :aria-label="opt.ariaLabel ?? (opt.label ? undefined : opt.value)"
+      :data-pill-key="opt.value"
       :class="mergeClass(ui.item, block ? 'flex-1' : '', size === 'lg' ? 'px-4' : 'px-3', hovered === opt.value ? 'text-ink' : '', isOn(opt.value) ? toneText(opt) : '')"
       data-part="item"
       @pointerenter="onEnter(opt)"
@@ -186,7 +226,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       />
       <!-- Sliding pill behind the active (or hovered) segment. -->
       <Motion
-        v-else-if="pillUnder(opt.value)"
+        v-else-if="!jelly && pillUnder(opt.value)"
         :layout-id="pillId"
         :transition="pillTransition"
         :class="mergeClass(ui.pill, 'transition-colors duration-[var(--duration-medium)]', isOn(opt.value) ? tonePill(opt) : '')"

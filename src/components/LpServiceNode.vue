@@ -4,9 +4,13 @@
  * Smaller than LpInfraNode (a host). Coloured by kind (service/database/infra).
  * depends_on edges connect these across host frames. Tailwind utilities only
  * (no scoped CSS) so styles reach consumer apps via @source.
+ *
+ * `actions` (on the node's data, which is what the canvas forwards, or as a
+ * prop) fan out of the node's top-right corner on hover or focus (LpActionFan).
  */
 import { Handle, Position, type NodeProps } from "@vue-flow/core"
 import { computed } from "vue"
+import LpActionFan, { type ActionFanItem } from "./LpActionFan.vue"
 
 export interface ServiceNodeData {
   name: string
@@ -14,11 +18,20 @@ export interface ServiceNodeData {
   stack?: string
   /** Fade the node back (search miss / not part of the focused node's graph). */
   dimmed?: boolean
+  /** The node's own actions (start, stop, console), fanned out of its corner on hover or focus. */
+  actions?: ActionFanItem[]
 }
 
 // Vue Flow hands a custom node all of NodeProps. Declared, they stop falling
 // through onto the node's root as attributes (position="[object Object]").
-const props = defineProps<Omit<NodeProps<ServiceNodeData>, "selected"> & { selected?: boolean }>()
+const props = defineProps<
+  Omit<NodeProps<ServiceNodeData>, "selected"> & {
+    selected?: boolean
+    /** The node's actions, when it is rendered outside a canvas; `data.actions` otherwise. */
+    actions?: ActionFanItem[]
+  }
+>()
+const fanActions = computed(() => props.actions ?? props.data.actions ?? [])
 
 const kindVar: Record<string, string> = {
   service: "var(--color-brand)",
@@ -36,7 +49,7 @@ const icon = computed(() => kindIcon[props.data.kind ?? "service"] ?? "◇")
 
 <template>
   <div
-    class="flex w-[132px] items-center gap-1.5 rounded-control border bg-surface-soft px-2 py-1.5 transition-[border-color,opacity]"
+    class="relative flex w-[132px] items-center gap-1.5 rounded-control border bg-surface-soft px-2 py-1.5 transition-[border-color,opacity]"
     :class="[
       selected ? 'border-[var(--accent)]' : 'border-line',
       data.dimmed ? 'opacity-30' : 'opacity-100',
@@ -62,5 +75,7 @@ const icon = computed(() => kindIcon[props.data.kind ?? "service"] ?? "◇")
         {{ data.stack }}
       </span>
     </span>
+    <!-- The host is the canvas's node wrapper when there is one: it is what takes focus. -->
+    <LpActionFan v-if="fanActions.length" :actions="fanActions" host=".vue-flow__node" :size="30" :gap="8" :offset="30" />
   </div>
 </template>

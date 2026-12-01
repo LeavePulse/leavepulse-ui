@@ -22,7 +22,10 @@ import type { CloseGuardLabels } from "../composables/useCloseGuard"
 import type { PageGuardLabels } from "../composables/usePageGuard"
 import type { EmojiPickerLabels } from "../components/LpEmojiPicker.vue"
 import type { WaveformLabels } from "../components/LpWaveform.vue"
+import type { LikeButtonLabels } from "../components/LpLikeButton.vue"
 import type { ImageAccordionLabels } from "../components/LpImageAccordion.vue"
+import type { ContextMeterLabels } from "../components/LpContextMeter.vue"
+import type { OtpInputLabels } from "../components/LpOtpInput.vue"
 import type { PaletteControlLabels } from "../composables/usePaletteCommands"
 import type { HintExampleLabels } from "../components/HintSampleTag.vue"
 import type { ActionBarLabels } from "../components/LpActionBar.vue"
@@ -95,6 +98,7 @@ import type { SwipeDeckLabels } from "../components/LpSwipeDeck.vue"
 import type { PullToRefreshLabels } from "../components/LpPullToRefresh.vue"
 import type { ChecklistLabels } from "../components/LpChecklist.vue"
 import type { RadialMenuLabels } from "../components/LpRadialMenu.vue"
+import type { ActionFanLabels } from "../components/LpActionFan.vue"
 import type { BannerLabels } from "../components/LpBanner.vue"
 import type { SplitButtonLabels } from "../components/LpSplitButton.vue"
 import type { UploadListLabels } from "../components/LpUploadList.vue"
@@ -153,6 +157,8 @@ export type KitLabels = {
   emojiPicker: FullLabels<EmojiPickerLabels>
   waveform: FullLabels<WaveformLabels>
   imageAccordion: FullLabels<ImageAccordionLabels>
+  contextMeter: FullLabels<ContextMeterLabels>
+  otpInput: FullLabels<OtpInputLabels>
   codeBlock: FullLabels<CodeBlockLabels>
   codeDisplay: FullLabels<CodeDisplayLabels>
   colorPicker: FullLabels<ColorPickerLabels>
@@ -218,6 +224,7 @@ export type KitLabels = {
   pullToRefresh: FullLabels<PullToRefreshLabels>
   checklist: FullLabels<ChecklistLabels>
   radialMenu: FullLabels<RadialMenuLabels>
+  actionFan: FullLabels<ActionFanLabels>
   banner: FullLabels<BannerLabels>
   splitButton: FullLabels<SplitButtonLabels>
   uploadList: FullLabels<UploadListLabels>
@@ -254,6 +261,7 @@ export type KitLabels = {
   videoTrim: FullLabels<VideoTrimLabels>
   window: FullLabels<WindowLabels>
   workspaces: FullLabels<WorkspaceSwitcherLabels>
+  likeButton: FullLabels<LikeButtonLabels>
 }
 
 export const uk: KitLabels = {
@@ -318,6 +326,8 @@ export const uk: KitLabels = {
     keep: "Редагувати далі",
   },
   imageAccordion: { openImage: "Відкрити зображення в новій вкладці", copyAddress: "Копіювати адресу зображення" },
+  contextMeter: { title: "Контекст", of: "з {limit} токенів", reading: "{used} з {limit} токенів ({percent})", copy: "Копіювати розподіл" },
+  otpInput: { verified: "Підтверджено", rejected: "Невірний код" },
   waveform: { position: "{time} з {total}", seek: "Позиція" },
   emojiPicker: {
     search: "Пошук емодзі",
@@ -696,6 +706,7 @@ export const uk: KitLabels = {
   pullToRefresh: { pull: "Потягніть, щоб оновити", release: "Відпустіть, щоб оновити", refreshing: "Оновлення…", refresh: "Оновити", done: "Оновлено", failed: "Не вдалося оновити" },
   checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти", markDone: "Позначити виконаним", markUndone: "Позначити невиконаним" },
   radialMenu: { open: "Дії" },
+  actionFan: { group: "Дії" },
   banner: { dismiss: "Закрити" },
   splitButton: { more: "Інші варіанти" },
   signaturePad: {
@@ -739,7 +750,20 @@ export const uk: KitLabels = {
     showAfter: "Показати «після»",
     middle: "Розділити навпіл",
   },
-  reactions: { add: "Додати реакцію", count: "{emoji} {count}", mine: "разом із вами", group: "Реакції" },
+  reactions: {
+    add: "Додати реакцію",
+    count: "{emoji} {count}",
+    mine: "разом із вами",
+    group: "Реакції",
+    thumbsUp: "палець угору",
+    heart: "червоне серце",
+    joy: "сльози радості",
+    tada: "хлопавка",
+    wow: "здивування",
+    sad: "плач",
+    fire: "вогонь",
+    eyes: "очі",
+  },
   passwordStrength: {
     length: "Щонайменше {n} символів",
     cases: "Великі й малі літери",
@@ -1044,4 +1068,5 @@ export const uk: KitLabels = {
     cancel: "Скасувати",
     required: "Введіть назву",
   },
+  likeButton: { like: "Подобається", unlike: "Більше не подобається", copy: "Копіювати кількість" },
 }

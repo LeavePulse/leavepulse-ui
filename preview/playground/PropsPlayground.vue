@@ -66,7 +66,7 @@ const controls = computed<Control[]>(() =>
       const kind = kindOf(p)
       const stated = p.description?.match(/(-?\d+(?:\.\d+)?)\s*(?:\.\.|–|—|to)\s*(-?\d+(?:\.\d+)?)/)
       const range = stated ? ([Number(stated[1]), Number(stated[2])] as [number, number]) : undefined
-      return kind ? [{ name: camel(p.name), kind, choices: p.choices, base: unquote(p.default) ?? (kind === "boolean" ? false : undefined), range }] : []
+      return kind ? [{ name: camel(p.name), kind, choices: p.choices, base: p.default === "undefined" ? undefined : (unquote(p.default) ?? (kind === "boolean" ? false : undefined)), range }] : []
     }),
 )
 const controlled = computed(() => new Set(controls.value.map((c) => c.name)))

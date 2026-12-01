@@ -18,6 +18,7 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui"
 import { computed, nextTick, onMounted, ref, useId, watch, type FunctionalComponent } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { usePillTransition } from "../composables/usePillTransition"
+import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import { useStepHistory } from "../composables/useOverlayHistory"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpSkeleton from "./LpSkeleton.vue"
@@ -76,6 +77,13 @@ const props = withDefaults(
      */
     hoverFollow?: boolean
     /**
+     * How the marker moves between tabs: "slide" flies it there, "jelly"
+     * stretches it over the old and new tab, front edge first, and lands with
+     * a small wobble. Unset follows the look (`Look.pill`; jelly under the
+     * soft look), else "slide".
+     */
+    pill?: PillMode
+    /**
      * Icons only, the label kept for screen readers and shown on hover. For a
      * header that cannot fit every label: a tab cut off at the edge, or hidden
      * under the actions beside it, cannot be reached at all. Tabs without an
@@ -93,7 +101,7 @@ const props = withDefaults(
     /** Classes for the parts: list (the strip's frame), trigger, indicator (the sliding marker), panel. */
     ui?: UiOverrides<TabsPart>
   }>(),
-  { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined },
+  { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined, pill: undefined },
 )
 
 const bottom = computed(() => props.variant === "bottom")
@@ -198,6 +206,18 @@ function pillUnder(value: string, active?: string): boolean {
   return hovered.value ? hovered.value === value : active === value
 }
 
+// The jelly marker: one element for the row, under the same tab, its two
+// edges on springs (useJellyPill). It lives in the tablist, so it scrolls
+// with the tabs.
+const pillMode = usePillMode(() => props.pill)
+const jelly = computed(() => pillMode.value === "jelly")
+const jellyKey = computed(() => {
+  if (!jelly.value) return null
+  const key = !bottom.value && hovered.value ? hovered.value : current.value
+  return props.items.some((item) => item.value === key) ? key : null
+})
+const jellyPill = useJellyPill({ container: () => list.value?.$el, key: () => jellyKey.value, enabled: () => jelly.value })
+
 /*
  * Drop focus after a mouse pick.
  *
@@ -237,7 +257,10 @@ const ui = useUi<TabsPart>(
           : ["absolute inset-0 z-0 rounded-inner shadow-sm", props.accent ? "border border-brand/35 bg-brand/12" : "border border-line bg-surface-raised"].join(" "),
     panel: "mt-3 overflow-hidden",
     row: props.variant === "contained" ? "p-1" : "",
-    tablist: bottom.value ? BOTTOM_BAR : ["flex w-max min-w-full gap-1", props.variant === "underline" ? "border-b border-line" : ""].join(" "),
+    tablist: [
+      bottom.value ? BOTTOM_BAR : ["flex w-max min-w-full gap-1", props.variant === "underline" ? "border-b border-line" : ""].join(" "),
+      jelly.value ? "relative" : "",
+    ].join(" "),
   }),
   () => props.ui,
 )
@@ -272,6 +295,15 @@ usePaletteCommands(() => props.items.map(item => ({
       @pointerleave="hovered = null"
       @mousedown.capture="holdMousePick"
     >
+      <span
+        v-if="jelly && jellyPill.shown.value"
+        class="pointer-events-none absolute z-0"
+        :style="jellyPill.style.value"
+        aria-hidden="true"
+        data-lp-jelly-pill
+      >
+        <span :class="ui.indicator" data-part="indicator" />
+      </span>
       <!-- Passthrough when the tab has no menu, so it keeps the native one. -->
       <LpContextMenu
         v-for="item in items"
@@ -283,6 +315,7 @@ usePaletteCommands(() => props.items.map(item => ({
       <TabsTrigger
         :value="item.value"
         :disabled="item.disabled"
+        :data-pill-key="item.value"
         :title="compact && item.icon && !bottom ? item.label : undefined"
         :class="mergeClass(hovered === item.value && !bottom ? 'text-ink' : !hoverFollow && !bottom ? 'text-muted hover:text-ink' : 'text-muted', ui.trigger)"
         data-part="trigger"
@@ -294,7 +327,7 @@ usePaletteCommands(() => props.items.map(item => ({
              "bottom", a filled pill otherwise. All slide between tabs via the
              shared motion layoutId. -->
         <Motion
-          v-if="pillUnder(item.value, current)"
+          v-if="!jelly && pillUnder(item.value, current)"
           :layout-id="pillId"
           :transition="pillTransition"
           :class="ui.indicator"

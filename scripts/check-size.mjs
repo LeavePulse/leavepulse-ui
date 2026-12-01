@@ -23,12 +23,14 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
  * components, and a button carries it through its loader. The synthesiser
  * is not in these numbers: it loads only when sound is on. Most of the button
  * is tailwind-merge and @iconify/vue, which every component shares; most of
- * the topology is Vue Flow, which nothing else pulls in.
+ * the topology is Vue Flow, which nothing else pulls in. Modal and palette
+ * moved up a step (72.1, 113.9) when the like button brought its hearts into
+ * the kit's icon set, which every icon-drawing component carries.
  */
 const SCENARIOS = {
   button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
-  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 72 },
-  palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 114 },
+  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 73.5 },
+  palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 115.5 },
   topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 170 },
   icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },
 }

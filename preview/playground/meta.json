@@ -152,6 +152,113 @@
    }
   ]
  },
+ "LpActionFan": {
+  "props": [
+   {
+    "name": "actions",
+    "type": "ActionFanItem[]",
+    "required": true,
+    "description": "The buttons, first to come out first."
+   },
+   {
+    "name": "corner",
+    "type": "ActionFanCorner | undefined",
+    "required": false,
+    "default": "\"top-right\"",
+    "description": "Which corner of the host the fan lives in.",
+    "choices": [
+     "top-right",
+     "top-left",
+     "bottom-right",
+     "bottom-left"
+    ]
+   },
+   {
+    "name": "host",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A selector for the host, matched from the fan up (`closest`), for when the\nelement that should open the fan is an ancestor further out than the\nfan's parent (a canvas node's wrapper). The parent when omitted or unmatched."
+   },
+   {
+    "name": "radius",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The host's corner radius, px. Read from the parent's style when omitted."
+   },
+   {
+    "name": "offset",
+    "type": "number | undefined",
+    "required": false,
+    "default": "40",
+    "description": "How far the arc runs outside the corner's own curve, px 0..120."
+   },
+   {
+    "name": "size",
+    "type": "number | undefined",
+    "required": false,
+    "default": "36",
+    "description": "Button diameter, px 24..56."
+   },
+   {
+    "name": "gap",
+    "type": "number | undefined",
+    "required": false,
+    "default": "12",
+    "description": "Space between neighbouring buttons along the arc, px 0..40."
+   },
+   {
+    "name": "travel",
+    "type": "number | undefined",
+    "required": false,
+    "default": "55",
+    "description": "How far each button travels out of the corner, px 0..120."
+   },
+   {
+    "name": "bounce",
+    "type": "number | undefined",
+    "required": false,
+    "default": "20",
+    "description": "Spring feel 0..100: how much each button rings past its place."
+   },
+   {
+    "name": "stagger",
+    "type": "number | undefined",
+    "required": false,
+    "default": "50",
+    "description": "Delay between one button setting off and the next, ms 0..200."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Never open (the buttons stay tucked away and out of the Tab order)."
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Hold the fan out (true) or shut (false). Left unset, it follows hover and\nfocus; `v-model:open` follows them too and lets the app read or set it."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ActionFanLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "update:open",
+    "type": "[open: boolean]"
+   },
+   {
+    "name": "select",
+    "type": "[item: ActionFanItem]"
+   }
+  ],
+  "slots": []
+ },
  "LpActivityLine": {
   "props": [
    {
@@ -331,7 +438,16 @@
     "name": "state",
     "type": "AgentState | undefined",
     "required": false,
-    "default": "\"thinking\""
+    "default": "\"thinking\"",
+    "choices": [
+     "idle",
+     "thinking",
+     "searching",
+     "writing",
+     "waiting",
+     "done",
+     "error"
+    ]
    },
    {
     "name": "label",
@@ -758,12 +874,12 @@
     "type": "[value: boolean]"
    },
    {
-    "name": "update:collapsed",
-    "type": "[keys: string[]]"
-   },
-   {
     "name": "select",
     "type": "[item: SidebarItem]"
+   },
+   {
+    "name": "update:collapsed",
+    "type": "[keys: string[]]"
    },
    {
     "name": "update:compact",
@@ -1093,7 +1209,14 @@
     "name": "size",
     "type": "Size | undefined",
     "required": false,
-    "default": "\"md\""
+    "default": "\"md\"",
+    "choices": [
+     "xs",
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ]
    },
    {
     "name": "shape",
@@ -1443,6 +1566,13 @@
     "name": "labels",
     "type": "Partial<BottomNavLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "pill",
+    "type": "PillMode | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "How the current page is marked: \"slide\" is a bar along the top edge that\nflies between pages; \"jelly\" opens the current page's label beside its\nicon over a tile that stretches across and lands with a wobble. Unset\nfollows the look (`Look.pill`; jelly under the soft look), else \"slide\"."
    },
    {
     "name": "ui",
@@ -1862,6 +1992,18 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "A gradient runs round the edge — for the one card that must be noticed\nfirst (\"new\", \"recommended\"). Same effect as LpGlowBorder; static where\nthe browser cannot animate it, still under reduced motion."
+   },
+   {
+    "name": "actions",
+    "type": "ActionFanItem[] | undefined",
+    "required": false,
+    "description": "The card's own actions, tucked into a corner (LpActionFan): they fan out\nwhen the pointer or focus enters the card, and are offered in the\nright-click menu too, after `menuItems`."
+   },
+   {
+    "name": "actionsCorner",
+    "type": "ActionFanCorner | undefined",
+    "required": false,
+    "description": "Which corner the `actions` live in."
    },
    {
     "name": "ui",
@@ -3597,6 +3739,83 @@
    }
   ]
  },
+ "LpContextMeter": {
+  "props": [
+   {
+    "name": "parts",
+    "type": "SharePart<unknown>[]",
+    "required": true,
+    "description": "What fills the window, in order: each kind's tokens and its tone (a tone name or any CSS colour; unset takes the chart palette)."
+   },
+   {
+    "name": "limit",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The window's size in tokens. Default: one dot per `per` tokens, `cols` × `rows` dots."
+   },
+   {
+    "name": "per",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Tokens per dot. Default 1000, or the limit spread over the dots when `limit` is given."
+   },
+   {
+    "name": "cols",
+    "type": "number | undefined",
+    "required": false,
+    "default": "20",
+    "description": "Dots across, 4..40."
+   },
+   {
+    "name": "rows",
+    "type": "number | undefined",
+    "required": false,
+    "default": "10",
+    "description": "Rows of dots, 1..20."
+   },
+   {
+    "name": "variant",
+    "type": "\"bar\" | \"dots\" | undefined",
+    "required": false,
+    "default": "\"dots\"",
+    "description": "A field of dots, or one bar.",
+    "choices": [
+     "bar",
+     "dots"
+    ]
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The meter's name, read first (default \"Context\")."
+   },
+   {
+    "name": "format",
+    "type": "((tokens: number) => string) | undefined",
+    "required": false,
+    "description": "How a token count is written in the legend and the caption."
+   },
+   {
+    "name": "hideLegend",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ContextMeterLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<Part, string>> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpContextSwitcher": {
   "props": [
    {
@@ -4457,7 +4676,13 @@
     "name": "direction",
     "type": "Direction | undefined",
     "required": false,
-    "description": "Edge the drawer attaches to. `side` is a back-compat alias (left/right)."
+    "description": "Edge the drawer attaches to. `side` is a back-compat alias (left/right).",
+    "choices": [
+     "top",
+     "bottom",
+     "left",
+     "right"
+    ]
    },
    {
     "name": "side",
@@ -4930,6 +5155,24 @@
     "type": "number | undefined",
     "required": false,
     "default": "34"
+   },
+   {
+    "name": "bounce",
+    "type": "number | undefined",
+    "required": false,
+    "default": "40",
+    "description": "0..100: how far the morph rings past its size before it settles (40: one visible overshoot; 0 none)."
+   },
+   {
+    "name": "tone",
+    "type": "\"black\" | \"white\" | undefined",
+    "required": false,
+    "default": "\"black\"",
+    "description": "The pill's colour: black (default) or white.",
+    "choices": [
+     "black",
+     "white"
+    ]
    }
   ],
   "events": [],
@@ -5093,7 +5336,7 @@
   "events": [
    {
     "name": "pick",
-    "type": "[item: EmojiItem, how: { keep: boolean; }]"
+    "type": "[item: EmojiItem, how: { keep: boolean; from?: HTMLElement | undefined; }]"
    },
    {
     "name": "update:set",
@@ -5629,12 +5872,12 @@
     "type": "[node: FileNode]"
    },
    {
-    "name": "pick",
-    "type": "[node: FileNode, mode: \"toggle\" | \"range\"]"
-   },
-   {
     "name": "select",
     "type": "[node: FileNode]"
+   },
+   {
+    "name": "pick",
+    "type": "[node: FileNode, mode: \"toggle\" | \"range\"]"
    },
    {
     "name": "focus",
@@ -6765,6 +7008,12 @@
     "type": "Record<string, InfraRoleStyle> | undefined",
     "required": false,
     "description": "Extra/overriding role styles, merged over the defaults below."
+   },
+   {
+    "name": "actions",
+    "type": "ActionFanItem[] | undefined",
+    "required": false,
+    "description": "The node's actions, when it is rendered outside a canvas; `data.actions` otherwise."
    }
   ],
   "events": [],
@@ -7348,6 +7597,87 @@
    }
   ]
  },
+ "LpLikeButton": {
+  "props": [
+   {
+    "name": "tone",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"danger\"",
+    "description": "The heart and the ring: a tone name (danger, brand, success, warning…) or a theme colour."
+   },
+   {
+    "name": "burst",
+    "type": "string[] | undefined",
+    "required": false,
+    "default": "[\"danger\", \"warning\", \"brand\", \"success\"]",
+    "description": "The dots of the burst, pair by pair (tone names), repeated round the seven pairs."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"lucide:heart\"",
+    "description": "The icon; a filled heart reads best."
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "sm",
+     "lg"
+    ]
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "format",
+    "type": "((n: number) => string) | undefined",
+    "required": false,
+    "description": "How the count is written; the locale's grouping by default."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<LikeButtonLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LikeButtonPart, string>> | undefined",
+    "required": false
+   },
+   {
+    "name": "liked",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The viewer likes it."
+   },
+   {
+    "name": "count",
+    "type": "number | undefined",
+    "required": false,
+    "description": "How many like it, the viewer included; unset hides the number."
+   }
+  ],
+  "events": [
+   {
+    "name": "update:liked",
+    "type": "[value: boolean]"
+   },
+   {
+    "name": "update:count",
+    "type": "[value: number | undefined]"
+   }
+  ],
+  "slots": []
+ },
  "LpLink": {
   "props": [
    {
@@ -7422,6 +7752,45 @@
    }
   ]
  },
+ "LpLiquidGlass": {
+  "props": [
+   {
+    "name": "bend",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0.75",
+    "description": "How strongly the rim bends what is behind, 0..1."
+   },
+   {
+    "name": "fringe",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0.3",
+    "description": "How far the colours part at the rim, 0..0.4."
+   },
+   {
+    "name": "frost",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0",
+    "description": "A blur under the bend, px, for legibility over busy content."
+   },
+   {
+    "name": "radius",
+    "type": "number | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The corner the refraction follows, px; unset reads the element's border radius."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpLiquidToggle": {
   "props": [
    {
@@ -7479,14 +7848,26 @@
     "name": "variant",
     "type": "LoaderVariant | undefined",
     "required": false,
-    "description": "`spinner` for a spot (a button, a row, a field); `dots` for something\nconversational (typing, connecting); `bar` for a region across its width\n(the top of a card or a page)."
+    "description": "`spinner` for a spot (a button, a row, a field); `dots` for something\nconversational (typing, connecting); `bar` for a region across its width\n(the top of a card or a page).",
+    "choices": [
+     "spinner",
+     "dots",
+     "bar",
+     "grid"
+    ]
    },
    {
     "name": "size",
     "type": "LoaderSize | undefined",
     "required": false,
     "default": "\"md\"",
-    "description": "`inline` sizes the mark from the font (a 1em spinner), so it fits a\nbutton or a line of text at whatever size that text is."
+    "description": "`inline` sizes the mark from the font (a 1em spinner), so it fits a\nbutton or a line of text at whatever size that text is.",
+    "choices": [
+     "inline",
+     "sm",
+     "md",
+     "lg"
+    ]
    },
    {
     "name": "tone",
@@ -8417,7 +8798,13 @@
     "type": "Breakpoint | undefined",
     "required": false,
     "default": "\"lg\"",
-    "description": "Breakpoint below which the rail becomes a drawer."
+    "description": "Breakpoint below which the rail becomes a drawer.",
+    "choices": [
+     "sm",
+     "md",
+     "lg",
+     "xl"
+    ]
    },
    {
     "name": "navLabel",
@@ -8650,12 +9037,12 @@
     "type": "[value: boolean]"
    },
    {
-    "name": "clear",
-    "type": "[]"
-   },
-   {
     "name": "select",
     "type": "[item: NotificationItem]"
+   },
+   {
+    "name": "clear",
+    "type": "[]"
    },
    {
     "name": "action",
@@ -8797,12 +9184,12 @@
     "type": "[id: string]"
    },
    {
-    "name": "clear",
-    "type": "[]"
-   },
-   {
     "name": "select",
     "type": "[item: NotificationItem]"
+   },
+   {
+    "name": "clear",
+    "type": "[]"
    },
    {
     "name": "action",
@@ -9060,6 +9447,17 @@
      "up",
      "down"
     ]
+   },
+   {
+    "name": "motion",
+    "type": "\"pop\" | \"roll\" | undefined",
+    "required": false,
+    "default": "\"roll\"",
+    "description": "How a change shows: \"roll\" turns the digit wheels through the values in\nbetween; \"pop\" lands at once and pops in only the changed digits, rising\nfrom a slight blur one after another (from below when growing, from\nabove when shrinking; `trend` forces one way).",
+    "choices": [
+     "pop",
+     "roll"
+    ]
    }
   ],
   "events": [],
@@ -9133,6 +9531,23 @@
      "sm",
      "lg"
     ]
+   },
+   {
+    "name": "labels",
+    "type": "Partial<OtpInputLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "status",
+    "type": "\"error\" | \"idle\" | \"success\" | undefined",
+    "required": false,
+    "default": "\"idle\"",
+    "description": "How the code fared: \"success\" fuses the cells into a \"Verified\" capsule,\n\"error\" shivers the row and drains the code out; \"idle\" is plain entry.\nBind with `v-model:status`: typing after a refusal sets it back to \"idle\".",
+    "choices": [
+     "error",
+     "idle",
+     "success"
+    ]
    }
   ],
   "events": [
@@ -9143,6 +9558,10 @@
    {
     "name": "complete",
     "type": "[value: string]"
+   },
+   {
+    "name": "update:status",
+    "type": "[value: \"error\" | \"idle\" | \"success\"]"
    }
   ],
   "slots": []
@@ -10589,6 +11008,27 @@
     "type": "((value: number) => string) | undefined",
     "required": false,
     "description": "Label over each thumb while it is in use: `(value) => \"1:05\"`."
+   },
+   {
+    "name": "valuePill",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Each end's value in a pill that rises while the slider is hovered, focused or dragged and trails its thumb on a softer spring."
+   },
+   {
+    "name": "lag",
+    "type": "number | undefined",
+    "required": false,
+    "default": "50",
+    "description": "0..100: how far the value pills hang back behind their thumbs (0 keeps up, 100 trails well behind)."
+   },
+   {
+    "name": "rubber",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Dragging past either end stretches the track with diminishing returns and springs back when let go."
    }
   ],
   "events": [
@@ -10701,10 +11141,10 @@
    },
    {
     "name": "choices",
-    "type": "string[] | undefined",
+    "type": "ReactionChoice[] | undefined",
     "required": false,
     "default": "[\"👍\", \"❤️\", \"😂\", \"🎉\", \"😮\", \"😢\", \"🔥\", \"👀\"]",
-    "description": "What the add button offers."
+    "description": "What the add button offers: emoji, or `{ emoji, label }` to name one in the picker's tip."
    },
    {
     "name": "max",
@@ -11033,6 +11473,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Wrap to the available width instead of keeping a single line."
+   },
+   {
+    "name": "stagger",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Roll per character: only the characters that changed move, each this\nmany ms after the changed one to its right. 0 rolls the changed run as\none piece. Ignored with a slot or `wrap`."
    }
   ],
   "events": [],
@@ -11497,6 +11943,13 @@
     "description": "The pill glides under the hovered segment and springs back on leave (the\ndefault, as in LpTabs). False pins it to the selected segment and hover\nonly tints the label."
    },
    {
+    "name": "pill",
+    "type": "PillMode | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "How the single-choice pill moves: \"slide\" flies it to the new segment,\n\"jelly\" stretches it over both and lands with a wobble. Unset follows\nthe look (`Look.pill`; jelly under the soft look), else \"slide\"."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<SegmentedPart, string>> | undefined",
     "required": false,
@@ -11804,6 +12257,12 @@
     "name": "selected",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "actions",
+    "type": "ActionFanItem[] | undefined",
+    "required": false,
+    "description": "The node's actions, when it is rendered outside a canvas; `data.actions` otherwise."
    }
   ],
   "events": [],
@@ -12390,12 +12849,12 @@
     "type": "[value: boolean]"
    },
    {
-    "name": "update:collapsed",
-    "type": "[keys: string[]]"
-   },
-   {
     "name": "select",
     "type": "[item: SidebarItem]"
+   },
+   {
+    "name": "update:collapsed",
+    "type": "[keys: string[]]"
    },
    {
     "name": "update:compact",
@@ -12908,13 +13367,14 @@
    },
    {
     "name": "variant",
-    "type": "\"field\" | \"rail\" | undefined",
+    "type": "\"field\" | \"rail\" | \"wake\" | undefined",
     "required": false,
     "default": "\"rail\"",
     "description": "`field`: the slider is a whole control row, a knob on an instrument\npanel. The fill is the value, the name sits inside at the start and the\nreading at the end (\"Bend 60\"); drag anywhere along it, or use the keys.",
     "choices": [
      "field",
-     "rail"
+     "rail",
+     "wake"
     ]
    },
    {
@@ -12927,7 +13387,28 @@
     "name": "format",
     "type": "((value: number) => string) | undefined",
     "required": false,
-    "description": "`field`: how the reading is written (default: the number, in the locale)."
+    "description": "How the reading is written, in the `field` row, the value pill and to a screen reader (default: the number, in the locale)."
+   },
+   {
+    "name": "valuePill",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "`rail`, `wake`: the value in a tag over the knob while hovered, focused or dragged, trailing it on a softer spring."
+   },
+   {
+    "name": "lag",
+    "type": "number | undefined",
+    "required": false,
+    "default": "50",
+    "description": "0..100: how far the value pill hangs back behind the knob (0 keeps up, 100 trails well behind)."
+   },
+   {
+    "name": "rubber",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Dragging past either end stretches the track with diminishing returns and springs back when let go."
    }
   ],
   "events": [
@@ -13864,6 +14345,12 @@
     "name": "iconSize",
     "type": "number | undefined",
     "required": false
+   },
+   {
+    "name": "expand",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Bottom bar only: the label opens beside the icon while active, folded otherwise."
    }
   ],
   "events": [],
@@ -14471,6 +14958,13 @@
     "required": false,
     "default": "true",
     "description": "The marker glides under the hovered tab and springs back on leave (the\ndefault). False pins it to the selected tab: calmer for a dense header\nwhere the pointer crosses the bar on its way elsewhere."
+   },
+   {
+    "name": "pill",
+    "type": "PillMode | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "How the marker moves between tabs: \"slide\" flies it there, \"jelly\"\nstretches it over the old and new tab, front edge first, and lands with\na small wobble. Unset follows the look (`Look.pill`; jelly under the\nsoft look), else \"slide\"."
    },
    {
     "name": "compact",
@@ -15243,7 +15737,15 @@
     "type": "ToasterPosition | undefined",
     "required": false,
     "default": "\"bottom-right\"",
-    "description": "Where the toasts stand. They slide in from that side and swipe away toward it."
+    "description": "Where the toasts stand. They slide in from that side and swipe away toward it.",
+    "choices": [
+     "top-left",
+     "top-center",
+     "top-right",
+     "bottom-left",
+     "bottom-center",
+     "bottom-right"
+    ]
    },
    {
     "name": "icons",
@@ -15266,6 +15768,16 @@
     "choices": [
      "list",
      "stack"
+    ]
+   },
+   {
+    "name": "stackOrder",
+    "type": "\"urgent\" | \"newest\" | undefined",
+    "required": false,
+    "description": "Which toast the stack puts in front. `urgent` (default): an error, then a\nwarning, stays in front while it is up, and calmer news lines up behind\nit, so \"read your mail\" never covers \"the deploy failed\"; newest first\nwithin the same urgency. `newest`: strictly the latest in front.",
+    "choices": [
+     "urgent",
+     "newest"
     ]
    }
   ],
@@ -15416,15 +15928,15 @@
    },
    {
     "name": "legendPosition",
-    "type": "\"top-left\" | \"top-right\" | \"bottom-left\" | \"bottom-right\" | undefined",
+    "type": "\"top-right\" | \"top-left\" | \"bottom-right\" | \"bottom-left\" | undefined",
     "required": false,
     "default": "\"bottom-left\"",
     "description": "Where the legend sits. Defaults to bottom-left: hosts commonly float a\ntoolbar across the top, which would cover a top-anchored legend, and the\nminimap owns the bottom-right.",
     "choices": [
-     "top-left",
      "top-right",
-     "bottom-left",
-     "bottom-right"
+     "top-left",
+     "bottom-right",
+     "bottom-left"
     ]
    },
    {

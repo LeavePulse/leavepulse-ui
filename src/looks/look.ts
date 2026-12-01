@@ -51,6 +51,12 @@ export interface Look {
   sound?: SoundPack
   /** How LpToaster lays its toasts out when it is not told: a column, or a stack that fans open on hover. */
   toasts?: "list" | "stack"
+  /**
+   * How LpSegmented, LpTabs and LpBottomNav mark the selection when not told:
+   * `slide` (a pill that flies to the new item) or `jelly` (it stretches over
+   * the old and new items, then lands with a wobble; see `useJellyPill`).
+   */
+  pill?: "slide" | "jelly"
   /** Classes for components' parts that come with the look: under the app's config, over the kit's own. See `useUi`. */
   ui?: UiParts
 }

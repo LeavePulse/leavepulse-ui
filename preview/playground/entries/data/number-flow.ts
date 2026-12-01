@@ -26,6 +26,7 @@ export default {
       <LpNumberFlow class="font-mono text-4xl font-medium text-ink" :value="n" grouped />
       <LpNumberFlow class="font-mono text-4xl font-medium text-brand" :value="n" compact />
       <LpNumberFlow class="font-mono text-2xl text-muted-strong" :value="money" prefix="€" :decimals="2" grouped />
+      <LpNumberFlow class="font-mono text-2xl text-ink" :value="n" grouped motion="pop" />
     </div>
     <div class="flex flex-wrap gap-2">
       <LpButton size="sm" variant="soft" @click="n = 10000; money = 8420.5">10k</LpButton>
@@ -35,7 +36,7 @@ export default {
     </div>
     <p class="text-xs text-muted">
       The distance is covered in one beat — stepping by +1 from 10k to 1M would
-      take a month. \`compact\` abbreviates; without it the figure stays exact.
+      take a month. \`compact\` abbreviates; without it the figure stays exact. \`motion="pop"\` lands at once and pops in only the changed digits, from below as it grows, above as it shrinks.
     </p>
   </div>
 

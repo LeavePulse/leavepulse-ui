@@ -71,7 +71,7 @@ test("reactions toggle, and the add button picks a new one", async ({ page }) =>
   await expect(page.getByTestId("reactions")).toHaveText("👍3*")
   await expect(page.getByRole("button", { name: "👍 3, including you" })).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "Add reaction" }).click()
-  await page.getByRole("button", { name: "🎉" }).click()
+  await page.getByRole("button", { name: "party popper" }).click()
   await expect(page.getByTestId("reactions")).toHaveText("👍3* 🎉1*")
   await page.getByRole("button", { name: "🎉 1, including you" }).click()
   await expect(page.getByTestId("reactions")).toHaveText("👍3*")

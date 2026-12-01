@@ -53,7 +53,7 @@ const importLine = computed(() => {
 })
 
 /* The stage is the knobs playground when the page is about one component; a comparison page leads with its example. */
-const staged = computed(() => !!lead.value && !props.entry.related)
+const staged = computed(() => !!lead.value && (!props.entry.related || props.entry.stage === "context"))
 const leadLine = computed(() => firstSentence(props.entry.description))
 const restOfDescription = computed(() => afterLeadText(props.entry.description))
 

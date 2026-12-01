@@ -87,6 +87,7 @@ export const COMPONENT_NAMES = [
   "LpKeys",
   "LpLightbox",
   "LpLink",
+  "LpLiquidGlass",
   "LpLiquidToggle",
   "LpLiveRegion",
   "LpLoader",

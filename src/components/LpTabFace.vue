@@ -4,6 +4,11 @@
  * and a trailing dot or count where there is no icon to carry them. Shared by
  * LpTabs and LpBottomNav, so a section tab and a page in the bottom bar read
  * the same. Not exported on its own.
+ *
+ * `expand` (with `bottom`) is the expanding bar: the icon alone, the label
+ * opening beside it only while the tab is active, on the kit's spring curve.
+ * The label stays in the accessibility tree while folded, so the tab keeps
+ * its name.
  */
 import AttentionDot from "./AttentionDot.vue"
 import LpBadge from "./LpBadge.vue"
@@ -16,6 +21,8 @@ defineProps<{
   compact?: boolean
   active?: boolean
   iconSize?: number
+  /** Bottom bar only: the label opens beside the icon while active, folded otherwise. */
+  expand?: boolean
 }>()
 </script>
 
@@ -36,7 +43,15 @@ defineProps<{
       </LpBadge>
     </Transition>
   </span>
-  <span class="relative z-10" :class="bottom ? 'max-w-full truncate' : compact && item.icon ? 'sr-only' : ''">{{ item.label }}</span>
+  <span
+    v-if="expand && item.icon"
+    class="relative z-10 grid min-w-0 transition-[grid-template-columns,opacity] duration-[var(--duration-slow)] ease-[var(--ease-spring)] motion-reduce:transition-none"
+    :class="active ? 'grid-cols-[1fr] opacity-100' : 'grid-cols-[0fr] opacity-0'"
+    data-lp-tab-label
+  >
+    <span class="min-w-0 truncate"><span class="ps-1.5">{{ item.label }}</span></span>
+  </span>
+  <span v-else class="relative z-10" :class="bottom ? 'max-w-full truncate' : compact && item.icon ? 'sr-only' : ''">{{ item.label }}</span>
   <AttentionDot v-if="item.dot && !item.icon" />
   <!-- The count rolls when it changes, and the chip scales in and out
        rather than popping. -->

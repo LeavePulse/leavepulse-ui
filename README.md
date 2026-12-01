@@ -386,10 +386,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-207 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+211 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (45)</summary>
+<summary><b>Basics</b> (46)</summary>
 
 - `LpAccordion`: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form.
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
@@ -411,6 +411,7 @@ from the comment that opens the component.
 - `LpEmptyState`: What a list or page shows when there is nothing in it yet: an icon, a line and an action.
 - `LpIcon`: Icon — wrapper over @iconify/vue.
 - `LpIdenticon`: A face for something that has no picture: a mirrored pixel pattern and a colour, both derived from `seed` (an id, a username, a key's fingerprint).
+- `LpLikeButton`: A heart with its count, under a post, a comment, a build someone shipped.
 - `LpLink`: A link that renders the app's router link for internal targets and a plain anchor for external ones.
 - `LpLoader`: The kit's loading indicator: a spinner, three dots, an indeterminate bar or a 3×3 grid lit corner to corner (the pixel-styled one).
 - `LpMasonry`: Items of different heights packed into columns without the ragged gaps a grid leaves: memo cards, screenshots, mod tiles.
@@ -532,9 +533,11 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Navigation</b> (17)</summary>
+<summary><b>Navigation</b> (19)</summary>
 
 - `LpActionBar`: A bar that rises from the bottom of the window to ask for one decision, then leaves.
+- `LpActionFan`: A card's own actions, tucked into one of its corners until they are wanted: a node's start / stop / console / settings, a card's share and edit.
+- `LpBottomNav`: A phone app's bottom navigation: the main pages along the bottom edge, each a real link (or a button that emits `select`), the current one marked by a bar that slides between them, and "More" last…
 - `LpBreadcrumbs`: Where the page sits in the app, as a trail of links.
 - `LpCommandPalette`: Command palette (⌘K).
 - `LpContextMenu`: Right-click context menu (reka ContextMenu).
@@ -555,10 +558,11 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>AI</b> (3)</summary>
+<summary><b>AI</b> (4)</summary>
 
 - `LpAgentStatus`: What an assistant is up to, as an orb and a line: thinking, searching, writing, waiting on the person, done or failed.
 - `LpChatComposer`: Where a message to an assistant (or a person) is written: a box that grows with the text, files attached by the clip, a paste or a drop, and a send button that turns into stop while the answer is c…
+- `LpContextMeter`: How full an AI chat's context window is, and with what: a field of dots, one per `per` tokens (20 × 10 by default), where each kind of content (system prompt, tools, messages, files) fills its own…
 - `LpGhostInput`: A field that offers the rest of the line as you type, greyed after the caret: a search that knows the common queries, a commit message, a command, a prompt to an assistant.
 
 </details>
@@ -578,15 +582,16 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Motion</b> (23)</summary>
+<summary><b>Motion</b> (24)</summary>
 
 - `LpAnimatedBeam`: Lines between boxes with a light running along them: "how it works" on a landing page (server → agent → panel → Discord).
 - `LpCollapse`: Shows and hides content by folding it open and shut: the box grows from nothing to the content's own height (or width), and back.
 - `LpDisclosure`: Collapsible "show more" section built on reka Collapsible.
-- `LpDynamicIsland`: A small dark pill that grows into whatever is going on and shrinks back when it is over: an upload's progress, a call, a timer, "deployed".
+- `LpDynamicIsland`: A small pill that grows into whatever is going on and shrinks back when it is over: an upload's progress, a call, a timer, "deployed".
 - `LpGlowBorder`: A gradient that runs round the edge of whatever it wraps.
 - `LpHighlight`: A phrase marked the way a pen would: a highlighter sweep, an underline or a circle drawn round it, as it comes into view.
 - `LpImageTrail`: Images left behind the pointer as it crosses an area: a landing page's hero, a gallery's cover, a "made with" wall.
+- `LpLiquidGlass`: A pane of liquid glass, the way Apple's newest interfaces draw it: the page behind it is not just blurred but bent.
 - `LpMagnetic`: Leans what it wraps toward a nearby pointer and lets it spring back when the pointer leaves.
 - `LpMarquee`: A row (or column) that scrolls on its own, round and round: partner logos, games supported, testimonials, a news ticker in the launcher.
 - `LpMorphCard`: A card that grows into its own dialog and shrinks back into place: a server card into its details, a game tile into its page, a feature into its full story.
@@ -628,11 +633,10 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Shell, layout and other</b> (22)</summary>
+<summary><b>Shell, layout and other</b> (21)</summary>
 
 - `LpApp`: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
 - `LpAppShell`: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
-- `LpBottomNav`: A phone app's bottom navigation: the main pages along the bottom edge, each a real link (or a button that emits `select`), the current one marked by a bar that slides between them, and "More" last…
 - `LpCommandScope`: A registry of commands for LpCommandPalette: what the page and its fields offer, nested scopes first.
 - `LpConfirmHost`: Renders the requests made through `confirm()` / `useConfirm()`.
 - `LpContextSwitcher`: Which of an app's contexts the rail is showing — a server, a workspace, a machine, a part of the product — and the menu to change it.

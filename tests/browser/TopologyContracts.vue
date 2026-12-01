@@ -36,6 +36,16 @@ const statusNodes: TopologyNode[] = [
   { id: "gone", position: { x: 520, y: 0 }, data: { name: "Gone", role: "host", status: "down" } },
   { id: "legacy", position: { x: 780, y: 0 }, data: { name: "Legacy", role: "host", online: false } },
 ]
+const ran = (id: string) => () => note({ ran: id })
+const fanActions = [
+  { id: "start", label: "Start", icon: "lucide:play", onSelect: ran("start") },
+  { id: "console", label: "Console", icon: "lucide:terminal", onSelect: ran("console") },
+  { id: "stop", label: "Stop", icon: "lucide:square", danger: true, onSelect: ran("stop") },
+]
+const actionNodes: TopologyNode[] = [
+  { id: "ok", position: { x: 200, y: 200 }, data: { name: "Healthy", role: "host", status: "online", actions: fanActions } },
+  { id: "plain", position: { x: 600, y: 200 }, data: { name: "Plain", role: "host" } },
+]
 const earlier: TopologySnapshot = { label: "Monday", nodes: nodes.slice(0, 2), edges: edges.slice(0, 1) }
 const history: TopologySnapshot[] = [earlier, { label: "Tuesday", nodes, edges }]
 
@@ -49,8 +59,8 @@ onMounted(() => ((window as unknown as { canvas: unknown }).canvas = canvas.valu
   <main :style="mode === 'phone' ? 'height: 520px; width: 300px' : 'height: 640px; width: 1100px'">
     <LpTopologyCanvas
       ref="canvas"
-      :nodes="mode === 'frame' ? frameNodes : mode === 'status' || mode === 'phone' ? statusNodes : nodes"
-      :edges="mode === 'frame' ? frameEdges : mode === 'status' || mode === 'phone' ? [] : edges"
+      :nodes="mode === 'actions' ? actionNodes : mode === 'frame' ? frameNodes : mode === 'status' || mode === 'phone' ? statusNodes : nodes"
+      :edges="mode === 'frame' ? frameEdges : mode === 'status' || mode === 'phone' || mode === 'actions' ? [] : edges"
       :auto-size-groups="mode === 'frame'"
       :detail="mode === 'simple' ? 'simple' : mode === 'overview' ? 'overview' : 'full'"
       :group-by="mode === 'overview' || mode === 'group' ? 'region' : undefined"

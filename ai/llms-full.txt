@@ -140,6 +140,71 @@ Example (ActionBar):
 </div>
 ```
 
+## LpActionFan
+
+import { LpActionFan } from "@leavepulse/ui"
+
+Section: Navigation
+
+A card's own actions, tucked into one of its corners until they are wanted:
+a node's start / stop / console / settings, a card's share and edit.
+
+  <div class="relative rounded-card ...">
+    ...
+    <LpActionFan :actions="[{ label: 'Start', icon: 'lucide:play', onSelect: start }]" />
+  </div>
+
+- At rest the round buttons sit shrunk to nothing inside the host's corner.
+  When the pointer enters the host, or focus does, each travels out along an
+  arc concentric with the host's corner radius (arc radius = corner radius +
+  `offset`), growing from scale 0 to full size, `travel` px each.
+- Every button rides its own spring (`bounce`, 20 by default: a little give,
+  settled in about 300ms). The stagger is a delay on each button's target,
+  `stagger` ms apart; closing runs in reverse, the last out first back.
+- The host is the fan's parent element (it must be `position: relative`), or
+  the nearest ancestor matching `host` when that is a selector.
+- To the keyboard: one Tab stop. Focus entering the host (or the fan) opens
+  it; ← → (↑ ↓) walk the buttons, Home / End jump, Enter or Space runs one,
+  Escape closes the fan and returns focus to the host.
+- Under reduced motion the buttons appear in place, without travel.
+
+Props:
+- actions: ActionFanItem[] — The buttons, first to come out first.
+- corner?: ActionFanCorner = "top-right" — Which corner of the host the fan lives in.
+- host?: string — A selector for the host, matched from the fan up (`closest`), for when the element that should open the fan is an ancestor further out than the fan's parent (a canvas node's wrapper). The parent when omitted or unmatched.
+- radius?: number — The host's corner radius, px. Read from the parent's style when omitted.
+- offset?: number = 40 — How far the arc runs outside the corner's own curve, px 0..120.
+- size?: number = 36 — Button diameter, px 24..56.
+- gap?: number = 12 — Space between neighbouring buttons along the arc, px 0..40.
+- travel?: number = 55 — How far each button travels out of the corner, px 0..120.
+- bounce?: number = 20 — Spring feel 0..100: how much each button rings past its place.
+- stagger?: number = 50 — Delay between one button setting off and the next, ms 0..200.
+- disabled?: boolean = false — Never open (the buttons stay tucked away and out of the Tab order).
+- open?: boolean = undefined — Hold the fan out (true) or shut (false). Left unset, it follows hover and focus; `v-model:open` follows them too and lets the app read or set it.
+- labels?: Partial<ActionFanLabels>
+
+Events: update:open [open: boolean]; select [item: ActionFanItem]
+
+Example (Action fan):
+```vue
+<div class="flex w-full max-w-lg flex-col items-center gap-2">
+  <div class="p-16">
+  <LpCard class="relative w-60" :menu-items="actions" menu-title="Survival">
+    <div class="flex items-start gap-3">
+      <span class="grid size-10 shrink-0 place-items-center rounded-control bg-brand-soft text-brand"><LpIcon name="lucide:server" :size="20" /></span>
+      <div class="min-w-0">
+        <p class="font-semibold text-ink">Survival</p>
+        <p class="text-sm text-muted">18 / 40 players</p>
+      </div>
+    </div>
+    <LpAvatarGroup class="mt-4" :items="people" :max="3" size="sm" />
+    <LpActionFan :actions="actions" />
+  </LpCard>
+  </div>
+  <p class="text-sm text-muted">Ran: <span class="font-medium text-ink">{{ picked }}</span></p>
+</div>
+```
+
 ## LpActivityLine
 
 import { LpActivityLine } from "@leavepulse/ui"
@@ -469,7 +534,7 @@ Props:
 - adaptiveNav?: AdaptiveNav — One model for the navigation across widths; see `NavMode`. Below `mobileBreakpoint` it is `bottomNav` or the drawer, as ever; this adds the fold to icons in between and the row of sub-pages where the rail is gone. A `compact` the app controls wins, and a person folding the rail by hand holds until the width crosses into another mode.
 - open?: boolean = false
 
-Events: update:modelValue [id: string]; update:open [value: boolean]; update:collapsed [keys: string[]]; select [item: SidebarItem]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:context [id: string]; nav-mode [mode: NavMode]
+Events: update:modelValue [id: string]; update:open [value: boolean]; select [item: SidebarItem]; update:collapsed [keys: string[]]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:context [id: string]; nav-mode [mode: NavMode]
 
 Slots: #sidebar { open: boolean; setOpen: (v: boolean) => boolean; compact: boolean | undefined; isActive: (item: SidebarItem) => boolean; }; #logo { compact: boolean | undefined; context: AppContext; }; #sidebar-actions; #sidebar-footer { compact: boolean | undefined; }; #sidebar-item { item: SidebarItem; active: boolean; }; #header { openMenu: () => boolean; title: string; }; #header-start; #header-title; #header-actions; #header-center; #context-nav { items: SidebarItem[]; mode: NavMode; }; #default; #aside; #overlays
 
@@ -802,6 +867,8 @@ Example (Bento grid):
 
 import { LpBottomNav } from "@leavepulse/ui"
 
+Section: Navigation
+
 A phone app's bottom navigation: the main pages along the bottom edge, each
 a real link (or a button that emits `select`), the current one marked by a
 bar that slides between them, and "More" last for everything else.
@@ -811,6 +878,12 @@ face, but it is navigation between pages, not tabs within one: links that a
 screen reader announces as links, that open in a new tab when asked to, and
 that need no router call from the app. LpAppShell shows one on phones with
 `bottomNav`; an app with a shell of its own uses it directly.
+
+`pill="jelly"` (the default under the soft look) is the expanding bar: the
+pages show as icons, the current one opens to show its label beside its
+icon, and a light tile under it moves on two springs (useJellyPill),
+stretching over the old and new page before it lands with a small wobble.
+The tile follows the opening label as it goes, so the two move together.
 
 Props:
 - items: SidebarItem[]
@@ -822,11 +895,26 @@ Props:
 - moreControls?: string — The id of what "More" opens, while it is in the page.
 - label?: string
 - labels?: Partial<BottomNavLabels>
+- pill?: PillMode = undefined — How the current page is marked: "slide" is a bar along the top edge that flies between pages; "jelly" opens the current page's label beside its icon over a tile that stretches across and lands with a wobble. Unset follows the look (`Look.pill`; jelly under the soft look), else "slide".
 - ui?: Partial<Record<BottomNavPart, string>> — Classes for the parts: bar, item, marker (the sliding bar over the current page).
 
 Events: select [item: SidebarItem]; more []
 
 Slots: #item { item: SidebarItem; active: boolean; }
+
+Example (Bottom nav):
+```vue
+<div class="flex flex-col gap-4">
+  <div class="flex h-40 w-[360px] max-w-full flex-col overflow-hidden rounded-card border border-line">
+    <div class="flex-1 p-3 text-sm text-muted">Page: {{ page }}</div>
+    <LpBottomNav :model-value="page" :items="pages" more @select="(item) => (page = item.id)" />
+  </div>
+  <div class="flex h-40 w-[360px] max-w-full flex-col overflow-hidden rounded-card border border-line">
+    <div class="flex-1 p-3 text-sm text-muted">pill="jelly"</div>
+    <LpBottomNav :model-value="page" :items="pages" pill="jelly" more @select="(item) => (page = item.id)" />
+  </div>
+</div>
+```
 
 ## LpBreadcrumbs
 
@@ -1037,6 +1125,8 @@ Props:
 - accentWidth?: string — Width of the `accent` stripe.
 - spotlight?: boolean — A soft glow follows the mouse inside the card. For a grid of cards the user scans with the pointer (a launcher's library, a gallery of builds): the lit one is the one about to be clicked. Same effect as LpSpotlight.
 - glow?: boolean — A gradient runs round the edge — for the one card that must be noticed first ("new", "recommended"). Same effect as LpGlowBorder; static where the browser cannot animate it, still under reduced motion.
+- actions?: ActionFanItem[] — The card's own actions, tucked into a corner (LpActionFan): they fan out when the pointer or focus enters the card, and are offered in the right-click menu too, after `menuItems`.
+- actionsCorner?: ActionFanCorner — Which corner the `actions` live in.
 - ui?: Partial<Record<"root", string>> — Classes for the card's root, over the kit's (and a look's, see `useUi`).
 
 Slots: #loading; #default
@@ -1983,6 +2073,59 @@ Example (ContextMenu):
 </LpContextMenu>
 ```
 
+## LpContextMeter
+
+import { LpContextMeter } from "@leavepulse/ui"
+
+Section: AI
+
+How full an AI chat's context window is, and with what: a field of dots,
+one per `per` tokens (20 × 10 by default), where each kind of content
+(system prompt, tools, messages, files) fills its own band in its own tone.
+Or the same as one bar (`variant="bar"`).
+
+  <LpContextMeter :parts="[{ label: 'System', value: 4200, tone: 'neutral' }, …]" :limit="200000" />
+
+- The big number is the tokens used. When it changes, only the changed
+  digits pop in (LpNumberFlow `motion="pop"`): from below as it grows, from
+  above as it shrinks, one beat apart, out of a slight blur.
+- A legend of chips names each kind and its tokens. Pointing at a chip or a
+  dot lights that kind and the rest fall back; the legend is one Tab stop,
+  ← → walk it and the focused chip lights its kind too.
+- After a compaction (a kind shrinks), the dots that change colour do so in
+  a ripple along the field, each a little after the one before (the whole
+  ripple starts within --duration-medium), and the bands after it close up.
+- Right-click (or Shift+F10) copies the breakdown as text.
+- To a screen reader: a meter with "84,200 of 200,000 tokens (42%)", then
+  the legend as a list.
+
+Props:
+- parts: SharePart<unknown>[] — What fills the window, in order: each kind's tokens and its tone (a tone name or any CSS colour; unset takes the chart palette).
+- limit?: number — The window's size in tokens. Default: one dot per `per` tokens, `cols` × `rows` dots.
+- per?: number — Tokens per dot. Default 1000, or the limit spread over the dots when `limit` is given.
+- cols?: number = 20 — Dots across, 4..40.
+- rows?: number = 10 — Rows of dots, 1..20.
+- variant?: "bar" | "dots" = "dots" — A field of dots, or one bar.
+- label?: string — The meter's name, read first (default "Context").
+- format?: ((tokens: number) => string) — How a token count is written in the legend and the caption.
+- hideLegend?: boolean = false
+- labels?: Partial<ContextMeterLabels>
+- ui?: Partial<Record<Part, string>>
+
+Example (ContextMeter):
+```vue
+<div class="flex w-full max-w-sm flex-col gap-4">
+  <LpContextMeter :parts="parts" :variant="variant" label="Context" />
+  <div class="flex flex-wrap items-center gap-1.5">
+    <LpButton size="xs" variant="soft" @click="send()">Send a message</LpButton>
+    <LpButton size="xs" variant="soft" @click="attach()">Attach a file</LpButton>
+    <LpButton size="xs" variant="outline" @click="compact()">Compact</LpButton>
+    <LpButton size="xs" variant="ghost" @click="reset()">Reset</LpButton>
+    <LpSegmented v-model="variant" :options="variants" size="sm" />
+  </div>
+</div>
+```
+
 ## LpContextSwitcher
 
 import { LpContextSwitcher } from "@leavepulse/ui"
@@ -2751,9 +2894,9 @@ import { LpDynamicIsland } from "@leavepulse/ui"
 
 Section: Motion
 
-A small dark pill that grows into whatever is going on and shrinks back
-when it is over: an upload's progress, a call, a timer, "deployed". It
-keeps one place on screen for live activity instead of a toast per event.
+A small pill that grows into whatever is going on and shrinks back when it
+is over: an upload's progress, a call, a timer, "deployed". It keeps one
+place on screen for live activity instead of a toast per event.
 
   <LpDynamicIsland :view="state">
     <template #idle>…</template>
@@ -2761,29 +2904,41 @@ keeps one place on screen for live activity instead of a toast per event.
     <template #done>…</template>
   </LpDynamicIsland>
 
-- `view` names the slot shown. The pill takes that content's own size, and
-  changing it morphs the pill to the new size (width, height and corner
-  together) while the old content blurs out and the new one in.
+- `view` names the slot shown. The pill takes that content's own size.
+- The morph is ONE spring running 0 → 1 (`bounce` 0..100, 40 by default: a
+  visible but single overshoot). Width, height, corner and the incoming
+  content's fade, blur and rise are all read off that one value, so they
+  can never drift apart. A size change mid-move starts the next morph from
+  where the pill is, not from where it was headed.
+- The "life" is apart from it: a brief, uniform scale swell on its own
+  linear clock as a view arrives. Uniform, so the corner keeps its shape;
+  the corner itself only moves between the two views' radii, never past.
+- The radius is published as `--lp-island-radius` (and the morph as
+  `--lp-island-morph`, 0..1): an inner cover or button keeps the corners
+  concentric with `calc(var(--lp-island-radius) - <its inset>)`.
+- `tone` black (default) or white.
 - A view of `null` or one with no slot collapses it to the bare pill.
 - A screen reader hears each new view once, as it arrives (its text then),
   not every change inside it (an upload's percent). The content is the
-  app's: buttons in it work as anywhere.
-- Under reduced motion it changes size at once.
+  app's: buttons in it work, and Tab reaches them, as anywhere.
+- Under reduced motion it changes size at once, with no swell.
 
 Props:
 - view?: string | null = null — The slot to show; null or a missing one is the bare pill.
 - idleWidth?: number = 120 — The bare pill's size, px.
 - idleHeight?: number = 34
+- bounce?: number = 40 — 0..100: how far the morph rings past its size before it settles (40: one visible overshoot; 0 none).
+- tone?: "black" | "white" = "black" — The pill's colour: black (default) or white.
 
 Example (Dynamic island):
 ```vue
 <div class="flex w-[28rem] max-w-full flex-col items-center gap-8">
-  <LpDynamicIsland :view="view">
+  <LpDynamicIsland :view="view" :bounce="bounce" :tone="tone">
     <template #upload>
       <div class="flex w-72 items-center gap-3 px-4 py-3">
         <span class="text-sm font-medium">Uploading world.zip</span>
         <LpProgress :value="progress" class="flex-1" aria-label="Upload" />
-        <span class="w-9 text-right text-xs tabular-nums text-white/70">{{ progress }}%</span>
+        <span class="w-9 text-right text-xs tabular-nums opacity-70">{{ progress }}%</span>
       </div>
     </template>
     <template #done>
@@ -2792,11 +2947,11 @@ Example (Dynamic island):
     <template #call>
       <div class="flex w-80 flex-col gap-3 p-4">
         <div class="flex items-center gap-3">
-          <span class="size-10 rounded-full bg-gradient-to-br from-brand to-action" />
-          <div class="flex-1"><p class="text-sm font-semibold">Mia</p><p class="text-xs text-white/60">Voice call · 0:42</p></div>
+          <span class="size-10 bg-gradient-to-br from-brand to-action" style="border-radius: calc(var(--lp-island-radius) - 16px)" />
+          <div class="flex-1"><p class="text-sm font-semibold">Mia</p><p class="text-xs opacity-60">Voice call · 0:42</p></div>
         </div>
         <div class="flex justify-end gap-2">
-          <button type="button" class="rounded-pill bg-white/10 px-3 py-1 text-xs" @click="clear">Mute</button>
+          <button type="button" class="rounded-pill bg-current/10 px-3 py-1 text-xs" @click="clear">Mute</button>
           <button type="button" class="rounded-pill bg-danger px-3 py-1 text-xs font-medium" @click="clear">End</button>
         </div>
       </div>
@@ -2806,6 +2961,7 @@ Example (Dynamic island):
     <LpButton size="sm" variant="outline" @click="upload">Upload</LpButton>
     <LpButton size="sm" variant="outline" @click="call">Incoming call</LpButton>
     <LpButton size="sm" variant="ghost" @click="clear">Idle</LpButton>
+    <LpButton size="sm" variant="ghost" @click="tone = tone === 'black' ? 'white' : 'black'">Tone: {{ tone }}</LpButton>
   </div>
 </div>
 ```
@@ -2888,6 +3044,11 @@ composer, a status or a reaction anywhere.
   result. Shift with a click or Enter picks without closing (`keep`), so
   several go in at once; the app decides what keep means.
 - `pressed` marks emoji already chosen (your reactions).
+- The emoji under the pointer (or the keyboard) pops to full size on its
+  own, the neighbours staying as they are, and a tip above it names it
+  (when it has a name beyond its character).
+- `pick` also hands over the emoji's button (`from`), so a caller can fly
+  a copy from where it was picked (LpReactions does).
 
 Props:
 - sets: EmojiSet[]
@@ -2898,7 +3059,7 @@ Props:
 - labels?: Partial<EmojiPickerLabels>
 - set?: string
 
-Events: pick [item: EmojiItem, how: { keep: boolean; }]; update:set [value: string | undefined]
+Events: pick [item: EmojiItem, how: { keep: boolean; from?: HTMLElement | undefined; }]; update:set [value: string | undefined]
 
 Example (EmojiPicker):
 ```vue
@@ -3140,7 +3301,7 @@ Props:
 - renameInvalid?: boolean
 - renameLabel?: string
 
-Events: toggle [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; select [node: FileNode]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []
+Events: toggle [node: FileNode]; select [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }
 
@@ -4036,6 +4197,7 @@ Props:
 - data: InfraNodeData — additional data of node
 - selected?: boolean
 - roles?: Record<string, InfraRoleStyle> — Extra/overriding role styles, merged over the defaults below.
+- actions?: ActionFanItem[] — The node's actions, when it is rendered outside a canvas; `data.actions` otherwise.
 
 ## LpInput
 
@@ -4312,6 +4474,57 @@ Example (Lightbox):
 </div>
 ```
 
+## LpLikeButton
+
+import { LpLikeButton } from "@leavepulse/ui"
+
+Section: Basics
+
+A heart with its count, under a post, a comment, a build someone shipped.
+
+  <LpLikeButton v-model:liked="liked" v-model:count="likes" />
+  <LpLikeButton v-model:liked="liked" :count="likes" />   the app keeps the count
+
+- Liking is a small celebration: the heart vanishes, a disc in the tone
+  blooms and hollows into a ring that thins away (560ms), seven pairs of
+  dots in the burst tones fly out from it (620ms, starting 200ms in), and
+  the heart springs back filled, past its size and home (760ms). Durations
+  are the spec's at the default motion tokens and scale with
+  --duration-slow, so a theme's faster motion is faster here too.
+- Only the digits that changed roll (LpRollingText's columns), each a beat
+  after the changed one to its right: up when liking, down when unliking.
+- With `v-model:count` the button counts the viewer's like itself; with a
+  plain `:count` the app owns the number and the button only asks.
+- A toggle button (`aria-pressed`), so Enter and Space flip it and a screen
+  reader hears the state; its name stays "Like" with the count read after.
+- Right-click (Shift+F10, a long press): like / unlike, copy the count.
+- A like is heard (pop); taking it back is quiet. Under reduced motion the
+  heart simply fills and the digits change in place.
+
+Props:
+- tone?: string = "danger" — The heart and the ring: a tone name (danger, brand, success, warning…) or a theme colour.
+- burst?: string[] = ["danger", "warning", "brand", "success"] — The dots of the burst, pair by pair (tone names), repeated round the seven pairs.
+- icon?: string = "lucide:heart" — The icon; a filled heart reads best.
+- size?: "md" | "sm" | "lg" = "md"
+- disabled?: boolean
+- format?: ((n: number) => string) — How the count is written; the locale's grouping by default.
+- labels?: Partial<LikeButtonLabels>
+- ui?: Partial<Record<LikeButtonPart, string>>
+- liked?: boolean = false — The viewer likes it.
+- count?: number — How many like it, the viewer included; unset hides the number.
+
+Events: update:liked [value: boolean]; update:count [value: number | undefined]
+
+Example (Like button):
+```vue
+<div class="flex flex-wrap items-center gap-4">
+  <LpLikeButton v-model:liked="liked" v-model:count="count" :tone="tone" :size="size" />
+  <LpLikeButton v-model:liked="starred" v-model:count="stars" icon="lucide:star" tone="warning" :burst="['warning', 'brand', 'success']" :size="size" />
+  <LpLikeButton :liked="false" :size="size" />
+  <LpLikeButton :liked="true" :count="7" disabled :size="size" />
+</div>
+```
+
 ## LpLink
 
 import { LpLink } from "@leavepulse/ui"
@@ -4351,6 +4564,51 @@ Example (Divider · Link):
     <LpLink :as="'span'" variant="reveal" reveal-on="group" tone="ink">{{ r }}</LpLink>
     <span class="text-xs text-muted">running</span>
   </a>
+</div>
+```
+
+## LpLiquidGlass
+
+import { LpLiquidGlass } from "@leavepulse/ui"
+
+Section: Motion
+
+A pane of liquid glass, the way Apple's newest interfaces draw it: the page
+behind it is not just blurred but bent. Toward the rim the glass curves and
+pulls in what lies just outside, the colours part a little at the edge (a
+prism's fringe), and a thin light runs along the rim from the top left.
+
+  <LpLiquidGlass class="rounded-full px-5 py-2.5">Now playing</LpLiquidGlass>
+
+- `bend` (0..1) is how strongly the rim refracts, `fringe` (0..0.4) how far
+  the colours part, `frost` (px) an optional blur under the bend for text
+  that must stay legible; `radius` (px) the corner the refraction follows
+  (default: the element's own border radius).
+- True refraction of the live page is drawn by Chromium; elsewhere the pane
+  falls back to the kit's frosted glass (blur and saturation), with the same
+  rim light, so it still reads as glass.
+- Decoration only: the content inside is the app's and stays crisp.
+
+Props:
+- bend?: number = 0.75 — How strongly the rim bends what is behind, 0..1.
+- fringe?: number = 0.3 — How far the colours part at the rim, 0..0.4.
+- frost?: number = 0 — A blur under the bend, px, for legibility over busy content.
+- radius?: number = undefined — The corner the refraction follows, px; unset reads the element's border radius.
+
+Slots: #default
+
+Example (Liquid glass):
+```vue
+<div class="relative h-80 w-full max-w-md overflow-hidden rounded-card">
+  <div class="h-full overflow-y-auto">
+    <img v-for="(src, i) in shots" :key="i" :src="src" alt="" class="block h-56 w-full object-cover" />
+  </div>
+  <LpLiquidGlass class="absolute inset-x-6 bottom-5 flex h-14 items-center justify-around rounded-full text-white">
+    <LpIcon name="lucide:house" :size="20" />
+    <LpIcon name="lucide:search" :size="20" />
+    <LpIcon name="lucide:heart" :size="20" />
+    <LpIcon name="lucide:user" :size="20" />
+  </LpLiquidGlass>
 </div>
 ```
 
@@ -5171,7 +5429,7 @@ Props:
 - open?: boolean = false
 - filter?: string = "all"
 
-Events: dismiss [id: string]; update:open [value: boolean]; clear []; select [item: NotificationItem]; action [item: NotificationItem, action: NotificationAction]; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
+Events: dismiss [id: string]; update:open [value: boolean]; select [item: NotificationItem]; clear []; action [item: NotificationItem, action: NotificationAction]; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
 
 Example (NotificationBell):
 ```vue
@@ -5218,7 +5476,7 @@ Props:
 - ui?: Partial<Record<NotificationFeedPart, string>> — Classes for the parts: item (a row), day (a day's heading).
 - filter?: string = "all"
 
-Events: dismiss [id: string]; clear []; select [item: NotificationItem]; action [item: NotificationItem, action: NotificationAction]; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
+Events: dismiss [id: string]; select [item: NotificationItem]; clear []; action [item: NotificationItem, action: NotificationAction]; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
 
 Slots: #empty { filter: string; }; #item { item: NotificationItem; markRead: () => void; dismiss: () => void; }; #footer
 
@@ -5295,6 +5553,15 @@ commas around.
   <LpNumberFlow :value="online" />
   <LpNumberFlow :value="bytes" compact />          <!-- 1.2M -->
   <LpNumberFlow :value="eur" prefix="€" :decimals="2" grouped />
+  <LpNumberFlow :value="tokens" grouped motion="pop" />
+
+`motion="pop"` is the other way to show a change: no wheels, the value lands
+at once and only the digits that changed pop in, each rising out of a slight
+blur on a springy curve, one beat apart from left to right, from below when
+the number grows and from above when it shrinks. Digits are keyed by their
+place AND value, so one that did not change never moves. It suits a figure
+that jumps (a token count after a compaction, a price tick) rather than one
+that travels.
 
 Props:
 - value: number
@@ -5308,6 +5575,7 @@ Props:
 - animateOnMount?: boolean = true — Start from 0 on first render rather than showing the value outright.
 - locale?: string
 - trend?: "auto" | "up" | "down" = "auto" — Force the roll direction: "up" and "down" make every column travel the same way regardless of the digit, which reads as one mechanism turning. "auto" lets each column take the shorter route.
+- motion?: "pop" | "roll" = "roll" — How a change shows: "roll" turns the digit wheels through the values in between; "pop" lands at once and pops in only the changed digits, rising from a slight blur one after another (from below when growing, from above when shrinking; `trend` forces one way).
 
 Example (Number Flow / Rolling Text):
 ```vue
@@ -5317,6 +5585,7 @@ Example (Number Flow / Rolling Text):
       <LpNumberFlow class="font-mono text-4xl font-medium text-ink" :value="n" grouped />
       <LpNumberFlow class="font-mono text-4xl font-medium text-brand" :value="n" compact />
       <LpNumberFlow class="font-mono text-2xl text-muted-strong" :value="money" prefix="€" :decimals="2" grouped />
+      <LpNumberFlow class="font-mono text-2xl text-ink" :value="n" grouped motion="pop" />
     </div>
     <div class="flex flex-wrap gap-2">
       <LpButton size="sm" variant="soft" @click="n = 10000; money = 8420.5">10k</LpButton>
@@ -5326,7 +5595,7 @@ Example (Number Flow / Rolling Text):
     </div>
     <p class="text-xs text-muted">
       The distance is covered in one beat — stepping by +1 from 10k to 1M would
-      take a month. `compact` abbreviates; without it the figure stays exact.
+      take a month. `compact` abbreviates; without it the figure stays exact. `motion="pop"` lands at once and pops in only the changed digits, from below as it grows, above as it shrinks.
     </p>
   </div>
 
@@ -5375,6 +5644,18 @@ The cells share the row rather than keeping a fixed size: each grows to its
 size's width and no further, and shrinks with the row when the container is
 narrower, so eight cells fit a phone instead of running off its edge.
 
+Motion (none of it under reduced motion, where the states simply change):
+- A typed character rises into its cell and the cell swells and settles.
+- The caret in the empty focused cell breathes on a slow loop (the input's
+  own caret is hidden: the characters are drawn over the cells, the real
+  inputs underneath keep every key, paste and autofill as before).
+- `v-model:status="'success'"`: the cells slide to the middle and fuse, under
+  the shared goo filter (GooFilter), into one "✓ Verified" capsule. Only a
+  layer of plain shapes is filtered; the words sit crisp above it.
+- `v-model:status="'error'"`: a shiver runs down the row, then the
+  characters drain out and the code is cleared (`v-model` becomes ""), focus
+  on the first cell. Typing again sets the status back to "idle".
+
 Props:
 - modelValue?: string — The code as one string, e.g. "123456". Bind with v-model.
 - length?: number = 6 — Number of cells.
@@ -5386,15 +5667,17 @@ Props:
 - invalid?: boolean — Error state — tints the cells red (e.g. wrong code).
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - size?: "md" | "sm" | "lg" = "md"
+- labels?: Partial<OtpInputLabels>
+- status?: "error" | "idle" | "success" = "idle" — How the code fared: "success" fuses the cells into a "Verified" capsule, "error" shivers the row and drains the code out; "idle" is plain entry. Bind with `v-model:status`: typing after a refusal sets it back to "idle".
 
-Events: update:modelValue [value: string]; complete [value: string]
+Events: update:modelValue [value: string]; complete [value: string]; update:status [value: "error" | "idle" | "success"]
 
 Example (OtpInput):
 ```vue
 <div class="flex flex-col gap-3">
-  <LpOtpInput v-model="code" :group="3" @complete="done = $event" />
+  <LpOtpInput v-model="code" v-model:status="status" :group="3" @complete="done = $event; status = $event === '123456' ? 'success' : 'error'" />
   <p class="text-xs text-muted">Code: {{ code || "—" }}</p>
-  <p v-if="done" class="text-xs text-action">Completed: {{ done }}</p>
+  <p v-if="done" class="text-xs text-action">Completed: {{ done }} <button v-if="status === 'success'" type="button" class="underline" @click="status = 'idle'; code = ''">again</button></p>
   <div class="w-[300px] rounded-control border border-dashed border-line p-2">
     <LpOtpInput v-model="backup" :length="8" :group="4" alphanumeric />
   </div>
@@ -6650,6 +6933,9 @@ Props:
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - ariaLabels?: [string, string] — Accessible names for the two thumbs when there's no visible label.
 - format?: ((value: number) => string) — Label over each thumb while it is in use: `(value) => "1:05"`.
+- valuePill?: boolean = false — Each end's value in a pill that rises while the slider is hovered, focused or dragged and trails its thumb on a softer spring.
+- lag?: number = 50 — 0..100: how far the value pills hang back behind their thumbs (0 keeps up, 100 trails well behind).
+- rubber?: boolean = false — Dragging past either end stretches the track with diminishing returns and springs back when let go.
 
 Events: update:modelValue [value: [number, number]]; change [value: [number, number]]
 
@@ -6733,15 +7019,23 @@ palette.
 - Controlled: a press emits `toggle(emoji, on)` and the app updates `items`
   (and its server). A new pill pops in, the count rolls, and a reaction the
   viewer adds floats a copy of its emoji up and away.
+- Picked from the add button's picker, the reaction travels: its pill is
+  laid out first (a new one appears with its count still at the old
+  number), then a copy of the emoji arcs from the picker to it (420–600ms
+  by distance), lands with a squash (220ms, --ease-spring) and pops; only
+  then does the count roll. Shift keeps the picker open and each pick flies
+  on its own. Under reduced motion the count simply changes.
 - `choices` is the palette the add button offers; one already on the list
-  just toggles it. `max` caps how many different emoji a list may hold.
+  just toggles it. A choice can carry its name (`{ emoji, label }`) for the
+  picker's tip; the default ones are named by the labels. `max` caps how
+  many different emoji a list may hold.
 - The pill's tooltip names who reacted (`people`).
 - Pills are toggle buttons (`aria-pressed`); the palette is a grid of
   buttons in a popover.
 
 Props:
 - items: Reaction[]
-- choices?: string[] = ["👍", "❤️", "😂", "🎉", "😮", "😢", "🔥", "👀"] — What the add button offers.
+- choices?: ReactionChoice[] = ["👍", "❤️", "😂", "🎉", "😮", "😢", "🔥", "👀"] — What the add button offers: emoji, or `{ emoji, label }` to name one in the picker's tip.
 - max?: number = 20 — Most different emoji the list may hold; the add button goes at the cap.
 - disabled?: boolean
 - size?: "md" | "sm" = "md"
@@ -6943,6 +7237,13 @@ Two motions, because they say different things:
 
   <LpRollingText :value="label" />
   <LpRollingText :value="status" mode="flip" />
+  <LpRollingText :value="count" :stagger="60" direction="up" />   a counter
+
+`stagger` turns the line into columns, one per character counted from the
+end: only a column whose character changed rolls, and each changed column
+rolls a beat after the changed one to its right (19 → 20: the 9 goes first,
+then the 1). For a count that moves by small steps, where an odometer
+would be too much (LpLikeButton's).
 
 Props:
 - value: string | number — The text. A change to this is what triggers the transition.
@@ -6951,6 +7252,7 @@ Props:
 - duration?: number = 320
 - align?: "center" | "end" | "start" = "center" — Alignment inside the clipped box, for when the two values differ in width — a value that grows shouldn't shove its neighbours.
 - wrap?: boolean — Wrap to the available width instead of keeping a single line.
+- stagger?: number — Roll per character: only the characters that changed move, each this many ms after the changed one to its right. 0 rolls the changed run as one piece. Ignored with a slot or `wrap`.
 
 Slots: #default { value: string | number; }
 
@@ -6962,6 +7264,7 @@ Example (Number Flow / Rolling Text):
       <LpNumberFlow class="font-mono text-4xl font-medium text-ink" :value="n" grouped />
       <LpNumberFlow class="font-mono text-4xl font-medium text-brand" :value="n" compact />
       <LpNumberFlow class="font-mono text-2xl text-muted-strong" :value="money" prefix="€" :decimals="2" grouped />
+      <LpNumberFlow class="font-mono text-2xl text-ink" :value="n" grouped motion="pop" />
     </div>
     <div class="flex flex-wrap gap-2">
       <LpButton size="sm" variant="soft" @click="n = 10000; money = 8420.5">10k</LpButton>
@@ -6971,7 +7274,7 @@ Example (Number Flow / Rolling Text):
     </div>
     <p class="text-xs text-muted">
       The distance is covered in one beat — stepping by +1 from 10k to 1M would
-      take a month. `compact` abbreviates; without it the figure stays exact.
+      take a month. `compact` abbreviates; without it the figure stays exact. `motion="pop"` lands at once and pops in only the changed digits, from below as it grows, above as it shrinks.
     </p>
   </div>
 
@@ -7296,6 +7599,7 @@ Props:
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - hoverFollow?: boolean = true — The pill glides under the hovered segment and springs back on leave (the default, as in LpTabs). False pins it to the selected segment and hover only tints the label.
+- pill?: PillMode = undefined — How the single-choice pill moves: "slide" flies it to the new segment, "jelly" stretches it over both and lands with a wobble. Unset follows the look (`Look.pill`; jelly under the soft look), else "slide".
 - ui?: Partial<Record<SegmentedPart, string>> — Classes for the parts: root, item, pill, icon, label.
 
 Events: update:modelValue [Multiple extends true ? string[] : string]
@@ -7308,6 +7612,8 @@ Example (Segmented):
   <LpSegmented v-model="view" :options="viewOpts" block class="w-80" />
   <LpSegmented v-model="inbox" :options="inboxOpts" size="lg" />
   <LpSegmented v-model="inbox" :options="inboxOpts" :hover-follow="false" />
+  <p class="mt-2 text-xs text-muted">`pill="jelly"`: the pill stretches across, then wobbles into place</p>
+  <LpSegmented v-model="density" :options="densityOpts" pill="jelly" />
   <p class="mt-2 text-xs text-muted">`multiple`: independent toggles, v-model is an array ({{ levels.join(", ") || "none" }})</p>
   <LpSegmented v-model="levels" :options="levelOpts" multiple size="sm" aria-label="Log levels" />
 </div>
@@ -7392,6 +7698,7 @@ Props:
 - dragHandle?: string — drag handle query selector
 - data: ServiceNodeData — additional data of node
 - selected?: boolean
+- actions?: ActionFanItem[] — The node's actions, when it is rendered outside a canvas; `data.actions` otherwise.
 
 ## LpShaderBackdrop
 
@@ -7992,7 +8299,7 @@ Props:
 - environment?: string | { label: string; tone?: "danger" | "brand" | "warning" | "action" | undefined; } — Mark the app as not production: a coloured band along the top of the rail with the label hanging from it ("staging", "local"). It is there so an edit on the test copy is not mistaken for one on the real thing; leave it unset in production.
 - hints?: { unreadNews: (page?: string | undefined) => readonly unknown[]; } — The app's hint system (createHintSystem). Rows that name a `hintPage` then mark unread news on it with a dot, with nothing for the app to wire.
 
-Events: update:modelValue [id: string]; update:open [value: boolean]; update:collapsed [keys: string[]]; select [item: SidebarItem]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:search [value: string]
+Events: update:modelValue [id: string]; update:open [value: boolean]; select [item: SidebarItem]; update:collapsed [keys: string[]]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:search [value: string]
 
 Slots: #header { compact?: boolean | undefined; }; #actions { compact?: boolean | undefined; }; #footer { compact?: boolean | undefined; }; #item { item: SidebarItem; active: boolean; }; #section { section: SidebarSection; open: boolean; }
 
@@ -8390,17 +8697,25 @@ Props:
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - ariaLabel?: string — Accessible name for the thumb when there's no visible label.
-- variant?: "field" | "rail" = "rail" — `field`: the slider is a whole control row, a knob on an instrument panel. The fill is the value, the name sits inside at the start and the reading at the end ("Bend 60"); drag anywhere along it, or use the keys.
+- variant?: "field" | "rail" | "wake" = "rail" — `field`: the slider is a whole control row, a knob on an instrument panel. The fill is the value, the name sits inside at the start and the reading at the end ("Bend 60"); drag anywhere along it, or use the keys.
 - label?: string — `field`: the name inside the row (also its accessible name).
-- format?: ((value: number) => string) — `field`: how the reading is written (default: the number, in the locale).
+- format?: ((value: number) => string) — How the reading is written, in the `field` row, the value pill and to a screen reader (default: the number, in the locale).
+- valuePill?: boolean = false — `rail`, `wake`: the value in a tag over the knob while hovered, focused or dragged, trailing it on a softer spring.
+- lag?: number = 50 — 0..100: how far the value pill hangs back behind the knob (0 keeps up, 100 trails well behind).
+- rubber?: boolean = false — Dragging past either end stretches the track with diminishing returns and springs back when let go.
 
 Events: update:modelValue [value: number]; change [value: number]
 
 Example (Slider):
 ```vue
-<div class="w-72">
-  <LpSlider v-model="value" :min="0" :max="100" />
-  <p class="mt-2 text-xs text-muted">value: {{ value }}</p>
+<div class="flex w-72 flex-col gap-8 pt-6">
+  <div>
+    <LpSlider v-model="value" :min="0" :max="100" />
+    <p class="mt-2 text-xs text-muted">value: {{ value }}</p>
+  </div>
+  <LpSlider v-model="pill" value-pill :lag="lag" :rubber="rubber" aria-label="With a value pill" />
+  <LpSlider v-model="wake" variant="wake" value-pill :lag="lag" :rubber="rubber" aria-label="Wake" />
+  <LpSlider v-model="bend" variant="field" label="Bend" :min="0" :max="1" :step="0.01" :rubber="rubber" />
 </div>
 ```
 
@@ -9151,12 +9466,18 @@ and a trailing dot or count where there is no icon to carry them. Shared by
 LpTabs and LpBottomNav, so a section tab and a page in the bottom bar read
 the same. Not exported on its own.
 
+`expand` (with `bottom`) is the expanding bar: the icon alone, the label
+opening beside it only while the tab is active, on the kit's spring curve.
+The label stays in the accessibility tree while folded, so the tab keeps
+its name.
+
 Props:
 - item: { label: string; icon?: string | undefined; dot?: boolean | undefined; badge?: string | number | undefined; }
 - bottom?: boolean
 - compact?: boolean
 - active?: boolean
 - iconSize?: number
+- expand?: boolean — Bottom bar only: the label opens beside the icon while active, folded otherwise.
 
 ## LpTable
 
@@ -9395,6 +9716,7 @@ Props:
 - block?: boolean = false — Stretch the bar to full width with equal-share triggers.
 - label?: string — Accessible name of the tab list, e.g. "Main" for an app's navigation.
 - hoverFollow?: boolean = true — The marker glides under the hovered tab and springs back on leave (the default). False pins it to the selected tab: calmer for a dense header where the pointer crosses the bar on its way elsewhere.
+- pill?: PillMode = undefined — How the marker moves between tabs: "slide" flies it there, "jelly" stretches it over the old and new tab, front edge first, and lands with a small wobble. Unset follows the look (`Look.pill`; jelly under the soft look), else "slide".
 - compact?: boolean = false — Icons only, the label kept for screen readers and shown on hover. For a header that cannot fit every label: a tab cut off at the edge, or hidden under the actions beside it, cannot be reached at all. Tabs without an icon keep their label.
 - history?: boolean = undefined — Record each switch as a browser history entry, so Back returns to the previous tab. Unset follows the overlay the tabs sit in (a modal or a drawer with history on, see `provideOverlayHistory`) and is off elsewhere: a page's own tabs belong in its URL. `false` opts out inside an overlay, `true` opts in on a page that keeps no URL of its own.
 - ui?: Partial<Record<TabsPart, string>> — Classes for the parts: list (the strip's frame), trigger, indicator (the sliding marker), panel.
@@ -9422,6 +9744,8 @@ Example (Tabs):
   <LpTabs v-model="tab" :items="items" :hover-follow="false" />
   <LpTabs v-model="tab" :items="items" variant="plain" />
   <LpTabs v-model="tab" :items="items" variant="plain" accent />
+  <LpTabs v-model="tab" :items="items" pill="jelly" />
+  <LpTabs v-model="tab" :items="items" variant="underline" pill="jelly" />
   <div class="flex h-48 w-[360px] max-w-full flex-col overflow-hidden rounded-card border border-line">
     <div class="flex-1 p-3 text-sm text-muted">Page: {{ nav }}</div>
     <LpTabs v-model="nav" :items="navItems" variant="bottom" accent label="Main" />
@@ -9906,6 +10230,7 @@ Props:
 - icons?: Partial<Record<ToastVariant, string>> — Icons by kind, over the kit's.
 - ui?: Partial<Record<ToasterPart, string>> — Classes for the toaster's parts: viewport, toast, icon, title, message, actions, action, close, progress.
 - layout?: "list" | "stack" = undefined — `stack`: the newest toast in front and the next two peeking behind it, smaller and quiet; pointing at the stack or focusing it fans them into a list (timers wait meanwhile). Unset follows the look (the soft look stacks), else a column.
+- stackOrder?: "urgent" | "newest" — Which toast the stack puts in front. `urgent` (default): an error, then a warning, stays in front while it is up, and calmer news lines up behind it, so "read your mail" never covers "the deploy failed"; newest first within the same urgency. `newest`: strictly the latest in front.
 
 Slots: #toast { toast: ToastItem; close: () => void; runAction: (action: ToastAction) => Promise<void>; }
 
@@ -10060,7 +10385,7 @@ Props:
 - connectable?: boolean = false — Allow drag-to-connect (emits `connect`). Default false (read-only).
 - selectable?: boolean = false — Desktop-style marquee selection: drag on empty canvas to rubber-band a box and select every node inside; the selected set then drags together. Hold Shift to add to the selection. Panning moves to a right-drag / the space bar so left-drag is free for selecting. Default false (left-drag pans, the classic read-only behaviour). Emits `selection-change`.
 - legend?: boolean = true — Show the edge-type legend (Network / Depends-on / Pending / Drift).
-- legendPosition?: "top-left" | "top-right" | "bottom-left" | "bottom-right" = "bottom-left" — Where the legend sits. Defaults to bottom-left: hosts commonly float a toolbar across the top, which would cover a top-anchored legend, and the minimap owns the bottom-right.
+- legendPosition?: "top-right" | "top-left" | "bottom-right" | "bottom-left" = "bottom-left" — Where the legend sits. Defaults to bottom-left: hosts commonly float a toolbar across the top, which would cover a top-anchored legend, and the minimap owns the bottom-right.
 - edgeType?: "default" | "step" | "smoothstep" | "straight" | "waypoints" — Edge shape. The default bezier bulges away from the straight line between its ends, which suits a free-form graph and cuts through everything in a LAYERED one — a long edge crosses the cards standing between its columns. `smoothstep` routes orthogonally through the gaps instead.
 - legendLabels?: Partial<Record<"pending" | "drift" | "network" | "structural", string>> — Rename legend rows to match what this graph's edges actually mean.
 - lanes?: TopologyLane[] = [] — Background swimlanes drawn beneath the nodes (one per project / overlay). Non-interactive; pan/zoom with the graph. Empty = no lanes.

@@ -54,11 +54,18 @@ export type EmojiPickerLabels = {
  *   result. Shift with a click or Enter picks without closing (`keep`), so
  *   several go in at once; the app decides what keep means.
  * - `pressed` marks emoji already chosen (your reactions).
+ * - The emoji under the pointer (or the keyboard) pops to full size on its
+ *   own, the neighbours staying as they are, and a tip above it names it
+ *   (when it has a name beyond its character).
+ * - `pick` also hands over the emoji's button (`from`), so a caller can fly
+ *   a copy from where it was picked (LpReactions does).
  */
 import { computed, nextTick, ref, watch } from "vue"
+import { isHTMLElement } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { arrowFocus } from "../composables/spatialNav"
+import { PANEL_SURFACE } from "./dropdown"
 import LpInput from "./LpInput.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpSegmented from "./LpSegmented.vue"
@@ -77,7 +84,10 @@ const props = withDefaults(
   }>(),
   { pressed: () => [], searchable: true, columns: 8, limit: 300 },
 )
-const emit = defineEmits<{ (e: "pick", item: EmojiItem, how: { keep: boolean }): void }>()
+const emit = defineEmits<{
+  /** An emoji was picked: `keep` with Shift (stay open for more), `from` its button in the grid. */
+  (e: "pick", item: EmojiItem, how: { keep: boolean; from?: HTMLElement }): void
+}>()
 const set = defineModel<string>("set")
 const labels = useLabels<EmojiPickerLabels>(
   "emojiPicker",
@@ -118,7 +128,32 @@ const firstButton = () => grid.value?.querySelector<HTMLButtonElement>("button:n
 
 function pick(item: EmojiItem, event: MouseEvent | KeyboardEvent) {
   if (item.disabled) return
-  emit("pick", item, { keep: event.shiftKey })
+  const from = grid.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(item.id)}"]`) ?? undefined
+  emit("pick", item, { keep: event.shiftKey, from })
+}
+
+/*
+ * The name tip: one for the whole grid, over the emoji the pointer is on (or
+ * the keyboard, when the pointer is not). Above the emoji, or below it when
+ * there is no room above inside the picker.
+ */
+const rootEl = ref<HTMLElement | null>(null)
+const tip = ref<{ id: string; label: string; x: number; y: number; below: boolean } | null>(null)
+const named = (item: EmojiItem) => item.label && item.label !== item.char
+function showTip(target: EventTarget | null) {
+  const button = isHTMLElement(target) ? target.closest<HTMLElement>("[data-part='emoji']") : null
+  const item = button ? shown.value?.find((i) => i.id === button.dataset.id) : undefined
+  const root = rootEl.value
+  if (!button || !item || !named(item) || !root) return void (tip.value = null)
+  const a = button.getBoundingClientRect()
+  const b = root.getBoundingClientRect()
+  const below = a.top - b.top < 28
+  tip.value = { id: item.id, label: item.label, x: a.left - b.left + a.width / 2, y: below ? a.bottom - b.top + 4 : a.top - b.top - 4, below }
+}
+function hideTip(event: FocusEvent | PointerEvent) {
+  const next = (event as FocusEvent).relatedTarget
+  if (isHTMLElement(next) && grid.value?.contains(next)) return
+  tip.value = null
 }
 function onGridKeydown(event: KeyboardEvent) {
   const scope = event.currentTarget as HTMLElement
@@ -147,11 +182,11 @@ const scroller = ref<InstanceType<typeof LpScrollArea> | null>(null)
 watch([set, query], () => void nextTick(() => (scroller.value?.viewportEl as HTMLElement | null | undefined)?.scrollTo({ top: 0 })))
 
 defineExpose({ focus: () => ((searchField.value?.$el as HTMLElement | undefined)?.querySelector("input") ?? firstButton())?.focus() })
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-max max-w-full flex-col gap-2")
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex w-max max-w-full flex-col gap-2")
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-emoji-picker>
+  <div ref="rootEl" v-bind="rest" :class="rootClass" data-lp-emoji-picker>
     <LpInput
       v-if="searchable"
       ref="searchField"
@@ -178,25 +213,50 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-max max-w
         :style="{ gridTemplateColumns: `repeat(${columns}, 2.25rem)` }"
         data-part="grid"
         @keydown="onGridKeydown"
+        @pointerover="showTip($event.target)"
+        @pointerleave="hideTip"
+        @focusin="showTip($event.target)"
+        @focusout="hideTip"
       >
         <button
           v-for="(item, i) in shown"
           :key="item.id"
           type="button"
-          class="grid size-9 place-items-center rounded-control text-xl outline-none lp-press hover:scale-110 hover:bg-ink/[0.06] active:scale-95 focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35 animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
+          class="group/emoji grid size-9 place-items-center rounded-control text-xl outline-none lp-press hover:bg-ink/[0.06] active:scale-95 focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35 animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
           :class="pressed.includes(item.id) ? 'bg-brand-soft' : ''"
           :style="{ animationDelay: `${Math.min(i, 24) * 12}ms` }"
           :disabled="item.disabled"
           :aria-label="item.label"
           :aria-pressed="pressed.length ? (pressed.includes(item.id) ? 'true' : 'false') : undefined"
-          :title="item.label"
+          :data-id="item.id"
           data-part="emoji"
           @click="pick(item, $event)"
         >
-          <img v-if="item.url" :src="item.url" alt="" loading="lazy" class="size-6 object-contain" />
-          <span v-else aria-hidden="true">{{ item.char }}</span>
+          <!-- At rest a little under full size; the one pointed at (or focused) pops to full, alone. -->
+          <span
+            class="grid scale-[0.8] place-items-center transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-hover/emoji:scale-100 group-focus-visible/emoji:scale-100 group-disabled/emoji:scale-[0.8] motion-reduce:transition-none"
+            aria-hidden="true"
+          >
+            <img v-if="item.url" :src="item.url" alt="" loading="lazy" class="size-6 object-contain" />
+            <template v-else>{{ item.char }}</template>
+          </span>
         </button>
       </div>
     </LpScrollArea>
+    <Transition
+      enter-active-class="transition-[opacity,left,top] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+      leave-to-class="opacity-0"
+    >
+      <span
+        v-if="tip"
+        class="pointer-events-none absolute z-10 whitespace-nowrap px-2 py-1 text-xs text-ink transition-[left,top] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+        :class="PANEL_SURFACE"
+        :style="{ left: `${tip.x}px`, top: `${tip.y}px`, transform: `translate(-50%, ${tip.below ? '0' : '-100%'})` }"
+        aria-hidden="true"
+        data-part="tip"
+      >{{ tip.label }}</span>
+    </Transition>
   </div>
 </template>

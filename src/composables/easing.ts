@@ -68,7 +68,7 @@ function readToken(name: string, scope?: TokenScope): string | null {
  * the frame before tokens are applied.
  */
 export const easingToken = (
-  name: "ease-emphasized" | "ease-travel" | "ease-settle",
+  name: "ease-emphasized" | "ease-travel" | "ease-settle" | "ease-spring",
   fallback = "cubic-bezier(0.2, 0, 0, 1)",
   scope?: TokenScope,
 ): string => readToken(name, scope) || fallback

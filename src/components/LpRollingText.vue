@@ -19,8 +19,15 @@
  *
  *   <LpRollingText :value="label" />
  *   <LpRollingText :value="status" mode="flip" />
+ *   <LpRollingText :value="count" :stagger="60" direction="up" />   a counter
+ *
+ * `stagger` turns the line into columns, one per character counted from the
+ * end: only a column whose character changed rolls, and each changed column
+ * rolls a beat after the changed one to its right (19 → 20: the 9 goes first,
+ * then the 1). For a count that moves by small steps, where an odometer
+ * would be too much (LpLikeButton's).
  */
-import { computed, ref, useSlots, watch } from "vue"
+import { computed, onMounted, ref, useSlots, watch } from "vue"
 import { splitChange } from "./rolling"
 
 const props = withDefaults(
@@ -38,6 +45,12 @@ const props = withDefaults(
     align?: "start" | "center" | "end"
     /** Wrap to the available width instead of keeping a single line. */
     wrap?: boolean
+    /**
+     * Roll per character: only the characters that changed move, each this
+     * many ms after the changed one to its right. 0 rolls the changed run as
+     * one piece. Ignored with a slot or `wrap`.
+     */
+    stagger?: number
   }>(),
   { mode: "slide", direction: "up", duration: 320, align: "center" },
 )
@@ -60,6 +73,35 @@ watch(
   (next, was) => (parts.value = splitChange(was, next)),
 )
 const midKey = computed(() => `${parts.value.head.length}:${parts.value.mid}`)
+
+/*
+ * Per-character columns, keyed by their place from the END, so a number that
+ * grows a digit keeps its ones column the ones column. The delay is the
+ * column's rank among the CHANGED ones, not its place: 10 → 20 rolls the 2 at
+ * once rather than after a beat for the 0 that never moved. It sits on the
+ * column as a variable, so the leaving glyph (no longer patched by Vue) still
+ * reads the current change's delay.
+ */
+const columnar = computed(() => partial.value && (props.stagger ?? 0) > 0)
+const previous = ref(String(props.value))
+watch(
+  () => String(props.value),
+  (_next, was) => (previous.value = was),
+)
+const columns = computed(() => {
+  const now = [...String(props.value)]
+  const was = [...previous.value]
+  let rank = 0
+  const out = now.map((ch, i) => {
+    const place = now.length - 1 - i
+    return { place, ch, changed: was[was.length - 1 - place] !== ch, delay: 0 }
+  })
+  for (let i = out.length - 1; i >= 0; i--) if (out[i].changed) out[i].delay = rank++ * (props.stagger ?? 0)
+  return out
+})
+// A column that appears later (99 → 100) rolls in; the ones there at first just are.
+const ready = ref(false)
+onMounted(() => (ready.value = true))
 
 const name = computed(() =>
   props.mode === "flip" ? "lp-roll-flip" : `lp-roll-${props.direction}`,
@@ -84,7 +126,19 @@ const style = computed(() => ({
     :class="[justify, wrap && 'lp-roll--wrap']"
     :style="style"
   >
-    <template v-if="partial">
+    <template v-if="columnar">
+      <span
+        v-for="col in columns"
+        :key="col.place"
+        class="lp-roll__col relative inline-flex overflow-hidden"
+        :style="{ '--lp-roll-delay': `${col.delay}ms` }"
+      >
+        <Transition :name="name" :appear="ready">
+          <span :key="col.ch" class="lp-roll__item whitespace-pre">{{ col.ch }}</span>
+        </Transition>
+      </span>
+    </template>
+    <template v-else-if="partial">
       <span v-if="parts.head" class="whitespace-pre">{{ parts.head }}</span>
       <span class="relative inline-flex overflow-hidden">
         <Transition :name="name">
@@ -127,6 +181,11 @@ const style = computed(() => ({
 .lp-roll--wrap .lp-roll__item {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* A column waits its turn: both the glyph leaving and the one arriving. */
+.lp-roll__col > .lp-roll__item {
+  transition-delay: var(--lp-roll-delay, 0ms);
 }
 
 /* The outgoing copy leaves the flow so the incoming one keeps the baseline. */

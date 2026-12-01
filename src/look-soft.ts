@@ -11,6 +11,9 @@
  * - shapes: pill buttons and segmented controls, cards without a border (a
  *   hairline inset ring instead), a soft lift;
  * - toasts: stacked, fanning open on hover;
+ * - selection pills (segmented, tabs, bottom nav): jelly, stretching over the
+ *   old and new item and landing with a wobble; the bottom nav's current page
+ *   opens to show its label;
  * - sound: the glass pack.
  *
  * paperTheme / paperDarkTheme are the palettes it was drawn against: warm
@@ -25,6 +28,7 @@ export const softLook: Look = {
   motion: "spring",
   sound: "glass",
   toasts: "stack",
+  pill: "jelly",
   ui: {
     button: { root: "rounded-pill" },
     card: { root: "border-transparent shadow-[inset_0_0_0_1px_var(--color-line),0_1px_16px_rgb(0_0_0/0.06)]" },

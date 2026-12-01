@@ -10,6 +10,7 @@ import { tv, type VariantProps } from "tailwind-variants"
 import { computed, ref, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import LpActionFan, { type ActionFanCorner, type ActionFanItem } from "./LpActionFan.vue"
 import { MenuWhen } from "./menuWhen"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpSwap from "./LpSwap.vue"
@@ -118,6 +119,14 @@ const props = withDefaults(
      * the browser cannot animate it, still under reduced motion.
      */
     glow?: boolean
+    /**
+     * The card's own actions, tucked into a corner (LpActionFan): they fan out
+     * when the pointer or focus enters the card, and are offered in the
+     * right-click menu too, after `menuItems`.
+     */
+    actions?: ActionFanItem[]
+    /** Which corner the `actions` live in. */
+    actionsCorner?: ActionFanCorner
     /** Classes for the card's root, over the kit's (and a look's, see `useUi`). */
     ui?: UiOverrides<"root">
   }>(),
@@ -143,6 +152,8 @@ const cardUi = useUi<"root">(
       }),
       props.spotlight && "lp-spotlight",
       props.glow && "lp-glow-border",
+      // The fan is placed from the card's corner.
+      props.actions?.length && "relative",
     ]
       .filter(Boolean)
       .join(" "),
@@ -150,6 +161,25 @@ const cardUi = useUi<"root">(
   () => props.ui,
 )
 const { class: classes, attrs: rest } = useMergedAttrs(() => cardUi.value.root)
+
+// The fan's actions belong in the right-click menu as well: the pointer that
+// right-clicks a card should not have to find its corner first.
+const allMenuItems = computed<ContextMenuItemDef[] | undefined>(() => {
+  const actions = props.actions ?? []
+  if (!actions.length) return props.menuItems
+  const own = props.menuItems ?? []
+  return [
+    ...own,
+    ...actions.map((a, i) => ({
+      label: a.label,
+      icon: a.icon,
+      danger: a.danger,
+      disabled: a.disabled,
+      onSelect: a.onSelect,
+      separatorBefore: i === 0 && own.length > 0,
+    })),
+  ]
+})
 
 const { el: spotlightEl } = useSpotlight({ disabled: () => !props.spotlight })
 
@@ -181,7 +211,7 @@ const accentStyle = computed(() =>
 <template>
   <!-- The menu wraps the card only when it has items, so a directive the app
        puts on the card (`v-hint`) reaches its element: see menuWhen.ts. -->
-  <MenuWhen :items="menuItems" :title="menuTitle" :subtitle="menuSubtitle">
+  <MenuWhen :items="allMenuItems" :title="menuTitle" :subtitle="menuSubtitle">
     <component :is="as" ref="spotlightEl" :class="classes" :style="accentStyle" :aria-busy="loading || undefined" v-bind="rest">
       <!-- The swap only once loading has been asked for: a card that never
            loads keeps its slot as a direct child, so layouts that style the
@@ -201,6 +231,7 @@ const accentStyle = computed(() =>
         <slot v-else />
       </LpSwap>
       <slot v-else />
+      <LpActionFan v-if="actions?.length" :actions="actions" :corner="actionsCorner" />
     </component>
   </MenuWhen>
 </template>

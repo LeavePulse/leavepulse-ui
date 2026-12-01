@@ -9,15 +9,34 @@ export default { inheritAttrs: false }
 import FieldWrapper from "./FieldWrapper.vue"
 import SliderRail from "./SliderRail.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
-// Single-value slider (reka Slider). reka models value as an array; we expose
-// a plain number for the common single-thumb case. Themed via tokens.
+/*
+ * A single value on a track (reka Slider underneath, a plain number outside).
+ * Arrows, Page keys, Home and End move it; `update:modelValue` fires live and
+ * `change` once on release.
+ *
+ * - `variant`: `rail` (a thumb on a track), `field` (the whole row is the
+ *   knob, name and reading inside) or `wake` (a thumbless row of 36 bars: the
+ *   bars the value sweeps over spring up with the speed of the sweep, up to
+ *   2.6x, and all sink back at the same rate, so the wave is tallest at the
+ *   hand).
+ * - `valuePill` (rail, wake): the value in a tag that rises out of the knob
+ *   while the slider is hovered, focused or dragged, follows the knob on a
+ *   softer spring (`lag` 0..100) so it trails a beat, and leans into the move.
+ * - `rubber`: dragging past either end stretches the track (the row, for
+ *   `field` and `wake`) along the pull with diminishing returns, then springs
+ *   back with a small overshoot when let go.
+ * - Under reduced motion the pill sits on the knob, the track does not
+ *   stretch and the bars do not rise.
+ */
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from "reka-ui"
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import { SLIDER_GLIDE, useSliderDrag } from "./slider"
+import { useResizeObserver } from "../composables/useResizeObserver"
+import { nodeWindow } from "../composables/realm"
+import { PILL, PILL_ANCHOR, SLIDER_GLIDE, WAKE_BARS, WAKE_RISE, stretchShift, stretchTrack, useSliderDrag, useValuePill, useWake } from "./slider"
 
 const props = withDefaults(
   defineProps<{
@@ -37,13 +56,19 @@ const props = withDefaults(
      * panel. The fill is the value, the name sits inside at the start and the
      * reading at the end ("Bend 60"); drag anywhere along it, or use the keys.
      */
-    variant?: "rail" | "field"
+    variant?: "rail" | "field" | "wake"
     /** `field`: the name inside the row (also its accessible name). */
     label?: string
-    /** `field`: how the reading is written (default: the number, in the locale). */
+    /** How the reading is written, in the `field` row, the value pill and to a screen reader (default: the number, in the locale). */
     format?: (value: number) => string
+    /** `rail`, `wake`: the value in a tag over the knob while hovered, focused or dragged, trailing it on a softer spring. */
+    valuePill?: boolean
+    /** 0..100: how far the value pill hangs back behind the knob (0 keeps up, 100 trails well behind). */
+    lag?: number
+    /** Dragging past either end stretches the track with diminishing returns and springs back when let go. */
+    rubber?: boolean
   }>(),
-  { palette: undefined, modelValue: 0, min: 0, max: 100, step: 1, variant: "rail" },
+  { palette: undefined, modelValue: 0, min: 0, max: 100, step: 1, variant: "rail", valuePill: false, lag: 50, rubber: false },
 )
 
 const emit = defineEmits<{
@@ -53,8 +78,12 @@ const emit = defineEmits<{
   (e: "change", value: number): void
 }>()
 
+const fraction = (value: number) => (props.max > props.min ? Math.min(1, Math.max(0, (value - props.min) / (props.max - props.min))) : 0)
+
 function onUpdate(v: number[] | undefined) {
-  if (v && v.length) emit("update:modelValue", v[0])
+  if (!v || !v.length) return
+  if (props.variant === "wake") wake.cross(fraction(props.modelValue), fraction(v[0]!))
+  emit("update:modelValue", v[0]!)
 }
 function onCommit(v: number[] | undefined) {
   if (v && v.length) emit("change", v[0])
@@ -67,12 +96,80 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
   () =>
     props.variant === "field"
       ? `group/knob relative flex h-9 w-full cursor-ew-resize touch-none select-none items-center overflow-hidden rounded-control bg-surface-soft text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 ${SLIDER_GLIDE}`
-      : `lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+      : props.variant === "wake"
+        ? `group/slider relative flex h-8 w-62 cursor-ew-resize touch-none select-none items-center justify-between rounded-control outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55`
+        : `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
   () => ownAttrs(),
 )
 const locale = useLocale()
 const reading = computed(() => (props.format ? props.format(props.modelValue) : formatNumber(props.modelValue, locale.value)))
-const { dragging, onPointerDown } = useSliderDrag()
+const { dragging, onPointerDown, stretch } = useSliderDrag({ rubber: () => props.rubber && !field.value.disabled })
+
+const root = ref<{ $el?: Element } | null>(null)
+const rootEl = () => root.value?.$el ?? null
+const width = ref(0)
+useResizeObserver(
+  rootEl,
+  (_, el) => {
+    width.value = (el as HTMLElement).clientWidth
+    measureWords()
+  },
+  { immediate: true },
+)
+
+/*
+ * `field`: the thumb line steps aside (fades) while it would run under the
+ * name or the reading, and comes back once clear. Both are measured (their
+ * offsets ignore the rubber's scale); the line's place is worked out from
+ * the value, so a glide toward the reading fades it before it gets there.
+ */
+const labelEl = ref<HTMLElement | null>(null)
+const readingEl = ref<HTMLElement | null>(null)
+const words = ref<{ l: [number, number] | null; r: [number, number] | null }>({ l: null, r: null })
+const span = (el: HTMLElement | null): [number, number] | null => (el && el.offsetWidth ? [el.offsetLeft, el.offsetLeft + el.offsetWidth] : null)
+function measureWords() {
+  if (props.variant === "field") words.value = { l: span(labelEl.value), r: span(readingEl.value) }
+}
+useResizeObserver(labelEl, measureWords, { immediate: true })
+useResizeObserver(readingEl, measureWords, { immediate: true })
+/* The thumb line is 2px wide, kept inside the row by reka and nudged 6px inward by its own class. */
+const FIELD_THUMB = 2
+const FIELD_NUDGE = 6
+const CLEAR = 4
+const thumbHidden = computed(() => {
+  if (props.variant !== "field" || !width.value) return false
+  const el = rootEl()
+  const rtl = !!el && nodeWindow(el).getComputedStyle(el).direction === "rtl"
+  const f = fraction(props.modelValue)
+  const p = rtl ? 1 - f : f
+  const x = p * (width.value - FIELD_THUMB) + FIELD_THUMB / 2 + (rtl ? FIELD_NUDGE : -FIELD_NUDGE)
+  return [words.value.l, words.value.r].some((box) => !!box && x >= box[0] - CLEAR && x <= box[1] + CLEAR)
+})
+
+/* Rubber: the rail's track scales from its far end and the thumb rides along; the field and wake rows stretch whole, their words held to size. */
+const physical = computed(() => {
+  const f = fraction(props.modelValue)
+  const el = rootEl()
+  return el && nodeWindow(el).getComputedStyle(el).direction === "rtl" ? 1 - f : f
+})
+const railStyle = computed(() => stretchTrack(stretch.value, width.value))
+const thumbShift = computed(() => (stretch.value ? { translate: `${stretchShift(stretch.value, physical.value)}px 0` } : undefined))
+const rowStyle = computed(() => (props.variant !== "rail" ? stretchTrack(stretch.value, width.value) : undefined))
+const wordStyle = computed(() => (stretch.value && width.value ? { scale: `${1 / (1 + Math.abs(stretch.value) / width.value)} 1` } : undefined))
+
+/* The value pill, on its own softer spring. */
+const pill = useValuePill({ fraction: () => fraction(props.modelValue), lag: () => props.lag, thumb: props.variant === "wake" ? 0 : 16, root })
+watch(() => props.modelValue, () => props.valuePill && pill.follow())
+const pillStyle = computed(() =>
+  props.variant === "rail" && stretch.value ? { ...pill.style.value, translate: `${stretchShift(stretch.value, physical.value)}px 0` } : pill.style.value,
+)
+
+/* The wake's bars: lit up to the value, each standing taller by the energy it holds. */
+const wake = useWake(rootEl)
+const bars = computed(() => {
+  const f = fraction(props.modelValue)
+  return wake.energy.value.map((e, i) => ({ lit: (i + 0.5) / WAKE_BARS <= f, rise: 1 + WAKE_RISE * e }))
+})
 
 usePaletteControl({ disabled: () => field.value.disabled })
 </script>
@@ -80,14 +177,17 @@ usePaletteControl({ disabled: () => field.value.disabled })
 <template>
   <FieldWrapper v-bind="wrapper">
   <SliderRoot
+    ref="root"
     :model-value="[props.modelValue]"
     :min="min"
     :max="max"
     :step="step"
     :disabled="field.disabled"
     :class="rootClass"
+    :style="rowStyle"
     v-bind="rest"
     :data-dragging="dragging || undefined"
+    :data-variant="variant"
     @pointerdown="onPointerDown"
     @update:model-value="onUpdate"
     @value-commit="onCommit"
@@ -97,27 +197,57 @@ usePaletteControl({ disabled: () => field.value.disabled })
       <SliderTrack class="absolute inset-0">
         <SliderRange class="absolute inset-y-0 bg-ink/[0.08] transition-colors duration-[var(--duration-fast)] group-hover/knob:bg-ink/[0.11] group-data-[dragging]/knob:bg-ink/[0.13]" data-part="fill" />
       </SliderTrack>
-      <span class="pointer-events-none relative ms-3 truncate text-muted-strong" data-part="label">{{ label }}</span>
-      <span class="pointer-events-none relative me-3 ms-auto shrink-0 tabular-nums text-ink" data-part="reading">{{ reading }}</span>
+      <span ref="labelEl" class="pointer-events-none relative ms-3 truncate text-muted-strong" :style="wordStyle" data-part="label">{{ label }}</span>
+      <span ref="readingEl" class="pointer-events-none relative me-3 ms-auto shrink-0 tabular-nums text-ink" :style="wordStyle" data-part="reading">{{ reading }}</span>
       <SliderThumb
         :id="field.id"
         :aria-label="ariaLabel ?? label"
         :aria-labelledby="ariaLabel || label ? undefined : field.labelId"
         :aria-valuetext="reading"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
-        class="block h-3.5 w-0.5 -translate-x-1.5 rounded-pill bg-ink/35 outline-none transition-[background-color,height] duration-[var(--duration-fast)] group-hover/knob:bg-ink/55 group-data-[dragging]/knob:h-4.5 group-data-[dragging]/knob:bg-ink/70 rtl:translate-x-1.5"
+        :data-hidden="thumbHidden || undefined"
+        class="block h-3.5 w-0.5 -translate-x-1.5 rounded-pill bg-ink/35 outline-none transition-[background-color,height,opacity] duration-[var(--duration-fast)] data-[hidden]:opacity-0 group-hover/knob:bg-ink/55 group-data-[dragging]/knob:h-4.5 group-data-[dragging]/knob:bg-ink/70 rtl:translate-x-1.5"
         data-part="thumb"
       />
     </template>
-    <SliderRail v-if="variant !== 'field'" />
-    <SliderThumb
-      v-if="variant !== 'field'"
-      :id="field.id"
-      :aria-label="ariaLabel"
-      :aria-labelledby="ariaLabel ? undefined : field.labelId"
-      :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
-      class="block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
-    />
+    <template v-else-if="variant === 'wake'">
+      <!-- No thumb to see: the bars are the value, the swept ones rise with the sweep's speed. -->
+      <span
+        v-for="(bar, i) in bars"
+        :key="i"
+        aria-hidden="true"
+        data-part="bar"
+        :data-lit="bar.lit || undefined"
+        class="pointer-events-none h-3 w-[3px] shrink-0 rounded-pill transition-colors duration-[var(--duration-fast)]"
+        :class="bar.lit ? 'bg-ink' : 'bg-ink/20'"
+        :style="bar.rise > 1 ? { scale: `1 ${bar.rise}` } : undefined"
+      />
+      <SliderThumb
+        :id="field.id"
+        :aria-label="ariaLabel"
+        :aria-labelledby="ariaLabel ? undefined : field.labelId"
+        :aria-valuetext="format ? reading : undefined"
+        :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+        class="block size-px opacity-0 outline-none"
+        data-part="thumb"
+      />
+    </template>
+    <template v-else>
+      <SliderRail :style="railStyle" />
+      <SliderThumb
+        :id="field.id"
+        :aria-label="ariaLabel"
+        :aria-labelledby="ariaLabel ? undefined : field.labelId"
+        :aria-valuetext="format ? reading : undefined"
+        :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+        :style="thumbShift"
+        class="block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+        data-part="thumb"
+      />
+    </template>
+    <span v-if="valuePill && variant !== 'field'" :class="PILL_ANCHOR" :style="pillStyle" aria-hidden="true">
+      <span :class="PILL" data-part="pill">{{ reading }}</span>
+    </span>
   </SliderRoot>
   </FieldWrapper>
 </template>

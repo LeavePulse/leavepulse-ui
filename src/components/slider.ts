@@ -1,4 +1,8 @@
-import { onBeforeUnmount, ref } from "vue"
+import { computed, onBeforeUnmount, ref, type Ref } from "vue"
+import { useSpring } from "../composables/useSpring"
+import { clamp } from "../composables/clamp"
+import { prefersReducedMotion } from "../composables/easing"
+import { isHTMLElement, nodeWindow } from "../composables/realm"
 
 /*
  * A slider whose value is changed from outside (a reset, a preset, data
@@ -10,21 +14,197 @@ import { onBeforeUnmount, ref } from "vue"
 export const SLIDER_GLIDE =
   "[&_[style*=left]]:transition-[left,right] [&_[style*=left]]:duration-(--duration-medium) [&_[style*=left]]:ease-(--ease-emphasized) data-[dragging]:[&_[style*=left]]:transition-none motion-reduce:[&_[style*=left]]:transition-none"
 
-export function useSliderDrag() {
+/* How far past an end the track gives, px at most, and how soon it stiffens. */
+const RUBBER_MAX = 28
+const RUBBER_GIVE = 0.55
+
+/** Rubber-band give for a pull of `over` px past an end: about half at first, never more than `max`. */
+export function rubberband(over: number, max = RUBBER_MAX): number {
+  const x = Math.abs(over)
+  return Math.sign(over) * max * (1 - 1 / ((x * RUBBER_GIVE) / max + 1))
+}
+
+/*
+ * The drag: `dragging` while a pointer is down on the slider. With `rubber`,
+ * pulling past either end gives `stretch` (px; + past the right edge, − past
+ * the left), with diminishing returns, and lets go on a spring (bounce 50) so
+ * it snaps back with a small overshoot. The slider's size is read once at
+ * press, so the stretch it draws never feeds back into the pull.
+ */
+export function useSliderDrag(options: { rubber?: () => boolean } = {}) {
   const dragging = ref(false)
   let view: Window | null = null
+  let box: { left: number; right: number } | null = null
+  let el: Element | null = null
+  const spring = useSpring(0, { bounce: 50 }, () => (el ? nodeWindow(el) : undefined))
+
+  const move = (event: PointerEvent) => {
+    if (!box) return
+    const over = event.clientX > box.right ? event.clientX - box.right : event.clientX < box.left ? event.clientX - box.left : 0
+    spring.set(rubberband(over))
+  }
   const end = () => {
     dragging.value = false
     view?.removeEventListener("pointerup", end)
     view?.removeEventListener("pointercancel", end)
+    view?.removeEventListener("pointermove", move)
     view = null
+    box = null
+    if (spring.value.value !== 0) void spring.to(0)
   }
   function onPointerDown(event: PointerEvent) {
     dragging.value = true
-    view = (event.currentTarget as Element).ownerDocument.defaultView
+    el = event.currentTarget as Element
+    view = el.ownerDocument.defaultView
     view?.addEventListener("pointerup", end)
     view?.addEventListener("pointercancel", end)
+    if (options.rubber?.() && view && !prefersReducedMotion(view)) {
+      const rect = el.getBoundingClientRect()
+      box = { left: rect.left, right: rect.right }
+      view.addEventListener("pointermove", move)
+    }
   }
   onBeforeUnmount(end)
-  return { dragging, onPointerDown }
+  return { dragging, onPointerDown, stretch: spring.value }
+}
+
+/*
+ * What a stretch of `s` px does to a track `width` px wide: the track scales
+ * from its far end, and a point at physical fraction `f` (0 left, 1 right)
+ * rides along by the share of the stretch that lies before it.
+ */
+export function stretchTrack(s: number, width: number): Record<string, string> | undefined {
+  if (!s || !width) return undefined
+  return { scale: `${1 + Math.abs(s) / width} 1`, transformOrigin: s > 0 ? "left center" : "right center" }
+}
+export function stretchShift(s: number, f: number): number {
+  return s > 0 ? f * s : (1 - f) * s
+}
+
+/*
+ * The value pill: a tag over the knob that follows it on a softer spring than
+ * the knob's own, so it trails a beat behind a drag and leans into the motion
+ * (a few degrees, from its speed). `lag` 0..100: 0 keeps up with the knob, 100
+ * hangs well back. `fraction` is the knob's place along the track (0..1),
+ * `thumb` its width (reka keeps the thumb inside the track by that much).
+ */
+export function useValuePill(options: {
+  fraction: () => number
+  lag: () => number
+  thumb: number
+  root: Ref<{ $el?: Element } | Element | null>
+}) {
+  const el = () => {
+    const r = options.root.value
+    return r ? ((r as { $el?: Element }).$el ?? (r as Element)) : null
+  }
+  const view = () => {
+    const node = el()
+    return node ? nodeWindow(node) : undefined
+  }
+  const feel = () => {
+    const stiffness = 900 - 7.6 * clamp(options.lag(), 0, 100)
+    return { stiffness, damping: 2 * 0.72 * Math.sqrt(stiffness), mass: 1 }
+  }
+  const pos = useSpring(options.fraction(), feel, view)
+  // Read when the value moves, not every frame: the track's width and which way it runs.
+  let width = 0
+  let flip = 1
+  const follow = () => {
+    const node = el()
+    if (isHTMLElement(node)) {
+      width = node.clientWidth
+      flip = nodeWindow(node).getComputedStyle(node).direction === "rtl" ? -1 : 1
+    }
+    void pos.to(options.fraction())
+  }
+
+  const style = computed(() => {
+    const p = pos.value.value
+    // Lean into the motion: px/s along the screen, a degree per 80px/s, a few degrees at most.
+    const lean = clamp(((pos.velocity.value * width) / 80) * flip, -7, 7)
+    return {
+      insetInlineStart: `calc(${p * 100}% + ${(0.5 - p) * options.thumb}px)`,
+      rotate: `${lean.toFixed(2)}deg`,
+    }
+  })
+  return { follow, style, pos }
+}
+
+/* The pill's own look: risen out of the knob while the slider is hovered, focused or dragged. */
+export const PILL_ANCHOR = "pointer-events-none absolute bottom-full mb-2 size-0 origin-bottom"
+export const PILL =
+  "absolute bottom-0 left-0 origin-bottom -translate-x-1/2 translate-y-2 scale-50 rounded-pill bg-ink px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-ink-inverse opacity-0 shadow-sm transition-[opacity,scale,translate] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-hover/slider:translate-y-0 group-hover/slider:scale-100 group-hover/slider:opacity-100 group-has-[:focus-visible]/slider:translate-y-0 group-has-[:focus-visible]/slider:scale-100 group-has-[:focus-visible]/slider:opacity-100 group-data-[dragging]/slider:translate-y-0 group-data-[dragging]/slider:scale-100 group-data-[dragging]/slider:opacity-100 motion-reduce:transition-none"
+
+/*
+ * The wake: a row of bars with no thumb. Every bar the value crosses takes
+ * energy from how fast it was crossed (a saturating curve, so a fling tops
+ * out rather than shooting off), and every bar loses the same fraction of its
+ * energy each frame. The bars crossed last are the tallest, so the wave is
+ * always highest at the hand and dies away behind it. A bar stands
+ * 1 + 1.6·energy times its height: 2.6× at most.
+ */
+export const WAKE_BARS = 36
+export const WAKE_RISE = 1.6
+const WAKE_DECAY = 0.9 // kept per 1/60 s
+const WAKE_SPEED = 2 // share of the row per second that gives ~63% of full energy
+
+/** Indices of the bars whose centres lie between two places along the row (0..1), the far one included. */
+export function barsCrossed(from: number, to: number, count = WAKE_BARS): number[] {
+  const lo = Math.min(from, to)
+  const hi = Math.max(from, to)
+  const out: number[] = []
+  for (let i = 0; i < count; i++) {
+    const c = (i + 0.5) / count
+    if (c >= lo && c <= hi && c !== from) out.push(i)
+  }
+  return out
+}
+
+/** Energy a bar takes from a crossing at `speed` (share of the row per second): 0..1, saturating. */
+export const wakeEnergy = (speed: number): number => 1 - Math.exp(-Math.abs(speed) / WAKE_SPEED)
+
+/** One frame's decay over `dt` seconds: the same fraction for every bar. */
+export const wakeDecay = (energy: number, dt: number): number => energy * WAKE_DECAY ** (dt * 60)
+
+export function useWake(root: () => Element | null) {
+  const energy = ref<number[]>(Array.from({ length: WAKE_BARS }, () => 0))
+  let frame = 0
+  let last = 0
+  let lastMove = 0
+  const view = () => {
+    const node = root()
+    return node ? nodeWindow(node) : undefined
+  }
+  function tick(now: number) {
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    let alive = false
+    energy.value = energy.value.map((e) => {
+      const next = wakeDecay(e, dt)
+      if (next > 0.002) alive = true
+      return next > 0.002 ? next : 0
+    })
+    frame = alive ? view()!.requestAnimationFrame(tick) : 0
+  }
+  /** The value went from one place to another (0..1) by the user's hand. */
+  function cross(from: number, to: number) {
+    const w = view()
+    if (!w || prefersReducedMotion(w)) return
+    const now = w.performance.now()
+    const dt = Math.max(0.008, (now - lastMove) / 1000)
+    lastMove = now
+    const e = wakeEnergy((to - from) / dt)
+    const crossed = barsCrossed(from, to)
+    if (!crossed.length) return
+    energy.value = energy.value.map((v, i) => (crossed.includes(i) ? Math.max(v, e) : v))
+    if (!frame) {
+      last = now
+      frame = w.requestAnimationFrame(tick)
+    }
+  }
+  onBeforeUnmount(() => {
+    if (frame) view()?.cancelAnimationFrame(frame)
+  })
+  return { energy, cross }
 }

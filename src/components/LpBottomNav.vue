@@ -17,16 +17,23 @@ export type BottomNavPart = "bar" | "item" | "marker"
  * screen reader announces as links, that open in a new tab when asked to, and
  * that need no router call from the app. LpAppShell shows one on phones with
  * `bottomNav`; an app with a shell of its own uses it directly.
+ *
+ * `pill="jelly"` (the default under the soft look) is the expanding bar: the
+ * pages show as icons, the current one opens to show its label beside its
+ * icon, and a light tile under it moves on two springs (useJellyPill),
+ * stretching over the old and new page before it lands with a small wobble.
+ * The tile follows the opening label as it goes, so the two move together.
  */
 import { Motion } from "motion-v"
-import { useId } from "vue"
+import { computed, ref, useId } from "vue"
+import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink, type ResolvedLink } from "./link"
 import LpTabFace from "./LpTabFace.vue"
 import type { SidebarItem } from "./sidebar"
 import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER } from "./tabs"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 /** Wording of the bottom navigation. */
@@ -51,10 +58,17 @@ const props = withDefaults(
     moreControls?: string
     label?: string
     labels?: Partial<BottomNavLabels>
+    /**
+     * How the current page is marked: "slide" is a bar along the top edge that
+     * flies between pages; "jelly" opens the current page's label beside its
+     * icon over a tile that stretches across and lands with a wobble. Unset
+     * follows the look (`Look.pill`; jelly under the soft look), else "slide".
+     */
+    pill?: PillMode
     /** Classes for the parts: bar, item, marker (the sliding bar over the current page). */
     ui?: UiOverrides<BottomNavPart>
   }>(),
-  { more: false, moreActive: false, moreExpanded: false },
+  { more: false, moreActive: false, moreExpanded: false, pill: undefined },
 )
 
 const emit = defineEmits<{
@@ -78,30 +92,61 @@ function rowOf(item: SidebarItem): ResolvedLink {
 
 const ROW = "relative flex items-center justify-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
 
+const pillMode = usePillMode(() => props.pill)
+const jelly = computed(() => pillMode.value === "jelly")
+
+// The expanding bar: a row sized by what each tab shows (the current one is
+// wider by its label), the tile a soft fill inset from the tab's edges.
 const ui = useUi<BottomNavPart>(
   "bottomNav",
-  () => ({ bar: BOTTOM_BAR, item: `${ROW} ${BOTTOM_ITEM}`, marker: `${BOTTOM_MARKER} bg-brand` }),
+  () =>
+    jelly.value
+      ? {
+          bar: mergeClass(BOTTOM_BAR, "relative flex"),
+          item: mergeClass(`${ROW} ${BOTTOM_ITEM}`, "flex-[1_1_auto] flex-row gap-0 px-2 text-xs"),
+          marker: "absolute inset-x-1 inset-y-2 z-0 rounded-pill bg-brand/12",
+        }
+      : { bar: BOTTOM_BAR, item: `${ROW} ${BOTTOM_ITEM}`, marker: `${BOTTOM_MARKER} bg-brand` },
   () => props.ui,
 )
 const { class: barClass, attrs: rest } = useMergedAttrs(() => ui.value.bar)
+
+const MORE = "lp:more"
+const navRef = ref<HTMLElement | null>(null)
+const jellyKey = computed(() => {
+  if (!jelly.value) return null
+  if (props.more && props.moreActive) return MORE
+  return props.items.find((item) => active(item))?.id ?? null
+})
+const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jellyKey.value, enabled: () => jelly.value })
 </script>
 
 <template>
-  <nav v-bind="rest" :aria-label="label ?? text.nav" :class="barClass" data-lp-bottom-nav data-part="bar">
+  <nav ref="navRef" v-bind="rest" :aria-label="label ?? text.nav" :class="barClass" data-lp-bottom-nav data-part="bar">
+    <span
+      v-if="jelly && jellyPill.shown.value"
+      class="pointer-events-none absolute z-0"
+      :style="jellyPill.style.value"
+      aria-hidden="true"
+      data-lp-jelly-pill
+    >
+      <span :class="ui.marker" data-part="marker" />
+    </span>
     <component
       :is="rowOf(item).is"
       v-for="item in items"
       :key="item.id"
       v-bind="rowOf(item).props"
       :aria-current="active(item) ? 'page' : undefined"
+      :data-pill-key="item.id"
       :class="[ui.item, item.disabled ? 'cursor-not-allowed opacity-45' : active(item) ? 'text-brand' : 'text-muted']"
       data-part="item"
       @click="emit('select', item)"
     >
-      <Motion v-if="active(item)" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
+      <Motion v-if="!jelly && active(item)" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
       <!-- #item draws the tab's face; the link around it stays the bar's. -->
       <slot name="item" :item="item" :active="active(item)">
-        <LpTabFace :item="item" bottom :active="active(item)" />
+        <LpTabFace :item="item" bottom :expand="jelly" :active="active(item)" />
       </slot>
     </component>
     <button
@@ -111,12 +156,13 @@ const { class: barClass, attrs: rest } = useMergedAttrs(() => ui.value.bar)
       :aria-expanded="moreExpanded"
       :aria-controls="moreControls"
       :aria-current="moreActive ? 'true' : undefined"
+      :data-pill-key="MORE"
       :class="[ui.item, moreActive ? 'text-brand' : 'text-muted']"
       data-part="item"
       @click="emit('more')"
     >
-      <Motion v-if="moreActive" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
-      <LpTabFace :item="{ label: text.more, icon: 'lucide:menu' }" bottom :active="moreActive" />
+      <Motion v-if="!jelly && moreActive" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
+      <LpTabFace :item="{ label: text.more, icon: 'lucide:menu' }" bottom :expand="jelly" :active="moreActive" />
     </button>
   </nav>
 </template>

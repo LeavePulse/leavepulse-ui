@@ -25,6 +25,15 @@
  *   <LpNumberFlow :value="online" />
  *   <LpNumberFlow :value="bytes" compact />          <!-- 1.2M -->
  *   <LpNumberFlow :value="eur" prefix="€" :decimals="2" grouped />
+ *   <LpNumberFlow :value="tokens" grouped motion="pop" />
+ *
+ * `motion="pop"` is the other way to show a change: no wheels, the value lands
+ * at once and only the digits that changed pop in, each rising out of a slight
+ * blur on a springy curve, one beat apart from left to right, from below when
+ * the number grows and from above when it shrinks. Digits are keyed by their
+ * place AND value, so one that did not change never moves. It suits a figure
+ * that jumps (a token count after a compaction, a price tick) rather than one
+ * that travels.
  */
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { easeOut, flightFraction, prefersReducedMotion } from "../composables/easing"
@@ -60,8 +69,15 @@ const props = withDefaults(
      * "auto" lets each column take the shorter route.
      */
     trend?: "auto" | "up" | "down"
+    /**
+     * How a change shows: "roll" turns the digit wheels through the values in
+     * between; "pop" lands at once and pops in only the changed digits, rising
+     * from a slight blur one after another (from below when growing, from
+     * above when shrinking; `trend` forces one way).
+     */
+    motion?: "roll" | "pop"
   }>(),
-  { duration: 700, decimals: 0, animateOnMount: true, trend: "auto" },
+  { duration: 700, decimals: 0, animateOnMount: true, trend: "auto", motion: "roll" },
 )
 
 const displayed = ref(props.animateOnMount ? 0 : props.value)
@@ -124,10 +140,22 @@ const round = (v: number) => {
   return Math.round(v * f) / f
 }
 
+/* Which way the last pop went: digits rise from below when the number grew. */
+const popDir = ref<"up" | "down">("up")
+
 const travel = (to: number) => {
   stop()
   const from = displayed.value
   if (from === to) return
+
+  if (props.motion === "pop") {
+    popDir.value = props.trend === "auto" ? (to >= from ? "up" : "down") : props.trend
+    displayed.value = to
+    lastTarget = to
+    settled.value = true
+    padTo.value = 0
+    return
+  }
 
   // Infinity and NaN (a rate divided by zero) have no digits to roll through.
   if (!Number.isFinite(to) || !Number.isFinite(from)) {
@@ -284,6 +312,8 @@ interface Cell {
   isGap: boolean
 }
 
+const popping = computed(() => props.motion === "pop")
+
 /*
  * Cells are keyed by PLACE, not by position in the string, so that a column
  * keeps its identity as the number grows: the ones place stays the ones place
@@ -341,9 +371,41 @@ const cells = computed<Cell[]>(() => {
     const isPad = leading && digit === 0 && i < intEnd - 1
     if (digit !== null && digit !== 0) leading = false
     const isGap = digit === null && /\s/.test(char) && isDigit(chars[i - 1] ?? "") && isDigit(chars[i + 1] ?? "")
-    return { key: keys[i], digit, char, isPad, isGap }
+    // Popping, a digit is keyed by its value too: a changed digit is a new
+    // element that pops in, an unchanged one keeps its element and stays still.
+    const key = popping.value && digit !== null ? `${keys[i]}:${digit}` : keys[i]!
+    return { key, digit, char, isPad, isGap }
   })
 })
+
+/*
+ * The order the new cells pop in, left to right, counted among the new ones
+ * only, so the first changed digit goes at once whatever stands before it.
+ * Worked out before the render that inserts them (a pre-flush watcher).
+ */
+const popOrder = ref(new Map<string, number>())
+watch(
+  () => cells.value.map((c) => c.key),
+  (now, was) => {
+    if (!popping.value) return
+    const before = new Set(was)
+    const order = new Map<string, number>()
+    for (const key of now) if (!before.has(key)) order.set(key, order.size)
+    popOrder.value = order
+  },
+)
+
+/*
+ * A leaving cell is taken out of flow so the row closes up at once; popping,
+ * it is pinned where it stood first, so the old digit fades in its own place
+ * under the new one instead of jumping to the start of the row.
+ */
+function pinLeaving(el: Element) {
+  if (!popping.value) return
+  const cell = el as HTMLElement
+  cell.style.left = `${cell.offsetLeft}px`
+  cell.style.top = `${cell.offsetTop}px`
+}
 
 /*
  * The strip holds 0–9 twice. Which copy a digit points at decides the travel
@@ -373,6 +435,7 @@ const label = computed(
   <span
     ref="revealAnchor"
     class="lp-nf inline-flex items-baseline tabular-nums"
+    :class="popping && ['lp-nf--pop', `lp-nf--pop-${popDir}`]"
   >
     <span class="sr-only">{{ label }}</span>
     <!-- `pre`: a flex item drops its leading and trailing spaces, so " ms"
@@ -380,15 +443,17 @@ const label = computed(
     <span v-if="prefix" aria-hidden="true" class="whitespace-pre">{{ prefix }}</span>
 
     <span class="lp-nf__track inline-flex items-baseline" aria-hidden="true">
-      <TransitionGroup name="lp-nf-cell">
+      <TransitionGroup name="lp-nf-cell" @before-leave="pinLeaving">
         <span
           v-for="cell in cells"
           :key="cell.key"
           class="lp-nf__cell"
           :class="{ 'lp-nf__cell--pad': cell.isPad, 'lp-nf__cell--gap': cell.isGap }"
+          :style="popping ? { '--lp-nf-i': popOrder.get(cell.key) ?? 0 } : undefined"
         >
-          <!-- A digit is a window onto its strip; a separator is just a glyph. -->
-          <template v-if="cell.digit !== null">
+          <!-- A digit is a window onto its strip; a separator is just a glyph.
+               Popping, a digit is just its glyph too. -->
+          <template v-if="cell.digit !== null && !popping">
             <span
               class="lp-nf__strip"
               :style="{ transform: `translateY(${-offsetFor(cell.digit) * 5}%)` }"
@@ -529,7 +594,53 @@ const label = computed(
   position: absolute;
 }
 
+/*
+ * Pop: no window, no wheels. A changed digit rises out of a slight blur on a
+ * springy curve, one beat after the changed digit to its left; the one it
+ * replaces fades where it stood. From below when the number grew, from above
+ * when it shrank.
+ */
+.lp-nf--pop .lp-nf__track {
+  position: relative;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.lp-nf--pop .lp-nf__cell {
+  overflow: visible;
+}
+.lp-nf--pop .lp-nf-cell-enter-active {
+  transition:
+    transform calc(var(--duration-slow, 320ms) * 1.55) var(--ease-spring),
+    opacity calc(var(--duration-slow, 320ms) * 1.55) var(--ease-emphasized),
+    filter calc(var(--duration-slow, 320ms) * 1.55) var(--ease-emphasized);
+  /* One beat (≈ 70ms) per changed digit before it, left to right. */
+  transition-delay: calc(var(--lp-nf-i, 0) * var(--duration-fast, 160ms) * 0.44);
+}
+.lp-nf--pop .lp-nf-cell-enter-from {
+  opacity: 0;
+  filter: blur(2px);
+}
+.lp-nf--pop-up .lp-nf-cell-enter-from {
+  transform: translateY(0.45em);
+}
+.lp-nf--pop-down .lp-nf-cell-enter-from {
+  transform: translateY(-0.45em);
+}
+.lp-nf--pop .lp-nf-cell-leave-active {
+  transition:
+    opacity var(--duration-fast, 160ms) linear,
+    transform var(--duration-fast, 160ms) var(--ease-emphasized);
+}
+.lp-nf--pop-up .lp-nf-cell-leave-to {
+  transform: translateY(-0.3em);
+}
+.lp-nf--pop-down .lp-nf-cell-leave-to {
+  transform: translateY(0.3em);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .lp-nf--pop .lp-nf-cell-enter-active,
+  .lp-nf--pop .lp-nf-cell-leave-active,
   .lp-nf__strip,
   .lp-nf-cell-enter-active,
   .lp-nf-cell-leave-active {

@@ -15,11 +15,20 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * the thumbs cannot cross, and `minGap` keeps them that many units apart.
  * Each thumb can carry a label above it (`format`), shown while it is hovered,
  * focused or dragged, so the numbers are readable without a second readout.
+ * With `valuePill` the two labels become pills that rise while the slider is
+ * in use and follow their thumbs on a softer spring (`lag` 0..100), trailing
+ * a beat and leaning into the move. With `rubber`, dragging past either end
+ * stretches the track with diminishing returns and springs it back on release.
  */
 import { SliderRoot, SliderThumb } from "reka-ui"
+import { computed, ref, watch } from "vue"
+import { useResizeObserver } from "../composables/useResizeObserver"
+import { nodeWindow } from "../composables/realm"
+import { formatNumber } from "./format"
+import { useLocale } from "../composables/useLocale"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import { SLIDER_GLIDE, useSliderDrag } from "./slider"
+import { PILL, PILL_ANCHOR, SLIDER_GLIDE, stretchShift, stretchTrack, useSliderDrag, useValuePill } from "./slider"
 
 const props = withDefaults(
   defineProps<{
@@ -38,8 +47,14 @@ const props = withDefaults(
     ariaLabels?: [string, string]
     /** Label over each thumb while it is in use: `(value) => "1:05"`. */
     format?: (value: number) => string
+    /** Each end's value in a pill that rises while the slider is hovered, focused or dragged and trails its thumb on a softer spring. */
+    valuePill?: boolean
+    /** 0..100: how far the value pills hang back behind their thumbs (0 keeps up, 100 trails well behind). */
+    lag?: number
+    /** Dragging past either end stretches the track with diminishing returns and springs back when let go. */
+    rubber?: boolean
   }>(),
-  { palette: undefined, modelValue: () => [0, 100], min: 0, max: 100, step: 1, minGap: 0 },
+  { palette: undefined, modelValue: () => [0, 100], min: 0, max: 100, step: 1, minGap: 0, valuePill: false, lag: 50, rubber: false },
 )
 
 const emit = defineEmits<{
@@ -64,8 +79,30 @@ function onCommit(v: number[] | undefined) {
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 
 const { class: rootClass, attrs: rest } = useMergedAttrs(
-  `lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`, () => ownAttrs())
-const { dragging, onPointerDown } = useSliderDrag()
+  `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`, () => ownAttrs())
+const { dragging, onPointerDown, stretch } = useSliderDrag({ rubber: () => props.rubber && !field.value.disabled })
+
+const fraction = (value: number) => (props.max > props.min ? Math.min(1, Math.max(0, (value - props.min) / (props.max - props.min))) : 0)
+const root = ref<{ $el?: Element } | null>(null)
+const rootEl = () => root.value?.$el ?? null
+const width = ref(0)
+useResizeObserver(rootEl, (_, el) => (width.value = (el as HTMLElement).clientWidth), { immediate: true })
+const rtl = () => {
+  const el = rootEl()
+  return el ? nodeWindow(el).getComputedStyle(el).direction === "rtl" : false
+}
+/* Rubber: the track scales from its far end and each thumb (and its pill) rides along by its place on it. */
+const railStyle = computed(() => stretchTrack(stretch.value, width.value))
+const shift = (index: 0 | 1) => {
+  if (!stretch.value) return undefined
+  const f = fraction(props.modelValue[index])
+  return `${stretchShift(stretch.value, rtl() ? 1 - f : f)}px 0`
+}
+
+const pills = ([0, 1] as const).map((index) => useValuePill({ fraction: () => fraction(props.modelValue[index]), lag: () => props.lag, thumb: 16, root }))
+watch(() => [props.modelValue[0], props.modelValue[1]], () => props.valuePill && pills.forEach((p) => p.follow()))
+const locale = useLocale()
+const reading = (value: number) => (props.format ? props.format(value) : formatNumber(value, locale.value))
 
 const thumbClass =
   "group/thumb relative block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
@@ -84,6 +121,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :step="step"
     :min-steps-between-thumbs="Math.round(minGap / step)"
     :disabled="field.disabled"
+    ref="root"
     :class="rootClass"
     v-bind="rest"
     :data-dragging="dragging || undefined"
@@ -91,7 +129,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     @update:model-value="onUpdate"
     @value-commit="onCommit"
   >
-    <SliderRail />
+    <SliderRail :style="railStyle" />
     <SliderThumb
       v-for="index in [0, 1] as const"
       :key="index"
@@ -100,9 +138,21 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :aria-labelledby="ariaLabels ? undefined : field.labelId"
       :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
       :class="thumbClass"
+      :style="shift(index) ? { translate: shift(index) } : undefined"
     >
-      <span v-if="format" :class="labelClass">{{ format(props.modelValue[index]) }}</span>
+      <span v-if="format && !valuePill" :class="labelClass">{{ format(props.modelValue[index]) }}</span>
     </SliderThumb>
+    <template v-if="valuePill">
+      <span
+        v-for="index in [0, 1] as const"
+        :key="`pill-${index}`"
+        :class="PILL_ANCHOR"
+        :style="shift(index) ? { ...pills[index].style.value, translate: shift(index) } : pills[index].style.value"
+        aria-hidden="true"
+      >
+        <span :class="PILL" data-part="pill">{{ reading(props.modelValue[index]) }}</span>
+      </span>
+    </template>
   </SliderRoot>
   </FieldWrapper>
 </template>
