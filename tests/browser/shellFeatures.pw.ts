@@ -259,3 +259,12 @@ test("on a phone, a count badge overhanging the header's last action neither fad
   expect(m.badge.right).toBeLessThanOrEqual(m.box.right + 0.5)
   expect(m.badge.top).toBeGreaterThanOrEqual(m.box.top - 0.5)
 })
+
+test("on a desktop, the header's actions carry no fade mask, so a badge's top is not cut", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto("/tests/browser/?scenario=shell-features&bell")
+  const strip = page.locator("[data-part=actions]")
+  await expect(strip.getByRole("button", { name: /notifications/i })).toBeVisible()
+  const mask = await strip.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)
+  expect(mask).toBe("none")
+})

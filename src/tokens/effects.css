@@ -171,12 +171,22 @@
   initial-value: 0px;
 }
 
+/*
+ * The mask only while there is somewhere to scroll. A mask clips to the
+ * border box whatever `overflow` says, so on a strip that fits (a header's
+ * actions on a desktop, `overflow: visible`) it cut off whatever hangs past the
+ * edge: the top of a bell's count badge. While either edge has more, the mask
+ * stays on and its fades still grow and leave.
+ */
 .lp-strip-fade {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--lp-strip-fade-start), #000 calc(100% - var(--lp-strip-fade-end)), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--lp-strip-fade-start), #000 calc(100% - var(--lp-strip-fade-end)), transparent 100%);
   transition:
     --lp-strip-fade-start var(--duration-fast) var(--ease-emphasized),
     --lp-strip-fade-end var(--duration-fast) var(--ease-emphasized);
+}
+
+.lp-strip-fade:is([data-lp-more-start], [data-lp-more-end]) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--lp-strip-fade-start), #000 calc(100% - var(--lp-strip-fade-end)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--lp-strip-fade-start), #000 calc(100% - var(--lp-strip-fade-end)), transparent 100%);
 }
 
 .lp-strip-fade[data-lp-more-start] {
