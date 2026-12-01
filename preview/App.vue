@@ -47,7 +47,18 @@ const componentEntry = computed(() => {
 })
 const pageId = computed(() => (route.value.kind === "page" ? route.value.id : undefined))
 
+/*
+ * Local pages: any .vue in preview/local/ shows up under Pages, named by its
+ * exported `title`. The folder is for one-off pages kept on one machine (a
+ * review list for a release) and stays out of git there.
+ */
+const LOCAL = import.meta.glob<{ default: Component; title?: string }>("./local/*.vue", { eager: true })
+const localPages: Record<string, { default: Component; title?: string }> = Object.fromEntries(
+  Object.entries(LOCAL).map(([path, mod]) => [path.replace(/^.*\/|\.vue$/g, "").toLowerCase(), mod]),
+)
+
 const PAGE_TITLES: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(localPages).map(([id, mod]) => [id, mod.title ?? id])),
   layout: "Layout canvas",
   showcase: "Landing showcase",
   infra: "Infra canvas",
@@ -300,6 +311,7 @@ const SITE_KEYS: ShortcutGroup[] = [
     <ComponentPage v-else-if="componentEntry" :entry="componentEntry" class="w-full" />
     <Showcase v-else-if="pageId === 'showcase'" class="w-full" />
     <AppShellDemo v-else-if="pageId === 'appshell'" class="w-full" />
+    <component :is="localPages[pageId].default" v-else-if="pageId && localPages[pageId]" class="w-full" />
     <Home v-else class="w-full" @search="paletteOpen = true" />
 
     <template #overlays>
