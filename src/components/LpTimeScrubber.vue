@@ -34,6 +34,8 @@ export type TimeScrubberLabels = {
  *   hand's speed, so the throw and the settle are one motion. The model takes
  *   the landing the moment the hand lets go.
  * - A tap on the ruler brings the time under it to the mark.
+ * - The wheel: a mouse notch is one step; a sideways swipe (or Shift + wheel)
+ *   drags the ruler and settles on the step; at either end the page scrolls.
  * - Each step that passes the mark ticks (sound `tick`), each hour a firmer
  *   `tap`; nothing sounds at mount or while sound is off.
  * - The readout's digits roll like an odometer (LpNumberFlow, 260ms): under a
@@ -46,12 +48,12 @@ export type TimeScrubberLabels = {
  *   face does: later is always to the right.
  * - Reduced motion: every move lands at once.
  */
-import { computed, ref, watch } from "vue"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
 import { clamp } from "../composables/clamp"
 import { useGesture } from "../composables/useGesture"
-import { momentumDistance } from "../composables/gesture"
+import { momentumDistance, wheelPixels } from "../composables/gesture"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { nodeWindow } from "../composables/useView"
@@ -133,9 +135,13 @@ function glideTo(landing: number, velocity?: number) {
   void off.to(0, velocity === undefined ? undefined : { velocity })
 }
 
+/* What this scrubber last wrote: the model coming back with it is our own echo, not a move from outside. */
+let written: string | null = null
 function commit(landing: number) {
   const next = formatTimeOfDay(landing)
-  if (next !== props.modelValue) emit("update:modelValue", next)
+  if (next === props.modelValue) return
+  written = next
+  emit("update:modelValue", next)
 }
 function land(landing: number, velocity?: number) {
   glideTo(landing, velocity)
@@ -145,7 +151,9 @@ function land(landing: number, velocity?: number) {
 // A model changed from outside glides the ruler to it.
 watch(
   () => props.modelValue,
-  () => {
+  (value) => {
+    // Our own write arrives a tick later; by then a wheel or a hand may already have moved on.
+    if (value === written) return
     const m = modelMinutes()
     if (m !== base.value && !gesture.dragging.value) glideTo(m)
   },
@@ -224,6 +232,64 @@ function onKeydown(event: KeyboardEvent) {
   land(next)
 }
 
+/*
+ * The wheel. It only takes what the ruler can use, so a page never gets stuck
+ * on a scrubber the pointer happens to pass over:
+ * - A mouse wheel's notch is one step (a tick), toward later as it rolls
+ *   down. Quick notches add up: the landing moves on and the glide retargets.
+ * - A sideways wheel or touchpad swipe (or Shift + wheel) moves the ruler
+ *   under the fingers, pixel for pixel; once they rest it settles on the step.
+ * - An up/down touchpad swipe is the page's, unless the scrubber has focus.
+ * - At min or max the wheel is let go, and the page scrolls on.
+ */
+const WHEEL_REST = 120
+const NOTCH_REST = 260
+let wheelTarget: number | null = null
+let notchTimer: ReturnType<typeof setTimeout> | undefined
+let restTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => {
+  clearTimeout(notchTimer)
+  clearTimeout(restTimer)
+})
+
+function onWheel(event: WheelEvent) {
+  if (props.disabled || gesture.dragging.value || event.ctrlKey) return
+  const page = width.value || 300
+  let dx = wheelPixels(event.deltaX, event.deltaMode, page)
+  let dy = wheelPixels(event.deltaY, event.deltaMode, page)
+  if (event.shiftKey && !dx) {
+    dx = dy
+    dy = 0
+  }
+  const sideways = Math.abs(dx) > Math.abs(dy)
+  // A wheel that clicks: whole lines (Firefox), or big even jumps with nothing sideways (Chromium's ~100px a notch).
+  const notch = !sideways && (event.deltaMode !== 0 || Math.abs(event.deltaY) >= 40)
+
+  if (notch) {
+    const from = wheelTarget ?? base.value
+    const next = snap(from + Math.sign(dy) * props.step)
+    if (next === snap(from)) return // at an end: the page's to scroll
+    event.preventDefault()
+    wheelTarget = next
+    land(next)
+    clearTimeout(notchTimer)
+    notchTimer = setTimeout(() => (wheelTarget = null), NOTCH_REST)
+    return
+  }
+
+  const focused = !!root.value?.matches(":focus")
+  if (!sideways && !focused) return
+  const minutes = (sideways ? dx : dy) / props.pxPerMinute
+  // On from where the ruler is going, not where a glide has got to: notches just rolled are not lost.
+  const next = fit(base.value + minutes)
+  if (Math.abs(next - base.value) < 0.01) return // nowhere to go that way
+  event.preventDefault()
+  wheelTarget = null
+  base.value = next
+  clearTimeout(restTimer)
+  restTimer = setTimeout(() => land(snap(base.value)), WHEEL_REST)
+}
+
 /* The ticks in view (plus a margin), one per five minutes. */
 const TICK = 5
 const ticks = computed(() => {
@@ -297,6 +363,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
           class="relative h-14 w-full touch-pan-y overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
           :class="disabled ? 'cursor-not-allowed opacity-55' : gesture.dragging.value ? 'cursor-grabbing' : 'cursor-grab'"
           @keydown="onKeydown"
+          @wheel="onWheel"
         >
           <span
             v-for="t in ticks"

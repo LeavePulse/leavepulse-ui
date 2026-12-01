@@ -113,3 +113,36 @@ test("reduced motion: a key lands the ruler at once", async ({ page }) => {
   await page.keyboard.press("PageUp")
   await expect(ruler(page)).toHaveAttribute("aria-valuetext", "10:00", { timeout: 100 })
 })
+
+test("the wheel: a notch is a step, notches add up, a sideways swipe drags and settles on the step", async ({ page }) => {
+  const r = ruler(page)
+  const box = (await r.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, 100)
+  await expect(page.getByTestId("at")).toHaveText("09:45")
+  await page.mouse.wheel(0, -100)
+  await expect(page.getByTestId("at")).toHaveText("09:30")
+  // 2px a minute: 60px sideways is half an hour, landing on the step once the fingers rest.
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(10, 0)
+  await expect(page.getByTestId("at")).toHaveText("10:00")
+})
+
+test("the wheel is the page's when the scrubber can't use it", async ({ page }) => {
+  const r = ruler(page)
+  const fire = (deltaX: number, deltaY: number) =>
+    r.evaluate((el, [dx, dy]) => {
+      const e = new WheelEvent("wheel", { deltaX: dx, deltaY: dy, bubbles: true, cancelable: true })
+      el.dispatchEvent(e)
+      return e.defaultPrevented
+    }, [deltaX, deltaY] as const)
+  // An up/down touchpad swipe over an unfocused scrubber scrolls the page.
+  expect(await fire(0, 8)).toBe(false)
+  // Focused, the same swipe moves the ruler.
+  await r.focus()
+  expect(await fire(0, 8)).toBe(true)
+  // At the last step a notch further is the page's again.
+  await page.keyboard.press("End")
+  await expect(page.getByTestId("at")).toHaveText("23:45")
+  expect(await fire(0, 100)).toBe(false)
+  expect(await fire(0, -100)).toBe(true)
+})
