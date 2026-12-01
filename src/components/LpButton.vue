@@ -20,6 +20,7 @@ export type ButtonLabels = {
 </script>
 
 <script setup lang="ts">
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { devWarn } from "../composables/devWarn"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useSound } from "../sound/useSound"
@@ -184,6 +185,8 @@ const props = withDefaults(
     /** How long an armed `confirm` waits for the second press, ms. */
     confirmTimeout?: number
     labels?: Partial<ButtonLabels>
+    /** Classes for the button's root, over the kit's (and a look's: pill buttons, see `useUi`). */
+    ui?: UiOverrides<"root">
     /**
      * After an `action`, the button says how it went before going back to its
      * label: a tick when it worked, a cross and a shake when it failed (the
@@ -430,18 +433,24 @@ onMounted(() => {
   if (iconOnly.value && !attrs["aria-label"] && !attrs["aria-labelledby"] && !attrs.title) devWarn(`LpButton icon="${props.icon}" has no label: give it an aria-label.`)
 })
 
-const { class: classes, attrs: rest } = useMergedAttrs(() =>
-  button({
-    variant: props.variant,
-    size: props.size,
-    block: props.block,
-    square: props.square || iconOnly.value,
-    glow: props.glow,
-    loading: busy.value || !!outcome.value,
-    confirm: !!props.confirm,
-    armed: armed.value && !busy.value,
+// Through useUi, so a look (or lpConfig({ ui: { button } })) can reshape every button at once.
+const buttonUi = useUi<"root">(
+  "button",
+  () => ({
+    root: button({
+      variant: props.variant,
+      size: props.size,
+      block: props.block,
+      square: props.square || iconOnly.value,
+      glow: props.glow,
+      loading: busy.value || !!outcome.value,
+      confirm: !!props.confirm,
+      armed: armed.value && !busy.value,
+    }),
   }),
+  () => props.ui,
 )
+const { class: classes, attrs: rest } = useMergedAttrs(() => buttonUi.value.root)
 
 // Through paletteAction: a button registers in a palette scope without carrying the palette.
 useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" ? attrs["aria-label"] : undefined, element: () => rootEl(), disabled: () => props.disabled || busy.value })

@@ -1,6 +1,7 @@
 import { ref, watch } from "vue"
 import type { Look } from "../src"
 import { pixelLook } from "../src/look-pixel"
+import { softLook } from "../src/look-soft"
 
 /*
  * The look the whole preview is drawn in, picked from the header. It goes into
@@ -10,6 +11,7 @@ import { pixelLook } from "../src/look-pixel"
  */
 export const LOOKS = [
   { id: "default", label: "Default", note: "Lucide icons, smooth motion, soft sounds", look: undefined as Look | undefined },
+  { id: "soft", label: "Soft", note: "Pill shapes, Apple-like springs, glass sounds", look: softLook },
   { id: "pixel", label: "Pixel", note: "Pixel icons, stepped motion, retro sounds", look: pixelLook },
 ] as const
 

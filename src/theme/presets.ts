@@ -247,5 +247,63 @@ export const nord: TokenSet = {
   font: { ...interFont },
 }
 
-export const presets = { dark, light, lime, rose, amber, violet, nord } as const
+/*
+ * Paper: warm paper greys, near-black ink and a monochrome brand (black pills
+ * on light, white on dark), a blue focus ring and larger corners. Drawn for
+ * the soft look (look-soft.ts), usable under any look.
+ */
+export const paper: TokenSet = {
+  ...light,
+  name: "Paper",
+  colors: {
+    ...light.colors,
+    surface: "#fafaf9",
+    surfaceRaised: "#ffffff",
+    surfaceSoft: "#f1f1f0",
+    ink: "#17181a",
+    inkInverse: "#ffffff",
+    muted: "#6f6e68",
+    mutedStrong: "#3c3b37",
+    brand: "#17181a",
+    brandHover: "#2b2c2f",
+    brandSoft: "rgba(23, 24, 26, 0.06)",
+    action: "#15803d",
+    actionHover: "#16a34a",
+    actionSoft: "rgba(21, 128, 61, 0.1)",
+    accent: "#b8641c",
+    accentHover: "#c97526",
+    accentSoft: "rgba(184, 100, 28, 0.1)",
+    danger: "#d92d3b",
+    dangerHover: "#e23e4b",
+    dangerSoft: "rgba(217, 45, 59, 0.1)",
+    line: "rgba(23, 24, 26, 0.08)",
+    lineStrong: "rgba(23, 24, 26, 0.16)",
+    ring: "rgba(13, 153, 255, 0.45)",
+  },
+  shape: { ...sharedShape, radiusControl: 12, radiusCard: 22 },
+}
+
+export const paperDark: TokenSet = {
+  ...dark,
+  name: "Paper Dark",
+  colors: {
+    ...dark.colors,
+    surface: "#0e0f11",
+    surfaceRaised: "#17181a",
+    surfaceSoft: "#1f2023",
+    ink: "#f4f3f1",
+    inkInverse: "#0e0f11",
+    muted: "#9a9893",
+    mutedStrong: "#c9c7c1",
+    brand: "#f4f3f1",
+    brandHover: "#ffffff",
+    brandSoft: "rgba(244, 243, 241, 0.08)",
+    line: "rgba(255, 255, 255, 0.08)",
+    lineStrong: "rgba(255, 255, 255, 0.16)",
+    ring: "rgba(13, 153, 255, 0.5)",
+  },
+  shape: { ...sharedShape, radiusControl: 12, radiusCard: 22 },
+}
+
+export const presets = { dark, light, lime, rose, amber, violet, nord, paper, paperDark } as const
 export type PresetName = keyof typeof presets

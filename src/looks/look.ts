@@ -35,11 +35,12 @@ export interface Look {
   icons?: LookIcons
   /**
    * `stepped` swaps the kit's easing curves for steps, so every transition
-   * moves in a few discrete frames (the pixel look). Applied through the
+   * moves in a few discrete frames (the pixel look); `spring` for calmer,
+   * Apple-like curves and livelier presses (the soft look). Applied through the
    * `data-lp-motion` attribute, which `lpConfig` sets on the document; a
    * subtree that wants it on its own puts the attribute on its wrapper.
    */
-  motion?: "smooth" | "stepped"
+  motion?: "smooth" | "stepped" | "spring"
   /** LpLoader's variant when none is given. */
   loader?: LoaderVariant
   /** LpProgress's variant when none is given. */

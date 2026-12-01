@@ -5,6 +5,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { tv, type VariantProps } from "tailwind-variants"
 import { computed, ref, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -117,6 +118,8 @@ const props = withDefaults(
      * the browser cannot animate it, still under reduced motion.
      */
     glow?: boolean
+    /** Classes for the card's root, over the kit's (and a look's, see `useUi`). */
+    ui?: UiOverrides<"root">
   }>(),
   { variant: "raised", padded: true, interactive: false, as: "div", loading: false },
 )
@@ -127,20 +130,26 @@ const props = withDefaults(
 // hands back the remaining attrs, so the class never arrives a second time.
 // The effect classes are plain CSS (tokens/effects.css) painted on pseudo
 // elements, so the card's children stay exactly what the app put there.
-const { class: classes, attrs: rest } = useMergedAttrs(() =>
-  [
-    card({
-      variant: props.variant,
-      padded: props.padded,
-      interactive: props.interactive,
-      accent: Boolean(props.accent),
-    }),
-    props.spotlight && "lp-spotlight",
-    props.glow && "lp-glow-border",
-  ]
-    .filter(Boolean)
-    .join(" "),
+// Through useUi, so a look (or lpConfig({ ui: { card } })) can reshape every card at once.
+const cardUi = useUi<"root">(
+  "card",
+  () => ({
+    root: [
+      card({
+        variant: props.variant,
+        padded: props.padded,
+        interactive: props.interactive,
+        accent: Boolean(props.accent),
+      }),
+      props.spotlight && "lp-spotlight",
+      props.glow && "lp-glow-border",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  }),
+  () => props.ui,
 )
+const { class: classes, attrs: rest } = useMergedAttrs(() => cardUi.value.root)
 
 const { el: spotlightEl } = useSpotlight({ disabled: () => !props.spotlight })
 

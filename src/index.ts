@@ -861,3 +861,4 @@ export { TABLE_FILTER_NOTHING, showNothing, showsNothing } from "./components/ta
 export { default as LpWaveform, type WaveformLabels } from "./components/LpWaveform.vue"
 export { audioLevels, decodeLevels, levelOf, type AudioLevelsOptions } from "./composables/audioLevels"
 export { default as LpShareBar, type SharePart } from "./components/LpShareBar.vue"
+export { paperDarkTheme, paperTheme, softLook } from "./look-soft"

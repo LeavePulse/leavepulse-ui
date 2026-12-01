@@ -12,7 +12,7 @@ const current = computed(() => LOOKS.find((l) => l.id === previewLook.value) ?? 
 const items = computed<MenuItem[]>(() =>
   LOOKS.map((l) => ({
     label: `${l.label} · ${l.note}`,
-    icon: l.id === "pixel" ? "lucide:grid-3x3" : "lucide:sparkles",
+    icon: l.id === "pixel" ? "lucide:grid-3x3" : l.id === "soft" ? "lucide:cloud" : "lucide:sparkles",
     selected: previewLook.value === l.id,
     onSelect: () => (previewLook.value = l.id),
   })),

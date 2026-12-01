@@ -24,3 +24,16 @@ describe("pixel look", () => {
     expect(pixelTheme.colors.action).toBeTruthy()
   })
 })
+
+import { softLook, paperTheme, paperDarkTheme } from "../src/look-soft"
+import { presets } from "../src/theme/presets"
+
+test("the soft look: spring motion, glass sounds, pill buttons; its paper themes are presets", () => {
+  expect(softLook.motion).toBe("spring")
+  expect(softLook.sound).toBe("glass")
+  expect(softLook.ui?.button?.root).toContain("rounded-pill")
+  expect(presets.paper).toBe(paperTheme)
+  expect(presets.paperDark).toBe(paperDarkTheme)
+  expect(paperTheme.mode).toBe("light")
+  expect(paperDarkTheme.mode).toBe("dark")
+})
