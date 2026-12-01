@@ -1,5 +1,6 @@
 import { computed, type ComputedRef } from "vue"
 import { usePrefersReducedMotion } from "./useReducedMotion"
+import { useLook } from "../looks/look"
 
 /*
  * Shared motion-v transition for an element that FLIES to a new position rather
@@ -37,8 +38,10 @@ const SPRING: Readonly<Record<PillFeel, Spring>> = Object.freeze({
 
 export function usePillTransition(feel: PillFeel = "pill"): ComputedRef<PillTransition> {
   const reduceMotion = usePrefersReducedMotion()
+  const look = useLook()
+  // A stepped look (pixel) moves in steps: a glide on a spring has no place there, the pill lands at once.
   return computed<PillTransition>(() =>
-    reduceMotion.value ? { duration: 0 } : SPRING[feel],
+    reduceMotion.value || look.value.motion === "stepped" ? { duration: 0 } : SPRING[feel],
   )
 }
 

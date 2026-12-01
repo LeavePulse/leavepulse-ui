@@ -187,3 +187,30 @@ test("the default motion stretches and lands without a wobble; a stepped look la
   const at = (s: Sample, b: Box) => Math.abs(s.l - b.l) < 1.5 && Math.abs(s.r - b.r) < 1.5
   expect(jumps.every((s) => at(s, a) || at(s, c))).toBe(true)
 })
+
+test("under a stepped look the sliding pill lands at once too", async ({ page }) => {
+  const seg = page.locator('[data-test="step-slide"]')
+  const a = await boxOf(seg.getByText("Alpha").locator(".."))
+  const c = await boxOf(seg.getByText("Charlie").locator(".."))
+  const samples = await seg.evaluate(
+    (el) =>
+      new Promise<{ l: number; r: number }[]>((resolve) => {
+        const out: { l: number; r: number }[] = []
+        const t0 = performance.now()
+        const tick = () => {
+          const pill = el.querySelector("[data-part=pill]")
+          if (pill) {
+            const r = pill.getBoundingClientRect()
+            out.push({ l: r.left, r: r.right })
+          }
+          if (performance.now() - t0 < 600) requestAnimationFrame(tick)
+          else resolve(out)
+        }
+        requestAnimationFrame(tick)
+        ;(el.querySelector('[data-pill-key="c"]') as HTMLElement).click()
+      }),
+  )
+  const at = (s: { l: number; r: number }, b: Box) => Math.abs(s.l - b.l) < 1.5 && Math.abs(s.r - b.r) < 1.5
+  expect(samples.length).toBeGreaterThan(5)
+  expect(samples.every((s) => at(s, a) || at(s, c)), JSON.stringify(samples.slice(0, 6))).toBe(true)
+})

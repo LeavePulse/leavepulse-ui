@@ -32,6 +32,7 @@ const page = ref("home")
 const plain = ref("a")
 const calm = ref("a")
 const stepped = ref("a")
+const steppedSlide = ref("a")
 </script>
 
 <template>
@@ -48,6 +49,7 @@ const stepped = ref("a")
     <LpSegmented v-model="calm" data-test="calm-seg" pill="jelly" :hover-follow="false" :options="options" />
     <LookScope :look="pixelLook">
       <LpSegmented v-model="stepped" data-test="step-seg" pill="jelly" :hover-follow="false" :options="options" />
+      <LpSegmented v-model="steppedSlide" data-test="step-slide" :hover-follow="false" :options="options" />
     </LookScope>
   </div>
 </template>
