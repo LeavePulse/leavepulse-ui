@@ -46,6 +46,8 @@ const steps = computed(() => (Array.isArray(props.combo) ? [props.combo] : combo
 </template>
 
 <style scoped>
+/* In the components layer, so an app's utilities on the keys (hidden, max-sm:hidden, a colour) win as they do on any kit component. */
+@layer components {
 .lp-keys {
   display: inline-flex;
   flex-wrap: wrap;
@@ -85,5 +87,6 @@ kbd {
   min-width: 16px;
   padding: 0 4px;
   font-size: 0.65rem;
+}
 }
 </style>
