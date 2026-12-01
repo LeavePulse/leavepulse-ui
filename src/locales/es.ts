@@ -462,6 +462,7 @@ export const es: KitLabels = {
   checklist: { progress: "{done} de {total} completados", complete: "Todo completado", go: "Ir", markDone: "Marcar como hecho", markUndone: "Marcar como pendiente" },
   radialMenu: { open: "Acciones" },
   actionFan: { group: "Acciones" },
+  revealActions: { group: "Acciones" },
   banner: { dismiss: "Cerrar" },
   splitButton: { more: "Más opciones" },
   signaturePad: {

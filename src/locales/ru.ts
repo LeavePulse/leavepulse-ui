@@ -466,6 +466,7 @@ export const ru: KitLabels = {
   checklist: { progress: "Выполнено {done} из {total}", complete: "Всё выполнено", go: "Перейти", markDone: "Отметить выполненным", markUndone: "Отметить невыполненным" },
   radialMenu: { open: "Действия" },
   actionFan: { group: "Действия" },
+  revealActions: { group: "Действия" },
   banner: { dismiss: "Закрыть" },
   splitButton: { more: "Другие варианты" },
   signaturePad: {

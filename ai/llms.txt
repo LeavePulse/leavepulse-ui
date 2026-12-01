@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.112.0
+# @leavepulse/ui 0.113.4
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -121,6 +121,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpProgress: One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant="ring"` for KPI dials, where a percentage should read at a glance; `variant="ascii"` for terminal-styled pages, fi
 - LpPullToRefresh: Pull a list down from its top to load what is new, on a phone above all. Switch the preview to a phone width (or open it on one) to pull.
 - LpQuota: "Used of limit": a label, a reading in its unit, a bar, and what is left.
+- LpRevealActions: A picture (or any block) with its quick actions underneath: point at it and the content moves aside inside its own frame, the actions filling the strip it uncovered, tiles sharing it out evenly, each 
 - LpShareBar: Where the whole went: one bar of parts adding up to 100% (time by activity, players by version, disk by world), with a legend naming each part, its amount and its share. LpQuota stacks against a limit
 - LpSortableList: A list put in order by dragging: pipeline steps, rules by priority, favourites, columns of a view.
 - LpSparkline: A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws i

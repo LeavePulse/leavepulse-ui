@@ -11388,6 +11388,132 @@
    }
   ]
  },
+ "LpRevealActions": {
+  "props": [
+   {
+    "name": "actions",
+    "type": "ActionFanItem[]",
+    "required": true,
+    "description": "The buttons, top (or start) first; the first comes in first."
+   },
+   {
+    "name": "side",
+    "type": "RevealActionsSide | undefined",
+    "required": false,
+    "default": "\"auto\"",
+    "choices": [
+     "auto",
+     "auto-x",
+     "auto-y",
+     "start",
+     "end",
+     "top",
+     "bottom"
+    ]
+   },
+   {
+    "name": "mode",
+    "type": "RevealActionsMode | undefined",
+    "required": false,
+    "default": "\"slide\"",
+    "choices": [
+     "slide",
+     "squeeze"
+    ]
+   },
+   {
+    "name": "trigger",
+    "type": "\"press\" | \"hover\" | undefined",
+    "required": false,
+    "default": "\"hover\"",
+    "description": "`hover`: pointing opens it. `press`: a click does, and a click outside closes it.",
+    "choices": [
+     "press",
+     "hover"
+    ]
+   },
+   {
+    "name": "variant",
+    "type": "\"tiles\" | \"buttons\" | undefined",
+    "required": false,
+    "default": "\"tiles\"",
+    "description": "How the actions look in the strip. `tiles`: rounded tiles sharing the\nstrip out evenly, an icon over the name. `buttons`: round icon buttons in\na row down its middle, the name in a tip.",
+    "choices": [
+     "tiles",
+     "buttons"
+    ]
+   },
+   {
+    "name": "thickness",
+    "type": "number | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "How deep the strip is, px 48..160: its width at a side, its height at the top or bottom. 88 for tiles, 56 for buttons."
+   },
+   {
+    "name": "showLabels",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "`tiles`: the name under the icon; off, it is only in the tip."
+   },
+   {
+    "name": "bounce",
+    "type": "number | undefined",
+    "required": false,
+    "default": "30",
+    "description": "Spring look only, 0..100: how much the content rings past its place."
+   },
+   {
+    "name": "stagger",
+    "type": "number | undefined",
+    "required": false,
+    "default": "40",
+    "description": "Delay between one button coming in and the next, ms 0..200."
+   },
+   {
+    "name": "menuTitle",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Heads the right-click menu: what the actions act on."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Never open; no right-click menu either."
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Hold it open (true) or shut (false); `v-model:open` follows the pointer and focus too."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<RevealActionsLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "update:open",
+    "type": "[open: boolean]"
+   },
+   {
+    "name": "select",
+    "type": "[item: ActionFanItem]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
+ },
  "LpRevealOnScroll": {
   "props": [
    {

@@ -866,6 +866,7 @@ export { releaseVelocity, springOf, springTransition, useSpring, type Spring, ty
 export { default as LpImageAccordion, type ImageAccordionItem, type ImageAccordionLabels } from "./components/LpImageAccordion.vue"
 export { default as LpLiquidGlass } from "./components/LpLiquidGlass.vue"
 export { default as LpActionFan, type ActionFanItem, type ActionFanCorner, type ActionFanLabels } from "./components/LpActionFan.vue"
+export { default as LpRevealActions, type RevealActionsSide, type RevealActionsMode, type RevealActionsLabels } from "./components/LpRevealActions.vue"
 export { useJellyPill, usePillMode, type JellyPill, type JellyPillOptions, type PillMode } from "./composables/useJellyPill"
 export { default as LpLikeButton, type LikeButtonLabels, type LikeButtonPart } from "./components/LpLikeButton.vue"
 export type { ReactionChoice } from "./components/LpReactions.vue"

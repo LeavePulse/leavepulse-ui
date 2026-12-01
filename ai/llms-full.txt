@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.112.0
+# @leavepulse/ui 0.113.4
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -7245,6 +7245,89 @@ Example (Repeater):
     </template>
   </LpRepeater>
   <LpButton variant="outline" @click="locked = !locked">{{ locked ? 'Unlock' : 'Lock' }} lists</LpButton>
+</div>
+```
+
+## LpRevealActions
+
+import { LpRevealActions } from "@leavepulse/ui"
+
+Section: Data
+
+A picture (or any block) with its quick actions underneath: pointed at, the
+content moves aside inside its own frame and the actions are there in the
+strip it uncovered, on the side the pointer came in from.
+
+  <LpRevealActions :actions="[{ label: 'Download', icon: 'lucide:download', onSelect: save }]" class="aspect-video w-80">
+    <img :src="shot" alt="" class="size-full object-cover" />
+  </LpRevealActions>
+
+- `mode="slide"` moves the content over by the strip's width, the frame
+  cutting it off; `squeeze` shrinks it from the far edge so all of it stays
+  in view.
+- `side` picks the edge, `auto` (the default) the one the pointer entered
+  by. `trigger="press"` opens it on a click instead of on hover, from the
+  edge nearest the click; a click outside closes it.
+- The move is one spring: under the spring look it rings a little
+  (`bounce`), under the default look it lands without, under a stepped look
+  it is there at once, as under reduced motion. The buttons come in one
+  after another, `stagger` ms apart, and leave in reverse.
+- Touch: a swipe pulls the content aside under the finger; let go past half
+  (or flick) and it stays open, else it slides back.
+- Keyboard: the frame is one Tab stop. Focus opens it, Enter or an arrow
+  steps into the actions, the arrows walk them, Escape closes and gives the
+  focus back to the frame.
+- Right-click lists the same actions (`menuTitle` heads the menu).
+
+Props:
+- actions: ActionFanItem[] — The buttons, top (or start) first; the first comes in first.
+- side?: RevealActionsSide = "auto"
+- mode?: RevealActionsMode = "slide"
+- trigger?: "press" | "hover" = "hover" — `hover`: pointing opens it. `press`: a click does, and a click outside closes it.
+- variant?: "tiles" | "buttons" = "tiles" — How the actions look in the strip. `tiles`: rounded tiles sharing the strip out evenly, an icon over the name. `buttons`: round icon buttons in a row down its middle, the name in a tip.
+- thickness?: number = undefined — How deep the strip is, px 48..160: its width at a side, its height at the top or bottom. 88 for tiles, 56 for buttons.
+- showLabels?: boolean = true — `tiles`: the name under the icon; off, it is only in the tip.
+- bounce?: number = 30 — Spring look only, 0..100: how much the content rings past its place.
+- stagger?: number = 40 — Delay between one button coming in and the next, ms 0..200.
+- menuTitle?: string — Heads the right-click menu: what the actions act on.
+- disabled?: boolean = false — Never open; no right-click menu either.
+- open?: boolean = undefined — Hold it open (true) or shut (false); `v-model:open` follows the pointer and focus too.
+- labels?: Partial<RevealActionsLabels>
+
+Events: update:open [open: boolean]; select [item: ActionFanItem]
+
+Slots: #default
+
+Example (Reveal actions):
+```vue
+<div class="flex w-full max-w-3xl flex-col items-center gap-6">
+  <div class="grid w-full gap-6 sm:grid-cols-2">
+    <div class="flex flex-col gap-2">
+      <LpRevealActions :actions="actions" menu-title="Survival" class="aspect-[4/3] w-full">
+        <img :src="valley" alt="Survival, a green valley" class="size-full object-cover" draggable="false" />
+      </LpRevealActions>
+      <span class="text-xs text-muted">slide · from any edge</span>
+    </div>
+    <div class="flex flex-col gap-2">
+      <LpRevealActions :actions="actions" mode="squeeze" side="auto-x" menu-title="Canyon" class="aspect-[4/3] w-full">
+        <img :src="canyon" alt="Desert canyon at dusk" class="size-full object-cover" draggable="false" />
+      </LpRevealActions>
+      <span class="text-xs text-muted">squeeze · left or right</span>
+    </div>
+    <div class="flex flex-col gap-2">
+      <LpRevealActions :actions="actions" side="bottom" trigger="press" menu-title="Night run" class="aspect-[4/3] w-full">
+        <img :src="night" alt="A night over the mountains" class="size-full object-cover" draggable="false" />
+      </LpRevealActions>
+      <span class="text-xs text-muted">press · bottom</span>
+    </div>
+    <div class="flex flex-col gap-2">
+      <LpRevealActions :actions="actions" variant="buttons" side="start" menu-title="Survival" class="aspect-[4/3] w-full">
+        <img :src="valley" alt="Survival, a green valley" class="size-full object-cover" draggable="false" />
+      </LpRevealActions>
+      <span class="text-xs text-muted">buttons · start</span>
+    </div>
+  </div>
+  <p class="text-sm text-muted">Ran: <span class="font-medium text-ink">{{ ran }}</span></p>
 </div>
 ```
 

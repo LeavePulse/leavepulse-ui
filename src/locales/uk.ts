@@ -102,6 +102,7 @@ import type { PullToRefreshLabels } from "../components/LpPullToRefresh.vue"
 import type { ChecklistLabels } from "../components/LpChecklist.vue"
 import type { RadialMenuLabels } from "../components/LpRadialMenu.vue"
 import type { ActionFanLabels } from "../components/LpActionFan.vue"
+import type { RevealActionsLabels } from "../components/LpRevealActions.vue"
 import type { BannerLabels } from "../components/LpBanner.vue"
 import type { SplitButtonLabels } from "../components/LpSplitButton.vue"
 import type { UploadListLabels } from "../components/LpUploadList.vue"
@@ -231,6 +232,7 @@ export type KitLabels = {
   checklist: FullLabels<ChecklistLabels>
   radialMenu: FullLabels<RadialMenuLabels>
   actionFan: FullLabels<ActionFanLabels>
+  revealActions: FullLabels<RevealActionsLabels>
   banner: FullLabels<BannerLabels>
   splitButton: FullLabels<SplitButtonLabels>
   uploadList: FullLabels<UploadListLabels>
@@ -723,6 +725,7 @@ export const uk: KitLabels = {
   checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти", markDone: "Позначити виконаним", markUndone: "Позначити невиконаним" },
   radialMenu: { open: "Дії" },
   actionFan: { group: "Дії" },
+  revealActions: { group: "Дії" },
   banner: { dismiss: "Закрити" },
   splitButton: { more: "Інші варіанти" },
   signaturePad: {
