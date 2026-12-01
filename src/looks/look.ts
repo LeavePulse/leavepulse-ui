@@ -49,6 +49,8 @@ export interface Look {
   backdrop?: ShaderPreset
   /** The interface sound pack when the config names none (see `useSound`). */
   sound?: SoundPack
+  /** How LpToaster lays its toasts out when it is not told: a column, or a stack that fans open on hover. */
+  toasts?: "list" | "stack"
   /** Classes for components' parts that come with the look: under the app's config, over the kit's own. See `useUi`. */
   ui?: UiParts
 }

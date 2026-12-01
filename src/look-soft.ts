@@ -10,6 +10,7 @@
  *   iOS's curve, presses spring a hair past rest and back;
  * - shapes: pill buttons and segmented controls, cards without a border (a
  *   hairline inset ring instead), a soft lift;
+ * - toasts: stacked, fanning open on hover;
  * - sound: the glass pack.
  *
  * paperTheme / paperDarkTheme are the palettes it was drawn against: warm
@@ -23,6 +24,7 @@ export const softLook: Look = {
   name: "soft",
   motion: "spring",
   sound: "glass",
+  toasts: "stack",
   ui: {
     button: { root: "rounded-pill" },
     card: { root: "border-transparent shadow-[inset_0_0_0_1px_var(--color-line),0_1px_16px_rgb(0_0_0/0.06)]" },

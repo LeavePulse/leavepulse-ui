@@ -22,6 +22,7 @@ import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
+import { useLook } from "../looks/look"
 import { useToast, type ToastItem } from "../composables/useToast"
 import { useSound } from "../sound/useSound"
 import { CLOSE_ICON } from "./dropdown"
@@ -51,12 +52,100 @@ const props = withDefaults(
     icons?: Partial<Record<ToastItem["variant"], string>>
     /** Classes for the toaster's parts: viewport, toast, icon, title, message, actions, action, close, progress. */
     ui?: UiOverrides<ToasterPart>
+    /**
+     * `stack`: the newest toast in front and the next two peeking behind it,
+     * smaller and quiet; pointing at the stack or focusing it fans them into
+     * a list (timers wait meanwhile). Unset follows the look (the soft look
+     * stacks), else a column.
+     */
+    layout?: "list" | "stack"
   }>(),
-  { position: "bottom-right" },
+  { position: "bottom-right", layout: undefined },
 )
 const text = useLabels<ToasterLabels>("toast", { dismiss: "Dismiss", copy: "Copy message", copied: "Copied" }, () => props.labels)
 
 const { queue, dismiss } = useToast()
+
+/*
+ * The stack. Every toast stands at the same anchor and is moved to its slot:
+ * folded, each one behind the front is raised by PEEK and shrunk a little;
+ * open, they sit one above the other GAP apart. Opening, closing, a toast
+ * arriving or leaving are all the same move to a new slot. The frame takes the
+ * open list's height while open, so the list never slides out from under the
+ * pointer that opened it.
+ */
+const look = useLook()
+const stacked = computed(() => (props.layout ?? look.value.toasts ?? "list") === "stack")
+/* Merged over the toast's own classes (its `relative` gives way to `absolute`); every slot change glides, near critical, no wobble. */
+const STACK_TOAST = "absolute inset-x-4 transition-[translate,scale,opacity,height] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [&>*]:transition-opacity [&>*]:duration-[220ms]"
+const PEEK = 14
+const GAP = 10
+const SHOWN = 3
+const fanned = ref(false)
+const heights = ref(new Map<string, number>())
+let sizer: ResizeObserver | undefined
+function measure(at: string, el: Element | null) {
+  if (!stacked.value || !el) return
+  const li = el as HTMLElement
+  if (!sizer) {
+    sizer = new (nodeWindow(li).ResizeObserver)((entries) => {
+      const next = new Map(heights.value)
+      for (const e of entries) {
+        const key = (e.target as HTMLElement).dataset.lpToastKey
+        // scrollHeight: its own height even while folded to the front's.
+        if (key) next.set(key, (e.target as HTMLElement).scrollHeight)
+      }
+      heights.value = next
+    })
+  }
+  if (li.dataset.lpToastKey !== at) {
+    li.dataset.lpToastKey = at
+    sizer.observe(li)
+  }
+}
+onBeforeUnmount(() => sizer?.disconnect())
+const bottomUp = computed(() => props.position.startsWith("bottom"))
+/* Newest first: the front of the stack. */
+const order = computed(() => queue.map(tag).reverse())
+function slotOf(at: string) {
+  const depth = order.value.indexOf(at)
+  const sign = bottomUp.value ? -1 : 1
+  if (fanned.value) {
+    let offset = 0
+    for (let i = 0; i < depth; i++) offset += (heights.value.get(order.value[i]!) ?? 64) + GAP
+    return { y: sign * offset, scale: 1, depth, hidden: false }
+  }
+  return { y: sign * PEEK * Math.min(depth, SHOWN - 1), scale: 1 - 0.05 * Math.min(depth, SHOWN - 1), depth, hidden: depth >= SHOWN }
+}
+function stackStyle(t: ToastItem) {
+  if (!stacked.value) return undefined
+  const s = slotOf(tag(t))
+  // Folded, the ones behind take the front's height: only their edges show, a taller one never pokes out above or below.
+  const front = heights.value.get(order.value[0]!) ?? undefined
+  return {
+    height: !fanned.value && s.depth > 0 && front ? `${front}px` : undefined,
+    translate: `0 ${s.y}px`,
+    scale: String(s.scale),
+    zIndex: String(100 - s.depth),
+    opacity: s.hidden ? "0" : "1",
+    pointerEvents: s.hidden ? "none" : undefined,
+    transformOrigin: bottomUp.value ? "top center" : "bottom center",
+  }
+}
+const frameHeight = computed(() => {
+  if (!stacked.value || !order.value.length) return undefined
+  const front = heights.value.get(order.value[0]!) ?? 64
+  if (!fanned.value) return front + PEEK * Math.min(order.value.length - 1, SHOWN - 1)
+  return order.value.reduce((sum, at) => sum + (heights.value.get(at) ?? 64), 0) + GAP * (order.value.length - 1)
+})
+function onFrameLeave(event: FocusEvent | PointerEvent) {
+  const frame = event.currentTarget as HTMLElement
+  const to = event.relatedTarget as Node | null
+  if (to && frame.contains(to)) return
+  // Pointer gone but focus still inside: it stays open for the keyboard.
+  if (event.type === "pointerleave" && frame.contains(frame.ownerDocument.activeElement)) return
+  fanned.value = false
+}
 
 /*
  * F8 takes focus to the toasts. When the toast that had it goes (its action
@@ -97,6 +186,7 @@ function toastsIn(root: Element): HTMLElement[] {
 }
 
 function slide(root: Element) {
+  if (stacked.value) return
   const reduce = prefersReducedMotion(nodeWindow(root))
   const height = (root as HTMLElement).offsetHeight
   for (const el of toastsIn(root)) {
@@ -348,7 +438,9 @@ const viewportAttrs = computed(() => {
       :open="!closing.has(tag(t))"
       :duration="t.duration"
       :type="t.variant === 'error' || t.variant === 'warning' ? 'foreground' : 'background'"
-      :class="[ui.toast, { 'cursor-pointer': t.onClick }]"
+      :ref="(el) => measure(tag(t), (el as { $el?: Element } | null)?.$el ?? null)"
+      :class="mergeClass(ui.toast, t.onClick && 'cursor-pointer', stacked && STACK_TOAST, stacked && (bottomUp ? 'bottom-4' : 'top-4'), stacked && !fanned && order.indexOf(tag(t)) > 0 && '[&>*]:opacity-0')"
+      :style="stackStyle(t)"
       data-part="toast"
       :data-variant="t.variant"
       @update:open="(open) => !open && beginClose(t)"
@@ -450,10 +542,13 @@ const viewportAttrs = computed(() => {
       <ToastViewport
         ref="viewportRef"
         v-bind="viewportAttrs"
-        @focusin="noteOrigin"
+        @focusin="(e: FocusEvent) => { noteOrigin(e); if (stacked) fanned = true }"
+        @focusout="(e: FocusEvent) => stacked && onFrameLeave(e)"
+        @pointerenter="stacked && (fanned = true)"
+        @pointerleave="(e: PointerEvent) => stacked && onFrameLeave(e)"
         :data-lp-toasts="viewportId"
         :class="mergeClass(ui.viewport, $attrs.class as string | undefined)"
-        :style="place.shift"
+        :style="[place.shift, stacked && frameHeight !== undefined ? { height: `calc(${frameHeight}px + 2rem)`, display: 'block', transition: 'height 380ms cubic-bezier(0.22,1,0.36,1)' } : {}]"
         data-part="viewport"
         :data-position="position"
       />
