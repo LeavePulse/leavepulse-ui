@@ -21,6 +21,7 @@ export type SelectPart = "trigger" | "value" | "chip" | "panel" | "search" | "li
 </script>
 
 <script setup lang="ts" generic="V extends SelectValue = string">
+import { toneColor } from "./tone"
 import IconCloseButton from "./IconCloseButton.vue"
 import { CONTROL_SIZE } from "./controlSize"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -444,13 +445,13 @@ const isVirtual = computed(() => (typeof props.virtual === "number" ? filtered.v
  * option currently listed, and the option the user picked earlier in this
  * session, remembered here for exactly that case.
  */
-type Shown = { label: string; hint?: string; image?: string; icon?: string }
+type Shown = { label: string; hint?: string; image?: string; icon?: string; color?: string }
 
 const remembered = reactive(new Map<SelectValue, Shown>())
 const REMEMBERED_LIMIT = 500
 
 function fromOption(o: SelectOption<V>): Shown {
-  return { label: o.label, hint: o.description, image: o.image, icon: o.icon }
+  return { label: o.label, hint: o.description, image: o.image, icon: o.icon, color: o.color }
 }
 
 function remember(values: readonly SelectValue[]) {
@@ -649,6 +650,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
               :class="[ui.chip, chip.image || chip.icon ? 'pl-0.5' : 'pl-2', i === shownChips.length - 1 ? '' : 'shrink-0']"
             >
               <slot name="chip" :option="chip">
+              <span v-if="chip.color" class="ml-1.5 size-2 shrink-0 rounded-full" :style="{ background: toneColor(chip.color) }" aria-hidden="true" />
               <img v-if="chip.image" :src="chip.image" alt="" class="size-4 shrink-0 rounded-full object-cover" />
               <LpIcon v-else-if="chip.icon" :name="chip.icon" :size="12" class="ml-1 shrink-0 text-muted" />
               <span class="truncate">{{ chip.label }}</span>
@@ -692,6 +694,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
             <span :class="ui.value" data-part="value">
               <!-- #selected draws the pick; `option` is undefined while nothing is picked. -->
               <slot name="selected" :option="current" :placeholder="placeholderText">
+              <span v-if="current?.color" class="block size-2.5 shrink-0 rounded-full" :style="{ background: toneColor(current.color) }" aria-hidden="true" />
               <img
                 v-if="current?.image"
                 :src="current.image"

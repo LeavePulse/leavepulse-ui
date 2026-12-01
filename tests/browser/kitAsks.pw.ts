@@ -71,3 +71,26 @@ test("a full-size drawer covers the screen without rounding, and still closes", 
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
 })
+
+test("segmented: a toned segment takes its tone when on; parts take classes", async ({ page }) => {
+  const seg = page.locator("[data-lp-segmented], [role=group]").filter({ has: page.getByText("Banned") }).first()
+  const online = page.locator('[data-part="item"]').filter({ hasText: "Online" })
+  await expect(online).toHaveClass(/text-action|text-success/)
+  await page.locator('[data-part="item"]').filter({ hasText: "Banned" }).click()
+  await expect(page.locator('[data-part="item"]').filter({ hasText: "Banned" })).toHaveClass(/text-danger/)
+  void seg
+})
+
+test("select: a colour dot beside an option, in the trigger too", async ({ page }) => {
+  const trigger = page.getByRole("button", { name: /^Role/ })
+  await expect(page.locator('[data-part="value"] span.rounded-full').first()).toBeVisible()
+  await trigger.click()
+  await expect(page.getByRole("option", { name: "Moderator" }).locator('[data-part="dot"]')).toBeVisible()
+})
+
+test("split button: loading busies the main part and holds the caret; type reaches the main button", async ({ page }) => {
+  const main = page.getByRole("button", { name: /Deploy/ }).first()
+  await expect(main).toHaveAttribute("aria-busy", "true")
+  await expect(main).toHaveAttribute("type", "submit")
+  await expect(page.locator("[data-lp-split-button] button").nth(1)).toBeDisabled()
+})

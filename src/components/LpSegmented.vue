@@ -3,6 +3,9 @@
 // it, so opt out of the automatic pass-through that would add it a second
 // time, unmerged.
 export default { inheritAttrs: false }
+
+/** LpSegmented's parts, for its `ui` prop, `lpConfig({ ui: { segmented } })` and `[data-part]` CSS. */
+export type SegmentedPart = "root" | "item" | "pill" | "icon" | "label"
 </script>
 
 <script setup lang="ts" generic="Multiple extends boolean = false">
@@ -25,7 +28,9 @@ import { Motion } from "motion-v"
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui"
 import { computed, ref, useId } from "vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import { toneLook } from "./tone"
 import { usePillTransition } from "../composables/usePillTransition"
 import AttentionDot from "./AttentionDot.vue"
 import LpIcon from "./LpIcon.vue"
@@ -40,6 +45,8 @@ export interface SegmentedOption extends LpOptionBase<string> {
   ariaLabel?: string
   /** A small dot on the segment: something behind it wants a look (as LpTabs' `dot`). */
   dot?: boolean
+  /** The segment's colour when it is on (a tone name): "Online" green, "Banned" red. */
+  tone?: string
 }
 
 const props = withDefaults(
@@ -62,6 +69,8 @@ const props = withDefaults(
      * only tints the label.
      */
     hoverFollow?: boolean
+    /** Classes for the parts: root, item, pill, icon, label. */
+    ui?: UiOverrides<SegmentedPart>
   }>(),
   { palette: undefined, size: "md", block: false, hoverFollow: true, multiple: undefined },
 )
@@ -90,14 +99,28 @@ const sizeCls = CONTROL_SIZE
 // The bar sizes itself from `size` and `block`, which is right until a consumer
 // needs it flush against something — `class="p-0"` and `class="rounded-none"`
 // have to reach the root rather than losing a coin toss with stylesheet order.
-const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  [
-    "inline-flex items-center gap-1 rounded-control border border-line bg-surface-soft p-1",
-    sizeCls[props.size],
-    // `w-fit`, not left to the parent: in a column a flex item stretches, and
-    // the options sat on the left of an empty bar (the theme studio met it).
-    props.block ? "flex w-full" : "w-fit",
-  ].join(" "), () => ownAttrs())
+const ui = useUi<SegmentedPart>(
+  "segmented",
+  () => ({
+    root: [
+      "inline-flex items-center gap-1 rounded-control border border-line bg-surface-soft p-1",
+      sizeCls[props.size],
+      // `w-fit`, not left to the parent: in a column a flex item stretches, and
+      // the options sat on the left of an empty bar (the theme studio met it).
+      props.block ? "flex w-full" : "w-fit",
+    ].join(" "),
+    item: "lp-tap relative inline-flex h-full items-center justify-center gap-1.5 rounded-inner font-medium outline-none transition-colors duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
+    pill: "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
+    icon: "relative z-10 inline-flex shrink-0",
+    label: "relative z-10",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
+
+/* A toned segment, when on: its text and its pill in the tone. */
+const toneText = (opt: SegmentedOption) => (opt.tone ? toneLook(opt.tone).text : "")
+const tonePill = (opt: SegmentedOption) => (opt.tone ? `${toneLook(opt.tone).softBg} border-transparent` : "")
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
 
@@ -149,30 +172,31 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :value="opt.value"
       :disabled="opt.disabled"
       :aria-label="opt.ariaLabel ?? (opt.label ? undefined : opt.value)"
-      class="lp-tap relative inline-flex h-full items-center justify-center gap-1.5 rounded-inner font-medium outline-none transition-colors duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55"
-      :class="[block ? 'flex-1' : '', size === 'lg' ? 'px-4' : 'px-3', hovered === opt.value ? 'text-ink' : '']"
+      :class="mergeClass(ui.item, block ? 'flex-1' : '', size === 'lg' ? 'px-4' : 'px-3', hovered === opt.value ? 'text-ink' : '', isOn(opt.value) ? toneText(opt) : '')"
+      data-part="item"
       @pointerenter="onEnter(opt)"
       @pointerup="releaseFocusAfterPointer"
     >
       <!-- Several on: each carries its own pill, which fades in place. -->
       <span
         v-if="isMultiple"
-        class="absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-emphasized)]"
-        :class="isOn(opt.value) ? 'opacity-100' : 'opacity-0'"
+        :class="mergeClass(ui.pill, 'transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-emphasized)]', isOn(opt.value) ? 'opacity-100' : 'opacity-0', tonePill(opt))"
         aria-hidden="true"
+        data-part="pill"
       />
       <!-- Sliding pill behind the active (or hovered) segment. -->
       <Motion
         v-else-if="pillUnder(opt.value)"
         :layout-id="pillId"
         :transition="pillTransition"
-        class="absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm"
+        :class="mergeClass(ui.pill, 'transition-colors duration-[var(--duration-medium)]', isOn(opt.value) ? tonePill(opt) : '')"
+        data-part="pill"
       />
-      <span v-if="opt.icon" class="relative z-10 inline-flex shrink-0">
+      <span v-if="opt.icon" :class="ui.icon" data-part="icon">
         <LpIcon :name="opt.icon" :size="size === 'lg' ? 16 : 14" />
         <AttentionDot v-if="opt.dot && !opt.label" corner />
       </span>
-      <span v-if="opt.label" class="relative z-10">{{ opt.label }}</span>
+      <span v-if="opt.label" :class="ui.label" data-part="label">{{ opt.label }}</span>
       <AttentionDot v-if="opt.dot && opt.label" class="mt-1.5" />
     </ToggleGroupItem>
   </ToggleGroupRoot>

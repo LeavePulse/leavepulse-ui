@@ -20,6 +20,8 @@ export interface LpOptionBase<V = string> {
   image?: string
   /** Shown but not choosable. */
   disabled?: boolean
+  /** A colour dot before the label (a role's colour, a status): a tone name or any CSS colour. */
+  color?: string
 }
 
 /** What a picked value stands for: a name for an id, with an optional muted hint and picture. */

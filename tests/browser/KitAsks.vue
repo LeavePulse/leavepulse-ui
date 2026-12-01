@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpBarList, LpButton, LpCodeDisplay, LpDrawer, LpSwitch, usePolling } from "../../src"
+import { LpBarList, LpButton, LpCodeDisplay, LpDrawer, LpSegmented, LpSelect, LpSplitButton, LpSwitch, usePolling } from "../../src"
 
 const on = ref(false)
 const errors = ref(0)
@@ -14,6 +14,8 @@ const poll = usePolling(async () => {
 const retried = ref("")
 const picked = ref("")
 const fullOpen = ref(false)
+const state = ref("online")
+const role = ref("admin")
 const bars = [
   { id: "a", name: "Alpha", value: 60, data: { slug: "alpha" } },
   { id: "b", name: "Beta", value: 30, data: { slug: "beta" } },
@@ -46,6 +48,9 @@ async function retry() {
     <LpButton icon="lucide:trash-2" aria-label="Delete key" variant="ghost" data-testid="icon-only" />
     <LpButton icon="lucide:plus" data-testid="icon-text">Add</LpButton>
     <LpButton data-testid="open-full" @click="fullOpen = true">Full</LpButton>
+    <LpSegmented v-model="state" :options="[{ value: 'online', label: 'Online', tone: 'success' }, { value: 'banned', label: 'Banned', tone: 'danger' }]" :ui="{ root: 'p-0.5' }" />
+    <LpSelect v-model="role" aria-label="Role" :options="[{ value: 'admin', label: 'Admin', color: 'danger' }, { value: 'mod', label: 'Moderator', color: '#3b82f6' }]" />
+    <LpSplitButton label="Deploy" :items="[{ label: 'Deploy to staging' }]" loading type="submit" />
     <LpDrawer v-model:open="fullOpen" size="full" title="Editor"><p>Body</p></LpDrawer>
   </div>
 </template>
