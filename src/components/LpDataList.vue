@@ -11,6 +11,8 @@ export interface DataListItem {
   copyable?: boolean
   /** Monospace, for ids, addresses, hashes, versions. */
   mono?: boolean
+  /** The label in monospace: a config key, an env var, a field name. Over the list's `monoLabels`. */
+  monoLabel?: boolean
   /** A note on what the label means, behind an info icon. */
   hint?: string
 }
@@ -61,9 +63,11 @@ const props = withDefaults(
     /** Hairlines between rows, for a long list read as a table. */
     divided?: boolean
     size?: "sm" | "md"
+    /** Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins. */
+    monoLabels?: boolean
     labels?: Partial<DataListLabels>
   }>(),
-  { layout: "auto", size: "md" },
+  { layout: "auto", size: "md", monoLabels: false },
 )
 
 const text = useLabels<DataListLabels>("dataList", { empty: "—" }, () => props.labels)
@@ -125,7 +129,10 @@ const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 tex
         class="group/row grid items-baseline"
         :class="[ROW[layout], pad, divided && i > 0 ? 'border-t border-line' : '']"
       >
-        <dt class="flex min-w-0 items-center gap-1 text-muted [overflow-wrap:anywhere]">
+        <dt
+          class="flex min-w-0 items-center gap-1 text-muted [overflow-wrap:anywhere]"
+          :class="(item.monoLabel ?? monoLabels) ? 'font-mono' : ''"
+        >
           <slot :name="`label-${keyOf(item)}`" :item="item">
             <slot name="label" :item="item">{{ item.label }}</slot>
           </slot>

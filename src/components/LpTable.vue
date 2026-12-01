@@ -5,7 +5,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts" generic="T extends Record<string, unknown>">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, useId, useSlots, watch } from "vue"
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toDisplayString, useAttrs, useId, useSlots, watch } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { mergeClass } from "../composables/useMergedClass"
 import { suppressPaletteDiscovery, usePaletteCommands, usePaletteScope } from "../composables/usePaletteCommands"
@@ -57,10 +57,12 @@ import LpButton from "./LpButton.vue"
 import { downloadFile, fileStem, toCsv, type CsvOptions } from "./exportData"
 import {
   fromHiddenSets,
+  hidesValue,
   mergeRestored,
   parseTableState,
   sameHidden,
   serializeTableState,
+  showsNothing,
   summarizeShown,
   toHiddenSets,
   type TableFilters,
@@ -156,6 +158,8 @@ export interface TableColumn<Row> {
   /** A message rejects the text and keeps the cell open. */
   validateEdit?: (value: string, row: Row) => string | true | void
   parseEdit?: (value: string, row: Row) => unknown
+  /** What an empty cell of this column says, over the table's `emptyCell`; `""` says nothing. */
+  emptyCell?: string
   /** Classes for this column's cells, over the table's `ui.cell`. */
   class?: string
   /** Classes for this column's header cell, over the table's `ui.headCell`. */
@@ -163,7 +167,7 @@ export interface TableColumn<Row> {
 }
 
 /** The table's parts, for its `ui` prop, `lpConfig({ ui: { table } })` and `[data-part]` CSS. */
-export type TablePart = "root" | "head" | "headCell" | "row" | "cell" | "empty"
+export type TablePart = "root" | "head" | "headCell" | "row" | "cell" | "empty" | "emptyCell"
 
 /** A saved inline edit. The table holds no rows of its own to change: apply it to yours. */
 export interface TableCellEdit<Row> {
@@ -262,6 +266,13 @@ export interface TableQuery {
   /** Every sort key in order, with `multiSort`. `sort` is the first of them. */
   sorts?: SortState[]
   hidden: Record<string, unknown[]>
+  /**
+   * Columns whose filter shows nothing at all (every value unticked): the page
+   * has no rows. Their `hidden` lists also hold `TABLE_FILTER_NOTHING` beside
+   * the values the table knows, so a server that reads only `hidden` still
+   * leaves those out; one that reads this can answer at once.
+   */
+  nothing?: string[]
 }
 
 /**
@@ -304,6 +315,14 @@ const props = withDefaults(
      * while the next rows come.
      */
     loading?: boolean
+    /**
+     * What a cell says when its value is empty (`null`, `undefined`, `""`) and
+     * its column has no cell slot: `"—"` for a column of optional facts. Unset,
+     * an empty cell stays blank. A column's own `emptyCell` wins. Drawn in the
+     * table, in cards and as a list line's title; a list line leaves an empty
+     * fact out instead, as it always has.
+     */
+    emptyCell?: string
     /** How many skeleton rows stand in for the first page. */
     skeletonRows?: number
     loadingLabel?: string
@@ -489,7 +508,7 @@ const props = withDefaults(
     cardWidth?: string
     /** Classes for one row, from the row: a failed job in red, an archived one dimmed. Over `ui.row`. */
     rowClass?: (row: T, index: number) => string | undefined
-    /** Classes for the table's parts: root, head, headCell, row, cell, empty. */
+    /** Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell. */
     ui?: UiOverrides<TablePart>
   }>(),
   { palette: undefined,
@@ -609,9 +628,22 @@ const ui = useUi<TablePart>(
     row: "group border-b border-line/60 outline-none transition-colors last:border-0 hover:bg-surface-soft/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[active]:bg-surface-soft/40",
     cell: `px-4 text-ink ${props.density === "compact" ? "py-1.5" : "py-3"}`,
     empty: "",
+    emptyCell: "text-muted",
   }),
   () => props.ui,
 )
+
+/*
+ * A cell's value as the table draws it when no slot does: as text, the way
+ * `{{ value }}` reads, or the empty-cell placeholder when it has none.
+ */
+const isBlank = (value: unknown) => value === null || value === undefined || value === ""
+function CellValue(p: { col: TableColumn<T>; row: T }) {
+  const value = p.row[p.col.key]
+  const placeholder = p.col.emptyCell ?? props.emptyCell
+  if (!isBlank(value) || !placeholder) return toDisplayString(value)
+  return h("span", { class: ui.value.emptyCell, "data-part": "emptyCell" }, placeholder)
+}
 /* Merged, so the page's class wins over the table's own where they conflict (it was appended before). */
 const rootClass = computed(() => mergeClass(ui.value.root, attrs.class as string | undefined))
 const scrollAttrs = computed(() => {
@@ -635,6 +667,12 @@ const emit = defineEmits<{
   (e: "cellEdit", edit: TableCellEdit<T>): void
   (e: "rowClick", row: T): void
   (e: "update:layout", value: TableLayout): void
+  /**
+   * The table's own `load` started (true) or settled (false), for a page that
+   * shows it elsewhere (a refresh button spinning). `v-model:loading` fits:
+   * the echo is what the table already knows.
+   */
+  (e: "update:loading", value: boolean): void
 }>()
 
 function keyFor(row: T, index: number): RowKey {
@@ -748,6 +786,8 @@ const failed = ref(false)
 const page = ref(1)
 const task = useAsyncTask<TablePage<T>>()
 const busy = computed(() => props.loading || task.pending.value)
+// Before the first fetch below, so the page that starts at mount is reported too.
+watch(task.pending, (pending) => emit("update:loading", pending))
 
 const sourceRows = computed<T[]>(() => (props.load ? loaded.value : props.rows))
 const sourceIndex = computed(() => new Map(sourceRows.value.map((row, i) => [row, i])))
@@ -968,7 +1008,7 @@ function valuesOf(col: TableColumn<T>): unknown[] {
 }
 
 function isValueHidden(key: string, value: unknown): boolean {
-  return hiddenValues.value[key]?.has(value) ?? false
+  return hidesValue(hiddenValues.value[key], value)
 }
 
 function showAllValues(key: string) {
@@ -1009,8 +1049,9 @@ const activeFilters = computed(() =>
     .filter((col) => col.filterable && hiddenValues.value[col.key]?.size)
     .map((col) => {
       const hidden = hiddenValues.value[col.key]!
-      const shown = valuesOf(col).filter((v) => !hidden.has(v)).map((v) => labelOf(col, v))
-      return { col, text: shown.length ? summarizeShown(shown) : text.value.filterNothingShown }
+      const shown = valuesOf(col).filter((v) => !hidesValue(hidden, v)).map((v) => labelOf(col, v))
+      const nothing = showsNothing(hidden) || !shown.length
+      return { col, nothing, text: nothing ? text.value.filterNothingShown : summarizeShown(shown) }
     }),
 )
 
@@ -1055,7 +1096,7 @@ const filteredRows = computed<T[]>(() => {
   const active = Object.entries(hiddenValues.value).filter(([, set]) => set.size)
   if (!active.length) return props.rows
   return props.rows.filter((row) =>
-    active.every(([key, hidden]) => !hidden.has(row[key])),
+    active.every(([key, hidden]) => !hidesValue(hidden, row[key])),
   )
 })
 
@@ -1229,6 +1270,8 @@ function fetchPage(delay = 0) {
       .map(([key, set]) => [key, [...set]]),
   )
   const query: TableQuery = { page: page.value, pageSize: props.pageSize, sort: activeSort.value, hidden }
+  const nothing = Object.keys(hidden).filter((key) => showsNothing(hiddenValues.value[key]))
+  if (nothing.length) query.nothing = nothing
   if (props.multiSort) query.sorts = sortList.value
   task.run((signal) => load(query, signal), {
     delay,
@@ -1338,7 +1381,12 @@ function animateNextChange() {
   withMotion(() => {})
 }
 
-defineExpose({ reload: () => fetchPage(), exportCsv, animateNextChange })
+/*
+ * `loading`: rows are on their way, from the table's own `load` or the
+ * `loading` prop (read as `tableRef.value.loading`); `update:loading` reports
+ * the former as it changes.
+ */
+defineExpose({ reload: () => fetchPage(), exportCsv, animateNextChange, loading: busy })
 
 // ── selection ────────────────────────────────────────────────
 const selectedSet = computed(() => new Set(props.selected))
@@ -1522,6 +1570,8 @@ const showBar = computed(
 const filteredOut = computed(() => {
   if (busy.value || failed.value || displayRows.value.length) return false
   if (props.filtered) return true
+  // A column set to show nothing is the reason, even over rows that are not there yet.
+  if (Object.values(hiddenValues.value).some(showsNothing)) return true
   if (props.load) return Object.values(hiddenValues.value).some((set) => set.size)
   return props.rows.length > 0
 })
@@ -1954,9 +2004,12 @@ usePaletteCommands(() => {
           tone="brand"
           removable
           :remove-label="text.clearFilter.replace('{column}', f.col.label)"
+          :data-lp-filter-chip="f.col.key"
+          :data-nothing="f.nothing ? '' : undefined"
           class="max-w-72 animate-[chip-in_var(--duration-fast)_var(--ease-emphasized)] font-normal text-ink motion-reduce:animate-none"
           @remove="showAllValues(f.col.key)"
         >
+          <LpIcon v-if="f.nothing" name="lucide:eye-off" :size="12" class="shrink-0 text-muted" />
           <span class="truncate"><span class="text-muted">{{ f.col.label }}:</span> {{ f.text }}</span>
         </LpBadge>
         <button
@@ -2343,7 +2396,7 @@ usePaletteCommands(() => {
                     :save="(value) => saveCell(col, entry.row, value)"
                   />
                 </span>
-                <template v-else>{{ entry.row[col.key] }}</template>
+                <CellValue v-else :col="col" :row="entry.row" />
               </slot>
             </td>
           </tr>
@@ -2494,13 +2547,13 @@ usePaletteCommands(() => {
           >
             <div class="flex min-w-0 flex-col gap-2 p-4">
               <div v-if="titleColumn" class="min-w-0 truncate pr-6 font-medium text-ink">
-                <slot :name="`cell-${titleColumn.key}`" :row="entry.row" :value="entry.row[titleColumn.key]" :open-menu="openRowMenu">{{ entry.row[titleColumn.key] }}</slot>
+                <slot :name="`cell-${titleColumn.key}`" :row="entry.row" :value="entry.row[titleColumn.key]" :open-menu="openRowMenu"><CellValue :col="titleColumn" :row="entry.row" /></slot>
               </div>
               <dl v-if="fieldColumns.length" class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm">
                 <template v-for="col in fieldColumns" :key="col.key">
                   <dt class="text-xs text-muted">{{ col.label }}</dt>
                   <dd class="min-w-0 truncate text-ink">
-                    <slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu">{{ entry.row[col.key] }}</slot>
+                    <slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu"><CellValue :col="col" :row="entry.row" /></slot>
                   </dd>
                 </template>
               </dl>
@@ -2519,7 +2572,7 @@ usePaletteCommands(() => {
               :open-menu="openRowMenu"
             >
               <div v-if="titleColumn" class="min-w-0 truncate font-medium text-ink">
-                <slot :name="`cell-${titleColumn.key}`" :row="entry.row" :value="entry.row[titleColumn.key]" :open-menu="openRowMenu">{{ entry.row[titleColumn.key] }}</slot>
+                <slot :name="`cell-${titleColumn.key}`" :row="entry.row" :value="entry.row[titleColumn.key]" :open-menu="openRowMenu"><CellValue :col="titleColumn" :row="entry.row" /></slot>
               </div>
               <!-- Separators belong between the facts that are there: a cell
                    that drew nothing takes no dot, and the dot that would open

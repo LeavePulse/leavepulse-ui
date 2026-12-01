@@ -30,7 +30,7 @@ import LpCheckbox from "./LpCheckbox.vue"
 import LpInput from "./LpInput.vue"
 import LpShift from "./LpShift.vue"
 import { usePaintSelect } from "../composables/usePaintSelect"
-import { hideAllValues, invertHidden, matchesQuery, onlyValues, unhideValues } from "./tableFilter"
+import { hideAllValues, invertHidden, matchesQuery, onlyValues, settleHidden, showsNothing, unhideValues } from "./tableFilter"
 
 const props = defineProps<{
   options: TableFilterOption[]
@@ -47,12 +47,23 @@ const query = ref("")
 const values = computed(() => props.options.map((o) => o.value))
 const shown = computed(() => props.options.filter((o) => matchesQuery(o.label, query.value)))
 
+/*
+ * A column that shows nothing may name only the mark (a parent's
+ * `showNothing()`), so every value it knows is counted hidden here: ticking
+ * one then shows that one alone, not all the rest.
+ */
+const hiddenNow = computed<ReadonlySet<unknown>>(() =>
+  showsNothing(props.hidden) ? new Set([...props.hidden, ...values.value]) : props.hidden,
+)
+const nothing = computed(() => showsNothing(hiddenNow.value))
+
+/* Unticking the last value shows nothing, new values included; see settleHidden. */
 function set(next: Set<unknown>) {
-  emit("update:hidden", next)
+  emit("update:hidden", settleHidden(values.value, next))
 }
 
 function toggle(value: unknown) {
-  const next = new Set(props.hidden)
+  const next = new Set(hiddenNow.value)
   if (next.has(value)) next.delete(value)
   else next.add(value)
   set(next)
@@ -68,7 +79,7 @@ const list = ref<HTMLElement | null>(null)
 const byKey = computed(() => new Map(props.options.map((o) => [String(o.value), o.value])))
 const paint = usePaintSelect<unknown>({
   root: list,
-  selection: () => values.value.filter((v) => !props.hidden.has(v)),
+  selection: () => values.value.filter((v) => !hiddenNow.value.has(v)),
   set: (shownValues) => {
     const keep = new Set(shownValues)
     set(new Set(values.value.filter((v) => !keep.has(v))))
@@ -118,24 +129,24 @@ const action =
           type="button"
           :class="action"
           :disabled="!shown.length"
-          @click="set(unhideValues(hidden, shown.map((o) => o.value)))"
+          @click="set(unhideValues(hiddenNow, shown.map((o) => o.value)))"
         >
           {{ labels.addShown.replace("{count}", String(shown.length)) }}
         </button>
       </template>
       <template v-else>
-        <button type="button" :class="action" :disabled="!hidden.size" @click="set(new Set())">
+        <button type="button" :class="action" :disabled="!hiddenNow.size" @click="set(new Set())">
           {{ labels.all }}
         </button>
         <button
           type="button"
           :class="action"
-          :disabled="hidden.size === options.length"
+          :disabled="nothing || !options.length"
           @click="set(hideAllValues(values))"
         >
           {{ labels.none }}
         </button>
-        <button type="button" :class="action" @click="set(invertHidden(values, hidden))">
+        <button type="button" :class="action" @click="set(invertHidden(values, hiddenNow))">
           {{ labels.invert }}
         </button>
       </template>
@@ -154,7 +165,7 @@ const action =
           :data-paint-key="String(option.value)"
         >
           <LpCheckbox
-            :model-value="!hidden.has(option.value)"
+            :model-value="!hiddenNow.has(option.value)"
             class="min-w-0 flex-1"
             @pointerdown="paint.onPointerDown($event, option.value)"
             @update:model-value="toggle(option.value)"

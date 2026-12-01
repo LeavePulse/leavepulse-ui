@@ -19,6 +19,11 @@ import {
   serializeTableState,
   summarizeShown,
   unhideValues,
+  TABLE_FILTER_NOTHING,
+  hidesValue,
+  settleHidden,
+  showNothing,
+  showsNothing,
 } from "../src/components/tableFilter"
 
 const statuses = ["open", "triaged", "blocked", "closed"]
@@ -30,12 +35,13 @@ describe("filter transitions", () => {
   })
 
   test("none hides everything, all is the empty set", () => {
-    expect([...hideAllValues(statuses)]).toEqual(statuses)
+    expect([...hideAllValues(statuses)]).toEqual([...statuses, TABLE_FILTER_NOTHING])
   })
 
   test("invert swaps shown and hidden", () => {
     expect([...invertHidden(statuses, new Set(["open"]))]).toEqual(["triaged", "blocked", "closed"])
-    expect([...invertHidden(statuses, new Set())]).toEqual(statuses)
+    expect([...invertHidden(statuses, new Set())]).toEqual([...statuses, TABLE_FILTER_NOTHING])
+    expect([...invertHidden(statuses, new Set([TABLE_FILTER_NOTHING]))]).toEqual([])
   })
 
   test("unhide brings the matches back and leaves the rest", () => {
@@ -158,5 +164,52 @@ describe("useTableFilterChoice", () => {
     const choice = useTableFilterChoice(filters, "status", choices)
     choice.value = "live"
     expect(filters.value).toEqual({ status: ["closed", "blocked"] })
+  })
+})
+
+describe("a column that shows nothing", () => {
+  const rows = [{ s: "open" }, { s: "closed" }, { s: "new" }]
+
+  test("hides every row, values never seen before included", () => {
+    expect(filterRows(rows, { s: showNothing(["open", "closed"]) })).toEqual([])
+    expect(filterRows(rows, { s: showNothing() })).toEqual([])
+    expect(hidesValue(new Set([TABLE_FILTER_NOTHING]), "anything")).toBe(true)
+  })
+
+  test("stays apart from no filter and from hiding the known values", () => {
+    expect(filterRows(rows, { s: [] })).toEqual(rows)
+    expect(filterRows(rows, {})).toEqual(rows)
+    expect(filterRows(rows, { s: ["open", "closed"] })).toEqual([{ s: "new" }])
+    expect(showsNothing(["open", "closed"])).toBe(false)
+    expect(showsNothing(showNothing())).toBe(true)
+  })
+
+  test("unticking the last value shows nothing; ticking one back is a hidden list again", () => {
+    expect(showsNothing(settleHidden(statuses, new Set(statuses)))).toBe(true)
+    const back = settleHidden(statuses, unhideValues(new Set([...statuses, TABLE_FILTER_NOTHING]), ["open"]))
+    expect([...back]).toEqual(["triaged", "blocked", "closed"])
+    expect(showsNothing(settleHidden([], new Set()))).toBe(false)
+  })
+
+  test("only with nothing kept shows nothing, and shown values say so", () => {
+    expect(showOnly(statuses, [])).toEqual([...statuses, TABLE_FILTER_NOTHING])
+    expect(shownValues(statuses, [TABLE_FILTER_NOTHING])).toEqual([])
+  })
+
+  test("persists and restores as a plain value, and older state reads as before", () => {
+    const raw = serializeTableState({ hidden: { s: showNothing(["open"]) } })
+    expect(parseTableState(raw, ["s"])?.hidden).toEqual({ s: ["open", TABLE_FILTER_NOTHING] })
+    const old = parseTableState(JSON.stringify({ sort: null, hidden: { s: ["open"] }, columns: [] }), ["s"])
+    expect(filterRows(rows, old!.hidden!)).toEqual([{ s: "closed" }, { s: "new" }])
+  })
+
+  test("a choice that keeps nothing round-trips through useTableFilterChoice", () => {
+    const filters = ref<TableFilters>({})
+    const choice = useTableFilterChoice(filters, "s", { all: null, none: [], open: ["open"] }, ["open", "closed"])
+    choice.value = "none"
+    expect(showsNothing(filters.value.s)).toBe(true)
+    expect(choice.value).toBe("none")
+    choice.value = "all"
+    expect(filters.value.s).toBeUndefined()
   })
 })

@@ -1,0 +1,127 @@
+import { expect, test } from "./fixtures"
+
+test.beforeEach(async ({ page }) => page.goto("/tests/browser/?scenario=table-asks"))
+
+test("table: its own load is observable, as update:loading and the exposed loading", async ({ page }) => {
+  const server = page.getByTestId("server")
+  await expect(page.getByTestId("log")).toHaveText("true")
+  await page.getByTestId("read").click()
+  await expect(page.getByTestId("exposed")).toHaveText("true")
+  await page.getByTestId("release").click()
+  await expect(page.getByTestId("log")).toHaveText("true,false")
+  await page.getByTestId("read").click()
+  await expect(page.getByTestId("exposed")).toHaveText("false")
+  await expect(server.getByRole("cell", { name: "beta" })).toBeVisible()
+  await page.getByTestId("reload").click()
+  await expect(page.getByTestId("log")).toHaveText("true,false,true")
+  await page.getByTestId("release").click()
+  await expect(page.getByTestId("log")).toHaveText("true,false,true,false")
+})
+
+test("table: empty cells say the placeholder, a column's own wins, a slot is left alone", async ({ page }) => {
+  await page.getByTestId("release").click()
+  const rows = page.getByTestId("server").locator("tbody tr[data-part=row]")
+  await expect(rows).toHaveCount(2)
+  const alpha = rows.nth(0).locator("td")
+  await expect(alpha.nth(0)).toHaveText("alpha")
+  await expect(alpha.nth(1)).toHaveText("—")
+  await expect(alpha.nth(1).locator("[data-part=emptyCell]")).toHaveClass(/text-muted/)
+  // "" and null alike; the column says "n/a" over the table's "—".
+  await expect(alpha.nth(2)).toHaveText("n/a")
+  await expect(rows.nth(1).locator("td").nth(1)).toHaveText("ana")
+  await expect(rows.nth(1).locator("td").nth(2)).toHaveText("n/a")
+  // A client table too, for null and "".
+  const jobs = page.getByTestId("jobs").locator("tbody tr[data-part=row]")
+  await expect(jobs.nth(0).locator("td").nth(2)).toHaveText("—")
+  await expect(jobs.nth(1).locator("td").nth(2)).toHaveText("x")
+  await expect(jobs.nth(2).locator("td").nth(2)).toHaveText("—")
+})
+
+test("table filter: None shows no rows, says so, keeps out new values, and All clears it", async ({ page }) => {
+  const jobs = page.getByTestId("jobs")
+  const rows = jobs.locator("tbody tr[data-part=row]")
+  await expect(rows).toHaveCount(3)
+  await jobs.getByRole("button", { name: "Filter Status" }).click()
+  const panel = page.getByRole("dialog", { name: "Filter Status" })
+  await panel.getByRole("button", { name: "None", exact: true }).click()
+  await expect(rows).toHaveCount(0)
+  await expect(jobs.getByText("No rows match the filters")).toBeVisible()
+  await expect(page.getByTestId("filters")).toContainText("__lp_nothing__")
+  const chip = jobs.locator("[data-lp-filter-chip=status]")
+  await expect(chip).toHaveAttribute("data-nothing", "")
+  await expect(chip).toContainText("Status: none")
+  await expect(panel.getByRole("button", { name: "None", exact: true })).toBeDisabled()
+  // A value nobody has seen before stays out too.
+  await page.keyboard.press("Escape")
+  await page.getByTestId("add-new").click()
+  await expect(rows).toHaveCount(0)
+  // Ticking one value back is a plain hidden list again: that value alone.
+  await jobs.getByRole("button", { name: "Filter Status" }).click()
+  await panel.getByRole("checkbox", { name: "open" }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByTestId("filters")).not.toContainText("__lp_nothing__")
+  await expect(chip).not.toHaveAttribute("data-nothing", "")
+  // Unticking the last one by hand is "nothing" as well.
+  await panel.getByRole("checkbox", { name: "open" }).click()
+  await expect(rows).toHaveCount(0)
+  await expect(chip).toHaveAttribute("data-nothing", "")
+  await panel.getByRole("button", { name: "All", exact: true }).click()
+  await expect(rows).toHaveCount(4)
+  await expect(page.getByTestId("filters")).toHaveText("{}")
+  await expect(chip).toHaveCount(0)
+})
+
+test("table filter: a parent's showNothing() and a legacy hidden list stay distinct", async ({ page }) => {
+  const jobs = page.getByTestId("jobs")
+  const rows = jobs.locator("tbody tr[data-part=row]")
+  await page.getByTestId("set-nothing").click()
+  await expect(rows).toHaveCount(0)
+  await expect(jobs.locator("[data-lp-filter-chip=status]")).toContainText("none")
+  // The funnel shows every value unticked, and ticking one shows just it.
+  await jobs.getByRole("button", { name: "Filter Status" }).click()
+  const panel = page.getByRole("dialog", { name: "Filter Status" })
+  await expect(panel.getByRole("checkbox", { name: "open" })).not.toBeChecked()
+  await expect(panel.getByRole("checkbox", { name: "closed" })).not.toBeChecked()
+  await panel.getByRole("checkbox", { name: "closed" }).press("Space")
+  await expect(rows).toHaveCount(1)
+  await page.keyboard.press("Escape")
+  // Hiding the values the column knows, as stored before, still lets a new value in.
+  await page.getByTestId("set-legacy").click()
+  await expect(rows).toHaveCount(0)
+  await page.getByTestId("add-new").click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows.nth(0)).toContainText("new")
+})
+
+test("data list: mono-labels sets every label in monospace, an item's monoLabel wins", async ({ page }) => {
+  const lists = page.getByTestId("datalist")
+  const label = (text: string) => lists.locator("dt", { hasText: text })
+  await expect(label("max_players")).toHaveClass(/font-mono/)
+  await expect(label("JAVA_OPTS")).toHaveClass(/font-mono/)
+  await expect(label("Region")).not.toHaveClass(/font-mono/)
+  await expect(label("Plain")).not.toHaveClass(/font-mono/)
+  await expect(label("key_name")).toHaveClass(/font-mono/)
+  const family = await label("max_players").evaluate((el) => getComputedStyle(el).fontFamily)
+  const plain = await label("Plain").evaluate((el) => getComputedStyle(el).fontFamily)
+  expect(family).not.toBe(plain)
+})
+
+test("diff: side labels head each side in split view and make a legend in unified view", async ({ page }) => {
+  const split = page.getByTestId("diff-split")
+  const sides = split.locator("[data-part=sides] th")
+  await expect(sides).toHaveText(["Before", "After"])
+  await expect(split.locator("[data-part=header]")).toContainText("server.properties")
+  // The line-number columns keep their width under the spanning heading.
+  const num = await split.locator("tbody td").first().evaluate((el) => el.getBoundingClientRect().width)
+  expect(num).toBeLessThan(60)
+  // The switch to unified turns the heading into a legend, by keyboard too.
+  await split.getByRole("button", { name: "Unified" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(split.locator("[data-part=legend]")).toHaveText(/Before.*After/)
+  await expect(split.locator("[data-part=sides]")).toHaveCount(0)
+
+  const unified = page.getByTestId("diff-unified")
+  await expect(unified.locator("[data-part=legend] [data-side=before]")).toHaveText("−Saved")
+  await expect(unified.locator("[data-part=legend] [data-side=after]")).toHaveText("+Draft")
+  await expect(page.getByTestId("diff-plain").locator("[data-part=legend], [data-part=sides]")).toHaveCount(0)
+})

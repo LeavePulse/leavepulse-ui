@@ -18,6 +18,9 @@ export type DiffLabels = {
   copyBefore: string
   copyAfter: string
   showAll: string
+  /** The sides' names, with `sideLabels`: over each column in split view, in a legend in unified. */
+  before: string
+  after: string
 }
 </script>
 
@@ -56,17 +59,31 @@ const props = withDefaults(
     toggle?: boolean
     /** Unchanged lines kept around a change; the rest fold. */
     context?: number
+    /**
+     * Name the two sides, apart from the title: over each column in split
+     * view, and as a − / + legend in unified view. "Before" and "After" from
+     * the labels unless `beforeLabel` / `afterLabel` say what they are
+     * ("Saved", "Draft"); giving either turns this on.
+     */
+    sideLabels?: boolean
+    beforeLabel?: string
+    afterLabel?: string
     labels?: Partial<DiffLabels>
   }>(),
-  { mode: "unified", toggle: false, context: 3 },
+  { mode: "unified", toggle: false, context: 3, sideLabels: false, beforeLabel: undefined, afterLabel: undefined },
 )
 const labels = useLabels<DiffLabels>(
   "diff",
-  { summary: "{added} added, {removed} removed", expand: "{n} unchanged lines", unified: "Unified", split: "Split", noChanges: "No changes", added: "Added", removed: "Removed", copyBefore: "Copy before", copyAfter: "Copy after", showAll: "Show all lines" },
+  { summary: "{added} added, {removed} removed", expand: "{n} unchanged lines", unified: "Unified", split: "Split", noChanges: "No changes", added: "Added", removed: "Removed", copyBefore: "Copy before", copyAfter: "Copy after", showAll: "Show all lines", before: "Before", after: "After" },
   () => props.labels,
 )
 
 const shownMode = ref(props.mode)
+const sides = computed(() =>
+  props.sideLabels || props.beforeLabel !== undefined || props.afterLabel !== undefined
+    ? { before: props.beforeLabel ?? labels.value.before, after: props.afterLabel ?? labels.value.after }
+    : null,
+)
 const lines = computed(() => diffLines(props.before, props.after))
 const opened = ref(new Set<number>())
 const rows = computed(() => {
@@ -159,6 +176,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
       leave-to-class="opacity-0"
     >
     <div :key="shownMode" class="overflow-x-auto font-mono leading-5">
+      <!-- Which mark is which side, once, rather than a header over line numbers. -->
+      <div
+        v-if="sides && shownMode === 'unified'"
+        class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-3 py-1 font-sans text-muted"
+        data-part="legend"
+      >
+        <span data-side="before"><span class="me-1 text-danger" aria-hidden="true">−</span>{{ sides.before }}</span>
+        <span data-side="after"><span class="me-1 text-action" aria-hidden="true">+</span>{{ sides.after }}</span>
+      </div>
       <table v-if="shownMode === 'unified'" class="w-full border-collapse">
         <tbody>
           <tr v-for="(r, i) in rows" :key="i" :class="[r.op === 'gap' ? '' : tint(r.op), 'fresh' in r ? 'animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none' : '']" :data-op="r.op">
@@ -175,6 +201,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "overflow-hidden 
         </tbody>
       </table>
       <table v-else class="w-full table-fixed border-collapse">
+        <!-- Widths from here, not from the first row: the sides' heading spans two columns each. -->
+        <colgroup><col class="w-10"><col><col class="w-10"><col></colgroup>
+        <thead v-if="sides">
+          <tr class="border-b border-line bg-surface font-sans text-muted" data-part="sides">
+            <th colspan="2" scope="colgroup" class="border-e border-line px-2 py-1 text-start font-medium" data-side="before">{{ sides.before }}</th>
+            <th colspan="2" scope="colgroup" class="px-2 py-1 text-start font-medium" data-side="after">{{ sides.after }}</th>
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="(p, i) in pairs" :key="i">
             <td v-if="p.kind === 'gap'" colspan="4" class="p-0">

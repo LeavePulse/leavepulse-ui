@@ -4,25 +4,62 @@
  * LpTable): a value nobody has seen before shows up rather than staying out.
  */
 
-/** Hide everything except `keep`: "show only this" in one step. */
-export function onlyValues(values: readonly unknown[], keep: readonly unknown[]): Set<unknown> {
-  const kept = new Set(keep)
-  return new Set(values.filter((v) => !kept.has(v)))
+/**
+ * The mark of a column that shows nothing at all. A hidden list names the
+ * values it hides, so a value nobody has seen before shows up; "none ticked"
+ * must not let it in, and must not read as "no filter" either (an empty list).
+ * The mark goes in the hidden list beside every value the column knows, so a
+ * server or an older reader that does not know the mark still hides those.
+ * A plain printable string, so it survives `persist`, JSON and a database
+ * query on the way to a server (one that keys `NOT IN` on it matches no row).
+ */
+export const TABLE_FILTER_NOTHING = "__lp_nothing__"
+
+/** Whether a column's hidden values hide this value: listed, or the column shows nothing. */
+export function hidesValue(hidden: ReadonlySet<unknown> | undefined, value: unknown): boolean {
+  return !!hidden && (hidden.has(TABLE_FILTER_NOTHING) || hidden.has(value))
 }
 
-/** Hide every value: the "None" step before ticking the few that matter. */
+/** Whether a column's filter shows no value at all, new ones included. */
+export function showsNothing(hidden: ReadonlySet<unknown> | readonly unknown[] | undefined): boolean {
+  if (!hidden) return false
+  return "has" in hidden ? hidden.has(TABLE_FILTER_NOTHING) : hidden.includes(TABLE_FILTER_NOTHING)
+}
+
+/**
+ * A hidden set as the funnel leaves it: once every value the column knows is
+ * unticked it shows nothing, new values included; ticking any one of them
+ * again is a list of hidden values once more.
+ */
+export function settleHidden(values: readonly unknown[], hidden: ReadonlySet<unknown>): Set<unknown> {
+  const next = new Set(hidden)
+  next.delete(TABLE_FILTER_NOTHING)
+  if (values.length && values.every((v) => next.has(v))) next.add(TABLE_FILTER_NOTHING)
+  return next
+}
+
+/** Hide everything except `keep`: "show only this" in one step. Keeping none shows nothing. */
+export function onlyValues(values: readonly unknown[], keep: readonly unknown[]): Set<unknown> {
+  const kept = new Set(keep)
+  const hidden = new Set(values.filter((v) => !kept.has(v)))
+  if (!keep.length) hidden.add(TABLE_FILTER_NOTHING)
+  return hidden
+}
+
+/** Hide every value, and any that turns up later: the "None" step before ticking the few that matter. */
 export function hideAllValues(values: readonly unknown[]): Set<unknown> {
-  return new Set(values)
+  return new Set([...values, TABLE_FILTER_NOTHING])
 }
 
 /** Swap shown and hidden among the values the column holds. */
 export function invertHidden(values: readonly unknown[], hidden: ReadonlySet<unknown>): Set<unknown> {
-  return new Set(values.filter((v) => !hidden.has(v)))
+  return settleHidden(values, new Set(values.filter((v) => !hidesValue(hidden, v))))
 }
 
 /** Show these values again, leaving the rest of the filter as it was. */
 export function unhideValues(hidden: ReadonlySet<unknown>, values: readonly unknown[]): Set<unknown> {
   const next = new Set(hidden)
+  if (values.length) next.delete(TABLE_FILTER_NOTHING)
   for (const v of values) next.delete(v)
   return next
 }
@@ -31,20 +68,30 @@ export function unhideValues(hidden: ReadonlySet<unknown>, values: readonly unkn
  * A table's header filters as a consumer holds them (v-model:filters on
  * LpTable): per column key, the values hidden. A column that is absent or has
  * an empty list is not filtered. Hidden rather than shown for the same reason
- * as inside the table: a value nobody has seen before shows up.
+ * as inside the table: a value nobody has seen before shows up. A list holding
+ * `TABLE_FILTER_NOTHING` shows nothing at all (see `showNothing`).
  */
 export type TableFilters = Record<string, unknown[]>
 
-/** The hidden list that leaves only `keep` of `values` showing. */
+/** The hidden list that leaves only `keep` of `values` showing; keeping none shows nothing. */
 export function showOnly(values: readonly unknown[], keep: readonly unknown[]): unknown[] {
   return [...onlyValues(values, keep)]
+}
+
+/**
+ * The hidden list of a column that shows no rows, whatever values arrive:
+ * distinct from no filter at all (the column absent, or an empty list).
+ * `values` are hidden beside the mark, for a reader that does not know it.
+ */
+export function showNothing(values: readonly unknown[] = []): unknown[] {
+  return [...hideAllValues(values)]
 }
 
 /** Which of `values` a column's filter still shows. */
 export function shownValues(values: readonly unknown[], hidden: readonly unknown[] | undefined): unknown[] {
   if (!hidden?.length) return [...values]
   const out = new Set(hidden)
-  return values.filter((v) => !out.has(v))
+  return values.filter((v) => !hidesValue(out, v))
 }
 
 /**
@@ -54,7 +101,7 @@ export function shownValues(values: readonly unknown[], hidden: readonly unknown
 export function filterRows<Row extends Record<string, unknown>>(rows: readonly Row[], filters: TableFilters): Row[] {
   const active = Object.entries(filters).filter(([, hidden]) => hidden.length).map(([key, hidden]) => [key, new Set(hidden)] as const)
   if (!active.length) return [...rows]
-  return rows.filter((row) => active.every(([key, hidden]) => !hidden.has(row[key])))
+  return rows.filter((row) => active.every(([key, hidden]) => !hidesValue(hidden, row[key])))
 }
 
 /** Sets per column, from the plain lists a consumer writes. */

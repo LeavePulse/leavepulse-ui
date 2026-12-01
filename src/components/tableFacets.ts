@@ -1,5 +1,5 @@
 import { computed } from "vue"
-import { countValues } from "./tableFilter"
+import { countValues, hidesValue } from "./tableFilter"
 
 export function useTableFacets<T extends Record<string, unknown>>(options: {
   rows: () => T[]
@@ -12,7 +12,7 @@ export function useTableFacets<T extends Record<string, unknown>>(options: {
     counts: computed(() => {
       const others = Object.entries(options.hidden()).filter(([column, values]) => column !== key && values.size)
       const rows = others.length
-        ? options.rows().filter((row) => others.every(([column, values]) => !values.has(row[column])))
+        ? options.rows().filter((row) => others.every(([column, values]) => !hidesValue(values, row[column])))
         : options.rows()
       return countValues(rows, key)
     }),
