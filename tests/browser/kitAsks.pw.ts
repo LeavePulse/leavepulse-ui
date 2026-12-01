@@ -47,3 +47,14 @@ test("bar list: shares beside values, the tail unfolds and folds, select hands b
   await list.getByRole("button", { name: /Beta/ }).click()
   await expect(page.getByTestId("picked")).toHaveText("beta")
 })
+
+test("LpButton icon: alone it is a square icon button named by its aria-label; with a label it leads", async ({ page }) => {
+  const only = page.getByRole("button", { name: "Delete key" })
+  await expect(only.locator("svg")).toBeVisible()
+  const box = await only.boundingBox()
+  expect(Math.round(box!.width)).toBe(Math.round(box!.height))
+  const withText = page.getByRole("button", { name: "Add" })
+  await expect(withText.locator("svg")).toBeVisible()
+  const b2 = await withText.boundingBox()
+  expect(b2!.width).toBeGreaterThan(b2!.height)
+})

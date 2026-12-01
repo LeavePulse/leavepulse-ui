@@ -20,13 +20,14 @@ export type ButtonLabels = {
 </script>
 
 <script setup lang="ts">
+import { devWarn } from "../composables/devWarn"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useSound } from "../sound/useSound"
 import { isElement, isHTMLElement, usePortalTarget } from "../composables/useView"
 import { useOptionalPaletteAction } from "../composables/paletteAction"
 import type { PaletteControlOptions } from "../composables/usePaletteCommands"
 import { tv, type VariantProps } from "tailwind-variants"
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, useSlots, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
 import { HINT_SIGNALS, noteHotkeyTarget, reportHintUse } from "../composables/hintSignals"
 import { appleModifierLabel, parseCombo, useAppleKeyboard, useHotkeys } from "../composables/useHotkeys"
 import { useLabels, useLinkComponent, useLpConfig } from "../composables/useLpConfig"
@@ -116,6 +117,11 @@ const props = withDefaults(
     palette?: PaletteControlOptions
     variant?: ButtonVariants["variant"]
     size?: ButtonVariants["size"]
+    /**
+     * An Iconify name drawn before the label. With no label (no slot) the
+     * button is icon-only and square; give it an `aria-label`.
+     */
+    icon?: string
     block?: boolean
     square?: boolean
     glow?: boolean
@@ -413,12 +419,21 @@ const linkProps = computed(() => {
   return resolved.value.is === "a" ? {} : resolved.value.props
 })
 
+/* `icon` alone is an icon-only square button; sized to the button. */
+const ICON_SIZE = { xs: 14, sm: 15, md: 16, lg: 18 } as const
+const ownSlots = useSlots()
+const iconOnly = computed(() => !!props.icon && !ownSlots.default)
+// An icon alone says nothing to a screen reader or a voice user: it needs a name.
+onMounted(() => {
+  if (iconOnly.value && !attrs["aria-label"] && !attrs["aria-labelledby"] && !attrs.title) devWarn(`LpButton icon="${props.icon}" has no label: give it an aria-label.`)
+})
+
 const { class: classes, attrs: rest } = useMergedAttrs(() =>
   button({
     variant: props.variant,
     size: props.size,
     block: props.block,
-    square: props.square,
+    square: props.square || iconOnly.value,
     glow: props.glow,
     loading: busy.value || !!outcome.value,
     confirm: !!props.confirm,
@@ -453,6 +468,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
       data-lp-hold-fill
       aria-hidden="true"
     />
+    <LpIcon v-if="icon" :name="icon" :size="ICON_SIZE[size ?? 'md']" class="shrink-0" data-part="icon" />
     <slot />
     <template v-if="armed && !busy">
       <span

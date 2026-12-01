@@ -42,5 +42,7 @@ async function retry() {
     <p data-testid="bought">{{ bought }}</p>
     <LpBarList class="w-80" :items="bars" :limit="2" share :on-select="(item) => (picked = (item.data as { slug: string }).slug)" />
     <p data-testid="picked">{{ picked }}</p>
+    <LpButton icon="lucide:trash-2" aria-label="Delete key" variant="ghost" data-testid="icon-only" />
+    <LpButton icon="lucide:plus" data-testid="icon-text">Add</LpButton>
   </div>
 </template>
