@@ -97,7 +97,8 @@ const text = useLabels<DateRangePickerLabels>(
   () => props.labels,
 )
 
-const open = ref(false)
+/** Open from the app as well (v-model:open): a shortcut, a "pick dates" step that opens it for the person. */
+const open = defineModel<boolean>("open", { default: false })
 /* The day halves, which the calendar and presets work on; the minutes ride beside them. */
 const dayOf = (v?: string) => (v ?? "").slice(0, 10)
 const minuteOf = (v: string | undefined, fallback: string) => {
