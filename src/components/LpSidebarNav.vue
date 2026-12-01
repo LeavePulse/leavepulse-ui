@@ -222,9 +222,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 )
 
 /* The nav's parts live in the sidebar's `ui` (and lpConfig's `ui.sidebar`). */
-const ui = useUi<"section" | "row" | "pill">(
+const ui = useUi<"section" | "group" | "row" | "pill">(
   "sidebar",
-  () => ({ section: "px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted", row: "", pill: "" }),
+  () => ({
+    section: "px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted",
+    // A section heading that folds: the same label, as a control.
+    group: "group/section mt-2 flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.04] hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    row: "",
+    pill: "",
+  }),
   () => props.ui,
 )
 </script>
@@ -327,7 +333,8 @@ const ui = useUi<"section" | "row" | "pill">(
       <CollapsibleTrigger
         v-else-if="!compact && section.title && section.collapsible"
         data-lp-nav-row
-        class="group/section mt-2 flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.04] hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        :class="ui.group"
+        data-part="group"
       >
         <LpIcon
           v-if="section.icon"

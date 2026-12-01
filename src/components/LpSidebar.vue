@@ -31,7 +31,7 @@ import type { SidebarItem, SidebarSection } from "./sidebar"
 export type { SidebarItem, SidebarSection } from "./sidebar"
 
 /** The sidebar's parts, for its `ui` prop, `lpConfig({ ui: { sidebar } })` and `[data-part]` CSS. */
-export type SidebarPart = "rail" | "header" | "actions" | "footer" | "section" | "row" | "pill"
+export type SidebarPart = "rail" | "header" | "actions" | "footer" | "section" | "group" | "row" | "pill"
 
 /** Wording of the sidebar's landmark and controls. */
 export type SidebarLabels = {
@@ -539,6 +539,7 @@ const ui = useUi<SidebarPart>(
     footer: "mt-2 shrink-0 overflow-hidden border-t border-line pt-3",
     // The nav's own (LpSidebarNav reads them from this same `ui`); empty here so they merge over the nav's.
     section: "",
+    group: "",
     row: "",
     pill: "",
   }),

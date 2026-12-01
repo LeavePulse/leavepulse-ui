@@ -51,3 +51,9 @@ export function blocks(text: string): Block[] {
       return { kind: "p", parts: inline(lines.join(" ")) }
     })
 }
+
+/** The text after its first sentence, as written (paragraphs and lists kept): what a page shows under its lead. */
+export function afterLeadText(text: string): string {
+  const cut = leadEnd(text)
+  return text.slice(cut).replace(/^\s+/, "")
+}

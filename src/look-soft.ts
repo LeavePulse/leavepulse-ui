@@ -28,6 +28,8 @@ export const softLook: Look = {
     card: { root: "border-transparent shadow-[inset_0_0_0_1px_var(--color-line),0_1px_16px_rgb(0_0_0/0.06)]" },
     segmented: { root: "rounded-pill border-transparent", item: "rounded-pill", pill: "rounded-pill border-transparent shadow-[0_1px_6px_rgb(0_0_0/0.08)]" },
     sortableList: { row: "border-transparent shadow-[inset_0_0_0_1px_var(--color-line)]" },
+    // Headings in sentence case: capitals with wide tracking are the dashboard look this one is not.
+    sidebar: { section: "normal-case tracking-normal text-xs font-medium", group: "normal-case tracking-normal text-[13px] font-medium" },
   },
 }
 

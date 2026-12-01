@@ -14,7 +14,7 @@
  */
 import { NodeTypes, parse, type AttributeNode, type DirectiveNode, type ElementNode, type TemplateChildNode } from "@vue/compiler-dom"
 import { computed, defineComponent, h, onErrorCaptured, reactive, ref, watch, type Component } from "vue"
-import { LpButton, LpCodeBlock, LpIcon, LpInput, LpNumberField, LpSelect, LpSwitch } from "../../src"
+import { LpButton, LpCodeBlock, LpIcon, LpInput, LpSegmented, LpSelect, LpSlider, LpSwap, LpSwitch } from "../../src"
 import type { PropMeta } from "./meta"
 import type { ComponentEntry } from "./registry"
 
@@ -217,49 +217,93 @@ const code = computed(() => {
   if (!element.value) return hasDefault.value ? `${openTag(changed)}>${label.value}</${props.name}>` : `${openTag(changed)} />`
   return close(openTag([...kept.value.map((p) => p.loc.source), ...changed]))
 })
+
+/* Preview or the code the knobs write. */
+const view = ref<"preview" | "code">("preview")
+
+/*
+ * A number knob needs a range the type does not give: around where it starts
+ * (its default or the example's value), whole steps for whole numbers.
+ */
+function rangeOf(c: Control): { min: number; max: number; step: number } {
+  const start = Number(values[c.name] ?? c.base ?? 0)
+  const whole = Number.isInteger(start)
+  const top = start > 0 ? (start <= 1 && !whole ? 1 : Math.max(10, Math.ceil(start * 3))) : 100
+  return { min: 0, max: Math.max(top, start), step: whole ? 1 : 0.01 }
+}
 </script>
 
 <template>
-  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
-    <div class="flex min-w-0 flex-col gap-3">
-      <div class="flex min-h-48 items-center justify-center overflow-x-auto rounded-card border border-line bg-surface p-8 [justify-content:safe_center]">
-        <p v-if="failed" class="flex items-start gap-2 text-sm text-danger">
-          <LpIcon name="lucide:triangle-alert" :size="16" class="mt-0.5 shrink-0" />{{ failed }}
-        </p>
-        <Boundary v-else-if="Live" :key="name">
-          <component :is="Live" />
-        </Boundary>
-        <p v-else-if="missing.length" class="max-w-sm text-center text-sm text-muted">
-          {{ name }} is drawn from data ({{ missing.join(", ") }}), which its examples set up: see the Example tab.
-        </p>
-        <Boundary v-else :key="`${name}-bare`">
-          <component :is="Bare" />
-        </Boundary>
+  <!-- The stage: the component live in a quiet tray, its knobs on a rail beside it, Preview or Code on top. -->
+  <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]" data-playground>
+    <div class="relative flex min-w-0 flex-col overflow-hidden rounded-card bg-surface-soft">
+      <div class="flex items-center justify-center p-3">
+        <LpSegmented v-model="view" size="sm" :options="[{ value: 'preview', label: 'Preview' }, { value: 'code', label: 'Code' }]" aria-label="Show" />
       </div>
-      <LpCodeBlock :model-value="code" lang="html" copyable />
+      <LpSwap :swap-key="view" class="flex-1">
+        <div v-if="view === 'preview'" class="flex min-h-[15rem] items-center justify-center overflow-x-auto px-6 pb-10 pt-4 sm:min-h-[22rem] sm:px-8 sm:pb-12 [justify-content:safe_center]">
+          <p v-if="failed" class="flex items-start gap-2 text-sm text-danger">
+            <LpIcon name="lucide:triangle-alert" :size="16" class="mt-0.5 shrink-0" />{{ failed }}
+          </p>
+          <Boundary v-else-if="Live" :key="name">
+            <component :is="Live" />
+          </Boundary>
+          <p v-else-if="missing.length" class="max-w-sm text-center text-sm text-muted">
+            {{ name }} is drawn from data ({{ missing.join(", ") }}), which the example below sets up.
+          </p>
+          <Boundary v-else :key="`${name}-bare`">
+            <component :is="Bare" />
+          </Boundary>
+        </div>
+        <div v-else class="px-4 pb-4">
+          <LpCodeBlock :model-value="code" lang="html" copyable />
+        </div>
+      </LpSwap>
     </div>
-    <div class="flex flex-col gap-3 rounded-card border border-line bg-surface-raised p-4">
-      <p v-if="!controls.length" class="text-sm text-muted">This component is set up with data rather than switches: see the example.</p>
-      <label v-for="c in controls" :key="c.name" class="flex flex-col gap-1.5">
-        <span class="font-mono text-xs text-muted">{{ c.name }}</span>
-        <LpSelect
-          v-if="c.kind === 'choice'"
-          v-model="values[c.name] as string"
-          size="sm"
-          :options="c.choices!.map((v) => ({ value: v, label: v }))"
-          placeholder="default"
-          clearable
-        />
-        <LpSwitch v-else-if="c.kind === 'boolean'" v-model="values[c.name] as boolean" />
-        <LpNumberField
-          v-else-if="c.kind === 'number'"
+    <div class="flex flex-col gap-1.5 rounded-card bg-surface-raised p-3 shadow-[inset_0_0_0_1px_var(--color-line)]" data-knobs>
+      <p class="px-1 pb-1.5 pt-0.5 text-sm font-medium text-ink">{{ name }}</p>
+      <p v-if="!controls.length" class="px-1 text-sm text-muted">Set up with data rather than switches: the example below shows how.</p>
+      <template v-for="c in controls" :key="c.name">
+        <!-- A number is a knob you drag: its name and reading inside the row. -->
+        <LpSlider
+          v-if="c.kind === 'number'"
           v-model="values[c.name] as number"
-          size="sm"
-          :step-snapping="false"
-          :format-options="{ maximumFractionDigits: 6 }"
+          variant="field"
+          :label="c.name"
+          :min="rangeOf(c).min"
+          :max="rangeOf(c).max"
+          :step="rangeOf(c).step"
         />
-        <LpInput v-else v-model="values[c.name] as string" size="sm" />
-      </label>
+        <!-- A switch is a row that flips. -->
+        <label v-else-if="c.kind === 'boolean'" class="flex h-9 cursor-pointer items-center justify-between gap-3 rounded-control bg-surface-soft px-3 text-sm">
+          <span class="truncate text-muted-strong">{{ c.name }}</span>
+          <LpSwitch v-model="values[c.name] as boolean" :aria-label="c.name" />
+        </label>
+        <div v-else-if="c.kind === 'choice'" class="flex flex-col gap-1 rounded-control bg-surface-soft px-3 py-2 text-sm">
+          <span class="truncate text-muted-strong">{{ c.name }}</span>
+          <LpSegmented
+            v-if="c.choices!.length <= 4 && c.choices!.join('').length <= 26"
+            v-model="values[c.name] as string"
+            size="sm"
+            block
+            :options="c.choices!.map((v) => ({ value: v, label: v }))"
+            :aria-label="c.name"
+          />
+          <LpSelect
+            v-else
+            v-model="values[c.name] as string"
+            size="sm"
+            :options="c.choices!.map((v) => ({ value: v, label: v }))"
+            placeholder="default"
+            clearable
+            :aria-label="c.name"
+          />
+        </div>
+        <div v-else class="flex flex-col gap-1 rounded-control bg-surface-soft px-3 py-2 text-sm">
+          <span class="truncate text-muted-strong">{{ c.name }}</span>
+          <LpInput v-model="values[c.name] as string" size="sm" :aria-label="c.name" />
+        </div>
+      </template>
     </div>
   </div>
 </template>
