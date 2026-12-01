@@ -34,3 +34,16 @@ test("confirm-label: an armed button asks its own question, the second press goe
   await buy.click()
   await expect(page.getByTestId("bought")).toHaveText("1")
 })
+
+test("bar list: shares beside values, the tail unfolds and folds, select hands back the row's data", async ({ page }) => {
+  const list = page.locator("[data-lp-bar-list]")
+  await expect(list.getByRole("button", { name: "Alpha, 60, 60%" })).toBeVisible()
+  await expect(list.getByRole("button", { name: /Gamma/ })).toHaveCount(0)
+  const more = list.getByRole("button", { name: "+2 more" })
+  await more.click()
+  await expect(list.getByRole("button", { name: "Delta, 4, 4%" })).toBeVisible()
+  await list.getByRole("button", { name: "Show less" }).click()
+  await expect(list.getByRole("button", { name: /Gamma/ })).toHaveCount(0)
+  await list.getByRole("button", { name: /Beta/ }).click()
+  await expect(page.getByTestId("picked")).toHaveText("beta")
+})

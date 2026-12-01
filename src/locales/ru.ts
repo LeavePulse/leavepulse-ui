@@ -385,7 +385,7 @@ export const ru: KitLabels = {
   checkboxGroup: { selectAll: "Выбрать все", clear: "Очистить" },
   terminal: { copy: "Копировать команды", replay: "Проиграть снова" },
   marquee: { label: "Прокручивающаяся лента — фокус ставит на паузу" },
-  barList: { more: "Ещё {n}" },
+  barList: { more: "Ещё {n}", less: "Свернуть" },
   select: {
     clear: "Очистить",
     selected: "Выбрано: {count}",

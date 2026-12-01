@@ -148,7 +148,8 @@ test("LpBarList: rows are buttons, Enter/Space select, Shift+F10 opens the row m
   await expect(log(page)).toHaveText("bar Mid")
   await menuPick(page, "Inspect Mid", mid)
   await expect(log(page)).toHaveText("inspect Mid")
-  expect(await tabOutTo(page, "post-bars")).toBe(1)
+  // The "+N more" line is a button now (it unfolds the tail): one more stop before leaving.
+  expect(await tabOutTo(page, "post-bars")).toBe(2)
 })
 
 test("LpCategoryBar: a read-only meter, not a tab stop, no trap", async ({ page }) => {

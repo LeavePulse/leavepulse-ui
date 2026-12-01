@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpButton, LpCodeDisplay, LpSwitch, usePolling } from "../../src"
+import { LpBarList, LpButton, LpCodeDisplay, LpSwitch, usePolling } from "../../src"
 
 const on = ref(false)
 const errors = ref(0)
@@ -12,6 +12,13 @@ const poll = usePolling(async () => {
   return "ok"
 }, { interval: 60_000 })
 const retried = ref("")
+const picked = ref("")
+const bars = [
+  { id: "a", name: "Alpha", value: 60, data: { slug: "alpha" } },
+  { id: "b", name: "Beta", value: 30, data: { slug: "beta" } },
+  { id: "c", name: "Gamma", value: 6, data: { slug: "gamma" } },
+  { id: "d", name: "Delta", value: 4, data: { slug: "delta" } },
+]
 async function retry() {
   try {
     await poll.refresh({ throw: true })
@@ -33,5 +40,7 @@ async function retry() {
     <p data-testid="retried">{{ retried }}</p>
     <LpButton confirm="again" confirm-label="Buy for 350?" @click="bought++">Buy</LpButton>
     <p data-testid="bought">{{ bought }}</p>
+    <LpBarList class="w-80" :items="bars" :limit="2" share :on-select="(item) => (picked = (item.data as { slug: string }).slug)" />
+    <p data-testid="picked">{{ picked }}</p>
   </div>
 </template>

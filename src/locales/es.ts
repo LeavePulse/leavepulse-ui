@@ -381,7 +381,7 @@ export const es: KitLabels = {
   checkboxGroup: { selectAll: "Seleccionar todo", clear: "Borrar" },
   terminal: { copy: "Copiar los comandos", replay: "Reproducir de nuevo" },
   marquee: { label: "Cinta en movimiento: el foco la detiene" },
-  barList: { more: "{n} más" },
+  barList: { more: "{n} más", less: "Mostrar menos" },
   select: {
     clear: "Borrar",
     selected: "Seleccionados: {count}",
