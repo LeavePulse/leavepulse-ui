@@ -58,3 +58,16 @@ test("LpButton icon: alone it is a square icon button named by its aria-label; w
   const b2 = await withText.boundingBox()
   expect(b2!.width).toBeGreaterThan(b2!.height)
 })
+
+test("a full-size drawer covers the screen without rounding, and still closes", async ({ page }) => {
+  await page.getByTestId("open-full").click()
+  const dialog = page.getByRole("dialog", { name: "Editor" })
+  await expect(dialog).toBeVisible()
+  await page.waitForTimeout(500)
+  const box = await dialog.boundingBox()
+  const vp = page.viewportSize()!
+  expect(Math.round(box!.width)).toBe(vp.width)
+  expect(await dialog.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("0px")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+})

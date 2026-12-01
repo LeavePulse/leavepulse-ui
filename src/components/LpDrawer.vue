@@ -75,8 +75,12 @@ const props = withDefaults(
     side?: "left" | "right"
     title?: string
     description?: string
-    /** Size preset along the drawer's main axis (width for left/right, height for top/bottom). */
-    size?: "sm" | "md" | "lg" | "xl"
+    /**
+     * Size preset along the drawer's main axis (width for left/right, height
+     * for top/bottom). `full` covers the screen: no rounding, no border, no
+     * resize, and its content never drags it (a full-screen editor, a viewer).
+     */
+    size?: "sm" | "md" | "lg" | "xl" | "full"
     /** Explicit size override (any CSS length), wins over `size`. */
     width?: string
     /** Drag-to-dismiss + click-outside. Set false to force a controlled close. */
@@ -208,6 +212,7 @@ const isSheet = computed(() => dir.value === "top" || dir.value === "bottom")
 const showHandle = computed(() => props.handle ?? isSheet.value)
 
 const SIZES = { sm: 22, md: 28, lg: 36, xl: 48 } // rem along the main axis
+const full = computed(() => props.size === "full")
 
 // Geometry per edge. The cross-axis is pinned to the viewport; the main axis
 // takes the size preset. vaul drives the open/close transform itself, so we
@@ -240,7 +245,7 @@ const contentClass = computed(() => {
     top: "inset-x-0 top-0 border-b rounded-b-card pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
     bottom: "inset-x-0 bottom-0 border-t rounded-t-card pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
   }
-  return [base, map[dir.value]]
+  return [base, map[dir.value], full.value ? "rounded-none border-0" : ""]
 })
 
 // User-resized main-axis size (px), null until the handle is dragged. Kept for
@@ -293,12 +298,13 @@ const sizeStyle = computed(() => {
   // When snapPoints drive the height, let vaul own the main-axis size.
   if (props.snapPoints?.length && isSheet.value) return undefined
   // A live resize wins over the preset/width.
+  if (full.value) return isHorizontal.value ? { width: "100vw" } : { height: "100dvh" }
   if (props.resizable && isHorizontal.value && resizedPx.value != null) {
     // Capped live: a width dragged or remembered on a wide window must still
     // fit once the window shrinks or the device turns.
     return { width: `min(${resizedPx.value}px, ${props.maxSize})` }
   }
-  const len = props.width ?? `min(${isHorizontal.value ? "94vw" : "94dvh"}, ${SIZES[props.size]}rem)`
+  const len = props.width ?? `min(${isHorizontal.value ? "94vw" : "94dvh"}, ${SIZES[props.size as keyof typeof SIZES]}rem)`
   return isHorizontal.value ? { width: len } : { height: len }
 })
 
@@ -453,7 +459,8 @@ watch(
 // Resolve the panel's main-axis size in px to map drag distance → progress.
 function panelPx(): number {
   const vw = typeof window === "undefined" ? 0 : edgeWindow().innerWidth
-  const preset = toPx(`${SIZES[props.size]}rem`)
+  if (full.value) return vw
+  const preset = toPx(`${SIZES[props.size as keyof typeof SIZES]}rem`)
   const resized = props.resizable ? resizedPx.value : null
   const cap = resized ?? (props.width ? toPx(props.width) : preset)
   return Math.min(vw * 0.94, Number.isFinite(cap) ? cap : preset)
@@ -734,7 +741,7 @@ const guardOutside = useOutsideGuard()
         <!-- Resize grip on the inner edge (horizontal drawers). data-vaul-no-drag
              so grabbing it resizes the panel instead of starting a vaul drag. -->
         <div
-          v-if="resizable && isHorizontal"
+          v-if="resizable && isHorizontal && !full"
           data-vaul-no-drag
           class="group/resize absolute inset-y-0 z-10 w-1.5 cursor-ew-resize"
           :class="dir === 'right' ? 'left-0' : 'right-0'"
@@ -795,7 +802,7 @@ const guardOutside = useOutsideGuard()
           v-no-drag-controls="noDragControls"
           class="flex min-h-0 min-w-0 flex-1 flex-col [-webkit-user-select:text]! [user-select:text]!"
           :class="isHorizontal ? '[&_[data-reka-scroll-area-viewport]]:touch-pan-y' : undefined"
-          :data-vaul-no-drag="noDragContent ? '' : undefined"
+          :data-vaul-no-drag="noDragContent || full ? '' : undefined"
         >
           <!-- min-w-0 on the body + scroll content so a wide child (e.g. a log
                viewer's min-w-max rows with wrap off) scrolls INSIDE itself

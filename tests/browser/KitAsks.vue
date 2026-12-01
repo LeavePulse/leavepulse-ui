@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpBarList, LpButton, LpCodeDisplay, LpSwitch, usePolling } from "../../src"
+import { LpBarList, LpButton, LpCodeDisplay, LpDrawer, LpSwitch, usePolling } from "../../src"
 
 const on = ref(false)
 const errors = ref(0)
@@ -13,6 +13,7 @@ const poll = usePolling(async () => {
 }, { interval: 60_000 })
 const retried = ref("")
 const picked = ref("")
+const fullOpen = ref(false)
 const bars = [
   { id: "a", name: "Alpha", value: 60, data: { slug: "alpha" } },
   { id: "b", name: "Beta", value: 30, data: { slug: "beta" } },
@@ -44,5 +45,7 @@ async function retry() {
     <p data-testid="picked">{{ picked }}</p>
     <LpButton icon="lucide:trash-2" aria-label="Delete key" variant="ghost" data-testid="icon-only" />
     <LpButton icon="lucide:plus" data-testid="icon-text">Add</LpButton>
+    <LpButton data-testid="open-full" @click="fullOpen = true">Full</LpButton>
+    <LpDrawer v-model:open="fullOpen" size="full" title="Editor"><p>Body</p></LpDrawer>
   </div>
 </template>
