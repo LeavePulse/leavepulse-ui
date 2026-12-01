@@ -125,6 +125,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpTable: Data-driven table: typed columns, a row key, cell slots and an empty state, with sorting, selection, filters and a row menu built in.
 - LpTimeline: What happened, in order: a server's restarts and deploys, an audit log, backups, a launcher's patch notes.
 - LpUptimeBar: Status-page uptime scale.
+- LpWaveform: A sound as bars, as a voice message shows it: loud moments tall, silence a flat line, the played part in colour and the rest muted. Rows on one `timeline` show who spoke when.
 
 ## Navigation
 

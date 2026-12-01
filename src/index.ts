@@ -855,3 +855,8 @@ export { default as LpLiveRegion } from "./components/LpLiveRegion.vue"
 export { useAnnounce, type Announcer } from "./composables/useAnnounce"
 export { default as LpEmojiPicker, type EmojiItem, type EmojiPickerLabels, type EmojiSet } from "./components/LpEmojiPicker.vue"
 export { rowIn, rowOut } from "./composables/listMotion"
+
+// LpTable: a column filter that shows nothing at all, distinct from no filter.
+export { TABLE_FILTER_NOTHING, showNothing, showsNothing } from "./components/tableFilter"
+export { default as LpWaveform, type WaveformLabels } from "./components/LpWaveform.vue"
+export { audioLevels, decodeLevels, levelOf, type AudioLevelsOptions } from "./composables/audioLevels"

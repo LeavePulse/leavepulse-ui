@@ -73,6 +73,7 @@ export const pl: KitLabels = {
     discard: "Odrzuć zmiany",
     keep: "Edytuj dalej",
   },
+  waveform: { position: "{time} z {total}", seek: "Pozycja" },
   emojiPicker: {
     search: "Szukaj emoji",
     picker: "Emoji",
@@ -375,7 +376,7 @@ export const pl: KitLabels = {
   },
   uploadList: { list: "Przesyłane pliki", queued: "Oczekuje", progress: "{loaded} z {total}", done: "Przesłano", failed: "Niepowodzenie", canceled: "Anulowano", cancel: "Anuluj przesyłanie {name}", retry: "Ponów {name}", remove: "Usuń {name}" },
   consoleInput: { input: "Polecenie", placeholder: "Wpisz polecenie…", send: "Wyślij", completions: "Podpowiedzi: {n}", copy: "Kopiuj", paste: "Wklej", clear: "Wyczyść", recent: "Ostatnie polecenia", clearHistory: "Wyczyść historię" },
-  diff: { summary: "Dodano: {added}, usunięto: {removed}", expand: "Niezmienione wiersze: {n}", unified: "Razem", split: "Obok siebie", noChanges: "Bez zmian", added: "Dodano", removed: "Usunięto", copyBefore: "Kopiuj „przed”", copyAfter: "Kopiuj „po”", showAll: "Pokaż wszystkie wiersze" },
+  diff: { summary: "Dodano: {added}, usunięto: {removed}", expand: "Niezmienione wiersze: {n}", unified: "Razem", split: "Obok siebie", noChanges: "Bez zmian", added: "Dodano", removed: "Usunięto", copyBefore: "Kopiuj „przed”", copyAfter: "Kopiuj „po”", showAll: "Pokaż wszystkie wiersze", before: "Przed", after: "Po" },
   jsonView: { items: "Elementy: {n}", keys: "Klucze: {n}", copyPath: "Kopiuj ścieżkę", copied: "Skopiowano {path}", invalid: "To nie jest poprawny JSON: {error}", copyValue: "Kopiuj wartość", expandAll: "Rozwiń wszystko", collapseAll: "Zwiń wszystko" },
   treeSelect: { placeholder: "Wybierz…", search: "Szukaj…", empty: "Nic nie znaleziono", selected: "Wybrano: {count}", expandAll: "Rozwiń wszystko", collapseAll: "Zwiń wszystko" },
   heatmap: { less: "Mniej", more: "Więcej" },

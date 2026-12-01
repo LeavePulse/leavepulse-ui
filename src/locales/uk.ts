@@ -21,6 +21,7 @@ import type { TimeUnitLabels } from "../components/timeSpan"
 import type { CloseGuardLabels } from "../composables/useCloseGuard"
 import type { PageGuardLabels } from "../composables/usePageGuard"
 import type { EmojiPickerLabels } from "../components/LpEmojiPicker.vue"
+import type { WaveformLabels } from "../components/LpWaveform.vue"
 import type { PaletteControlLabels } from "../composables/usePaletteCommands"
 import type { HintExampleLabels } from "../components/HintSampleTag.vue"
 import type { ActionBarLabels } from "../components/LpActionBar.vue"
@@ -149,6 +150,7 @@ export interface KitLabels {
   closeGuard: FullLabels<CloseGuardLabels>
   pageGuard: FullLabels<PageGuardLabels>
   emojiPicker: FullLabels<EmojiPickerLabels>
+  waveform: FullLabels<WaveformLabels>
   codeBlock: FullLabels<CodeBlockLabels>
   codeDisplay: FullLabels<CodeDisplayLabels>
   colorPicker: FullLabels<ColorPickerLabels>
@@ -313,6 +315,7 @@ export const uk: KitLabels = {
     discard: "Скасувати зміни",
     keep: "Редагувати далі",
   },
+  waveform: { position: "{time} з {total}", seek: "Позиція" },
   emojiPicker: {
     search: "Пошук емодзі",
     picker: "Емодзі",
@@ -615,7 +618,7 @@ export const uk: KitLabels = {
   },
   uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
   consoleInput: { input: "Команда", placeholder: "Введіть команду…", send: "Надіслати", completions: "Варіантів: {n}", copy: "Копіювати", paste: "Вставити", clear: "Очистити", recent: "Недавні команди", clearHistory: "Очистити історію" },
-  diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено", copyBefore: "Копіювати «до»", copyAfter: "Копіювати «після»", showAll: "Показати всі рядки" },
+  diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено", copyBefore: "Копіювати «до»", copyAfter: "Копіювати «після»", showAll: "Показати всі рядки", before: "До", after: "Після" },
   jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}", copyValue: "Копіювати значення", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   treeSelect: { placeholder: "Виберіть…", search: "Пошук…", empty: "Нічого не знайдено", selected: "Вибрано: {count}", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   heatmap: { less: "Менше", more: "Більше" },

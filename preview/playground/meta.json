@@ -1262,7 +1262,7 @@
   "props": [
    {
     "name": "items",
-    "type": "BarListItem[]",
+    "type": "BarListItem<unknown>[]",
     "required": true
    },
    {
@@ -1294,14 +1294,20 @@
    },
    {
     "name": "onSelect",
-    "type": "((item: BarListItem) => void) | undefined",
+    "type": "((item: BarListItem<unknown>) => void) | undefined",
     "required": false,
     "description": "Listening makes the rows buttons (a prop, so the list can tell someone listens)."
    },
    {
     "name": "itemMenu",
-    "type": "((item: BarListItem) => ContextMenuItemDef[]) | undefined",
+    "type": "((item: BarListItem<unknown>) => ContextMenuItemDef[]) | undefined",
     "required": false
+   },
+   {
+    "name": "share",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Each row's share of the total, as a percentage beside the value."
    },
    {
     "name": "labels",
@@ -1310,7 +1316,12 @@
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [
+   {
+    "name": "meta",
+    "type": "{ item: BarListItem<unknown>; share: number; }"
+   }
+  ]
  },
  "LpBentoCard": {
   "props": [
@@ -1540,6 +1551,12 @@
     ]
    },
    {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "An Iconify name drawn before the label. With no label (no slot) the\nbutton is icon-only and square; give it an `aria-label`."
+   },
+   {
     "name": "block",
     "type": "boolean | undefined",
     "required": false
@@ -1617,6 +1634,12 @@
     "type": "ConfirmPressMode | undefined",
     "required": false,
     "description": "Confirm on the button itself, for a delete or a reset that a dialog\nwould make heavy. `again`: the first press turns the label into\n\"Confirm?\" and the second within `confirmTimeout` goes through. `hold`:\nthe press is held for `holdMs` while a fill crosses the button (Space or\nEnter held work too); a plain click nudges and says to hold, and the\n`hotkey` confirms the `again` way. Only the confirmed press reaches\n`@click`, `action`, a link or a form submit."
+   },
+   {
+    "name": "confirmLabel",
+    "type": "string | undefined",
+    "required": false,
+    "description": "What an armed `confirm=\"again\"` button says instead of \"Confirm?\": the\nquestion itself (\"Buy for 350?\"), so a small purchase stays inline."
    },
    {
     "name": "holdMs",
@@ -2647,6 +2670,22 @@
     "name": "code",
     "type": "string",
     "required": true
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A name above it, as on LpInput (it wraps itself in LpFormField)."
+   },
+   {
+    "name": "hint",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "error",
+    "type": "string | undefined",
+    "required": false
    },
    {
     "name": "groups",
@@ -3808,6 +3847,13 @@
     ]
    },
    {
+    "name": "monoLabels",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins."
+   },
+   {
     "name": "labels",
     "type": "Partial<DataListLabels> | undefined",
     "required": false
@@ -4205,6 +4251,25 @@
     "description": "Unchanged lines kept around a change; the rest fold."
    },
    {
+    "name": "sideLabels",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Name the two sides, apart from the title: over each column in split\nview, and as a − / + legend in unified view. \"Before\" and \"After\" from\nthe labels unless `beforeLabel` / `afterLabel` say what they are\n(\"Saved\", \"Draft\"); giving either turns this on."
+   },
+   {
+    "name": "beforeLabel",
+    "type": "string | undefined",
+    "required": false,
+    "default": "undefined"
+   },
+   {
+    "name": "afterLabel",
+    "type": "string | undefined",
+    "required": false,
+    "default": "undefined"
+   },
+   {
     "name": "labels",
     "type": "Partial<DiffLabels> | undefined",
     "required": false
@@ -4404,11 +4469,12 @@
    },
    {
     "name": "size",
-    "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | undefined",
+    "type": "\"full\" | \"md\" | \"sm\" | \"lg\" | \"xl\" | undefined",
     "required": false,
     "default": "\"sm\"",
-    "description": "Size preset along the drawer's main axis (width for left/right, height for top/bottom).",
+    "description": "Size preset along the drawer's main axis (width for left/right, height\nfor top/bottom). `full` covers the screen: no rounding, no border, no\nresize, and its content never drags it (a full-screen editor, a viewer).",
     "choices": [
+     "full",
      "md",
      "sm",
      "lg",
@@ -11217,6 +11283,16 @@
     "description": "Iconify name shown before the title, e.g. \"lucide:server\"."
    },
    {
+    "name": "tone",
+    "type": "\"default\" | \"muted\" | undefined",
+    "required": false,
+    "description": "`muted`: a quiet subheading (a group of fields inside a section).",
+    "choices": [
+     "default",
+     "muted"
+    ]
+   },
+   {
     "name": "level",
     "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | undefined",
     "required": false,
@@ -11335,6 +11411,12 @@
     "required": false,
     "default": "true",
     "description": "The pill glides under the hovered segment and springs back on leave (the\ndefault, as in LpTabs). False pins it to the selected segment and hover\nonly tints the label."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SegmentedPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, item, pill, icon, label."
    }
   ],
   "events": [
@@ -11514,7 +11596,7 @@
   "slots": [
    {
     "name": "chip",
-    "type": "{ option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; value: V; }; }"
+    "type": "{ option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; color?: string | undefined; value: V; }; }"
    },
    {
     "name": "selected",
@@ -12716,6 +12798,12 @@
  "LpSortableList": {
   "props": [
    {
+    "name": "ui",
+    "type": "Partial<Record<SortableListPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the list), row, grip, content. A tall row's grip at its top: \\`{ grip: \"self-start\" }\\`."
+   },
+   {
     "name": "itemKey",
     "type": "((item: T) => string | number) | undefined",
     "required": false,
@@ -12968,6 +13056,23 @@
     "name": "disabled",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The main part is busy (the caret waits with it); as LpButton's `loading`."
+   },
+   {
+    "name": "type",
+    "type": "\"button\" | \"submit\" | \"reset\" | undefined",
+    "required": false,
+    "description": "The main part's button type: `submit` sends the form it sits in.",
+    "choices": [
+     "button",
+     "submit",
+     "reset"
+    ]
    },
    {
     "name": "labels",
@@ -13588,6 +13693,11 @@
     "name": "active",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "iconSize",
+    "type": "number | undefined",
+    "required": false
    }
   ],
   "events": [],
@@ -13639,6 +13749,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "The rows are on their way, for a table handed `rows` by a parent that\nfetches them itself (with `load` the table knows on its own). An empty\ntable shows skeleton rows in the shape of its columns; a filled one dims\nwhile the next rows come."
+   },
+   {
+    "name": "emptyCell",
+    "type": "string | undefined",
+    "required": false,
+    "description": "What a cell says when its value is empty (`null`, `undefined`, `\"\"`) and\nits column has no cell slot: `\"—\"` for a column of optional facts. Unset,\nan empty cell stays blank. A column's own `emptyCell` wins. Drawn in the\ntable, in cards and as a list line's title; a list line leaves an empty\nfact out instead, as it always has."
    },
    {
     "name": "skeletonRows",
@@ -13956,7 +14072,7 @@
     "name": "ui",
     "type": "Partial<Record<TablePart, string>> | undefined",
     "required": false,
-    "description": "Classes for the table's parts: root, head, headCell, row, cell, empty."
+    "description": "Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell."
    }
   ],
   "events": [
@@ -14016,6 +14132,11 @@
    {
     "name": "update:layout",
     "type": "[TableLayout]"
+   },
+   {
+    "name": "update:loading",
+    "type": "[boolean]",
+    "description": "The table's own `load` started (true) or settled (false), for a page that\nshows it elsewhere (a refresh button spinning). `v-model:loading` fits:\nthe echo is what the table already knows."
    }
   ],
   "slots": [
@@ -14151,6 +14272,12 @@
      "plain",
      "underline"
     ]
+   },
+   {
+    "name": "iconSize",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The tabs' icon size in px (14, or 22 in the bottom bar)."
    },
    {
     "name": "accent",
@@ -16075,6 +16202,107 @@
     "type": "{ buttonClass: \"text-white/85 hover:bg-white/15 hover:text-white\"; }"
    }
   ]
+ },
+ "LpWaveform": {
+  "props": [
+   {
+    "name": "levels",
+    "type": "string | Uint8Array<ArrayBufferLike> | readonly number[] | undefined",
+    "required": false
+   },
+   {
+    "name": "stepMs",
+    "type": "number | undefined",
+    "required": false,
+    "default": "100",
+    "description": "How many ms one level covers."
+   },
+   {
+    "name": "duration",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The track's length, s (default: levels × step)."
+   },
+   {
+    "name": "offset",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0",
+    "description": "Where the track starts on the shared timeline, s."
+   },
+   {
+    "name": "timeline",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The shared timeline's length, s (default: offset + duration)."
+   },
+   {
+    "name": "tone",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"brand\""
+   },
+   {
+    "name": "muted",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "interactive",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   },
+   {
+    "name": "barWidth",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3",
+    "description": "Bar width and the gap after it, px."
+   },
+   {
+    "name": "barGap",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2"
+   },
+   {
+    "name": "height",
+    "type": "number | undefined",
+    "required": false,
+    "default": "32",
+    "description": "Height, px."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<WaveformLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "progress",
+    "type": "number | undefined",
+    "required": false,
+    "default": "0"
+   }
+  ],
+  "events": [
+   {
+    "name": "seek",
+    "type": "[seconds: number]"
+   },
+   {
+    "name": "update:progress",
+    "type": "[value: number]"
+   }
+  ],
+  "slots": []
  },
  "LpWaypointEdge": {
   "props": [

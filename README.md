@@ -386,7 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-204 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+205 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (45)</summary>
@@ -488,7 +488,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (35)</summary>
+<summary><b>Data</b> (36)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -525,6 +525,7 @@ from the comment that opens the component.
 - `LpTable`: A data table: sorting, column filters, selection, row menus, a toolbar with the page's controls, export and paging.
 - `LpTimeline`: What happened, in order: a server's restarts and deploys, an audit log, a backup history, the launcher's patch notes.
 - `LpUptimeBar`: Uptime over a period as a row of slices, each coloured by the state it was in.
+- `LpWaveform`: A sound as bars, as a voice message shows it: loud moments tall, silence a flat line, the part played in colour and the rest muted.
 
 </details>
 

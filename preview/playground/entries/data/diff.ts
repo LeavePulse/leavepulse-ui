@@ -24,7 +24,7 @@ const after = before
 export default {
   name: "Diff",
   description:
-    "What changed between two texts, line by line: a config before and after an edit, an entry in the audit log, a migration's preview before Apply.\n\n- `mode=\"unified\"` (one column of − and + lines) or `\"split\"` (before | after side by side); `toggle` puts a switch between them in the header.\n- Long unchanged runs fold to a button that unfolds them, keeping `context` lines around each change.\n- Line numbers on both sides; a screen reader hears \"Added\" / \"Removed\" before each changed line. `diffLines` and `foldUnchanged` are exported for a view of the app's own.",
+    "What changed between two texts, line by line: a config before and after an edit, an entry in the audit log, a migration's preview before Apply.\n\n- `mode=\"unified\"` (one column of − and + lines) or `\"split\"` (before | after side by side); `toggle` puts a switch between them in the header. `sideLabels` names the sides apart from the title (\"Before\" / \"After\" from the labels, or `beforeLabel` / `afterLabel`): over each column in split view, a − / + legend in unified.\n- Long unchanged runs fold to a button that unfolds them, keeping `context` lines around each change.\n- Line numbers on both sides; a screen reader hears \"Added\" / \"Removed\" before each changed line. `diffLines` and `foldUnchanged` are exported for a view of the app's own.",
   components: { LpDiff },
   state: () => ({ before, after }),
   template: `<LpDiff :before="before" :after="after" title="server.properties" toggle :context="1" class="w-[40rem] max-w-full" />`,

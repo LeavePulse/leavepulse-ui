@@ -696,21 +696,27 @@ the name on the bar and the figure at the end.
   <LpBarList :items="plugins" :format="(v) => `${v} ms`" />
 
 - Sorted largest first (`sort="none"` keeps the given order), `limit` cuts
-  the tail with a "+N more" line; `tone`/`color` per list or per item.
+  the tail with a "+N more" button that shows the rest (and folds it back);
+  `tone`/`color` per list or per item.
+- `share` adds each row's part of the total ("42%"); `#meta="{ item, share }"`
+  draws a second figure of the app's own. The value column fits its text.
 - A list to a screen reader, each row "name, value". Rows with `href` are
   links; `@select` makes them buttons instead.
 - Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
   a row a right-click menu.
 
 Props:
-- items: BarListItem[]
+- items: BarListItem<unknown>[]
 - format?: ((value: number) => string)
 - sort?: "desc" | "asc" | "none" = "desc"
 - limit?: number
 - tone?: string = "brand"
-- onSelect?: ((item: BarListItem) => void) — Listening makes the rows buttons (a prop, so the list can tell someone listens).
-- itemMenu?: ((item: BarListItem) => ContextMenuItemDef[])
+- onSelect?: ((item: BarListItem<unknown>) => void) — Listening makes the rows buttons (a prop, so the list can tell someone listens).
+- itemMenu?: ((item: BarListItem<unknown>) => ContextMenuItemDef[])
+- share?: boolean — Each row's share of the total, as a percentage beside the value.
 - labels?: Partial<BarListLabels>
+
+Slots: #meta { item: BarListItem<unknown>; share: number; }
 
 Example (Bar list):
 ```vue
@@ -857,6 +863,7 @@ Props:
 - palette?: PaletteControlOptions = undefined
 - variant?: "danger" | "action" | "soft" | "muted" | "outline" | "solid" | "light" | "ghost"
 - size?: "md" | "sm" | "lg" | "xs"
+- icon?: string — An Iconify name drawn before the label. With no label (no slot) the button is icon-only and square; give it an `aria-label`.
 - block?: boolean
 - square?: boolean
 - glow?: boolean
@@ -870,6 +877,7 @@ Props:
 - hotkey?: string — A key that presses the button: "Ctrl+S", "Shift+N", "F2". It works wherever the button is on screen and not covered by a dialog, appears in the key reference (F1) and the tooltip, and counts toward `hotkeyTip()` for people who keep clicking instead.
 - hotkeyGroup?: string — The key reference's section for `hotkey`.
 - confirm?: ConfirmPressMode — Confirm on the button itself, for a delete or a reset that a dialog would make heavy. `again`: the first press turns the label into "Confirm?" and the second within `confirmTimeout` goes through. `hold`: the press is held for `holdMs` while a fill crosses the button (Space or Enter held work too); a plain click nudges and says to hold, and the `hotkey` confirms the `again` way. Only the confirmed press reaches `@click`, `action`, a link or a form submit.
+- confirmLabel?: string — What an armed `confirm="again"` button says instead of "Confirm?": the question itself ("Buy for 350?"), so a small purchase stays inline.
 - holdMs?: number = 1000 — How long `confirm="hold"` takes, ms.
 - confirmTimeout?: number = 3000 — How long an armed `confirm` waits for the second press, ms.
 - labels?: Partial<ButtonLabels>
@@ -1588,6 +1596,9 @@ app should not let the person continue before they have kept it.
 
 Props:
 - code: string
+- label?: string — A name above it, as on LpInput (it wraps itself in LpFormField).
+- hint?: string
+- error?: string
 - groups?: number | number[] — One size for every group, or exact sizes in order. Unset picks 3s or 4s by length.
 - separator?: string = "" — Drawn between groups: `""` (a gap, the default), `"-"`, `"·"`, `" "`.
 - copyAs?: "raw" | "grouped" = "raw" — Copy with separators (`grouped`) or the characters alone (`raw`, default).
@@ -2149,6 +2160,7 @@ Props:
 - layout?: "auto" | "horizontal" | "stacked" = "auto" — `auto` (default) is side by side, stacking when the list itself is narrower than ~20rem. `horizontal` and `stacked` fix one.
 - divided?: boolean — Hairlines between rows, for a long list read as a table.
 - size?: "md" | "sm" = "md"
+- monoLabels?: boolean = false — Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins.
 - labels?: Partial<DataListLabels>
 
 Slots: #value { item: DataListItem; value: string | number | null | undefined; }; #label { item: DataListItem; }
@@ -2384,6 +2396,9 @@ Props:
 - mode?: "split" | "unified" = "unified"
 - toggle?: boolean = false
 - context?: number = 3 — Unchanged lines kept around a change; the rest fold.
+- sideLabels?: boolean = false — Name the two sides, apart from the title: over each column in split view, and as a − / + legend in unified view. "Before" and "After" from the labels unless `beforeLabel` / `afterLabel` say what they are ("Saved", "Draft"); giving either turns this on.
+- beforeLabel?: string = undefined
+- afterLabel?: string = undefined
 - labels?: Partial<DiffLabels>
 
 Example (Diff):
@@ -2551,7 +2566,7 @@ Props:
 - side?: "left" | "right" = "right"
 - title?: string
 - description?: string
-- size?: "md" | "sm" | "lg" | "xl" = "sm" — Size preset along the drawer's main axis (width for left/right, height for top/bottom).
+- size?: "full" | "md" | "sm" | "lg" | "xl" = "sm" — Size preset along the drawer's main axis (width for left/right, height for top/bottom). `full` covers the screen: no rounding, no border, no resize, and its content never drags it (a full-screen editor, a viewer).
 - width?: string — Explicit size override (any CSS length), wins over `size`.
 - dismissible?: boolean = true — Drag-to-dismiss + click-outside. Set false to force a controlled close.
 - snapPoints?: (string | number)[] — Fractions (0–1) or px strings the drawer snaps between, nearest edge first.
@@ -7160,6 +7175,7 @@ Props:
 - title?: string
 - description?: string — One line under the title.
 - icon?: string — Iconify name shown before the title, e.g. "lucide:server".
+- tone?: "default" | "muted" — `muted`: a quiet subheading (a group of fields inside a section).
 - level?: "md" | "sm" | "lg" | "xl" = "md" — Visual size. Independent of `as`, see the note above.
 - as?: "p" | "h2" | "h3" | "h4" | "h1" = "h2" — The heading element to render. Pick it for the document outline.
 - ui?: Partial<Record<SectionPart, string>> — Classes for the parts: root, title, description, actions.
@@ -7230,6 +7246,7 @@ Props:
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - hoverFollow?: boolean = true — The pill glides under the hovered segment and springs back on leave (the default, as in LpTabs). False pins it to the selected segment and hover only tints the label.
+- ui?: Partial<Record<SegmentedPart, string>> — Classes for the parts: root, item, pill, icon, label.
 
 Events: update:modelValue [Multiple extends true ? string[] : string]
 
@@ -7279,7 +7296,7 @@ Props:
 
 Events: update:modelValue [Model]; change [V]; update:searchTerm [string]; blur [FocusEvent]; create [string]
 
-Slots: #chip { option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; value: V; }; }; #selected { option: Shown | undefined; placeholder: string; }; #empty { query: string; }; #option { option: SelectOption<V>; selected: boolean; }
+Slots: #chip { option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; color?: string | undefined; value: V; }; }; #selected { option: Shown | undefined; placeholder: string; }; #empty { query: string; }; #option { option: SelectOption<V>; selected: boolean; }
 
 Example (Select):
 ```vue
@@ -8328,6 +8345,7 @@ favourites, the columns of a view.
   follows the pointer, the scrolling near an edge.
 
 Props:
+- ui?: Partial<Record<SortableListPart, string>> — Classes for the parts: root (the list), row, grip, content. A tall row's grip at its top: \`{ grip: "self-start" }\`.
 - itemKey?: ((item: T) => string | number) — A stable key per item. Defaults to the item itself (for strings and numbers).
 - itemLabel?: ((item: T) => string) — What a screen reader calls the item. Defaults to its key.
 - itemMenu?: ((item: T) => ContextMenuItemDef[]) — The app's own items for a row's right-click menu, after the kit's moves.
@@ -8515,6 +8533,8 @@ Props:
 - size?: "md" | "sm" | "lg" | "xs" = "md"
 - action?: (() => unknown)
 - disabled?: boolean
+- loading?: boolean — The main part is busy (the caret waits with it); as LpButton's `loading`.
+- type?: "button" | "submit" | "reset" — The main part's button type: `submit` sends the form it sits in.
 - labels?: Partial<SplitButtonLabels>
 
 Events: click [event: MouseEvent]
@@ -9044,6 +9064,7 @@ Props:
 - bottom?: boolean
 - compact?: boolean
 - active?: boolean
+- iconSize?: number
 
 ## LpTable
 
@@ -9059,6 +9080,7 @@ Props:
 - pageSize?: number = 25 — Rows per page with `load`.
 - debounce?: number = 150 — Wait after a sort or filter change before `load` runs.
 - loading?: boolean — The rows are on their way, for a table handed `rows` by a parent that fetches them itself (with `load` the table knows on its own). An empty table shows skeleton rows in the shape of its columns; a filled one dims while the next rows come.
+- emptyCell?: string — What a cell says when its value is empty (`null`, `undefined`, `""`) and its column has no cell slot: `"—"` for a column of optional facts. Unset, an empty cell stays blank. A column's own `emptyCell` wins. Drawn in the table, in cards and as a list line's title; a list line leaves an empty fact out instead, as it always has.
 - skeletonRows?: number = 5 — How many skeleton rows stand in for the first page.
 - loadingLabel?: string
 - errorLabel?: string
@@ -9107,9 +9129,9 @@ Props:
 - headerCase?: LabelCase = undefined — The case of the column headers: `upper` in capitals with letter spacing, `none` as the labels are written. Unset, the theme decides through `--lp-table-header-transform` / `--lp-table-header-tracking` (capitals unless a theme changes them).
 - cardWidth?: string = "16rem" — The narrowest a card may get in the `cards` layout; the grid fits as many as fit.
 - rowClass?: ((row: T, index: number) => string | undefined) — Classes for one row, from the row: a failed job in red, an archived one dimmed. Over `ui.row`.
-- ui?: Partial<Record<TablePart, string>> — Classes for the table's parts: root, head, headCell, row, cell, empty.
+- ui?: Partial<Record<TablePart, string>> — Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell.
 
-Events: update:selected [RowKey[]]; update:sort [SortState | null]; update:filters [TableFilters]; resetFilters []; update:allMatching [boolean]; update:selectionToken [TableSelectionToken | null]; update:sorts [SortState[]]; update:columnWidths [Record<string, number>]; update:columnPreset [string | null]; update:collapsedGroups [string[]]; update:expanded [RowKey[]]; cellEdit [TableCellEdit<T>]; rowClick [T]; update:layout [TableLayout]
+Events: update:selected [RowKey[]]; update:sort [SortState | null]; update:filters [TableFilters]; resetFilters []; update:allMatching [boolean]; update:selectionToken [TableSelectionToken | null]; update:sorts [SortState[]]; update:columnWidths [Record<string, number>]; update:columnPreset [string | null]; update:collapsedGroups [string[]]; update:expanded [RowKey[]]; cellEdit [TableCellEdit<T>]; rowClick [T]; update:layout [TableLayout]; update:loading [boolean]
 
 Slots: #toolbar; #bulk { selected: RowKey[]; allMatching: boolean; clear: () => void; }; #empty { failed: boolean; filteredOut: boolean; resetFilters: () => void; }; #group { value: unknown; rows: T[]; label: string; collapsed: boolean; toggle: () => void; }; #expanded { row: T; close: () => void; }; #card { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #line { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #pagination { page: number; total: number; pageSize: number; busy: boolean; setPage: (p: number) => number; }
 
@@ -9276,6 +9298,7 @@ Props:
 - defaultValue?: string — Initially active tab when `v-model` is not bound (default: the first).
 - items: TabItem[]
 - variant?: "contained" | "bottom" | "plain" | "underline" = "contained" — "contained" (default) wraps the triggers in a bordered, filled bar. "plain" drops the container chrome — a flat row of tabs with only the sliding pill marking the active one (for nav bars over a custom surface). "underline" is a flat row over a hairline baseline, marking the active tab with a sliding bottom bar instead of a pill (page-section nav style). "bottom" is a phone's bottom navigation: full width, equal-share tabs with the icon over the label, a sliding bar along the top edge marking the active one, and padding for the gesture strip and side insets of an edge-to-edge screen. Place it as the last row of the layout.
+- iconSize?: number — The tabs' icon size in px (14, or 22 in the bottom bar).
 - accent?: boolean = false — Tint the active pill + label with the brand colour (nav-bar style).
 - block?: boolean = false — Stretch the bar to full width with equal-share triggers.
 - label?: string — Accessible name of the tab list, e.g. "Main" for an app's navigation.
@@ -10523,6 +10546,59 @@ Example (VideoTrim):
     @change="(r) => (saved = r.join(' – ') + ' s')"
   />
   <p class="text-xs text-muted">Saved: {{ saved || "nothing yet" }}<template v-if="region"> · area {{ Math.round(region.w * 100) }}% × {{ Math.round(region.h * 100) }}%</template></p>
+</div>
+```
+
+## LpWaveform
+
+import { LpWaveform } from "@leavepulse/ui"
+
+Section: Data
+
+A sound as bars, as a voice message shows it: loud moments tall, silence a
+flat line, the part played in colour and the rest muted. Several of them on
+one timeline (a recording, one row per speaker) show who spoke when.
+
+  <LpWaveform :levels="track.levels" :step-ms="100" :offset="track.offset" :duration="track.duration"
+              :timeline="recording.duration" v-model:progress="time" tone="brand" />
+
+- `levels`: one loudness byte (0–255) per `stepMs`, as a Uint8Array, an
+  array or base64 (decodeLevels); `audioLevels()` makes them from a file in
+  the browser. Bars fit the width: each bar is the LOUDEST of its steps, so
+  a short word never averages away.
+- Times are seconds. `offset` and `duration` place the track on a
+  `timeline` shared by its rows (default: the track alone), so rows line up.
+- `progress` (v-model) colours what is played. A press or drag seeks
+  (`seek`, and the model); a slider to the keyboard: ← → 5 s, PageUp/Down
+  30 s, Home/End; read out as "0:12 of 0:50". Hovering shows the time.
+- `muted` dims the row; `loading` shows a skeleton; `interactive=false`
+  draws it only.
+
+Props:
+- levels?: string | Uint8Array<ArrayBufferLike> | readonly number[]
+- stepMs?: number = 100 — How many ms one level covers.
+- duration?: number — The track's length, s (default: levels × step).
+- offset?: number = 0 — Where the track starts on the shared timeline, s.
+- timeline?: number — The shared timeline's length, s (default: offset + duration).
+- tone?: string = "brand"
+- muted?: boolean = false
+- loading?: boolean = false
+- interactive?: boolean = true
+- barWidth?: number = 3 — Bar width and the gap after it, px.
+- barGap?: number = 2
+- height?: number = 32 — Height, px.
+- labels?: Partial<WaveformLabels>
+- progress?: number = 0
+
+Events: seek [seconds: number]; update:progress [value: number]
+
+Example (Waveform):
+```vue
+<div class="flex w-full max-w-xl flex-col gap-3 pt-6">
+  <div class="flex items-center gap-3"><span class="w-12 text-xs text-muted">Alice</span><LpWaveform v-model:progress="time" :levels="alice" :timeline="20" aria-label="Alice" /></div>
+  <div class="flex items-center gap-3"><span class="w-12 text-xs text-muted">Bob</span><LpWaveform v-model:progress="time" :levels="bob" :offset="4" :timeline="20" tone="success" aria-label="Bob" /></div>
+  <div class="flex items-center gap-3"><span class="w-12 text-xs text-muted">Carol</span><LpWaveform v-model:progress="time" :levels="bob" :offset="2" :timeline="20" tone="warning" muted aria-label="Carol (muted)" /></div>
+  <p class="text-xs text-muted">At {{ time.toFixed(1) }} s · Carol's row is muted</p>
 </div>
 ```
 

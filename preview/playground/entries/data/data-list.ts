@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "DataList",
   description:
-    "Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeholder for empty values.",
+    "Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeholder for empty values. `monoLabels` sets every label in monospace (config keys, env vars), an item's `monoLabel` over it.",
   components: { LpDataList, LpSlider, LpSwitch, LpButton },
   state: () => {
     const state = reactive({

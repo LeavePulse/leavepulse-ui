@@ -71,6 +71,7 @@ export const de: KitLabels = {
     discard: "Verwerfen",
     keep: "Weiter bearbeiten",
   },
+  waveform: { position: "{time} von {total}", seek: "Position" },
   emojiPicker: {
     search: "Emoji suchen",
     picker: "Emoji",
@@ -372,7 +373,7 @@ export const de: KitLabels = {
   },
   uploadList: { list: "Uploads", queued: "Wartet", progress: "{loaded} von {total}", done: "Hochgeladen", failed: "Fehlgeschlagen", canceled: "Abgebrochen", cancel: "Upload von {name} abbrechen", retry: "{name} erneut versuchen", remove: "{name} entfernen" },
   consoleInput: { input: "Befehl", placeholder: "Befehl eingeben …", send: "Senden", completions: "Vorschläge: {n}", copy: "Kopieren", paste: "Einfügen", clear: "Leeren", recent: "Letzte Befehle", clearHistory: "Verlauf löschen" },
-  diff: { summary: "{added} hinzugefügt, {removed} entfernt", expand: "{n} unveränderte Zeilen", unified: "Vereint", split: "Nebeneinander", noChanges: "Keine Änderungen", added: "Hinzugefügt", removed: "Entfernt", copyBefore: "„Vorher“ kopieren", copyAfter: "„Nachher“ kopieren", showAll: "Alle Zeilen zeigen" },
+  diff: { summary: "{added} hinzugefügt, {removed} entfernt", expand: "{n} unveränderte Zeilen", unified: "Vereint", split: "Nebeneinander", noChanges: "Keine Änderungen", added: "Hinzugefügt", removed: "Entfernt", copyBefore: "„Vorher“ kopieren", copyAfter: "„Nachher“ kopieren", showAll: "Alle Zeilen zeigen", before: "Vorher", after: "Nachher" },
   jsonView: { items: "{n} Einträge", keys: "{n} Schlüssel", copyPath: "Pfad kopieren", copied: "{path} kopiert", invalid: "Kein gültiges JSON: {error}", copyValue: "Wert kopieren", expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },
   treeSelect: { placeholder: "Auswählen …", search: "Suchen …", empty: "Nichts gefunden", selected: "{count} ausgewählt", expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },
   heatmap: { less: "Weniger", more: "Mehr" },
