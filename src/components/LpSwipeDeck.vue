@@ -235,7 +235,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
     <div v-if="!hideButtons && remaining.length" class="flex items-center gap-4">
       <button
         type="button"
-        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-danger shadow-sm outline-none transition-[scale,background-color] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:bg-danger-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
+        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-danger shadow-sm outline-none lp-press hover:bg-danger-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
         :aria-label="labels.left"
         @click="decide('left')"
       >
@@ -244,7 +244,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full max-
       <span class="text-xs tabular-nums text-muted" aria-hidden="true">{{ done + 1 }} / {{ items.length }}</span>
       <button
         type="button"
-        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-action shadow-sm outline-none transition-[scale,background-color] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:bg-action-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
+        class="grid size-12 place-items-center rounded-full border border-line bg-surface-raised text-action shadow-sm outline-none lp-press hover:bg-action-soft active:scale-90 focus-visible:ring-2 focus-visible:ring-ring"
         :aria-label="labels.right"
         @click="decide('right')"
       >

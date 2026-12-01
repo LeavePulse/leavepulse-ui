@@ -147,6 +147,13 @@
      that bounces past its value looks briefly WRONG — which matters when the
      number is a real reading somebody is about to act on. */
   --ease-settle: cubic-bezier(0.22, 1.12, 0.36, 1);
+  /* For a control ANSWERING a touch: a button pressed, a chip let go, a box
+     ticked. It overshoots its rest by a visible hair and comes back, the way a
+     key springs up under a finger, so the press reads as physical rather than
+     as a redraw. Only for scale and position: colours and opacity keep a plain
+     ease (`lp-press` in utilities.css pairs them), since a colour that
+     overshoots shows a wrong tint for a frame. */
+  --ease-spring: cubic-bezier(0.28, 1.3, 0.36, 1);
   /* Three-step motion scale, themeable like everything else. fast = state
      feedback (hover/press/focus); medium = transforms & most enter/exit;
      slow = larger reveals (disclosure height, drawer slide).
@@ -880,4 +887,5 @@
   --ease-emphasized: steps(5, end);
   --ease-travel: steps(7, end);
   --ease-settle: steps(5, end);
+  --ease-spring: steps(4, end);
 }

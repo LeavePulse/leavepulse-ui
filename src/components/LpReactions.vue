@@ -162,7 +162,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       <LpTooltip :content="r.people?.length ? r.people.join(', ') : undefined" :disabled="!r.people?.length">
         <button
           type="button"
-          class="lp-tap inline-flex select-none items-center rounded-full border font-medium tabular-nums transition-[background-color,border-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] active:scale-90 motion-reduce:active:scale-100 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55"
+          class="lp-tap inline-flex select-none items-center rounded-full border font-medium tabular-nums lp-press active:scale-90 motion-reduce:active:scale-100 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55"
           :class="[
             PILL[size],
             r.mine ? 'border-brand/60 bg-brand/15 text-brand' : 'border-line bg-surface-soft text-muted-strong hover:border-line-strong',
@@ -185,7 +185,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       <template #trigger>
         <button
           type="button"
-          class="lp-tap inline-grid place-items-center rounded-full border border-dashed border-line text-muted transition-[color,border-color,scale] duration-[var(--duration-fast)] hover:border-line-strong hover:text-ink active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="lp-tap inline-grid place-items-center rounded-full border border-dashed border-line text-muted lp-press hover:border-line-strong hover:text-ink active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           :class="size === 'sm' ? 'size-6' : 'size-7'"
           :aria-label="labels.add"
           data-lp-reactions-add

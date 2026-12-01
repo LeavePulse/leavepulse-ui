@@ -180,7 +180,7 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
           v-for="color in swatches"
           :key="color"
           type="button"
-          class="size-6 rounded-full ring-2 ring-offset-2 ring-offset-surface-raised transition-[box-shadow,scale] duration-(--duration-fast) hover:scale-110"
+          class="size-6 rounded-full ring-2 ring-offset-2 ring-offset-surface-raised lp-press hover:scale-110"
           :class="brand === color ? 'ring-ink' : 'ring-transparent'"
           :style="{ background: color }"
           :aria-label="`${text.brand} ${color}`"

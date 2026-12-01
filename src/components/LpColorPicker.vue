@@ -674,7 +674,7 @@ const guardOutside = useOutsideGuard()
           :disabled="field.disabled"
           :aria-label="ariaLabel ?? current"
           :title="current"
-          class="relative shrink-0 overflow-hidden rounded-full outline-none ring-2 ring-offset-2 ring-offset-surface-raised transition-[box-shadow,scale] duration-(--duration-fast) hover:scale-110 focus-visible:ring-ring data-[state=open]:ring-brand disabled:cursor-not-allowed disabled:opacity-55"
+          class="relative shrink-0 overflow-hidden rounded-full outline-none ring-2 ring-offset-2 ring-offset-surface-raised lp-press hover:scale-110 focus-visible:ring-ring data-[state=open]:ring-brand disabled:cursor-not-allowed disabled:opacity-55"
           :class="[SWATCH_SIZE[size], selected ? 'ring-ink' : 'ring-line']"
           :style="selected ? underlay(previewCss) : undefined"
         >

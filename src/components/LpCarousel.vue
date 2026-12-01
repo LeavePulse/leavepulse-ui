@@ -275,7 +275,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
       <template v-if="arrows && items.length > perView">
         <button
           type="button"
-          class="absolute start-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none transition-[opacity,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
+          class="absolute start-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none lp-press hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
           :aria-label="labels.previous"
           :disabled="index <= 0"
           data-lp-carousel-prev
@@ -285,7 +285,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
         </button>
         <button
           type="button"
-          class="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none transition-[opacity,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
+          class="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none lp-press hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
           :aria-label="labels.next"
           :disabled="index >= lastStart"
           data-lp-carousel-next

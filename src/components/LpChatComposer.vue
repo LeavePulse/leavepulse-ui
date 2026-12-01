@@ -293,7 +293,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-full flex
         <LpTooltip :content="busy ? labels.stop : labels.send" label>
           <button
             type="button"
-            class="relative grid size-8 place-items-center overflow-hidden rounded-full outline-none transition-[background-color,color,scale] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring active:scale-90 motion-reduce:active:scale-100"
+            class="relative grid size-8 place-items-center overflow-hidden rounded-full outline-none lp-press focus-visible:ring-2 focus-visible:ring-ring active:scale-90 motion-reduce:active:scale-100"
             :class="[
               maxLength && left <= Math.max(20, maxLength * 0.1) ? '' : 'ms-auto',
               busy ? 'bg-ink text-surface hover:bg-ink/85' : canSend ? 'bg-brand text-ink-inverse hover:bg-brand/90' : 'bg-ink/[0.08] text-muted',

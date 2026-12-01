@@ -19,7 +19,7 @@ export const CALENDAR_LABELS: CalendarLabels = { previous: "Previous month", nex
 export const CALENDAR_FRAME = "inline-block rounded-card border border-line bg-surface-raised p-3"
 
 export const CALENDAR_NAV =
-  "flex size-8 items-center justify-center rounded-control text-muted outline-none transition-[color,background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:bg-surface-soft hover:text-ink active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring"
+  "flex size-8 items-center justify-center rounded-control text-muted outline-none lp-press hover:bg-surface-soft hover:text-ink active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring"
 
 /** The field a picker shows before it opens. */
 export const PICKER_TRIGGER =

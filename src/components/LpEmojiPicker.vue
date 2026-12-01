@@ -183,7 +183,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "flex w-max max-w
           v-for="(item, i) in shown"
           :key="item.id"
           type="button"
-          class="grid size-9 place-items-center rounded-control text-xl outline-none transition-[background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-settle)] hover:scale-110 hover:bg-ink/[0.06] active:scale-95 focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35 animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
+          class="grid size-9 place-items-center rounded-control text-xl outline-none lp-press hover:scale-110 hover:bg-ink/[0.06] active:scale-95 focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35 animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
           :class="pressed.includes(item.id) ? 'bg-brand-soft' : ''"
           :style="{ animationDelay: `${Math.min(i, 24) * 12}ms` }"
           :disabled="item.disabled"

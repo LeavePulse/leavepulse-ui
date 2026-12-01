@@ -205,3 +205,23 @@
     }
   }
 }
+
+/*
+ * A control's answer to a press or a hover: its colours change on a plain,
+ * quick ease and its scale springs (--ease-spring), each with its own timing.
+ * One shorthand with one curve could only overshoot the colours too, or give
+ * the scale none. Use it in place of a transition-[…] list on anything with
+ * `active:scale-*` or `hover:scale-*`.
+ */
+@layer utilities {
+  .lp-press {
+    transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke, scale;
+    transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-medium);
+    transition-timing-function: ease, ease, ease, ease, ease, ease, ease, var(--ease-spring);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp-press {
+      transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke;
+    }
+  }
+}

@@ -42,8 +42,8 @@ import { resolveLink, type LinkTarget } from "./link"
 const button = tv({
   base: [
     "lp-tap inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-semibold",
-    "rounded-control transition-[color,background-color,border-color,box-shadow,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)]",
-    // tactile press: dips slightly on click, springs back on release.
+    // Colours on a quick ease, the press on a spring (lp-press): it dips on click and springs back past rest on release.
+    "rounded-control lp-press",
     "active:scale-[0.97] motion-reduce:active:scale-100",
     "outline-none focus-visible:ring-2 focus-visible:ring-ring",
     "disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55",
