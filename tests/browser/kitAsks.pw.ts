@@ -138,3 +138,4 @@ test("share bar: parts add up to the bar, the legend names amount and share, hov
   await expect(bar.locator('[data-part="segment"]').nth(0)).toHaveClass(/opacity-35/)
   await expect(bar.locator('[data-part="segment"]').nth(1)).not.toHaveClass(/opacity-35/)
 })
+

@@ -58,12 +58,13 @@ const BUTTON =
 </script>
 
 <template>
+  <!-- The row scrolls sideways only: overflow-x auto makes overflow-y auto too, and a pixel of overhang (an underline marker) let the wheel nudge the row up and down. -->
   <div class="group/strip relative min-w-0" :class="[inline ? 'inline-flex max-w-full' : 'flex', attrs.class]" :style="attrs.style as never" data-lp-strip>
     <component
       :is="as"
       v-bind="rowAttrs"
       ref="scroller"
-      class="lp-scrollbar-none flex min-w-0 flex-1 overflow-x-auto"
+      class="lp-scrollbar-none flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden"
       :class="[contentClass, fade ? 'lp-strip-fade' : '', strip.dragging.value ? 'cursor-grabbing select-none' : '']"
       :data-lp-more-start="strip.overflowing.value && !strip.atStart.value ? '' : undefined"
       :data-lp-more-end="strip.overflowing.value && !strip.atEnd.value ? '' : undefined"

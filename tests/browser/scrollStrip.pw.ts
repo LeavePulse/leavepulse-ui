@@ -161,3 +161,14 @@ test("tabs: a picked tab whose row appears later with the data still lands in vi
   await expect(page.getByRole("tab", { name: "Section 10" })).toBeVisible()
   await expect.poll(() => inView(page, "Section 10")).toBe(true)
 })
+
+test("the row never scrolls vertically, even when its content overhangs by a pixel", async ({ page }) => {
+  await row(page).evaluate((el) => {
+    const tall = el.ownerDocument.createElement("span")
+    tall.style.cssText = `display:block;flex:none;width:4px;height:${el.clientHeight + 1}px`
+    el.appendChild(tall)
+  })
+  await row(page).hover()
+  await page.mouse.wheel(0, 40)
+  expect(await row(page).evaluate((el) => [getComputedStyle(el).overflowY, el.scrollTop])).toEqual(["hidden", 0])
+})
