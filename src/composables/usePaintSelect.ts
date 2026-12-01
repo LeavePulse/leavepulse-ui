@@ -37,6 +37,12 @@ export interface UsePaintSelectOptions<K> {
   selectAll?: () => K[]
   /** How Ctrl+A is listed in the shortcuts reference. */
   help?: MaybeRefOrGetter<HotkeyHelp | undefined>
+  /**
+   * Every key in the order shown, for a list that does not keep all its items
+   * in the DOM (a windowed one): a stroke then runs over rows mounted as it
+   * scrolls. Omit to read the items' `data-paint-key` in document order.
+   */
+  order?: () => K[]
 }
 
 interface Stroke<K> {
@@ -54,6 +60,7 @@ export function usePaintSelect<K = string>(options: UsePaintSelectOptions<K>) {
   const enabled = () => toValue(options.enabled) ?? true
 
   function keysInView(): K[] {
+    if (options.order) return options.order()
     const items = options.root.value?.querySelectorAll<HTMLElement>("[data-paint-key]") ?? []
     const out: K[] = []
     for (const item of items) {

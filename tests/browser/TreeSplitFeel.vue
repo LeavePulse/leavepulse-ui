@@ -23,6 +23,22 @@ const nodes: FileNode[] = [
 const selected = ref("")
 const expanded = ref<string[]>(["src", "docs"])
 const split = ref(40)
+
+// `part=big`: one closed folder of `n` files (default 1000), for the frame budget of opening it.
+const bigCount = Number(params.get("n") ?? 1000)
+const big: FileNode[] = [
+  {
+    id: "big",
+    name: "big",
+    kind: "dir",
+    children: Array.from({ length: bigCount }, (_, i) => ({ id: `big/${i}`, name: `file-${String(i).padStart(4, "0")}.txt`, kind: "file" as const, size: 1000 + i })),
+  },
+  { id: "after", name: "after.md", kind: "file" },
+]
+const bigSelected = ref("after")
+const bigChecked = ref<string[]>([])
+const bigSelection = ref<string[]>([])
+const bigExpanded = ref<string[]>(params.has("open") ? ["big"] : [])
 </script>
 
 <template>
@@ -32,6 +48,25 @@ const split = ref(40)
         <LpFileTree v-model:selected="selected" v-model:expanded="expanded" :nodes="nodes" :indent="indent" aria-label="Files" />
       </div>
       <output aria-label="Selected">{{ selected }}</output>
+    </template>
+    <template v-else-if="part === 'big'">
+      <div class="h-96 w-80">
+        <LpFileTree
+          v-model:selected="bigSelected"
+          v-model:expanded="bigExpanded"
+          v-model:checked="bigChecked"
+          v-model:selection="bigSelection"
+          :nodes="big"
+          :checkable="params.has('checkable')"
+          :multiple="params.has('multiple')"
+          :movable="params.has('multiple')"
+          :virtual="params.has('virtual')"
+          show-size
+          aria-label="Big"
+        />
+      </div>
+      <output aria-label="Checked">{{ bigChecked.filter((id) => id.startsWith("big/")).length }}:{{ bigChecked.includes("big") ? "all" : "" }}</output>
+      <output aria-label="Picked">{{ bigSelection.join(",") }}</output>
     </template>
     <template v-else>
       <LpSplitPane v-model="split" :min="20" :max="80" collapsible class="h-40 w-[600px] border border-line">

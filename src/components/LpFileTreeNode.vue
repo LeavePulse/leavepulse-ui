@@ -21,8 +21,9 @@ export default { inheritAttrs: false }
  * The selected row draws no background of its own: the tree slides one
  * highlight between rows. Rows picked besides it in `multiple` keep their own.
  */
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch, type FunctionalComponent } from "vue"
 import {
+  FILE_TREE_RENDER_ALL,
   fileIcon,
   formatModified,
   formatSize,
@@ -39,6 +40,7 @@ import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 import { staggerDelay } from "./reveal"
 import { useLocale } from "../composables/useLocale"
+import { clamp } from "../composables/clamp"
 import { useMergedAttrs } from "../composables/useMergedClass"
 
 const props = defineProps<{
@@ -47,6 +49,11 @@ const props = defineProps<{
   depth: number
   /** Px each level steps in. */
   indent: number
+  /**
+   * Whether any entry in the tree has a `menu`. Without one no row mounts a
+   * context menu at all: in a folder of thousands it was most of what a row cost.
+   */
+  menus?: boolean
   /** The folder whose branch holds the selection: its guide brightens. */
   activeBranchId?: string
   expanded: Set<string>
@@ -96,6 +103,8 @@ const emit = defineEmits<{
   (e: "rename-input", value: string): void
   (e: "rename-commit", blurred?: boolean): void
   (e: "rename-cancel"): void
+  /** A press that may become a sweep: on the tick (`checkable`), or a held row (`multiple`). */
+  (e: "paint-press", node: FileNode, event: PointerEvent, on: "tick" | "row"): void
 }>()
 
 // Declared explicitly: the component renders itself, so an inferred slot type
@@ -127,6 +136,69 @@ const children = computed(() => {
   const list = props.node.children ?? []
   return props.sort ? sortNodes(list) : list
 })
+
+/*
+ * A big folder opens without a stall: the first FIRST_ROWS rows mount with the
+ * fold (more than a view shows), the rest follow a batch a frame, under the
+ * fold's own animation. A batch is sized to what the last one cost, about
+ * FRAME_BUDGET_MS of work, so a slow machine gets smaller ones, not long frames. The tree asks for everything at once
+ * (FILE_TREE_RENDER_ALL) when it must reach a row not mounted yet: End, a
+ * reveal. Only the first ANIMATED_ROWS rise in; past them a row is below the
+ * fold before it would be seen, and a thousand running animations are a cost
+ * every frame.
+ */
+/* What a row is wrapped in when the tree has no menus: just the row. */
+const NoMenu: FunctionalComponent<{ items?: unknown; title?: string; titleIcon?: string }> = (_, { slots }) => slots.default?.()
+NoMenu.props = ["items", "title", "titleIcon"]
+
+const FIRST_ROWS = 40
+const FIRST_BATCH = 24
+const FRAME_BUDGET_MS = 8
+const ANIMATED_ROWS = 24
+const renderAll = inject(FILE_TREE_RENDER_ALL, ref(0))
+const limit = ref(Number.POSITIVE_INFINITY)
+let growFrame = 0
+let growWindow: Window | null = null
+let batch = FIRST_BATCH
+function stopGrowing() {
+  if (growFrame) growWindow?.cancelAnimationFrame(growFrame)
+  growFrame = 0
+}
+function grow() {
+  growFrame = 0
+  const view = growWindow
+  if (!view) return
+  const started = view.performance.now()
+  const added = batch
+  limit.value += added
+  // Measured once the rows are rendered, which Vue does before the next tick.
+  void nextTick(() => {
+    const spent = Math.max(0.5, view.performance.now() - started)
+    batch = clamp(Math.round((added * FRAME_BUDGET_MS) / spent), 8, 400)
+    if (limit.value < children.value.length && !growFrame) growFrame = view.requestAnimationFrame(grow)
+  })
+}
+watch(
+  () => isOpen.value && hasChildren.value,
+  (open) => {
+    stopGrowing()
+    growWindow = typeof window === "undefined" ? null : window
+    if (!open || children.value.length <= FIRST_ROWS || !growWindow) {
+      limit.value = Number.POSITIVE_INFINITY
+      return
+    }
+    limit.value = FIRST_ROWS
+    batch = FIRST_BATCH
+    growFrame = growWindow.requestAnimationFrame(grow)
+  },
+  { immediate: true },
+)
+watch(renderAll, () => {
+  stopGrowing()
+  limit.value = Number.POSITIVE_INFINITY
+})
+onBeforeUnmount(stopGrowing)
+const shownChildren = computed(() => (limit.value >= children.value.length ? children.value : children.value.slice(0, limit.value)))
 
 const stat = computed(() => props.stats.get(props.node.id))
 
@@ -234,7 +306,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     <!-- Passthrough when the node has no menu, so the row keeps the native one.
          Headed by the entry's own name and icon: in a column of look-alike
          rows the menu says which file the right click caught. -->
-    <LpContextMenu
+    <component
+      :is="menus === false ? NoMenu : LpContextMenu"
       :items="node.menu ?? []"
       :title="node.name"
       :title-icon="icon"
@@ -254,6 +327,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :tabindex="isFocused ? 0 : -1"
         :draggable="movable && !node.disabled && !isRenaming ? 'true' : undefined"
         :data-drop-target="dropTargetId === node.id ? '' : undefined"
+        :data-paint-key="checkable || multiple ? node.id : undefined"
         class="group/row relative flex min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-control py-1 pr-2 text-sm outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         :class="[
           node.disabled
@@ -267,6 +341,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         ]"
         :style="{ paddingLeft: `${depth * indent + ROW_INSET}px` }"
         @click.stop="onActivate"
+        @pointerdown="multiple && !node.disabled && emit('paint-press', node, $event, 'row')"
         @dragstart="onMoveStart"
         @dragover="emit('move-over', node, $event)"
         @dragleave="emit('move-leave', node)"
@@ -327,6 +402,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           tabindex="-1"
           :aria-label="node.name"
           @click.stop
+          @pointerdown.stop="!node.disabled && emit('paint-press', node, $event, 'tick')"
           @update:model-value="emit('check', node, $event)"
         />
 
@@ -380,11 +456,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           {{ sizeLabel }}
         </span>
       </div>
-    </LpContextMenu>
+    </component>
 
     <!-- The branch folds open and shut (LpCollapse); a toggle mid-way reverses
          from where it is. Rows inside stagger themselves in. -->
-    <LpCollapse v-if="!flat" :open="isOpen && hasChildren">
+    <LpCollapse v-if="!flat && isDir" :open="isOpen && hasChildren">
       <!-- The guide hangs under this folder's chevron for the branch's length.
            It brightens for the branch holding the selection, and for the
            innermost branch under the pointer (not every one around it). -->
@@ -402,13 +478,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :style="{ left: `${guideX(depth)}px` }"
         />
         <LpFileTreeNode
-          v-for="(child, i) in children"
+          v-for="(child, i) in shownChildren"
           :key="child.id"
-          :style="{ '--row-delay': rowDelay(i) }"
-          class="animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none"
+          :style="i < ANIMATED_ROWS ? { '--row-delay': rowDelay(i) } : undefined"
+          :class="i < ANIMATED_ROWS ? 'animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none' : ''"
           :node="child"
           :depth="depth + 1"
           :indent="indent"
+          :menus="menus"
           :active-branch-id="activeBranchId"
           :expanded="expanded"
           :loading="loading"
@@ -443,6 +520,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           @rename-input="emit('rename-input', $event)"
           @rename-commit="emit('rename-commit', $event)"
           @rename-cancel="emit('rename-cancel')"
+          @paint-press="(n, e, on) => emit('paint-press', n, e, on)"
         >
           <template #row="slotProps">
             <slot name="row" v-bind="slotProps" />

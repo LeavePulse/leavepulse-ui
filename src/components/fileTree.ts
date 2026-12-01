@@ -4,9 +4,13 @@
  * component-to-component cycle. Re-exported from LpFileTree.vue.
  */
 
+import type { InjectionKey, Ref } from "vue"
 import { clamp } from "../composables/clamp"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { formatBytes } from "./format"
+
+/** Bumped by LpFileTree when it must reach a row a big branch has not mounted yet: every branch then mounts all its rows. */
+export const FILE_TREE_RENDER_ALL: InjectionKey<Ref<number>> = Symbol("lp-file-tree-render-all")
 
 export interface FileNode {
   /** Stable identity — use the full path when you have one. */

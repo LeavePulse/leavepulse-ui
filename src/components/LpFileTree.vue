@@ -54,13 +54,26 @@ const OVERSCAN_ROWS = 8
  * px in. The selection is one highlight that glides from row to row on a
  * spring (bounce 30) and follows its row as folders above it open and close.
  * Under reduced motion all of it lands at once.
+ *
+ * Big folders: one with more than 40 entries opens with its first 40 and
+ * mounts the rest a batch a frame (sized to about 8ms of work), so opening a
+ * thousand files does not stall; End or a reveal reaches past them at once.
+ * A tree with no `menu` on any entry mounts no context menus. For tens of
+ * thousands, `virtual` is still the way.
+ *
+ * Sweeping (as LpTable's tick column, usePaintSelect): with `checkable`,
+ * press a row's tick and sweep over the rows to tick or clear the run;
+ * with `multiple`, hold a row still for a moment and sweep to pick. The run
+ * follows the rows as shown, in `virtual` too, and a held sweep never starts a
+ * `movable` drag.
  */
 import { useSound } from "../sound/useSound"
 import { clamp } from "../composables/clamp"
-import { computed, h, nextTick, onBeforeUnmount, ref, shallowRef, watch, type FunctionalComponent } from "vue"
+import { computed, h, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch, type FunctionalComponent } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { isElement } from "../composables/useView"
 import {
+  FILE_TREE_RENDER_ALL,
   ancestorIds,
   canDrop,
   computeStats,
@@ -91,6 +104,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
+import { usePaintSelect } from "../composables/usePaintSelect"
 
 export type { FileNode, FileTreeFilter } from "./fileTree"
 
@@ -310,15 +324,17 @@ watch(
 const index = computed(() => {
   const byId = new Map<string, FileNode>()
   const parentOfId = new Map<string, string>()
+  let menus = false
   function walk(list: FileNode[], parent?: string) {
     for (const node of list) {
       byId.set(node.id, node)
+      if (node.menu) menus = true
       if (parent !== undefined) parentOfId.set(node.id, parent)
       if (node.children) walk(node.children, node.id)
     }
   }
   walk(source.value)
-  return { byId, parentOfId }
+  return { byId, parentOfId, menus }
 })
 
 const byId = computed(() => index.value.byId)
@@ -407,6 +423,13 @@ function setChecked(next: Set<string>) {
 function onCheck(node: FileNode, value: boolean) {
   if (node.disabled) return
   const next = new Set(checkedIds.value)
+  tickInto(next, node, value)
+  setChecked(next)
+}
+
+/* `onCheck`'s cascade, into a set the caller then commits. */
+function tickInto(next: Set<string>, node: FileNode, value: boolean) {
+  if (node.disabled) return
   for (const id of subtreeIds(node)) {
     const target = byId.value.get(id)
     if (target?.disabled) continue // never tick an entry the caller locked
@@ -425,7 +448,6 @@ function onCheck(node: FileNode, value: boolean) {
     }
     ancestorId = index.value.parentOfId.get(ancestorId)
   }
-  setChecked(next)
 }
 
 /** Tick every node in the tree (skipping disabled ones). */
@@ -504,10 +526,20 @@ watch(
   { immediate: true },
 )
 
-function focusRowElement(id: string) {
+// A big branch mounts its rows over a few frames; reaching one it has not
+// mounted yet (End, a reveal) has every branch mount the rest at once.
+const renderAll = ref(0)
+provide(FILE_TREE_RENDER_ALL, renderAll)
+
+function focusRowElement(id: string, retried = false) {
   // Rows are plain divs keyed by data-node-id; query rather than hold refs
   // through the recursion.
   const el = root.value?.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(id)}"]`)
+  if (!el && !retried && !props.virtual && visible.value.some((n) => n.id === id)) {
+    renderAll.value++
+    void nextTick(() => focusRowElement(id, true))
+    return
+  }
   el?.focus()
   el?.scrollIntoView({ block: "nearest" })
 }
@@ -709,7 +741,12 @@ function extendPick(delta: number) {
 let moving: string[] = []
 const dropTargetId = ref<string>()
 
-function onMoveStart(node: FileNode) {
+function onMoveStart(node: FileNode, event?: DragEvent) {
+  // A held row sweeping a pick is not a row being moved.
+  if (paint.painting.value) {
+    event?.preventDefault()
+    return
+  }
   const ids = props.multiple && pickedIds.value.has(node.id) ? [...pickedIds.value] : [node.id]
   moving = topmostIds(ids.filter((id) => byId.value.has(id)), index.value.parentOfId)
 }
@@ -950,6 +987,7 @@ const rowProps = computed(() => ({
   sort: props.sort,
   iconSize: props.iconSize,
   indent: props.indent,
+  menus: index.value.menus,
   activeBranchId: props.selected ? index.value.parentOfId.get(props.selected) : undefined,
   typeIcons: props.typeIcons,
   checkable: props.checkable,
@@ -967,7 +1005,64 @@ const rowProps = computed(() => ({
   renameLabel: text.value.rename,
 }))
 
+/*
+ * Sweep to tick or pick, as LpTable's tick column does (usePaintSelect): press
+ * a row's tick and sweep over the rows, and every one passed takes the state
+ * the first is switching to; sweeping back gives them back. In `multiple`, a
+ * row held still (420ms) starts the same sweep over the pick, so a quick
+ * press stays a click and a quick drag stays a move. The run follows the rows
+ * as shown (open folders, sorted, filtered), mounted or not. A ticked folder
+ * ticks what is in it, as its own tick does.
+ */
+const ROW_HOLD_MS = 420
+const OWN_CLICKS = "a,button,input,select,textarea,label,[role=button],[role=checkbox],[contenteditable=true]"
+let paintMode: "check" | "pick" = "check"
+let strokeBase = new Set<string>()
+
+function paintSet(keys: string[]) {
+  if (paintMode === "pick") {
+    setPicked(new Set(keys.filter((id) => !byId.value.get(id)?.disabled)))
+    return
+  }
+  // Rebuilt from the press each time, so un-painting restores folders the cascade touched.
+  const want = new Set(keys)
+  const next = new Set(strokeBase)
+  for (const id of want) {
+    const node = byId.value.get(id)
+    if (node && !strokeBase.has(id)) tickInto(next, node, true)
+  }
+  for (const id of strokeBase) {
+    const node = byId.value.get(id)
+    if (node && !want.has(id)) tickInto(next, node, false)
+  }
+  setChecked(next)
+}
+
+const paint = usePaintSelect<string>({
+  root,
+  enabled: () => !!props.checkable || !!props.multiple,
+  selection: () => [...(paintMode === "pick" ? pickedIds.value : checkedIds.value)],
+  set: paintSet,
+  resolve: (raw) => (byId.value.has(raw) ? raw : undefined),
+  order: () => visible.value.map((node) => node.id),
+})
+
+function onPaintPress(node: FileNode, event: PointerEvent, on: "tick" | "row") {
+  if (node.disabled || renaming.value) return
+  if (on === "tick") {
+    if (!props.checkable) return
+    paintMode = "check"
+    strokeBase = new Set(checkedIds.value)
+    paint.onPointerDown(event, node.id)
+    return
+  }
+  if (!props.multiple || (event.target as Element | null)?.closest(OWN_CLICKS)) return
+  paintMode = "pick"
+  paint.onPointerDown(event, node.id, { hold: ROW_HOLD_MS })
+}
+
 const rowEvents = {
+  paintPress: onPaintPress,
   select: onSelect,
   toggle: onToggle,
   focus: (node: FileNode) => (focusedId.value = node.id),

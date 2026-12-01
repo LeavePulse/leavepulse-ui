@@ -261,3 +261,129 @@ test.describe("split pane feel", () => {
     expect(width).toBeLessThan(1)
   })
 })
+
+test.describe("file tree: a big folder and sweeping ticks", () => {
+  const big = (extra = "") => `/tests/browser/?scenario=tree-split&part=big${extra}`
+  const checkedOut = (page: Page) => page.getByRole("status", { name: "Checked" })
+  const pickedOut = (page: Page) => page.getByRole("status", { name: "Picked" })
+  const tickOf = (page: Page, id: string) => row(page, id).getByRole("checkbox")
+  async function centre(page: Page, target: ReturnType<Page["locator"]>) {
+    const box = (await target.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  test("opening a folder of 1000 files keeps the frames coming, and every row arrives", async ({ page }) => {
+    await page.goto(big())
+    await expect(row(page, "big")).toBeVisible()
+    const result = await page.evaluate(
+      () =>
+        new Promise<{ first: number; maxGap: number; long: number }>((resolve) => {
+          let long = 0
+          const observer = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) long = Math.max(long, entry.duration)
+          })
+          observer.observe({ type: "longtask" })
+          requestAnimationFrame(() => {
+            const clicked = performance.now()
+            ;(document.querySelector('[data-node-id="big"]') as HTMLElement).click()
+            const gaps: number[] = []
+            let last = clicked
+            const tick = (now: number) => {
+              gaps.push(now - last)
+              last = now
+              if (now - clicked < 1500) requestAnimationFrame(tick)
+              else {
+                observer.disconnect()
+                resolve({ first: gaps[0]!, maxGap: Math.max(...gaps.slice(1)), long })
+              }
+            }
+            requestAnimationFrame(tick)
+          })
+        }),
+    )
+    // Was 1.6s for the first frame and one 1.6s long task (dev build). Budgets are loose on purpose.
+    expect(result.first, JSON.stringify(result)).toBeLessThan(300)
+    expect(result.maxGap, JSON.stringify(result)).toBeLessThan(250)
+    expect(result.long, JSON.stringify(result)).toBeLessThan(300)
+    await expect(page.getByRole("treeitem")).toHaveCount(1002, { timeout: 15_000 })
+  })
+
+  test("End reaches the last row of a folder still filling in", async ({ page }) => {
+    await page.goto(big("&open"))
+    await row(page, "big").focus()
+    await page.keyboard.press("End")
+    await expect(row(page, "after")).toBeFocused()
+    await page.keyboard.press("ArrowUp")
+    await expect(row(page, "big/999")).toBeFocused()
+  })
+
+  test("press a tick and sweep: the run ticks, sweeping back gives rows back, the release does not undo the first", async ({ page }) => {
+    await page.goto(big("&open&checkable&n=30"))
+    const from = await centre(page, tickOf(page, "big/2"))
+    const to = await centre(page, row(page, "big/6"))
+    const back = await centre(page, row(page, "big/4"))
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 6 })
+    await expect(checkedOut(page)).toHaveText("5:")
+    await page.mouse.move(back.x, back.y, { steps: 4 })
+    await expect(checkedOut(page)).toHaveText("3:")
+    await page.mouse.up()
+    await expect(checkedOut(page)).toHaveText("3:")
+    await expect(tickOf(page, "big/2")).toHaveAttribute("aria-checked", "true")
+
+    // Starting on a ticked row clears the run.
+    const start = await centre(page, tickOf(page, "big/3"))
+    const end = await centre(page, row(page, "big/4"))
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(end.x, end.y, { steps: 4 })
+    await page.mouse.up()
+    await expect(checkedOut(page)).toHaveText("1:")
+  })
+
+  test("a folder in the sweep ticks what it holds", async ({ page }) => {
+    await page.goto(big("&open&checkable&n=10"))
+    const from = await centre(page, tickOf(page, "big"))
+    const to = await centre(page, row(page, "big/1"))
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 4 })
+    await page.mouse.up()
+    await expect(checkedOut(page)).toHaveText("10:all")
+  })
+
+  test("in `multiple`, a held row sweeps the pick, and does not start a move", async ({ page }) => {
+    await page.goto(big("&open&multiple&n=20"))
+    const from = await centre(page, row(page, "big/1"))
+    const to = await centre(page, row(page, "big/4"))
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.waitForTimeout(600)
+    await page.mouse.move(to.x, to.y, { steps: 8 })
+    await expect(pickedOut(page)).toHaveText("big/1,big/2,big/3,big/4")
+    await expect(page.locator("[data-drop-target]")).toHaveCount(0)
+    await page.mouse.up()
+    await expect(pickedOut(page)).toHaveText("big/1,big/2,big/3,big/4")
+    // A quick click is still the row's click.
+    await row(page, "big/7").click()
+    await expect(pickedOut(page)).toHaveText("big/7")
+  })
+
+  test("in a virtual tree the sweep runs over rows that were never mounted", async ({ page }) => {
+    await page.goto(big("&open&checkable&virtual&n=300"))
+    const from = await centre(page, tickOf(page, "big/0"))
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x, from.y + 40, { steps: 3 })
+    const viewport = page.locator("[data-reka-scroll-area-viewport], .lp-scroll-area__viewport").first()
+    await viewport.evaluate((el) => (el.scrollTop = 200 * 28))
+    await expect(row(page, "big/200")).toBeAttached()
+    const to = await centre(page, row(page, "big/200"))
+    await page.mouse.move(to.x, to.y, { steps: 3 })
+    await page.mouse.up()
+    // big/0 to big/200 at least; the edge of the box may have scrolled it on a row or two.
+    await expect.poll(async () => Number((await checkedOut(page).textContent())!.split(":")[0])).toBeGreaterThanOrEqual(201)
+    expect(Number((await checkedOut(page).textContent())!.split(":")[0])).toBeLessThan(215)
+  })
+})
