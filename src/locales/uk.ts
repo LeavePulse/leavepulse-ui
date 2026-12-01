@@ -20,6 +20,7 @@ import type { StatusLabels } from "../components/status"
 import type { TimeUnitLabels } from "../components/timeSpan"
 import type { CloseGuardLabels } from "../composables/useCloseGuard"
 import type { PageGuardLabels } from "../composables/usePageGuard"
+import type { EmojiPickerLabels } from "../components/LpEmojiPicker.vue"
 import type { PaletteControlLabels } from "../composables/usePaletteCommands"
 import type { HintExampleLabels } from "../components/HintSampleTag.vue"
 import type { ActionBarLabels } from "../components/LpActionBar.vue"
@@ -147,6 +148,7 @@ export interface KitLabels {
   chart: FullLabels<ChartText>
   closeGuard: FullLabels<CloseGuardLabels>
   pageGuard: FullLabels<PageGuardLabels>
+  emojiPicker: FullLabels<EmojiPickerLabels>
   codeBlock: FullLabels<CodeBlockLabels>
   codeDisplay: FullLabels<CodeDisplayLabels>
   colorPicker: FullLabels<ColorPickerLabels>
@@ -310,6 +312,13 @@ export const uk: KitLabels = {
     description: "Зміни тут не збережено, і їх буде втрачено.",
     discard: "Скасувати зміни",
     keep: "Редагувати далі",
+  },
+  emojiPicker: {
+    search: "Пошук емодзі",
+    picker: "Емодзі",
+    noResults: "Нічого не знайдено",
+    loading: "Завантаження…",
+    empty: "Тут немає емодзі",
   },
   pageGuard: {
     title: "Піти без збереження?",

@@ -853,3 +853,4 @@ export { dragCarriesFiles, fileMatches, pastedFiles, useFileDrop } from "./compo
 export type { FileDropOptions, FileRejection, UseFileDrop } from "./composables/useFileDrop"
 export { default as LpLiveRegion } from "./components/LpLiveRegion.vue"
 export { useAnnounce, type Announcer } from "./composables/useAnnounce"
+export { default as LpEmojiPicker, type EmojiItem, type EmojiPickerLabels, type EmojiSet } from "./components/LpEmojiPicker.vue"

@@ -41,7 +41,7 @@ export interface Reaction {
  * - Pills are toggle buttons (`aria-pressed`); the palette is a grid of
  *   buttons in a popover.
  */
-import { arrowFocus } from "../composables/spatialNav"
+import LpEmojiPicker from "./LpEmojiPicker.vue"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
@@ -92,8 +92,9 @@ function toggle(emoji: string, origin: HTMLElement | null) {
   emit("toggle", emoji, on)
 }
 
-function pick(emoji: string) {
-  pickerOpen.value = false
+/* Shift with a pick keeps the picker open, to add several at once. */
+function pick(emoji: string, keep = false) {
+  if (!keep) pickerOpen.value = false
   // It rises from its pill, or from the add button for a reaction not on the list yet.
   const from = (selector: string) => root.value?.querySelector<HTMLElement>(selector) ?? null
   toggle(emoji, from(`[data-emoji="${CSS.escape(emoji)}"]`) ?? from("[data-lp-reactions-add]"))
@@ -192,20 +193,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative flex fl
           <LpIcon name="lucide:smile-plus" :size="size === 'sm' ? 13 : 15" />
         </button>
       </template>
-      <!-- Arrows walk the emoji as a grid (Tab still goes through them in order). -->
-      <div class="grid grid-cols-4 gap-0.5" @keydown="arrowFocus($event, $event.currentTarget as HTMLElement)">
-        <button
-          v-for="(emoji, i) in choices"
-          :key="emoji"
-          type="button"
-          class="grid size-9 place-items-center rounded-control text-lg transition-[background-color,scale] duration-[var(--duration-fast)] ease-[var(--ease-settle)] hover:scale-125 hover:bg-ink/[0.06] active:scale-95 outline-none focus-visible:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-ring animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)_both] [--rise:6px] motion-reduce:animate-none"
-          :style="{ animationDelay: `${i * 18}ms` }"
-          :aria-pressed="items.some((r) => r.emoji === emoji && r.mine) ? 'true' : 'false'"
-          @click="pick(emoji)"
-        >
-          {{ emoji }}
-        </button>
-      </div>
+      <!-- The kit's emoji picker with one set, the reactions on offer: its grid, arrows and Shift-to-keep. -->
+      <LpEmojiPicker
+        :sets="[{ id: 'reactions', label: labels.add, items: choices.map((c) => ({ id: c, label: c, char: c })) }]"
+        :pressed="items.filter((r) => r.mine).map((r) => r.emoji)"
+        :searchable="false"
+        :columns="4"
+        @pick="(item, how) => pick(item.char ?? item.id, how.keep)"
+      />
     </LpPopover>
   </div>
 </template>

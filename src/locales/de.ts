@@ -71,6 +71,13 @@ export const de: KitLabels = {
     discard: "Verwerfen",
     keep: "Weiter bearbeiten",
   },
+  emojiPicker: {
+    search: "Emoji suchen",
+    picker: "Emoji",
+    noResults: "Nichts gefunden",
+    loading: "Wird geladen…",
+    empty: "Hier gibt es keine Emoji",
+  },
   pageGuard: {
     title: "Ohne Speichern verlassen?",
     description: "Die Änderungen auf dieser Seite sind nicht gespeichert und gehen verloren.",

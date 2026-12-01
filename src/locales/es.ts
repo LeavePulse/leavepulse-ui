@@ -71,6 +71,13 @@ export const es: KitLabels = {
     discard: "Descartar cambios",
     keep: "Seguir editando",
   },
+  emojiPicker: {
+    search: "Buscar emoji",
+    picker: "Emoji",
+    noResults: "No se encontró nada",
+    loading: "Cargando…",
+    empty: "No hay emoji aquí",
+  },
   pageGuard: {
     title: "¿Salir sin guardar?",
     description: "Los cambios de esta página no se han guardado y se perderán.",

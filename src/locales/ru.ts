@@ -74,6 +74,13 @@ export const ru: KitLabels = {
     discard: "Отменить изменения",
     keep: "Продолжить редактирование",
   },
+  emojiPicker: {
+    search: "Поиск эмодзи",
+    picker: "Эмодзи",
+    noResults: "Ничего не нашлось",
+    loading: "Загрузка…",
+    empty: "Здесь нет эмодзи",
+  },
   pageGuard: {
     title: "Уйти без сохранения?",
     description: "Изменения на этой странице не сохранены и будут потеряны.",

@@ -386,10 +386,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-203 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+204 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (44)</summary>
+<summary><b>Basics</b> (45)</summary>
 
 - `LpAccordion`: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form.
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
@@ -407,6 +407,7 @@ from the comment that opens the component.
 - `LpDeviceFrame`: A screenshot or a live view in a device's frame: a browser window with its address bar, a phone, a desktop app window.
 - `LpDivider`: A rule between blocks, optionally with a label in the middle.
 - `LpDock`: A row (or column) of icon buttons that swell under the pointer, their neighbours less with distance: the launcher's quick bar of apps, instances or tools.
+- `LpEmojiPicker`: Pick an emoji: the picker LpReactions opens, on its own for a message composer, a status or a reaction anywhere.
 - `LpEmptyState`: What a list or page shows when there is nothing in it yet: an icon, a line and an action.
 - `LpIcon`: Icon — wrapper over @iconify/vue.
 - `LpIdenticon`: A face for something that has no picture: a mirrored pixel pattern and a colour, both derived from `seed` (an id, a username, a key's fingerprint).

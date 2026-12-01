@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.110.0
+# @leavepulse/ui 0.111.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -2222,8 +2222,9 @@ Props:
 - defaultTime?: string = "00:00" — Time a freshly picked day starts at, "HH:mm".
 - doneLabel?: string — Label of the button that closes the popover in `time` mode. Wins over `labels.done`.
 - labels?: Partial<DatePickerLabels & CalendarLabels> — The picker's own text, plus `previous` / `next` handed on to the calendar inside (whose app-wide scope is "calendar").
+- open?: boolean = false — Open from the app as well (v-model:open): a shortcut, a "pick dates" step that opens it for the person.
 
-Events: update:modelValue [value: string | undefined]; blur [event: FocusEvent]
+Events: update:modelValue [value: string | undefined]; update:open [value: boolean]; blur [event: FocusEvent]
 
 Example (Calendar · DatePicker):
 ```vue
@@ -2275,8 +2276,9 @@ Props:
 - format?: Intl.DateTimeFormatOptions — Intl format for the displayed ends.
 - labels?: Partial<DateRangePickerLabels & CalendarLabels> — The picker's own text, plus `previous` / `next` handed on to the calendar inside (whose app-wide scope is "rangeCalendar").
 - time?: boolean = false — Each end carries a time of day too.
+- open?: boolean = false — Open from the app as well (v-model:open): a shortcut, a "pick dates" step that opens it for the person.
 
-Events: update:modelValue [value: DateRange | undefined]; blur [event: FocusEvent]
+Events: update:modelValue [value: DateRange | undefined]; update:open [value: boolean]; blur [event: FocusEvent]
 
 Example (DateRangePicker):
 ```vue
@@ -2847,6 +2849,45 @@ Example (Editable):
   <LpEditable v-model="tag" label="Tag" placeholder="Add a tag" size="sm" />
   <LpEditable model-value="Read-only text" readonly />
   <p class="text-xs text-muted">Every third save fails. Name: {{ name }}</p>
+</div>
+```
+
+## LpEmojiPicker
+
+import { LpEmojiPicker } from "@leavepulse/ui"
+
+Section: Basics
+
+Pick an emoji: the picker LpReactions opens, on its own for a message
+composer, a status or a reaction anywhere.
+
+  <LpEmojiPicker :sets="sets" v-model:set="tab" @pick="(e, { keep }) => insert(e, keep)" />
+
+- `sets` are the tabs (standard, a server's own emoji with pictures,
+  recent); a set with `items` unset shows as loading, so the app loads it
+  when `v-model:set` turns to it. The search looks through every set.
+- A grid to the keyboard: arrows move (from the search, ↓ goes in; ↑ on
+  the top row goes back), Enter picks, Enter in the search picks the first
+  result. Shift with a click or Enter picks without closing (`keep`), so
+  several go in at once; the app decides what keep means.
+- `pressed` marks emoji already chosen (your reactions).
+
+Props:
+- sets: EmojiSet[]
+- pressed?: string[] = [] — Emoji already chosen, by id: shown pressed.
+- searchable?: boolean = true — Show the search box.
+- columns?: number = 8
+- limit?: number = 300 — Most results a search lists.
+- labels?: Partial<EmojiPickerLabels>
+- set?: string
+
+Events: pick [item: EmojiItem, how: { keep: boolean; }]; update:set [value: string | undefined]
+
+Example (EmojiPicker):
+```vue
+<div class="flex flex-col items-start gap-3">
+  <LpEmojiPicker v-model:set="tab" :sets="sets" :pressed="picked.length ? [picked[picked.length - 1].split(' ')[0]] : []" @pick="pick" />
+  <p class="text-xs text-muted">Picked: {{ picked.join(" ") || "—" }} · “This server” stays loading, as a set the app has not loaded yet</p>
 </div>
 ```
 
@@ -5062,6 +5103,7 @@ Props:
 - allLink?: string — The feed's footer link to the whole list ("View all notifications").
 - labels?: NotificationLabels — Translations for the strings the bell and its feed render themselves.
 - formatTime?: ((iso: string) => string) — Formats `item.createdAt`; defaults to a narrow relative time in the app's locale.
+- chime?: boolean = true — Chime (`notify`) when the unread count goes up while the feed is shut. Off for an app that already toasts each notification as it arrives.
 - open?: boolean = false
 - filter?: string = "all"
 

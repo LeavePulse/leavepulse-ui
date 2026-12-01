@@ -3934,12 +3934,23 @@
     "type": "Partial<DatePickerLabels & CalendarLabels> | undefined",
     "required": false,
     "description": "The picker's own text, plus `previous` / `next` handed on to the\ncalendar inside (whose app-wide scope is \"calendar\")."
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Open from the app as well (v-model:open): a shortcut, a \"pick dates\" step that opens it for the person."
    }
   ],
   "events": [
    {
     "name": "update:modelValue",
     "type": "[value: string | undefined]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
    },
    {
     "name": "blur",
@@ -4049,12 +4060,23 @@
     "required": false,
     "default": "false",
     "description": "Each end carries a time of day too."
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Open from the app as well (v-model:open): a shortcut, a \"pick dates\" step that opens it for the person."
    }
   ],
   "events": [
    {
     "name": "update:modelValue",
     "type": "[value: DateRange | undefined]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
    },
    {
     "name": "blur",
@@ -4941,6 +4963,63 @@
    {
     "name": "saved",
     "type": "[value: string]"
+   }
+  ],
+  "slots": []
+ },
+ "LpEmojiPicker": {
+  "props": [
+   {
+    "name": "sets",
+    "type": "EmojiSet[]",
+    "required": true
+   },
+   {
+    "name": "pressed",
+    "type": "string[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Emoji already chosen, by id: shown pressed."
+   },
+   {
+    "name": "searchable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show the search box."
+   },
+   {
+    "name": "columns",
+    "type": "number | undefined",
+    "required": false,
+    "default": "8"
+   },
+   {
+    "name": "limit",
+    "type": "number | undefined",
+    "required": false,
+    "default": "300",
+    "description": "Most results a search lists."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<EmojiPickerLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "set",
+    "type": "string | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "pick",
+    "type": "[item: EmojiItem, how: { keep: boolean; }]"
+   },
+   {
+    "name": "update:set",
+    "type": "[value: string | undefined]"
    }
   ],
   "slots": []
@@ -8397,6 +8476,13 @@
     "type": "((iso: string) => string) | undefined",
     "required": false,
     "description": "Formats `item.createdAt`; defaults to a narrow relative time in the app's locale."
+   },
+   {
+    "name": "chime",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Chime (`notify`) when the unread count goes up while the feed is shut.\nOff for an app that already toasts each notification as it arrives."
    },
    {
     "name": "open",
