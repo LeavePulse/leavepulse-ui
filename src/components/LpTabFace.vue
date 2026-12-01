@@ -15,12 +15,13 @@ defineProps<{
   bottom?: boolean
   compact?: boolean
   active?: boolean
+  iconSize?: number
 }>()
 </script>
 
 <template>
   <span v-if="item.icon" class="relative z-10 inline-flex">
-    <LpIcon :name="item.icon" :size="bottom ? 22 : 14" />
+    <LpIcon :name="item.icon" :size="iconSize ?? (bottom ? 22 : 14)" />
     <AttentionDot v-if="item.dot" corner />
     <!-- On a bottom bar the count rides on the icon's corner, as phone
          navs draw it: the label under the icon has no room beside it. -->

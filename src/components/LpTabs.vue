@@ -1,6 +1,11 @@
 <script lang="ts">
 /** The tabs' parts, for their `ui` prop, `lpConfig({ ui: { tabs } })` and `[data-part]` CSS. */
-export type TabsPart = "list" | "trigger" | "indicator" | "panel"
+/**
+ * `list` is the scrolling strip around the tabs, `row` the strip's moving row
+ * (its padding), `tablist` the role=tablist element itself (the underline's
+ * border-b), then each `trigger`, its `indicator`, and the `panel`.
+ */
+export type TabsPart = "list" | "row" | "tablist" | "trigger" | "indicator" | "panel"
 </script>
 
 <script setup lang="ts">
@@ -56,6 +61,8 @@ const props = withDefaults(
      * edge-to-edge screen. Place it as the last row of the layout.
      */
     variant?: "contained" | "plain" | "underline" | "bottom"
+    /** The tabs' icon size in px (14, or 22 in the bottom bar). */
+    iconSize?: number
     /** Tint the active pill + label with the brand colour (nav-bar style). */
     accent?: boolean
     /** Stretch the bar to full width with equal-share triggers. */
@@ -229,6 +236,8 @@ const ui = useUi<TabsPart>(
           ? [BOTTOM_MARKER, props.accent ? "bg-brand" : "bg-ink"].join(" ")
           : ["absolute inset-0 z-0 rounded-inner shadow-sm", props.accent ? "border border-brand/35 bg-brand/12" : "border border-line bg-surface-raised"].join(" "),
     panel: "mt-3 overflow-hidden",
+    row: props.variant === "contained" ? "p-1" : "",
+    tablist: bottom.value ? BOTTOM_BAR : ["flex w-max min-w-full gap-1", props.variant === "underline" ? "border-b border-line" : ""].join(" "),
   }),
   () => props.ui,
 )
@@ -252,18 +261,14 @@ usePaletteCommands(() => props.items.map(item => ({
         inline: !block,
         class: ui.list || undefined,
         'data-part': 'list',
-        contentClass: variant === 'contained' ? 'p-1' : undefined,
+        contentClass: ui.row || undefined,
       }"
     >
     <TabsList
       ref="list"
       :aria-label="label"
-      :class="bottom
-        ? BOTTOM_BAR
-        : [
-            'flex w-max min-w-full gap-1',
-            variant === 'underline' ? 'border-b border-line' : '',
-          ]"
+      :class="ui.tablist"
+      data-part="tablist"
       @pointerleave="hovered = null"
       @mousedown.capture="holdMousePick"
     >
@@ -297,7 +302,7 @@ usePaletteCommands(() => props.items.map(item => ({
         />
         <!-- #tab draws the tab's face; the trigger (its role, keys and marker) stays the kit's. -->
         <slot name="tab" :item="item" :active="current === item.value">
-          <LpTabFace :item="item" :bottom="bottom" :compact="compact" :active="current === item.value" />
+          <LpTabFace :item="item" :bottom="bottom" :compact="compact" :active="current === item.value" :icon-size="iconSize" />
         </slot>
       </TabsTrigger>
       </LpContextMenu>

@@ -60,6 +60,11 @@ const section = tv({
       true: { root: "items-start" },
       false: { root: "items-center" },
     },
+    // A subheading over a group of fields: quieter than a section's heading.
+    tone: {
+      default: {},
+      muted: { title: "font-medium text-muted" },
+    },
     level: {
       sm: { title: "text-sm" },
       md: { title: "text-base" },
@@ -67,7 +72,7 @@ const section = tv({
       xl: { title: "text-xl tracking-tight" },
     },
   },
-  defaultVariants: { level: "md", described: false },
+  defaultVariants: { level: "md", described: false, tone: "default" },
 })
 
 type SectionVariants = VariantProps<typeof section>
@@ -79,6 +84,8 @@ const props = withDefaults(
     description?: string
     /** Iconify name shown before the title, e.g. "lucide:server". */
     icon?: string
+    /** `muted`: a quiet subheading (a group of fields inside a section). */
+    tone?: SectionVariants["tone"]
     /** Visual size. Independent of `as`, see the note above. */
     level?: SectionVariants["level"]
     /** The heading element to render. Pick it for the document outline. */
@@ -114,7 +121,7 @@ const slots = defineSlots<{
 const hasDescription = computed(() => !!props.description || !!slots.description)
 
 const classes = computed(() =>
-  section({ level: props.level, described: hasDescription.value }),
+  section({ level: props.level, described: hasDescription.value, tone: props.tone }),
 )
 const ui = useUi<SectionPart>(
   "section",
