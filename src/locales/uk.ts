@@ -135,7 +135,7 @@ export type FullLabels<T> = { [K in keyof T as string extends K ? never : K]-?: 
 
 
 /** One full label set per scope: the shape of a complete language pack. */
-export interface KitLabels {
+export type KitLabels = {
   actionBar: FullLabels<ActionBarLabels>
   activityLine: FullLabels<ActivityLineLabels>
   addressInput: FullLabels<AddressLabels>

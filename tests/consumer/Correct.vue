@@ -1,6 +1,11 @@
 <script setup lang="ts">
 // A correct use: must stay free of errors against the packed declarations.
-import { LpChart, LpTooltip } from "@leavepulse/ui"
+import { createApp } from "vue"
+import { extendLocale, LpChart, lpConfig, LpTooltip, ru } from "@leavepulse/ui"
+
+// The README's locale path: a whole pack, and a pack with a few words changed.
+createApp({}).use(lpConfig({ labels: ru }))
+createApp({}).use(lpConfig({ labels: extendLocale(ru, { modal: { close: "Закрыть окно" } }) }))
 </script>
 
 <template>
