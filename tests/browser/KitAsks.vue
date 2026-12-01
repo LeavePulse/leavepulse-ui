@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpBarList, LpButton, LpCodeDisplay, LpDrawer, LpSegmented, LpSelect, LpSplitButton, LpSwitch, LpTooltip, usePolling } from "../../src"
+import { LpBarList, LpButton, LpCodeDisplay, LpDrawer, LpSegmented, LpSelect, LpSplitButton, LpSwitch, LpQuota, LpTooltip, usePolling } from "../../src"
 
 const on = ref(false)
 const errors = ref(0)
@@ -49,6 +49,8 @@ async function retry() {
     <LpButton icon="lucide:plus" data-testid="icon-text">Add</LpButton>
     <LpTooltip content="Wipe the world"><LpButton confirm="hold" data-testid="hold-in-tip">Wipe</LpButton></LpTooltip>
     <LpButton confirm="hold" data-testid="hold-bare">Wipe bare</LpButton>
+    <LpQuota data-testid="goal-under" goal label="Quests" :used="6" :limit="10" />
+    <LpQuota data-testid="goal-over" goal label="Daily" :used="12" :limit="10" />
     <LpButton data-testid="open-full" @click="fullOpen = true">Full</LpButton>
     <LpSegmented v-model="state" :options="[{ value: 'online', label: 'Online', tone: 'success' }, { value: 'banned', label: 'Banned', tone: 'danger' }]" :ui="{ root: 'p-0.5' }" />
     <LpSelect v-model="role" aria-label="Role" :options="[{ value: 'admin', label: 'Admin', color: 'danger' }, { value: 'mod', label: 'Moderator', color: '#3b82f6' }]" />

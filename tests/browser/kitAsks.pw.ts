@@ -99,3 +99,12 @@ test("a hold-to-confirm button inside LpTooltip has no native title (one tooltip
   await expect(page.getByTestId("hold-in-tip")).not.toHaveAttribute("title", /.+/)
   await expect(page.getByTestId("hold-bare")).toHaveAttribute("title", /.+/)
 })
+
+test("quota goal: under it says what is to go (no warning); past it is success with the surplus", async ({ page }) => {
+  const under = page.getByTestId("goal-under")
+  await expect(under).toContainText("4 to go")
+  await expect(under).toHaveAttribute("aria-valuetext", /6 of 10 done/)
+  const over = page.getByTestId("goal-over")
+  await expect(over).toContainText("2 beyond the goal")
+  await expect(over.locator(".text-action, .text-success").first()).toBeVisible()
+})

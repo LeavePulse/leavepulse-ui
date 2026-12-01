@@ -39,6 +39,14 @@ export type QuotaLabels = {
   unlimited: string
   /** The spoken reading, followed by what is left or over. `{used}`, `{limit}`. */
   reading: string
+  /** `goal`: what is still to do. `{amount}`. */
+  toGo: string
+  /** `goal`: reached exactly. */
+  reached: string
+  /** `goal`: reached and passed. `{amount}` is the surplus. */
+  beyond: string
+  /** `goal`: the spoken reading. `{used}`, `{limit}`. */
+  done: string
 }
 
 const props = withDefaults(
@@ -64,10 +72,16 @@ const props = withDefaults(
     hideLegend?: boolean
     /** Fill from empty when first seen. */
     animateOnMount?: boolean
+    /**
+     * A goal, not a limit: filling up is good. Under it the bar is the brand
+     * and says what is still to do; at it, success and "Goal reached"; past it,
+     * success and the surplus (never danger). `warnAt`/`dangerAt` do not apply.
+     */
+    goal?: boolean
     locale?: string
     labels?: Partial<QuotaLabels>
   }>(),
-  { limit: null, warnAt: 0.8, dangerAt: 0.9, hideLegend: false, animateOnMount: true },
+  { limit: null, warnAt: 0.8, dangerAt: 0.9, hideLegend: false, animateOnMount: true, goal: false },
 )
 
 const text = useLabels<QuotaLabels>(
@@ -77,12 +91,21 @@ const text = useLabels<QuotaLabels>(
     over: "{amount} over the limit",
     unlimited: "No limit",
     reading: "{used} of {limit} used",
+    toGo: "{amount} to go",
+    reached: "Goal reached",
+    beyond: "{amount} beyond the goal",
+    done: "{used} of {limit} done",
   },
   () => props.labels,
 )
 const locale = useLocale(() => props.locale)
 
-const state = computed(() => quotaState(props.used, props.limit, props.warnAt, props.dangerAt))
+const state = computed(() => {
+  const s = quotaState(props.used, props.limit, props.warnAt, props.dangerAt)
+  // A goal fills toward good: brand on the way, success once reached, never a warning.
+  return props.goal && s.limited ? { ...s, tone: s.ratio >= 1 ? "success" : "brand" } : s
+})
+const reached = computed(() => props.goal && state.value.limited && state.value.ratio >= 1)
 const look = computed(() => toneLook(state.value.tone))
 const fmt = (v: number) => formatAmount(v, props.unit, locale.value)
 
@@ -105,6 +128,10 @@ const { el: revealAnchor, revealed, target: shownUsed } = useRevealedValue(() =>
 const footer = computed(() => {
   const s = state.value
   if (!s.limited) return text.value.unlimited
+  if (props.goal) {
+    if (s.over > 0) return text.value.beyond.replace("{amount}", fmt(s.over))
+    return s.remaining > 0 ? text.value.toGo.replace("{amount}", fmt(s.remaining)) : text.value.reached
+  }
   if (s.over > 0) return text.value.over.replace("{amount}", fmt(s.over))
   return text.value.left.replace("{amount}", fmt(s.remaining))
 })
@@ -112,12 +139,12 @@ const footer = computed(() => {
 /* Spoken: the reading, then the same verdict the footer shows. */
 const valueText = computed(() =>
   state.value.limited
-    ? `${text.value.reading.replace("{used}", fmt(props.used)).replace("{limit}", fmt(props.limit as number))}, ${footer.value}`
+    ? `${(props.goal ? text.value.done : text.value.reading).replace("{used}", fmt(props.used)).replace("{limit}", fmt(props.limit as number))}, ${footer.value}`
     : `${fmt(props.used)}, ${text.value.unlimited}`,
 )
 
 // Ink while the reading is fine: a calm quota should not be coloured at all.
-const readingTone = computed(() => (state.value.tone === "ok" ? "text-ink" : look.value.text))
+const readingTone = computed(() => (state.value.tone === "ok" || (props.goal && !reached.value) ? "text-ink" : look.value.text))
 
 const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full flex-col gap-1.5")
 </script>
@@ -175,13 +202,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs("flex w-full flex-col g
 
     <div
       class="flex items-center gap-1 text-xs transition-colors duration-(--duration-medium)"
-      :class="state.over > 0 ? look.text : 'text-muted'"
+      :class="(goal ? reached : state.over > 0) ? look.text : 'text-muted'"
     >
       <LpIcon
-        name="lucide:triangle-alert"
+        :name="goal ? 'lucide:circle-check' : 'lucide:triangle-alert'"
         :size="12"
         class="shrink-0 transition-[opacity,width] duration-(--duration-medium)"
-        :class="state.over > 0 ? 'w-3 opacity-100' : 'w-0 opacity-0'"
+        :class="(goal ? reached : state.over > 0) ? 'w-3 opacity-100' : 'w-0 opacity-0'"
       />
       <LpRollingText :value="footer" align="start" />
     </div>
