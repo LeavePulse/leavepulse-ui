@@ -21,45 +21,10 @@
  *   barely there, an error is the loudest but not by much.
  */
 
-/** What a sound says happened. */
-export type SoundName =
-  | "tap"
-  | "toggle-on"
-  | "toggle-off"
-  | "tick"
-  | "success"
-  | "error"
-  | "warning"
-  | "notify"
-  | "confirm"
-  | "send"
-  | "pop"
-  | "open"
-  | "close"
-  | "done"
-  | "drop"
-  | "remove"
-  | "info"
+import { ROLE_LEVEL, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPack } from "./names"
 
-export const SOUND_NAMES: readonly SoundName[] = [
-  "tap",
-  "toggle-on",
-  "toggle-off",
-  "tick",
-  "success",
-  "error",
-  "warning",
-  "notify",
-  "confirm",
-  "send",
-  "pop",
-  "open",
-  "close",
-  "done",
-  "drop",
-  "remove",
-  "info",
-]
+export { ROLE_LEVEL, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPack }
+
 
 /** One voice of a sound. Times are in milliseconds from the sound's start. */
 export interface Voice {
@@ -86,32 +51,6 @@ export interface Voice {
 }
 
 export type Patch = readonly Voice[]
-
-/** The sets of sounds a theme or a look can pick. */
-export type SoundPack = "soft" | "glass" | "wood" | "minimal" | "retro"
-
-export const SOUND_PACK_NAMES: readonly SoundPack[] = ["soft", "glass", "wood", "minimal", "retro"]
-
-/** How loud each kind of sound is relative to the others: frequent ones quiet, important ones a little louder. */
-export const ROLE_LEVEL: Readonly<Record<SoundName, number>> = {
-  tick: 0.35,
-  tap: 0.45,
-  drop: 0.5,
-  info: 0.5,
-  remove: 0.55,
-  done: 0.6,
-  open: 0.45,
-  close: 0.4,
-  "toggle-on": 0.6,
-  "toggle-off": 0.55,
-  pop: 0.6,
-  send: 0.65,
-  confirm: 0.75,
-  notify: 0.8,
-  success: 0.85,
-  warning: 0.85,
-  error: 0.9,
-}
 
 /** A note the instrument plays: where, how long, how loud, and how hard it is struck (0 soft – 1 firm). */
 interface Note {

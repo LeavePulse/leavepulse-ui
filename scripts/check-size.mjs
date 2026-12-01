@@ -18,16 +18,19 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
 
 /*
  * Budget in gzipped KB: what it measured when set (2026-11-07: 44.1, 65.9,
- * 104.3, 154.8, 14.5), plus about 10% for ordinary growth. Most of the button
+ * 104.3, 154.8, 14.5), plus about 10% for ordinary growth. Raised 2026-12-01
+ * for button and icon (48.8, 16.3): the kit's own icon set grew with sixty new
+ * components, and a button carries it through its loader. The synthesiser
+ * is not in these numbers: it loads only when sound is on. Most of the button
  * is tailwind-merge and @iconify/vue, which every component shares; most of
  * the topology is Vue Flow, which nothing else pulls in.
  */
 const SCENARIOS = {
-  button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 48 },
+  button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
   modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 72 },
   palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 114 },
   topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 170 },
-  icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 16 },
+  icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },
 }
 
 mkdirSync(OUT, { recursive: true })

@@ -60,7 +60,8 @@ test("the choice is remembered across a reload", async ({ page }) => {
 
 test("a preview plays even with sound off", async ({ page }) => {
   await page.getByRole("button", { name: "Preview" }).click()
-  expect(await voices(page)).toBe(3)
+  // The synthesiser loads on first use, so the voices start a moment after the click.
+  await expect.poll(() => voices(page)).toBe(3)
 })
 
 test("the sound toggle flips sound, and its panel sets volume and pack, remembered", async ({ page }) => {

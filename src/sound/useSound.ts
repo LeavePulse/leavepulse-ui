@@ -1,10 +1,17 @@
-import { computed, ref, type Ref, type WritableComputedRef } from "vue"
+import { computed, ref, watch, type Ref, type WritableComputedRef } from "vue"
 import { useLook } from "../looks/look"
 import { useLpConfig } from "../composables/useLpConfig"
 import { useKitStorage } from "../composables/usePersisted"
 import type { KitStorage } from "../composables/useLpConfig"
-import { playPatch } from "./engine"
-import { packSound, ROLE_LEVEL, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPack } from "./patches"
+import { ROLE_LEVEL, SOUND_NAMES, SOUND_PACK_NAMES, type SoundName, type SoundPack } from "./names"
+
+/*
+ * The synthesiser and the recipes load on demand: sound is off by default, and
+ * every button imports this file. Loaded as soon as sound is on (at setup, or
+ * when the person turns it on), so the first sound is not late.
+ */
+let playback: Promise<typeof import("./playback")> | null = null
+const loadPlayback = () => (playback ??= import("./playback"))
 
 /*
  * Interface sounds: a toggle that clicks, a toast that chimes, a sent message
@@ -126,8 +133,13 @@ export function useSound(): UseSound {
     }
     lastPlayed.set(name, now)
     lastAny = { name, at: now }
-    playPatch(packSound(options.pack ?? pack.value, name), volume.value)
+    const chosen = options.pack ?? pack.value
+    const level = volume.value
+    void loadPlayback().then((m) => m.playSound(chosen, name, level))
   }
+
+  // Warm the synthesiser once sound is on, so the first sound plays on time.
+  if (typeof window !== "undefined") watch(enabled, (on) => on && void loadPlayback(), { immediate: true })
 
   return { enabled, volume, pack, play }
 }
