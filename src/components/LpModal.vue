@@ -13,6 +13,7 @@ export type ModalLabels = {
 </script>
 
 <script setup lang="ts">
+import { useMediaQuery } from "../composables/useMediaQuery"
 import { useSound } from "../sound/useSound"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { mergeClass } from "../composables/useMergedClass"
@@ -26,7 +27,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui"
-import { computed, onBeforeUnmount, ref, useAttrs, useSlots, watch } from "vue"
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, useAttrs, useSlots, watch } from "vue"
 import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
 import { useGlass } from "../composables/useGlass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
@@ -58,6 +59,9 @@ import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 const panelRef = ref<HTMLElement | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => panelRef.value?.parentElement })
 
+
+// Loaded only when a modal actually turns into a sheet: every app with a modal would carry vaul otherwise.
+const LpDrawer = defineAsyncComponent(() => import("./LpDrawer.vue"))
 
 const props = withDefaults(
   defineProps<{
@@ -127,11 +131,25 @@ const props = withDefaults(
     closable?: boolean
     /** Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside. */
     ui?: UiOverrides<ModalPart>
+    /**
+     * Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it
+     * opens as a bottom LpDrawer instead, with the same title, slots, guard
+     * and history: a sheet a thumb can reach and swipe away on a phone.
+     */
+    drawerBelow?: number | "sm" | "md" | "lg"
   }>(),
   { size: "md", autoFocus: "auto", glass: undefined, dismissible: true, guard: undefined, history: undefined, closable: true },
 )
 
 const text = useLabels<ModalLabels>("modal", { close: "Close" }, () => props.labels)
+
+const BREAKPOINTS = { sm: 640, md: 768, lg: 1024 } as const
+const narrowQuery = computed(() => {
+  const below = props.drawerBelow
+  if (below === undefined) return "not all"
+  return `(max-width: ${(typeof below === "number" ? below : BREAKPOINTS[below]) - 0.02}px)`
+})
+const asDrawer = useMediaQuery(narrowQuery.value)
 
 const frosted = useGlass(() => props.glass)
 
@@ -218,7 +236,8 @@ const hasAside = computed(() => Boolean(slots.aside || slots.asideEnd))
  * matters: a dialog that starts out open has to have its rung before the first
  * paint, or its scrim lands on the default one for a frame.
  */
-watch(() => props.open, (open) => (open ? claim() : release()), { immediate: true })
+// As a drawer the drawer keeps the layer; the modal stays out of the stack.
+watch(() => props.open && !asDrawer.value, (open) => (open ? claim() : release()), { immediate: true })
 const sound = useSound()
 // Immediate: one mounted already open (by useOverlay, behind a v-if) opens with its sound too.
 watch(() => props.open, (open, was) => {
@@ -378,7 +397,28 @@ const guardOutside = useOutsideGuard()
 </script>
 
 <template>
-  <DialogRoot :open="open" @update:open="onOpenChange">
+  <!-- On a narrow screen with drawerBelow: the same content as a bottom sheet. -->
+  <LpDrawer
+    v-if="asDrawer"
+    :open="open"
+    direction="bottom"
+    :title="title"
+    :description="description"
+    :dismissible="dismissible"
+    :guard="guard"
+    :history="history"
+    :closable="closable"
+    :glass="glass"
+    v-bind="$attrs"
+    @update:open="(v: boolean) => emit('update:open', v)"
+  >
+    <template v-if="$slots.header" #header="scope"><slot name="header" v-bind="scope" /></template>
+    <template v-if="$slots.title" #title><slot name="title" /></template>
+    <template v-if="$slots.description" #description><slot name="description" /></template>
+    <slot />
+    <template v-if="$slots.footer" #footer="scope"><slot name="footer" v-bind="scope" /></template>
+  </LpDrawer>
+  <DialogRoot v-else :open="open" @update:open="onOpenChange">
     <DialogPortal :to="portalTo">
       <DialogOverlay
         :class="{ 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }"

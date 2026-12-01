@@ -108,3 +108,21 @@ test("quota goal: under it says what is to go (no warning); past it is success w
   await expect(over).toContainText("2 beyond the goal")
   await expect(over.locator(".text-action, .text-success").first()).toBeVisible()
 })
+
+test("drawerBelow: wide it is a modal, narrow the same content is a bottom sheet", async ({ page }) => {
+  await page.getByTestId("open-sheet").click()
+  await expect(page.getByRole("dialog", { name: "Rename" })).toBeVisible()
+  await expect(page.locator("[data-lp-drawer]")).toHaveCount(0)
+  await page.getByRole("button", { name: "Done" }).click()
+  await expect(page.getByRole("dialog", { name: "Rename" })).toBeHidden()
+  await page.setViewportSize({ width: 400, height: 800 })
+  await page.reload()
+  await page.getByTestId("open-sheet").click()
+  const sheet = page.getByRole("dialog", { name: "Rename" })
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByText("Sheet body")).toBeVisible()
+  const box = (await sheet.boundingBox())!
+  expect(box.y + box.height).toBeGreaterThan(780) // at the bottom edge
+  await sheet.getByRole("button", { name: "Done" }).click()
+  await expect(sheet).toBeHidden()
+})
