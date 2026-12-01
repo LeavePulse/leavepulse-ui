@@ -28,15 +28,17 @@ export type UploadListLabels = {
  * - Cancel while queued or uploading, Retry after a failure or a cancel,
  *   Remove once it is finished. Each is a named button.
  * - A list to a screen reader; a status line says when a file finishes or fails.
- * - Rows slide in when added and fold away when removed; the icon turns over
- *   into the outcome. A row's right-click menu holds the same actions.
+ * - Each file is a chip that flies in on a spring (bounce 40: it overshoots
+ *   its place a little and settles) as its row opens, and folds away when
+ *   removed. While it sends, the chip fills with the brand tint from its
+ *   start edge as far as it has got; once through the fill fades. The icon
+ *   turns over into the outcome. A row's right-click menu holds the same actions.
  */
 import { useSound } from "../sound/useSound"
 import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
-import LpProgress from "./LpProgress.vue"
 import { ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
@@ -46,7 +48,10 @@ import { formatBytes } from "./format"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
-import { rowIn, rowOut } from "../composables/listMotion"
+import { rowOut } from "../composables/listMotion"
+import { springEasing } from "../composables/useSpring"
+import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
+import { isHTMLElement } from "../composables/realm"
 
 const props = defineProps<{ items: UploadItem[]; labels?: Partial<UploadListLabels> }>()
 const emit = defineEmits<{ (e: "cancel", id: string): void; (e: "retry", id: string): void; (e: "remove", id: string): void }>()
@@ -121,6 +126,34 @@ const rowMenu = (i: UploadItem): ContextMenuItemDef[] => [
   ...(i.status !== "queued" && i.status !== "uploading" ? [{ label: fill(labels.value.remove, i.name), icon: "lucide:trash-2", danger: true, onSelect: () => removeRow(i.id) }] : []),
 ]
 
+/*
+ * A row opens by its height while its chip flies in from above on a bounce-40
+ * spring, sampled once into a CSS curve: one animation per chip, no frame
+ * loop. Not rowIn: its overflow clip would cut off the overshoot, which is
+ * the part that makes it a spring.
+ */
+const FLY = springEasing(40)
+function chipIn(el: Element, done: () => void) {
+  const row = el as HTMLElement
+  const chip = row.querySelector("[data-part=chip]")
+  if (!isHTMLElement(chip) || prefersReducedMotion(row.ownerDocument.defaultView ?? undefined)) return done()
+  row.animate([{ height: "0px" }, { height: `${row.offsetHeight}px` }], {
+    duration: durationToken("duration-medium", 220, row),
+    easing: easingToken("ease-emphasized", undefined, row),
+  })
+  chip
+    .animate(
+      [
+        { transform: "translateY(-14px) scale(0.94)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: FLY.duration, easing: FLY.easing },
+    )
+    .finished.then(done, done)
+}
+
+const sending = (i: UploadItem) => i.status === "uploading" || i.status === "queued"
+
 const BTN = "shrink-0 text-muted hover:text-ink"
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
 const keep = ref<{ $el: HTMLElement } | null>(null)
@@ -137,13 +170,21 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
     :aria-label="labels.list"
     :css="false"
     data-lp-upload-list
-    @enter="rowIn"
+    @enter="chipIn"
     @leave="rowOut"
   >
     <!-- The row is the group's child itself (a menu wrapper around it is not one element, and could not be animated). -->
     <li v-for="item in items" :key="item.id" :data-status="item.status" data-part="row">
     <LpContextMenu :items="rowMenu(item)" :title="item.name">
-    <div class="flex items-center gap-3 rounded-control px-2 py-2">
+    <div data-part="chip" class="relative isolate flex items-center gap-3 overflow-hidden rounded-control bg-surface-soft px-2.5 py-2">
+      <!-- The progress fill: from the start edge as far as the file has got. -->
+      <span
+        aria-hidden="true"
+        data-part="fill"
+        class="pointer-events-none absolute inset-y-0 start-0 -z-10 bg-brand-soft transition-[width,opacity] duration-[var(--duration-medium)] ease-[var(--ease-travel)] motion-reduce:transition-none"
+        :class="sending(item) ? 'opacity-100' : 'opacity-0 delay-[var(--duration-fast)]'"
+        :style="{ width: `${item.status === 'done' ? 100 : pct(item)}%` }"
+      />
       <Transition
         mode="out-in"
         enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
@@ -171,10 +212,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "m-0 flex list-no
             </span>
           </Transition>
         </div>
-        <!-- The bar folds away once the file is through (it fills first), the error folds in. -->
-        <LpCollapse :open="item.status === 'uploading' || item.status === 'queued'" fade>
-          <LpProgress :value="pct(item)" class="h-1" :animate-on-mount="false" aria-hidden="true" />
-        </LpCollapse>
+        <!-- The error folds in under the name. -->
         <LpCollapse :open="item.status === 'error'" fade>
           <p class="m-0 truncate text-xs text-danger">{{ labels.failed }}{{ item.error ? `: ${item.error}` : "" }}</p>
         </LpCollapse>

@@ -6,7 +6,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Switch · Checkbox · Radio",
   description:
-    "Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.\n\n- LpSwitch and LpCheckbox take a `label` and a `description` (a secondary line the control is described by); LpSwitch also takes `label-position=\"start\"` for a settings row with the switch at the right edge.\n- LpRadioGroup takes `:options` (each may carry a `description` line, an `icon`, or be `disabled`), or LpRadio children when a row needs custom content. `variant=\"cards\"` lays the options out as selectable cards.\n- Saving: a switch with `action` saves its own state. It flips at once, spins in its thumb while the work runs, and flips back with an error toast if it fails (the last row fails every other time).",
+    "Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.\n\n- LpSwitch and LpCheckbox take a `label` and a `description` (a secondary line the control is described by); LpSwitch also takes `label-position=\"start\"` for a settings row with the switch at the right edge.\n- Ticking a checkbox is a short sequence: the ink fills the box from its centre on a springy curve, the box swells once (about 1.08), then the tick draws itself in. Unticking runs it backwards; `indeterminate` draws a dash the same way, and the dash turns into the tick. Under reduced motion each state is simply there.\n- LpRadioGroup takes `:options` (each may carry a `description` line, an `icon`, or be `disabled`), or LpRadio children when a row needs custom content. `variant=\"cards\"` lays the options out as selectable cards.\n- Saving: a switch with `action` saves its own state. It flips at once, spins in its thumb while the work runs, and flips back with an error toast if it fails (the last row fails every other time).",
   components: { LpSwitch, LpCheckbox, LpRadioGroup, LpRadio },
   state: () => {
     let saves = 0
@@ -19,6 +19,8 @@ export default {
     sync,
     on: true,
     checked: true,
+    all: false,
+    mixed: true,
     notify: false,
     plan: "pro",
     tier: "pro",
@@ -37,6 +39,7 @@ export default {
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
+    <LpCheckbox v-model="all" v-model:indeterminate="mixed" label="Select all" description="Mixed: a dash, drawn like the tick." class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />

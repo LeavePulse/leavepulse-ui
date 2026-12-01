@@ -25,12 +25,19 @@ export type GhostSuggest = (text: string, signal: AbortSignal) => string | null 
  *   <LpGhostInput v-model="query" :suggest="complete" label="Search" />
  *
  * - `suggest(text, signal)` returns the rest (or the whole line) by itself
- *   or from a server; it is asked `debounce` ms after typing stops, once the
- *   text is `minChars` long, and an answer for text that has since changed
- *   is dropped.
- * - Tab or → at the end of the line takes the whole suggestion, Ctrl+→ (⌥→
- *   on a Mac) the next word of it; Escape dismisses it until the text
- *   changes. Typing the suggestion's own next letters keeps it, shortened.
+ *   or from a server; it is asked `debounce` ms (500 by default) after typing
+ *   stops, once the text is `minChars` long, and an answer for text that has
+ *   since changed is dropped.
+ * - The answer does not land in one block: it streams in word by word,
+ *   `stream` ms apart (45 by default, 0 shows it whole), each word fading in
+ *   where it will stay, the way a model writes. Under reduced motion it is
+ *   there at once.
+ * - Tab takes the whole suggestion (the words still on their way too); →
+ *   at the end of the line takes the next word of it (`arrow="all"`: all of
+ *   it, as a shell does), Ctrl+→ (⌥→ on a Mac) always one word; pressing any
+ *   grey word takes everything up to and including that word. Escape
+ *   dismisses it until the text changes. Typing the suggestion's own next
+ *   letters keeps it, shortened.
  * - Shown only with the caret at the end and nothing selected. A screen
  *   reader hears the suggestion once, with how to take it.
  * - Everything else is LpInput's: `label`, `hint`, `size`, `icon`, `clearable`,
@@ -43,6 +50,8 @@ import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAsyncTask } from "../composables/useAsyncTask"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { prefersReducedMotion } from "../composables/easing"
+import { splitText } from "./textSplit"
 import { useLabels } from "../composables/useLpConfig"
 import { nodeWindow } from "../composables/useView"
 import LpInput from "./LpInput.vue"
@@ -56,8 +65,12 @@ const props = withDefaults(
      * line or the rest after the text. `undefined` leaves it to `suggest`.
      */
     suggestion?: string | null
-    /** Milliseconds of quiet before asking. */
+    /** Milliseconds of quiet before asking: 150..1500. Short reads as the field finishing your words; long, as an offer once you pause. */
     debounce?: number
+    /** Milliseconds between one suggested word and the next: 0..150. 0 shows the suggestion whole. */
+    stream?: number
+    /** What → at the end takes: the next `word` of the suggestion, or `all` of it (a shell's habit). */
+    arrow?: "word" | "all"
     /** Characters typed before asking. */
     minChars?: number
     labels?: Partial<GhostInputLabels>
@@ -72,7 +85,7 @@ const props = withDefaults(
     disabled?: boolean
     required?: boolean
   }>(),
-  { debounce: 200, minChars: 1 },
+  { debounce: 500, stream: 45, arrow: "word", minChars: 1 },
 )
 
 const model = defineModel<string>({ default: "" })
@@ -139,6 +152,53 @@ watch(model, (text) => {
   })
 })
 
+/*
+ * Streaming: the suggestion is revealed a word at a time. `shownWords` counts
+ * the words out so far; a new suggestion starts again from none.
+ */
+const wordEnds = computed(() => {
+  const ends: number[] = []
+  for (const m of ghost.value.matchAll(/\s*\S+/g)) ends.push(m.index + m[0].length)
+  return ends
+})
+const shownWords = ref(0)
+let streamTimer: ReturnType<typeof setInterval> | undefined
+function stopStream() {
+  clearInterval(streamTimer)
+  streamTimer = undefined
+}
+// The whole line suggested: typing through it (which moves text from `ghost` to the line) does not restart it.
+watch(() => ghostFor.value + ghost.value, () => {
+  stopStream()
+  const total = wordEnds.value.length
+  if (!props.stream || props.stream <= 0 || prefersReducedMotion() || total <= 1) {
+    shownWords.value = total
+    return
+  }
+  shownWords.value = 1
+  streamTimer = setInterval(() => {
+    shownWords.value++
+    if (shownWords.value >= wordEnds.value.length) stopStream()
+  }, props.stream)
+})
+onBeforeUnmount(stopStream)
+
+/* How far into `ghost` the user has typed through it. */
+const typedInto = computed(() => (rest.value ? ghost.value.length - rest.value.length : 0))
+
+/* The grey words on screen: what has streamed in and is not typed yet, each with where it ends in `rest`. */
+const shownWordsList = computed(() => {
+  if (!rest.value) return []
+  const end = Math.max(0, (wordEnds.value[shownWords.value - 1] ?? ghost.value.length) - typedInto.value)
+  const shown = rest.value.slice(0, end)
+  let at = 0
+  return splitText(shown, "word").map((piece) => {
+    at += piece.text.length
+    // Keyed by where the word ends in the whole suggestion: typing through it keeps the words that stay.
+    return { ...piece, key: `${piece.kind}:${at + typedInto.value}`, upTo: at }
+  })
+})
+
 function take(part: string) {
   if (!part) return
   model.value += part
@@ -165,7 +225,7 @@ function onKeydown(event: KeyboardEvent) {
     take(nextWord(rest.value))
   } else if (event.key === "ArrowRight" && !event.shiftKey && !event.metaKey) {
     event.preventDefault()
-    take(rest.value)
+    take(props.arrow === "all" ? rest.value : nextWord(rest.value))
   } else if (event.key === "Escape") {
     event.preventDefault()
     event.stopPropagation()
@@ -261,9 +321,18 @@ const announced = computed(() => (rest.value ? labels.value.suggestion.replace("
         <span class="invisible">{{ model }}</span><span
           v-if="rest"
           :key="ghostFor"
-          class="text-muted/70 animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none"
+          class="text-muted/70"
           data-lp-ghost
-        >{{ rest }}</span>
+        ><template v-for="piece in shownWordsList" :key="piece.key"
+          ><template v-if="piece.kind === 'space'">{{ piece.text }}</template
+          ><span
+            v-else
+            class="pointer-events-auto cursor-pointer rounded-[3px] transition-colors duration-(--duration-fast) hover:bg-brand-soft hover:text-ink animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none"
+            data-lp-ghost-word
+            @mousedown.prevent
+            @click="take(rest.slice(0, piece.upTo))"
+          >{{ piece.text }}</span
+        ></template></span>
       </span>
     </div>
     <LpLiveRegion :text="announced" />

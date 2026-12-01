@@ -27,6 +27,7 @@ import { computed } from "vue"
 import { focusLeft, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import LpIcon from "./LpIcon.vue"
+import { parseTimeOfDay, timeOfDay } from "./timeOfDay"
 
 const props = withDefaults(
   defineProps<{
@@ -59,8 +60,8 @@ function onFocusOut(event: FocusEvent) {
 }
 
 const value = computed(() => {
-  const match = /^(\d{2}):(\d{2})/.exec(props.modelValue || "")
-  return match ? new Time(Number(match[1]), Number(match[2])) : undefined
+  const minutes = parseTimeOfDay(props.modelValue)
+  return minutes === undefined ? undefined : new Time(Math.floor(minutes / 60), minutes % 60)
 })
 
 function onUpdate(next: unknown) {
@@ -68,8 +69,7 @@ function onUpdate(next: unknown) {
     emit("update:modelValue", undefined)
     return
   }
-  const pad = (n: unknown) => String(n).padStart(2, "0")
-  emit("update:modelValue", `${pad(next.hour)}:${pad(next.minute)}`)
+  emit("update:modelValue", timeOfDay(Number(next.hour), Number(next.minute)))
 }
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid,

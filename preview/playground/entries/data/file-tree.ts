@@ -1,12 +1,12 @@
 import { reactive } from "vue"
-import { LpFileTree, type FileNode, LpSwitch } from "../../../../src"
+import { LpFileTree, type FileNode, LpSlider, LpSwitch } from "../../../../src"
 import type { EntryDef } from "../shared"
 
 export default {
   name: "FileTree",
   description:
-    "File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `expand` once). `checkable` turns it into a picker — tri-state folders, cascading ticks, and a rolled-up summary of what's selected. Arrows navigate, →/← expand, Space ticks.",
-  components: { LpFileTree, LpSwitch },
+    "File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `expand` once). `checkable` turns it into a picker — tri-state folders, cascading ticks, and a rolled-up summary of what's selected. Arrows navigate, →/← expand, Space ticks.\n\n- Folders slide open beneath themselves: the branch grows while its rows fade and rise in, 18ms apart.\n- A hairline guide runs down every open branch under its folder's chevron; the branch holding the selection (or the pointer) brightens.\n- The selection is one highlight that glides between rows on a spring (bounce 30) and follows its row when folders above it fold.\n- `indent` (default 22px, 18..32) is how far each level steps in. Reduced motion lands everything at once.",
+  components: { LpFileTree, LpSlider, LpSwitch },
   state: () => {
     const s = reactive({
       nodes: [
@@ -62,6 +62,7 @@ export default {
       selected: "",
       checkable: true,
       stats: "",
+      indent: 22,
       onExpand(node: FileNode) {
         if (node.id !== "/instance/mods") return
         // Pretend to fetch the directory listing.
@@ -104,6 +105,9 @@ export default {
   <label class="flex items-center gap-2 text-xs text-muted">
     <LpSwitch v-model="checkable" /> checkable (backup picker)
   </label>
+  <label class="flex items-center gap-3 text-xs text-muted">
+    indent {{ indent }}px <LpSlider v-model="indent" :min="18" :max="32" :step="1" class="flex-1" aria-label="Indent" />
+  </label>
 
   <div class="h-80 rounded-card border border-line bg-surface-raised p-2">
     <LpFileTree
@@ -111,6 +115,7 @@ export default {
       :nodes="nodes"
       :loading-ids="loadingIds"
       :checkable="checkable"
+      :indent="indent"
       show-size
       show-modified
       v-model:selected="selected"
@@ -136,10 +141,17 @@ export default {
       { id: 'launcher.lock', name: 'launcher.lock', kind: 'file', size: 0 },
     ]"
     :expanded="tOpen"
-    :checked="['config']"
-    checkable
+    :selected="tSel"
     show-size
   />
 </div>`,
-  thumbLoop: { every: 1800, frames: [{ tOpen: ["config"] }, { tOpen: [] }] },
+  thumbLoop: {
+    every: 1400,
+    frames: [
+      { tOpen: ["config"], tSel: "config/options.txt" },
+      { tOpen: ["config"], tSel: "config/servers.dat" },
+      { tOpen: ["config"], tSel: "saves" },
+      { tOpen: [], tSel: "launcher.lock" },
+    ],
+  },
 } satisfies EntryDef

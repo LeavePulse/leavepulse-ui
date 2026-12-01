@@ -6,11 +6,23 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts">
+/*
+ * A box to tick, as reka's CheckboxRoot with the kit's field wiring (label,
+ * description, error, palette) and an optional `action` that saves it.
+ *
+ * Ticking is a short sequence, all CSS: the ink fills the box from its centre
+ * on a springy curve, the box swells once (to about 1.08) as the ink lands,
+ * then the tick draws itself in (DrawnMark, shared with the copy button).
+ * Unticking runs it backwards: the tick is rubbed out, then the ink drains
+ * back to the centre. The mixed state draws a dash the same way, and a mixed
+ * box becoming ticked turns its dash into the tick. Under reduced motion each
+ * state is simply there. The colours are the theme's: brand ink, inverse mark.
+ */
 import FieldWrapper from "./FieldWrapper.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
-import { CheckboxIndicator, CheckboxRoot } from "reka-ui"
-import { computed, useId } from "vue"
-import LpIcon from "./LpIcon.vue"
+import { CheckboxRoot } from "reka-ui"
+import { computed, ref, useId } from "vue"
+import DrawnMark from "./DrawnMark.vue"
 import LpLoader from "./LpLoader.vue"
 import { isAttrOn, mergeDescribedBy, useOwnField } from "../composables/useField"
 import { useOptimisticToggle } from "../composables/useOptimisticToggle"
@@ -54,9 +66,14 @@ const { pending, set } = useOptimisticToggle(() => props.action, emit, () => {
   if (wasMixed) emit("update:indeterminate", true)
 })
 
+// The swell is a one-off on a tick given by hand, not a state: a box that
+// mounts ticked, or is ticked by the app, just shows it.
+const swell = ref(false)
+
 function onUpdate(v: boolean | "indeterminate") {
   const checked = v === true
   if (pending.value) return
+  swell.value = checked
   wasMixed = !!props.indeterminate
   if (wasMixed) emit("update:indeterminate", false)
   void set(checked)
@@ -118,14 +135,19 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :aria-describedby="describedBy"
       :aria-busy="pending || undefined"
       :class="description ? 'mt-px' : ''"
-      class="lp-tap relative flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:not-data-[state=indeterminate]:group-hover/check:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-brand data-[state=indeterminate]:border-transparent data-[state=indeterminate]:bg-brand disabled:cursor-not-allowed disabled:opacity-55"
+      class="lp-check lp-tap relative flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:not-data-[state=indeterminate]:group-hover/check:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=indeterminate]:border-transparent disabled:cursor-not-allowed disabled:opacity-55"
+      :data-swell="swell || undefined"
       @update:model-value="onUpdate"
+      @animationend.self="swell = false"
     >
-      <CheckboxIndicator
-        class="flex items-center justify-center text-ink-inverse data-[state=checked]:animate-[indicator-in_140ms_var(--ease-emphasized)] data-[state=indeterminate]:animate-[indicator-in_140ms_var(--ease-emphasized)]"
-      >
-        <LpIcon :name="indeterminate ? 'lucide:minus' : 'lucide:check'" :size="13" :class="pending && 'opacity-0'" />
-      </CheckboxIndicator>
+      <!-- The ink: the box's fill, grown from its centre. -->
+      <span aria-hidden="true" class="lp-check__ink pointer-events-none absolute -inset-px rounded-[inherit] bg-brand" />
+      <DrawnMark
+        :mark="indeterminate ? 'dash' : modelValue ? 'check' : null"
+        :stroke="2.75"
+        class="relative size-[13px] text-ink-inverse"
+        :class="pending && 'opacity-0'"
+      />
       <!-- At once, since the check already gave way to it, and hidden from
            screen readers: the box says aria-busy, and a "Loading…" inside it
            would become part of its name. -->
@@ -146,3 +168,37 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
   </label>
   </FieldWrapper>
 </template>
+
+<style scoped>
+/* Ticking: the ink springs out from the centre; the tick waits for it. */
+.lp-check__ink {
+  scale: 0;
+  transition: scale var(--duration-fast) var(--ease-emphasized) calc(var(--duration-fast) * 0.5);
+}
+.lp-check[data-state="checked"] .lp-check__ink,
+.lp-check[data-state="indeterminate"] .lp-check__ink {
+  scale: 1;
+  transition: scale var(--duration-medium) var(--ease-spring);
+}
+.lp-check {
+  --draw-delay: calc(var(--duration-fast) * 0.6);
+}
+/* Once, as the ink lands. `transform`, so it composes with the press's `scale`. */
+.lp-check[data-swell] {
+  animation: lp-check-swell var(--duration-medium) var(--ease-emphasized) calc(var(--duration-fast) * 0.3);
+}
+@keyframes lp-check-swell {
+  45% {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-check__ink,
+  .lp-check[data-state] .lp-check__ink {
+    transition: none;
+  }
+  .lp-check[data-swell] {
+    animation: none;
+  }
+}
+</style>

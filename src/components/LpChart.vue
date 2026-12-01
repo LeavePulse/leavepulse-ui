@@ -15,6 +15,15 @@ export default { inheritAttrs: false }
  * Interaction is a single crosshair that snaps to the nearest point and reports
  * every series at that index at once, so comparing series is one hover, not one
  * hover per line.
+ *
+ * Bars answer as columns. The hovered column (or the one the arrow keys are on)
+ * gets a ring round its whole stack, every other column's colour mixes toward
+ * the surface (mixed, not faded: the grid stays hidden behind it), and one card
+ * rides beside the column on a spring, on its right when it fits and on its
+ * left otherwise. New data moves every segment's height and offset column by
+ * column, each a beat after its left neighbour; the same move grows the bars up
+ * out of the baseline the first time the chart is seen (see chartMotion).
+ * Reduced motion lands all of it at once.
  */
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { clamp } from "../composables/clamp"
@@ -38,7 +47,7 @@ import {
   type ChartSeries,
   type ChartThreshold,
 } from "./chart"
-import { layoutBars } from "./chartBars"
+import { columnOf, layoutBars } from "./chartBars"
 import { useChartMotion } from "./chartMotion"
 import { useChartScales } from "./chartScales"
 import ChartDataTable from "./ChartDataTable.vue"
@@ -254,7 +263,9 @@ const { el: revealAnchor, revealed } = useReveal({ immediate: () => !props.anima
 // SMIL ignores the reduced-motion media query, so the wipe is skipped here.
 const reduced = usePrefersReducedMotion()
 const still = computed(() => !props.animate || reduced.value)
-const drawing = computed(() => !still.value && revealed.value)
+/* Bars grow up out of the baseline instead (see chartMotion), so they skip the wipe. */
+const wipes = computed(() => !still.value && props.type !== "bar")
+const drawing = computed(() => wipes.value && revealed.value)
 
 onMounted(() => {
   // One element, two observers: hand the composable the same node rather than
@@ -377,6 +388,9 @@ const { settle, presenceOf, drawnSeries, drawnById } = useChartMotion({
   allSeries,
   hidden,
   count,
+  stagger: () => props.type === "bar",
+  waiting: () => !still.value && !(revealed.value && !!svgEl.value),
+  scope: () => root.value,
 })
 
 const labels = computed(() =>
@@ -442,9 +456,12 @@ const lines = computed(() =>
     const g = geoOf(s)
     // A series leaving the data collapses exactly as one being hidden does.
     const p = presenceOf(s.id) * s.enter
-    // Values pulled toward the axis floor, so the curve flattens into it.
+    // Values pulled toward the axis floor, so the curve flattens into it. A
+    // staggered move (a line in a bar chart) carries each point's own arrival.
     const base = clamp(0, g.min, g.max)
-    const values = p === 1 ? s.values : s.values.map((v) => (v == null ? null : base + (v - base) * p))
+    const at = (j: number) => (s.enters ? presenceOf(s.id) * (s.enters[j] ?? s.enter) : p)
+    const values =
+      p === 1 && !s.enters ? s.values : s.values.map((v, j) => (v == null ? null : base + (v - base) * at(j)))
     return {
       ...s,
       values,
@@ -523,7 +540,24 @@ const {
   drawnById,
   scaleOf,
   fmtSeries,
+  columnAt: (slot) => columnOf(bars.value, slot),
 })
+
+/*
+ * The column under the pointer or the arrow keys, as one box: the ring is drawn
+ * round it and the tooltip rides beside it. A peer's hover (syncGroup) marks
+ * only the label, not the ring: that column is being read elsewhere.
+ */
+const activeColumn = computed(() => (active.value >= 0 ? columnOf(bars.value, active.value) : null))
+const RING_GAP = 3
+/* The rest mix toward the surface rather than fade: a faded bar lets the
+   gridlines through and reads as a different, lighter series. */
+const barFill = (b: { color: string; index: number }) =>
+  active.value < 0 || active.value === b.index || !activeColumn.value
+    ? b.color
+    : `color-mix(in oklab, ${b.color} 35%, var(--color-surface))`
+/* The card's spring over bars: firm enough to read as moving to the column, not chasing the pointer. */
+const COLUMN_SPRING = { stiffness: 380, damping: 34 }
 
 // ── animation ──────────────────────────────────
 // One clip rect wipes across the plot; re-keyed when the chart changes KIND so
@@ -708,7 +742,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
                 :x="box.left"
                 :y="0"
                 :height="height"
-                :width="still ? plotWidth(box) : 0"
+                :width="wipes ? 0 : plotWidth(box)"
               >
                 <!-- keySplines is --ease-travel written out: SMIL cannot read a
                      CSS custom property, so the curve is duplicated here. Change
@@ -774,9 +808,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
             stroke-width="1"
           />
 
-          <!-- hovered band highlight -->
+          <!-- hovered band highlight, where no bar answers for the column -->
           <rect
-            v-if="active >= 0 && banded"
+            v-if="active >= 0 && banded && !activeColumn"
             :x="activeX - plotWidth(box) / count / 2"
             :y="box.top"
             :width="plotWidth(box) / count"
@@ -809,9 +843,24 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
               v-for="b in bars"
               :key="b.key"
               :d="b.d"
+              class="lp-chart-bar"
+              data-lp-chart-bar
+              :data-column="b.index"
               :fill="b.color"
-              class="transition-opacity duration-fast"
-              :opacity="active < 0 || active === b.index ? 1 : 0.45"
+              :style="{ fill: barFill(b) }"
+            />
+            <rect
+              v-if="activeColumn"
+              data-lp-chart-ring
+              :x="activeColumn.left - RING_GAP"
+              :y="activeColumn.top - RING_GAP"
+              :width="activeColumn.right - activeColumn.left + RING_GAP * 2"
+              :height="activeColumn.bottom - activeColumn.top + RING_GAP * 2"
+              :rx="4 + RING_GAP"
+              fill="none"
+              stroke="var(--color-ink)"
+              stroke-opacity="0.55"
+              stroke-width="1.5"
             />
 
             <!-- one group per series, so hiding one drops only that curve -->
@@ -957,6 +1006,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :label="labels[active]"
           :rows="tooltipRows"
           :target="tooltipTarget"
+          :spring="activeColumn ? COLUMN_SPRING : undefined"
         />
 
         <button
@@ -996,6 +1046,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 
 
 <style scoped>
+/* A column's colour eases to and from the surface as the hover moves. */
+.lp-chart-bar {
+  transition: fill var(--duration-fast) var(--ease-emphasized);
+}
+
 /*
  * A series leaving, and the axis it was measured against following it.
  *

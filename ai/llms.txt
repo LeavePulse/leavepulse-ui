@@ -21,7 +21,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpCard: Surface container in raised, flat or ghost.
 - LpChecklist: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps.
 - LpCodeBlock: Code with lightweight, theme-aware highlighting (zero-dep tokenizer; ts/js/json/bash/python/rust). Line numbers, wrap, copy, language label. locked=true is read-only; lockToggle adds an editable mode 
-- LpCopyButton: The kit's one copy button: the icon morphs into a tick and back, the tip says Copy then Copied, and a refused clipboard is a state, not an exception. Copies a string or what a (possibly async) functio
+- LpCopyButton: The kit's one copy button: the two pages of its icon slide together and fold away as a tick draws itself in, and come apart again after; the tip says Copy then Copied, and a refused clipboard is a sta
 - LpDeviceFrame: A screenshot or a live view in a device's frame, for landing pages and docs: `browser` (with `url` in its address bar), `phone`, or a desktop `window` (with `title`). The frame uses the theme's tokens
 - LpDivider: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 
 - LpDock: A bar of icon buttons that swell under the mouse, the neighbours less with distance, for aiming at small targets in a dense quick bar (the launcher's apps, instances, tools).
@@ -80,8 +80,9 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpTagsInput: Free-form list of short values.
 - LpTextarea: Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field.
 - LpTimeField: Time of day as hour and minute segments (reka TimeField): type or step with the arrow keys. Model is "HH:mm", like a native time input, but the clock is fixed by `hourCycle` (24 by default) instead of
+- LpTimeScrubber: A time of day picked by scrubbing a ruler under a fixed mark; the model is the same "HH:mm" as LpTimeField.
 - LpTreeSelect: A pick from a tree: region then node, a permission node, a category path. The trigger shows the pick as its path ("Europe › Germany › fra-1"), or the count with `multiple`.
-- LpUploadList: Files on their way up, each with its own bar: worlds, modpacks, plugins, backups. `useUploadQueue({ upload, concurrency })` runs them (a few at a time, progress, cancel through an AbortSignal, retry) 
+- LpUploadList: Files on their way up, each a chip that fills as it sends: worlds, modpacks, plugins, backups. `useUploadQueue({ upload, concurrency })` runs them (a few at a time, progress, cancel through an AbortSi
 - LpVideoCompress: Trim and shrink a video on the person's own machine before it is uploaded, so the upload costs only the part that matters.
 - LpVideoPlayer: A video with the kit's own controls, the same in Chromium, Firefox and WebKitGTK and in every theme.
 - LpVideoTrim: Pick a stretch of a video, and optionally an area of its picture, for a server to cut (ffmpeg) or blur.
@@ -149,10 +150,12 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 
 ## AI
 
-- LpAgentStatus: What an assistant or a background agent is up to, as an orb and a line: thinking, searching, writing, waiting on the person, done or failed.
+- LpAgentStatus: What an assistant or a background agent is up to, as a mark and a line: thinking, searching, writing, waiting on the person, done or failed.
 - LpChatComposer: Where a message to an assistant (or a person) is written.
 - LpContextMeter: How full an AI chat's context window is, and with what: a field of dots, one per 1k tokens (20 × 10), each kind of content in its own band and tone, or the same as one bar.
 - LpGhostInput: A field that offers the rest of the line greyed after the caret: a search that knows the common queries, a command, a prompt.
+- LpSelectionActions: AI actions on selected text: select a phrase and a small pill appears under it (above it when there is no room) with what can be done to it.
+- LpThinkingTrace: How an assistant got to its answer, step by step, then out of the way.
 
 ## Overlays and feedback
 
@@ -207,7 +210,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpApp: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
 - LpAppShell: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
 - LpBentoCard: One cell of LpBentoGrid: a visual on top (the default slot), then an icon, a title and a line under it. `cols` / `rows` span the grid; `href` makes the whole card a link whose arrow nudges on hover.
-- LpCheckbox: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
+- LpCheckbox: A box to tick, as reka's CheckboxRoot with the kit's field wiring (label, description, error, palette) and an optional `action` that saves it.
 - LpCommandScope: 
 - LpConfirmHost: Renders the requests made through `confirm()` / `useConfirm()`. Mount one near the app root, next to LpToaster.
 - LpContextSwitcher: Which of an app's contexts the rail is showing — a server, a workspace, a machine, a part of the product — and the menu to change it. Every app used to draw this into the rail's header slot itself, ea

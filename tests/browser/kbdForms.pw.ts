@@ -972,7 +972,7 @@ test.describe("LpGhostInput", () => {
     await tab(page, page.getByTestId("after-ghost"))
   })
 
-  test("→ takes all of it, Ctrl+→ one word", async ({ page }) => {
+  test("Ctrl+→ and → each take one word", async ({ page }) => {
     await go(page, "ghost")
     const input = page.getByRole("textbox", { name: "Query" })
     await tab(page, input)

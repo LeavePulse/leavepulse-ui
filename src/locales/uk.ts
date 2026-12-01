@@ -24,6 +24,7 @@ import type { EmojiPickerLabels } from "../components/LpEmojiPicker.vue"
 import type { WaveformLabels } from "../components/LpWaveform.vue"
 import type { LikeButtonLabels } from "../components/LpLikeButton.vue"
 import type { ImageAccordionLabels } from "../components/LpImageAccordion.vue"
+import type { TimeScrubberLabels } from "../components/LpTimeScrubber.vue"
 import type { ContextMeterLabels } from "../components/LpContextMeter.vue"
 import type { OtpInputLabels } from "../components/LpOtpInput.vue"
 import type { PaletteControlLabels } from "../composables/usePaletteCommands"
@@ -88,8 +89,10 @@ import type { PasswordStrengthLabels } from "../components/passwordStrength"
 import type { SortableListLabels } from "../components/LpSortableList.vue"
 import type { SplitPaneLabels } from "../components/LpSplitPane.vue"
 import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
+import type { ThinkingTraceLabels } from "../components/LpThinkingTrace.vue"
 import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
+import type { SelectionActionsLabels } from "../components/LpSelectionActions.vue"
 import type { SoundToggleLabels } from "../components/LpSoundToggle.vue"
 import type { CarouselLabels } from "../components/LpCarousel.vue"
 import type { RatingLabels } from "../components/LpRating.vue"
@@ -157,6 +160,7 @@ export type KitLabels = {
   emojiPicker: FullLabels<EmojiPickerLabels>
   waveform: FullLabels<WaveformLabels>
   imageAccordion: FullLabels<ImageAccordionLabels>
+  timeScrubber: FullLabels<TimeScrubberLabels>
   contextMeter: FullLabels<ContextMeterLabels>
   otpInput: FullLabels<OtpInputLabels>
   codeBlock: FullLabels<CodeBlockLabels>
@@ -214,8 +218,10 @@ export type KitLabels = {
   splitPane: FullLabels<SplitPaneLabels>
   layoutCanvas: { closeTab: string }
   agentStatus: FullLabels<AgentStatusLabels>
+  thinkingTrace: FullLabels<ThinkingTraceLabels>
   chatComposer: FullLabels<ChatComposerLabels>
   ghostInput: FullLabels<GhostInputLabels>
+  selectionActions: FullLabels<SelectionActionsLabels>
   soundToggle: FullLabels<SoundToggleLabels>
   carousel: FullLabels<CarouselLabels>
   rating: FullLabels<RatingLabels>
@@ -326,6 +332,7 @@ export const uk: KitLabels = {
     keep: "Редагувати далі",
   },
   imageAccordion: { openImage: "Відкрити зображення в новій вкладці", copyAddress: "Копіювати адресу зображення" },
+  timeScrubber: { name: "Час", now: "Зараз", roundHour: "Округлити до години", hourEarlier: "На годину раніше", hourLater: "На годину пізніше" },
   contextMeter: { title: "Контекст", of: "з {limit} токенів", reading: "{used} з {limit} токенів ({percent})", copy: "Копіювати розподіл" },
   otpInput: { verified: "Підтверджено", rejected: "Невірний код" },
   waveform: { position: "{time} з {total}", seek: "Позиція" },
@@ -409,6 +416,8 @@ export const uk: KitLabels = {
     done: "Додати",
     keys: "Enter, щоб додати · Esc, щоб повернутися",
     invalid: "Це не посилання: воно має починатися з http:// або https://",
+    tooBig: "{name} завеликий: {size}, можна до {limit}",
+    wrongType: "{name}: такі файли сюди не приймаються",
   },
   editable: { edit: "Змінити", empty: "Порожньо", saving: "Збереження…", failed: "Не вдалося зберегти", required: "Не може бути порожнім" },
   fileTree: {
@@ -682,6 +691,13 @@ export const uk: KitLabels = {
     done: "Готово",
     error: "Щось пішло не так",
   },
+  thinkingTrace: {
+    thinking: "Думає",
+    thoughtFor: "Думав {time}",
+    show: "Показати кроки",
+    hide: "Сховати кроки",
+    copy: "Копіювати кроки",
+  },
   chatComposer: {
     placeholder: "Повідомлення…",
     send: "Надіслати",
@@ -739,6 +755,19 @@ export const uk: KitLabels = {
     retroNote: "8-бітні сигнали, приглушені фільтром, щоб не дзижчали. Для піксельного вигляду.",
   },
   ghostInput: { suggestion: "Підказка: {text}. Натисніть Tab, щоб прийняти." },
+  selectionActions: {
+    actions: "Дії з виділеним",
+    explain: "Пояснити",
+    improve: "Покращити",
+    shorten: "Скоротити",
+    more: "Більше дій",
+    thinking: "Думаю…",
+    rewritten: "Переписано",
+    failed: "Не вдалося",
+    close: "Закрити",
+    copy: "Копіювати",
+    hint: "Дії з виділеним: натисніть {keys}",
+  },
   layoutCanvas: { closeTab: "Закрити {title}" },
   splitPane: { divider: "Змінити розмір панелей", reset: "Скинути розмір", collapse: "Згорнути", expand: "Розгорнути" },
   avatarGroup: { group: "Люди", more: "ще {n}" },

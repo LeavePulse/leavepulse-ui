@@ -1,12 +1,12 @@
 import { reactive } from "vue"
-import { LpButton, LpChart, LpSwitch } from "../../../../src"
+import { LpButton, LpChart, LpSegmented, LpSwitch } from "../../../../src"
 import type { EntryDef } from "../shared"
 
 export default {
   name: "Chart",
   description:
-    "Line, area and bar charts off one data shape.\n\n- Hover snaps a crosshair to the nearest point and reads every series at once; the legend toggles series.\n- Annotations: `thresholds` draws reference lines or bands (`to`); `markers` pins events to an x position.\n- Accessibility: the plot is keyboard reachable (arrows, Home, End, Enter), reads out a generated summary, and `data-table` adds a visually hidden table of the values.\n- Loading: `loading` keeps the plot's height and pulses a stand-in of the chart's type (bars, or a line; tick stubs on the axes), then swaps to the marks. An empty chart shows LpEmptyState.\n\nA series can draw itself another way than the chart: `type: \"bar\" | \"line\" | \"area\"` per series makes a combo (players as bars, TPS as a line on the right axis).",
-  components: { LpChart, LpButton, LpSwitch },
+    "Line, area and bar charts off one data shape.\n\n- Hover snaps a crosshair to the nearest point and reads every series at once; the legend toggles series.\n- Annotations: `thresholds` draws reference lines or bands (`to`); `markers` pins events to an x position.\n- Accessibility: the plot is keyboard reachable (arrows, Home, End, Enter), reads out a generated summary, and `data-table` adds a visually hidden table of the values.\n- Loading: `loading` keeps the plot's height and pulses a stand-in of the chart's type (bars, or a line; tick stubs on the axes), then swaps to the marks. An empty chart shows LpEmptyState.\n\nA series can draw itself another way than the chart: `type: \"bar\" | \"line\" | \"area\"` per series makes a combo (players as bars, TPS as a line on the right axis).\n\nBars answer as columns: hover one (or Tab in and use the arrows) and it gets a ring round its whole stack while the rest mix toward the surface, and one card glides beside it on a spring. Switch Day / Week on the stacked chart: every segment moves its height and offset column by column, each a beat after its left neighbour; the bars grow up out of the baseline the same way when first seen.",
+  components: { LpChart, LpButton, LpSegmented, LpSwitch },
   state: () =>
     reactive({
       loading: false,
@@ -37,12 +37,29 @@ export default {
         { name: "Budget", data: Array(12).fill(60), dashed: true, color: "var(--color-danger)" },
       ],
       months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-      spend: [
-        { name: "Compute", data: [320, 340, 310, 380, 420, 460] },
-        { name: "Storage", data: [90, 95, 120, 118, 140, 160] },
-        { name: "Egress", data: [40, 62, 55, 80, 74, 96] },
+      period: "day",
+      periods: [
+        { value: "day", label: "Day" },
+        { value: "week", label: "Week" },
       ],
-      quarters: ["W1", "W2", "W3", "W4", "W5", "W6"],
+      spendBy: {
+        day: {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          series: [
+            { name: "Compute", data: [46, 52, 49, 58, 61, 34, 29] },
+            { name: "Storage", data: [14, 15, 15, 16, 17, 17, 18] },
+            { name: "Egress", data: [9, 12, 8, 15, 18, 6, 5] },
+          ],
+        },
+        week: {
+          labels: ["W1", "W2", "W3", "W4", "W5", "W6", "W7"],
+          series: [
+            { name: "Compute", data: [320, 340, 310, 380, 420, 460, 410] },
+            { name: "Storage", data: [90, 95, 120, 118, 140, 160, 172] },
+            { name: "Egress", data: [40, 62, 55, 80, 74, 96, 88] },
+          ],
+        },
+      },
       gapped: [
         { name: "Sensor", data: [12, 15, null, null, 22, 19, 24, 30, null, 27, 31, 28] },
       ],
@@ -109,13 +126,18 @@ export default {
   <LpChart
     type="bar"
     :loading="loading"
-    :series="spend"
-    :labels="quarters"
+    :series="spendBy[period].series"
+    :labels="spendBy[period].labels"
     stacked
     title="Infrastructure spend"
+    subtitle="Hover a column, or Tab in and use the arrows"
     unit=" €"
     :height="200"
-  />
+  >
+    <template #actions>
+      <LpSegmented v-model="period" :options="periods" size="sm" aria-label="Period" />
+    </template>
+  </LpChart>
 
   <LpChart
     type="bar"

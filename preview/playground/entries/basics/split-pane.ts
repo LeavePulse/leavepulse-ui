@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "SplitPane",
   description:
-    "Two panes with a divider dragged between them: a list and its detail, code and its preview. Nest one in a pane for three.\n\n- `v-model` is the start pane's share in percent (unbound, it keeps its own from `defaultSize`); `persist` remembers it.\n- `min`/`max` bound it. `collapsible` lets the start pane fold away: double-click the divider or press Enter on it, and it comes back to where it was; dragging well below `min` snaps it shut.\n- The divider is a separator to the keyboard: arrows 2% (Shift 10%), Home/End to the bounds. Follows the reading direction.\n- Right-click the divider: Reset size, and Collapse/Expand when `collapsible`.\n- `direction=\"vertical\"` stacks the panes.",
+    "Two panes with a divider dragged between them: a list and its detail, code and its preview. Nest one in a pane for three.\n\n- `v-model` is the start pane's share in percent (unbound, it keeps its own from `defaultSize`); `persist` remembers it.\n- `min`/`max` bound it. `collapsible` lets the start pane fold away: double-click the divider or press Enter on it, and it comes back to where it was; dragging well below `min` snaps it shut.\n- It resists as it nears `min`: within the last `resistance` percent (default 8, 0..30) a drag gives ever less ground. Pulled past half of `min`, a collapsible pane lets go and folds on a spring (bounce 30), with the kit's `close` sound; dragging back out unfolds it (`open`).\n- The divider is a separator to the keyboard: arrows 2% (Shift 10%), Home/End to the bounds. Follows the reading direction.\n- Right-click the divider: Reset size, and Collapse/Expand when `collapsible`.\n- `direction=\"vertical\"` stacks the panes.",
   components: { LpSplitPane },
   state: () => reactive({ left: 30, top: 60 }),
   template: `<div class="flex w-[40rem] max-w-full flex-col gap-2">
@@ -22,7 +22,7 @@ export default {
       </LpSplitPane>
     </template>
   </LpSplitPane>
-  <p class="text-xs text-muted">list {{ Math.round(left) }}% · body {{ Math.round(top) }}% · double-click the side divider to fold the list</p>
+  <p class="text-xs text-muted">list {{ Math.round(left) }}% · body {{ Math.round(top) }}% · drag the side divider toward 18% and feel it hold, then past it to fold the list</p>
 </div>`,
   thumb: `<LpSplitPane :model-value="tLeft" class="h-32 w-64 rounded-card border border-line bg-surface-raised">
   <template #start><div class="p-2 text-xs text-muted">List</div></template>

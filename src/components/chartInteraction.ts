@@ -5,6 +5,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { useChartSync } from "../composables/useChartSync"
 import { nodeWindow } from "../composables/useView"
 import { chartSummary, nearestIndex, plotHeight, plotWidth, xAt, yAt, type Box, type NormalSeries } from "./chart"
+import type { ChartColumn } from "./chartBars"
 import { CHART_CARD_W } from "./chartOverlays"
 import { ZOOM_STEP, clampRange, slotOf, sourceOf, zoomRange, type ChartRange, type ChartView } from "./chartWindow"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -58,6 +59,8 @@ export interface ChartInteractionOptions<S extends InteractiveSeries> {
   drawnById: Ref<ReadonlyMap<string, { values: (number | null)[] }>>
   scaleOf: (series: { axis: "left" | "right" }) => AxisRange
   fmtSeries: (series: { axis: "left" | "right" }, value: number) => string
+  /** The bars drawn at a slot, as one box; the card then sits beside that column. */
+  columnAt?: (slot: number) => ChartColumn | null
 }
 
 const CARD_GAP = 14
@@ -230,6 +233,20 @@ export function useChartInteraction<S extends InteractiveSeries>(options: ChartI
    * or bottom edge.
    */
   const tooltipTarget = computed(() => {
+    /*
+     * Over bars the card belongs to the whole column: beside its stack, level
+     * with the stack's middle, on the right when the card fits there and on the
+     * left otherwise. It does not follow the pointer up and down the bar.
+     */
+    const column = crosshair.value < 0 ? null : (options.columnAt?.(crosshair.value) ?? null)
+    if (column) {
+      const flip = column.right + CARD_GAP + CHART_CARD_W > box.value.width
+      const y = Math.min(
+        Math.max((column.top + column.bottom) / 2, box.value.top + 8),
+        box.value.top + plotHeight(box.value) - 8,
+      )
+      return { x: flip ? column.left - CARD_GAP : column.right + CARD_GAP, y, flip }
+    }
     const flip = activeX.value > box.value.width - CHART_CARD_W
     const y = Math.min(
       Math.max(pointer.value.y, box.value.top + 8),

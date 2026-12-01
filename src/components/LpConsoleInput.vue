@@ -279,6 +279,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => "relative")
           ref="field"
           v-model="line"
           :suggestion="suggestion"
+          :stream="0"
+          arrow="all"
           :placeholder="labels.placeholder"
           :disabled="disabled"
           :aria-label="labels.input"

@@ -29,7 +29,7 @@ export interface ChartBarInput<S extends { id: string; color: string; values: re
   /** The visible series, in drawing order. */
   series: readonly S[]
   /** The drawn (animated) copy of each series by id: its values and how far it has arrived. */
-  drawn: ReadonlyMap<string, { values: readonly (number | null)[]; enter: number }>
+  drawn: ReadonlyMap<string, { values: readonly (number | null)[]; enter: number; enters?: readonly number[] }>
   count: number
   box: Box
   stacked: boolean
@@ -62,7 +62,8 @@ export function layoutBars<S extends { id: string; color: string; values: readon
     for (let i = 0; i < count; i++) {
       const raw = drawn ? drawn.values[i] : s.values[i]
       if (raw == null) continue
-      const v = raw * (drawn?.enter ?? 1)
+      // A staggered move carries each column's own arrival; otherwise the series'.
+      const v = raw * (drawn?.enters?.[i] ?? drawn?.enter ?? 1)
       const centre = xAt(i, count, box, true)
       const x = stacked ? centre - inner / 2 : centre - inner / 2 + si * slot
       let y: number
@@ -126,6 +127,29 @@ export function layoutBars<S extends { id: string; color: string; values: readon
 
   for (const b of out) {
     b.d = barPath(b.x, b.y, b.w, b.h, 4, { top: b.roundTop, bottom: b.roundBottom })
+  }
+  return out
+}
+
+/** A column's outline: the box round every bar drawn at slot `index`, or null when none has height. */
+export interface ChartColumn {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+export function columnOf(bars: readonly ChartBar[], index: number): ChartColumn | null {
+  let out: ChartColumn | null = null
+  for (const b of bars) {
+    if (b.index !== index || b.h <= 0) continue
+    if (!out) out = { left: b.x, right: b.x + b.w, top: b.y, bottom: b.y + b.h }
+    else {
+      out.left = Math.min(out.left, b.x)
+      out.right = Math.max(out.right, b.x + b.w)
+      out.top = Math.min(out.top, b.y)
+      out.bottom = Math.max(out.bottom, b.y + b.h)
+    }
   }
   return out
 }

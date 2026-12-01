@@ -37,11 +37,21 @@ export type CopyValue =
  * spinner. Note the browser's clipboard wants the write to stay close to the
  * click; a getter that takes seconds may be refused, which surfaces as the
  * `failed` state and the `error` event rather than as an exception.
+ *
+ * The confirmation is one drawing, not two glyphs: the two pages of the copy
+ * icon slide onto each other and fold away, and the tick then draws itself in
+ * with its pen (DrawnMark, shared with LpCheckbox). Going back, the tick is
+ * rubbed out and the pages come apart again. With `sheen`, a soft band of
+ * light crosses the text that was copied at the same moment (sheenOnce, which
+ * a host copying by another route calls itself).
  */
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed, ref, useAttrs } from "vue"
 import { COPY_LABELS, useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
+import { sheenOnce } from "../composables/sheen"
+import { isHTMLElement } from "../composables/realm"
+import DrawnMark from "./DrawnMark.vue"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpTooltip from "./LpTooltip.vue"
@@ -75,9 +85,15 @@ const props = withDefaults(
     disabled?: boolean
     /** Where the tip opens. */
     side?: "top" | "right" | "bottom" | "left"
+    /**
+     * A soft band of light crosses the copied text when the copy lands.
+     * `true` runs it over the element holding the button (the field it sits
+     * in, beside its text); an element runs it over that one. Off by default.
+     */
+    sheen?: boolean | HTMLElement | null
     labels?: Partial<CopyButtonLabels>
   }>(),
-  { size: "sm", variant: "ghost", toast: false, side: "top" },
+  { size: "sm", variant: "ghost", toast: false, side: "top", sheen: false },
 )
 
 const emit = defineEmits<{
@@ -124,9 +140,17 @@ async function run() {
   busy.value = false
   if (await copy(value, { toast: props.toast })) {
     failed.value = false
+    shine()
     if (value instanceof Blob) emit("copied", "", value)
     else emit("copied", value)
   } else fail(new Error("Clipboard unavailable"))
+}
+
+const button = ref<{ $el?: unknown } | null>(null)
+function shine() {
+  if (!props.sheen) return
+  const el = button.value?.$el
+  sheenOnce(props.sheen === true ? (isHTMLElement(el) ? el.parentElement : null) : props.sheen)
 }
 
 function fail(error: unknown) {
@@ -146,6 +170,7 @@ const attrs = useAttrs()
 <template>
   <LpTooltip :content="tip" :label="!label" :side="side">
     <LpButton
+      ref="button"
       v-bind="attrs"
       :variant="variant"
       :size="size"
@@ -155,21 +180,23 @@ const attrs = useAttrs()
       :data-state="state"
       @click="run"
     >
-      <span class="relative inline-grid shrink-0 place-items-center" :style="{ width: `${iconSize}px`, height: `${iconSize}px` }">
-        <!-- Both glyphs are always there and trade places, so the change is a
-             morph in one spot rather than one icon replacing another. -->
-        <LpIcon
-          name="lucide:copy"
-          :size="iconSize"
-          class="lp-glyph-swap col-start-1 row-start-1"
-          :data-on="state === 'idle' || undefined"
-        />
-        <LpIcon
-          name="lucide:check"
-          :size="iconSize"
-          class="lp-glyph-swap col-start-1 row-start-1 text-action"
-          :data-on="state === 'copied' || undefined"
-        />
+      <span class="lp-copy-glyph relative inline-grid shrink-0 place-items-center" :data-state="state" :style="{ width: `${iconSize}px`, height: `${iconSize}px` }">
+        <!-- One drawing in one spot: the copy icon's two pages merge and fold
+             away as the tick draws in over them. -->
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="lp-copy-glyph__pages col-start-1 row-start-1 size-full"
+        >
+          <rect data-page="front" x="8" y="8" width="14" height="14" rx="2" />
+          <path data-page="back" d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </svg>
+        <DrawnMark :mark="state === 'copied' ? 'check' : null" class="col-start-1 row-start-1 size-full text-action" />
         <LpIcon
           name="lucide:x"
           :size="iconSize"
@@ -184,3 +211,41 @@ const attrs = useAttrs()
   <LpLiveRegion :text="state === 'idle' ? '' : tip" />
 </template>
 
+
+<style scoped>
+/*
+ * Idle → copied: the pages slide 3 units each onto the middle (fast), then
+ * the merged page shrinks and fades while the tick draws in over it. Coming
+ * back the tick goes first and the pages return a beat later.
+ */
+.lp-copy-glyph {
+  --draw-delay: calc(var(--duration-fast) * 0.7);
+}
+.lp-copy-glyph__pages > * {
+  transform-origin: 12px 12px;
+  transition:
+    translate var(--duration-fast) var(--ease-emphasized) calc(var(--duration-fast) * 0.4),
+    scale var(--duration-fast) var(--ease-spring) calc(var(--duration-fast) * 0.4),
+    opacity var(--duration-fast) ease calc(var(--duration-fast) * 0.4);
+}
+.lp-copy-glyph:not([data-state="idle"]) .lp-copy-glyph__pages > * {
+  scale: 0.5;
+  opacity: 0;
+  transition:
+    translate var(--duration-fast) var(--ease-emphasized),
+    scale var(--duration-fast) var(--ease-emphasized) calc(var(--duration-fast) * 0.6),
+    opacity var(--duration-fast) ease calc(var(--duration-fast) * 0.6);
+}
+.lp-copy-glyph[data-state="copied"] [data-page="front"] {
+  translate: -3px -3px;
+}
+.lp-copy-glyph[data-state="copied"] [data-page="back"] {
+  translate: 3px 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-copy-glyph__pages > *,
+  .lp-copy-glyph:not([data-state="idle"]) .lp-copy-glyph__pages > * {
+    transition: none;
+  }
+}
+</style>

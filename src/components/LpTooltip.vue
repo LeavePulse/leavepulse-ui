@@ -70,6 +70,7 @@ import { PANEL_SURFACE, TOOLTIP_ANIM } from "./dropdown"
 import { useTouchHold } from "../composables/useTouchHold"
 import { prefersReducedMotion } from "../composables/easing"
 import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../composables/useView"
+import { useTravel } from "../composables/useTravelGroup"
 
 const props = withDefaults(
   defineProps<{
@@ -366,6 +367,26 @@ watch(heldOpen, (held, _, onCleanup) => {
 
 onBeforeUnmount(stopSpring)
 
+/*
+ * Under an LpTooltipProvider the tips are one travelling tip (useTravelGroup):
+ * the next one starts where the last stood and springs to its own trigger,
+ * and each grows out of its trigger and drains back into it (`lp-tip-glide`).
+ * A followed tip is pinned to the pointer, so it never travels.
+ */
+const travel = useTravel({
+  lane: "tips",
+  open,
+  panel: () => tipBody.value?.parentElement ?? null,
+  close: () => {
+    heldOpen.value = false
+    root.value?.onClose()
+    wanted.value = false
+    open.value = false
+  },
+  enabled: () => !props.followCursor,
+})
+const glide = computed(() => travel.grouped && !props.followCursor)
+
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
@@ -537,9 +558,10 @@ const triggerProps = computed(() =>
           :class="[
             PANEL_SURFACE,
             TOOLTIP_ANIM,
+            glide && 'lp-tip-glide',
             'z-(--z-tooltip) max-w-[min(20rem,90vw)] px-2.5 py-1.5 text-xs text-ink',
           ]"
-          :style="followCursor ? { translate: `${offset.x}px ${offset.y}px` } : undefined"
+          :style="followCursor ? { translate: `${offset.x}px ${offset.y}px` } : travel.style.value"
         >
           <div ref="tipBody"><slot name="content">{{ content }}</slot></div>
         </TooltipContent>
@@ -564,5 +586,38 @@ const triggerProps = computed(() =>
 :has(> [data-lp-follow]),
 [data-lp-follow] {
   pointer-events: none;
+}
+
+/*
+ * A glide tip (in a travel group) grows out of its trigger and drains back
+ * into it: scaled from the edge facing the trigger (reka's transform origin),
+ * on the kit's spring curve in and quicker out. Unlayered, so it wins over
+ * TOOLTIP_ANIM's utilities. Reduced motion keeps the plain fade.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-tip-glide {
+    transform-origin: var(--reka-tooltip-content-transform-origin);
+  }
+  .lp-tip-glide[data-state="delayed-open"],
+  .lp-tip-glide[data-state="instant-open"] {
+    animation: lp-tip-grow var(--duration-medium) var(--ease-spring);
+  }
+  .lp-tip-glide[data-state="closed"] {
+    animation: lp-tip-drain var(--duration-fast) var(--ease-emphasized) forwards;
+  }
+}
+@keyframes lp-tip-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+    filter: blur(3px);
+  }
+}
+@keyframes lp-tip-drain {
+  to {
+    opacity: 0;
+    transform: scale(0.35);
+    filter: blur(3px);
+  }
 }
 </style>

@@ -400,14 +400,15 @@
   }
 }
 /*
- * Tree/list row reveal: a row fades in while sliding from its parent's indent,
- * so an expanding branch reads as unfolding outward rather than popping. Used by
- * LpFileTree, which staggers it per row via --row-delay.
+ * Tree/list row reveal: a row fades in while rising from just under its place
+ * and sliding out from its parent's indent, so an expanding branch reads as
+ * unfolding beneath its folder rather than popping. Used by LpFileTree, which
+ * staggers it per row via --row-delay.
  */
 @keyframes tree-row-in {
   from {
     opacity: 0;
-    transform: translateX(-6px);
+    transform: translate(-4px, 6px);
   }
   to {
     opacity: 1;

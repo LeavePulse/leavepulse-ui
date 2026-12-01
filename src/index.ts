@@ -871,3 +871,16 @@ export { default as LpLikeButton, type LikeButtonLabels, type LikeButtonPart } f
 export type { ReactionChoice } from "./components/LpReactions.vue"
 export { default as LpContextMeter, type ContextMeterLabels } from "./components/LpContextMeter.vue"
 export type { OtpInputLabels } from "./components/LpOtpInput.vue"
+export { default as LpTimeScrubber, type TimeScrubberLabels } from "./components/LpTimeScrubber.vue"
+export { parseTimeOfDay, formatTimeOfDay, displayTimeOfDay } from "./components/timeOfDay"
+export { default as LpThinkingTrace, type ThinkingStep, type ThinkingTraceLabels } from "./components/LpThinkingTrace.vue"
+export { sheenOnce } from "./composables/sheen"
+export { springEasing } from "./composables/useSpring"
+export {
+  default as LpSelectionActions,
+  type SelectionAction,
+  type SelectionActionEvent,
+  type SelectionActionsLabels,
+  type SelectionActionsPart,
+  type SelectionReplaceEvent,
+} from "./components/LpSelectionActions.vue"

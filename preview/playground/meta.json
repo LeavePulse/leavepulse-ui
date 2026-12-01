@@ -456,10 +456,52 @@
     "description": "The line, in place of the state's own word."
    },
    {
+    "name": "steps",
+    "type": "string[] | undefined",
+    "required": false,
+    "description": "Lines to roll through while the agent works, one every `stepEvery` ms; the line stays on the last until the state changes."
+   },
+   {
+    "name": "stepEvery",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2000",
+    "description": "Ms each step stays before the line rolls to the next, 800..6000."
+   },
+   {
     "name": "elapsed",
     "type": "boolean | undefined",
     "required": false,
     "description": "Count the seconds since the agent started working."
+   },
+   {
+    "name": "elapsedFormat",
+    "type": "\"clock\" | \"tenths\" | undefined",
+    "required": false,
+    "default": "\"clock\"",
+    "description": "How the count is written: `clock` \"2m 5s\", whole seconds; `tenths` \"2.1s\", its digits rolling.",
+    "choices": [
+     "clock",
+     "tenths"
+    ]
+   },
+   {
+    "name": "mark",
+    "type": "\"orb\" | \"rays\" | \"pixel\" | undefined",
+    "required": false,
+    "default": "\"orb\"",
+    "description": "The mark beside the line: a swirling `orb`, turning `rays`, or a 3×3 `pixel` grid.",
+    "choices": [
+     "orb",
+     "rays",
+     "pixel"
+    ]
+   },
+   {
+    "name": "pill",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Draw it as a raised capsule; its width eases as the line changes."
    },
    {
     "name": "size",
@@ -476,7 +518,7 @@
     "name": "orbOnly",
     "type": "boolean | undefined",
     "required": false,
-    "description": "Only the orb; the line is still the orb's accessible name."
+    "description": "Only the mark; the line is still the mark's accessible name."
    },
    {
     "name": "labels",
@@ -3935,6 +3977,13 @@
     ]
    },
    {
+    "name": "sheen",
+    "type": "boolean | HTMLElement | null | undefined",
+    "required": false,
+    "default": "false",
+    "description": "A soft band of light crosses the copied text when the copy lands.\n`true` runs it over the element holding the button (the field it sits\nin, beside its text); an element runs it over that one. Off by default."
+   },
+   {
     "name": "labels",
     "type": "Partial<CopyButtonLabels> | undefined",
     "required": false
@@ -5098,6 +5147,13 @@
     "description": "Also take an address: dropped from another page, pasted, or typed after\n\"or a link\". Arrives as the `link` event."
    },
    {
+    "name": "refusals",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show what was refused in the zone: each file as a chip with its reason\nthat shakes and drops out, read out as well. On by default; off when\nthe app says it its own way (the `rejected` event fires either way)."
+   },
+   {
     "name": "labels",
     "type": "Partial<DropzoneLabels> | undefined",
     "required": false
@@ -5559,6 +5615,13 @@
     "description": "Row icon size in px."
    },
    {
+    "name": "indent",
+    "type": "number | undefined",
+    "required": false,
+    "default": "22",
+    "description": "How far each level steps in, in px, 18..32. The branch guides follow it."
+   },
+   {
     "name": "typeIcons",
     "type": "boolean | undefined",
     "required": false,
@@ -5741,6 +5804,18 @@
     "type": "number",
     "required": true,
     "description": "Nesting depth, 0 at the root — drives the indent guide and aria-level."
+   },
+   {
+    "name": "indent",
+    "type": "number",
+    "required": true,
+    "description": "Px each level steps in."
+   },
+   {
+    "name": "activeBranchId",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The folder whose branch holds the selection: its guide brightens."
    },
    {
     "name": "expanded",
@@ -6171,8 +6246,26 @@
     "name": "debounce",
     "type": "number | undefined",
     "required": false,
-    "default": "200",
-    "description": "Milliseconds of quiet before asking."
+    "default": "500",
+    "description": "Milliseconds of quiet before asking: 150..1500. Short reads as the field finishing your words; long, as an offer once you pause."
+   },
+   {
+    "name": "stream",
+    "type": "number | undefined",
+    "required": false,
+    "default": "45",
+    "description": "Milliseconds between one suggested word and the next: 0..150. 0 shows the suggestion whole."
+   },
+   {
+    "name": "arrow",
+    "type": "\"word\" | \"all\" | undefined",
+    "required": false,
+    "default": "\"word\"",
+    "description": "What → at the end takes: the next `word` of the suggestion, or `all` of it (a shell's habit).",
+    "choices": [
+     "word",
+     "all"
+    ]
    },
    {
     "name": "minChars",
@@ -12149,6 +12242,109 @@
    }
   ]
  },
+ "LpSelectionActions": {
+  "props": [
+   {
+    "name": "actions",
+    "type": "SelectionAction[] | undefined",
+    "required": false,
+    "description": "The actions, in order. Defaults to Explain (a note), Improve and Shorten, which only emit `action`."
+   },
+   {
+    "name": "visible",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2",
+    "description": "How many actions show before the chevron: 1..6."
+   },
+   {
+    "name": "think",
+    "type": "number | undefined",
+    "required": false,
+    "default": "900",
+    "description": "Least ms of thinking before new words arrive: 300..2000. A rewrite faster than that reads as nothing happened."
+   },
+   {
+    "name": "stagger",
+    "type": "number | undefined",
+    "required": false,
+    "default": "60",
+    "description": "Ms between one arriving word and the next: 0..150."
+   },
+   {
+    "name": "shortcut",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"Alt+Enter\"",
+    "description": "The chord that takes focus from the selection into the pill."
+   },
+   {
+    "name": "placement",
+    "type": "\"top\" | \"bottom\" | undefined",
+    "required": false,
+    "default": "\"bottom\"",
+    "description": "Where the pill prefers to sit; it flips when there is no room.",
+    "choices": [
+     "top",
+     "bottom"
+    ]
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "No pill."
+   },
+   {
+    "name": "as",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"div\"",
+    "description": "Element the host renders as."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SelectionActionsLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SelectionActionsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: host, pill, action, note."
+   },
+   {
+    "name": "text",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The text, when the component draws it; leave unbound to act on the slot."
+   }
+  ],
+  "events": [
+   {
+    "name": "replace",
+    "type": "[payload: SelectionReplaceEvent]"
+   },
+   {
+    "name": "action",
+    "type": "[payload: SelectionActionEvent]"
+   },
+   {
+    "name": "update:text",
+    "type": "[value: string | undefined]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   },
+   {
+    "name": "note",
+    "type": "{ action: { id: string; label: string; icon?: string | undefined; run?: ((text: string, signal: AbortSignal) => string | Promise<string | null | undefined> | null | undefined) | undefined; note?: boolean | undefined; disabled?: boolean | undefined; } | null; text: string; result: string; close: () => void; }"
+   }
+  ]
+ },
  "LpServiceNode": {
   "props": [
    {
@@ -12975,7 +13171,7 @@
    },
    {
     "name": "ui",
-    "type": "Partial<Record<\"section\" | \"row\" | \"pill\", string>> | undefined",
+    "type": "Partial<Record<\"pill\" | \"section\" | \"row\", string>> | undefined",
     "required": false,
     "description": "LpSidebar's `ui`: this reads its section, row and pill."
    }
@@ -13754,6 +13950,13 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "The start pane may fold away (double click or Enter on the divider)."
+   },
+   {
+    "name": "resistance",
+    "type": "number | undefined",
+    "required": false,
+    "default": "8",
+    "description": "The soft zone above `min`, in percent of the whole, 0..30: a drag inside\nit gives ever less ground, so `min` is felt before it is reached. 0 turns\nthe resistance off and the pane stops dead at `min`."
    },
    {
     "name": "persist",
@@ -15576,6 +15779,78 @@
    }
   ]
  },
+ "LpThinkingTrace": {
+  "props": [
+   {
+    "name": "steps",
+    "type": "(string | ThinkingStep)[]",
+    "required": true,
+    "description": "The steps, in order: a line each, or `{ label, detail }`."
+   },
+   {
+    "name": "interval",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1100",
+    "description": "Ms between two steps arriving when the trace paces itself, 500..2400. Ignored with `live`."
+   },
+   {
+    "name": "live",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The caller feeds the steps as they happen: each shows when it is in `steps`, and `done` ends the run."
+   },
+   {
+    "name": "done",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The run is over: show every step and fold. Without `live` the run also ends by itself, one interval after the last step."
+   },
+   {
+    "name": "seconds",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The run's length in seconds for \"Thought for\", 0..3600. Default: measured from mount (or `replay()`) to the end."
+   },
+   {
+    "name": "foldOnDone",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Fold into the one line when the run ends. Off, the steps stay open."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ThinkingTraceLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<Part, string>> | undefined",
+    "required": false
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Whether the steps are showing. Open while the run is going; it folds when it ends (`foldOnDone`)."
+   }
+  ],
+  "events": [
+   {
+    "name": "done",
+    "type": "[seconds: number]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
+   }
+  ],
+  "slots": []
+ },
  "LpTilt": {
   "props": [
    {
@@ -15693,6 +15968,89 @@
    {
     "name": "blur",
     "type": "[event: FocusEvent]"
+   }
+  ],
+  "slots": []
+ },
+ "LpTimeScrubber": {
+  "props": [
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Selected time \"HH:mm\" (v-model). Empty starts at `min`."
+   },
+   {
+    "name": "step",
+    "type": "5 | 15 | 30 | undefined",
+    "required": false,
+    "default": "15",
+    "description": "Minutes a landing snaps to: 5, 15 or 30. Arrow keys move by it."
+   },
+   {
+    "name": "min",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"00:00\"",
+    "description": "Earliest time, \"HH:mm\"."
+   },
+   {
+    "name": "max",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"23:59\"",
+    "description": "Latest time, \"HH:mm\"."
+   },
+   {
+    "name": "maxCoast",
+    "type": "number | undefined",
+    "required": false,
+    "default": "180",
+    "description": "How far a throw may coast past the release, in minutes, 30..720."
+   },
+   {
+    "name": "pxPerMinute",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2",
+    "description": "Ruler scale, px per minute, 1..6."
+   },
+   {
+    "name": "hourCycle",
+    "type": "12 | 24 | undefined",
+    "required": false,
+    "default": "24",
+    "description": "24 or 12-hour clock for the readout, independent of the browser locale."
+   },
+   {
+    "name": "locale",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Locale for the AM/PM marker in 12-hour mode."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "hideReadout",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Hide the big readout above the ruler (the app shows the time itself)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TimeScrubberLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
    }
   ],
   "slots": []
@@ -15882,7 +16240,14 @@
     "type": "number | undefined",
     "required": false,
     "default": "300",
-    "description": "How long after a tip closes the next one still opens at once."
+    "description": "How long after a tip closes the next one still opens at once (and travels from it)."
+   },
+   {
+    "name": "travel",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Move an open tip or card to the neighbour instead of closing and reopening; grow tips out of their trigger."
    }
   ],
   "events": [],

@@ -1,5 +1,6 @@
 import { computed, type Ref } from "vue"
-import { easeTravel } from "../composables/easing"
+import { clamp } from "../composables/clamp"
+import { durationToken, easeTravel, tokenEase } from "../composables/easing"
 import { lerp, mixValues, resample, useTween } from "../composables/useTween"
 import type { NormalSeries } from "./chart"
 
@@ -14,6 +15,11 @@ export type ChartDrawnSeries<S> = S & {
   key: string
   /** 0 → 1 for a series arriving, 1 → 0 for one leaving; 1 otherwise. */
   enter: number
+  /**
+   * How far each point has arrived, while a staggered move is in flight (bars
+   * grow column by column). Absent otherwise: `enter` then holds for every point.
+   */
+  enters?: number[]
 }
 
 export interface ChartMotionOptions<S extends NormalSeries & { id: string }> {
@@ -26,6 +32,48 @@ export interface ChartMotionOptions<S extends NormalSeries & { id: string }> {
   hidden: Ref<ReadonlySet<string>>
   /** Points in the window: where a leaving curve is laid while it collapses. */
   count: Ref<number>
+  /**
+   * Columns move one after another (a bar chart): every point travels on its own
+   * slower clock, a beat after the one to its left, and the axis keeps pace.
+   */
+  stagger?: () => boolean
+  /**
+   * The entrance is still to come: drawn at the baseline, so it grows up out of
+   * it once this turns false. Only read while `stagger` is on; other kinds wipe in.
+   */
+  waiting?: () => boolean
+  /** Where motion tokens are read (a scoped theme); the page's root without it. */
+  scope?: () => Element | null | undefined
+}
+
+/*
+ * A staggered column move: 600ms at the default `--duration-slow` (320), so it
+ * follows a theme that speeds the kit up or slows it down. Each column starts a
+ * beat after its left neighbour; the whole ripple is capped so a 24-hour chart
+ * isn't still moving its last bar a second after the first one landed.
+ */
+const GROW_PER_SLOW = 600 / 320
+const BEAT_MS = 45
+const RIPPLE_SHARE = 0.6
+
+export interface StaggerPlan {
+  /** One column's travel, ms. */
+  grow: number
+  /** Delay between neighbouring columns, ms. */
+  beat: number
+  /** The whole move: the last column's delay plus its travel. */
+  total: number
+}
+
+export function staggerPlan(grow: number, columns: number): StaggerPlan {
+  const beat = columns > 1 ? Math.min(BEAT_MS, (grow * RIPPLE_SHARE) / (columns - 1)) : 0
+  return { grow, beat, total: grow + beat * Math.max(0, columns - 1) }
+}
+
+/** Column `i`'s own progress, 0..1 (not yet eased), at overall progress `t` of the plan. */
+export function staggerAt(plan: StaggerPlan, i: number, t: number): number {
+  if (plan.grow <= 0) return 1
+  return clamp((t * plan.total - i * plan.beat) / plan.grow, 0, 1)
 }
 
 /* One duration for the series leaving and the axis it was measured against, so
@@ -58,9 +106,21 @@ export function useChartMotion<S extends NormalSeries & { id: string }>(options:
    * in its first frames and then creeps, which looks like a snap with a slow
    * tail rather than a scale moving.
    */
+  const stagger = () => options.stagger?.() ?? false
+  /*
+   * A bar chart moves on the slower column clock and on `--ease-emphasized`
+   * (a fast start that lands softly), and so does its axis: the bars and the
+   * numbers they are read against arrive together. Read when a move starts.
+   */
+  let growEase: (t: number) => number = easeTravel
+  const growMs = () => {
+    const scope = options.scope?.() ?? undefined
+    growEase = tokenEase("ease-emphasized", scope)
+    return durationToken("duration-slow", 320, scope) * GROW_PER_SLOW
+  }
   const settle = {
-    duration: SETTLE_MS,
-    ease: easeTravel,
+    duration: () => (stagger() ? growMs() : SETTLE_MS),
+    ease: (t: number) => (stagger() ? growEase(t) : easeTravel(t)),
     enabled: () => options.animate() && !options.moving(),
   }
 
@@ -106,12 +166,14 @@ export function useChartMotion<S extends NormalSeries & { id: string }>(options:
    */
   type DrawnSeries = ChartDrawnSeries<S>
 
+  const waiting = () => stagger() && options.animate() && (options.waiting?.() ?? false)
+
   const targetDrawn = computed<DrawnSeries[]>(() => {
     const seen = new Map<string, number>()
     return allSeries.value.map((s) => {
       const n = seen.get(s.name) ?? 0
       seen.set(s.name, n + 1)
-      return { ...s, key: `${s.name}#${n}`, enter: 1 }
+      return { ...s, key: `${s.name}#${n}`, enter: waiting() ? 0 : 1 }
     })
   })
 
@@ -133,8 +195,58 @@ export function useChartMotion<S extends NormalSeries & { id: string }>(options:
     return out
   }
 
-  const drawnSeries = useTween(() => targetDrawn.value, mixDrawn, {
+  /*
+   * The same move, column by column: point `i` sets off a beat after point
+   * `i - 1` and takes the full column time itself. Heights and arrival travel
+   * per point, so a bar's offset in its stack moves with the bar under it. The
+   * tween runs linearly over the whole ripple; each column eases on its own.
+   */
+  let plan: StaggerPlan = staggerPlan(0, 0)
+  const mixStaggered = (from: DrawnSeries[], to: DrawnSeries[], t: number): DrawnSeries[] => {
+    const points = count.value
+    const at = Array.from({ length: points }, (_, i) => growEase(staggerAt(plan, i, t)))
+    const arrivedOf = (s: DrawnSeries, n: number) =>
+      s.enters ? resample(s.enters, n).map((v) => v ?? s.enter) : new Array<number>(n).fill(s.enter)
+    const before = new Map(from.map((s) => [s.key, s]))
+    const after = new Set(to.map((s) => s.key))
+    const out = to.map((s) => {
+      const n = s.values.length
+      const was = before.get(s.key)
+      if (!was) return { ...s, enter: t, enters: Array.from({ length: n }, (_, i) => (at[i] ?? 1) * s.enter) }
+      const start = resample(was.values, n)
+      const arrived = arrivedOf(was, n)
+      return {
+        ...s,
+        values: s.values.map((v, i) => {
+          const a = start[i]
+          return v == null || a == null ? v : lerp(a, v, at[i] ?? 1)
+        }),
+        enter: lerp(was.enter, s.enter, t),
+        enters: arrived.map((a, i) => lerp(a, s.enter, at[i] ?? 1)),
+      }
+    })
+    for (const s of from)
+      if (!after.has(s.key)) {
+        const arrived = arrivedOf(s, points)
+        out.push({
+          ...s,
+          values: resample(s.values, points),
+          enter: s.enter * (1 - t),
+          enters: arrived.map((a, i) => a * (1 - (at[i] ?? 1))),
+        })
+      }
+    return out
+  }
+
+  const drawnSeries = useTween(() => targetDrawn.value, (from, to, t) => (stagger() ? mixStaggered(from, to, t) : mixDrawn(from, to, t)), {
     ...settle,
+    duration: () => {
+      if (!stagger()) return SETTLE_MS
+      plan = staggerPlan(growMs(), count.value)
+      return plan.total
+    },
+    // The ripple's own clock is linear; every column eases inside it.
+    ease: (t: number) => (stagger() ? t : easeTravel(t)),
     /*
      * Only a plot already on screen morphs. While the wipe is still to come, or
      * while the placeholder stands in (no svg yet), the data that follows draws

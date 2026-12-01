@@ -33,6 +33,13 @@
  *   side. The card keeps its padding and the content scrolls inside it with the
  *   kit's own bar (LpScrollArea), not the browser's. Lay the content out in the
  *   slot, not in `panelClass`: the panel holds one scroll area.
+ * - Under an LpTooltipProvider the cards are one travelling card
+ *   (useTravelGroup): once one has opened, entering a neighbour's trigger
+ *   opens its card at once (no `openDelay`), the open one is shut, and the new
+ *   card springs over from where the old one stood, so running along a row
+ *   of faces switches person without closing. Within the provider's
+ *   `skipDelay` after a card closed, the next one still travels from it.
+ *   Reduced motion: an instant swap.
  */
 import {
   HoverCardArrow,
@@ -41,12 +48,13 @@ import {
   HoverCardRoot,
   HoverCardTrigger,
 } from "reka-ui"
-import { computed, mergeProps, useAttrs, watch } from "vue"
+import { computed, mergeProps, ref, useAttrs, watch, type ComponentPublicInstance } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useTouchHold } from "../composables/useTouchHold"
 import { isElement, useOutsideGuard, usePortalTarget } from "../composables/useView"
 import { PANEL_FIT_FRAME, POPOVER_PANEL } from "./dropdown"
 import LpScrollArea from "./LpScrollArea.vue"
+import { useTravel } from "../composables/useTravelGroup"
 
 const props = withDefaults(
   defineProps<{
@@ -121,7 +129,22 @@ function quietFocus(event: FocusEvent) {
   const target = event.currentTarget
   if (isElement(target) && !target.matches(":focus-visible")) event.stopImmediatePropagation()
 }
-const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers, { onFocusCapture: quietFocus }))
+
+const content = ref<ComponentPublicInstance | null>(null)
+const travel = useTravel({
+  lane: "cards",
+  open,
+  panel: () => {
+    const el = content.value?.$el as Node | null | undefined
+    return el && el.nodeType === 1 ? (el as HTMLElement) : null
+  },
+  close: () => (open.value = false),
+})
+// A neighbour's card is open or just closed: this one opens now and travels from it.
+function skipDelay(event: PointerEvent) {
+  if (event.pointerType !== "touch" && !props.disabled && travel.recent()) open.value = true
+}
+const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers, { onFocusCapture: quietFocus, onPointerenter: skipDelay }))
 </script>
 
 <template>
@@ -136,6 +159,8 @@ const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers, { onFocusCa
     </HoverCardTrigger>
     <HoverCardPortal :to="portalTo">
       <HoverCardContent
+        ref="content"
+        :style="travel.style.value"
         :side="side"
         :align="align"
         :side-offset="sideOffset"

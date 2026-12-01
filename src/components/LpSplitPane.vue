@@ -29,19 +29,26 @@ export type SplitPaneLabels = {
  * - `min`/`max` bound the share. `collapsible` lets the start pane fold away:
  *   a double click on the divider or Enter on it folds it and brings it back
  *   to where it was; dragging below `min` snaps it shut too.
+ * - The pane resists as it nears `min`: within the last `resistance` percent
+ *   above it, a drag moves it ever less (each step gives e^-d/zone of the
+ *   last), so it leans toward `min` without reaching it. Pulled past half of
+ *   `min`, a collapsible pane lets go and folds away on a spring; dragging
+ *   back out unfolds it the same way, under the same hand. Folding and
+ *   unfolding play the kit's `close` / `open` sound.
  * - The divider is a separator to the keyboard: arrows step 2% (Shift 10%),
  *   Home/End go to the bounds. It follows the reading direction.
  * - `direction="vertical"` stacks the panes; the divider then runs across.
  */
-import { computed, onBeforeUnmount, ref, useId, watch } from "vue"
+import { computed, ref, useId, watch } from "vue"
 import { clamp } from "../composables/clamp"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { usePersisted } from "../composables/usePersisted"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
-import { durationToken } from "../composables/easing"
 import { nodeWindow } from "../composables/useView"
+import { useSpring } from "../composables/useSpring"
+import { useSound } from "../sound/useSound"
 
 const props = withDefaults(
   defineProps<{
@@ -54,12 +61,18 @@ const props = withDefaults(
     max?: number
     /** The start pane may fold away (double click or Enter on the divider). */
     collapsible?: boolean
+    /**
+     * The soft zone above `min`, in percent of the whole, 0..30: a drag inside
+     * it gives ever less ground, so `min` is felt before it is reached. 0 turns
+     * the resistance off and the pane stops dead at `min`.
+     */
+    resistance?: number
     /** Remember the share under this key. */
     persist?: string
     disabled?: boolean
     labels?: Partial<SplitPaneLabels>
   }>(),
-  { direction: "horizontal", defaultSize: 50, min: 10, max: 90 },
+  { direction: "horizontal", defaultSize: 50, min: 10, max: 90, resistance: 8 },
 )
 
 const model = defineModel<number>()
@@ -100,10 +113,35 @@ function isRtl() {
   return !!el && !vertical.value && nodeWindow(el).getComputedStyle(el).direction === "rtl"
 }
 
-/* A share asked for, bounded; below `min` a collapsible pane snaps shut. */
+/* How far past the fold point a folded pane must be dragged back out before it unfolds, so it does not flicker at the edge. */
+const UNFOLD_SLACK = 1
+
+/*
+ * Diminishing returns near `min`: above `min + zone` the pane follows the
+ * hand; inside the zone it is `min + zone * e^(-d / zone)`, d being how far
+ * the hand is past the zone's edge. Same slope at the edge (no kink), and it
+ * only ever approaches `min`.
+ */
+function resist(want: number): number {
+  const zone = clamp(props.resistance, 0, Math.max(0, props.max - props.min))
+  const edge = props.min + zone
+  if (zone <= 0 || want >= edge) return want
+  return props.min + zone * Math.exp(-(edge - want) / zone)
+}
+
+/* A share asked for by a drag, bounded; past half of `min` a collapsible pane lets go and folds. */
 function settle(want: number): number {
-  if (props.collapsible && want < props.min / 2) return 0
-  return clamp(want, props.min, props.max)
+  if (props.collapsible) {
+    const foldAt = props.min / 2
+    if (collapsed.value ? want < foldAt + UNFOLD_SLACK : want < foldAt) return 0
+  }
+  return clamp(resist(want), props.min, props.max)
+}
+
+const sound = useSound()
+/* Only what a hand did: a model changed from outside folds in silence. */
+function foldSound(prev: number, next: number) {
+  if ((prev === 0) !== (next === 0)) sound.play(next === 0 ? "close" : "open")
 }
 
 /* Whether the last press dragged: two quick drags make a double click to the browser, which must not fold the pane. */
@@ -126,7 +164,9 @@ function onPointerdown(event: PointerEvent) {
       const span = vertical.value ? box.height : box.width
       if (!span) return
       const at = vertical.value ? e.clientY - box.top : rtl ? box.right - e.clientX : e.clientX - box.left
+      const prev = size.value
       size.value = settle((at / span) * 100)
+      foldSound(prev, size.value)
       if (size.value > 0) lastOpen.value = size.value
     },
     end() {
@@ -138,6 +178,7 @@ function onPointerdown(event: PointerEvent) {
 
 function toggle() {
   if (!props.collapsible || props.disabled) return
+  foldSound(size.value, collapsed.value ? lastOpen.value : 0)
   if (collapsed.value) size.value = lastOpen.value
   else {
     lastOpen.value = size.value
@@ -163,36 +204,52 @@ function onKeydown(event: KeyboardEvent) {
   }
   if (next === null) return
   event.preventDefault()
+  foldSound(size.value, next)
   size.value = next
   if (next > 0) lastOpen.value = next
 }
 
 /*
- * Folding and unfolding glide, a drag's snap shut included, on the slow step
- * and the travel curve: the pane crosses its whole width and the eye follows
- * it, the way a drawer slides. Its content keeps the width it had
- * open and slides under the divider while it fades, instead of being squeezed
- * into a sliver and rewrapping on the way.
+ * The pane's drawn share runs on a spring. Under the hand it is set straight
+ * (the divider stays under the pointer); a fold, an unfold, a key or the menu
+ * springs it there, and a drag that catches a spring still moving chases it
+ * instead of jumping. A fold snaps (bounce 30): the pane lets go once it is
+ * pulled past what it would give. Its content keeps the width it had open and
+ * slides under the divider while it fades, instead of being squeezed into a
+ * sliver and rewrapping on the way. Reduced motion lands every move at once.
  */
+const FOLD_BOUNCE = 30
+const shown = useSpring(size.value, { bounce: FOLD_BOUNCE }, () => (root.value ? nodeWindow(root.value) : undefined))
 const folding = ref(false)
 const openPx = ref<number | null>(null)
 const startEl = ref<HTMLElement | null>(null)
-let foldTimer = 0
-onBeforeUnmount(() => window.clearTimeout(foldTimer))
+
+const springMoving = () => Math.abs(shown.value.value - shown.target.value) > 0.01 || Math.abs(shown.velocity.value) > 0.5
+
 watch(size, (next, prev) => {
-  if ((next === 0) === (prev === 0) || !root.value) return
-  const box = root.value.getBoundingClientRect()
-  const span = vertical.value ? box.height : box.width
-  // Folding: the width it has now. Unfolding: the width it is going back to.
-  const pane = startEl.value?.getBoundingClientRect()
-  openPx.value = next === 0 ? (pane ? (vertical.value ? pane.height : pane.width) : null) : (span * next) / 100
+  const crossing = (next === 0) !== (prev === 0)
+  if (!crossing) {
+    if (dragging.value && !springMoving()) shown.set(next)
+    else void shown.to(next)
+    return
+  }
+  if (root.value) {
+    const box = root.value.getBoundingClientRect()
+    const span = vertical.value ? box.height : box.width
+    // Folding: the width it has now. Unfolding: the width it is going back to.
+    const pane = startEl.value?.getBoundingClientRect()
+    openPx.value = next === 0 ? (pane ? (vertical.value ? pane.height : pane.width) : null) : (span * next) / 100
+  }
   folding.value = true
-  window.clearTimeout(foldTimer)
-  foldTimer = window.setTimeout(() => {
+  void shown.to(next).then(() => {
+    if (shown.target.value !== size.value || springMoving()) return
     folding.value = false
     if (!collapsed.value) openPx.value = null
-  }, durationToken("duration-slow", 320, root.value) + 40)
+  })
 })
+
+/* Inside the soft zone while a hand holds the divider: the grip says it is being held back. */
+const resisting = computed(() => dragging.value && size.value > 0 && props.resistance > 0 && size.value < props.min + props.resistance - 0.01)
 
 /* The divider's right-click menu: back to the default, and fold or unfold. */
 const menu = computed<ContextMenuItemDef[]>(() =>
@@ -214,7 +271,8 @@ const menu = computed<ContextMenuItemDef[]>(() =>
       ],
 )
 
-const startStyle = computed(() => ({ flexBasis: `${size.value}%` }))
+// A fold's spring rings past zero; a pane narrower than nothing is nothing.
+const startStyle = computed(() => ({ flexBasis: `${Math.max(0, shown.value.value)}%` }))
 const contentStyle = computed(() => {
   const keep = (folding.value || collapsed.value) && openPx.value ? `${openPx.value}px` : undefined
   return {
@@ -233,20 +291,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
 </script>
 
 <template>
-  <div ref="root" v-bind="rest" :class="rootClass" data-lp-split-pane :data-dragging="dragging ? '' : undefined">
+  <div
+    ref="root"
+    v-bind="rest"
+    :class="rootClass"
+    data-lp-split-pane
+    :data-dragging="dragging ? '' : undefined"
+    :data-resisting="resisting ? '' : undefined"
+    :data-collapsed="collapsed ? '' : undefined"
+  >
     <div
       :id="startId"
       ref="startEl"
       class="min-h-0 min-w-0 shrink-0 grow-0"
-      :class="[
-        // Timing only with the property: a duration alone transitions everything, and the pane would trail a drag.
-        folding
-          ? 'overflow-hidden transition-[flex-basis] duration-[var(--duration-slow)] ease-[var(--ease-travel)] motion-reduce:transition-none'
-          : dragging
-            ? 'overflow-auto'
-            : 'overflow-auto transition-[flex-basis] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none',
-        collapsed ? 'overflow-hidden' : '',
-      ]"
+      :class="folding || collapsed ? 'overflow-hidden' : 'overflow-auto'"
       :style="startStyle"
       :inert="collapsed || undefined"
       data-lp-split-start
@@ -281,7 +339,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       <span class="absolute" :class="vertical ? '-inset-y-1.5 inset-x-0' : '-inset-x-1.5 inset-y-0'" aria-hidden="true" />
       <span
         class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-surface-raised opacity-0 shadow-sm transition-[opacity,scale] duration-[var(--duration-fast)] group-hover/divider:opacity-100 group-focus-visible/divider:opacity-100 group-focus-visible/divider:border-brand"
-        :class="[vertical ? 'h-1.5 w-8' : 'h-8 w-1.5', dragging ? 'scale-110 opacity-100' : '']"
+        :class="[vertical ? 'h-1.5 w-8' : 'h-8 w-1.5', dragging ? 'scale-110 opacity-100' : '', resisting ? 'border-brand' : '']"
         aria-hidden="true"
       />
     </div>

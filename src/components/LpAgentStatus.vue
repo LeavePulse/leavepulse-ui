@@ -11,30 +11,48 @@ export type AgentStatusLabels = Record<AgentState, string>
 
 <script setup lang="ts">
 /*
- * What an assistant is up to, as an orb and a line: thinking, searching,
+ * What an assistant is up to, as a mark and a line: thinking, searching,
  * writing, waiting on the person, done or failed. For a chat's last turn, a
  * background job's row, a command bar while it works.
  *
  *   <LpAgentStatus :state="state" />
  *   <LpAgentStatus state="searching" label="Reading 12 sources" elapsed />
+ *   <LpAgentStatus :state="state" mark="rays" pill :steps="['Reading', 'Comparing', 'Drafting']" />
+ *   <LpAgentStatus :state="state" mark="pixel" elapsed elapsed-format="tenths" />    ▦ Thinking 2.1s
  *
- * - The orb is one shape that changes its motion with the state: it swirls
+ * - The mark changes its motion with the state. The orb (default) swirls
  *   while thinking, sweeps while searching, pulses its dots while writing,
- *   breathes slowly while waiting, and settles into a tick or a cross.
+ *   breathes slowly while waiting. `rays` turn a ring of rays while the agent
+ *   works; `pixel` lights a 3×3 grid corner to corner (LpLoader's grid). On
+ *   done or error every mark gives way to a tick or a cross that lands with
+ *   an overshoot.
  * - The line shines while the agent works and stops shining when it is done;
- *   `label` replaces the state's own word, `elapsed` counts the seconds of
- *   the current run.
- * - `orb-only` drops the line (the state still names the orb for a screen
- *   reader). The line changes are announced politely.
- * - Under reduced motion the orb holds still and only its colour changes.
+ *   `label` replaces the state's own word. `steps` makes the line roll to the
+ *   next step every `stepEvery` ms while the agent works (staying on the
+ *   last), and roll on to "Done" at the end.
+ * - `elapsed` counts the run: "2m 5s", or with `elapsedFormat="tenths"` a
+ *   counter whose digits roll ("2.1s").
+ * - `pill` draws it as a raised capsule whose width eases as the line changes.
+ * - `orb-only` drops the line (the state still names the mark for a screen
+ *   reader). The line changes are announced politely through the kit's live
+ *   region, the finish ("Done, 6s") included; orb-only marks announce only
+ *   the finish or the failure.
+ * - Under reduced motion the marks hold still, only their colour changes, and
+ *   the line and the tick land without travel.
  */
 import { useNow } from "../composables/useNow"
 import { DEFAULT_UNIT_LABELS, formatElapsed, type TimeUnitLabels } from "./timeSpan"
-import { computed, ref, watch } from "vue"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { useAnnounce } from "../composables/useAnnounce"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useInView } from "../composables/useInView"
 import LpIcon from "./LpIcon.vue"
+import LpLiveRegion from "./LpLiveRegion.vue"
+import LpLoader from "./LpLoader.vue"
+import LpNumberFlow from "./LpNumberFlow.vue"
+import LpRollingText from "./LpRollingText.vue"
+import LpShift from "./LpShift.vue"
 import LpShinyText from "./LpShinyText.vue"
 import { toneLook } from "./tone"
 
@@ -43,14 +61,24 @@ const props = withDefaults(
     state?: AgentState
     /** The line, in place of the state's own word. */
     label?: string
+    /** Lines to roll through while the agent works, one every `stepEvery` ms; the line stays on the last until the state changes. */
+    steps?: string[]
+    /** Ms each step stays before the line rolls to the next, 800..6000. */
+    stepEvery?: number
     /** Count the seconds since the agent started working. */
     elapsed?: boolean
+    /** How the count is written: `clock` "2m 5s", whole seconds; `tenths` "2.1s", its digits rolling. */
+    elapsedFormat?: "clock" | "tenths"
+    /** The mark beside the line: a swirling `orb`, turning `rays`, or a 3×3 `pixel` grid. */
+    mark?: "orb" | "rays" | "pixel"
+    /** Draw it as a raised capsule; its width eases as the line changes. */
+    pill?: boolean
     size?: "sm" | "md" | "lg"
-    /** Only the orb; the line is still the orb's accessible name. */
+    /** Only the mark; the line is still the mark's accessible name. */
     orbOnly?: boolean
     labels?: Partial<AgentStatusLabels>
   }>(),
-  { state: "thinking", size: "md" },
+  { state: "thinking", size: "md", stepEvery: 2000, elapsedFormat: "clock", mark: "orb" },
 )
 
 const labels = useLabels<AgentStatusLabels>(
@@ -68,7 +96,39 @@ const labels = useLabels<AgentStatusLabels>(
 )
 
 const working = computed(() => ["thinking", "searching", "writing"].includes(props.state))
-const line = computed(() => props.label ?? labels.value[props.state])
+const settled = computed(() => props.state === "done" || props.state === "error")
+
+/* The steps: a new run starts on the first, then the line moves on every stepEvery ms until the last. */
+const step = ref(0)
+let stepTimer: ReturnType<typeof setTimeout> | undefined
+const stopSteps = () => {
+  if (stepTimer !== undefined) clearTimeout(stepTimer)
+  stepTimer = undefined
+}
+function nextStep() {
+  stopSteps()
+  if (!working.value || step.value >= (props.steps?.length ?? 0) - 1) return
+  stepTimer = setTimeout(() => {
+    step.value++
+    nextStep()
+  }, Math.min(6000, Math.max(800, props.stepEvery)))
+}
+watch(
+  working,
+  (on, was) => {
+    if (on && !was) step.value = 0
+    nextStep()
+  },
+  { immediate: true },
+)
+watch(() => props.steps?.length ?? 0, () => stepTimer === undefined && nextStep())
+onBeforeUnmount(stopSteps)
+
+const line = computed(() => {
+  const steps = props.steps
+  if (working.value && steps?.length) return steps[Math.min(step.value, steps.length - 1)]!
+  return props.label ?? labels.value[props.state]
+})
 
 /* Time since the run started, on the kit's clock (useNow: drift-free, asleep in a hidden tab), written as LpPipeline writes it ("2m 5s"). */
 const startedAt = ref(0)
@@ -92,10 +152,28 @@ watch(
     if (s === "idle") startedAt.value = endedAt.value = 0
   },
 )
-const now = useNow(() => props.elapsed && working.value)
+const tenths = computed(() => props.elapsedFormat === "tenths")
+const now = useNow(() => props.elapsed && working.value, { nextIn: (t) => (tenths.value ? 100 - (t % 100) : 1000 - (t % 1000)) })
 const units = useLabels<TimeUnitLabels>("time", DEFAULT_UNIT_LABELS)
 const spent = computed(() => (startedAt.value ? (endedAt.value || now.value) - startedAt.value : 0))
 const elapsedText = computed(() => formatElapsed(Math.floor(spent.value / 1000) * 1000, units.value))
+const elapsedTenths = computed(() => Math.floor(spent.value / 100) / 10)
+const showElapsed = computed(() => props.elapsed && props.state !== "idle" && (working.value || spent.value >= (tenths.value ? 100 : 1000)))
+
+/*
+ * What a screen reader hears: every change of the line, and the finish with
+ * the time it took. An orb-only mark (a row of jobs) speaks only its outcome.
+ */
+const live = useAnnounce()
+watch(
+  [line, settled],
+  () => {
+    if (props.orbOnly && !settled.value) return
+    const took = props.elapsed && settled.value && spent.value >= 1000 ? `, ${elapsedText.value}` : ""
+    live.say(line.value + took)
+  },
+  { immediate: true },
+)
 
 /* Each state speaks in one of the kit's tones; the classes come from tone.ts, so a theme recolours them. */
 const TONE: Record<AgentState, string> = {
@@ -109,20 +187,26 @@ const TONE: Record<AgentState, string> = {
 }
 const ORB = { sm: "size-4", md: "size-5", lg: "size-7" } as const
 const ICON = { sm: 10, md: 12, lg: 16 } as const
+const RAYS = 8
 
-/* The orb only moves while it can be seen. */
+/* The mark only moves while it can be seen. */
 const { el: orb, inView } = useInView()
 const TEXT = { sm: "text-xs", md: "text-sm", lg: "text-base" } as const
+const PILL = { sm: "px-2.5 py-1", md: "px-3 py-1.5", lg: "px-4 py-2" } as const
 
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => `inline-flex items-center gap-2 ${TEXT[props.size]}`)
+const { class: rootClass, attrs: rest } = useMergedAttrs(
+  () =>
+    `inline-flex items-center gap-2 ${TEXT[props.size]}` +
+    (props.pill ? ` ${PILL[props.size]} rounded-pill border border-line bg-surface-raised shadow-sm` : ""),
+)
 </script>
 
 <template>
-  <span v-bind="rest" :class="rootClass" :data-state="state" data-lp-agent-status>
+  <span v-bind="rest" :class="rootClass" :data-state="state" :data-mark="mark" data-lp-agent-status>
     <span
       ref="orb"
-      class="lp-agent-orb relative grid shrink-0 place-items-center"
-      :class="[ORB[size], TONE[state]]"
+      class="relative grid shrink-0 place-items-center"
+      :class="[ORB[size], TONE[state], mark === 'orb' ? 'lp-agent-orb' : 'lp-agent-mark']"
       :data-state="state"
       :data-paused="inView ? undefined : ''"
       role="img"
@@ -132,33 +216,86 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `inline-flex item
       <!-- A sphere with two soft lights drifting inside it and a sheen on top;
            done and error flood it with their colour. Only transform and
            opacity move, so it never repaints. -->
-      <span class="lp-agent-orb__body">
+      <span v-if="mark === 'orb'" class="lp-agent-orb__body">
         <span class="lp-agent-orb__light lp-agent-orb__light--a" />
         <span class="lp-agent-orb__light lp-agent-orb__light--b" />
         <span class="lp-agent-orb__sweep" />
         <span class="lp-agent-orb__fill" />
         <span class="lp-agent-orb__sheen" />
       </span>
+      <!-- Rays or pixels while there is something to wait for; they shrink away as the tick lands. -->
       <Transition
-        enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+        v-else
+        enter-active-class="transition-[opacity,scale] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
         enter-from-class="scale-50 opacity-0"
-        leave-active-class="transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
+        leave-active-class="absolute transition-[opacity,scale] duration-(--duration-fast) ease-(--ease-emphasized) motion-reduce:transition-none"
+        leave-to-class="scale-50 opacity-0"
+      >
+        <svg v-if="mark === 'rays' && !settled" key="rays" viewBox="0 0 24 24" class="lp-agent-rays size-full" aria-hidden="true">
+          <line
+            v-for="i in RAYS"
+            :key="i"
+            x1="12"
+            y1="2.5"
+            x2="12"
+            y2="7"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            :opacity="0.25 + (0.75 * i) / RAYS"
+            :transform="`rotate(${(i * 360) / RAYS} 12 12)`"
+          />
+        </svg>
+        <span v-else-if="mark === 'pixel' && !settled" key="pixel" class="lp-agent-pixel grid place-items-center" aria-hidden="true">
+          <LpLoader variant="grid" :size="size" :delay="0" :min-visible="0" />
+        </span>
+      </Transition>
+      <!-- The outcome lands past its size and settles back (--ease-spring). -->
+      <Transition
+        enter-active-class="transition-[opacity,scale,rotate] duration-(--duration-slow) ease-(--ease-spring) motion-reduce:transition-none"
+        enter-from-class="scale-0 -rotate-45 opacity-0"
+        leave-active-class="transition-[opacity,scale] duration-(--duration-fast) motion-reduce:transition-none"
         leave-to-class="scale-75 opacity-0"
       >
-        <LpIcon v-if="state === 'done'" key="done" name="lucide:check" class="relative text-ink-inverse" :size="ICON[size]" />
-        <LpIcon v-else-if="state === 'error'" key="error" name="lucide:x" class="relative text-ink-inverse" :size="ICON[size]" />
-        <span v-else-if="state === 'writing'" key="writing" class="relative flex gap-[2px]">
+        <span
+          v-if="settled"
+          :key="state"
+          class="absolute inset-0 grid place-items-center rounded-full"
+          :class="mark === 'orb' ? '' : 'bg-current'"
+          data-lp-agent-outcome
+        >
+          <LpIcon :name="state === 'done' ? 'lucide:check' : 'lucide:x'" class="text-ink-inverse" :size="ICON[size]" />
+        </span>
+        <span v-else-if="mark === 'orb' && state === 'writing'" key="writing" class="relative flex gap-[2px]">
           <span v-for="i in 3" :key="i" class="lp-agent-orb__dot size-[3px] rounded-full bg-white" :style="{ animationDelay: `${i * 140}ms` }" />
         </span>
       </Transition>
     </span>
-    <span v-if="!orbOnly" class="flex min-w-0 items-baseline gap-1.5" role="status" aria-live="polite">
-      <LpShinyText v-if="working" tone="neutral" class="truncate font-medium">{{ line }}</LpShinyText>
-      <span v-else class="truncate font-medium" :class="state === 'idle' ? 'text-muted' : 'text-ink'">{{ line }}</span>
-      <span v-if="elapsed && state !== 'idle' && (working || spent >= 1000)" class="shrink-0 text-xs tabular-nums text-muted" aria-hidden="true">
-        {{ elapsedText }}
+    <component :is="pill ? LpShift : 'span'" v-if="!orbOnly" v-bind="pill ? { axis: 'width' } : {}" class="min-w-0" aria-hidden="true">
+      <span class="flex min-w-0 items-baseline gap-1.5" data-lp-agent-line>
+        <LpRollingText :value="line" align="start" class="min-w-0 font-medium">
+          <template #default="{ value }">
+            <LpShinyText v-if="working && value === line" tone="neutral">{{ value }}</LpShinyText>
+            <span v-else :class="state === 'idle' ? 'text-muted' : 'text-ink'">{{ value }}</span>
+          </template>
+        </LpRollingText>
+        <template v-if="showElapsed">
+          <LpNumberFlow
+            v-if="tenths"
+            :value="elapsedTenths"
+            :decimals="1"
+            :suffix="units.s"
+            :duration="90"
+            :animate-on-mount="false"
+            trend="up"
+            class="shrink-0 text-xs tabular-nums text-muted"
+            data-lp-agent-elapsed
+          />
+          <span v-else class="shrink-0 text-xs tabular-nums text-muted" data-lp-agent-elapsed>{{ elapsedText }}</span>
+        </template>
       </span>
-    </span>
+    </component>
+    <LpLiveRegion :text="live.text" />
   </span>
 </template>
 
@@ -300,9 +437,28 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `inline-flex item
     opacity: 1;
   }
 }
+/* Rays: the ring turns while the agent works, stands dimmed otherwise. */
+.lp-agent-rays {
+  animation: lp-agent-turn 1.1s linear infinite;
+  transition: opacity var(--duration-medium) var(--ease-emphasized);
+}
+.lp-agent-mark:not([data-state="thinking"], [data-state="searching"], [data-state="writing"]) .lp-agent-rays,
+.lp-agent-mark:not([data-state="thinking"], [data-state="searching"], [data-state="writing"]) .lp-loader-cell {
+  animation-play-state: paused;
+}
+.lp-agent-mark:is([data-state="idle"], [data-state="waiting"]) :is(.lp-agent-rays, .lp-agent-pixel) {
+  opacity: 0.55;
+}
+.lp-agent-mark[data-state="searching"] .lp-agent-rays {
+  animation-duration: 0.7s;
+}
+.lp-agent-mark[data-paused] * {
+  animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .lp-agent-orb *,
-  .lp-agent-orb {
+  .lp-agent-orb,
+  .lp-agent-rays {
     animation: none !important;
   }
 }

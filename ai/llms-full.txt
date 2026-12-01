@@ -308,29 +308,46 @@ import { LpAgentStatus } from "@leavepulse/ui"
 
 Section: AI
 
-What an assistant is up to, as an orb and a line: thinking, searching,
+What an assistant is up to, as a mark and a line: thinking, searching,
 writing, waiting on the person, done or failed. For a chat's last turn, a
 background job's row, a command bar while it works.
 
   <LpAgentStatus :state="state" />
   <LpAgentStatus state="searching" label="Reading 12 sources" elapsed />
+  <LpAgentStatus :state="state" mark="rays" pill :steps="['Reading', 'Comparing', 'Drafting']" />
+  <LpAgentStatus :state="state" mark="pixel" elapsed elapsed-format="tenths" />    ▦ Thinking 2.1s
 
-- The orb is one shape that changes its motion with the state: it swirls
+- The mark changes its motion with the state. The orb (default) swirls
   while thinking, sweeps while searching, pulses its dots while writing,
-  breathes slowly while waiting, and settles into a tick or a cross.
+  breathes slowly while waiting. `rays` turn a ring of rays while the agent
+  works; `pixel` lights a 3×3 grid corner to corner (LpLoader's grid). On
+  done or error every mark gives way to a tick or a cross that lands with
+  an overshoot.
 - The line shines while the agent works and stops shining when it is done;
-  `label` replaces the state's own word, `elapsed` counts the seconds of
-  the current run.
-- `orb-only` drops the line (the state still names the orb for a screen
-  reader). The line changes are announced politely.
-- Under reduced motion the orb holds still and only its colour changes.
+  `label` replaces the state's own word. `steps` makes the line roll to the
+  next step every `stepEvery` ms while the agent works (staying on the
+  last), and roll on to "Done" at the end.
+- `elapsed` counts the run: "2m 5s", or with `elapsedFormat="tenths"` a
+  counter whose digits roll ("2.1s").
+- `pill` draws it as a raised capsule whose width eases as the line changes.
+- `orb-only` drops the line (the state still names the mark for a screen
+  reader). The line changes are announced politely through the kit's live
+  region, the finish ("Done, 6s") included; orb-only marks announce only
+  the finish or the failure.
+- Under reduced motion the marks hold still, only their colour changes, and
+  the line and the tick land without travel.
 
 Props:
 - state?: AgentState = "thinking"
 - label?: string — The line, in place of the state's own word.
+- steps?: string[] — Lines to roll through while the agent works, one every `stepEvery` ms; the line stays on the last until the state changes.
+- stepEvery?: number = 2000 — Ms each step stays before the line rolls to the next, 800..6000.
 - elapsed?: boolean — Count the seconds since the agent started working.
+- elapsedFormat?: "clock" | "tenths" = "clock" — How the count is written: `clock` "2m 5s", whole seconds; `tenths` "2.1s", its digits rolling.
+- mark?: "orb" | "rays" | "pixel" = "orb" — The mark beside the line: a swirling `orb`, turning `rays`, or a 3×3 `pixel` grid.
+- pill?: boolean — Draw it as a raised capsule; its width eases as the line changes.
 - size?: "md" | "sm" | "lg" = "md"
-- orbOnly?: boolean — Only the orb; the line is still the orb's accessible name.
+- orbOnly?: boolean — Only the mark; the line is still the mark's accessible name.
 - labels?: Partial<AgentStatusLabels>
 
 Example (AgentStatus):
@@ -342,6 +359,8 @@ Example (AgentStatus):
   </div>
   <LpAgentStatus :state="state" elapsed size="lg" />
   <LpAgentStatus :state="state" label="Reading 12 sources" />
+  <LpAgentStatus :state="state" mark="rays" pill :steps="['Reading 12 sources', 'Comparing the policies', 'Writing it up']" />
+  <LpAgentStatus :state="state" mark="pixel" elapsed elapsed-format="tenths" />
   <div class="flex items-center gap-3 text-xs text-muted">
     <LpAgentStatus :state="state" orb-only size="sm" /> orb only, in a row of jobs
   </div>
@@ -1268,6 +1287,15 @@ Interaction is a single crosshair that snaps to the nearest point and reports
 every series at that index at once, so comparing series is one hover, not one
 hover per line.
 
+Bars answer as columns. The hovered column (or the one the arrow keys are on)
+gets a ring round its whole stack, every other column's colour mixes toward
+the surface (mixed, not faded: the grid stays hidden behind it), and one card
+rides beside the column on a spring, on its right when it fits and on its
+left otherwise. New data moves every segment's height and offset column by
+column, each a beat after its left neighbour; the same move grows the bars up
+out of the baseline the first time the chart is seen (see chartMotion).
+Reduced motion lands all of it at once.
+
 Props:
 - series: ChartSeries[]
 - labels?: string[] — Shared x-axis labels; a point's own `x` overrides its slot.
@@ -1354,13 +1382,18 @@ Example (Chart):
   <LpChart
     type="bar"
     :loading="loading"
-    :series="spend"
-    :labels="quarters"
+    :series="spendBy[period].series"
+    :labels="spendBy[period].labels"
     stacked
     title="Infrastructure spend"
+    subtitle="Hover a column, or Tab in and use the arrows"
     unit=" €"
     :height="200"
-  />
+  >
+    <template #actions>
+      <LpSegmented v-model="period" :options="periods" size="sm" aria-label="Period" />
+    </template>
+  </LpChart>
 
   <LpChart
     type="bar"
@@ -1472,6 +1505,17 @@ Example (ChatComposer):
 
 import { LpCheckbox } from "@leavepulse/ui"
 
+A box to tick, as reka's CheckboxRoot with the kit's field wiring (label,
+description, error, palette) and an optional `action` that saves it.
+
+Ticking is a short sequence, all CSS: the ink fills the box from its centre
+on a springy curve, the box swells once (to about 1.08) as the ink lands,
+then the tick draws itself in (DrawnMark, shared with the copy button).
+Unticking runs it backwards: the tick is rubbed out, then the ink drains
+back to the centre. The mixed state draws a dash the same way, and a mixed
+box becoming ticked turns its dash into the tick. Under reduced motion each
+state is simply there. The colours are the theme's: brand ink, inverse mark.
+
 Props:
 - palette?: PaletteControlOptions = undefined — Contextual palette metadata; false excludes this control.
 - modelValue?: boolean
@@ -1496,6 +1540,7 @@ Example (Switch · Checkbox · Radio):
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
+    <LpCheckbox v-model="all" v-model:indeterminate="mixed" label="Select all" description="Mixed: a dash, drawn like the tick." class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
@@ -2173,6 +2218,13 @@ spinner. Note the browser's clipboard wants the write to stay close to the
 click; a getter that takes seconds may be refused, which surfaces as the
 `failed` state and the `error` event rather than as an exception.
 
+The confirmation is one drawing, not two glyphs: the two pages of the copy
+icon slide onto each other and fold away, and the tick then draws itself in
+with its pen (DrawnMark, shared with LpCheckbox). Going back, the tick is
+rubbed out and the pages come apart again. With `sheen`, a soft band of
+light crosses the text that was copied at the same moment (sheenOnce, which
+a host copying by another route calls itself).
+
 Props:
 - value: CopyValue — The text to copy, or a (possibly async) function that returns it on click.
 - size?: "md" | "sm" | "lg" | "xs" = "sm" — LpButton's sizes, so it sits in a toolbar of buttons at the same height.
@@ -2183,6 +2235,7 @@ Props:
 - copied?: boolean — Show the tick now, for a copy made some other way: a Ctrl+C shortcut on the row, a "Copy" item in its menu. The button then confirms it too, so there is one place that says the clipboard holds this value.
 - disabled?: boolean
 - side?: "top" | "bottom" | "left" | "right" = "top" — Where the tip opens.
+- sheen?: boolean | HTMLElement | null = false — A soft band of light crosses the copied text when the copy lands. `true` runs it over the element holding the button (the field it sits in, beside its text); an element runs it over that one. Off by default.
 - labels?: Partial<CopyButtonLabels>
 
 Events: error [error: unknown]; copied [text: string, blob?: Blob | undefined]
@@ -2192,7 +2245,7 @@ Example (CopyButton):
 <div class="flex w-96 flex-col gap-4">
   <div class="flex items-center gap-2 rounded-control border border-line bg-surface-soft px-3 py-2 text-sm">
     <span class="min-w-0 flex-1 truncate font-mono">{{ address }}</span>
-    <LpCopyButton :value="address" />
+    <LpCopyButton :value="address" sheen />
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <LpCopyButton :value="address" variant="soft" size="md" label="Copy address" />
@@ -2844,6 +2897,7 @@ Props:
 - tone?: "soft" | "sunken" | "flush" = "sunken" — How the well sits against what holds it. A drop target reads as a hole in the surface, not a tile on top of it, so the default is darker than the card — which is what a dashed border is already suggesting. `flush` for a zone that fills a panel of its own, `soft` when it sits directly on the page background and needs to lift off it instead.
 - animate?: boolean = true — Draw the entrance when the zone first comes into view.
 - links?: boolean — Also take an address: dropped from another page, pasted, or typed after "or a link". Arrives as the `link` event.
+- refusals?: boolean = true — Show what was refused in the zone: each file as a chip with its reason that shakes and drops out, read out as well. On by default; off when the app says it its own way (the `rejected` event fires either way).
 - labels?: Partial<DropzoneLabels>
 - linking?: boolean = false
 
@@ -3198,6 +3252,14 @@ Optional, and off unless asked for:
   The focused row always stays mounted, so the tab stop never goes. Rows need
   one height (`rowHeight`), and folders open at once, with no fold.
 
+Motion: a folder slides open beneath itself (its branch grows to height while
+the rows inside fade and rise in, 18ms apart, the first ten), and a hairline
+guide runs down every open branch under its folder's chevron, brighter for
+the branch holding the selection or the pointer. Each level steps `indent`
+px in. The selection is one highlight that glides from row to row on a
+spring (bounce 30) and follows its row as folders above it open and close.
+Under reduced motion all of it lands at once.
+
 Props:
 - nodes: FileNode[]
 - selected?: string — Selected node id (v-model:selected).
@@ -3210,6 +3272,7 @@ Props:
 - showModified?: boolean = false — Right-aligned last-modified column.
 - sort?: boolean = true — Directories first, then by name. Turn off to keep the caller's order.
 - iconSize?: number = 15 — Row icon size in px.
+- indent?: number = 22 — How far each level steps in, in px, 18..32. The branch guides follow it.
 - typeIcons?: boolean = true — Draw a type-derived icon (folder, file kind) for a node without `icon`. Off for a tree of things that are not files: only the nodes' own icons show.
 - loading?: boolean = false — Skeleton rows while the initial listing loads.
 - skeletonRows?: number = 8
@@ -3238,6 +3301,9 @@ Example (FileTree):
   <label class="flex items-center gap-2 text-xs text-muted">
     <LpSwitch v-model="checkable" /> checkable (backup picker)
   </label>
+  <label class="flex items-center gap-3 text-xs text-muted">
+    indent {{ indent }}px <LpSlider v-model="indent" :min="18" :max="32" :step="1" class="flex-1" aria-label="Indent" />
+  </label>
 
   <div class="h-80 rounded-card border border-line bg-surface-raised p-2">
     <LpFileTree
@@ -3245,6 +3311,7 @@ Example (FileTree):
       :nodes="nodes"
       :loading-ids="loadingIds"
       :checkable="checkable"
+      :indent="indent"
       show-size
       show-modified
       v-model:selected="selected"
@@ -3274,9 +3341,16 @@ Roving tabindex: exactly one row in the whole tree is focusable at a time
 (the one matching `focusedId`), which is what a11y expects of role="tree" —
 Tab enters the tree once, arrows move within it. The parent owns that state.
 
+Each open folder draws a hairline guide down its branch, under its chevron;
+the guide of the branch holding the selection (or the pointer) brightens.
+The selected row draws no background of its own: the tree slides one
+highlight between rows. Rows picked besides it in `multiple` keep their own.
+
 Props:
 - node: FileNode
 - depth: number — Nesting depth, 0 at the root — drives the indent guide and aria-level.
+- indent: number — Px each level steps in.
+- activeBranchId?: string — The folder whose branch holds the selection: its guide brightens.
 - expanded: Set<string>
 - loading: Set<string>
 - selectedId?: string
@@ -3465,12 +3539,19 @@ command, a prompt to an assistant.
   <LpGhostInput v-model="query" :suggest="complete" label="Search" />
 
 - `suggest(text, signal)` returns the rest (or the whole line) by itself
-  or from a server; it is asked `debounce` ms after typing stops, once the
-  text is `minChars` long, and an answer for text that has since changed
-  is dropped.
-- Tab or → at the end of the line takes the whole suggestion, Ctrl+→ (⌥→
-  on a Mac) the next word of it; Escape dismisses it until the text
-  changes. Typing the suggestion's own next letters keeps it, shortened.
+  or from a server; it is asked `debounce` ms (500 by default) after typing
+  stops, once the text is `minChars` long, and an answer for text that has
+  since changed is dropped.
+- The answer does not land in one block: it streams in word by word,
+  `stream` ms apart (45 by default, 0 shows it whole), each word fading in
+  where it will stay, the way a model writes. Under reduced motion it is
+  there at once.
+- Tab takes the whole suggestion (the words still on their way too); →
+  at the end of the line takes the next word of it (`arrow="all"`: all of
+  it, as a shell does), Ctrl+→ (⌥→ on a Mac) always one word; pressing any
+  grey word takes everything up to and including that word. Escape
+  dismisses it until the text changes. Typing the suggestion's own next
+  letters keeps it, shortened.
 - Shown only with the caret at the end and nothing selected. A screen
   reader hears the suggestion once, with how to take it.
 - Everything else is LpInput's: `label`, `hint`, `size`, `icon`, `clearable`,
@@ -3482,7 +3563,9 @@ command, a prompt to an assistant.
 Props:
 - suggest?: GhostSuggest — Asked for a suggestion as the text changes.
 - suggestion?: string | null — The suggestion, given by the parent instead of asked for: the whole line or the rest after the text. `undefined` leaves it to `suggest`.
-- debounce?: number = 200 — Milliseconds of quiet before asking.
+- debounce?: number = 500 — Milliseconds of quiet before asking: 150..1500. Short reads as the field finishing your words; long, as an offer once you pause.
+- stream?: number = 45 — Milliseconds between one suggested word and the next: 0..150. 0 shows the suggestion whole.
+- arrow?: "word" | "all" = "word" — What → at the end takes: the next `word` of the suggestion, or `all` of it (a shell's habit).
 - minChars?: number = 1 — Characters typed before asking.
 - labels?: Partial<GhostInputLabels>
 - label?: string
@@ -3501,7 +3584,7 @@ Events: update:modelValue [value: string]; accept [taken: string]
 Example (GhostInput):
 ```vue
 <div class="flex w-96 flex-col gap-2">
-  <LpGhostInput v-model="command" :suggest="suggest" label="Command" icon="lucide:terminal" hint="Try “de”, “ro” or “sh”. Tab takes it all, Ctrl+→ a word." @accept="taken++" />
+  <LpGhostInput v-model="command" :suggest="suggest" :debounce="debounce" :stream="stream" label="Command" icon="lucide:terminal" hint="Try “de”, “ro” or “sh”. Tab takes it all, → a word, a click on a grey word up to it." @accept="taken++" />
   <p class="text-xs text-muted">Suggestions taken: {{ taken }}</p>
 </div>
 ```
@@ -3815,6 +3898,13 @@ Behaviour, built on reka's HoverCard:
   side. The card keeps its padding and the content scrolls inside it with the
   kit's own bar (LpScrollArea), not the browser's. Lay the content out in the
   slot, not in `panelClass`: the panel holds one scroll area.
+- Under an LpTooltipProvider the cards are one travelling card
+  (useTravelGroup): once one has opened, entering a neighbour's trigger
+  opens its card at once (no `openDelay`), the open one is shut, and the new
+  card springs over from where the old one stood, so running along a row
+  of faces switches person without closing. Within the provider's
+  `skipDelay` after a card closed, the next one still travels from it.
+  Reduced motion: an instant swap.
 
 Props:
 - side?: "top" | "bottom" | "left" | "right" = "bottom"
@@ -3865,6 +3955,20 @@ Example (HoverCard):
     </LpHoverCard>.
   </p>
   <p class="text-xs">Card is {{ open ? "open" : "closed" }}. Tab to the link to open it from the keyboard.</p>
+  <LpTooltipProvider>
+    <div class="flex items-center gap-2">
+      <LpHoverCard v-for="f in faces" :key="f.nick" :open-delay="400" side="top">
+        <template #trigger>
+          <a :href="'#' + f.nick" class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" @click.prevent><LpAvatar :alt="f.name" identicon /></a>
+        </template>
+        <div class="flex items-center gap-3">
+          <LpAvatar :alt="f.name" identicon size="lg" />
+          <div class="flex flex-col"><span class="font-semibold text-ink">{{ f.name }}</span><span class="text-xs text-muted">@{{ f.nick }} · {{ f.role }}</span></div>
+        </div>
+      </LpHoverCard>
+      <span class="text-xs">← run along the faces</span>
+    </div>
+  </LpTooltipProvider>
 </div>
 ```
 
@@ -6775,6 +6879,7 @@ Example (Switch · Checkbox · Radio):
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
+    <LpCheckbox v-model="all" v-model:indeterminate="mixed" label="Select all" description="Mixed: a dash, drawn like the tick." class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
@@ -6836,6 +6941,7 @@ Example (Switch · Checkbox · Radio):
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
+    <LpCheckbox v-model="all" v-model:indeterminate="mixed" label="Select all" description="Mixed: a dash, drawn like the tick." class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
@@ -7674,6 +7780,61 @@ Example (Select):
 </div>
 ```
 
+## LpSelectionActions
+
+import { LpSelectionActions } from "@leavepulse/ui"
+
+Section: AI
+
+AI actions on selected text: select a phrase and a small pill appears under
+it (above it when there is no room below) with what can be done to it,
+Explain, Improve, and more behind a chevron.
+
+  <LpSelectionActions :actions="actions"><p>{{ copy }}</p></LpSelectionActions>
+  <LpSelectionActions v-model:text="draft" :actions="actions" />
+
+- An action whose `run` (or the `action` event's `replace`) returns new text
+  puts the pill into a thinking state for at least `think` ms (900), then the
+  new words arrive word by word out of a blur in place of the selection
+  (LpTextReveal, `stagger` ms apart), and `replace` reports the change.
+- A `note` action opens the pill into a note: the `#note` slot, or what
+  `run` returned, written in the same way.
+- With `v-model:text` the component draws the text and writes the change
+  back into the model. Otherwise it changes the slot's DOM in place, so slot
+  text Vue keeps re-rendering should use `v-model:text` instead.
+- Keyboard: `shortcut` (Alt+Enter) takes focus from the selection into the
+  pill; ← → move between actions, Enter or Space runs one, Escape closes the
+  pill (aborting an action at work) and gives focus and the selection back.
+- Right-click on the selection (Shift+F10): the same actions, and Copy.
+- The pill is placed with floating-ui and grows into its new shape (more
+  actions, the note) with the kit's medium duration; under reduced motion
+  everything lands at once.
+
+Props:
+- actions?: SelectionAction[] — The actions, in order. Defaults to Explain (a note), Improve and Shorten, which only emit `action`.
+- visible?: number = 2 — How many actions show before the chevron: 1..6.
+- think?: number = 900 — Least ms of thinking before new words arrive: 300..2000. A rewrite faster than that reads as nothing happened.
+- stagger?: number = 60 — Ms between one arriving word and the next: 0..150.
+- shortcut?: string = "Alt+Enter" — The chord that takes focus from the selection into the pill.
+- placement?: "top" | "bottom" = "bottom" — Where the pill prefers to sit; it flips when there is no room.
+- disabled?: boolean — No pill.
+- as?: string = "div" — Element the host renders as.
+- labels?: Partial<SelectionActionsLabels>
+- ui?: Partial<Record<SelectionActionsPart, string>> — Classes for the parts: host, pill, action, note.
+- text?: string — The text, when the component draws it; leave unbound to act on the slot.
+
+Events: replace [payload: SelectionReplaceEvent]; action [payload: SelectionActionEvent]; update:text [value: string | undefined]
+
+Slots: #default; #note { action: { id: string; label: string; icon?: string | undefined; run?: ((text: string, signal: AbortSignal) => string | Promise<string | null | undefined> | null | undefined) | undefined; note?: boolean | undefined; disabled?: boolean | undefined; } | null; text: string; result: string; close: () => void; }
+
+Example (SelectionActions):
+```vue
+<div class="flex w-96 flex-col gap-3">
+  <p class="text-xs text-muted">Select a few words below.</p>
+  <LpSelectionActions v-model:text="text" :actions="actions" :think="think" :stagger="stagger" class="text-sm leading-6 text-ink" />
+</div>
+```
+
 ## LpServiceNode
 
 import { LpServiceNode } from "@leavepulse/ui"
@@ -8396,7 +8557,7 @@ Props:
 - pinned?: SidebarItem[] = []
 - previewDelay?: number = 900
 - labels: { pinned: string; pin: string; unpin: string; expand: string; }
-- ui?: Partial<Record<"section" | "row" | "pill", string>> — LpSidebar's `ui`: this reads its section, row and pill.
+- ui?: Partial<Record<"pill" | "section" | "row", string>> — LpSidebar's `ui`: this reads its section, row and pill.
 
 Events: activate [item: SidebarItem]; toggle-pin [id: string]; toggle-section [key: string, collapsed: boolean]
 
@@ -8980,6 +9141,12 @@ filters on it. Nest one in a pane for three or more.
 - `min`/`max` bound the share. `collapsible` lets the start pane fold away:
   a double click on the divider or Enter on it folds it and brings it back
   to where it was; dragging below `min` snaps it shut too.
+- The pane resists as it nears `min`: within the last `resistance` percent
+  above it, a drag moves it ever less (each step gives e^-d/zone of the
+  last), so it leans toward `min` without reaching it. Pulled past half of
+  `min`, a collapsible pane lets go and folds away on a spring; dragging
+  back out unfolds it the same way, under the same hand. Folding and
+  unfolding play the kit's `close` / `open` sound.
 - The divider is a separator to the keyboard: arrows step 2% (Shift 10%),
   Home/End go to the bounds. It follows the reading direction.
 - `direction="vertical"` stacks the panes; the divider then runs across.
@@ -8990,6 +9157,7 @@ Props:
 - min?: number = 10 — Smallest share of the start pane, in percent.
 - max?: number = 90 — Largest share of the start pane, in percent.
 - collapsible?: boolean — The start pane may fold away (double click or Enter on the divider).
+- resistance?: number = 8 — The soft zone above `min`, in percent of the whole, 0..30: a drag inside it gives ever less ground, so `min` is felt before it is reached. 0 turns the resistance off and the pane stops dead at `min`.
 - persist?: string — Remember the share under this key.
 - disabled?: boolean
 - labels?: Partial<SplitPaneLabels>
@@ -9015,7 +9183,7 @@ Example (SplitPane):
       </LpSplitPane>
     </template>
   </LpSplitPane>
-  <p class="text-xs text-muted">list {{ Math.round(left) }}% · body {{ Math.round(top) }}% · double-click the side divider to fold the list</p>
+  <p class="text-xs text-muted">list {{ Math.round(left) }}% · body {{ Math.round(top) }}% · drag the side divider toward 18% and feel it hold, then past it to fold the list</p>
 </div>
 ```
 
@@ -9420,6 +9588,7 @@ Example (Switch · Checkbox · Radio):
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
+    <LpCheckbox v-model="all" v-model:indeterminate="mixed" label="Select all" description="Mixed: a dash, drawn like the tick." class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
@@ -10102,6 +10271,57 @@ Example (ThemeSwitcher):
 </div>
 ```
 
+## LpThinkingTrace
+
+import { LpThinkingTrace } from "@leavepulse/ui"
+
+Section: AI
+
+How an assistant got to its answer, step by step, then out of the way.
+
+  <LpThinkingTrace :steps="['Reading the question', 'Checking the calendar', 'Drafting a reply']" />
+  <LpThinkingTrace :steps="live" live :done="finished" />      steps fed as they come
+
+- Steps arrive one at a time on a rail of bullets, `interval` ms apart
+  (1100 by default): each fades and rises into place, the newest one's
+  bullet pulses and its words shimmer while the run is going.
+- `live` hands the pacing to the caller: every step in `steps` shows as
+  soon as it is in the list, and the run ends when `done` turns on.
+- When the run is over the trace folds into one line, "Thought for 6s ▾",
+  the header rolling from "Thinking" to it. The line is a button
+  (Enter/Space, aria-expanded) that opens the steps again; right-click or
+  Shift+F10 on it offers show/hide and copying the steps as text.
+- The finish is announced ("Thought for 6s"). Under reduced motion the steps
+  appear and fold without travel; the pacing stays, since it is content.
+
+Props:
+- steps: (string | ThinkingStep)[] — The steps, in order: a line each, or `{ label, detail }`.
+- interval?: number = 1100 — Ms between two steps arriving when the trace paces itself, 500..2400. Ignored with `live`.
+- live?: boolean = false — The caller feeds the steps as they happen: each shows when it is in `steps`, and `done` ends the run.
+- done?: boolean = false — The run is over: show every step and fold. Without `live` the run also ends by itself, one interval after the last step.
+- seconds?: number — The run's length in seconds for "Thought for", 0..3600. Default: measured from mount (or `replay()`) to the end.
+- foldOnDone?: boolean = true — Fold into the one line when the run ends. Off, the steps stay open.
+- labels?: Partial<ThinkingTraceLabels>
+- ui?: Partial<Record<Part, string>>
+- open?: boolean = true — Whether the steps are showing. Open while the run is going; it folds when it ends (`foldOnDone`).
+
+Events: done [seconds: number]; update:open [value: boolean]
+
+Example (ThinkingTrace):
+```vue
+<div class="flex w-full max-w-md flex-col gap-6">
+  <div class="flex flex-col gap-2">
+    <LpThinkingTrace :key="run" :steps="steps" :interval="interval" />
+    <div><LpButton size="xs" variant="soft" @click="run++">Think again</LpButton></div>
+  </div>
+  <div class="flex flex-col gap-2">
+    <LpThinkingTrace v-if="liveRun" :key="liveRun" :steps="liveSteps" live :done="liveDone" />
+    <div><LpButton size="xs" variant="soft" :disabled="feeding" @click="feed()">Feed steps live</LpButton></div>
+  </div>
+  <LpThinkingTrace :steps="['Read the thread', 'Found the policy']" done :seconds="14" />
+</div>
+```
+
 ## LpTilt
 
 import { LpTilt } from "@leavepulse/ui"
@@ -10216,6 +10436,64 @@ Example (Timeline):
 </div>
 ```
 
+## LpTimeScrubber
+
+import { LpTimeScrubber } from "@leavepulse/ui"
+
+Section: Forms
+
+A time of day picked by scrubbing a ruler: the time reads off a fixed mark
+in the middle, and the ruler slides under it. A sibling of LpTimeField for a
+place with room for a gesture (a reminder sheet, a schedule row); the model
+is the same "HH:mm" string, read and written by the same helpers.
+
+  <LpTimeScrubber v-model="at" />
+  <LpTimeScrubber v-model="at" :step="5" :hour-cycle="12" locale="en-US" />
+
+- The ruler moves 2px per minute (`pxPerMinute`). Ticks every five minutes
+  stand tall and dark at the mark and fall off in height and ink toward
+  the edges; the hours carry their numbers.
+- Drag it and the time follows the hand. On release the landing is decided
+  at once: the distance a coast at the release speed would cover, rounded
+  to `step` (5/15/30 min) and capped at `maxCoast` minutes. Then ONE
+  near-critical spring carries the ruler there, starting with half the
+  hand's speed, so the throw and the settle are one motion. The model takes
+  the landing the moment the hand lets go.
+- A tap on the ruler brings the time under it to the mark.
+- Each step that passes the mark ticks (sound `tick`), each hour a firmer
+  `tap`; nothing sounds at mount or while sound is off.
+- The readout's changed digits blur-swap (LpNumberFlow `pop`, ~250ms).
+- Keyboard: a slider. Arrows step, PageUp/PageDown an hour, Home/End the
+  first and last time; aria-valuetext is the time as the readout says it.
+- Right-click (or Shift+F10): now, round to the hour, an hour either way.
+- The ruler reads left to right in every writing direction, as a clock
+  face does: later is always to the right.
+- Reduced motion: every move lands at once.
+
+Props:
+- modelValue?: string — Selected time "HH:mm" (v-model). Empty starts at `min`.
+- step?: 5 | 15 | 30 = 15 — Minutes a landing snaps to: 5, 15 or 30. Arrow keys move by it.
+- min?: string = "00:00" — Earliest time, "HH:mm".
+- max?: string = "23:59" — Latest time, "HH:mm".
+- maxCoast?: number = 180 — How far a throw may coast past the release, in minutes, 30..720.
+- pxPerMinute?: number = 2 — Ruler scale, px per minute, 1..6.
+- hourCycle?: 12 | 24 = 24 — 24 or 12-hour clock for the readout, independent of the browser locale.
+- locale?: string — Locale for the AM/PM marker in 12-hour mode.
+- disabled?: boolean = false
+- hideReadout?: boolean = false — Hide the big readout above the ruler (the app shows the time itself).
+- labels?: Partial<TimeScrubberLabels>
+
+Events: update:modelValue [value: string]
+
+Example (TimeScrubber):
+```vue
+<div class="flex w-96 flex-col gap-6">
+  <LpTimeScrubber v-model="at" />
+  <LpTimeScrubber v-model="evening" :step="5" :hour-cycle="12" locale="en-US" min="17:00" max="23:00" />
+  <p class="text-xs text-muted">value: {{ at }} · {{ evening }}</p>
+</div>
+```
+
 ## LpToaster
 
 import { LpToaster } from "@leavepulse/ui"
@@ -10314,7 +10592,7 @@ Example (Tooltip):
     <LpButton variant="ghost">Long text</LpButton>
   </LpTooltip>
 
-  <!-- One provider for a toolbar: after the first tip, moving to a neighbour opens its tip at once. -->
+  <!-- One provider for a toolbar: after the first tip, moving to a neighbour carries the tip over to it. -->
   <LpTooltipProvider :delay="400">
     <div class="flex gap-1 rounded-control border border-line p-1">
       <LpTooltip content="Bold" label><LpButton variant="ghost" size="sm"><LpIcon name="lucide:bold" :size="16" /></LpButton></LpTooltip>
@@ -10333,9 +10611,19 @@ Shared timing for every LpTooltip below it: once one tip is showing, moving
 to the next opens it without waiting the delay again. Mount once near the
 app root; tooltips outside any provider keep working on their own.
 
+It is also a travel group (`travel`, on by default): after the first tip
+has opened, moving to a neighbour — by pointer within `skipDelay` of the
+last one closing, or by keyboard focus — does not close one tip and open
+another, it MOVES the open tip to the new trigger on a spring. Tips in a
+group grow out of their trigger and drain back into it as they close.
+LpHoverCards below it travel the same way among themselves (a row of faces
+keeps one card that switches person), and after the first card the next
+opens without its delay. Under reduced motion the swap is instant.
+
 Props:
 - delay?: number = 200 — Milliseconds before the first tip appears on hover.
-- skipDelay?: number = 300 — How long after a tip closes the next one still opens at once.
+- skipDelay?: number = 300 — How long after a tip closes the next one still opens at once (and travels from it).
+- travel?: boolean = true — Move an open tip or card to the neighbour instead of closing and reopening; grow tips out of their trigger.
 
 Slots: #default
 
@@ -10364,7 +10652,7 @@ Example (Tooltip):
     <LpButton variant="ghost">Long text</LpButton>
   </LpTooltip>
 
-  <!-- One provider for a toolbar: after the first tip, moving to a neighbour opens its tip at once. -->
+  <!-- One provider for a toolbar: after the first tip, moving to a neighbour carries the tip over to it. -->
   <LpTooltipProvider :delay="400">
     <div class="flex gap-1 rounded-control border border-line p-1">
       <LpTooltip content="Bold" label><LpButton variant="ghost" size="sm"><LpIcon name="lucide:bold" :size="16" /></LpButton></LpTooltip>
@@ -10650,8 +10938,11 @@ Pairs with useUploadQueue (which runs them) and LpDropzone (which takes them).
 - Cancel while queued or uploading, Retry after a failure or a cancel,
   Remove once it is finished. Each is a named button.
 - A list to a screen reader; a status line says when a file finishes or fails.
-- Rows slide in when added and fold away when removed; the icon turns over
-  into the outcome. A row's right-click menu holds the same actions.
+- Each file is a chip that flies in on a spring (bounce 40: it overshoots
+  its place a little and settles) as its row opens, and folds away when
+  removed. While it sends, the chip fills with the brand tint from its
+  start edge as far as it has got; once through the fill fades. The icon
+  turns over into the outcome. A row's right-click menu holds the same actions.
 
 Props:
 - items: UploadItem[]
@@ -10662,7 +10953,7 @@ Events: cancel [id: string]; remove [id: string]; retry [id: string]
 Example (Upload list):
 ```vue
 <div class="flex w-[28rem] max-w-full flex-col gap-3">
-  <LpDropzone @files="queue.add" />
+  <LpDropzone multiple :max-bytes="2 * 1024 * 1024" @files="queue.add" />
   <button type="button" class="self-start text-sm text-brand underline-offset-2 hover:underline" @click="demo">Add three example files</button>
   <LpUploadList :items="queue.items" @cancel="queue.cancel" @retry="queue.retry" @remove="queue.remove" />
 </div>

@@ -15,6 +15,11 @@ export default { inheritAttrs: false }
  * Roving tabindex: exactly one row in the whole tree is focusable at a time
  * (the one matching `focusedId`), which is what a11y expects of role="tree" —
  * Tab enters the tree once, arrows move within it. The parent owns that state.
+ *
+ * Each open folder draws a hairline guide down its branch, under its chevron;
+ * the guide of the branch holding the selection (or the pointer) brightens.
+ * The selected row draws no background of its own: the tree slides one
+ * highlight between rows. Rows picked besides it in `multiple` keep their own.
  */
 import { computed, nextTick, ref, watch } from "vue"
 import {
@@ -40,6 +45,10 @@ const props = defineProps<{
   node: FileNode
   /** Nesting depth, 0 at the root — drives the indent guide and aria-level. */
   depth: number
+  /** Px each level steps in. */
+  indent: number
+  /** The folder whose branch holds the selection: its guide brightens. */
+  activeBranchId?: string
   expanded: Set<string>
   loading: Set<string>
   selectedId?: string
@@ -99,6 +108,11 @@ const isDir = computed(() => props.node.kind === "dir")
 const isOpen = computed(() => isDir.value && props.expanded.has(props.node.id))
 const isLoading = computed(() => props.loading.has(props.node.id))
 const isSelected = computed(() => props.selectedId === props.node.id || !!props.selectedIds?.has(props.node.id))
+// The selected row is under the tree's sliding highlight; only extra picks paint their own.
+const paintsOwnPick = computed(() => props.selectedId !== props.node.id && !!props.selectedIds?.has(props.node.id))
+/* The row's left edge, and where its chevron's centre (a branch guide) falls: padding + half the 16px chevron slot. */
+const ROW_INSET = 6
+const guideX = (depth: number) => depth * props.indent + ROW_INSET + 8
 const isRenaming = computed(() => props.renamingId === props.node.id)
 const isFocused = computed(() => props.focusedId === props.node.id)
 // Only the caller's own icon when type icons are off (a tree of things that are not files).
@@ -244,12 +258,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         :class="[
           node.disabled
             ? 'cursor-not-allowed text-muted/50'
-            : isSelected
+            : paintsOwnPick
               ? 'bg-brand-soft text-ink'
-              : 'text-muted hover:bg-surface-soft hover:text-ink',
+              : isSelected
+                ? 'text-ink'
+                : 'text-muted hover:bg-surface-soft hover:text-ink',
           dropTargetId === node.id ? 'ring-2 ring-inset ring-brand' : '',
         ]"
-        :style="{ paddingLeft: `${depth * 14 + 6}px` }"
+        :style="{ paddingLeft: `${depth * indent + ROW_INSET}px` }"
         @click.stop="onActivate"
         @dragstart="onMoveStart"
         @dragover="emit('move-over', node, $event)"
@@ -257,6 +273,18 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         @drop.prevent="emit('move-drop', node)"
         @dragend="emit('move-end')"
       >
+        <!-- Flat rows have no branch to hang a guide on: each draws its own
+             stretch of every ancestor's guide, and the stretches meet. -->
+        <template v-if="flat">
+          <span
+            v-for="level in depth"
+            :key="level"
+            aria-hidden="true"
+            data-guide
+            class="pointer-events-none absolute inset-y-0 w-px bg-line"
+            :style="{ left: `${guideX(level - 1)}px` }"
+          />
+        </template>
         <!-- Chevron sits in a fixed-width slot so names line up whether or not
              the row can expand. Leaves get the same gutter, left empty.
 
@@ -357,7 +385,22 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
     <!-- The branch folds open and shut (LpCollapse); a toggle mid-way reverses
          from where it is. Rows inside stagger themselves in. -->
     <LpCollapse v-if="!flat" :open="isOpen && hasChildren">
-      <ul role="group" class="flex min-w-0 flex-col overflow-hidden">
+      <!-- The guide hangs under this folder's chevron for the branch's length.
+           It brightens for the branch holding the selection, and for the
+           innermost branch under the pointer (not every one around it). -->
+      <ul
+        role="group"
+        data-branch
+        class="relative flex min-w-0 flex-col overflow-hidden [&:hover:not(:has([data-branch]:hover))>[data-guide]]:bg-line-strong"
+      >
+        <span
+          aria-hidden="true"
+          data-guide
+          :data-active="activeBranchId === node.id ? '' : undefined"
+          class="pointer-events-none absolute bottom-1.5 top-0 z-[1] w-px transition-colors duration-[var(--duration-fast)] motion-reduce:transition-none"
+          :class="activeBranchId === node.id ? 'bg-line-strong' : 'bg-line'"
+          :style="{ left: `${guideX(depth)}px` }"
+        />
         <LpFileTreeNode
           v-for="(child, i) in children"
           :key="child.id"
@@ -365,6 +408,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           class="animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none"
           :node="child"
           :depth="depth + 1"
+          :indent="indent"
+          :active-branch-id="activeBranchId"
           :expanded="expanded"
           :loading="loading"
           :selected-id="selectedId"

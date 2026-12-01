@@ -46,6 +46,14 @@ const OVERSCAN_ROWS = 8
  *   of nesting in role="group"; aria-setsize stays true for rows not rendered.
  *   The focused row always stays mounted, so the tab stop never goes. Rows need
  *   one height (`rowHeight`), and folders open at once, with no fold.
+ *
+ * Motion: a folder slides open beneath itself (its branch grows to height while
+ * the rows inside fade and rise in, 18ms apart, the first ten), and a hairline
+ * guide runs down every open branch under its folder's chevron, brighter for
+ * the branch holding the selection or the pointer. Each level steps `indent`
+ * px in. The selection is one highlight that glides from row to row on a
+ * spring (bounce 30) and follows its row as folders above it open and close.
+ * Under reduced motion all of it lands at once.
  */
 import { useSound } from "../sound/useSound"
 import { clamp } from "../composables/clamp"
@@ -81,6 +89,8 @@ import { usePersisted } from "../composables/usePersisted"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { useSpring } from "../composables/useSpring"
+import { isHTMLElement, nodeWindow } from "../composables/realm"
 
 export type { FileNode, FileTreeFilter } from "./fileTree"
 
@@ -155,6 +165,8 @@ const props = withDefaults(
     sort?: boolean
     /** Row icon size in px. */
     iconSize?: number
+    /** How far each level steps in, in px, 18..32. The branch guides follow it. */
+    indent?: number
     /**
      * Draw a type-derived icon (folder, file kind) for a node without `icon`.
      * Off for a tree of things that are not files: only the nodes' own icons show.
@@ -199,6 +211,7 @@ const props = withDefaults(
     rowHeight: DEFAULT_ROW_HEIGHT,
     sort: true,
     iconSize: 15,
+    indent: 22,
     typeIcons: true,
     checkable: false,
     showSize: false,
@@ -936,6 +949,8 @@ const rowProps = computed(() => ({
   focusedId: focusedId.value,
   sort: props.sort,
   iconSize: props.iconSize,
+  indent: props.indent,
+  activeBranchId: props.selected ? index.value.parentOfId.get(props.selected) : undefined,
   typeIcons: props.typeIcons,
   checkable: props.checkable,
   checked: checkedIds.value,
@@ -970,6 +985,76 @@ const rowEvents = {
   renameCancel: () => endRename(true),
 }
 
+/*
+ * The selection highlight: one element under the rows, springing to the
+ * selected row. A new selection glides there; a row moved by a fold above it
+ * is followed, at once when the highlight was at rest, and it chases a glide
+ * still under way. With nothing selected or shown, it fades.
+ */
+const GLIDE_BOUNCE = 30
+const content = ref<HTMLElement | null>(null)
+const glideView = () => (content.value ? nodeWindow(content.value) : undefined)
+const glideY = useSpring(0, { bounce: GLIDE_BOUNCE }, glideView)
+const glideH = useSpring(0, { bounce: GLIDE_BOUNCE }, glideView)
+const glideShown = ref(false)
+const gliding = () => Math.abs(glideY.value.value - glideY.target.value) > 0.25 || Math.abs(glideY.velocity.value) > 1
+
+function selectedBox(id: string): { top: number; height: number } | null {
+  if (props.virtual) {
+    const at = rows.value.findIndex((row) => row.node.id === id)
+    return at < 0 ? null : { top: at * props.rowHeight, height: props.rowHeight }
+  }
+  const el = root.value?.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(id)}"]`)
+  if (!el || !content.value) return null
+  // Layout offsets, not boxes: a row still rising in, or a popover still
+  // scaling open around the tree, would put the highlight beside its row.
+  let top = 0
+  let at: Element | null = el
+  while (at && at !== content.value && isHTMLElement(at)) {
+    top += at.offsetTop
+    at = at.offsetParent
+  }
+  if (at !== content.value) top = el.getBoundingClientRect().top - content.value.getBoundingClientRect().top
+  return { top, height: el.offsetHeight }
+}
+
+function placeGlide(glide: boolean) {
+  const id = props.selected
+  // A row in a closing branch is still in the DOM while the fold plays; it is already gone from the tree.
+  const shown = !!id && rows.value.some((row) => row.node.id === id)
+  const box = shown ? selectedBox(id) : null
+  if (!box) {
+    glideShown.value = false
+    return
+  }
+  if (glideShown.value && (glide || gliding())) {
+    void glideY.to(box.top)
+    void glideH.to(box.height)
+  } else {
+    glideY.set(box.top)
+    glideH.set(box.height)
+  }
+  glideShown.value = true
+}
+
+watch(
+  () => props.selected,
+  () => void nextTick(() => placeGlide(true)),
+  { immediate: true },
+)
+watch([rows, () => props.indent, () => props.rowHeight], () => void nextTick(() => placeGlide(false)))
+// A branch folding above the selection moves it every frame the fold plays.
+useResizeObserver(
+  () => (props.virtual ? null : root.value),
+  () => placeGlide(false),
+)
+
+const glideStyle = computed(() => ({
+  height: `${glideH.value.value}px`,
+  transform: `translateY(${glideY.value.value}px)`,
+  opacity: glideShown.value ? 1 : 0,
+}))
+
 // The tree fills its container; a consumer giving it a fixed height or width in a split pane must be able to say so.
 const { class: rootClass, attrs: rest } = useMergedAttrs(
   "flex h-full w-full min-w-0 flex-col gap-1 overflow-hidden",
@@ -984,7 +1069,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       v-for="n in skeletonRows"
       :key="n"
       class="h-7 shrink-0"
-      :style="{ marginLeft: `${(n % 3) * 14}px` }"
+:style="{ marginLeft: `${(n % 3) * indent}px` }"
     />
   </div>
 
@@ -1024,6 +1109,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
       :title="text.noMatches"
     />
     <LpScrollArea v-else ref="scrollArea" class="min-h-0 w-full min-w-0 flex-1" @scroll="onScroll">
+      <div ref="content" class="relative min-w-0">
+      <!-- Under the rows (earlier in the DOM, the rows positioned after it). -->
+      <div
+        aria-hidden="true"
+        data-tree-glide
+        class="pointer-events-none absolute inset-x-0 top-0 rounded-control bg-brand-soft transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+        :style="glideStyle"
+      />
       <ul
         ref="root"
         role="tree"
@@ -1071,6 +1164,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           </LpFileTreeNode>
         </template>
       </ul>
+      </div>
     </LpScrollArea>
 
     <!-- Selection stats. The default is a plain status line; pass #summary to

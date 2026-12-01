@@ -52,6 +52,31 @@ export function stepSpring(
   return { x: state.x + v * dt, v }
 }
 
+/**
+ * The same spring as a CSS / Web Animations easing: a `linear()` curve
+ * sampled from rest to rest, and the time it takes to settle (ms). For a
+ * one-shot move with no hand in it (a chip flying in), where a frame loop per
+ * element would be waste:
+ *
+ *   const { easing, duration } = springEasing(40)
+ *   el.animate([{ translate: "0 -16px" }, { translate: "0 0" }], { easing, duration })
+ */
+export function springEasing(bounce = 50): { easing: string; duration: number } {
+  const s = springOf(bounce)
+  const dt = 1 / 60
+  let state = { x: 0, v: 0 }
+  const points = ["0"]
+  let t = 0
+  while (t < 3) {
+    for (let i = 0; i < 4; i++) state = stepSpring(state, 1, dt / 4, s)
+    t += dt
+    points.push(String(Math.round(state.x * 1000) / 1000))
+    if (Math.abs(1 - state.x) < 0.002 && Math.abs(state.v) < 0.05) break
+  }
+  points[points.length - 1] = "1"
+  return { easing: `linear(${points.join(",")})`, duration: Math.round(t * 1000) }
+}
+
 /** Velocity (units per second) from the last pointer samples: the speed a release carries into its spring. */
 export function releaseVelocity(samples: readonly { t: number; x: number }[], windowMs = 80): number {
   if (samples.length < 2) return 0

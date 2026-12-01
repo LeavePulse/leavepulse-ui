@@ -386,7 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-211 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+214 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (46)</summary>
@@ -441,7 +441,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (42)</summary>
+<summary><b>Forms</b> (43)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -479,6 +479,7 @@ from the comment that opens the component.
 - `LpTagsInput`: Free-form list of short values: emails, labels, hostnames.
 - `LpTextarea`: A multi-line text field that can grow with its content.
 - `LpTimeField`: Time-of-day field: hour and minute segments, typed or stepped with the arrow keys (reka TimeField).
+- `LpTimeScrubber`: A time of day picked by scrubbing a ruler: the time reads off a fixed mark in the middle, and the ruler slides under it.
 - `LpTreeSelect`: A pick from a tree: a permission node, a region then its node, a category path, a folder.
 - `LpUploadList`: Files being uploaded, each with its own bar: a world, a modpack, a backup.
 - `LpVideoCompress`: Trim and shrink a video on the person's own machine before it is uploaded.
@@ -558,12 +559,14 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>AI</b> (4)</summary>
+<summary><b>AI</b> (6)</summary>
 
-- `LpAgentStatus`: What an assistant is up to, as an orb and a line: thinking, searching, writing, waiting on the person, done or failed.
+- `LpAgentStatus`: What an assistant is up to, as a mark and a line: thinking, searching, writing, waiting on the person, done or failed.
 - `LpChatComposer`: Where a message to an assistant (or a person) is written: a box that grows with the text, files attached by the clip, a paste or a drop, and a send button that turns into stop while the answer is c…
 - `LpContextMeter`: How full an AI chat's context window is, and with what: a field of dots, one per `per` tokens (20 × 10 by default), where each kind of content (system prompt, tools, messages, files) fills its own…
 - `LpGhostInput`: A field that offers the rest of the line as you type, greyed after the caret: a search that knows the common queries, a commit message, a command, a prompt to an assistant.
+- `LpSelectionActions`: AI actions on selected text: select a phrase and a small pill appears under it (above it when there is no room below) with what can be done to it, Explain, Improve, and more behind a chevron.
+- `LpThinkingTrace`: How an assistant got to its answer, step by step, then out of the way.
 
 </details>
 

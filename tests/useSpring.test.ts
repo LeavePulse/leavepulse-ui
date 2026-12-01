@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { releaseVelocity, springOf, stepSpring } from "../src/composables/useSpring"
+import { releaseVelocity, springEasing, springOf, stepSpring } from "../src/composables/useSpring"
 
 const run = (bounce: number, from = 0, to = 1, v0 = 0, seconds = 2) => {
   const s = springOf(bounce)
@@ -29,5 +29,21 @@ describe("springs", () => {
     const samples = [{ t: 0, x: 0 }, { t: 100, x: 10 }, { t: 150, x: 30 }, { t: 166, x: 40 }]
     expect(releaseVelocity(samples)).toBeCloseTo(((40 - 10) / 66) * 1000, 0)
     expect(releaseVelocity([{ t: 0, x: 5 }])).toBe(0)
+  })
+})
+
+describe("springEasing", () => {
+  const points = (bounce: number) => springEasing(bounce).easing.slice(7, -1).split(",").map(Number)
+  test("a linear() curve from 0 to 1 that rings as much as the spring does", () => {
+    const p = points(40)
+    expect(p[0]).toBe(0)
+    expect(p[p.length - 1]).toBe(1)
+    expect(Math.max(...p)).toBeGreaterThan(1.1)
+    expect(Math.max(...points(0))).toBeLessThan(1.02)
+  })
+  test("lasts until it settles, a little over half a second at bounce 40", () => {
+    const { duration } = springEasing(40)
+    expect(duration).toBeGreaterThan(400)
+    expect(duration).toBeLessThan(900)
   })
 })

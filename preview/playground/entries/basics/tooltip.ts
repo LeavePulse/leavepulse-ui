@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Tooltip",
   description:
-    "Themed replacement for the native `title` attribute, which the OS draws (so it looks different on every platform), delays about a second, cannot wrap, and is read inconsistently by screen readers.\n\n- Opens on keyboard focus as well as hover and closes on Escape.\n- Naming: use `label` when the tip IS the control's name (an icon button) and it becomes the accessible name; leave it off when the control already has a name and the tip only adds to it.\n- Placement: `side`, `delay` and `side-offset` tune placement and timing.\n- Groups: wrap a group in LpTooltipProvider and neighbouring tips open without a second delay.",
+    "Themed replacement for the native `title` attribute, which the OS draws (so it looks different on every platform), delays about a second, cannot wrap, and is read inconsistently by screen readers.\n\n- Opens on keyboard focus as well as hover and closes on Escape.\n- Naming: use `label` when the tip IS the control's name (an icon button) and it becomes the accessible name; leave it off when the control already has a name and the tip only adds to it.\n- Placement: `side`, `delay` and `side-offset` tune placement and timing.\n- Groups: wrap a group in LpTooltipProvider and neighbouring tips open without a second delay. In a group the tip grows out of its button and drains back into it, and moving to a neighbour (pointer or Tab) carries the open tip over on a spring instead of closing and reopening it (`:travel=\"false\"` on the provider turns that off). Reduced motion swaps at once.",
   components: { LpTooltip, LpTooltipProvider, LpButton, LpIcon },
   state: () => reactive({}),
   template: `<div class="flex flex-wrap items-center gap-3">
@@ -31,7 +31,7 @@ export default {
     <LpButton variant="ghost">Long text</LpButton>
   </LpTooltip>
 
-  <!-- One provider for a toolbar: after the first tip, moving to a neighbour opens its tip at once. -->
+  <!-- One provider for a toolbar: after the first tip, moving to a neighbour carries the tip over to it. -->
   <LpTooltipProvider :delay="400">
     <div class="flex gap-1 rounded-control border border-line p-1">
       <LpTooltip content="Bold" label><LpButton variant="ghost" size="sm"><LpIcon name="lucide:bold" :size="16" /></LpButton></LpTooltip>
