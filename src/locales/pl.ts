@@ -73,6 +73,7 @@ export const pl: KitLabels = {
     discard: "Odrzuć zmiany",
     keep: "Edytuj dalej",
   },
+  imageAccordion: { openImage: "Otwórz obraz w nowej karcie", copyAddress: "Kopiuj adres obrazu" },
   waveform: { position: "{time} z {total}", seek: "Pozycja" },
   emojiPicker: {
     search: "Szukaj emoji",

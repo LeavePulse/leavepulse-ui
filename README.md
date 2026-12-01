@@ -386,7 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-206 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+207 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (45)</summary>
@@ -488,7 +488,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (37)</summary>
+<summary><b>Data</b> (38)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -504,6 +504,7 @@ from the comment that opens the component.
 - `LpFileTree`: File/folder tree — the kit convention for browsing a hierarchy of files so apps stop re-implementing indent math, chevron state and tree keyboard rules.
 - `LpGauge`: One reading within a range, drawn as a dial: CPU load, disk use, a score.
 - `LpHeatmap`: Values on a grid, as shades: players online by hour × weekday, incidents a day, requests per node per hour.
+- `LpImageAccordion`: Pictures in a row of narrow panels; the one pointed at (or focused) opens wide while its neighbours give way around it, the row keeping its width: a portfolio, a set of maps, the worlds of a server.
 - `LpImageCompare`: Two pictures of the same thing, one over the other, split by a divider that is dragged across: a theme before and after, a compressed image against the original, a map from two dates.
 - `LpJsonView`: A JSON value as a tree to read: an API reply, a player's data, a webhook's body, a config.
 - `LpLightbox`: Full-screen image viewer — the Discord-style lightbox: click a thumbnail, the image fills the screen, arrows step through the set, the wheel zooms toward the cursor over the picture and pages throu…

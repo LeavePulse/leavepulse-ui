@@ -863,3 +863,4 @@ export { audioLevels, decodeLevels, levelOf, type AudioLevelsOptions } from "./c
 export { default as LpShareBar, type SharePart } from "./components/LpShareBar.vue"
 export { paperDarkTheme, paperTheme, softLook } from "./look-soft"
 export { releaseVelocity, springOf, springTransition, useSpring, type Spring, type SpringFeel } from "./composables/useSpring"
+export { default as LpImageAccordion, type ImageAccordionItem, type ImageAccordionLabels } from "./components/LpImageAccordion.vue"

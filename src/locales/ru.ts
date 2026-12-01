@@ -74,6 +74,7 @@ export const ru: KitLabels = {
     discard: "Отменить изменения",
     keep: "Продолжить редактирование",
   },
+  imageAccordion: { openImage: "Открыть изображение в новой вкладке", copyAddress: "Копировать адрес изображения" },
   waveform: { position: "{time} из {total}", seek: "Позиция" },
   emojiPicker: {
     search: "Поиск эмодзи",

@@ -24,6 +24,7 @@ export type SoundName =
   | "drop"
   | "remove"
   | "info"
+  | "swell"
 
 export const SOUND_NAMES: readonly SoundName[] = [
   "tap",
@@ -43,6 +44,7 @@ export const SOUND_NAMES: readonly SoundName[] = [
   "drop",
   "remove",
   "info",
+  "swell",
 ]
 
 /** The sets of sounds a theme or a look can pick. */
@@ -56,6 +58,7 @@ export const ROLE_LEVEL: Readonly<Record<SoundName, number>> = {
   tap: 0.45,
   drop: 0.5,
   info: 0.5,
+  swell: 0.32,
   remove: 0.55,
   done: 0.6,
   open: 0.45,

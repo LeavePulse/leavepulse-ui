@@ -6412,6 +6412,65 @@
   "events": [],
   "slots": []
  },
+ "LpImageAccordion": {
+  "props": [
+   {
+    "name": "items",
+    "type": "ImageAccordionItem[]",
+    "required": true
+   },
+   {
+    "name": "open",
+    "type": "number | undefined",
+    "required": false,
+    "default": "50",
+    "description": "How much room the panel pointed at takes, 0..100."
+   },
+   {
+    "name": "reach",
+    "type": "number | undefined",
+    "required": false,
+    "default": "35",
+    "description": "How far the swell carries into its neighbours, 0..100."
+   },
+   {
+    "name": "bounce",
+    "type": "number | undefined",
+    "required": false,
+    "default": "10",
+    "description": "How much a panel rings as it settles, 0..100."
+   },
+   {
+    "name": "gap",
+    "type": "number | undefined",
+    "required": false,
+    "default": "8",
+    "description": "Px between panels."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ImageAccordionLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "modelValue",
+    "type": "number | null | undefined",
+    "required": false,
+    "default": "null"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: number | null]"
+   },
+   {
+    "name": "select",
+    "type": "[index: number, item: ImageAccordionItem]"
+   }
+  ],
+  "slots": []
+ },
  "LpImageCompare": {
   "props": [
    {

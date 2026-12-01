@@ -35,6 +35,8 @@ interface Control {
   choices?: string[]
   /** The component's own default, against which the code below is written. */
   base: unknown
+  /** A range its documentation states ("0..100", "0–1"). */
+  range?: [number, number]
 }
 
 function kindOf(p: PropMeta): Kind | null {
@@ -62,7 +64,9 @@ const controls = computed<Control[]>(() =>
     .filter((p) => !SKIP.has(camel(p.name)) && !p.name.startsWith("on"))
     .flatMap((p) => {
       const kind = kindOf(p)
-      return kind ? [{ name: camel(p.name), kind, choices: p.choices, base: unquote(p.default) ?? (kind === "boolean" ? false : undefined) }] : []
+      const stated = p.description?.match(/(-?\d+(?:\.\d+)?)\s*(?:\.\.|–|—|to)\s*(-?\d+(?:\.\d+)?)/)
+      const range = stated ? ([Number(stated[1]), Number(stated[2])] as [number, number]) : undefined
+      return kind ? [{ name: camel(p.name), kind, choices: p.choices, base: unquote(p.default) ?? (kind === "boolean" ? false : undefined), range }] : []
     }),
 )
 const controlled = computed(() => new Set(controls.value.map((c) => c.name)))
@@ -226,6 +230,10 @@ const view = ref<"preview" | "code">("preview")
  * (its default or the example's value), whole steps for whole numbers.
  */
 function rangeOf(c: Control): { min: number; max: number; step: number } {
+  if (c.range) {
+    const [min, max] = c.range
+    return { min, max, step: Number.isInteger(min) && Number.isInteger(max) && max - min >= 10 ? 1 : (max - min) / 100 }
+  }
   const start = Number(values[c.name] ?? c.base ?? 0)
   const whole = Number.isInteger(start)
   const top = start > 0 ? (start <= 1 && !whole ? 1 : Math.max(10, Math.ceil(start * 3))) : 100

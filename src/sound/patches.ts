@@ -253,6 +253,8 @@ function grammar(r: PackRecipe): Record<SoundName, Patch> {
     drop: play([{ freq: p(-2), dur: 90, gain: 0.75, strike: 0.7 }]),
     // Taken away: air falling and a low note going with it, distinct from close.
     remove: [...r.breath(1400, 420, 0, t(160), 0.45), ...play([{ freq: [p(1), p(-2)], glide: 120, at: 30, dur: 150, gain: 0.5, strike: 0.3 }])],
+    // Something opening wide under the pointer (a panel of an accordion): a soft breath that lifts, frequent so barely there.
+    swell: [...r.breath(420, 900, 0, t(220), 0.35), ...play([{ freq: [p(0), p(2)], glide: 160, at: 20, dur: 220, gain: 0.4, strike: 0 }])],
     // Something to know, not to act on: one soft note, quieter than notify.
     info: play([{ freq: p(4), dur: 180, gain: 0.55, strike: 0.2 }]),
     // Down, and a little sour: two notes falling, the second a touch flat against the first.

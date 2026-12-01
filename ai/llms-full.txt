@@ -3791,6 +3791,48 @@ Example (Identicon):
 </div>
 ```
 
+## LpImageAccordion
+
+import { LpImageAccordion } from "@leavepulse/ui"
+
+Section: Data
+
+Pictures in a row of narrow panels; the one pointed at (or focused) opens
+wide while its neighbours give way around it, the row keeping its width:
+a portfolio, a set of maps, the worlds of a server.
+
+  <LpImageAccordion :items="worlds" v-model="picked" class="h-72" />
+
+- `open` (0..100) is how much room the one pointed at takes, `reach`
+  (0..100) how far the swell carries into its neighbours, `bounce` (0..100)
+  how much it rings as it settles; `gap` is the air between panels, and the
+  corners follow it.
+- Each panel's share moves on its own spring, so a quick sweep across the
+  row reads as one wave.
+- A group of buttons to the keyboard: Tab enters on the open one, ← → walk
+  (and open) the panels, Enter or Space picks (`v-model`, `select`). With
+  nothing pointed at, the picked one stays open.
+- The open panel's caption fades in. A soft swell sound as one opens.
+
+Props:
+- items: ImageAccordionItem[]
+- open?: number = 50 — How much room the panel pointed at takes, 0..100.
+- reach?: number = 35 — How far the swell carries into its neighbours, 0..100.
+- bounce?: number = 10 — How much a panel rings as it settles, 0..100.
+- gap?: number = 8 — Px between panels.
+- labels?: Partial<ImageAccordionLabels>
+- modelValue?: number | null = null
+
+Events: update:modelValue [value: number | null]; select [index: number, item: ImageAccordionItem]
+
+Example (ImageAccordion):
+```vue
+<div class="flex w-full max-w-xl flex-col gap-3">
+  <LpImageAccordion v-model="picked" :items="worlds" class="h-72" />
+  <p class="text-xs text-muted">Picked: {{ picked === null ? "none" : worlds[picked].caption }}</p>
+</div>
+```
+
 ## LpImageCompare
 
 import { LpImageCompare } from "@leavepulse/ui"

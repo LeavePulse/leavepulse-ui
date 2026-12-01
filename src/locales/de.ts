@@ -71,6 +71,7 @@ export const de: KitLabels = {
     discard: "Verwerfen",
     keep: "Weiter bearbeiten",
   },
+  imageAccordion: { openImage: "Bild in neuem Tab öffnen", copyAddress: "Bildadresse kopieren" },
   waveform: { position: "{time} von {total}", seek: "Position" },
   emojiPicker: {
     search: "Emoji suchen",

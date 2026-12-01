@@ -22,6 +22,7 @@ import type { CloseGuardLabels } from "../composables/useCloseGuard"
 import type { PageGuardLabels } from "../composables/usePageGuard"
 import type { EmojiPickerLabels } from "../components/LpEmojiPicker.vue"
 import type { WaveformLabels } from "../components/LpWaveform.vue"
+import type { ImageAccordionLabels } from "../components/LpImageAccordion.vue"
 import type { PaletteControlLabels } from "../composables/usePaletteCommands"
 import type { HintExampleLabels } from "../components/HintSampleTag.vue"
 import type { ActionBarLabels } from "../components/LpActionBar.vue"
@@ -151,6 +152,7 @@ export type KitLabels = {
   pageGuard: FullLabels<PageGuardLabels>
   emojiPicker: FullLabels<EmojiPickerLabels>
   waveform: FullLabels<WaveformLabels>
+  imageAccordion: FullLabels<ImageAccordionLabels>
   codeBlock: FullLabels<CodeBlockLabels>
   codeDisplay: FullLabels<CodeDisplayLabels>
   colorPicker: FullLabels<ColorPickerLabels>
@@ -315,6 +317,7 @@ export const uk: KitLabels = {
     discard: "Скасувати зміни",
     keep: "Редагувати далі",
   },
+  imageAccordion: { openImage: "Відкрити зображення в новій вкладці", copyAddress: "Копіювати адресу зображення" },
   waveform: { position: "{time} з {total}", seek: "Позиція" },
   emojiPicker: {
     search: "Пошук емодзі",

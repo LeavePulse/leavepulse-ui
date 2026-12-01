@@ -71,6 +71,7 @@ export const es: KitLabels = {
     discard: "Descartar cambios",
     keep: "Seguir editando",
   },
+  imageAccordion: { openImage: "Abrir imagen en una pestaña nueva", copyAddress: "Copiar dirección de la imagen" },
   waveform: { position: "{time} de {total}", seek: "Posición" },
   emojiPicker: {
     search: "Buscar emoji",
