@@ -91,6 +91,11 @@ function split(message: ToastMessage, options: ToastOptions): [string, ToastOpti
 }
 
 const DEFAULT_DURATION = 4500
+
+/** How much a toast must be seen: an error above a warning above the rest. Drives eviction and the stack's order. */
+export function toastUrgency(variant: ToastVariant): number {
+  return variant === "error" ? 2 : variant === "warning" ? 1 : 0
+}
 const MAX_ACTIVE = 4
 
 // Pin the queue to a global symbol so the singleton survives module
@@ -136,9 +141,14 @@ function push(
   }
 
   const id = state.nextId++
-  // Cap the active count: drop the oldest beyond the limit.
-  const overflow = queue.length - (MAX_ACTIVE - 1)
-  if (overflow > 0) queue.splice(0, overflow)
+  // Cap the active count. What goes is the oldest of the least urgent, never
+  // the one that matters: four "read your mail" in a row must not push out
+  // "the deploy failed". A new toast less urgent than everything queued still
+  // shows; the oldest of the queue goes then.
+  while (queue.length >= MAX_ACTIVE) {
+    const floor = Math.min(...queue.map((t) => toastUrgency(t.variant)))
+    queue.splice(queue.findIndex((t) => toastUrgency(t.variant) === floor), 1)
+  }
   queue.push({ ...fields, id, rev: 0 })
 
   return id

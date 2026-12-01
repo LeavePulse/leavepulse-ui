@@ -235,9 +235,46 @@ function rangeOf(c: Control): { min: number; max: number; step: number } {
     return { min, max, step: Number.isInteger(min) && Number.isInteger(max) && max - min >= 10 ? 1 : (max - min) / 100 }
   }
   const start = Number(values[c.name] ?? c.base ?? 0)
+  // A bound the example sets beside it (`:used` beside `:limit`) is the scale it lives on; a little past it, so over the limit is reachable too.
+  const bound = siblingBound(c)
+  // Only for a value on the same scale: a 0..1 threshold beside a byte limit is not measured in bytes.
+  if (bound !== undefined && bound > 0 && start >= bound / 1000) {
+    const max = niceCeil(Math.max(bound * 1.4, start))
+    return { min: 0, max, step: stepFor(max) }
+  }
   const whole = Number.isInteger(start)
+  if (start > 1000) {
+    const max = niceCeil(start * 2)
+    return { min: 0, max, step: stepFor(max) }
+  }
   const top = start > 0 ? (start <= 1 && !whole ? 1 : Math.max(10, Math.ceil(start * 3))) : 100
   return { min: 0, max: Math.max(top, start), step: whole ? 1 : 0.01 }
+}
+const BOUNDS = ["limit", "max", "total", "capacity", "of"]
+function siblingBound(c: Control): number | undefined {
+  if (BOUNDS.includes(c.name)) return undefined
+  for (const p of element.value?.props ?? []) {
+    const name = propName(p)
+    if (!name || !BOUNDS.includes(name)) continue
+    const v = p.type === NodeTypes.ATTRIBUTE ? Number(p.value?.content) : p.exp?.type === NodeTypes.SIMPLE_EXPRESSION ? Number(evaluate(p.exp.content)) : NaN
+    if (Number.isFinite(v)) return v
+  }
+  return undefined
+}
+/* 1, 2 or 5 times a power of ten at or above n: a scale end that reads. */
+function niceCeil(n: number): number {
+  const p = 10 ** Math.floor(Math.log10(n))
+  return ([1, 2, 5, 10].find((m) => m * p >= n) ?? 10) * p
+}
+/* A step of a two-hundredth of the scale, rounded to a power of ten: whole numbers on a big scale. */
+function stepFor(max: number): number {
+  return 10 ** Math.floor(Math.log10(max / 200))
+}
+/* The reading: a big number compact (6.7B), a small one as is. */
+const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 })
+const plain = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
+function readingOf(n: number): string {
+  return Math.abs(n) >= 10_000 ? compact.format(n) : plain.format(n)
 }
 </script>
 
@@ -281,6 +318,7 @@ function rangeOf(c: Control): { min: number; max: number; step: number } {
           :min="rangeOf(c).min"
           :max="rangeOf(c).max"
           :step="rangeOf(c).step"
+          :format="readingOf"
         />
         <!-- A switch is a row that flips. -->
         <label v-else-if="c.kind === 'boolean'" class="flex h-9 cursor-pointer items-center justify-between gap-3 rounded-control bg-surface-soft px-3 text-sm">

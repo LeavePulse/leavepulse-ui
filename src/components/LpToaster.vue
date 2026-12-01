@@ -23,7 +23,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useLook } from "../looks/look"
-import { useToast, type ToastItem } from "../composables/useToast"
+import { toastUrgency, useToast, type ToastItem } from "../composables/useToast"
 import { useSound } from "../sound/useSound"
 import { CLOSE_ICON } from "./dropdown"
 import LpCopyButton from "./LpCopyButton.vue"
@@ -59,6 +59,13 @@ const props = withDefaults(
      * stacks), else a column.
      */
     layout?: "list" | "stack"
+    /**
+     * Which toast the stack puts in front. `urgent` (default): an error, then a
+     * warning, stays in front while it is up, and calmer news lines up behind
+     * it, so "read your mail" never covers "the deploy failed"; newest first
+     * within the same urgency. `newest`: strictly the latest in front.
+     */
+    stackOrder?: "urgent" | "newest"
   }>(),
   { position: "bottom-right", layout: undefined },
 )
@@ -105,8 +112,12 @@ function measure(at: string, el: Element | null) {
 }
 onBeforeUnmount(() => sizer?.disconnect())
 const bottomUp = computed(() => props.position.startsWith("bottom"))
-/* Newest first: the front of the stack. */
-const order = computed(() => queue.map(tag).reverse())
+/* The front of the stack first: the most urgent, newest first among equals (or strictly newest). */
+const order = computed(() => {
+  const newest = [...queue].reverse()
+  if (props.stackOrder !== "newest") newest.sort((a, b) => toastUrgency(b.variant) - toastUrgency(a.variant))
+  return newest.map(tag)
+})
 function slotOf(at: string) {
   const depth = order.value.indexOf(at)
   const sign = bottomUp.value ? -1 : 1
@@ -130,6 +141,8 @@ function stackStyle(t: ToastItem) {
     opacity: s.hidden ? "0" : "1",
     pointerEvents: s.hidden ? "none" : undefined,
     transformOrigin: bottomUp.value ? "top center" : "bottom center",
+    // Folded, an urgent toast behind shows its tone along the peeking edge: something is waiting there.
+    boxShadow: !fanned.value && s.depth > 0 && !s.hidden && toastUrgency(t.variant) > 0 ? `inset 0 0 0 1px ${toneLook(t.variant).color}` : undefined,
   }
 }
 const frameHeight = computed(() => {
