@@ -26,7 +26,7 @@ const props = defineProps<{
   entry: ComponentEntry
 }>()
 
-const SKIP = new Set(["modelValue", "class", "style", "id", "labels", "text", "ariaLabel", "as", "to", "href"])
+const SKIP = new Set(["modelValue", "class", "style", "id", "labels", "text", "ariaLabel", "as", "to", "href", "palette", "ui"])
 
 type Kind = "choice" | "boolean" | "number" | "string"
 interface Control {
@@ -284,13 +284,14 @@ function readingOf(n: number): string {
 
 <template>
   <!-- The stage: the component live in a quiet tray, its knobs on a rail beside it, Preview or Code on top. -->
-  <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]" data-playground>
-    <div class="relative flex min-w-0 flex-col overflow-hidden rounded-card bg-surface-soft">
+  <!-- The tray keeps its own height and stays beside a long rail of knobs, so a knob turned far down still shows its effect. -->
+  <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]" data-playground>
+    <div class="relative flex min-w-0 flex-col overflow-hidden rounded-card bg-surface-soft lg:sticky lg:top-24">
       <div class="flex items-center justify-center p-3">
         <LpSegmented v-model="view" size="sm" :options="[{ value: 'preview', label: 'Preview' }, { value: 'code', label: 'Code' }]" aria-label="Show" />
       </div>
       <LpSwap :swap-key="view" class="flex-1">
-        <div v-if="view === 'preview'" class="flex min-h-[15rem] items-center justify-center overflow-x-auto px-6 pb-10 pt-4 sm:min-h-[22rem] sm:px-8 sm:pb-12 [justify-content:safe_center]">
+        <div v-if="view === 'preview'" class="flex min-h-[11rem] items-center justify-center overflow-x-auto px-6 pb-8 pt-2 sm:min-h-[14rem] sm:px-8 [justify-content:safe_center]">
           <p v-if="failed" class="flex items-start gap-2 text-sm text-danger">
             <LpIcon name="lucide:triangle-alert" :size="16" class="mt-0.5 shrink-0" />{{ failed }}
           </p>

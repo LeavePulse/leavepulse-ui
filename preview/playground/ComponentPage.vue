@@ -2,7 +2,7 @@
 import Prose from "../Prose.vue"
 import { afterLeadText, lead as firstSentence, plain } from "../prose"
 import { computed, ref, watch } from "vue"
-import { LpButton, LpCodeBlock, LpIcon, LpSegmented } from "../../src"
+import { LpButton, LpCodeBlock, LpDisclosure, LpIcon, LpSegmented, LpTableOfContents } from "../../src"
 import ApiTables from "./ApiTables.vue"
 import CodeEditor from "./CodeEditor.vue"
 import LivePreview from "./LivePreview.vue"
@@ -63,6 +63,19 @@ const neighbours = computed(() => {
   return { prev: list[i - 1], next: list[i + 1] }
 })
 
+/*
+ * The page in reading order: the real example first, then what it does, the
+ * knobs to try it with, the API, and its neighbours. The rail beside it on a
+ * wide screen follows these.
+ */
+const toc = computed(() => [
+  { id: "example", text: "Example" },
+  ...(restOfDescription.value ? [{ id: "behaviour", text: "How it behaves" }] : []),
+  ...(staged.value ? [{ id: "try", text: "Try the props" }] : []),
+  ...(documented.value.length ? [{ id: "api", text: "API" }] : []),
+  ...(related.value.length ? [{ id: "related", text: props.entry.related ? "When to use each" : "Goes well with" }] : []),
+])
+
 function go(e: MouseEvent, id: string) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
   e.preventDefault()
@@ -71,37 +84,58 @@ function go(e: MouseEvent, id: string) {
 </script>
 
 <template>
-  <article class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-10 px-4 py-8 sm:px-8 sm:py-12">
-    <!-- What it is, in one line, and then the thing itself. -->
-    <header class="flex max-w-3xl flex-col gap-3">
-      <h1 class="text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">{{ entry.name }}</h1>
-      <p class="text-lg leading-relaxed text-muted-strong">{{ leadLine }}</p>
-    </header>
+  <div class="mx-auto grid w-full max-w-7xl min-w-0 gap-10 px-4 py-8 sm:px-8 sm:py-12 xl:grid-cols-[minmax(0,1fr)_11rem]">
+    <article class="flex min-w-0 flex-col gap-12">
+      <!-- What it is in a line, and how to bring it in. -->
+      <header class="flex max-w-3xl flex-col gap-3">
+        <h1 class="text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">{{ entry.name }}</h1>
+        <p class="text-lg leading-relaxed text-muted-strong">{{ leadLine }}</p>
+        <LpCodeBlock v-if="importLine" :model-value="importLine" lang="ts" copyable class="mt-1 self-start" />
+      </header>
 
-    <section aria-label="Try it" class="-mt-4 flex flex-col gap-3">
-      <PropsPlayground
-        v-if="staged"
-        :key="lead"
-        :name="lead!"
-        :component="entry.components[lead!]!"
-        :meta="meta[lead!]!.props"
-        :slots="meta[lead!]!.slots.map((s) => s.name)"
-        :entry="entry"
-      />
-      <div v-else class="flex min-h-[18rem] items-center justify-center rounded-card bg-surface-soft p-8">
+      <!-- The example as an app would use it leads: it shows the most at once. Its code folds under it. -->
+      <section id="example" aria-labelledby="example-title" class="flex scroll-mt-24 flex-col gap-3">
+        <h2 id="example-title" class="sr-only">Example</h2>
         <LivePreview :key="entry.id" :template="code" :components="entry.components" :state="scopeState" />
-      </div>
-      <LpCodeBlock v-if="importLine" :model-value="importLine" lang="ts" copyable class="self-start" />
-    </section>
-
-    <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section v-if="restOfDescription" class="flex min-w-0 flex-col gap-3">
-        <h2 class="text-xl font-semibold tracking-tight text-ink">How it behaves</h2>
-        <Prose :text="restOfDescription" class="max-w-prose" />
+        <LpDisclosure label="Code" icon="lucide:code" :ui="{ body: 'p-0' }">
+          <CodeEditor v-model="code" />
+        </LpDisclosure>
       </section>
-      <nav v-if="related.length" :aria-label="entry.related ? 'When to use each component' : 'Compare and compose'" class="flex min-w-0 flex-col gap-3">
+
+      <section v-if="restOfDescription" id="behaviour" class="flex scroll-mt-24 flex-col gap-3">
+        <h2 class="text-xl font-semibold tracking-tight text-ink">How it behaves</h2>
+        <Prose :text="restOfDescription" class="max-w-3xl" />
+      </section>
+
+      <!-- One component on its own, every switch it has beside it. -->
+      <section v-if="staged" id="try" class="flex scroll-mt-24 flex-col gap-3">
+        <h2 class="text-xl font-semibold tracking-tight text-ink">Try the props</h2>
+        <PropsPlayground
+          :key="lead"
+          :name="lead!"
+          :component="entry.components[lead!]!"
+          :meta="meta[lead!]!.props"
+          :slots="meta[lead!]!.slots.map((s) => s.name)"
+          :entry="entry"
+        />
+      </section>
+
+      <section v-if="documented.length" id="api" class="flex scroll-mt-24 flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xl font-semibold tracking-tight text-ink">API</h2>
+          <LpSegmented
+            v-if="documented.length > 1"
+            v-model="apiOf"
+            size="sm"
+            :options="documented.map((n) => ({ value: n, label: n }))"
+          />
+        </div>
+        <ApiTables :name="apiOf || documented[0]!" />
+      </section>
+
+      <nav v-if="related.length" id="related" :aria-label="entry.related ? 'When to use each component' : 'Compare and compose'" class="flex scroll-mt-24 flex-col gap-3">
         <h2 class="text-xl font-semibold tracking-tight text-ink">{{ entry.related ? 'When to use each' : 'Goes well with' }}</h2>
-        <div class="flex flex-col gap-2">
+        <div class="grid gap-2 sm:grid-cols-2">
           <a v-for="link in related" :key="link.id" :href="href({ kind: 'component', id: link.id })"
             class="flex min-w-0 flex-col gap-0.5 rounded-control bg-surface-soft px-4 py-3 outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] focus-visible:ring-2 focus-visible:ring-ring"
             @click="go($event, link.id)">
@@ -110,53 +144,34 @@ function go(e: MouseEvent, id: string) {
           </a>
         </div>
       </nav>
-    </div>
 
-    <section v-if="staged" class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold tracking-tight text-ink">In an app</h2>
-      <p class="max-w-prose text-sm text-muted">The example as a page would use it. Change the code and it runs.</p>
-      <LivePreview :key="entry.id" :template="code" :components="entry.components" :state="scopeState" />
-      <CodeEditor v-model="code" />
-    </section>
-    <section v-else class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold tracking-tight text-ink">The code</h2>
-      <CodeEditor v-model="code" />
-    </section>
+      <nav v-if="neighbours.prev || neighbours.next" class="grid grid-cols-2 gap-3 border-t border-line pt-8">
+        <a
+          v-if="neighbours.prev"
+          :href="href({ kind: 'component', id: neighbours.prev.id })"
+          class="group flex flex-col gap-1 rounded-card bg-surface-soft p-4 outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] focus-visible:ring-2 focus-visible:ring-ring"
+          @click="go($event, neighbours.prev.id)"
+        >
+          <span class="flex items-center gap-1 text-xs text-muted"><LpIcon name="lucide:arrow-left" :size="12" />Previous</span>
+          <span class="font-medium text-ink">{{ neighbours.prev.name }}</span>
+        </a>
+        <span v-else />
+        <a
+          v-if="neighbours.next"
+          :href="href({ kind: 'component', id: neighbours.next.id })"
+          class="group flex flex-col items-end gap-1 rounded-card bg-surface-soft p-4 text-right outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] focus-visible:ring-2 focus-visible:ring-ring"
+          @click="go($event, neighbours.next.id)"
+        >
+          <span class="flex items-center gap-1 text-xs text-muted">Next<LpIcon name="lucide:arrow-right" :size="12" /></span>
+          <span class="font-medium text-ink">{{ neighbours.next.name }}</span>
+        </a>
+      </nav>
+      <LpButton v-else variant="ghost" class="self-start" @click="navigate({ kind: 'home' })">Back to the overview</LpButton>
+    </article>
 
-    <section v-if="documented.length" class="flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-xl font-semibold tracking-tight text-ink">API</h2>
-        <LpSegmented
-          v-if="documented.length > 1"
-          v-model="apiOf"
-          size="sm"
-          :options="documented.map((n) => ({ value: n, label: n }))"
-        />
-      </div>
-      <ApiTables :name="apiOf || documented[0]!" />
-    </section>
-
-    <nav v-if="neighbours.prev || neighbours.next" class="grid grid-cols-2 gap-3 border-t border-line pt-8">
-      <a
-        v-if="neighbours.prev"
-        :href="href({ kind: 'component', id: neighbours.prev.id })"
-        class="group flex flex-col gap-1 rounded-card bg-surface-soft p-4 outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] focus-visible:ring-2 focus-visible:ring-ring"
-        @click="go($event, neighbours.prev.id)"
-      >
-        <span class="flex items-center gap-1 text-xs text-muted"><LpIcon name="lucide:arrow-left" :size="12" />Previous</span>
-        <span class="font-medium text-ink">{{ neighbours.prev.name }}</span>
-      </a>
-      <span v-else />
-      <a
-        v-if="neighbours.next"
-        :href="href({ kind: 'component', id: neighbours.next.id })"
-        class="group flex flex-col items-end gap-1 rounded-card bg-surface-soft p-4 text-right outline-none transition-colors duration-[var(--duration-fast)] hover:bg-ink/[0.06] focus-visible:ring-2 focus-visible:ring-ring"
-        @click="go($event, neighbours.next.id)"
-      >
-        <span class="flex items-center gap-1 text-xs text-muted">Next<LpIcon name="lucide:arrow-right" :size="12" /></span>
-        <span class="font-medium text-ink">{{ neighbours.next.name }}</span>
-      </a>
-    </nav>
-    <LpButton v-else variant="ghost" class="self-start" @click="navigate({ kind: 'home' })">Back to the overview</LpButton>
-  </article>
+    <!-- On a wide screen, where the reader is on a long page. -->
+    <aside class="hidden xl:block">
+      <LpTableOfContents :key="entry.id" :links="toc" title="On this page" :hover-follow="false" class="sticky top-24" />
+    </aside>
+  </div>
 </template>
