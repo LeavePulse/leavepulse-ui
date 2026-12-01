@@ -242,6 +242,7 @@ function readSelection() {
   dismissed = null
   saved = range.cloneRange()
   selText.value = range.toString()
+  place?.()
   if (phase.value !== "actions") {
     expanded.value = false
     phase.value = "actions"
@@ -344,11 +345,14 @@ const virtual = {
   },
 }
 let stop: (() => void) | undefined
+/* Re-places the open pill; autoUpdate only hears scrolls and resizes, so a new selection calls it too. */
+let place: (() => void) | undefined
 watch(pill, (element) => {
   stop?.()
   stop = undefined
+  place = undefined
   if (!element) return
-  stop = autoUpdate(virtual, element, () => {
+  place = () => {
     void computePosition(virtual, element, {
       strategy: "fixed",
       placement: props.placement,
@@ -357,7 +361,8 @@ watch(pill, (element) => {
       Object.assign(element.style, { left: `${x}px`, top: `${y}px` })
       side.value = placement.startsWith("top") ? "top" : "bottom"
     })
-  })
+  }
+  stop = autoUpdate(virtual, element, place)
 })
 
 /* Growing into a new shape: the pill's box follows its content's measured size. */

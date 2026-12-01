@@ -86,6 +86,28 @@ test("selection actions: the pill sits under the selection; rewrite thinks, then
   await expect(page.getByTestId("replaced")).toHaveText("Churn it first thing Saturday.->Make it early on Saturday.@42")
 })
 
+test("selection actions: a new selection while the pill is open moves the pill under it", async ({ page }) => {
+  const gapAndOffset = async () => {
+    const sel = await page.evaluate(() => {
+      const r = getSelection()!.getRangeAt(0).getBoundingClientRect()
+      return { bottom: r.bottom, mid: r.left + r.width / 2 }
+    })
+    const box = (await pill(page).boundingBox())!
+    return { gap: box.y - sel.bottom, off: box.x + box.width / 2 - sel.mid }
+  }
+  // The first pick by hand (a double-click), the second by the keyboard-free API, as a script or a
+  // shift-click would: nothing scrolls or resizes in between, so only the new selection can move it.
+  await page.getByTestId("model-host").getByText("Pistachio", { exact: false }).first().dblclick({ position: { x: 20, y: 10 } })
+  await expect(pill(page)).toHaveAttribute("data-phase", "actions")
+  await page.waitForTimeout(300)
+  await select(page, "model-host", "Saturday")
+  // Centred under it, give or take the edge padding the pill keeps from the viewport.
+  await expect.poll(async () => Math.abs((await gapAndOffset()).off)).toBeLessThan(30)
+  const { gap } = await gapAndOffset()
+  expect(gap).toBeGreaterThan(0)
+  expect(gap).toBeLessThan(20)
+})
+
 test("selection actions: keyboard — shortcut into the pill, arrows, Escape gives focus and selection back", async ({ page }) => {
   await page.getByTestId("before").focus()
   await select(page, "model-host", "top slot")
