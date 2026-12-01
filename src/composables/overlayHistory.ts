@@ -342,6 +342,11 @@ function mute() {
   if (s.router) s.router.listening = !(current() || s.silent > 0)
 }
 
+/** The router given to useOverlayHistory / provideOverlayHistory, if any. */
+export function historyRouter(): HistoryRouter | null {
+  return s.router
+}
+
 /** The app's router, told not to listen while a step only concerns the kit. */
 export function setHistoryRouter(router: HistoryRouter | null): void {
   if (s.router && s.router !== router) s.router.listening = true

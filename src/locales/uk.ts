@@ -19,6 +19,7 @@ import type { NOTIFICATION_LABELS } from "../components/notifications"
 import type { StatusLabels } from "../components/status"
 import type { TimeUnitLabels } from "../components/timeSpan"
 import type { CloseGuardLabels } from "../composables/useCloseGuard"
+import type { PageGuardLabels } from "../composables/usePageGuard"
 import type { PaletteControlLabels } from "../composables/usePaletteCommands"
 import type { HintExampleLabels } from "../components/HintSampleTag.vue"
 import type { ActionBarLabels } from "../components/LpActionBar.vue"
@@ -145,6 +146,7 @@ export interface KitLabels {
   calendar: FullLabels<CalendarLabels>
   chart: FullLabels<ChartText>
   closeGuard: FullLabels<CloseGuardLabels>
+  pageGuard: FullLabels<PageGuardLabels>
   codeBlock: FullLabels<CodeBlockLabels>
   codeDisplay: FullLabels<CodeDisplayLabels>
   colorPicker: FullLabels<ColorPickerLabels>
@@ -308,6 +310,12 @@ export const uk: KitLabels = {
     description: "Зміни тут не збережено, і їх буде втрачено.",
     discard: "Скасувати зміни",
     keep: "Редагувати далі",
+  },
+  pageGuard: {
+    title: "Піти без збереження?",
+    description: "Зміни на цій сторінці не збережено, і їх буде втрачено.",
+    discard: "Піти",
+    keep: "Залишитися",
   },
   codeBlock: {
     unlock: "Розблокувати для редагування",

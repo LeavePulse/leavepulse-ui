@@ -71,6 +71,12 @@ export const es: KitLabels = {
     discard: "Descartar cambios",
     keep: "Seguir editando",
   },
+  pageGuard: {
+    title: "¿Salir sin guardar?",
+    description: "Los cambios de esta página no se han guardado y se perderán.",
+    discard: "Salir",
+    keep: "Quedarse",
+  },
   codeBlock: {
     unlock: "Desbloquear para editar",
     lock: "Bloquear (solo lectura)",

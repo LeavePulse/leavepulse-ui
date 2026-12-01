@@ -73,6 +73,12 @@ export const pl: KitLabels = {
     discard: "Odrzuć zmiany",
     keep: "Edytuj dalej",
   },
+  pageGuard: {
+    title: "Wyjść bez zapisywania?",
+    description: "Zmiany na tej stronie nie zostały zapisane i zostaną utracone.",
+    discard: "Wyjdź",
+    keep: "Zostań",
+  },
   codeBlock: {
     unlock: "Odblokuj do edycji",
     lock: "Zablokuj (tylko do odczytu)",

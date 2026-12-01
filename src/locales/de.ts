@@ -71,6 +71,12 @@ export const de: KitLabels = {
     discard: "Verwerfen",
     keep: "Weiter bearbeiten",
   },
+  pageGuard: {
+    title: "Ohne Speichern verlassen?",
+    description: "Die Änderungen auf dieser Seite sind nicht gespeichert und gehen verloren.",
+    discard: "Verlassen",
+    keep: "Bleiben",
+  },
   codeBlock: {
     unlock: "Zum Bearbeiten entsperren",
     lock: "Sperren (schreibgeschützt)",
