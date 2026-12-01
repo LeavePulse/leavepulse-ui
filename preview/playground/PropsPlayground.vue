@@ -28,6 +28,9 @@ const props = defineProps<{
 
 const SKIP = new Set(["modelValue", "class", "style", "id", "labels", "text", "ariaLabel", "as", "to", "href", "palette", "ui"])
 
+/* Props that set the scale their neighbours live on (`:used` beside `:limit`). */
+const BOUNDS = ["limit", "max", "total", "capacity", "of"]
+
 type Kind = "choice" | "boolean" | "number" | "string"
 interface Control {
   name: string
@@ -145,15 +148,20 @@ function startOf(control: Control): unknown {
 }
 
 const failed = ref<string | null>(null)
+/* Each number knob's scale, fixed when the controls are set up (see rangeOf). */
+const ranges = ref<Record<string, { min: number; max: number; step: number }>>({})
 watch(
   () => props.name,
   () => {
     scope.value = reactive(props.entry.state?.() ?? {})
     for (const k of Object.keys(values)) delete values[k]
+    const scales: Record<string, { min: number; max: number; step: number }> = {}
     for (const c of controls.value) {
       const start = startOf(c)
       values[c.name] = c.kind === "choice" || c.kind === "string" || c.kind === "number" || c.kind === "boolean" ? start : undefined
+      if (c.kind === "number") scales[c.name] = rangeOf(c)
     }
+    ranges.value = scales
     failed.value = null
   },
   { immediate: true },
@@ -231,8 +239,11 @@ const view = ref<"preview" | "code">("preview")
 
 /*
  * A number knob needs a range the type does not give: around where it starts
- * (its default or the example's value), whole steps for whole numbers.
+ * (its default or the example's value), whole steps for whole numbers. Worked
+ * out once, from the start: a scale read from the live value moved under the
+ * hand, every drag to its end tripled it, and the knob ran off to millions.
  */
+const scaleOf = (c: Control) => ranges.value[c.name] ?? rangeOf(c)
 function rangeOf(c: Control): { min: number; max: number; step: number } {
   if (c.range) {
     const [min, max] = c.range
@@ -254,7 +265,6 @@ function rangeOf(c: Control): { min: number; max: number; step: number } {
   const top = start > 0 ? (start <= 1 && !whole ? 1 : Math.max(10, Math.ceil(start * 3))) : 100
   return { min: 0, max: Math.max(top, start), step: whole ? 1 : 0.01 }
 }
-const BOUNDS = ["limit", "max", "total", "capacity", "of"]
 function siblingBound(c: Control): number | undefined {
   if (BOUNDS.includes(c.name)) return undefined
   for (const p of element.value?.props ?? []) {
@@ -320,9 +330,9 @@ function readingOf(n: number): string {
           v-model="values[c.name] as number"
           variant="field"
           :label="c.name"
-          :min="rangeOf(c).min"
-          :max="rangeOf(c).max"
-          :step="rangeOf(c).step"
+          :min="scaleOf(c).min"
+          :max="scaleOf(c).max"
+          :step="scaleOf(c).step"
           :format="readingOf"
         />
         <!-- A switch is a row that flips. -->
