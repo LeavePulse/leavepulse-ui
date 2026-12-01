@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpImageCompare, LpRangeSlider, LpSlider, LpSwipeDeck, LpTimeField } from "../../src"
+import { LpChart, LpColorPicker, LpImageCompare, LpRangeSlider, LpSlider, LpSwipeDeck, LpTimeField, LpVideoPlayer, type ChartRange } from "../../src"
+import sample from "../../preview/assets/video-backdrop-sample.webm"
 
 const one = ref(50)
 const oneChanges = ref(0)
@@ -10,6 +11,11 @@ const split = ref(0.5)
 const cards = ["Alpha", "Beta", "Gamma"]
 const done = ref(0)
 const swiped = ref<string[]>([])
+const color = ref("#800000")
+const COUNT = 200
+const chartLabels = Array.from({ length: COUNT }, (_, i) => `t${i}`)
+const chartSeries = [{ name: "Load", data: Array.from({ length: COUNT }, (_, i) => Math.sin(i / 10) * 10) }]
+const chartWindow = ref<ChartRange | null>({ start: 50, end: 99 })
 </script>
 
 <template>
@@ -42,6 +48,17 @@ const swiped = ref<string[]>([])
       <template #default="{ item }"><div class="h-32 p-4">{{ item }}</div></template>
     </LpSwipeDeck>
     <p data-testid="swiped">{{ swiped.join(",") }}</p>
+    <section data-testid="video" class="w-[400px]">
+      <LpVideoPlayer :src="sample" title="Clip" :remember="false" />
+    </section>
+    <section data-testid="color">
+      <LpColorPicker v-model="color" alpha format="hsl" aria-label="Colour" />
+      <p data-testid="color-value">{{ color }}</p>
+    </section>
+    <section data-testid="chart" class="w-[400px]">
+      <LpChart v-model:range="chartWindow" :series="chartSeries" :labels="chartLabels" :animate="false" range-selector zoomable />
+      <p data-testid="chart-range">{{ chartWindow ? `${chartWindow.start}-${chartWindow.end}` : "all" }}</p>
+    </section>
     <div class="h-[2000px]" />
   </div>
 </template>

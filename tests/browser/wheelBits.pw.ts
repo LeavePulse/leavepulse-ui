@@ -163,3 +163,109 @@ test("swipe deck: a sideways swipe throws the top card; the rest of that swipe i
   expect(await fire(deck, ...swipe(10, 40))).toEqual(Array(40).fill(true))
   await expect(page.getByTestId("swiped")).toHaveText("Alpha:right,Beta:left")
 })
+
+test("video player: a sideways swipe scrubs the seek bar; a focused notch nudges as ←/→; the ends are the page's", async ({ page }) => {
+  const seek = page.getByTestId("video").getByRole("slider", { name: "Seek" })
+  const now = async () => Number(await seek.getAttribute("aria-valuenow"))
+  await expect(seek).toHaveAttribute("aria-valuemax", "6")
+  expect(await fire(seek, notch(100))).toEqual([false])
+  expect(await fire(seek, { dy: 8 })).toEqual([false])
+  await expect(seek).toHaveAttribute("aria-valuenow", "0")
+  // At the start, backward is the page's.
+  expect(await fire(seek, ...swipe(-10, 1))).toEqual([false])
+  // The bar's width is the whole six seconds: about a quarter of it is a second and a half.
+  const width = (await seek.boundingBox())!.width
+  expect(await fire(seek, ...swipe(width / 40, 10))).toEqual(Array(10).fill(true))
+  await expect.poll(now).toBeCloseTo(1.5, 0)
+  await page.waitForTimeout(250)
+  await seek.focus()
+  const before = await now()
+  // A six-second clip nudges a second, as the arrows do.
+  expect(await fire(seek, notch(100))).toEqual([true])
+  await expect.poll(now).toBeCloseTo(before + 1, 1)
+  await page.keyboard.press("End")
+  await expect(seek).toHaveAttribute("aria-valuenow", "6")
+  expect(await fire(seek, notch(100))).toEqual([false])
+  expect(await fire(seek, ...swipe(10, 1))).toEqual([false])
+  expect(await fire(seek, notch(-100))).toEqual([true])
+  await expect(seek).toHaveAttribute("aria-valuenow", "5")
+})
+
+test("colour picker: sideways moves saturation, hue and opacity on hover; a focused notch steps as the arrows do", async ({ page }) => {
+  await page.getByTestId("color").getByRole("button", { name: "Colour" }).click()
+  const field = page.getByRole("slider", { name: "Saturation and brightness" })
+  const hue = page.getByRole("slider", { name: "Hue" })
+  const alpha = page.getByRole("slider", { name: "Opacity" })
+  const value = page.getByTestId("color-value")
+  const brightness = async () => Number((await field.getAttribute("aria-valuetext"))!.match(/brightness (\d+)/)![1])
+  // Full saturation: rightward has nowhere to go; a plain wheel is the page's.
+  expect(await fire(field, ...swipe(10, 1))).toEqual([false])
+  expect(await fire(field, notch(100), { dy: 8 })).toEqual([false, false])
+  await expect(value).toHaveText("hsl(0, 100%, 25.1%)")
+  // A quarter of the width is a quarter of the saturation.
+  const width = (await field.boundingBox())!.width
+  expect(await fire(field, ...swipe(-width / 20, 5))).toEqual(Array(5).fill(true))
+  await expect(field).toHaveAttribute("aria-valuenow", "75")
+  // Focused: a notch down darkens a point, as ↓ does; an up/down swipe moves the brightness with the fingers.
+  await field.focus()
+  const v = await brightness()
+  expect(await fire(field, notch(100))).toEqual([true])
+  expect(await brightness()).toBe(v - 1)
+  const height = (await field.boundingBox())!.height
+  expect(await fire(field, { dy: -height / 10 })).toEqual([true])
+  expect(await brightness()).toBe(v + 9)
+
+  // Hue starts at 0: back is the page's, forward a degree a notch.
+  expect(await fire(hue, ...swipe(-10, 1))).toEqual([false])
+  await hue.focus()
+  expect(await fire(hue, notch(-100))).toEqual([false])
+  expect(await fire(hue, notch(100))).toEqual([true])
+  await expect(hue).toHaveAttribute("aria-valuenow", "1")
+  await hue.blur()
+  expect(await fire(hue, ...swipe((await hue.boundingBox())!.width / 36, 1))).toEqual([true])
+  await expect(hue).toHaveAttribute("aria-valuenow", "11")
+
+  // Opaque: more is the page's; a notch back is one percent.
+  expect(await fire(alpha, ...swipe(10, 1))).toEqual([false])
+  await alpha.focus()
+  expect(await fire(alpha, notch(100))).toEqual([false])
+  expect(await fire(alpha, notch(-100))).toEqual([true])
+  await expect(alpha).toHaveAttribute("aria-valuenow", "99")
+})
+
+test("chart range selector: a sideways swipe pans the window, width kept; a focused edge's notch moves that edge; the plot's wheel stays its own", async ({ page }) => {
+  const chart = page.getByTestId("chart")
+  const start = chart.getByRole("slider", { name: "Start of the range" })
+  const end = chart.getByRole("slider", { name: "End of the range" })
+  const overview = start.locator("..")
+  const range = page.getByTestId("chart-range")
+  const read = async () => (await range.textContent())!.split("-").map(Number)
+  await expect(range).toHaveText("50-99")
+  expect(await fire(overview, notch(100), { dy: 8 })).toEqual([false, false])
+  // 199 points over the overview's width: a tenth of the width is about twenty points, width kept.
+  const width = (await overview.boundingBox())!.width
+  expect(await fire(overview, ...swipe(width / 50, 5))).toEqual(Array(5).fill(true))
+  await expect.poll(async () => (await read())[0]).toBeGreaterThanOrEqual(68)
+  let [from, to] = await read()
+  expect(from).toBeLessThanOrEqual(72)
+  expect(to - from).toBe(49)
+  // Leftward far past the start: it stops at 0 and the rest is the page's.
+  const left = await fire(overview, ...swipe(-20, 60))
+  expect(left[0]).toBe(true)
+  expect(left.at(-1)).toBe(false)
+  await expect(range).toHaveText("0-49")
+  await page.waitForTimeout(200)
+  // A focused edge: a notch moves it a point, as an arrow does.
+  await end.focus()
+  expect(await fire(end, notch(100))).toEqual([true])
+  await expect(range).toHaveText("0-50")
+  await start.focus()
+  expect(await fire(start, notch(-100))).toEqual([false])
+  expect(await fire(start, notch(100))).toEqual([true])
+  await expect(range).toHaveText("1-50")
+  // The plot takes only Ctrl + wheel: a plain one there is the page's, and the overview never sees the plot's.
+  const plot = chart.locator("svg").first()
+  expect(await fire(plot, notch(100), ...swipe(10, 1))).toEqual([false, false])
+  ;[from, to] = await read()
+  expect([from, to]).toEqual([1, 50])
+})

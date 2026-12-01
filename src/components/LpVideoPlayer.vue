@@ -25,6 +25,10 @@ export default { inheritAttrs: false }
  *   volume, M mute, F fullscreen, C captions, 0–9 a tenth of the way, < and >
  *   speed. A double tap at either side of a touch screen skips. A skip is ten
  *   seconds and a nudge five on a long video, less on a short one.
+ * - The wheel on the seek bar: a sideways swipe or Shift + wheel scrubs it
+ *   (its width is the whole video); with the bar focused a mouse notch nudges
+ *   as ←/→ do, rolling down forward. A plain wheel over an unfocused bar, or
+ *   one at either end, scrolls the page; the volume slider has its own.
  * - A narrow player keeps its bar on one line by dropping, in turn, the skip
  *   buttons, picture in picture and speed: all three stay in the right-click
  *   menu and on the keys.
@@ -48,6 +52,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useToast } from "../composables/useToast"
 import { useVideoMedia, type VideoErrorCause } from "../composables/useVideoMedia"
+import { useWheelValue } from "../composables/useWheelValue"
 import { provideView, useView } from "../composables/useView"
 import LpButton from "./LpButton.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -406,6 +411,42 @@ function onBarHover(event: PointerEvent) {
   if (props.preview && event.pointerType === "mouse") wantPreview(hover.value * duration.value)
 }
 
+/*
+ * The wheel on the seek bar: a sideways swipe (or Shift + wheel) scrubs it,
+ * the bar's width being the whole video, paused while the fingers move as a
+ * drag is; a notch nudges as an arrow does, only while the bar has focus.
+ */
+let wheelResume: boolean | null = null
+const onBarWheel = useWheelValue({
+  enabled: () => ready.value && (!scrubbing.value || wheelResume !== null),
+  page: () => barEl.value?.clientWidth ?? 0,
+  notchNeedsFocus: true,
+  notch(dir) {
+    if (dir < 0 ? time.value <= 0 : time.value >= duration.value) return false
+    skip(dir * NUDGE.value)
+    return true
+  },
+  pixels(delta) {
+    const width = barEl.value?.clientWidth
+    const to = Math.min(duration.value, Math.max(0, time.value + (delta / (width || 1)) * duration.value))
+    if (!width || to === time.value) return false
+    if (wheelResume === null) {
+      wheelResume = media.wantsPlay.value
+      media.pause({ instant: true })
+      scrubbing.value = true
+    }
+    media.seek(to)
+    hover.value = to / duration.value
+    if (props.preview) wantPreview(to)
+    return true
+  },
+  rest() {
+    scrubbing.value = false
+    if (wheelResume) media.play()
+    wheelResume = null
+  },
+})
+
 /* The still under the pointer: a second, hidden element, mounted the first time someone hovers. */
 const PREVIEW = { width: 160, height: 90 }
 const samplerEl = ref<HTMLVideoElement | null>(null)
@@ -721,6 +762,7 @@ const frameStyle = computed(() => {
           @pointerdown="onBarDown"
           @pointermove="onBarHover"
           @pointerleave="!scrubbing && (hover = null)"
+          @wheel="onBarWheel"
         >
           <div class="relative h-1 w-full overflow-hidden rounded-pill bg-white/25 pointer-coarse:h-1.5 transition-[height] duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:h-1.5 group-focus-visible/seek:h-1.5 motion-reduce:transition-none">
             <span v-for="(b, i) in buffered" :key="i" class="absolute inset-y-0 bg-white/35" :style="{ left: `${b[0] * 100}%`, width: `${(b[1] - b[0]) * 100}%` }" />

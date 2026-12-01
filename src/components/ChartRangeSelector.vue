@@ -3,9 +3,17 @@
  * The overview under a long chart: the whole series as one thin line, with the
  * window the plot shows laid over it. Drag the window to pan, its edges to
  * resize; each edge is also a slider, so the arrow keys do the same.
+ *
+ * The wheel (useWheelValue, as on a slider): a sideways swipe or Shift + wheel
+ * over the overview pans the window pixel for pixel, its width kept; with an
+ * edge focused a mouse notch moves that edge a point, as an arrow does
+ * (rolling down to the right). At the data's ends, over a whole-series window
+ * or a plain wheel over an unfocused overview, the page scrolls on. The plot
+ * above takes only Ctrl + wheel, which this never does, so no wheel is both's.
  */
 import { computed } from "vue"
 import { startPointerDrag } from "../composables/pointerDrag"
+import { useWheelValue } from "../composables/useWheelValue"
 import { MIN_RANGE_POINTS, clampRange, lttbIndices, panRange, type ChartRange } from "./chartWindow"
 
 const props = defineProps<{
@@ -70,6 +78,40 @@ function press(part: Part, event: PointerEvent) {
   })
 }
 
+/* The edge a notch moves: the focused one. A swipe pans from where it began, so its fractions add up. */
+let focused: "start" | "end" | null = null
+const focus = (edge: typeof focused) => (focused = edge)
+let swipe: { from: ChartRange; by: number; at: ChartRange } | null = null
+const moves = (next: ChartRange | null) => {
+  const { start, end } = whole.value
+  const to = next ?? { start: 0, end: props.count - 1 }
+  if (to.start === start && to.end === end) return false
+  emit("change", next)
+  return true
+}
+const onWheel = useWheelValue({
+  page: () => props.width,
+  notchNeedsFocus: true,
+  notch(dir) {
+    const { start, end } = whole.value
+    if (!focused) return false
+    return moves(clampRange(focused === "start" ? { start: Math.min(start + dir, end - 1), end } : { start, end: Math.max(end + dir, start + 1) }, props.count))
+  },
+  pixels(delta) {
+    if (!props.range) return false
+    // The place this swipe last put it: the prop catches up only on the next render.
+    swipe ??= { from: props.range, by: 0, at: props.range }
+    const { from, at } = swipe
+    if (delta < 0 ? at.start <= 0 : at.end >= props.count - 1) return false
+    // Fractions of a point add up; what runs past an end is dropped, so turning back answers at once.
+    swipe.by = Math.min(props.count - 1 - from.end, Math.max(-from.start, swipe.by + toIndex(delta)))
+    swipe.at = panRange(from, props.count, swipe.by) ?? at
+    if (swipe.at.start !== at.start) emit("change", swipe.at)
+    return true
+  },
+  rest: () => (swipe = null),
+})
+
 function onKey(part: "start" | "end", event: KeyboardEvent) {
   const page = Math.max(1, Math.round(props.count / PAGE_DIVISOR))
   const steps: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -page, PageUp: page }
@@ -88,7 +130,7 @@ function onKey(part: "start" | "end", event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="relative select-none touch-none" :style="{ height: `${HEIGHT}px`, width: `${width}px` }">
+  <div class="relative select-none touch-none" :style="{ height: `${HEIGHT}px`, width: `${width}px` }" @wheel="onWheel">
     <svg :width="width" :height="HEIGHT" class="absolute inset-0 block" aria-hidden="true">
       <path :d="outline" fill="none" stroke="var(--color-line-strong)" stroke-width="1" />
     </svg>
@@ -115,6 +157,8 @@ function onKey(part: "start" | "end", event: KeyboardEvent) {
       :style="{ left: `${edge === 'start' ? left : right}px`, width: `${GRIP}px` }"
       @pointerdown.stop="press(edge, $event)"
       @keydown="onKey(edge, $event)"
+      @focus="focus(edge)"
+      @blur="focus(null)"
     />
   </div>
 </template>

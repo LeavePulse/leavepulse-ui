@@ -22,6 +22,12 @@
  * the rails are arrow-key operable, since a picker that only answers the mouse
  * is one nobody can use from the keyboard.
  *
+ * The wheel follows the kit's slider rule: a sideways swipe (or Shift + wheel)
+ * over the field moves saturation, over a rail its hue or opacity, pixel for
+ * pixel; while one has focus a mouse notch steps it as an arrow does (on the
+ * field ↓/↑, so rolling down darkens) and an up/down swipe moves it too (on
+ * the field, its brightness). Unfocused, at an end or disabled, the page keeps the wheel.
+ *
  * Right-clicking either the trigger or the panel copies the colour as hex, rgb
  * or hsl, switches which of the three the picker shows, or pastes one in —
  * taking a value somewhere else is most of what a colour swatch is for, and
@@ -43,6 +49,7 @@ import { computed, nextTick, ref, useAttrs, watch } from "vue"
 import { useKitStorage } from "../composables/usePersisted"
 import { prefersReducedMotion } from "../composables/easing"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
+import { useWheelValue } from "../composables/useWheelValue"
 import {
   clampHsv,
   DEFAULT_SWATCHES,
@@ -334,6 +341,48 @@ function step(e: KeyboardEvent, axis: "sv" | "h" | "a") {
   if (k === "End") return set({ s: 1 }, true)
   set({ s: hsv.value.s + dx / 100, v: hsv.value.v + dy / 100 }, true)
 }
+
+/* ── wheel ────────────────────────────────────────
+   Each surface answers the kit's wheel (useWheelValue): sideways moves x pixel
+   for pixel on hover, a notch steps as an arrow does while focused (on the
+   field ↓/↑, so rolling down darkens), an up/down swipe over the focused field
+   moves y. Hue stops short of 360 as its rail does, so every axis has ends and
+   the page keeps a wheel that has nowhere left to go. */
+function wheelOn(
+  move: (delta: number, axis: "x" | "y", box: HTMLElement) => Partial<Hsv>,
+  notch: (dir: number) => Partial<Hsv>,
+) {
+  let box: HTMLElement | null = null
+  const apply = (patch: Partial<Hsv>, commit: boolean) => {
+    const was = hsv.value
+    set(patch, commit)
+    return (["h", "s", "v", "a"] as const).some((k) => hsv.value[k] !== was[k])
+  }
+  return {
+    el: (e: unknown) => void (box = e as HTMLElement | null),
+    on: useWheelValue({
+      enabled: () => !props.disabled,
+      page: () => box?.clientWidth ?? 0,
+      notchNeedsFocus: true,
+      notch: (dir) => apply(notch(dir), true),
+      pixels: (d, axis) => !!box && apply(move(d, axis, box), false),
+      rest: () => emit("change", current.value),
+    }),
+  }
+}
+const hueTo = (h: number) => ({ h: clamp(h, 0, 359.9) })
+const fieldWheel = wheelOn(
+  (d, axis, box) => (axis === "x" ? { s: hsv.value.s + d / box.clientWidth } : { v: hsv.value.v - d / box.clientHeight }),
+  (dir) => ({ v: hsv.value.v - dir / 100 }),
+)
+const hueWheel = wheelOn(
+  (d, _, box) => hueTo(hsv.value.h + (d / box.clientWidth) * 360),
+  (dir) => hueTo(hsv.value.h + dir),
+)
+const alphaWheel = wheelOn(
+  (d, _, box) => ({ a: hsv.value.a + d / box.clientWidth }),
+  (dir) => ({ a: hsv.value.a + dir / 100 }),
+)
 
 /* ── text field ───────────────────────────────────
    Typed text is parsed on every keystroke and previews as soon as it resolves
@@ -750,7 +799,9 @@ const guardOutside = useOutsideGuard()
               class="group/sv relative h-36 w-full cursor-crosshair touch-none overflow-hidden outline-none [clip-path:inset(0_round_var(--radius-control))]"
               :style="fieldStyle"
               @pointerdown="onFieldPointer"
+              :ref="fieldWheel.el"
               @keydown="step($event, 'sv')"
+              @wheel="fieldWheel.on"
             >
               <span
                 class="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30"
@@ -775,7 +826,9 @@ const guardOutside = useOutsideGuard()
               class="relative h-3 w-full cursor-pointer touch-none rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               style="background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)"
               @pointerdown="onHuePointer"
+              :ref="hueWheel.el"
               @keydown="step($event, 'h')"
+              @wheel="hueWheel.on"
             >
               <span
                 class="pointer-events-none absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-white shadow ring-1 ring-black/30"
@@ -795,7 +848,9 @@ const guardOutside = useOutsideGuard()
               :tabindex="disabled ? -1 : 0"
               class="group/alpha relative h-3 w-full cursor-pointer touch-none outline-none"
               @pointerdown="onAlphaPointer"
+              :ref="alphaWheel.el"
               @keydown="step($event, 'a')"
+              @wheel="alphaWheel.on"
             >
               <!-- Ramp and checkerboard as ONE background on a square layer,
                    rounded by one clip-path: two rounded layers left a pale

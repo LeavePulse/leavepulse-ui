@@ -1843,6 +1843,12 @@ past the edge pins to the edge instead of stopping dead. Both the field and
 the rails are arrow-key operable, since a picker that only answers the mouse
 is one nobody can use from the keyboard.
 
+The wheel follows the kit's slider rule: a sideways swipe (or Shift + wheel)
+over the field moves saturation, over a rail its hue or opacity, pixel for
+pixel; while one has focus a mouse notch steps it as an arrow does (on the
+field ↓/↑, so rolling down darkens) and an up/down swipe moves it too (on
+the field, its brightness). Unfocused, at an end or disabled, the page keeps the wheel.
+
 Right-clicking either the trigger or the panel copies the colour as hex, rgb
 or hsl, switches which of the three the picker shows, or pastes one in —
 taking a value somewhere else is most of what a colour swatch is for, and
@@ -11172,6 +11178,10 @@ look in Chromium, Firefox and the launcher's WebKitGTK, in both themes.
   volume, M mute, F fullscreen, C captions, 0–9 a tenth of the way, < and >
   speed. A double tap at either side of a touch screen skips. A skip is ten
   seconds and a nudge five on a long video, less on a short one.
+- The wheel on the seek bar: a sideways swipe or Shift + wheel scrubs it
+  (its width is the whole video); with the bar focused a mouse notch nudges
+  as ←/→ do, rolling down forward. A plain wheel over an unfocused bar, or
+  one at either end, scrolls the page; the volume slider has its own.
 - A narrow player keeps its bar on one line by dropping, in turn, the skip
   buttons, picture in picture and speed: all three stay in the right-click
   menu and on the keys.

@@ -6,7 +6,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "VideoPlayer",
   description:
-    "A video with the kit's own controls, the same in Chromium, Firefox and WebKitGTK and in every theme.\n\n- Seek bar: shows what is buffered and, under the pointer, the time and a still of that moment.\n- Volume and speed are remembered between videos and shared with VideoTrim.\n- Captions from `<track>` children; picture in picture where the browser has it; fullscreen of the whole player, with its menus opening inside it.\n- Controls step aside while it plays and come back on any movement.\n- Keys: Space/K, J/L, ←/→, ↑/↓, M, F, C, 0–9, < >.\n- Right-click for speed, copy time and copy frame.",
+    "A video with the kit's own controls, the same in Chromium, Firefox and WebKitGTK and in every theme.\n\n- Seek bar: shows what is buffered and, under the pointer, the time and a still of that moment.\n- Volume and speed are remembered between videos and shared with VideoTrim.\n- Captions from `<track>` children; picture in picture where the browser has it; fullscreen of the whole player, with its menus opening inside it.\n- Controls step aside while it plays and come back on any movement.\n- Keys: Space/K, J/L, ←/→, ↑/↓, M, F, C, 0–9, < >.\n- Wheel on the seek bar: a sideways swipe (or Shift + wheel) scrubs, the bar's width being the whole video; with the bar focused a notch nudges as ←/→ do. A plain wheel elsewhere, or at an end, scrolls the page.\n- Right-click for speed, copy time and copy frame.",
   components: { LpVideoPlayer, LpIcon },
   state: () => reactive({ src: videoTrimSample, events: [] as string[] }),
   template: `<div class="flex w-full max-w-2xl flex-col gap-3">
