@@ -9,6 +9,9 @@ export default defineConfig({
   testMatch: "**/*.pw.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // A shared CI runner stalls now and then, and a suite of motion tests reads
+  // time; one retry there, reported as flaky rather than hidden. Never locally.
+  retries: process.env.CI ? 1 : 0,
   workers: 2,
   use: {
     baseURL: external ?? "http://127.0.0.1:4501",

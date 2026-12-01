@@ -42,11 +42,23 @@ test("image compare: a press moves the divider, arrows step it", async ({ page }
 })
 
 test("image compare: a flick carries the divider on to the edge it was thrown at", async ({ page }) => {
-  const box = (await page.locator("[data-lp-image-compare]").boundingBox())!
-  await page.mouse.move(box.x + box.width * 0.4, box.y + 20)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.6, box.y + 20, { steps: 3 })
-  await page.mouse.up()
+  // The throw is played inside the page, one move a frame, so a slow machine
+  // can't stretch it into a gentle drag that rightly stops where it is let go.
+  await page.locator("[data-lp-image-compare]").evaluate(async (el) => {
+    const box = el.getBoundingClientRect()
+    const y = box.top + 20
+    const at = (f: number) => box.left + box.width * f
+    const fire = (type: string, x: number, target: Element) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: "mouse", isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: y }))
+    const frame = () => new Promise((r) => requestAnimationFrame(r))
+    const target = el.ownerDocument.elementFromPoint(at(0.4), y) ?? el
+    fire("pointerdown", at(0.4), target)
+    for (const f of [0.45, 0.5, 0.55, 0.6]) {
+      await frame()
+      fire("pointermove", at(f), target)
+    }
+    fire("pointerup", at(0.6), target)
+  })
   await expect(page.getByTestId("split")).toHaveText("1.00")
 })
 
