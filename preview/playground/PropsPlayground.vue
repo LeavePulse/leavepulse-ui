@@ -196,6 +196,22 @@ const Live = computed<Component | null>(() =>
     : null,
 )
 
+/*
+ * A value the component throws on (a locale tag typed half way, "r" before
+ * "ru") must not stick: the next turn of any knob clears the error and draws
+ * again, under a fresh boundary, so it only shows while the value is bad.
+ */
+const attempt = ref(0)
+watch(
+  values,
+  () => {
+    if (!failed.value) return
+    failed.value = null
+    attempt.value++
+  },
+  { deep: true },
+)
+
 const Boundary = defineComponent({
   setup(_, { slots }) {
     onErrorCaptured((e) => {
@@ -305,13 +321,13 @@ function readingOf(n: number): string {
           <p v-if="failed" class="flex items-start gap-2 text-sm text-danger">
             <LpIcon name="lucide:triangle-alert" :size="16" class="mt-0.5 shrink-0" />{{ failed }}
           </p>
-          <Boundary v-else-if="Live" :key="name">
+          <Boundary v-else-if="Live" :key="`${name}:${attempt}`">
             <component :is="Live" />
           </Boundary>
           <p v-else-if="missing.length" class="max-w-sm text-center text-sm text-muted">
             {{ name }} is drawn from data ({{ missing.join(", ") }}), which the example below sets up.
           </p>
-          <Boundary v-else :key="`${name}-bare`">
+          <Boundary v-else :key="`${name}-bare:${attempt}`">
             <component :is="Bare" />
           </Boundary>
         </div>
