@@ -14,28 +14,56 @@
  * LpTabs panels do (`rise-in`), and the box eases between the two heights
  * through LpShift, so what sits under it glides instead of jolting.
  *
+ * `direction` makes it a step: `forward` slides the new content in from the
+ * end (the next step of a wizard, a later month), `back` from the start; RTL
+ * flips both. `axis` is which size eases (LpShift's: height, width, both).
+ *
  * `swapKey` is what decides that the content is "another one". Change it per
  * section, not per record: a key that changes on every reload replays the
  * entrance for data that merely refreshed.
  */
+import { computed } from "vue"
+import type { ShiftAxis } from "../composables/useShift"
 import LpShift from "./LpShift.vue"
 
-defineProps<{
-  /** Identity of the current content; a new value plays the swap. */
-  swapKey: string | number
-  /** Turn the motion off (the content still swaps). */
-  disabled?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** Identity of the current content; a new value plays the swap. */
+    swapKey: string | number
+    /** Turn the motion off (the content still swaps). */
+    disabled?: boolean
+    /** A step: `forward` comes in from the end, `back` from the start; `none` rises in place. */
+    direction?: "none" | "forward" | "back"
+    /** Which size eases between the two: height (default), width or both. */
+    axis?: ShiftAxis
+  }>(),
+  { direction: "none", axis: "height" },
+)
+
+const SLIDE = "transition-[opacity,translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+const motion = computed(() => {
+  if (props.direction === "forward")
+    return { enterActive: SLIDE, enterFrom: "opacity-0 translate-x-3 rtl:-translate-x-3", leaveActive: SLIDE.replace("--duration-medium", "--duration-fast"), leaveTo: "opacity-0 -translate-x-3 rtl:translate-x-3" }
+  if (props.direction === "back")
+    return { enterActive: SLIDE, enterFrom: "opacity-0 -translate-x-3 rtl:translate-x-3", leaveActive: SLIDE.replace("--duration-medium", "--duration-fast"), leaveTo: "opacity-0 translate-x-3 rtl:-translate-x-3" }
+  return {
+    enterActive: "animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] [--rise:6px] motion-reduce:animate-none",
+    enterFrom: "",
+    leaveActive: "transition-opacity duration-[var(--duration-fast)] ease-out motion-reduce:transition-none",
+    leaveTo: "opacity-0",
+  }
+})
 </script>
 
 <template>
-  <LpShift axis="height" :disabled="disabled">
+  <LpShift :axis="axis" :disabled="disabled">
     <Transition
       mode="out-in"
       :css="!disabled"
-      enter-active-class="animate-[rise-in_220ms_var(--ease-emphasized)] [--rise:6px] motion-reduce:animate-none"
-      leave-active-class="transition-opacity duration-[var(--duration-fast)] ease-out motion-reduce:transition-none"
-      leave-to-class="opacity-0"
+      :enter-active-class="motion.enterActive"
+      :enter-from-class="motion.enterFrom"
+      :leave-active-class="motion.leaveActive"
+      :leave-to-class="motion.leaveTo"
     >
       <div :key="swapKey">
         <slot />
