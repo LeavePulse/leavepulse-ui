@@ -188,7 +188,7 @@ Props:
 - disabled?: boolean = false — Never open (the buttons stay tucked away and out of the Tab order).
 - open?: boolean = undefined — Hold the fan out (true) or shut (false). Left unset, it follows hover and focus; `v-model:open` follows them too and lets the app read or set it.
 - labels?: Partial<ActionFanLabels>
-- ui?: Partial<Record<ActionFanPart, string>> — Classes for the parts: root (the zero-size anchor in the corner), slot (what carries a button along the arc), action (a round button), icon, tip (the pointed button's name).
+- ui?: Partial<Record<ActionFanPart, string>> — Classes for the parts: root (the zero-size anchor in the corner), slot (what carries a button along the arc), action (a round button), icon, tip (the button's name: an LpTooltip, this lays classes over its panel).
 
 Events: update:open [open: boolean]; select [item: ActionFanItem]
 
@@ -10688,17 +10688,24 @@ Props:
 - autosize?: boolean — Grows with what is typed, wrapped lines included, from `rows` up to `maxRows`, then scrolls; the drag handle goes, since the height is the text's. For a composer, where a fixed box is either cramped or empty.
 - maxRows?: number = 8
 - counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box.
-- ui?: Partial<Record<TextareaPart, string>> = undefined — Class overrides per part: control (the <textarea>), counter (the row holding the character count). The label and messages are LpFormField's.
+- attachments?: boolean — Files can be attached: pasted, dropped on the box or picked with the paperclip in its corner, and listed under it as chips (`v-model:files`).
+- accept?: string — Same syntax as a file input's: "image/*", ".pdf,.txt". Checked on a paste and a drop too.
+- maxBytes?: number — Largest file attached, in bytes; bigger ones are `rejected`.
+- maxFiles?: number = 10
+- labels?: Partial<TextareaLabels>
+- ui?: Partial<Record<TextareaPart, string>> = undefined — Class overrides per part: control (the <textarea>), counter (the row holding the character count). With `attachments`: files (the row of chips), file (one chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), attach (the paperclip), drop (the overlay while files are dragged over). The label and messages are LpFormField's.
+- files?: File[] = []
 
-Events: update:modelValue [value: string]
+Events: update:modelValue [value: string]; update:files [value: File[]]; rejected [reason: FileRejection[]]
 
-Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter
+Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter, files, file, thumb, fileIcon, fileName, fileSize, remove, attach, drop
 
 Example (Textarea):
 ```vue
 <div class="w-80">
   <LpTextarea v-model="value" label="Billing address" hint="Street, building, apt." placeholder="Multi-line…" />
   <LpTextarea v-model="value" label="Broadcast" counter maxlength="200" placeholder="Server restarts in 5 minutes…" />
+  <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" label="Bug report" hint="Paste or drop screenshots." :rows="3" />
 </div>
 ```
 

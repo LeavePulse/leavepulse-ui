@@ -27,6 +27,7 @@ export interface CategoryBand {
  * - `showLabels` prints the band edges under the bar.
  */
 import { computed } from "vue"
+import LpCollapse from "./LpCollapse.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { toneColor } from "./tone"
@@ -110,9 +111,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         data-part="marker"
       />
     </div>
-    <div v-if="showLabels" :class="ui.labels" aria-hidden="true" data-part="labels">
+    <!-- The gap above the labels folds with them (pulled back by the negative margin). -->
+    <LpCollapse :open="showLabels" class="-mt-1">
+    <div class="pt-1">
+    <div :class="ui.labels" aria-hidden="true" data-part="labels">
       <span :class="[ui.tick, 'start-0']" data-part="tick">{{ fmt(min) }}</span>
       <span v-for="(s, i) in segments" :key="i" :class="[ui.tick, '-translate-x-1/2', i === segments.length - 1 ? '!translate-x-[-100%] rtl:!translate-x-0' : 'rtl:translate-x-1/2']" data-part="tick" :style="{ insetInlineStart: `${((s.to - min) / (max - min || 1)) * 100}%` }">{{ fmt(s.to) }}</span>
     </div>
+    </div>
+    </LpCollapse>
   </div>
 </template>

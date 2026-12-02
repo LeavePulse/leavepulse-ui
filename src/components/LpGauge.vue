@@ -27,6 +27,7 @@ import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useRevealedValue } from "../composables/useRevealedValue"
+import LpCollapse from "./LpCollapse.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
 import {
@@ -182,6 +183,8 @@ const notches = computed(() => {
 })
 
 const rangeShown = computed(() => props.showRange ?? props.variant === "semi")
+// How the range ends come and go beside a label. Written out whole so the app's Tailwind sees it.
+const FADE = "transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
 
 const formatter = computed(() => {
   if (props.format) return props.format
@@ -308,17 +311,20 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
     <!-- Under a semicircle the label shares the baseline row with the range
          ends rather than stacking under the figure inside the bowl: a small
          gauge has no room for both there, and the figure ran into the arc. -->
+    <!-- The row folds away and back when `showRange` is switched with no label
+         to keep it; beside a label the two ends fade instead. -->
+    <LpCollapse :open="!!(rangeShown || (label && variant === 'semi'))" class="w-full">
     <div
-      v-if="rangeShown || (label && variant === 'semi')"
       :class="ui.range"
       data-part="range"
       :style="{ paddingInline: `${Math.max(0, cx - radius - thick / 2)}px` }"
     >
-      <span :class="ui.min" aria-hidden="true" data-part="min">{{ rangeShown ? formatter(min) : "" }}</span>
+      <span :class="[ui.min, FADE, rangeShown ? '' : 'opacity-0']" aria-hidden="true" data-part="min">{{ formatter(min) }}</span>
       <span :class="[ui.label, 'truncate']" data-part="label">
         <LpRollingText v-if="label && variant === 'semi'" :value="label" />
       </span>
-      <span :class="ui.max" aria-hidden="true" data-part="max">{{ rangeShown ? formatter(max) : "" }}</span>
+      <span :class="[ui.max, FADE, rangeShown ? '' : 'opacity-0']" aria-hidden="true" data-part="max">{{ formatter(max) }}</span>
     </div>
+    </LpCollapse>
   </div>
 </template>

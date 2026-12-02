@@ -268,10 +268,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </slot>
     </div>
 
-    <template v-if="!hideCaptions">
-      <span :class="[ui.caption, 'start-3', position < 0.12 ? 'opacity-0' : '']" aria-hidden="true" data-part="caption">{{ labels.before }}</span>
-      <span :class="[ui.caption, 'end-3', position > 0.88 ? 'opacity-0' : '']" aria-hidden="true" data-part="caption">{{ labels.after }}</span>
-    </template>
+    <!-- Overlays, so they stay put and fade when `hideCaptions` is switched,
+         the same way they fade as the divider runs over them. -->
+    <span :class="[ui.caption, 'start-3', hideCaptions || position < 0.12 ? 'opacity-0' : '']" aria-hidden="true" data-part="caption">{{ labels.before }}</span>
+    <span :class="[ui.caption, 'end-3', hideCaptions || position > 0.88 ? 'opacity-0' : '']" aria-hidden="true" data-part="caption">{{ labels.after }}</span>
 
     <!-- The line itself, drawn so it can bow; the grip and the slider sit on it. -->
     <svg v-if="curve" :class="ui.line" aria-hidden="true" data-part="line">

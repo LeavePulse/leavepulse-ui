@@ -409,17 +409,25 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
       data-part="line"
       :style="revealStyle"
     />
-    <circle
-      v-if="showLast && lastPoint && !bars"
-      :cx="lastPoint.x"
-      :cy="lastPoint.y"
-      r="2"
-      :fill="stroke"
-      class="lp-spark__dot"
-      :class="[revealClass, ui.dot]"
-      data-part="dot"
-      :style="revealStyle"
-    />
+    <!-- The end marker stays drawn and fades when `showLast` is switched. The
+         fade is on a group around it: the dot's own opacity belongs to its
+         entrance animation, which would hold it over a class. -->
+    <g
+      v-if="lastPoint && !bars"
+      class="transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+      :class="showLast ? '' : 'opacity-0'"
+    >
+      <circle
+        :cx="lastPoint.x"
+        :cy="lastPoint.y"
+        r="2"
+        :fill="stroke"
+        class="lp-spark__dot"
+        :class="[revealClass, ui.dot]"
+        data-part="dot"
+        :style="revealStyle"
+      />
+    </g>
   </svg>
 
   <!-- Keeps the row's rhythm when a machine has reported nothing yet. -->

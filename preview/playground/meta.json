@@ -291,7 +291,7 @@
     "name": "ui",
     "type": "Partial<Record<ActionFanPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root (the zero-size anchor in the corner), slot\n(what carries a button along the arc), action (a round button), icon,\ntip (the pointed button's name)."
+    "description": "Classes for the parts: root (the zero-size anchor in the corner), slot\n(what carries a button along the arc), action (a round button), icon,\ntip (the button's name: an LpTooltip, this lays classes over its panel)."
    }
   ],
   "events": [
@@ -18757,17 +18757,60 @@
     "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute, under the box."
    },
    {
+    "name": "attachments",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Files can be attached: pasted, dropped on the box or picked with the\npaperclip in its corner, and listed under it as chips (`v-model:files`)."
+   },
+   {
+    "name": "accept",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Same syntax as a file input's: \"image/*\", \".pdf,.txt\". Checked on a paste and a drop too."
+   },
+   {
+    "name": "maxBytes",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Largest file attached, in bytes; bigger ones are `rejected`."
+   },
+   {
+    "name": "maxFiles",
+    "type": "number | undefined",
+    "required": false,
+    "default": "10"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TextareaLabels> | undefined",
+    "required": false
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<TextareaPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part: control (the <textarea>), counter (the row holding the character count). The label and messages are LpFormField's."
+    "description": "Class overrides per part: control (the <textarea>), counter (the row\nholding the character count). With `attachments`: files (the row of\nchips), file (one chip), thumb (an image's preview), fileIcon (the icon of\na file that is not an image), fileName, fileSize, remove (a chip's remove\nbutton), attach (the paperclip), drop (the overlay while files are dragged\nover). The label and messages are LpFormField's."
+   },
+   {
+    "name": "files",
+    "type": "File[] | undefined",
+    "required": false,
+    "default": "[]"
    }
   ],
   "events": [
    {
     "name": "update:modelValue",
     "type": "[value: string]"
+   },
+   {
+    "name": "update:files",
+    "type": "[value: File[]]"
+   },
+   {
+    "name": "rejected",
+    "type": "[reason: FileRejection[]]"
    }
   ],
   "slots": [],
@@ -18775,7 +18818,16 @@
    "key": "textarea",
    "parts": [
     "control",
-    "counter"
+    "counter",
+    "files",
+    "file",
+    "thumb",
+    "fileIcon",
+    "fileName",
+    "fileSize",
+    "remove",
+    "attach",
+    "drop"
    ]
   }
  },

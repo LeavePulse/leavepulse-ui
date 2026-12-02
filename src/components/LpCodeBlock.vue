@@ -29,6 +29,7 @@ import { computed, h, reactive, ref, watch, type FunctionalComponent } from "vue
 import { type CodeLang, tokenizeLines } from "./codeHighlight"
 import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
+import LpCollapse from "./LpCollapse.vue"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -285,9 +286,9 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
     :class="rootClass"
     v-bind="rest"
     data-lp-code-block>
-    <!-- Header -->
+    <!-- Header. Folds away and back when the flags that fill it are switched. -->
+    <LpCollapse :open="showHeader">
     <div
-      v-if="showHeader"
       :class="ui.header"
       data-part="header"
     >
@@ -324,6 +325,7 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
         />
       </div>
     </div>
+    </LpCollapse>
 
     <!-- Body. When there are no folds this stays a plain overlay editor; with
          folds we render segments (the textarea editor is folding-agnostic and is

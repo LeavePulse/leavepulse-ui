@@ -64,6 +64,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
 import { useSound } from "../sound/useSound"
+import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import { displayTimeOfDay, formatTimeOfDay, MINUTES_PER_DAY, parseTimeOfDay } from "./timeOfDay"
@@ -335,16 +336,21 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   <div v-bind="rest" :class="rootClass" data-lp-time-scrubber data-part="root" :data-disabled="disabled || undefined" @contextmenu="forwardContextMenu">
     <LpContextMenu :items="disabled ? [] : menu">
       <div class="contents">
-        <LpNumberFlow
-          v-if="!hideReadout"
-          data-part="readout"
-          aria-hidden="true"
-          :class="ui.readout"
-          :value="shown"
-          :format="text"
-          :duration="260"
-          :animate-on-mount="false"
-        />
+        <!-- The readout folds away and back with `hideReadout`, taking the
+             gap under it along (pulled back by the negative margin). -->
+        <LpCollapse :open="!hideReadout" class="-mb-2">
+          <div class="pb-2">
+            <LpNumberFlow
+              data-part="readout"
+              aria-hidden="true"
+              :class="ui.readout"
+              :value="shown"
+              :format="text"
+              :duration="260"
+              :animate-on-mount="false"
+            />
+          </div>
+        </LpCollapse>
         <div
           ref="root"
           role="slider"

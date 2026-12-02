@@ -24,6 +24,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpBadge from "./LpBadge.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpRollingText from "./LpRollingText.vue"
 import LpShift from "./LpShift.vue"
 import { TONE_COLOR, type MeterTone } from "./meter"
@@ -114,10 +115,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       />
     </span>
     <span v-if="hideLabel" class="sr-only">{{ word }}</span>
-    <LpRollingText v-else-if="variant === 'pill'" :value="word" align="start" :class="ui.label || undefined" data-part="label" />
-    <LpShift v-else axis="width" :class="ui.label || undefined" data-part="label">
-      <LpRollingText :value="word" align="start" />
-    </LpShift>
+    <!-- The visible word folds sideways when `hideLabel` is switched, with the
+         gap before it (pulled back by the negative margin), so the light ends
+         exactly where it rests without a label. -->
+    <LpCollapse :open="!hideLabel" axis="width" :class="['flex shrink-0', size === 'sm' || variant === 'pill' ? '-ms-1.5' : '-ms-2']">
+      <span :class="['flex shrink-0', size === 'sm' || variant === 'pill' ? 'ps-1.5' : 'ps-2']">
+        <LpRollingText v-if="variant === 'pill'" :value="word" align="start" :class="ui.label || undefined" data-part="label" />
+        <LpShift v-else axis="width" :class="ui.label || undefined" data-part="label">
+          <LpRollingText :value="word" align="start" />
+        </LpShift>
+      </span>
+    </LpCollapse>
   </component>
 </template>
 

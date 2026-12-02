@@ -66,6 +66,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -920,8 +921,11 @@ const ui = useUi<ColorPickerPart>(
             </div>
 
             <!-- Text field: type or paste a colour, or copy the one on screen. -->
+            <!-- The body's gap above the field folds with it (pulled back by the
+                 negative margin), so the panel shrinks without a last jump. -->
+            <LpCollapse :open="!hideInput" class="-mt-3">
+            <div class="pt-3">
             <div
-              v-if="!hideInput"
               data-lp-ring-owner
               :class="ui.inputRow" data-part="inputRow"
             >
@@ -954,6 +958,8 @@ const ui = useUi<ColorPickerPart>(
               />
               </span>
             </div>
+            </div>
+            </LpCollapse>
 
             <!-- Recent sits ABOVE the presets because it is the row that
                  changes: what you reached for last time is a better guess than

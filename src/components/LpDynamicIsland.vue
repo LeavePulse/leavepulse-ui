@@ -106,13 +106,12 @@ const shown = computed<Box>(() => {
   return { w: lerp(from.w, end.w, p), h: lerp(from.h, end.h, p), r: lerp(from.r, end.r, clamp(p, 0, 1)) }
 })
 
-/* The incoming content: hidden at the start of its view's morph, in by the time the box has mostly arrived. */
-let revealing = false
-let revealFloor = 1
-const reveal = computed(() => {
-  const p = morph.value.value
-  return revealing ? Math.max(revealFloor, clamp((p - 0.2) / 0.55, 0, 1)) : 1
-})
+/*
+ * The incoming view stays hidden until the outgoing one has gone, then comes
+ * in out of a blur on the kit's clock (the Transition in the template). Tied
+ * to the spring's progress it showed in a frame or two, on top of the old view
+ * still fading in the same spot, which read as a jump.
+ */
 let viewChanged = false
 watch(current, () => {
   viewChanged = true
@@ -123,16 +122,12 @@ watch(target, (next) => {
   const now = shown.value
   if (viewChanged) {
     viewChanged = false
-    revealing = !!current.value
-    revealFloor = 0
     swell()
-  } else revealFloor = reveal.value
+  }
   from = now
   to.value = next
   morph.set(0)
-  void morph.to(1).then(() => {
-    if (morph.target.value === 1) revealing = false
-  })
+  void morph.to(1)
 })
 
 /* The swell: up and back on a straight clock, apart from the spring. */
@@ -172,11 +167,6 @@ const boxStyle = computed(() => {
     "--lp-island-morph": String(morph.value.value),
   }
 })
-const contentStyle = computed(() => {
-  const o = reveal.value
-  if (o >= 1) return undefined
-  return { opacity: String(o), filter: `blur(${(1 - o) * 4}px)`, scale: String(0.94 + 0.06 * o), translate: `0 ${(1 - o) * 4}px` }
-})
 
 /* Said once per view, from the view's text as it first shows. */
 const said = useAnnounce()
@@ -212,6 +202,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   >
     <!-- Measured at its natural size, laid over the top-left so the pill can grow toward it. -->
     <Transition
+      enter-active-class="transition-[opacity,filter,scale,translate] duration-[var(--duration-medium)] delay-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none motion-reduce:delay-0"
+      enter-from-class="opacity-0 blur-sm scale-95 translate-y-1"
       leave-active-class="absolute left-0 top-0 transition-[opacity,filter,scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       leave-to-class="opacity-0 blur-sm scale-95"
     >
@@ -222,7 +214,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :data-view="current"
         :class="ui.content"
         data-part="content"
-        :style="contentStyle"
       >
         <slot :name="current" />
       </div>

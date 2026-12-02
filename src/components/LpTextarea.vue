@@ -42,6 +42,7 @@ import { useLabels } from "../composables/useLpConfig"
 import FileChips from "./FileChips.vue"
 import { FILE_CHIPS_UI } from "./FileChips.vue"
 import LpButton from "./LpButton.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import LpTooltip from "./LpTooltip.vue"
 
@@ -284,8 +285,12 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         @remove="removeFile"
       />
     </div>
-    <div v-if="counter" :class="ui.counter" data-part="counter">
-      <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
-    </div>
+    <!-- Folds away and back when `counter` is switched; flow-root keeps the
+         counter's top margin inside the fold, so nothing jumps when it ends. -->
+    <LpCollapse :open="counter" class="flow-root">
+      <div :class="ui.counter" data-part="counter">
+        <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
+      </div>
+    </LpCollapse>
   </FieldWrapper>
 </template>

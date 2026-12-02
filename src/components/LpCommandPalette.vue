@@ -55,6 +55,7 @@ import { mergeClass } from "../composables/useMergedClass"
 import { mergePaletteCommands, suppressPaletteDiscovery, usePaletteScope } from "../composables/usePaletteCommands"
 import { useToast } from "../composables/useToast"
 import LpButton from "./LpButton.vue"
+import LpCollapse from "./LpCollapse.vue"
 import PalettePreviewBoundary from "./PalettePreviewBoundary.vue"
 import PaletteFooter from "./PaletteFooter.vue"
 import PalettePaneText from "./PalettePaneText.vue"
@@ -1397,8 +1398,9 @@ const guardOutside = useOutsideGuard()
           </Transition>
         </div>
 
-        <!-- Footer hints. -->
-        <slot v-if="footer" name="footer" :command="active">
+        <!-- Footer hints. They fold away and back when `footer` is switched. -->
+        <LpCollapse :open="footer" class="shrink-0">
+        <slot name="footer" :command="active">
         <PaletteFooter
           :class="ui.footer"
           data-part="footer"
@@ -1412,6 +1414,7 @@ const guardOutside = useOutsideGuard()
           @pin="togglePin(active)"
         />
         </slot>
+        </LpCollapse>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

@@ -70,6 +70,7 @@ import {
   type ChartDownsample,
   type ChartRange,
 } from "./chartWindow"
+import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpSwap from "./LpSwap.vue"
@@ -648,6 +649,10 @@ async function exportPng(options: ChartExportOptions & { scale?: number; backgro
 
 defineExpose({ exportCsv, exportPng })
 
+// How the grid and the axis labels come and go: they stay drawn and fade, as
+// SVG content cannot fold. Written out whole so the app's Tailwind sees it.
+const FADE = "transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+
 // The chart fills its container's width and sets its own gap between plot and legend — both are layout decisions the page makes, not the chart.
 const ui = useUi<ChartPart>(
   "chart",
@@ -692,15 +697,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <slot name="actions" />
     </div>
 
-    <ChartLegend
-      v-if="showLegend && allSeries.length > 1"
-      :series="allSeries"
-      :hidden="hidden"
-      :right-axis="hasRightAxis"
-      :right-axis-label="strings.rightAxis"
-      :ui="ui"
-      @toggle="toggleSeries"
-    />
+    <!-- The root's gap below the legend folds with it (pulled back by the
+         negative margin), so the plot glides up instead of jumping at the end. -->
+    <LpCollapse :open="showLegend && allSeries.length > 1" class="-mb-3">
+      <div class="pb-3">
+        <ChartLegend
+          :series="allSeries"
+          :hidden="hidden"
+          :right-axis="hasRightAxis"
+          :right-axis-label="strings.rightAxis"
+          :ui="ui"
+          @toggle="toggleSeries"
+        />
+      </div>
+    </LpCollapse>
 
     <!-- `always` keeps reka mounted while the items are still being resolved
          from the click that opens the menu. -->
@@ -806,10 +816,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           </defs>
 
           <!-- grid + y ticks -->
-          <g v-if="showGrid || showYAxis">
+          <!-- Grid and axis labels stay drawn and fade when switched off or on. -->
+          <g>
             <template v-for="g in gridLines" :key="g.key">
               <line
-                v-if="showGrid"
+                :class="[FADE, showGrid ? '' : 'opacity-0']"
                 :x1="box.left"
                 :x2="box.width - box.right"
                 :y1="g.y"
@@ -818,23 +829,22 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                 stroke-width="1"
                 />
               <text
-                v-if="showYAxis"
                 :x="box.left - 8"
                 :y="g.y"
                 text-anchor="end"
                 dominant-baseline="middle"
-                :class="ui.yLabel"
+                :class="[ui.yLabel, FADE, showYAxis ? '' : 'opacity-0']"
                 data-part="yLabel"
               >
                 {{ g.label }}
               </text>
               <text
-                v-if="showYAxis && g.rightLabel"
+                v-if="g.rightLabel"
                 :x="box.width - box.right + 8"
                 :y="g.y"
                 text-anchor="start"
                 dominant-baseline="middle"
-                :class="ui.yLabel"
+                :class="[ui.yLabel, FADE, showYAxis ? '' : 'opacity-0']"
                 data-part="yLabel"
               >
                 {{ g.rightLabel }}
@@ -1035,12 +1045,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <!-- x labels -->
           <text
             v-for="l in xLabels"
-            v-show="showXAxis"
             :key="l.i"
             :x="l.x"
             :y="height - 8"
             text-anchor="middle"
-            :class="[ui.xLabel, active === l.i ? 'fill-[var(--color-ink)]' : '']"
+            :class="[ui.xLabel, FADE, showXAxis ? '' : 'opacity-0', active === l.i ? 'fill-[var(--color-ink)]' : '']"
             data-part="xLabel"
           >
             {{ l.label }}

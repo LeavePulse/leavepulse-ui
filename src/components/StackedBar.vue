@@ -16,6 +16,7 @@ import { computed } from "vue"
 import { useRovingFocus } from "../composables/useRovingFocus"
 import { mergeClass } from "../composables/useMergedClass"
 import { METER_TRACK } from "./meter"
+import LpCollapse from "./LpCollapse.vue"
 import type { QuotaSegment } from "./quota"
 
 const props = withDefaults(
@@ -75,8 +76,10 @@ function onLegendFocusOut(event: FocusEvent) {
       :style="{ left: `${(limitAt ?? 1) * 100}%`, opacity: limitAt != null && revealed ? 1 : 0 }"
     />
   </div>
+  <!-- The legend folds away and back when `legend` is switched; flow-root
+       keeps its top margin inside the fold, so nothing jumps when it ends. -->
+  <LpCollapse :open="legend" class="flow-root">
   <ul
-    v-if="legend"
     v-bind="legendKeys"
     :class="mergeClass('flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs text-muted', bar ? 'mt-2' : '', ui?.legend)"
     data-part="legend"
@@ -97,4 +100,5 @@ function onLegendFocusOut(event: FocusEvent) {
       <span v-if="percent" class="font-mono tabular-nums">{{ percent(seg.share) }}</span>
     </li>
   </ul>
+  </LpCollapse>
 </template>

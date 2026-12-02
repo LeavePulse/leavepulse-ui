@@ -57,6 +57,7 @@ import { useGlass } from "../composables/useGlass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { useLabels } from "../composables/useLpConfig"
 import { usePersisted } from "../composables/usePersisted"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import { anyModalOpen, useModalLayer } from "./modalDepth"
@@ -357,16 +358,18 @@ const hasHeader = computed(() => Boolean(props.title || slots.title || slots.hea
 
 // Body padding. The handle or the header already own the top edge, so drop the
 // body's top padding when either is present; otherwise pad evenly.
+// The top padding eases with the handle's fold, on the same token and curve.
+const PAD_EASE = "transition-[padding] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
 const padClass = computed(() => {
-  const horizontal = "px-5 pb-5"
+  const horizontal = `px-5 pb-5 ${PAD_EASE}`
   if (showHandle.value || hasHeader.value) return `${horizontal} pt-0`
-  return "p-5"
+  return `p-5 ${PAD_EASE}`
 })
 
 // Header padding is edge-independent (the side-drawer bug was deriving it from
 // padClass, which left side drawers with no horizontal inset). Always inset
 // horizontally + separate from the body; trim the top when a handle sits above.
-const headerClass = computed(() => (showHandle.value ? "px-5 pb-4 pt-1" : "px-5 pb-4 pt-5"))
+const headerClass = computed(() => `${showHandle.value ? "px-5 pb-4 pt-1" : "px-5 pb-4 pt-5"} ${PAD_EASE}`)
 
 const ui = useUi<DrawerPart>(
   "drawer",
@@ -758,8 +761,12 @@ const guardOutside = useOutsideGuard()
 
         <DrawerTitle v-if="!(title || $slots.title) && ariaLabel" class="sr-only">{{ ariaLabel }}</DrawerTitle>
 
-        <!-- Drag handle: a pill the user grabs; vaul wires the drag to it. -->
-        <DrawerHandle v-if="showHandle" :class="ui.handle" data-part="handle" />
+        <!-- Drag handle: a pill the user grabs; vaul wires the drag to it.
+             It folds away and back when `handle` is switched; flow-root keeps
+             its margins inside the fold, so nothing jumps when it ends. -->
+        <LpCollapse :open="showHandle" class="flow-root shrink-0">
+          <DrawerHandle :class="ui.handle" data-part="handle" />
+        </LpCollapse>
 
         <header v-if="hasHeader" :class="ui.header" data-part="header">
           <!-- #header replaces the title block; the close button stays beside it. -->

@@ -36,6 +36,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useZoomPan } from "../composables/useZoomPan"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpScrollStrip from "./LpScrollStrip.vue"
+import LpCollapse from "./LpCollapse.vue"
 import { createDragSession, slopFor, type DragSession } from "../composables/gesture"
 import { clickLink } from "./exportData"
 import { fileNameOf, isVideoItem, type LightboxItem } from "./lightbox"
@@ -799,8 +800,9 @@ const guardOutside = useOutsideGuard()
             </div>
           </slot>
 
+          <!-- The filmstrip folds away and back when `filmstrip` is switched. -->
+          <LpCollapse :open="showStrip && total > 1">
           <LpScrollStrip
-            v-if="showStrip && total > 1"
             ref="stripEl"
             :buttons="false"
           >
@@ -834,6 +836,7 @@ const guardOutside = useOutsideGuard()
             </button>
             </div>
           </LpScrollStrip>
+          </LpCollapse>
         </div>
       </DialogContent>
     </DialogPortal>

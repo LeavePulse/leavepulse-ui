@@ -731,6 +731,13 @@ onConnect((conn) => emit("connect", conn))
 // screen, and they go by the canvas's own width: a canvas in a narrow panel of
 // a wide window is a phone-sized canvas too.
 const legendBox = ref<HTMLElement | null>(null)
+// How the floating chrome comes and goes. Written out whole so the app's Tailwind sees it.
+const FADE = {
+  enterActiveClass: "transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none",
+  enterFromClass: "opacity-0",
+  leaveActiveClass: "transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
+  leaveToClass: "opacity-0",
+}
 const MINIMAP_HEIGHT = 165
 const FRAME = 24
 function framePadding(): Padding {
@@ -967,9 +974,12 @@ defineExpose({
     data-part="root"
   >
     <Background :gap="22" :size="1.4" pattern-color="var(--color-line-strong)" />
+    <!-- The minimap, the controls, the search and the legend float over the
+         canvas, so they fade rather than fold when their props are switched. -->
     <!-- On a phone the minimap, the zoom controls and the legend would all
          share the bottom of a canvas a few hundred pixels wide and cover each
          other and the graph; pinch-zoom and panning do the minimap's job there. -->
+    <Transition v-bind="FADE">
     <MiniMap
       v-if="minimap"
       :class="ui.minimap"
@@ -979,8 +989,12 @@ defineExpose({
       node-color="var(--color-surface-soft)"
       mask-color="rgba(0,0,0,0.55)"
     />
+    </Transition>
+    <Transition v-bind="FADE">
     <Controls v-if="controls" :fit-view-params="controlsFit" />
+    </Transition>
 
+    <Transition v-bind="FADE">
     <Panel v-if="search" position="top-left" :class="ui.search" data-part="search">
       <LpInput
         v-model="query"
@@ -993,6 +1007,7 @@ defineExpose({
         {{ text.searchResults.replace("{n}", String(matches.length)) }}
       </p>
     </Panel>
+    </Transition>
 
     <Panel
       v-if="selectionActions?.length && selectedIds.length > 1"
@@ -1034,6 +1049,7 @@ defineExpose({
     <!-- Edge-type legend: makes the colour/dash encoding self-explanatory. -->
     <!-- On a phone the legend would sit on the graph itself; the edge styles
          stay readable without it there. -->
+    <Transition v-bind="FADE">
     <Panel v-if="legend" :position="legendPosition" :class="legendOffset" class="@max-[40rem]:hidden">
       <div
         ref="legendBox"
@@ -1066,6 +1082,7 @@ defineExpose({
         <slot name="legend-extra" />
       </div>
     </Panel>
+    </Transition>
   </VueFlow>
 </template>
 

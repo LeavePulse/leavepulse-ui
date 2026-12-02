@@ -31,12 +31,16 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
  * Palette to 117 and topology to 173.5 on 2026-12-02 (115.6, 171.8): every
  * text field carries its own undo history (useTextHistory), so Ctrl+Z works
  * after a value the page wrote, and the table learned `canSelect`.
+ * Topology to 177 the same day (175.2): parts a prop shows or hides now fold
+ * or fade (LpCollapse and token transitions) instead of popping. The action
+ * fan's names are LpTooltip, loaded on first use, so its positioning code
+ * stays out of the canvas until a fan is opened.
  */
 const SCENARIOS = {
   button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
   modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 73.5 },
   palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 117 },
-  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 173.5 },
+  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 177 },
   icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },
 }
 

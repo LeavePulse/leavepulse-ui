@@ -40,6 +40,7 @@ import {
 import { type Country, flagEmoji, loadCountries } from "./countries"
 import LpAutocomplete from "./LpAutocomplete.vue"
 import LpButton from "./LpButton.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpFormField from "./LpFormField.vue"
 import LpIcon from "./LpIcon.vue"
 import LpInput from "./LpInput.vue"
@@ -356,20 +357,25 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
           @update:model-value="(next: string) => { edit({ line: next }); lineSuggestions.query(next) }"
           @select="onLineSelect"
         />
-        <LpButton
-          v-if="!hideMap"
-          variant="soft"
-          :size="size"
-          square
-          :class="ui.mapButton"
-          data-part="mapButton"
-          :disabled="field.disabled"
-          :title="text.pickOnMap"
-          :aria-label="text.pickOnMap"
-          @click="mapOpen = true"
-        >
-          <LpIcon name="lucide:map" :size="16" />
-        </LpButton>
+        <!-- The row's gap rides inside the fold (pulled back by the negative
+             margin), so the search field widens smoothly to the very end. -->
+        <LpCollapse :open="!hideMap" axis="width" class="-ms-2 flex shrink-0">
+          <div class="flex shrink-0 ps-2">
+            <LpButton
+              variant="soft"
+              :size="size"
+              square
+              :class="ui.mapButton"
+              data-part="mapButton"
+              :disabled="field.disabled"
+              :title="text.pickOnMap"
+              :aria-label="text.pickOnMap"
+              @click="mapOpen = true"
+            >
+              <LpIcon name="lucide:map" :size="16" />
+            </LpButton>
+          </div>
+        </LpCollapse>
       </div>
     </LpFormField>
 
@@ -430,15 +436,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
       />
     </LpFormField>
 
-    <div v-if="!hideMap" :class="ui.mapRow" data-part="mapRow">
-      <LpButton variant="soft" :size="size === 'lg' ? 'md' : 'sm'" :disabled="field.disabled" @click="mapOpen = true">
-        <LpIcon name="lucide:map" :size="15" />
-        {{ text.pickOnMap }}
-      </LpButton>
-      <span v-if="value.lat != null && value.lon != null" :class="ui.coords" data-part="coords">
-        {{ value.lat.toFixed(5) }}, {{ value.lon.toFixed(5) }}
-      </span>
-    </div>
+    <!-- The group's gap above the row folds with it, for the same reason. -->
+    <LpCollapse :open="!hideMap" class="-mt-3">
+      <div class="pt-3">
+        <div :class="ui.mapRow" data-part="mapRow">
+          <LpButton variant="soft" :size="size === 'lg' ? 'md' : 'sm'" :disabled="field.disabled" @click="mapOpen = true">
+            <LpIcon name="lucide:map" :size="15" />
+            {{ text.pickOnMap }}
+          </LpButton>
+          <span v-if="value.lat != null && value.lon != null" :class="ui.coords" data-part="coords">
+            {{ value.lat.toFixed(5) }}, {{ value.lon.toFixed(5) }}
+          </span>
+        </div>
+      </div>
+    </LpCollapse>
 
     <LpModal v-model:open="mapOpen" :title="text.mapTitle" size="2xl">
       <!--

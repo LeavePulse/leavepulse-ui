@@ -57,6 +57,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
@@ -294,7 +295,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <slot name="empty">{{ labels.done }}</slot>
       </div>
     </div>
-    <div v-if="!hideButtons && remaining.length" :class="ui.actions" data-part="actions">
+    <!-- The buttons fold away and back with `hideButtons` (and once the deck
+         runs out), taking the gap above them along (pulled back by the
+         negative margin), so the deck's box settles without a last jump. -->
+    <LpCollapse :open="!hideButtons && remaining.length > 0" class="-mt-4">
+    <div class="pt-4">
+    <div :class="ui.actions" data-part="actions">
       <button
         type="button"
         :class="[ui.button, 'text-danger hover:bg-danger-soft']"
@@ -315,6 +321,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <LpIcon name="lucide:check" :size="20" />
       </button>
     </div>
+    </div>
+    </LpCollapse>
     <LpLiveRegion :text="announced.text" />
       </div>
     </LpContextMenu>

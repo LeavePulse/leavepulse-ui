@@ -186,6 +186,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         />
       </span>
     </div>
+    <!-- An overlay, so it fades rather than folds when `button` is switched. -->
+    <Transition
+      enter-active-class="transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      leave-to-class="opacity-0"
+    >
     <LpButton
       v-if="showButton"
       variant="ghost" size="xs" square
@@ -200,6 +207,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     >
       <LpIcon name="lucide:refresh-cw" :size="14" :class="busy ? 'animate-spin motion-reduce:animate-none' : ''" />
     </LpButton>
+    </Transition>
     <div
       ref="scroller"
       tabindex="0"

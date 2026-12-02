@@ -35,6 +35,7 @@ import { useNow } from "../composables/useNow"
 import { isHTMLElement } from "../composables/useView"
 import LpAvatar from "./LpAvatar.vue"
 import LpButton from "./LpButton.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpIcon from "./LpIcon.vue"
@@ -246,7 +247,11 @@ const ui = useUi<NotificationFeedPart>(
 <template>
   <section class="flex min-w-0 flex-col" :aria-label="l.title">
     <header class="flex flex-col gap-1.5 px-3 pt-2.5">
-      <div v-if="!hideTitle" class="flex min-h-7 items-center justify-between gap-2">
+      <!-- The title row folds away and back with `hideTitle`, taking the
+           header's gap under it along (pulled back by the negative margin). -->
+      <LpCollapse :open="!hideTitle" class="-mb-1.5">
+      <div class="pb-1.5">
+      <div class="flex min-h-7 items-center justify-between gap-2">
         <h2 class="text-sm font-semibold text-ink">{{ l.title }}</h2>
         <span class="flex items-center gap-0.5">
           <button
@@ -271,6 +276,8 @@ const ui = useUi<NotificationFeedPart>(
           </LpTooltip>
         </span>
       </div>
+      </div>
+      </LpCollapse>
       <LpTabs v-model="filter" :items="tabs" variant="underline" :hover-follow="false" :label="l.title" class="-mx-1" />
     </header>
 

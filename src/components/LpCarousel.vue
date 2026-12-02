@@ -44,6 +44,7 @@ export type CarouselLabels = {
  *   when the person moved it.
  */
 import LpButton from "./LpButton.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
@@ -301,8 +302,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         </div>
       </div>
 
+      <!-- Overlays, so they fade when `arrows` is switched: the arrow's own
+           press transition (lp-press) carries the opacity. -->
+      <TransitionGroup enter-from-class="opacity-0" leave-to-class="opacity-0">
       <template v-if="arrows && items.length > perView">
         <button
+          key="previous"
           type="button"
           :class="[ui.arrow, 'start-2']"
           data-part="arrow"
@@ -314,6 +319,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <LpIcon name="lucide:chevron-left" :size="18" class="rtl:-scale-x-100" />
         </button>
         <button
+          key="next"
           type="button"
           :class="[ui.arrow, 'end-2']"
           data-part="arrow"
@@ -325,10 +331,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <LpIcon name="lucide:chevron-right" :size="18" class="rtl:-scale-x-100" />
         </button>
       </template>
+      </TransitionGroup>
     </div>
 
-    <div v-if="(dots && pages.length > 1) || every" :class="ui.footer" data-part="footer">
-      <div v-if="dots && pages.length > 1" :class="ui.dots" data-part="dots">
+    <!-- The footer folds away and back when `dots` is switched (and there is
+         no autoplay button to keep it), taking the root's gap above it along
+         (pulled back by the negative margin). -->
+    <LpCollapse :open="(dots && pages.length > 1) || !!every" class="-mt-3">
+    <div class="pt-3">
+    <div :class="ui.footer" data-part="footer">
+      <!-- Beside the autoplay button the dots fold sideways instead, with the
+           gap between them; the row stays centred as it narrows. -->
+      <LpCollapse :open="dots && pages.length > 1" axis="width" :class="['flex shrink-0', every ? '-me-3' : '']">
+      <div :class="['flex shrink-0', every ? 'pe-3' : '']">
+      <div :class="ui.dots" data-part="dots">
         <button
           v-for="p in pages"
           :key="p"
@@ -348,6 +364,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           />
         </button>
       </div>
+      </div>
+      </LpCollapse>
       <LpButton
         v-if="every"
         variant="ghost" size="xs" square
@@ -359,6 +377,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <LpIcon :name="stopped ? 'lucide:play' : 'lucide:pause'" :size="12" />
       </LpButton>
     </div>
+    </div>
+    </LpCollapse>
     <LpLiveRegion :text="announced.text" />
       </div>
     </LpContextMenu>

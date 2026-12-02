@@ -11,6 +11,7 @@ export type UptimeBarPart = "root" | "title" | "bar" | "slot" | "mark" | "tip" |
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
 import LpShift from "./LpShift.vue"
@@ -323,14 +324,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       so. This is the arrangement status pages settled on, and it also frees the
       top line to be nothing but the component's name.
     -->
+    <!-- The footer folds away and back when its last piece goes or comes,
+         taking the root's gap above it along (pulled back by the negative margin). -->
+    <LpCollapse :open="!!(startLabel || endLabel || showUptime)" class="-mt-1.5">
+    <div class="pt-1.5">
     <div
-      v-if="startLabel || endLabel || showUptime"
       :class="ui.footer"
       data-part="footer"
     >
       <span :class="ui.start" data-part="start">{{ startLabel }}</span>
       <span :class="ui.rule" data-part="rule" />
-      <span v-if="showUptime" :class="ui.uptime" data-part="uptime">
+      <!-- The figure folds sideways with `showUptime`; the rules widen to fill. -->
+      <LpCollapse :open="showUptime" axis="width" class="-ms-2 flex shrink-0">
+      <span class="flex shrink-0 whitespace-nowrap ps-2">
+      <span :class="ui.uptime" data-part="uptime">
         <LpSkeleton
           v-if="loading"
           class="inline-block h-[0.9em] w-8 align-middle"
@@ -345,9 +352,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <template v-else>—</template>
         <span class="ml-1 text-muted">{{ statusLabel.uptime }}</span>
       </span>
+      </span>
+      </LpCollapse>
       <span :class="ui.rule" data-part="rule" />
       <span :class="ui.end" data-part="end">{{ endLabel }}</span>
     </div>
+    </div>
+    </LpCollapse>
   </div>
 </template>
 

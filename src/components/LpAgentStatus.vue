@@ -51,6 +51,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useInView } from "../composables/useInView"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import LpLoader from "./LpLoader.vue"
@@ -300,7 +301,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             <span v-else :class="state === 'idle' ? 'text-muted' : 'text-ink'">{{ value }}</span>
           </template>
         </LpRollingText>
-        <template v-if="showElapsed">
+        <!-- The count folds in and out sideways; the line's gap folds with it
+             (pulled back by the negative margin), so the label never jumps. -->
+        <LpCollapse :open="showElapsed" axis="width" class="-ms-1.5 flex shrink-0">
+          <span class="flex shrink-0 whitespace-nowrap ps-1.5">
           <LpNumberFlow
             v-if="tenths"
             :value="elapsedTenths"
@@ -314,7 +318,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             data-part="elapsed"
           />
           <span v-else :class="ui.elapsed" data-lp-agent-elapsed data-part="elapsed">{{ elapsedText }}</span>
-        </template>
+          </span>
+        </LpCollapse>
       </span>
     </component>
     <LpLiveRegion :text="live.text" />

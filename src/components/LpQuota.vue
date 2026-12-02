@@ -30,6 +30,7 @@ import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useRevealedValue } from "../composables/useRevealedValue"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -236,6 +237,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     </div>
 
     <!-- The legend under a stacked bar: StackedBar's own, after the footer line. -->
-    <div v-if="parts?.length && !hideLegend" class="mt-1"><StackedBar :segments="layout.segments" :format="fmt" :bar="false" :ui="ui" /></div>
+    <!-- Folds away and back with `hideLegend`, taking the root's gap above it
+         along (pulled back by the negative margin), so nothing jumps at the end. -->
+    <LpCollapse :open="!!parts?.length && !hideLegend" class="-mt-1.5">
+      <div class="pt-2.5"><StackedBar :segments="layout.segments" :format="fmt" :bar="false" :ui="ui" /></div>
+    </LpCollapse>
   </div>
 </template>

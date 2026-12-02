@@ -56,7 +56,7 @@ export type ActionFanLabels = {
  *   Escape closes the fan and returns focus to the host.
  * - Under reduced motion the buttons appear in place, without travel.
  */
-import { computed, effectScope, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
+import { computed, defineAsyncComponent, effectScope, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { nodeWindow, isHTMLElement } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
@@ -65,7 +65,6 @@ import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { useSpring, type Spring } from "../composables/useSpring"
 import { useSound } from "../sound/useSound"
 import LpIcon from "./LpIcon.vue"
-import LpTooltip from "./LpTooltip.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -197,6 +196,12 @@ function place(i: number) {
     height: `${props.size}px`,
   }
 }
+
+/*
+ * Loaded on first use: a fan sits on every node of a topology canvas, and the
+ * tooltip's positioning code is only wanted once a fan is open and pointed at.
+ */
+const LpTooltip = defineAsyncComponent(() => import("./LpTooltip.vue"))
 
 /*
  * The side of a button its name goes on: away from the card, along the

@@ -34,6 +34,7 @@ import { useReveal } from "../composables/useReveal"
 import { lerp, mixColor, useTween } from "../composables/useTween"
 import { arcPath, calloutLabels, resolveSlices, formatTick, type PieSlice } from "./chart"
 import LegendSwatch from "./LegendSwatch.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
@@ -1063,6 +1064,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             </svg>
 
             <!-- The hole carries the headline: the hovered slice, or the total. -->
+            <!-- An overlay in the hole, so it fades when `showTotal` is switched. -->
+            <Transition
+              enter-active-class="transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+              enter-from-class="opacity-0"
+              leave-active-class="transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+              leave-to-class="opacity-0"
+            >
             <div
               v-if="type === 'donut' && (showTotal || $slots.center)"
               :class="ui.center"
@@ -1095,13 +1103,18 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                 />
               </slot>
             </div>
+            </Transition>
           </div>
         </LpTooltip>
 
         <!-- The legend is the same control surface as the circle: identical
              modifiers, and slivers too small to hit are reachable here. -->
         <!-- Eases when the figures need more room or less. -->
-        <LpShift v-if="legendShown" axis="width" class="min-w-0">
+        <!-- Folds away and back when `showLegend` is switched. Height only:
+             beside the circle nothing follows it, and wrapped under the circle
+             the height is what the page feels. -->
+        <LpCollapse :open="legendShown" class="min-w-0">
+        <LpShift axis="width" class="min-w-0">
           <div :class="ui.legend" data-part="legend" @pointerup="endDrag">
             <button
               v-for="(a, i) in arcs"
@@ -1135,6 +1148,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             </button>
           </div>
         </LpShift>
+        </LpCollapse>
       </div>
     </LpContextMenu>
     </LpSwap>

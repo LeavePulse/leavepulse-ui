@@ -25,6 +25,7 @@ import FieldWrapper from "./FieldWrapper.vue"
 import FieldLeading from "./FieldLeading.vue"
 import CharCounter from "./CharCounter.vue"
 import { useTextHistory } from "../composables/useTextHistory"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 
 // Single source of truth for the field shell — bare input and adorned input
@@ -279,7 +280,10 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       <button v-if="showClear" type="button" :aria-label="text.clear" :class="ui.clear" data-part="clear" @pointerdown.prevent @click="clear">
         <LpIcon name="lucide:x" :size="size === 'sm' ? 12 : 16" />
       </button>
-      <CharCounter v-if="counter" :id="counterId" :value="modelValue" :max="maxLength" :class="ui.counter" data-part="counter" />
+      <!-- Folds in and out sideways when `counter` is switched, and the text widens to fill. -->
+      <LpCollapse :open="counter" axis="width" class="flex shrink-0">
+        <CharCounter :id="counterId" :value="modelValue" :max="maxLength" :class="ui.counter" data-part="counter" />
+      </LpCollapse>
       <div
         v-if="hasSuffix"
         :class="[ui.suffix, suffix ? padX[size ?? 'md'] : '']"
