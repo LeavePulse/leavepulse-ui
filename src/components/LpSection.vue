@@ -18,9 +18,8 @@ export type SectionPart = "root" | "title" | "description" | "actions"
  *
  * This is the block every app rebuilt: ~140 hand-written headings across the
  * three of them, each picking its own size, its own gap, its own alignment.
- * LeaveHosting had already extracted its own `PageHeader.vue` with the same
- * title, description and actions slot, which is the clearest evidence the
- * shape is shared rather than one app's habit.
+ * Apps kept extracting their own page header with the same title,
+ * description and actions slot: the shape is shared, not one app's habit.
  *
  * What it deliberately does NOT do:
  *

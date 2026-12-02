@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.118.0
+# @leavepulse/ui 0.118.1
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -8859,9 +8859,8 @@ inside.
 
 This is the block every app rebuilt: ~140 hand-written headings across the
 three of them, each picking its own size, its own gap, its own alignment.
-LeaveHosting had already extracted its own `PageHeader.vue` with the same
-title, description and actions slot, which is the clearest evidence the
-shape is shared rather than one app's habit.
+Apps kept extracting their own page header with the same title,
+description and actions slot: the shape is shared, not one app's habit.
 
 What it deliberately does NOT do:
 

@@ -1,7 +1,6 @@
 # Flaws and ideas
 
-What working with the kit in its consumers (the BotEco panel, Cursio, the
-launcher) turned up and is not fixed yet, and what would make it stronger.
+What working with the kit in real apps turned up and is not fixed yet, and what would make it stronger.
 Each entry says where it showed, what goes wrong and what the fix is. A fixed
 entry is deleted, not ticked: the commit says what changed.
 
@@ -9,7 +8,7 @@ entry is deleted, not ticked: the commit says what changed.
 
 - **A height cap on `LpVideoPlayer` hides its controls.** Without `fit` the
   frame takes the full width at the video's own proportions, so a
-  `max-h-96` on the player (the BotEco case evidence did this) cuts the
+  `max-h-96` on the player cuts the
   frame's bottom off together with the bar: no play, volume or seek, and
   nothing says why. The consumer switched to `fit` inside a sized box. The
   kit should either honour a max height in the default mode (cap the frame
@@ -121,11 +120,10 @@ entry is deleted, not ticked: the commit says what changed.
   row into it.
 - **Call the viewer back to a hidden tab** (`useAttention`): a system
   notification when permission is granted plus a flashing tab title until the
-  tab regains focus, nothing while it is focused. BotEco's panel has it as
-  `lib/attention.ts` for a resumed quiz; any app with a live wait wants it.
+  tab regains focus, nothing while it is focused. Apps hand-roll it today; any app with a live wait wants it.
 - **No windowed list outside LpTable** (`LpVirtualList`): only the `rowWindow`
   maths is exported, and LpTable with `virtualRowHeight` is a paged table, not a
-  list with infinite load. BotEco's inbox (thousands of dialogs) builds its list on
+  list with infinite load. An inbox of thousands of dialogs builds its list on
   `rowWindow` and draws skeleton rows for the unloaded tail by hand; a list
   component with fixed row height, a `total`, a slot per row and an
   "unloaded row" slot would cover it. LpSelect also renders every option (1000

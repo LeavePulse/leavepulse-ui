@@ -29,7 +29,7 @@ Object.assign(window, { shellFeatures: { path } })
     @select="(item) => (path = item.id)"
   >
     <template #header-actions>
-      <!-- ?bell: a phone header as BotEco's, two icon buttons and a bell whose count badge overhangs its corner. -->
+      <!-- ?bell: a phone header: two icon buttons and a bell whose count badge overhangs its corner. -->
       <template v-if="params.has('bell')">
         <LpButton size="sm" variant="ghost" icon="lucide:search" aria-label="Search" />
         <LpButton size="sm" variant="ghost" icon="lucide:sun" aria-label="Theme" />

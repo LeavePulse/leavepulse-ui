@@ -69,7 +69,7 @@ const image = computed(() => imageOf(props.command))
     <slot>
     <!-- Named from label and description, not from content: split
          into <mark> parts, a row's text was not always read as its
-         name (BotEco's palette showed nameless options), and the
+         name (a palette showed nameless options), and the
          shortcut or prefix kbd is not part of what the row is. -->
     <!-- A picture takes the icon's slot at the icon's footprint, with
          a negative margin so a 20px avatar does not make its row

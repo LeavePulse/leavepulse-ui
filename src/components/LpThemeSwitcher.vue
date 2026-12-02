@@ -7,7 +7,7 @@ export type ThemeSwitcherPart = "root" | "trigger" | "chip" | "icon" | "label" |
 import { usePaletteTheme } from "../theme/palette"
 /*
  * Theme switcher. The kit convention for theming, so consumers stop hand-rolling
- * their own. Default behaviour mirrors LeaveHosting: LEFT-click cycles to the
+ * their own. By default LEFT-click cycles to the
  * next theme in the list (with the circular-reveal transition from the click
  * point); RIGHT-click opens a menu to pick any theme directly. Fully data-driven
  * and configurable — pass your own `themes`, bind `v-model` to the active name,

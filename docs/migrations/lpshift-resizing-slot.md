@@ -26,4 +26,3 @@ const shift = useTemplateRef<InstanceType<typeof LpShift>>("shift")
 Read that way, only the consumer's own render follows the tween, as it chose
 to; content that does not read it is no longer rendered again.
 
-Known consumer at the time of the change: BotEco panel `views/Branches.vue`.

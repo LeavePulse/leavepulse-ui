@@ -141,5 +141,4 @@ None of these needs a code change in most apps; each is worth a look.
 - **New:** LpLiveRegion and `useAnnounce()`, `useFocusKeeper()` / `focusAfter()`,
   `useFileDrop()`, `arrowFocus()`, `toneColor()`, `formatNumber()`.
 
-Known consumers at the time: Cursio, BotEco panel (`contentClass` / `asideClass`
-usages need the change above).
+`contentClass` / `asideClass` usages need the change above.

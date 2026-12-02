@@ -30,7 +30,7 @@ Notes in `docs/migrations/`: `ui-parts-and-shell-layouts.md` (0.111), `lpshift-r
 
 | Version | Change | Action |
 |---|---|---|
-| 0.96.0 | `LpShift` default slot no longer carries `resizing` (it re-rendered the slot at each tween start and end). `defineExpose({ resizing })` stays. | Read it through a template ref (`shift?.resizing`). Known user: BotEco `views/Branches.vue`. |
+| 0.96.0 | `LpShift` default slot no longer carries `resizing` (it re-rendered the slot at each tween start and end). `defineExpose({ resizing })` stays. | Read it through a template ref (`shift?.resizing`). |
 | 0.111.0 | `LpAppShell` `contentClass` and `asideClass` were removed. | Use `:ui="{ page, aside }"`. `ui.page` merges with the default `mx-auto w-full max-w-6xl` (use `max-w-none` to fill the width). |
 | 0.111.0 | `KitLabels` gained required scopes and keys (`banner`, `soundToggle`, `appShell.topNav`, `uploadList`, `treeSelect`, …). `agentStatus.elapsed` was removed. | Build packs with `extendLocale(uk, {...})`, or add the missing keys. Delete `elapsed`. |
 | 0.111.0 | `SoundName` gained `done`, `drop`, `remove` and `info`. | Add these keys to any `Record<SoundName, …>`. |
