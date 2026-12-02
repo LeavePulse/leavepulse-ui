@@ -400,6 +400,11 @@ Props:
 - live?: false | "assertive" | "polite" = undefined — Announce the alert to screen readers when it appears. "assertive" (role=alert) interrupts and is for something that needs action now, "polite" (role=status) waits its turn, false reads it in place. By default only `danger` interrupts: an info or success banner that is part of the page from the start should not be shouted on load.
 - busy?: boolean = false — Work is under way: the icon becomes LpLoader's spinner (unless `icon` is given, which then spins instead) and the alert is announced politely. A loader drawn as a still icon read as a frozen page.
 - ui?: Partial<Record<AlertPart, string>> — Classes for the parts: root, icon, title, body, actions.
+- dismissible?: boolean = false — A close button at the end (and Dismiss in the menu), which emits `dismiss`: the app removes the alert.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key inside it): Copy message, and Dismiss when `dismissible`. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the alert's.
+
+Events: dismiss []
 
 Slots: #icon { busy: boolean; }; #title; #default; #actions
 
@@ -788,6 +793,8 @@ Props:
 - dismissible?: boolean = false
 - labels?: Partial<BannerLabels>
 - ui?: Partial<Record<BannerPart, string>> — Classes for the banner's parts: root (the strip), icon, title, body (the message), controls (the row of the actions slot and the close button), close (the dismiss button, added to its own classes).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key inside it), headed by the title: Copy text, and Dismiss when `dismissible`. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the banner's.
 - open?: boolean = true
 
 Events: dismiss []; update:open [value: boolean]
@@ -874,6 +881,8 @@ Props:
 - rows?: number = 1
 - href?: string
 - ui?: Partial<Record<BentoCardPart, string>> — Classes for the parts: root (the card), visual (the slot's area on top), body (the text block under it), icon, title, arrow (the link's arrow), description.
+- menu?: boolean = true — The right-click menu of a card with `href` (also Shift+F10 / the menu key), headed by the title: Open, Open in new tab, Copy link. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the card's (a card without `href` shows only these).
 
 Slots: #default
 
@@ -969,6 +978,8 @@ Props:
 - labels?: Partial<BottomNavLabels>
 - pill?: PillMode = undefined — How the current page is marked: "slide" is a bar along the top edge that flies between pages; "jelly" opens the current page's label beside its icon over a tile that stretches across and lands with a wobble. Unset follows the look (`Look.pill`; jelly under the soft look), else "slide".
 - ui?: Partial<Record<BottomNavPart, string>> — Classes for the parts: bar, item, marker (the sliding bar over the current page).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key on an entry), headed by the entry: Open, Open in new tab and Copy link for a page that is a link, Open for one that is a button. False leaves the browser's own menu.
+- menuItems?: MenuExtras<SidebarItem | null> — The app's own items, below the entry's: a list, or a function of the entry (null for "More").
 
 Events: select [item: SidebarItem]; more []
 
@@ -1002,6 +1013,8 @@ Props:
 - labels?: Partial<BreadcrumbsLabels>
 - separator?: string — The mark between crumbs, an icon name (a slash: "lucide:slash"). The #separator slot takes anything.
 - ui?: Partial<Record<BreadcrumbsPart, string>> — Classes for the parts: list, item, link, current, separator.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key on a crumb), headed by the crumb: Open, Open in new tab and Copy link for a linked one, and Copy path (the labels joined by " / "). False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: MenuExtras<{ item: Crumb; index: number; } | null> — The app's own items, below the trail's: a list, or a function of the crumb (null off a crumb).
 
 Events: navigate [item: Crumb, index: number]
 
@@ -1034,7 +1047,7 @@ Props:
 - as?: string | Component — Root element/component. Defaults to a native <button>, or a link when `to`/`href` is set (the link component from provideLpConfig for internal targets). Pass a component or "a" to override. A component must render one interactive root element and pass attributes to it: `disabled` here is `aria-disabled` plus a blocked click on that root, the hotkey clicks it, and a fragment root has neither. A component that handles keys itself has to honour `aria-disabled` on its own.
 - to?: LinkTarget — Router destination: renders the configured link component.
 - href?: string — Link URL: renders an anchor (or the link component for internal paths).
-- type?: "button" | "submit" | "reset" = "button"
+- type?: "reset" | "button" | "submit" = "button"
 - disabled?: boolean
 - loading?: boolean — Busy state: blocks clicks like `disabled` without dimming, fades the label out in place and shows a spinner over it, so the width never jumps. Sets `aria-busy`.
 - action?: (() => unknown) — Work the click starts. While it runs the button shows `loading` and ignores further clicks; a failure is reported as an error toast with the error's details, unless the app listens to `error` itself. The state the work was for (a form, a switch) is the app's to roll back. `@click` still fires at once and says nothing of the result: `done` and `error` report how the work ended.
@@ -1557,7 +1570,7 @@ Props:
 - modelValue?: string = ""
 - files?: File[] = []
 
-Events: update:modelValue [value: string]; send [draft: ChatMessageDraft]; stop []; update:files [value: File[]]; rejected [reason: FileRejection[]]
+Events: update:modelValue [value: string]; stop []; send [draft: ChatMessageDraft]; update:files [value: File[]]; rejected [reason: FileRejection[]]
 
 Slots: #toolbar; #footer
 
@@ -2315,6 +2328,7 @@ Props:
 - compact?: boolean = false — The icon rail: the trigger is a square with the icon or an initial.
 - labels?: Partial<ContextSwitcherLabels>
 - ui?: Partial<Record<ContextSwitcherPart, string>> — Classes for the switcher's parts: trigger (the button it is), icon (the context's icon), label, chevron.
+- menuItems?: ContextMenuItemDef[] — The app's own items, at the end of the switcher's menu.
 
 Events: update:modelValue [id: string]
 
@@ -2876,6 +2890,8 @@ Props:
 - tooltipSide?: "top" | "bottom" | "left" | "right" — Which side the tooltips open on; defaults to away from the bar's edge.
 - focusAt?: number | null = null — Drive the swell from outside — a pointer position along the bar, in px from its start. For demos and guided tours; `null` hands it back to the pointer.
 - ui?: Partial<Record<DockPart, string>> — Classes for the parts: root (the bar), item (one icon's slot), button (the icon's tile), icon, dot (the active marker).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key on an icon), headed by the item: Open, Open in new tab and Copy link for an `href`, Open for the rest. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: MenuExtras<DockItem> — The app's own items, below the icon's: a list, or a function of the item.
 
 Events: select [id: string, item: DockItem]
 
@@ -3151,6 +3167,11 @@ Props:
 - bounce?: number = 40 — 0..100: how far the morph rings past its size before it settles (40: one visible overshoot; 0 none).
 - tone?: "black" | "white" = "black" — The pill's colour: black (default) or white.
 - ui?: Partial<Record<DynamicIslandPart, string>> — Class overrides per part: root (the pill), content (the box around the shown view).
+- expanded?: boolean = undefined — Whether the island shows its larger view (v-model:expanded): the right-click menu then offers Expand or Collapse, and the app picks the view.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key inside it): Expand or Collapse with `v-model:expanded`, and Dismiss while a view shows (back to the bare pill: `update:view` with null, and `dismiss`). False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the island's.
+
+Events: dismiss []; update:expanded [expanded: boolean]; update:view [view: string | null]
 
 Parts (`ui` prop, lpConfig({ ui: { dynamicIsland } }), [data-part]): root, content
 
@@ -3324,7 +3345,7 @@ Props:
 - description?: string
 - compact?: boolean — Tightens the block for empty states nested inside a card or a panel, where the full-page padding would dwarf its container.
 - align?: "center" | "start" = "center" — Centred (the default), or flush with the start of the content around it.
-- as?: "p" | "h2" | "h3" | "h4" = "p" — The title's element: a paragraph, or a heading where it heads a region.
+- as?: "h2" | "h3" | "h4" | "p" = "p" — The title's element: a paragraph, or a heading where it heads a region.
 - ui?: Partial<Record<EmptyStatePart, string>> — Classes for the parts: root, media, title, description, actions.
 
 Slots: #media; #title; #description; #default
@@ -3502,7 +3523,7 @@ Props:
 - rowHeight?: number = DEFAULT_ROW_HEIGHT — Height of every row in `virtual` mode, in px.
 - ui?: Partial<Record<FileTreePart, string>> — Classes per part: root, skeleton (a placeholder row while loading), search (the field), breadcrumbs, empty (the empty state), scroller (the scroll area), glide (the selection's sliding highlight), tree (the list), summary (the selection line under it); and each row's: item (its <li>), row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch (an open folder's list).
 
-Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; summary [summary: FileTreeSummary]; rename [node: FileNode, name: string]; update:selected [id: string]; update:expanded [ids: string[]]; collapse [node: FileNode]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
+Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; collapse [node: FileNode]; summary [summary: FileTreeSummary]; update:expanded [ids: string[]]; rename [node: FileNode, name: string]; update:selected [id: string]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }; #summary FileTreeSummary
 
@@ -4448,10 +4469,10 @@ shown and edited; export then reports `error` with cause "cors" rather than
 throwing the browser's SecurityError at the caller.
 
 Props:
-- file: string | File | Blob — The picture to work on: a file, or an http(s)/data address.
+- file: string | Blob | File — The picture to work on: a file, or an http(s)/data address.
 - aspect?: number | "square" | "free" | "4:3" | "3:4" | "16:9" = "free" — Shape of the crop box. The named ones are shorthand for the common cases; a NUMBER is the real interface — `:aspect="2.35"` for anamorphic, `:aspect="0.8"` for a shelf label — so a consumer whose shape is not on the list is not stuck choosing the nearest wrong one. "free" keeps the source's own proportions and crops only what panning and zoom leave outside.
 - maxEdge?: number = 2400 — Longest edge of the exported image. Larger sources are scaled down.
-- type?: "image/jpeg" | "image/png" | "image/webp" | "source" = "image/jpeg" — Encoding of the export; read the result's `blob.type` for the one used. JPEG, the default, is the smallest for photographs, the case this was built for. It has no alpha channel, though: a transparent PNG comes back with its background filled black, and a logo or an icon is ruined by the crop. "source" keeps the picture's own format where a canvas can write it (PNG, JPEG, WebP) and falls back to PNG for the ones it cannot (GIF, BMP, SVG), so transparency survives either way. An animated GIF still comes back as its first frame: a canvas holds one picture.
+- type?: "source" | "image/jpeg" | "image/png" | "image/webp" = "image/jpeg" — Encoding of the export; read the result's `blob.type` for the one used. JPEG, the default, is the smallest for photographs, the case this was built for. It has no alpha channel, though: a transparent PNG comes back with its background filled black, and a logo or an icon is ruined by the crop. "source" keeps the picture's own format where a canvas can write it (PNG, JPEG, WebP) and falls back to PNG for the ones it cannot (GIF, BMP, SVG), so transparency survives either way. An animated GIF still comes back as its first frame: a canvas holds one picture.
 - quality?: number = 0.9 — Quality of a lossy export (JPEG, WebP); PNG ignores it.
 - labels?: Partial<ImageEditorLabels> = {} — Labels for the toolbar. Defaulted in English rather than left blank: an icon button with no accessible name is announced as "button", and the kit cannot reach the consumer's translations. Apps with i18n pass their own strings.
 - animate?: boolean = true — Fade the picture in when the editor first comes into view.
@@ -4557,6 +4578,7 @@ Props:
 - id: string — unique node id
 - label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component
 - position: XYPosition
+- data: InfraNodeData — additional data of node
 - events: NodeEventsOn<object>
 - connectable: HandleConnectable — can node handles be connected, you need to forward this to your handles for this prop to have any effect
 - dimensions: Dimensions — dom element dimensions (width, height)
@@ -4570,7 +4592,6 @@ Props:
 - targetPosition?: Position — handle position
 - sourcePosition?: Position — handle position
 - dragHandle?: string — drag handle query selector
-- data: InfraNodeData — additional data of node
 - selected?: boolean
 - roles?: Record<string, InfraRoleStyle> — Extra/overriding role styles, merged over the defaults below.
 - actions?: ActionFanItem[] — The node's actions, when it is rendered outside a canvas; `data.actions` otherwise.
@@ -4840,8 +4861,10 @@ Props:
 - maxZoom?: number = 8 — Largest zoom level.
 - labels?: Partial<LightboxLabels>
 - ui?: Partial<Record<LightboxPart, string>> — Classes per part: overlay (the backdrop), panel (the full-screen dialog), toolbar (the bar on top), counter (position and zoom), actions (the buttons' group), button (a toolbar button), stage (the picture's area), arrow (previous / next), image, video (the player's frame), notice (the failed or spoiler message), reveal (its show button), loader, footer (caption and filmstrip), caption, title, description, strip (the filmstrip's row), thumb (a thumbnail button), thumbImage.
+- menu?: boolean = true — The right-click menu over the viewer (also Shift+F10 / the menu key), headed by the image: Copy image, Copy link, Download (with `downloadable`), Open original, Close. A covered spoiler offers only Close. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: MenuExtras<LightboxItem> — The app's own items, below the viewer's: a list, or a function of the image shown.
 
-Events: update:open [value: boolean]; change [index: number, item: LightboxItem]; copy [item: LightboxItem, ok: boolean]; download [item: LightboxItem]; update:index [value: number]
+Events: update:open [value: boolean]; copy [item: LightboxItem, ok: boolean]; download [item: LightboxItem]; change [index: number, item: LightboxItem]; update:index [value: number]
 
 Slots: #caption { item: LightboxItem; index: number; total: number; }; #actions { item: LightboxItem; index: number; }
 
@@ -4942,6 +4965,8 @@ Props:
 - variant?: "default" | "reveal" | "underline" = "default" — "default" — plain hover underline. "underline" — underlined at rest; for links inside running prose, where hover-only underlines leave the link invisible until pointed at. "reveal" — an underline bar that grows in from the left on hover (origin-left scale-x 0→1). The LeavePulse landing "monitoring" link feel; good for inline prose links and nav items that want a bit of motion.
 - revealOn?: "group" | "self" = "self" — Which hover draws the `reveal` bar. "self" — the link's own hover (default), for an inline prose link. "group" — the hover of an ancestor marked `group`, for a link inside a row or card that is itself the click target. The row lights up and the name sweeps with it, instead of the bar waiting for the pointer to cross the text exactly.
 - ui?: Partial<Record<"root", string>> — Classes for the parts: root (the link; its content is the slot).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Open, Open in new tab, Copy link. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the link's.
 
 Slots: #default
 
@@ -5566,6 +5591,7 @@ Props:
 - rotatable?: boolean = true — Passed through to the lightbox.
 - ariaLabel?: string — Accessible name for the grid. Defaults to the `gallery` label.
 - itemMenu?: ((item: LightboxItem, index: number) => ContextMenuItemDef[]) — Right-click menu for a thumbnail (download, copy link, set as cover…), headed by the image's title and the thumbnail itself. Return [] for an image without one; it keeps the browser's own menu.
+- menu?: boolean = true — The kit's own items in a thumbnail's right-click menu (also Shift+F10 / the menu key), above `itemMenu`'s: Open (with `openable`), Copy link and Download (with `downloadable`). A covered spoiler has none. False keeps only `itemMenu`. Words: scope "menu".
 - labels?: Partial<MediaGalleryLabels>
 - ui?: Partial<Record<MediaGalleryPart, string>> — Classes per part: root (the grid), tile (a thumbnail's button), image, cover (the spoiler's veil), coverLabel (its word), more (the "+N" on the last tile), hover (the open hint over a tile), icon (its glyph).
 
@@ -5828,6 +5854,8 @@ Props:
 - description?: string
 - size?: "full" | "md" | "sm" | "lg" | "xl" | "2xl" | "3xl" = "lg"
 - ui?: Partial<Record<"root", string>> — Class overrides per part: root (the card button).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key), headed by the title: Open and Copy name. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the card's.
 - open?: boolean = false
 
 Events: update:open [value: boolean]
@@ -6212,8 +6240,11 @@ Props:
 - disabled?: boolean
 - labels?: Partial<PaginationLabels>
 - ui?: Partial<Record<PaginationPart, string>> — Classes for the parts: root, arrow, page, current (the page you are on), gap (the "…"), pill.
+- pageSizes?: number[] — Page sizes to offer in the right-click menu's "Page size" (v-model:pageSize picks one). Without them the menu has no such entry.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): First page, Last page, Go to page… (a small field over the pager) and Page size with `pageSizes`. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the pager's.
 
-Events: change [value: number]; update:page [value: number]
+Events: change [value: number]; update:page [value: number]; update:pageSize [value: number]
 
 Slots: #gap; #page { page: number; current: boolean; }
 
@@ -8215,7 +8246,7 @@ Props:
 - icon?: string — Iconify name shown before the title, e.g. "lucide:server".
 - tone?: "default" | "muted" — `muted`: a quiet subheading (a group of fields inside a section).
 - level?: "md" | "sm" | "lg" | "xl" = "md" — Visual size. Independent of `as`, see the note above.
-- as?: "p" | "h2" | "h3" | "h4" | "h1" = "h2" — The heading element to render. Pick it for the document outline.
+- as?: "h1" | "h2" | "h3" | "h4" | "p" = "h2" — The heading element to render. Pick it for the document outline.
 - ui?: Partial<Record<SectionPart, string>> — Classes for the parts: root, title, description, actions.
 
 Slots: #title any; #description any; #actions any; #meta any
@@ -8432,6 +8463,7 @@ Props:
 - id: string — unique node id
 - label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component
 - position: XYPosition
+- data: ServiceNodeData — additional data of node
 - events: NodeEventsOn<object>
 - connectable: HandleConnectable — can node handles be connected, you need to forward this to your handles for this prop to have any effect
 - dimensions: Dimensions — dom element dimensions (width, height)
@@ -8445,7 +8477,6 @@ Props:
 - targetPosition?: Position — handle position
 - sourcePosition?: Position — handle position
 - dragHandle?: string — drag handle query selector
-- data: ServiceNodeData — additional data of node
 - selected?: boolean
 - actions?: ActionFanItem[] — The node's actions, when it is rendered outside a canvas; `data.actions` otherwise.
 - ui?: Partial<Record<ServiceNodePart, string>> — Classes for the node's parts: root (the card), handle (the edge ports), icon (the kind glyph), name, stack.
@@ -9770,7 +9801,7 @@ Props:
 - action?: (() => unknown)
 - disabled?: boolean
 - loading?: boolean — The main part is busy (the caret waits with it); as LpButton's `loading`.
-- type?: "button" | "submit" | "reset" — The main part's button type: `submit` sends the form it sits in.
+- type?: "reset" | "button" | "submit" — The main part's button type: `submit` sends the form it sits in.
 - labels?: Partial<SplitButtonLabels>
 - ui?: Partial<Record<SplitButtonPart, string>> — Classes for the parts: root (the joined group), main (the action's button), more (the caret's button), caret (its chevron).
 
@@ -10092,6 +10123,9 @@ Props:
 - current: string | number — The active step: an index, or a step `key` for keyed flows.
 - completed?: (string | number)[] — Which steps count as done. Omit it and everything before `current` is complete, which is the linear case. Pass keys (or indices) when a flow can finish steps out of order — a verification that succeeds before its prerequisite is filled in, say.
 - ui?: Partial<Record<StepperPart, string>> — Classes for the parts: root (the list), step (one step), mark (its number or tick), label (its name), connector (the line to the next).
+- menu?: boolean = true — The right-click menu, for a stepper bound with `v-model:current`: Go to step (each step, the current one ticked) and Start over. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the stepper's.
+- onUpdate:current?: ((value: string | number) => void) — `v-model:current`: the menu moves to the step picked (its key when `current` is one, else its index).
 
 Parts (`ui` prop, lpConfig({ ui: { stepper } }), [data-part]): root, step, mark, label, connector
 
@@ -10572,6 +10606,8 @@ Props:
 - labels?: Partial<TableOfContentsLabels>
 - hoverFollow?: boolean = true — The bar glides under the hovered link and springs back on leave (the default), as in LpTabs. False pins it to the section in view: calmer for a rail beside the text, which the pointer crosses on its way to scroll.
 - ui?: Partial<Record<TableOfContentsPart, string>> — Class overrides per part: root (the nav), title (the heading above the list), list (the rail), item (one row), link, indicator (the bar beside the lit link).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key on a link), headed by the section: Scroll to, Copy link to section. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: MenuExtras<TocLink> — The app's own items, below the section's: a list, or a function of the section.
 
 Parts (`ui` prop, lpConfig({ ui: { tableOfContents } }), [data-part]): root, title, list, item, link, indicator
 
@@ -10613,8 +10649,9 @@ Props:
 - compact?: boolean = false — Icons only, the label kept for screen readers and shown on hover. For a header that cannot fit every label: a tab cut off at the edge, or hidden under the actions beside it, cannot be reached at all. Tabs without an icon keep their label.
 - history?: boolean = undefined — Record each switch as a browser history entry, so Back returns to the previous tab. Unset follows the overlay the tabs sit in (a modal or a drawer with history on, see `provideOverlayHistory`) and is off elsewhere: a page's own tabs belong in its URL. `false` opts out inside an overlay, `true` opts in on a page that keeps no URL of its own.
 - ui?: Partial<Record<TabsPart, string>> — Classes for the parts: list (the strip's frame), trigger, indicator (the sliding marker), panel.
+- closable?: boolean = false — Every tab can be closed (or set `closable` on a tab): its right-click menu (also Shift+F10 / the menu key) gains Close, Close others and Close to the right, beside the tab's own `menu`, and each emits `close` once per tab, which the app removes. Words: scope "menu".
 
-Events: update:modelValue [value: string]
+Events: update:modelValue [value: string]; close [value: string]
 
 Slots: #tab { item: TabItem; active: boolean; }; #panel { value: string; }; #default
 
@@ -11299,6 +11336,8 @@ Props:
 - ui?: Partial<Record<ToasterPart, string>> — Classes for the toaster's parts: viewport, toast, icon, title, message, actions, action, close, progress.
 - layout?: "list" | "stack" = undefined — `stack`: the newest toast in front and the next two peeking behind it, smaller and quiet; pointing at the stack or focusing it fans them into a list (timers wait meanwhile). Unset follows the look (the soft look stacks), else a column.
 - stackOrder?: "urgent" | "newest" — Which toast the stack puts in front. `urgent` (default): an error, then a warning, stays in front while it is up, and calmer news lines up behind it, so "read your mail" never covers "the deploy failed"; newest first within the same urgency. `newest`: strictly the latest in front.
+- menu?: boolean = true — A toast's right-click menu (also Shift+F10 / the menu key on a focused toast), headed by its title: Copy message, Keep open (stops its timer), Dismiss, Dismiss all. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: MenuExtras<ToastItem> — The app's own items, below the toast's: a list, or a function of the toast.
 
 Slots: #toast { toast: ToastItem; close: () => void; runAction: (action: ToastAction) => Promise<void>; }
 
@@ -12135,9 +12174,13 @@ Props:
 - height?: number = 32 — Height, px.
 - labels?: Partial<WaveformLabels>
 - ui?: Partial<Record<WaveformPart, string>> — Classes per part: root, skeleton (the placeholder while loading), bars (the svg), bar (each level), hoverTime (the time over the pointer, `data-part="hover-time"`).
+- src?: string — The audio's address, for the right-click menu's Download and Copy link.
+- playing?: boolean = undefined — Whether the audio is playing (v-model:playing): the right-click menu then offers Play or Pause.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Play or Pause with `v-model:playing`, Download and Copy link with `src`. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the waveform's.
 - progress?: number = 0
 
-Events: seek [seconds: number]; update:progress [value: number]
+Events: seek [seconds: number]; update:progress [value: number]; update:playing [playing: boolean]
 
 Parts (`ui` prop, lpConfig({ ui: { waveform } }), [data-part]): root, skeleton, bars, bar, hoverTime
 
@@ -12264,6 +12307,8 @@ Props:
 - glass?: boolean = undefined — Frosted glass instead of a solid panel. Unset follows `provideGlass`.
 - labels?: Partial<WindowLabels>
 - ui?: Partial<Record<WindowPart, string>> — Classes for the parts: titlebar, title, body (`overflow-hidden` for content that scrolls itself).
+- menu?: boolean = true — The title bar's right-click menu (also Shift+F10 / the menu key on it), headed by the title: Maximize or Restore (with `dockable`), Reset size and position, Close (with `closable`). False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, above Close.
 - open?: boolean = false
 
 Events: update:open [value: boolean]; change [value: { rect: WindowRect; dock: WindowDock | null; }]
@@ -12290,6 +12335,7 @@ Props:
 - workspaces: UseWorkspaces
 - labels?: Partial<WorkspaceSwitcherLabels>
 - ui?: Partial<Record<WorkspaceSwitcherPart, string>> — Classes for the switcher's parts: trigger (the default button), dialog (the naming dialog's panel), form (the name form inside it).
+- menuItems?: ContextMenuItemDef[] — The app's own items, at the end of the switcher's menu.
 
 Slots: #trigger { workspace: string; label: string; }
 
