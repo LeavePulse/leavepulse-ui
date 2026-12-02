@@ -25,6 +25,8 @@ export type QuotaUiPart = "root" | "header" | "label" | "reading" | "bar" | "seg
  * the two agree on one disk and look like one family.
  */
 import { computed } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -96,8 +98,12 @@ const props = withDefaults(
      * legend entry), swatch (its colour dot).
      */
     ui?: UiOverrides<QuotaUiPart>
+    /** Right-click menu: Copy value ("used / limit"), then `menuItems`. Default on; false leaves the browser's own. */
+    menu?: boolean
+    /** The app's actions, below Copy. Given, the quota is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { limit: null, warnAt: 0.8, dangerAt: 0.9, hideLegend: false, animateOnMount: true, goal: false },
+  { limit: null, warnAt: 0.8, dangerAt: 0.9, hideLegend: false, animateOnMount: true, goal: false, menu: true },
 )
 
 const text = useLabels<QuotaLabels>(
@@ -180,6 +186,16 @@ const ui = useUi<QuotaUiPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+const { host, tabindex, mark, ring } = useReadingMenu({
+  yields: false,
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  title: () => props.label,
+  items: (b) => [
+    b.copyItem(state.value.limited ? `${fmt(props.used)} / ${fmt(props.limit as number)}` : fmt(props.used), b.labels.value.copyValue),
+  ],
+})
 </script>
 
 <template>
@@ -191,10 +207,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     :aria-valuemax="state.limited ? (limit as number) : undefined"
     :aria-valuetext="state.limited ? valueText : undefined"
     :aria-label="label"
-    :class="rootClass"
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
     v-bind="rest"
     data-lp-quota
     data-part="root"
+    @contextmenu="host.onContextMenu"
   >
     <div :class="ui.header" data-part="header">
       <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
@@ -242,5 +261,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <LpCollapse :open="!!parts?.length && !hideLegend" class="-mt-1.5">
       <div class="pt-2.5"><StackedBar :segments="layout.segments" :format="fmt" :bar="false" :ui="ui" /></div>
     </LpCollapse>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

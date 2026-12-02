@@ -19,6 +19,8 @@ export type RelativeTimePart = "root"
  * "5 min ago" is seen as the same clock moving.
  */
 import { computed } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -48,8 +50,16 @@ const props = withDefaults(
     locale?: string
     /** Classes for the parts: root (the `<time>` element). */
     ui?: UiOverrides<RelativeTimePart>
+    /**
+     * Right-click menu: Copy date (as the tip writes it), Copy as ISO 8601,
+     * then `menuItems`. Default on; false leaves the browser's own. In a row
+     * with a menu, it leaves the right-click to the row.
+     */
+    menu?: boolean
+    /** The app's actions, below the copies. Given, the time is also a Tab stop (it is one anyway with its tip). */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { format: "long", tooltip: true, nowWithin: 45_000 },
+  { format: "long", tooltip: true, nowWithin: 45_000, menu: true },
 )
 
 const locale = useLocale(() => props.locale)
@@ -74,6 +84,15 @@ const exact = computed(() => {
 })
 const iso = computed(() => (Number.isFinite(at.value) ? new Date(at.value).toISOString() : undefined))
 
+const { host, tabindex, mark, ring } = useReadingMenu({
+  menu: () => props.menu && !!iso.value,
+  menuItems: () => props.menuItems,
+  items: (b) => [
+    b.copyItem(exact.value, b.labels.value.copyDate),
+    b.copyItem(iso.value ?? "", b.labels.value.copyIso),
+  ],
+})
+
 const ui = useUi<RelativeTimePart>("relativeTime", () => ({ root: "inline-flex whitespace-nowrap tabular-nums" }), () => props.ui)
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
@@ -87,12 +106,27 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       tabindex="0"
       :class="[rootClass, 'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring']"
       data-part="root" v-bind="rest"
+      :data-lp-menu-host="mark"
       data-lp-relative-time
+      @contextmenu="host.onContextMenu"
     >
       <LpRollingText :value="reading.text" align="start" />
+      <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
     </time>
   </LpTooltip>
-  <time v-else :datetime="iso" :title="exact || undefined" :class="rootClass" data-part="root" v-bind="rest" data-lp-relative-time>
+  <time
+    v-else
+    :datetime="iso"
+    :title="exact || undefined"
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    data-part="root"
+    v-bind="rest"
+    :data-lp-menu-host="mark"
+    data-lp-relative-time
+    @contextmenu="host.onContextMenu"
+  >
     <LpRollingText :value="reading.text" align="start" />
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </time>
 </template>

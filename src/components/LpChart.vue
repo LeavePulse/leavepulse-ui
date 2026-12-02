@@ -72,6 +72,7 @@ import {
 } from "./chartWindow"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { useMenuItems } from "./menuItems"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpSwap from "./LpSwap.vue"
 import { sampleValues } from "./chartSkeleton"
@@ -209,6 +210,12 @@ const props = withDefaults(
      */
     menuItems?: (point: ChartPointEvent) => ContextMenuItemDef[]
     /**
+     * The chart's own items before `menuItems`: Copy value (the point under
+     * the pointer, or the one the arrow keys are on), Export PNG, Export CSV.
+     * Default on; false keeps only the app's.
+     */
+    menu?: boolean
+    /**
      * Classes per part: root, header (title, subtitle and #actions), title,
      * subtitle, legend, legendItem (a series' toggle), legendLabel (its name),
      * plot (the framed drawing area), empty (the no-data state), svg, yLabel
@@ -235,8 +242,11 @@ const props = withDefaults(
     range: undefined,
     dataTable: false,
     sample: true,
+    menu: true,
   },
 )
+// The kit's shared copy and the wording of the chart's own menu items (scope "menu").
+const menuText = useMenuItems()
 
 const strings = useLabels<ChartText>(
   "chart",
@@ -528,6 +538,7 @@ const {
   onLeave,
   onClick,
   onContextMenu,
+  onPlotContextMenu,
   onKeydown,
   onBlur,
   resetZoom,
@@ -535,6 +546,15 @@ const {
   zoomable: () => !!props.zoomable,
   syncGroup: () => props.syncGroup,
   menuItems: () => props.menuItems,
+  ownItems: (point, readout) => {
+    if (!props.menu || !hasData.value) return []
+    const t = menuText.labels.value
+    return [
+      ...(point ? [menuText.copyItem(readout, t.copyValue)] : []),
+      { label: t.exportPng, icon: "lucide:file-image", onSelect: () => void exportPng() },
+      { label: t.exportCsv, icon: "lucide:file-spreadsheet", onSelect: () => void exportCsv() },
+    ]
+  },
   ariaLabel: () => props.ariaLabel,
   title: () => props.title,
   pointLabel: () => strings.value.point,
@@ -714,7 +734,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
     <!-- `always` keeps reka mounted while the items are still being resolved
          from the click that opens the menu. -->
-    <LpContextMenu :items="menuEntries" :always="!!menuItems">
+    <LpContextMenu :items="menuEntries" :always="menu || !!menuItems">
       <!-- `group/plot` + data-state lets the tooltip hide itself while the
            context menu is up: the two would otherwise stack on the same point. -->
       <div
@@ -728,6 +748,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :aria-busy="loading || undefined"
         @keydown="onKeydown"
         @blur="onBlur"
+        @contextmenu="onPlotContextMenu"
       >
         <!-- Placeholder, empty state and plot each fill the same fixed height,
              so the swap only fades and rises; nothing around the chart moves. -->

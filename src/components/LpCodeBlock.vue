@@ -26,7 +26,10 @@ export type CodeBlockPart = "root" | "header" | "title" | "lang" | "actions" | "
  * set `region:open` (e.g. `// #region label open`) to start expanded.
  */
 import { computed, h, reactive, ref, watch, type FunctionalComponent } from "vue"
-import { type CodeLang, tokenizeLines } from "./codeHighlight"
+import { codeFileName, type CodeLang, tokenizeLines } from "./codeHighlight"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { fillLabel, joinMenus } from "./menuText"
 import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
 import LpCollapse from "./LpCollapse.vue"
@@ -76,8 +79,19 @@ const props = withDefaults(
      * number), fold (a fold's toggle row).
      */
     ui?: UiOverrides<CodeBlockPart>
+    /**
+     * Right-click menu over the code (or Shift+F10 on it, focused): Copy code,
+     * Copy line N (the line under the pointer), Wrap lines, Download as
+     * <file> (the title when it is a file name, else the language's
+     * extension), then `menuItems`. Default on; false leaves the browser's
+     * own. While unlocked the editor keeps the browser's text menu.
+     */
+    menu?: boolean
+    /** The app's actions, below the built-ins. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   {
+    menu: true,
     lang: "plain",
     locked: true,
     lockToggle: false,
@@ -91,7 +105,13 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void
   (e: "update:locked", value: boolean): void
+  /** Wrap lines was switched from the menu; `v-model:wrap` keeps it. */
+  (e: "update:wrap", value: boolean): void
 }>()
+
+/* Wrapping as shown: the prop, or what the menu switched it to since. */
+const wrapped = ref(props.wrap)
+watch(() => props.wrap, (value) => (wrapped.value = value))
 
 const text = useLabels<CodeBlockLabels>(
   "codeBlock",
@@ -242,6 +262,43 @@ function toggleLock() {
   emit("update:locked", !props.locked)
 }
 
+/* The line a right-click landed on, 0 for none: read from the drawn line, whose number survives folds. */
+const host = useMenuHost<number>(
+  (event) => {
+    const target = event.target as Element | null
+    if (target?.closest?.("textarea")) return false
+    return Number(target?.closest?.("[data-line]")?.getAttribute("data-line") ?? 0)
+  },
+  (b, n) => {
+    const t = b.labels.value
+    const line = n ? rawLines.value[n - 1] : undefined
+    const name = codeFileName(props.title, props.lang)
+    return {
+      title: props.title,
+      items: joinMenus(
+        [
+          b.copyItem(copyText.value, t.copyCode),
+          ...(line !== undefined ? [b.copyItem(line, fillLabel(t.copyLine, { line: n }))] : []),
+        ],
+        [
+          {
+            label: t.wrapLines,
+            icon: "lucide:corner-down-left",
+            checked: wrapped.value,
+            onSelect: () => {
+              wrapped.value = !wrapped.value
+              emit("update:wrap", wrapped.value)
+            },
+          },
+          b.saveTextItem(name, copyText.value, "text/plain;charset=utf-8"),
+        ],
+        props.menuItems,
+      ),
+    }
+  },
+  { enabled: () => props.menu },
+)
+
 function onInput(e: Event) {
   emit("update:modelValue", (e.target as HTMLTextAreaElement).value)
 }
@@ -272,7 +329,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 // One line of code, plain or inside a fold. Built without a template so no
 // whitespace can reach the <pre> it renders into.
 const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
-  h("span", { class: ui.value.line, "data-part": "line" }, [
+  h("span", { class: ui.value.line, "data-part": "line", "data-line": n }, [
     props.lineNumbers
       ? h("span", { class: ui.value.gutter, "data-part": "gutter", "aria-hidden": "true" }, n)
       : null,
@@ -284,8 +341,10 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
   <div
     data-part="root"
     :class="rootClass"
+    :data-lp-menu-host="menu ? '' : undefined"
     v-bind="rest"
-    data-lp-code-block>
+    data-lp-code-block
+    @contextmenu="host.onContextMenu">
     <!-- Header. Folds away and back when the flags that fill it are switched. -->
     <LpCollapse :open="showHeader">
     <div
@@ -342,16 +401,18 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
         :value="code"
         spellcheck="false"
         data-part="editor"
-        :class="[ui.editor, wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre', lineNumbers ? 'pl-13' : '']"
+        :class="[ui.editor, wrapped ? 'whitespace-pre-wrap break-words' : 'whitespace-pre', lineNumbers ? 'pl-13' : '']"
         @input="onInput"
         @scroll="syncScroll"
       />
       <pre
         ref="preEl"
         data-part="pre"
+        :tabindex="menu && !editing ? 0 : undefined"
         :class="[
           ui.pre,
-          wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre',
+          menu && !editing ? 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : '',
+          wrapped ? 'whitespace-pre-wrap break-words' : 'whitespace-pre',
           editing ? 'lp-entry pointer-events-none' : '',
           editing && height ? 'h-full overflow-hidden' : '',
         ]"
@@ -385,5 +446,6 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
                 :n="ln.n"
               /></template></template></template></code></pre>
     </div>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

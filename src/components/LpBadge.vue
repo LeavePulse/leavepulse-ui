@@ -15,6 +15,8 @@ export type BadgePart = "root" | "frame" | "content" | "dot" | "remove"
 <script setup lang="ts">
 import { tv, type VariantProps } from "tailwind-variants"
 import { useSlots } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -82,7 +84,7 @@ const badge = tv({
 
 type BadgeVariants = VariantProps<typeof badge>
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   tone?: BadgeVariants["tone"]
   /** `sm` is the one that does not disturb a text-sm line it sits on. */
   size?: BadgeVariants["size"]
@@ -96,7 +98,18 @@ const props = defineProps<{
    * width), content (the row of dot and text), dot, remove (the ✕ button).
    */
   ui?: UiOverrides<BadgePart>
-}>()
+  /**
+   * Right-click menu (Copy text, then `menuItems`). Default on; false leaves
+   * the browser's own. Inside a row or a card that has a menu, the badge
+   * leaves the right-click to it unless `menuItems` are given.
+   */
+  menu?: boolean
+  /**
+   * The app's actions, below the built-in Copy. Given, the badge also becomes
+   * a Tab stop, so Shift+F10 reaches them; without, a badge is no stop.
+   */
+  menuItems?: ContextMenuItemDef[]
+}>(), { menu: true })
 
 const emit = defineEmits<{
   /** The ✕ was pressed. */
@@ -127,10 +140,26 @@ const classes = useMergedClass(() => ui.value.root)
 // Plain words roll to the new ones; richer content only eases its width.
 const slots = useSlots()
 const plainText = () => slotText(slots.default)
+
+const { host, tabindex, mark, ring } = useReadingMenu<string>({
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  // The words as read, taken when the menu opens: a chip's content may be markup.
+  context: (event) => (event.currentTarget as HTMLElement).innerText.trim(),
+  items: (b, words) => [b.copyItem(words)],
+})
 </script>
 
 <template>
-  <span data-lp-badge data-part="root" v-bind="$attrs" :class="classes">
+  <span
+    data-lp-badge
+    data-part="root"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
+    v-bind="$attrs"
+    :class="[classes, ring]"
+    @contextmenu="host.onContextMenu"
+  >
     <!-- min-w-0 / max-w-full: a chip given a max width truncates its words
          instead of spilling them past its edge. -->
     <LpShift axis="width" :class="ui.frame" data-part="frame">
@@ -147,5 +176,6 @@ const plainText = () => slotText(slots.default)
         </button>
       </slot>
     </template>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </span>
 </template>

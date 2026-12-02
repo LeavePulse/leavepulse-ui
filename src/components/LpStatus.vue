@@ -20,6 +20,8 @@ export type StatusPart = "root" | "light" | "halo" | "dot" | "label"
  * crossfades, the word rolls, the pulse starts or stops.
  */
 import { computed } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -59,8 +61,16 @@ const props = withDefaults(
     labels?: Partial<Record<StatusKind, string>>
     /** Classes for the parts: root (the line, or the chip under `pill`), light (the box of the light), halo (the pulse ring), dot (the light itself), label (the word). */
     ui?: UiOverrides<StatusPart>
+    /**
+     * Right-click menu: Copy (the word), then `menuItems`. Default on; false
+     * leaves the browser's own. In a row or card with a menu of its own, the
+     * status leaves the right-click to it unless `menuItems` are given.
+     */
+    menu?: boolean
+    /** The app's actions, below Copy. Given, the status is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { variant: "inline", size: "md", hideLabel: false, announce: false, pulse: undefined },
+  { variant: "inline", size: "md", hideLabel: false, announce: false, pulse: undefined, menu: true },
 )
 
 const names = useLabels<Record<StatusKind, string>>("status", STATUS_LABELS, () => props.labels)
@@ -69,6 +79,12 @@ const look = computed(() => STATUS_LOOK[props.state] ?? STATUS_LOOK.unknown)
 const tone = computed(() => props.tone ?? look.value.tone)
 const pulsing = computed(() => props.pulse ?? look.value.pulse)
 const word = computed(() => props.label ?? names.value[props.state] ?? props.state)
+
+const { host, tabindex, mark, ring } = useReadingMenu({
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  items: (b) => [b.copyItem(word.value)],
+})
 
 /*
  * Both variants are the one chip (LpBadge), `inline` with its fill and padding
@@ -114,13 +130,17 @@ const chipUi = computed(() => ({
   <LpBadge
     :role="announce ? 'status' : undefined"
     :title="hideLabel ? word : undefined"
-    :class="rootClass"
+    :class="[rootClass, ring]"
     :tone="tone"
     :size="size"
     :ui="chipUi"
+    :menu="false"
+    :tabindex="tabindex"
     data-part="root"
     v-bind="rest"
+    :data-lp-menu-host="mark"
     data-lp-status
+    @contextmenu="host.onContextMenu"
   >
     <span :class="ui.light" aria-hidden="true" data-part="light">
       <!-- The halo is the same colour as the light and scales out from it, so
@@ -147,6 +167,7 @@ const chipUi = computed(() => ({
         <LpRollingText :value="word" align="start" :class="ui.label || undefined" data-part="label" />
       </span>
     </LpCollapse>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </LpBadge>
 </template>
 

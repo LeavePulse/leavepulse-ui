@@ -14,6 +14,9 @@ export type StatPart = "root" | "header" | "icon" | "label" | "row" | "value" | 
 import { deltaDirection, deltaTone, formatDelta } from "./delta"
 import { useLocale } from "../composables/useLocale"
 import { computed, ref } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { compactNumber, formatNumber } from "./format"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpSkeleton from "./LpSkeleton.vue"
@@ -78,8 +81,16 @@ const props = withDefaults(
      * (the #trend slot's box), hint (the line under it).
      */
     ui?: UiOverrides<StatPart>
+    /**
+     * Right-click menu: Copy value (the figure as written), Copy with change
+     * (the figure and the delta, when there is one), then `menuItems`. Default
+     * on; false leaves the browser's own.
+     */
+    menu?: boolean
+    /** The app's actions, below the copies. Given, the tile is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { trend: "auto", decimals: 0, animateOnMount: true, size: "lg" },
+  { trend: "auto", decimals: 0, animateOnMount: true, size: "lg", menu: true },
 )
 
 /* The figure's type, and the variable its fit to the tile scales from. */
@@ -171,14 +182,39 @@ const ui = useUi<StatPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+// The figure as the tile writes it, digits wheels aside.
+function figureText(): string {
+  const v = props.value
+  const n =
+    typeof v === "string"
+      ? v
+      : props.compact
+        ? compactNumber(v)
+        : formatNumber(v, locale.value, { minimumFractionDigits: props.decimals, maximumFractionDigits: props.decimals, useGrouping: !!props.grouped })
+  return `${props.prefix ?? ""}${n}${props.valueSuffix ?? ""}`
+}
+const { host, tabindex, mark, ring } = useReadingMenu({
+  yields: false,
+  menu: () => props.menu && !props.loading,
+  menuItems: () => props.menuItems,
+  title: () => props.label,
+  items: (b) => [
+    b.copyItem(figureText(), b.labels.value.copyValue),
+    ...(showDelta.value ? [b.copyItem(`${figureText()} (${deltaText.value})`, b.labels.value.copyWithDelta)] : []),
+  ],
+})
 </script>
 
 <template>
   <div
-    :class="rootClass"
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
     v-bind="rest"
     data-lp-stat
-    data-part="root">
+    data-part="root"
+    @contextmenu="host.onContextMenu">
     <div :class="ui.header" data-part="header">
       <!-- The kit's own "online" light, so a live tile reads (and is spoken)
            the same as a live server row elsewhere on the page. -->
@@ -254,5 +290,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </span>
     </div>
     <span v-if="hint" :class="ui.hint" data-part="hint">{{ hint }}</span>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

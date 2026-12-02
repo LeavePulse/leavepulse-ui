@@ -27,6 +27,8 @@ export interface CategoryBand {
  * - `showLabels` prints the band edges under the bar.
  */
 import { computed } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpCollapse from "./LpCollapse.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -48,8 +50,12 @@ const props = withDefaults(
      * labels (the row of edges under it), tick (each edge's number).
      */
     ui?: UiOverrides<CategoryBarPart>
+    /** Right-click menu: Copy value (with the band's name), then `menuItems`. Default on; false leaves the browser's own. */
+    menu?: boolean
+    /** The app's actions, below Copy. Given, the bar is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { min: 0, showLabels: false },
+  { min: 0, showLabels: false, menu: true },
 )
 
 const max = computed(() => props.bands[props.bands.length - 1]?.to ?? props.min + 1)
@@ -84,12 +90,22 @@ const ui = useUi<CategoryBarPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+const reading = computed(() => (props.value == null ? "" : `${fmt(props.value)}${band.value?.label ? ` (${band.value.label})` : ""}`))
+const { host, tabindex, mark, ring } = useReadingMenu({
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  title: () => props.label,
+  items: (b) => [b.copyItem(reading.value, b.labels.value.copyValue)],
+})
 </script>
 
 <template>
   <div
     v-bind="rest"
-    :class="rootClass"
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
     role="meter"
     :aria-label="label"
     :aria-valuemin="min"
@@ -98,6 +114,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     :aria-valuetext="value == null ? undefined : `${fmt(value)}${band?.label ? `, ${band.label}` : ''}`"
     data-lp-category-bar
     data-part="root"
+    @contextmenu="host.onContextMenu"
   >
     <div :class="ui.bar" data-part="bar">
       <div :class="ui.track" data-part="track">
@@ -120,5 +137,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     </div>
     </div>
     </LpCollapse>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

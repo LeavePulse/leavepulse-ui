@@ -48,6 +48,8 @@ export interface DataListLabels extends Record<string, string> {
  * that changes rolls to the new one (LpRollingText) instead of flicking.
  */
 import { computed, useSlots } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -76,8 +78,16 @@ const props = withDefaults(
      * own text), empty (the placeholder), copy (the copy button).
      */
     ui?: UiOverrides<DataListPart>
+    /**
+     * Right-click menu: over a row, Copy value and Copy with label ("Region:
+     * Frankfurt"); always Copy all (every row, a line each); then `menuItems`.
+     * Default on; false leaves the browser's own.
+     */
+    menu?: boolean
+    /** The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { layout: "auto", size: "md", monoLabels: false },
+  { layout: "auto", size: "md", monoLabels: false, menu: true },
 )
 
 const text = useLabels<DataListLabels>("dataList", { empty: "—" }, () => props.labels)
@@ -135,10 +145,39 @@ const ui = useUi<DataListPart>(
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 text-sm"))
+
+// A value as the row shows it: its own text, else what a slot drew there.
+const valueOf = (item: DataListItem, row?: Element | null) =>
+  isEmpty(item.value) ? (row?.querySelector("[data-part=text]")?.textContent?.trim() ?? "") : String(item.value)
+const { host, tabindex, mark, ring } = useReadingMenu<{ item?: DataListItem; text: string }>({
+  yields: false,
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  context: (event) => {
+    const row = (event.target as Element | null)?.closest?.("[data-lp-data-row]")
+    const item = row ? props.items[Number(row.getAttribute("data-lp-data-row"))] : undefined
+    return { item, text: item ? valueOf(item, row) : "" }
+  },
+  items: (b, { item, text }) => {
+    const t = b.labels.value
+    return [
+      ...(item ? [b.copyItem(text, t.copyValue), b.copyItem(`${item.label}: ${text}`, t.copyWithLabel)] : []),
+      b.copyItem(props.items.map((it) => `${it.label}: ${isEmpty(it.value) ? "" : it.value}`).join("\n"), t.copyAll),
+    ]
+  },
+})
 </script>
 
 <template>
-  <div :class="rootClass" v-bind="rest" data-lp-data-list data-part="root">
+  <div
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
+    v-bind="rest"
+    data-lp-data-list
+    data-part="root"
+    @contextmenu="host.onContextMenu"
+  >
     <TransitionGroup
       tag="dl"
       :class="[ui.list, GRID[layout]]"
@@ -152,6 +191,7 @@ const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 tex
         v-for="(item, i) in items"
         :key="rowKeys[i]"
         :class="[ui.row, ROW[layout], pad, divided && i > 0 ? 'border-t border-line' : '']"
+        :data-lp-data-row="i"
         data-part="row"
       >
         <dt
@@ -196,5 +236,6 @@ const pad = computed(() => (props.size === "sm" ? "py-1.5 text-xs" : "py-2.5 tex
         </dd>
       </div>
     </TransitionGroup>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

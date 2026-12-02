@@ -11,6 +11,9 @@ export type UptimeBarPart = "root" | "title" | "bar" | "slot" | "mark" | "tip" |
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuText"
 import LpCollapse from "./LpCollapse.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -73,8 +76,21 @@ const props = withDefaults(
      * uptime (the figure).
      */
     ui?: UiOverrides<UptimeBarPart>
+    /**
+     * Right-click menu (on the bar, or Shift+F10 on a focused slice): Copy
+     * uptime; over a slice, Copy (its status and dates), Open day and Open
+     * incident when listened to; then `menuItems`. Default on; false leaves
+     * the browser's own.
+     */
+    menu?: boolean
+    /** The app's actions, below the built-ins. */
+    menuItems?: ContextMenuItemDef[]
+    /** Listening offers Open day on a slice's menu (a prop, so the bar can tell someone listens). */
+    onOpenDay?: (segment: UptimeSegment, index: number) => void
+    /** Listening offers Open incident on a slice that was not operational or has events. */
+    onOpenIncident?: (segment: UptimeSegment, index: number) => void
   }>(),
-  { showUptime: true, loading: false, skeletonSlices: 45 },
+  { showUptime: true, loading: false, skeletonSlices: 45, menu: true },
 )
 
 /*
@@ -214,15 +230,44 @@ const ui = useUi<UptimeBarPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+/* The slice a right-click (or Shift+F10 on a focused slice) is about, -1 for the bar as a whole. */
+const host = useMenuHost<number>(
+  (event) => {
+    const slot = (event.target as Element | null)?.closest?.("[data-part=slot]")
+    return slot ? slots.value.indexOf(slot as HTMLElement) : -1
+  },
+  (b, i) => {
+    const t = b.labels.value
+    const seg = props.segments[i]
+    const own: ContextMenuItemDef[] = []
+    if (seg) {
+      const range = seg.start !== undefined ? uptimeRange(seg.start, seg.end, locale.value) : ""
+      own.push(b.copyItem([seg.label ?? statusLabel.value[seg.status], range].filter(Boolean).join(", ")))
+      if (props.onOpenDay) own.push({ label: t.openDay, icon: "lucide:calendar", onSelect: () => props.onOpenDay?.(seg, i) })
+      if (props.onOpenIncident && (seg.status === "down" || seg.status === "degraded" || seg.events?.length)) {
+        own.push({ label: t.openIncident, icon: "lucide:triangle-alert", onSelect: () => props.onOpenIncident?.(seg, i) })
+      }
+    }
+    const pct = figure.value ? `${new Intl.NumberFormat(locale.value, { minimumFractionDigits: figure.value.decimals, maximumFractionDigits: figure.value.decimals }).format(figure.value.value)}%` : ""
+    return {
+      title: seg ? (seg.start !== undefined ? uptimeRange(seg.start, seg.end, locale.value) : statusLabel.value[seg.status]) : props.title,
+      items: joinMenus(own, [b.copyItem(pct, t.copyUptime)], props.menuItems),
+    }
+  },
+  { enabled: () => props.menu && !props.loading },
+)
 </script>
 
 <template>
   <div
     :class="rootClass"
     :aria-busy="loading || undefined"
+    :data-lp-menu-host="menu ? '' : undefined"
     v-bind="rest"
     data-lp-uptime-bar
-    data-part="root">
+    data-part="root"
+    @contextmenu="host.onContextMenu">
     <span v-if="loading" class="sr-only">{{ statusLabel.loading }}</span>
     <div v-if="title" class="text-xs">
       <span :class="ui.title" data-part="title">{{ title }}</span>
@@ -359,6 +404,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     </div>
     </div>
     </LpCollapse>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>
 

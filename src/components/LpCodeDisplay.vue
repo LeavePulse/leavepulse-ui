@@ -41,6 +41,8 @@ export type CodeDisplayPart = "root" | "row" | "code" | "group" | "char" | "sepa
 import { useOwnField } from "../composables/useField"
 import FieldWrapper from "./FieldWrapper.vue"
 import { computed, ref, watch } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -90,8 +92,16 @@ const props = withDefaults(
      * copy button), expiry (the countdown line), ack (the "I've saved this" box).
      */
     ui?: UiOverrides<CodeDisplayPart>
+    /**
+     * Right-click menu: Copy (grouped, as drawn), Copy without separators,
+     * Show / Hide when masked, then `menuItems`. Default on; false leaves the
+     * browser's own. Shift+F10 on its copy or show button opens it too.
+     */
+    menu?: boolean
+    /** The app's actions, below the built-ins. Given, the code is also a Tab stop. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { ui: undefined, separator: "", copyAs: "raw", copyable: true, size: "md" },
+  { ui: undefined, separator: "", copyAs: "raw", copyable: true, size: "md", menu: true },
 )
 
 const emit = defineEmits<{
@@ -183,11 +193,44 @@ const ui = useUi<CodeDisplayPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
+
+/*
+ * Copy (as drawn, its groups apart) and Copy without separators (the
+ * characters alone, what a form wants pasted); Show or Hide when masked.
+ * An expired code offers nothing to copy.
+ */
+const { host, tabindex, mark, ring } = useReadingMenu({
+  yields: false,
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  title: () => props.label,
+  items: (b) => {
+    const t = b.labels.value
+    const shown = parts.value.join(props.separator || " ")
+    return [
+      { ...b.copyItem(shown), disabled: expired.value || !shown },
+      { ...b.copyItem(props.code, t.copyPlain), disabled: expired.value || !props.code },
+      ...(props.masked
+        ? [{ label: revealed.value ? t.hide : t.show, icon: revealed.value ? "lucide:eye-off" : "lucide:eye", onSelect: () => (revealed.value = !revealed.value) }]
+        : []),
+    ]
+  },
+})
 </script>
 
 <template>
   <FieldWrapper v-bind="wrapper">
-  <div :class="rootClass" data-lp-code-display data-part="root" v-bind="rest" :role="field.labelId ? 'group' : undefined" :aria-labelledby="field.labelId">
+  <div
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
+    data-lp-code-display
+    data-part="root"
+    v-bind="rest"
+    :role="field.labelId ? 'group' : undefined"
+    :aria-labelledby="field.labelId"
+    @contextmenu="host.onContextMenu"
+  >
     <div :class="ui.row" data-part="row">
       <div
         data-part="code"
@@ -268,6 +311,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
     </slot>
 
     <LpCheckbox v-if="ack" v-model="saved" :label="text.saved" :class="ui.ack" />
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
   </FieldWrapper>
 </template>

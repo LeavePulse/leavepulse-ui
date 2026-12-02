@@ -26,6 +26,35 @@ export type CodeLang =
   | "groovy"
   | "plain"
 
+/** The file extension each language is saved with. */
+export const CODE_EXTENSIONS: Record<CodeLang, string> = {
+  ts: "ts",
+  js: "js",
+  json: "json",
+  bash: "sh",
+  html: "html",
+  python: "py",
+  rust: "rs",
+  yaml: "yaml",
+  toml: "toml",
+  properties: "properties",
+  kotlin: "kt",
+  java: "java",
+  groovy: "groovy",
+  plain: "txt",
+}
+
+/**
+ * The name a snippet is saved under: its title when that already reads as a
+ * file name ("server.properties"), else the title (or "code") with the
+ * language's extension.
+ */
+export function codeFileName(title: string | undefined, lang: CodeLang): string {
+  const name = (title ?? "").trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "").replace(/\s+/g, "-")
+  if (/\.[A-Za-z0-9]{1,10}$/.test(name)) return name
+  return `${name || "code"}.${CODE_EXTENSIONS[lang] ?? "txt"}`
+}
+
 export interface Token {
   text: string
   /** CSS class for this token, or "" for plain text. */

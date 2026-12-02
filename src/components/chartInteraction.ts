@@ -10,6 +10,7 @@ import type { ChartColumn } from "./chartBars"
 import { CHART_CARD_W } from "./chartOverlays"
 import { ZOOM_STEP, clampRange, slotOf, sourceOf, zoomRange, type ChartRange, type ChartView } from "./chartWindow"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuText"
 
 /** What was under the pointer when a point was clicked or right-clicked. */
 export interface ChartPointEvent {
@@ -38,6 +39,11 @@ export interface ChartInteractionOptions<S extends InteractiveSeries> {
   zoomable: () => boolean
   syncGroup: () => string | undefined
   menuItems: () => ((point: ChartPointEvent) => ContextMenuItemDef[]) | undefined
+  /**
+   * The chart's own items, before the app's: for the point hit (null off any
+   * point) and its readout ("Mar: Players 41, Bots 3").
+   */
+  ownItems?: (point: ChartPointEvent | null, readout: string) => ContextMenuItemDef[]
   ariaLabel: () => string | undefined
   title: () => string | undefined
   /** Prefix of the keyboard readout before a point without a label. */
@@ -175,19 +181,38 @@ export function useChartInteraction<S extends InteractiveSeries>(options: ChartI
    * rather than trusting whatever hover left behind.
    */
   const menuPoint = ref<ChartPointEvent | null>(null)
+  const menuReadout = ref("")
 
   /* Resolved on the right-click, so the menu describes the point actually hit. */
   const menuEntries = computed(() => {
     const items = options.menuItems()
-    return items && menuPoint.value ? items(menuPoint.value) : []
+    const app = items && menuPoint.value ? items(menuPoint.value) : []
+    return joinMenus(options.ownItems?.(menuPoint.value, menuReadout.value), app)
   })
+
+  /* The point the menu is about, or none; read while the hover still holds it. */
+  const aimMenu = (e: MouseEvent) => {
+    if (active.value < 0) {
+      menuPoint.value = null
+      menuReadout.value = ""
+      return
+    }
+    menuPoint.value = pointEvent(e)
+    menuReadout.value = `${labels.value[active.value] ?? `${options.pointLabel()} ${active.value + 1}`}: ${tooltipRows.value
+      .map((r) => `${r.name} ${r.text}`)
+      .join(", ")}`
+    options.onPointContextMenu(menuPoint.value)
+  }
 
   const onContextMenu = (e: MouseEvent) => {
     const rect = (e.currentTarget as SVGElement).getBoundingClientRect()
     active.value = nearestIndex(e.clientX - rect.left, geo.value)
-    if (active.value < 0) return
-    menuPoint.value = pointEvent(e)
-    options.onPointContextMenu(menuPoint.value)
+    aimMenu(e)
+  }
+
+  /* Shift+F10 or the menu key on the focused plot: the point the arrow keys are on. */
+  const onPlotContextMenu = (e: MouseEvent) => {
+    if (e.target === e.currentTarget) aimMenu(e)
   }
 
   const activeX = computed(() =>
@@ -345,6 +370,7 @@ export function useChartInteraction<S extends InteractiveSeries>(options: ChartI
     onLeave,
     onClick,
     onContextMenu,
+    onPlotContextMenu,
     onKeydown,
     onBlur,
     resetZoom,

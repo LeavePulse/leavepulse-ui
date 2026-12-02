@@ -33,6 +33,10 @@ export type PipelinePart =
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, useId, useSlots, watch } from "vue"
+import { LazyMenu, MENU_FOCUS_RING, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuText"
+import { resolveRowMenu, type TableRowMenuResult } from "./tableRowMenu"
 import { prefersReducedMotion } from "../composables/easing"
 import { isElement } from "../composables/useView"
 import { devWarn } from "../composables/devWarn"
@@ -107,8 +111,23 @@ const props = withDefaults(
      * sub-pipeline inside it).
      */
     ui?: UiOverrides<PipelinePart>
+    /**
+     * Right-click menu on a job (or Shift+F10 on it, focused): Retry and Open
+     * logs when listened to, Copy name, Copy ID (its `key`), then the job's
+     * `jobMenu` and the pipeline's `menuItems`, headed by the job's name and
+     * state. Default on; false leaves the browser's own.
+     */
+    menu?: boolean
+    /** The app's actions for every job, at the end. */
+    menuItems?: ContextMenuItemDef[]
+    /** A job's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`. */
+    jobMenu?: (step: PipelineStep, index: number) => TableRowMenuResult
+    /** Listening offers Retry on a job that failed, was cancelled or skipped (a prop, so the pipeline can tell someone listens). */
+    onRetry?: (step: PipelineStep, index: number) => void
+    /** Listening offers Open logs on a job that has started. */
+    onOpenLogs?: (step: PipelineStep, index: number) => void
   }>(),
-  { orientation: "vertical", autoExpand: true, announce: true },
+  { orientation: "vertical", autoExpand: true, announce: true, menu: true },
 )
 
 /** Keys of the open steps. Works uncontrolled; bind it to keep it in the app. */
@@ -273,15 +292,51 @@ const ui = useUi<PipelinePart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+/* ── A job's right-click menu, built when it opens for the job it landed on. */
+const host = useMenuHost<number>(
+  (event) => {
+    const li = (event.target as Element | null)?.closest?.("[data-lp-step]")
+    // Over the list's gaps, nothing: the browser's own menu.
+    return li ? Number(li.getAttribute("data-lp-step")) : false
+  },
+  (b, i) => {
+    const step = props.steps[i]
+    if (!step) return null
+    const t = b.labels.value
+    const app = resolveRowMenu(props.jobMenu?.(step, i))
+    const actions: ContextMenuItemDef[] = []
+    if (props.onRetry && (step.status === "failed" || step.status === "cancelled" || step.status === "skipped")) {
+      actions.push({ label: t.retry, icon: "lucide:rotate-ccw", onSelect: () => props.onRetry?.(step, i) })
+    }
+    if (props.onOpenLogs && step.status !== "pending") {
+      actions.push({ label: t.openLogs, icon: "lucide:scroll-text", onSelect: () => props.onOpenLogs?.(step, i) })
+    }
+    return {
+      title: app.title ?? step.label,
+      subtitle: app.subtitle ?? statusText(step),
+      icon: app.icon,
+      image: app.image,
+      items: joinMenus(
+        actions,
+        [b.copyItem(step.label, t.copyName), ...(step.key ? [b.copyItem(step.key, t.copyId)] : [])],
+        app.items,
+        props.menuItems,
+      ),
+    }
+  },
+  { enabled: () => props.menu },
+)
 </script>
 
 <template>
   <div class="contents">
-    <ol :class="rootClass" v-bind="rest" data-lp-pipeline data-part="root">
+    <ol :class="rootClass" v-bind="rest" :data-lp-menu-host="menu ? '' : undefined" data-lp-pipeline data-part="root" @contextmenu="host.onContextMenu">
       <li
         v-for="(step, i) in steps"
         :key="stepKey(step, i)"
         :ref="bindItem(i)"
+        :data-lp-step="i"
         :aria-current="i === current ? 'step' : undefined"
         :class="ui.step"
         data-part="step"
@@ -314,8 +369,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               :type="expandable(step) ? 'button' : undefined"
               :aria-expanded="expandable(step) ? isOpen(step, i) : undefined"
               :aria-controls="expandable(step) ? `${uid}-${i}` : undefined"
+              :tabindex="!expandable(step) && menu ? 0 : undefined"
               data-part="row"
-              :class="[ui.row, expandable(step) && '-mx-1.5 -my-0.5 w-[calc(100%+0.75rem)] px-1.5 py-0.5 transition-colors duration-(--duration-fast) hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none']"
+              :class="[ui.row, expandable(step) && '-mx-1.5 -my-0.5 w-[calc(100%+0.75rem)] px-1.5 py-0.5 transition-colors duration-(--duration-fast) hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', !expandable(step) && menu && MENU_FOCUS_RING]"
               @click="expandable(step) && toggle(step, i)"
             >
               <span :class="ui.text" data-part="text">
@@ -355,6 +411,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                   compact
                   :announce="false"
                   :auto-expand="false"
+                  :menu="menu"
                   :labels="labels"
                   :ui="$props.ui"
                   :class="ui.nested"
@@ -392,7 +449,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               :icon="step.icon"
               data-part="mark"
             />
-            <span :class="ui.text" data-part="text">
+            <span :class="[ui.text, menu && MENU_FOCUS_RING]" :tabindex="menu ? 0 : undefined" data-part="text">
               <span
                 data-part="label"
                 :class="[ui.label, step.status === 'pending' || step.status === 'skipped' ? 'text-muted' : 'text-ink', step.status === 'running' && 'font-medium']"
@@ -424,6 +481,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </li>
     </ol>
     <LpLiveRegion v-if="announce" :text="announcement.text" />
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>
 

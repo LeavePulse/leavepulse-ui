@@ -1,5 +1,7 @@
-import { defineAsyncComponent, getCurrentInstance, onMounted, ref, shallowRef, type Ref, type ShallowRef } from "vue"
+import { computed, defineAsyncComponent, getCurrentInstance, onMounted, ref, shallowRef, triggerRef, type ComputedRef, type Ref, type ShallowRef } from "vue"
+import type { ContextMenuItemDef } from "../components/LpContextMenu.vue"
 import type { UseMenuItems } from "../components/menuItems"
+import { joinMenus } from "../components/menuText"
 import type { TableRowMenuResult } from "../components/tableRowMenu"
 import type { UiOverrides } from "./useUi"
 import type { ContextMenuPart } from "../components/LpContextMenu.vue"
@@ -80,9 +82,27 @@ export function menuOpener(options: MenuOpenerOptions = {}): MenuOpener {
   return { wanted, onContextMenu, onReady }
 }
 
+/**
+ * The marks of a menu around an element: an LpContextMenu trigger, a table
+ * row with a menu, a component with its own lazy menu (`data-lp-menu-host`).
+ */
+export const MENU_AROUND = "[data-lp-context-menu],[data-lp-context-row],[data-lp-menu-host]"
+
+/**
+ * The focus ring of a reading that became a Tab stop because it has a menu of
+ * the app's: written out whole, so the app's Tailwind sees it.
+ */
+export const MENU_FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
 export interface MenuHostOptions extends Omit<MenuOpenerOptions, "enabled"> {
   /** The component's `menu` prop: false leaves every right-click to the browser. */
   enabled?: () => boolean
+  /**
+   * Step aside for a menu around this one (see MENU_AROUND): a badge or a
+   * timestamp in a table row leaves the right-click to the row's menu, which
+   * copies the cell too. Read on every right-click.
+   */
+  yields?: () => boolean
   /** Classes for the menu's parts (a panel that must stand above toasts). */
   ui?: UiOverrides<ContextMenuPart>
 }
@@ -109,9 +129,12 @@ export function useMenuHost<T>(
     touch: options.touch,
     enabled: (event) => {
       if (options.enabled?.() === false) return false
+      if (options.yields?.() && (event.currentTarget as Element | null)?.parentElement?.closest(MENU_AROUND)) return false
       const found = pick(event)
       if (found == null || found === false) return false
       hit.value = found
+      // The same hit again (the same line, the whole component) still builds anew: the items read the moment.
+      triggerRef(hit)
       return true
     },
   })
@@ -130,5 +153,72 @@ export function useMenuHost<T>(
       ui: options.ui,
       onReady: opener.onReady,
     },
+  }
+}
+
+export interface ReadingMenuOptions<C> {
+  /** The component's `menu` prop. */
+  menu: () => boolean
+  /** The component's `menuItems` prop: the app's actions, below the built-ins. */
+  menuItems: () => ContextMenuItemDef[] | undefined
+  /** The built-in items, built when the menu opens. */
+  items: (items: UseMenuItems, context: C) => ContextMenuItemDef[]
+  /** A heading naming the thing. */
+  title?: () => string | undefined
+  /** What the right-click is about, read off the event; `false` lets the browser have it. */
+  context?: (event: MouseEvent) => C | false
+  /** A reading the app acts on (a Stop it handles) is a Tab stop even without `menuItems`. */
+  focusable?: () => boolean
+  /**
+   * Step aside for a menu around it while it has no items of the app's.
+   * Default true, for what sits in table cells (a badge, a timestamp); a
+   * list or a tile that is the thing itself passes false.
+   */
+  yields?: boolean
+}
+
+export interface ReadingMenu<C> {
+  host: MenuHost<{ context: C }>
+  /** For the root: a Tab stop only with items of the app's. */
+  tabindex: ComputedRef<0 | undefined>
+  /** For the root's `data-lp-menu-host`: readings inside step aside for this one. */
+  mark: ComputedRef<"" | undefined>
+  /** For the root's class: the focus ring, when it is a stop. */
+  ring: ComputedRef<string>
+}
+
+/**
+ * The menu of a reading — a badge, a gauge, a countdown: built-in copies,
+ * then the app's `menuItems`, on useMenuHost. The rule every reading follows:
+ *
+ * - right-click (and a long press) opens it, unless `menu` is false;
+ * - inside a row or a card with a menu of its own it steps aside (see
+ *   `yields`), unless the app gave it items: a copy of one figure is less
+ *   than the actions of the thing it sits in, and that menu copies it too;
+ * - it is a Tab stop only when the app gave it items (or an action it
+ *   handles): a page of figures is not a page of stops. Focused, Shift+F10
+ *   and the menu key open the menu.
+ *
+ *   const { host, tabindex, mark, ring } = useReadingMenu({ menu: () => props.menu, menuItems: () => props.menuItems, items: (b) => [b.copyItem(text.value)] })
+ *   <div :tabindex="tabindex" :data-lp-menu-host="mark" :class="[rootClass, ring]" @contextmenu="host.onContextMenu">
+ *     …<LazyMenu v-if="host.wanted.value" v-bind="host.props" />
+ *   </div>
+ */
+export function useReadingMenu<C = undefined>(options: ReadingMenuOptions<C>): ReadingMenu<C> {
+  const own = () => !!options.menuItems()?.length || !!options.focusable?.()
+  const host = useMenuHost<{ context: C }>(
+    (event) => {
+      const context = options.context ? options.context(event) : (undefined as C)
+      return context === false ? false : { context }
+    },
+    (b, hit) => ({ title: options.title?.(), items: joinMenus(options.items(b, hit.context), options.menuItems()) }),
+    { enabled: options.menu, yields: () => options.yields !== false && !own() },
+  )
+  const stop = computed(() => options.menu() && own())
+  return {
+    host,
+    tabindex: computed(() => (stop.value ? 0 : undefined)),
+    mark: computed(() => (options.menu() ? "" : undefined)),
+    ring: computed(() => (stop.value ? MENU_FOCUS_RING : "")),
   }
 }

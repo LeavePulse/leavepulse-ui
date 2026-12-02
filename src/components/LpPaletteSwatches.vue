@@ -18,8 +18,10 @@ export type PaletteSwatchesPart = "root" | "swatch"
  * new colour.
  */
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   colors: string[]
   /** The surface the swatches sit on, usually the theme's own. */
   background?: string
@@ -27,21 +29,41 @@ const props = defineProps<{
   label?: string
   /** Classes for the strip's parts: root (the surface), swatch (one colour). */
   ui?: UiOverrides<PaletteSwatchesPart>
-}>()
+  /** Right-click menu: Copy colour (the swatch under the pointer), Copy all, then `menuItems`. Default on; false leaves the browser's own. */
+  menu?: boolean
+  /** The app's actions, below the copies. Given, the strip is also a Tab stop, so Shift+F10 reaches them. */
+  menuItems?: ContextMenuItemDef[]
+}>(), { menu: true })
+
+const { host, tabindex, mark, ring } = useReadingMenu<number>({
+  yields: false,
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  title: () => props.label,
+  context: (event) => Number((event.target as Element | null)?.closest?.("[data-swatch]")?.getAttribute("data-swatch") ?? -1),
+  items: (b, i) => [
+    ...(props.colors[i] ? [{ ...b.copyItem(props.colors[i]!, b.labels.value.copyColour), icon: "lucide:palette", swatch: props.colors[i] }] : []),
+    b.copyItem(props.colors.join(", "), b.labels.value.copyAll),
+  ],
+})
 
 const ui = useUi<PaletteSwatchesPart>("paletteSwatches", () => ({ root: "lp-palette-swatches", swatch: "" }), () => props.ui)
 </script>
 
 <template>
   <div
-    :class="ui.root"
+    :class="[ui.root, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
     data-part="root"
     data-lp-palette-swatches
     role="img"
     :aria-label="label"
     :style="{ background, gridTemplateColumns: `repeat(${Math.max(colors.length, 1)}, minmax(0, 1fr))` }"
+    @contextmenu="host.onContextMenu"
   >
-    <span v-for="(color, index) in colors" :key="index" :class="ui.swatch || undefined" data-part="swatch" :title="color" :style="{ background: color }" />
+    <span v-for="(color, index) in colors" :key="index" :class="ui.swatch || undefined" data-part="swatch" :data-swatch="index" :title="color" :style="{ background: color }" />
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>
 

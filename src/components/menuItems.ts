@@ -3,6 +3,10 @@ import { isAppleKeyboard } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { readClipboardText, useClipboard } from "../composables/useClipboard"
 import { useToast } from "../composables/useToast"
+import { downloadFile } from "./exportData"
+import { fillLabel, jsonText } from "./menuText"
+
+export { fillLabel, joinMenus, jsonText, plainText, tsvLine } from "./menuText"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 /*
@@ -87,6 +91,41 @@ export const MENU_LABELS = {
   resetPlacement: "Reset size and position",
   expand: "Expand",
   collapse: "Collapse",
+  // Display components: tables, code, logs, charts, status readings.
+  copyCell: "Copy cell",
+  copyRow: "Copy row",
+  copyRowTsv: "Copy row as TSV",
+  copyRowJson: "Copy row as JSON",
+  copyValue: "Copy value",
+  copyWithLabel: "Copy with label",
+  copyCode: "Copy code",
+  copyLine: "Copy line {line}",
+  wrapLines: "Wrap lines",
+  downloadAs: "Download as {name}",
+  copyPlain: "Copy without separators",
+  copyPayload: "Copy payload as JSON",
+  copyStack: "Copy stack trace",
+  copyFullText: "Copy full text",
+  showFull: "Show full text",
+  showLess: "Show less",
+  copyDate: "Copy date",
+  copyIso: "Copy as ISO 8601",
+  retry: "Retry",
+  openLogs: "Open logs",
+  copyId: "Copy ID",
+  copyCsv: "Copy as CSV",
+  copyJson: "Copy as JSON",
+  exportPng: "Export PNG",
+  exportCsv: "Export CSV",
+  copyWithDelta: "Copy with change",
+  copyUptime: "Copy uptime",
+  openDay: "Open day",
+  openIncident: "Open incident",
+  stop: "Stop",
+  copyColour: "Copy colour",
+  pin: "Pin",
+  unpin: "Unpin",
+  focus: "Focus",
 }
 
 export type MenuLabels = typeof MENU_LABELS
@@ -103,7 +142,10 @@ export interface MenuItemContext {
   pasteRefused?: () => void
   openLink: (href: string, newTab: boolean) => void
   download: (url: string, name?: string) => void
+  /** Saves text as a file (code, CSV). Without it, "Download as" items do nothing. */
+  saveText?: (name: string, text: string, type?: string) => void
 }
+
 
 type Text = string | (() => string)
 const textOf = (text: Text) => (typeof text === "function" ? text() : text)
@@ -229,25 +271,27 @@ export function menuItemBuilders(ctx: MenuItemContext) {
     downloadItem(url: string, name?: string): ContextMenuItemDef {
       return { label: l().download, icon: "lucide:download", onSelect: () => ctx.download(url, name) }
     },
+    /** Copies `value` as indented JSON (read when picked). */
+    copyJsonItem(value: () => unknown, label?: string): ContextMenuItemDef {
+      return { label: label ?? l().copyJson, icon: "lucide:file-json", onSelect: () => copyText(() => jsonText(value())) }
+    },
+    /** Saves text as a file named `name`: "Download as report.ts". Disabled while it is empty. */
+    saveTextItem(name: string, text: Text, type?: string, label?: string): ContextMenuItemDef {
+      return {
+        label: label ?? fillLabel(l().downloadAs, { name }),
+        icon: "lucide:download",
+        disabled: typeof text === "string" && !text,
+        onSelect: () => {
+          const value = textOf(text)
+          if (value) ctx.saveText?.(name, value, type)
+        },
+      }
+    },
   }
 }
 
 export type MenuItemBuilders = ReturnType<typeof menuItemBuilders>
 
-/**
- * Groups of items as one menu, a separator between each two non-empty ones:
- * a component's own items, then the app's `menuItems`. An item that already
- * draws its own separator keeps it.
- */
-export function joinMenus(...groups: (readonly ContextMenuItemDef[] | null | undefined | false)[]): ContextMenuItemDef[] {
-  const out: ContextMenuItemDef[] = []
-  for (const group of groups) {
-    if (!group || !group.length) continue
-    const [first, ...rest] = group
-    out.push(out.length && !first!.separatorBefore ? { ...first!, separatorBefore: true } : first!, ...rest)
-  }
-  return out
-}
 
 /** "Ctrl+V" or "⌘V", for a message that names the paste keys. */
 export function pasteKeys(apple = isAppleKeyboard): string {
@@ -324,6 +368,7 @@ export function useMenuItems(own?: () => Partial<MenuLabels> | undefined): UseMe
     pasteRefused: () => info(labels.value.pasteKeys.replace("{keys}", pasteKeys())),
     openLink,
     download,
+    saveText: (name, text, type) => downloadFile(name, text, type),
   })
   return { ...builders, labels }
 }

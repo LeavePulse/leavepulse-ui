@@ -182,3 +182,46 @@ own menu. Most load on the first right-click (`useMenuHost`, `LazyMenu`). `menu:
 - LpWindow: on the title bar: Maximize or Restore (with `dockable`), Reset size and position, Close. No minimize
   or keep-on-top: the window has neither.
 - LpDynamicIsland: Expand or Collapse with the new `v-model:expanded`, Dismiss (`update:view` null and `dismiss`).
+
+Display components: each takes `menu` and, where it had none, `menuItems`; their items are built when the
+menu opens. A reading (badge, status, timestamp, truncated text, countdown, sparkline, category bar,
+agent status) inside a row or card that has a menu leaves the right-click to it unless it has `menuItems`;
+it is a Tab stop only when it has `menuItems` (or a handled action), so Shift+F10 reaches them.
+
+- LpTable: under `rowMenu`'s items every row gets Copy cell, Copy row, Copy row as TSV, Copy row as JSON
+  (`menu: false` turns them off). A right-click off a row no longer shows the last row's items.
+- LpDataList: Copy value, Copy with label (over a row), Copy all.
+- LpCodeBlock: Copy code, Copy line N, Wrap lines (`v-model:wrap`), Download as `<title or code.ext>`; the
+  code is a Tab stop (Shift+F10 opens the menu).
+- LpCodeDisplay: Copy (grouped), Copy without separators, Show / Hide when masked.
+- LpLogInspector: Copy message, Copy payload as JSON, Copy stack trace; the trace, message and tree are Tab stops.
+- LpTruncate: Copy full text, Show full text / Show less.
+- LpRelativeTime: Copy date, Copy as ISO 8601.
+- LpPipeline: per job Retry (`@retry`, on failed/cancelled/skipped), Open logs (`@open-logs`), Copy name,
+  Copy ID, then `jobMenu(step, index)` (TableRowMenuResult) and `menuItems`; plain job rows became Tab stops.
+- LpHeatmap: Copy value, Copy with label (over a cell, or Shift+F10 on the focused cell), Copy as CSV.
+- LpChart: Copy value (the point hit, or the arrow keys' one), Export PNG, Export CSV before `menuItems`;
+  `menu: false` keeps only the app's.
+- LpPie: the same (Copy value of the slice, Export PNG / CSV, now also `exportPng()` / `exportCsv()` exposed);
+  without a legend the circle is a Tab stop named by its summary.
+- LpStat: Copy value, Copy with change.
+- LpUptimeBar: Copy uptime; per slice Copy, Open day (`@open-day`), Open incident (`@open-incident`).
+- LpGauge: Copy value (figure and unit).
+- LpQuota: Copy value ("used / limit").
+- LpCategoryBar: Copy value (with the band's name).
+- LpShareBar: Copy (every part, a line each).
+- LpSparkline: Copy value (the latest), Copy all.
+- LpCountdown: Copy value (time left as shown), Copy as ISO 8601 (the end).
+- LpStatus: Copy (the word).
+- LpBadge: Copy (the words).
+- LpAgentStatus: Copy (the line and the time), Stop while working when `@stop` is listened to.
+- LpPaletteSwatches: Copy colour, Copy all.
+- LpPaletteFacts: Copy value, Copy with label, Copy all.
+- LpInspector: Copy ID (`subjectId` or the subject's `id`), Copy as JSON, Pin / Unpin (`v-model:pinned`, a pin
+  marks the title), Close.
+- LpTopologyCanvas: node menu (Open when `@node-activate` is listened to, Focus, Copy ID, Copy name, then
+  `nodeMenu(node)`), edge menu (Focus, Copy ID, then `edgeMenu(edge)`), also on Shift+F10 on a focused node.
+  `node-contextmenu` / `edge-contextmenu` still fire; a host listening to one without `nodeMenu` / `edgeMenu`
+  keeps drawing its own and gets no second menu.
+- New in `menuItems.ts`: `copyJsonItem`, `saveTextItem`; `plainText`, `tsvLine`, `jsonText`, `fillLabel`
+  (also in the side-effect-free `menuText.ts`). New `menu` label keys (copyCell … focus) in every locale pack.

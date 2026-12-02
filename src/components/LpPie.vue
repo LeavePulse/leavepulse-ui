@@ -37,6 +37,10 @@ import { arcPath, calloutLabels, resolveSlices, formatTick, type PieSlice } from
 import LegendSwatch from "./LegendSwatch.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
+import { chartCsv, chartPng } from "./chartExport"
+import { downloadFile, fileStem } from "./exportData"
+import { MENU_FOCUS_RING } from "../composables/menuHost"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -133,6 +137,13 @@ const props = withDefaults(
      * selection — so an action can apply to one slice or to all the picked ones.
      */
     menuItems?: (slice: SliceEvent, selection: SliceEvent[]) => ContextMenuItemDef[]
+    /**
+     * The pie's own items before `menuItems`: Copy value (the slice hit, with
+     * its share), Export PNG, Export CSV. Default on; false keeps only the
+     * app's. Without a legend the circle itself is a Tab stop, so Shift+F10
+     * reaches the menu from the keyboard (for the selected slice, if one is).
+     */
+    menu?: boolean
     emptyLabel?: string
     /**
      * The slices are on their way. A pulsing ring (a disc for `pie`) of the
@@ -178,6 +189,7 @@ const props = withDefaults(
     animate: true,
     dataTable: false,
     duration: 900,
+    menu: true,
   },
 )
 
@@ -714,11 +726,61 @@ const menuPoint = ref<{ index: number; label: string; value: number; isOther: bo
   null,
 )
 
-const menuEntries = computed(() =>
-  props.menuItems && menuPoint.value
-    ? props.menuItems(menuPoint.value, [...selected.value].sort((x, y) => x - y).map(payloadFor))
-    : [],
-)
+// The kit's shared copy and the wording of the pie's own items (scope "menu"); the CSV's label column is the chart's.
+const menuText = useMenuItems()
+const csvText = useLabels<{ xColumn: string }>("chart", { xColumn: "Label" })
+const svgEl = ref<SVGSVGElement | null>(null)
+
+/** The slices as CSV: a label column and one of values (named by the title). */
+function exportCsv(): string {
+  const csv = chartCsv({
+    labels: arcs.value.map((a) => a.label),
+    series: [{ id: "value", name: props.title ?? "", values: arcs.value.map((a) => a.value) }],
+    xColumn: csvText.value.xColumn,
+  })
+  downloadFile(`${fileStem(props.title, "chart")}.csv`, csv, "text/csv;charset=utf-8", svgEl.value?.ownerDocument)
+  return csv
+}
+
+/** The circle as a picture, in the theme it is shown in, the legend painted above it. */
+async function exportPng(): Promise<Blob | null> {
+  const svg = svgEl.value
+  if (!svg) return null
+  const legend = arcs.value.map((a) => ({ name: a.label, color: a.color }))
+  const blob = await chartPng({ svg, root: revealAnchor.value as HTMLElement | null, title: props.title, legend })
+  downloadFile(`${fileStem(props.title, "chart")}.png`, blob, undefined, svg.ownerDocument)
+  return blob
+}
+
+const menuEntries = computed(() => {
+  const point = menuPoint.value
+  const t = menuText.labels.value
+  const arc = point ? arcs.value[point.index] : undefined
+  const own: ContextMenuItemDef[] = props.menu && hasData.value
+    ? [
+        ...(point && arc ? [menuText.copyItem(`${point.label}: ${fmt(point.value)} (${pct(arc.fraction)})`, t.copyValue)] : []),
+        { label: t.exportPng, icon: "lucide:file-image", onSelect: () => void exportPng() },
+        { label: t.exportCsv, icon: "lucide:file-spreadsheet", onSelect: () => void exportCsv() },
+      ]
+    : []
+  const app = props.menuItems && point
+    ? props.menuItems(point, [...selected.value].sort((x, y) => x - y).map(payloadFor))
+    : []
+  return joinMenus(own, app)
+})
+
+/* Every right-click starts over: the slice or legend row hit sets the point on the way up. */
+const clearMenuPoint = () => (menuPoint.value = null)
+/* Shift+F10 or the menu key on the focused circle: the lone selected slice, if one is. */
+const onCircleContextMenu = (event: MouseEvent) => {
+  if (event.target !== event.currentTarget) return
+  const only = selected.value.size === 1 ? [...selected.value][0]! : -1
+  if (only >= 0 && only < arcs.value.length) menuPoint.value = payloadFor(only)
+}
+/* The circle is the keyboard's way to the menu only where no legend offers one. */
+const circleStop = computed(() => !legendShown.value && (props.menu || !!props.menuItems))
+
+defineExpose({ exportCsv, exportPng })
 
 /*
  * A right-click on an unselected slice moves the selection to it — the menu
@@ -865,8 +927,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
     <!-- items-start, not items-center: an unfolded legend can be taller than
          the circle, and centring would push the circle down past it. -->
-    <LpContextMenu v-else :items="menuEntries" :always="!!menuItems">
-        <div :class="ui.body" data-part="body">
+    <LpContextMenu v-else :items="menuEntries" :always="menu || !!menuItems">
+        <div :class="ui.body" data-part="body" @contextmenu.capture="clearMenuPoint">
         <!--
           One tooltip for the whole circle, following the cursor, rather than one
           per slice. reka anchors a tip to an HTML box, and an SVG <path> gives
@@ -931,11 +993,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             <!-- Clicking the empty middle (or the gaps) clears, so a selection can
                  be dropped without hunting for somewhere outside the chart. -->
             <svg
+              ref="svgEl"
               :viewBox="`0 0 ${canvasWidth} ${canvasHeight}`"
-              :class="ui.svg"
+              :class="[ui.svg, circleStop ? MENU_FOCUS_RING : '']"
               data-part="svg"
               role="img"
+              :tabindex="circleStop ? 0 : undefined"
               :aria-label="summary"
+              @contextmenu="onCircleContextMenu"
               @pointerleave="leaveChart"
               @pointerup="endDrag"
               @click.self="clearSelection"

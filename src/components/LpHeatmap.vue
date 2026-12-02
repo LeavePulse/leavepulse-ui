@@ -25,6 +25,10 @@ export type HeatmapLabels = { less: string; more: string }
  *   shade smoothly when the values do.
  */
 import { computed, ref } from "vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuText"
+import { toCsv } from "./exportData"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useReveal } from "../composables/useReveal"
@@ -54,8 +58,17 @@ const props = withDefaults(
      * out in it), swatch (each step of the less-to-more scale).
      */
     ui?: UiOverrides<HeatmapPart>
+    /**
+     * Right-click menu (or Shift+F10 on the focused cell): over a cell, Copy
+     * value and Copy with label ("Mon, 14:00: 31"); always Copy as CSV (the
+     * whole grid, a row per row), then `menuItems`. Default on; false leaves
+     * the browser's own.
+     */
+    menu?: boolean
+    /** The app's actions, below the copies. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { tone: "brand", steps: 5, columnLabelEvery: 1 },
+  { tone: "brand", steps: 5, columnLabelEvery: 1, menu: true },
 )
 const labels = useLabels<HeatmapLabels>("heatmap", { less: "Less", more: "More" }, () => props.labels)
 
@@ -118,10 +131,47 @@ const ui = useUi<HeatmapPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+/* The grid as CSV: a label column, then one per column, empty where there is no data. */
+function gridCsv(): string {
+  return toCsv(
+    props.rows.map((label, i) => ({ label, i })),
+    [{ key: "label", label: "" }, ...props.columns.map((c, j) => ({ key: String(j), label: c, value: (r: { i: number }) => props.values[r.i]?.[j] ?? null }))],
+  )
+}
+const host = useMenuHost<{ cell: Cell | null }>(
+  (event) => {
+    const [i, j] = ((event.target as Element | null)?.closest?.("[data-cell]")?.getAttribute("data-cell") ?? "").split(":").map(Number)
+    return { cell: i === undefined || j === undefined || Number.isNaN(i) || Number.isNaN(j) ? null : { i, j } }
+  },
+  (b, { cell }) => {
+    const t = b.labels.value
+    const value = cell ? (props.values[cell.i]?.[cell.j] ?? null) : null
+    const own: ContextMenuItemDef[] = cell
+      ? [
+          b.copyItem(value == null ? "" : String(value), t.copyValue),
+          b.copyItem(`${props.rows[cell.i]}, ${props.columns[cell.j]}: ${fmt(value)}`, t.copyWithLabel),
+        ]
+      : []
+    return {
+      title: cell ? `${props.rows[cell.i]}, ${props.columns[cell.j]}` : props.caption,
+      items: joinMenus(own, [{ ...b.copyItem(gridCsv, t.copyCsv), icon: "lucide:table" }], props.menuItems),
+    }
+  },
+  { enabled: () => props.menu },
+)
 </script>
 
 <template>
-  <div ref="el" v-bind="rest" :class="rootClass" data-lp-heatmap data-part="root">
+  <div
+    ref="el"
+    v-bind="rest"
+    :class="rootClass"
+    :data-lp-menu-host="menu ? '' : undefined"
+    data-lp-heatmap
+    data-part="root"
+    @contextmenu="host.onContextMenu"
+  >
     <!-- A grid: one Tab stop, arrows walk the cells, and the cell under focus or the pointer is read out below. -->
     <table
       role="grid"
@@ -170,5 +220,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <span v-for="l in steps" :key="l" :class="ui.swatch" data-part="swatch" :style="{ background: shade(l - 1) }" />
       {{ labels.more }}
     </div>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

@@ -49,6 +49,9 @@ export type InspectorPart = "header" | "title" | "body" | "section" | "footer"
  * does not jump at every change of selection.
  */
 import { computed, onBeforeUnmount, useSlots, watch } from "vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuText"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
 import { useLabels } from "../composables/useLpConfig"
@@ -86,8 +89,23 @@ const props = withDefaults(
     labels?: Partial<InspectorLabels>
     /** Classes for the parts: header, title, body, section (a section's heading), footer. */
     ui?: UiOverrides<InspectorPart>
+    /**
+     * Right-click menu on the panel (or Shift+F10 on its close button):
+     * Copy ID, Copy as JSON (the subject), Pin / Unpin when `v-model:pinned`
+     * is bound, Close when closable, then `menuItems`. Default on; false
+     * leaves the browser's own. A fact list inside keeps its own copies.
+     */
+    menu?: boolean
+    /** The app's actions, below the built-ins. */
+    menuItems?: ContextMenuItemDef[]
+    /** The subject's id for Copy ID; unset, its `id` field when it has one. */
+    subjectId?: string | number
+    /** Held on this subject while the selection moves on (the app decides what that means); a pin marks the header. */
+    pinned?: boolean
+    /** Binding `v-model:pinned` offers Pin / Unpin in the menu (a prop, so the panel can tell it is bound). */
+    "onUpdate:pinned"?: (pinned: boolean) => void
   }>(),
-  { side: "right", width: 320, minWidth: 240, maxWidth: 640, closable: true, subject: undefined },
+  { side: "right", width: 320, minWidth: 240, maxWidth: 640, closable: true, subject: undefined, menu: true, pinned: false },
 )
 
 const open = defineModel<boolean>("open", { default: true })
@@ -111,6 +129,40 @@ async function close() {
   if (await allowClose()) open.value = false
 }
 defineExpose({ close })
+
+const subjectId = (): string => {
+  if (props.subjectId !== undefined) return String(props.subjectId)
+  const id = props.subject && typeof props.subject === "object" ? (props.subject as Record<string, unknown>).id : undefined
+  return typeof id === "string" || typeof id === "number" ? String(id) : ""
+}
+const host = useMenuHost(
+  () => true,
+  (b) => {
+    const t = b.labels.value
+    const id = subjectId()
+    const onPin = props["onUpdate:pinned"]
+    return {
+      title: props.title,
+      subtitle: props.subtitle,
+      items: joinMenus(
+        props.subject != null
+          ? [
+              ...(id ? [{ ...b.copyItem(id, t.copyId), icon: "lucide:hash" }] : []),
+              b.copyJsonItem(() => props.subject),
+            ]
+          : [],
+        [
+          ...(onPin && props.subject != null
+            ? [{ label: props.pinned ? t.unpin : t.pin, icon: props.pinned ? "lucide:pin-off" : "lucide:pin", onSelect: () => onPin(!props.pinned) }]
+            : []),
+          ...(props.closable ? [{ label: t.close, icon: "lucide:x", onSelect: () => void close() }] : []),
+        ],
+        props.menuItems,
+      ),
+    }
+  },
+  { enabled: () => props.menu },
+)
 
 const ui = useUi<InspectorPart>(
   "inspector",
@@ -166,6 +218,8 @@ onBeforeUnmount(() => stopDrag?.())
     :class="rootClass"
     :style="{ width: `${shownWidth}px` }"
     :aria-label="title ?? text.region"
+    :data-lp-menu-host="menu ? '' : undefined"
+    @contextmenu="host.onContextMenu"
   >
     <div
       v-if="resizable"
@@ -188,7 +242,7 @@ onBeforeUnmount(() => stopDrag?.())
       <!-- #header is the title block, the app's own (a picture and a name, a status); actions and close stay beside it. -->
       <slot name="header" :subject="subject">
       <div class="min-w-0 flex-1">
-        <h2 :class="ui.title" data-part="title"><slot name="title">{{ title }}</slot></h2>
+        <h2 :class="ui.title" data-part="title"><LpIcon v-if="pinned" name="lucide:pin" :size="12" class="me-1 inline align-[-1px] text-muted" /><slot name="title">{{ title }}</slot></h2>
         <p v-if="subtitle" class="truncate text-xs text-muted">{{ subtitle }}</p>
       </div>
       </slot>
@@ -221,5 +275,6 @@ onBeforeUnmount(() => stopDrag?.())
     <footer v-if="$slots.footer" :class="ui.footer" data-part="footer">
       <slot name="footer" :subject="subject" :close="close" />
     </footer>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </aside>
 </template>

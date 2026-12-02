@@ -22,6 +22,8 @@ export type GaugePart = "root" | "dial" | "svg" | "track" | "fill" | "notch" | "
  * meter.ts and is shared rather than copied.
  */
 import { computed } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -106,8 +108,13 @@ const props = withDefaults(
      * range (the row under the arc), min and max (its ends).
      */
     ui?: UiOverrides<GaugePart>
+    /** Right-click menu: Copy value (the figure and its unit), then `menuItems`. Default on; false leaves the browser's own. */
+    menu?: boolean
+    /** The app's actions, below Copy. Given, the gauge is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   {
+    menu: true,
     min: 0,
     max: 100,
     decimals: 0,
@@ -218,10 +225,18 @@ const formatter = computed(() => {
   return (v: number) => nf.format(v)
 })
 
+const reading = computed(() => `${formatter.value(props.value)}${props.unit ? ` ${props.unit}` : ""}`)
 const valueText = computed(() => {
-  const reading = `${formatter.value(props.value)}${props.unit ? ` ${props.unit}` : ""}`
   const tone = paintedTone.value
-  return tone === "warning" || tone === "danger" ? `${reading}, ${text.value[tone]}` : reading
+  return tone === "warning" || tone === "danger" ? `${reading.value}, ${text.value[tone]}` : reading.value
+})
+
+const { host, tabindex, mark, ring } = useReadingMenu({
+  yields: false,
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  title: () => props.label,
+  items: (b) => [b.copyItem(reading.value, b.labels.value.copyValue)],
 })
 
 const ui = useUi<GaugePart>(
@@ -256,11 +271,14 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
     :aria-valuemax="max"
     :aria-valuetext="valueText"
     :aria-label="label"
-    :class="rootClass"
+    :class="[rootClass, ring]"
     :style="{ width: `${size}px` }"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
     v-bind="rest"
     data-lp-gauge
     data-part="root"
+    @contextmenu="host.onContextMenu"
   >
     <div :class="ui.dial" data-part="dial">
       <svg
@@ -360,5 +378,6 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
       <span :class="[ui.max, FADE, rangeShown ? '' : 'opacity-0']" aria-hidden="true" data-part="max">{{ formatter(max) }}</span>
     </div>
     </LpCollapse>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

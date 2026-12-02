@@ -35,6 +35,8 @@ import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { clamp } from "../composables/clamp"
 import { computed, ref, watch } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -107,8 +109,16 @@ const props = withDefaults(
      * progress bar).
      */
     ui?: UiOverrides<CountdownPart>
+    /**
+     * Right-click menu: Copy value (the time left as shown), Copy as ISO 8601
+     * (the moment it ends), then `menuItems`. Default on; false leaves the
+     * browser's own.
+     */
+    menu?: boolean
+    /** The app's actions, below the copies. Given, the countdown is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { format: "auto", places: 2, ringSize: 56, announce: true },
+  { format: "auto", places: 2, ringSize: 56, announce: true, menu: true },
 )
 
 const emit = defineEmits<{
@@ -229,6 +239,15 @@ const cells = computed(() =>
 
 const spokenTime = computed(() => formatTime(shown.value, "units", units.value, 2))
 
+const { host, tabindex, mark, ring } = useReadingMenu({
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  items: (b) => [
+    b.copyItem(cells.value.map((cell) => padPart(cell.part) + cell.part.after).join(clock.value ? "" : " ").trim(), b.labels.value.copyValue),
+    ...(Number.isFinite(deadline.value) ? [b.copyItem(new Date(deadline.value).toISOString(), b.labels.value.copyIso)] : []),
+  ],
+})
+
 const milestones = computed(() => (Array.isArray(props.announce) ? props.announce : DEFAULT_MILESTONES))
 
 watch(remaining, (after, before) => {
@@ -270,12 +289,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <span
-    :class="rootClass"
+    :class="[rootClass, ring]"
     :data-urgent="urgent || undefined"
     :data-done="isDone || undefined"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
     v-bind="rest"
     data-lp-countdown
     data-part="root"
+    @contextmenu="host.onContextMenu"
   >
     <LpProgress
       v-if="progress === 'ring' && fraction !== null"
@@ -339,5 +361,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       data-part="bar"
     />
     <LpLiveRegion v-if="announce !== false" :text="announcement.text" />
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </span>
 </template>

@@ -23,7 +23,10 @@ import {
   type Padding,
 } from "@vue-flow/core"
 import { MiniMap } from "@vue-flow/minimap"
-import { computed, defineComponent, h, markRaw, nextTick, ref, shallowRef, watch, type Component, defineAsyncComponent } from "vue"
+import { computed, defineComponent, getCurrentInstance, h, markRaw, nextTick, ref, shallowRef, watch, type Component, defineAsyncComponent } from "vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import { resolveRowMenu, type TableRowMenuResult } from "./tableRowMenu"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
@@ -295,8 +298,23 @@ const props = withDefaults(
      * legendItem (one of its rows).
      */
     ui?: UiOverrides<TopologyCanvasPart>
+    /**
+     * The canvas's own right-click menus, on a node (or Shift+F10 on a focused
+     * one): Open (when `node-activate` is listened to), Focus, Copy ID, Copy
+     * name, then `nodeMenu`; on an edge: Focus (both ends in view), Copy ID,
+     * then `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire
+     * first. A host that listens to one of those and gives no `nodeMenu` /
+     * `edgeMenu` is taken to draw its own menu, and the canvas leaves that
+     * one alone. Default on; false: only the events.
+     */
+    menu?: boolean
+    /** A node's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`. */
+    nodeMenu?: (node: TopologyNode) => TableRowMenuResult
+    /** An edge's own actions, asked when its menu opens. */
+    edgeMenu?: (edge: TopologyEdge) => TableRowMenuResult
   }>(),
   {
+    menu: true,
     connectable: false,
     selectable: false,
     legend: true,
@@ -686,9 +704,71 @@ onNodeContextMenu(({ node, event }) => {
   // Suppress the browser menu and surface the node + cursor so the host can
   // render its own actions (open page, focus, filter, copy…).
   const e = event as MouseEvent
-  e.preventDefault?.()
   emit("node-contextmenu", { id: node.id, x: e.clientX, y: e.clientY })
+  if (props.menu && (props.nodeMenu || !listens("onNodeContextmenu"))) openMenuFor(e, { kind: "node", id: node.id })
+  e.preventDefault?.()
 })
+
+/* ── The canvas's own node and edge menus, built when one opens. */
+const instance = getCurrentInstance()
+/** Whether the host listens to an event (its handler is among the raw props). */
+const listens = (handler: string) => !!instance?.vnode.props?.[handler]
+type MenuTarget = { kind: "node" | "edge"; id: string }
+// What a node's or an edge's right-click handed on, for the moment it is handled: the pane keeps the browser's menu.
+let menuTarget: MenuTarget | null = null
+function openMenuFor(e: MouseEvent, target: MenuTarget) {
+  menuTarget = target
+  try {
+    host.onContextMenu(e)
+  } finally {
+    menuTarget = null
+  }
+}
+const host = useMenuHost<MenuTarget>(
+  () => menuTarget ?? false,
+  (b, target) => {
+    const t = b.labels.value
+    if (target.kind === "node") {
+      const node = shown.value.nodes.find((n) => n.id === target.id)
+      if (!node) return null
+      const app = resolveRowMenu(props.nodeMenu?.(node))
+      const name = nodeName(node)
+      return {
+        title: app.title ?? name,
+        subtitle: app.subtitle ?? (name !== node.id ? node.id : undefined),
+        icon: app.icon,
+        image: app.image,
+        items: joinMenus(
+          [
+            ...(listens("onNodeActivate") ? [{ label: t.open, icon: "lucide:arrow-right", onSelect: () => emit("node-activate", node.id) }] : []),
+            { label: t.focus, icon: "lucide:locate-fixed", onSelect: () => void focusNode(node.id) },
+          ],
+          [{ ...b.copyItem(node.id, t.copyId), icon: "lucide:hash" }, b.copyItem(name, t.copyName)],
+          app.items,
+        ),
+      }
+    }
+    const edge = shown.value.edges.find((e) => e.id === target.id)
+    if (!edge) return null
+    const app = resolveRowMenu(props.edgeMenu?.(edge))
+    return {
+      title: app.title ?? `${edge.source} → ${edge.target}`,
+      subtitle: app.subtitle ?? edge.kind,
+      icon: app.icon,
+      image: app.image,
+      items: joinMenus(
+        [{
+          label: t.focus,
+          icon: "lucide:locate-fixed",
+          onSelect: () => void fitView({ nodes: [edge.source, edge.target], maxZoom: FOCUS_MAX_ZOOM, padding: framePadding(), duration: prefersReducedMotion() ? 0 : FOCUS_DURATION_MS }),
+        }],
+        [{ ...b.copyItem(edge.id, t.copyId), icon: "lucide:hash" }],
+        app.items,
+      ),
+    }
+  },
+  { enabled: () => props.menu },
+)
 // Vue Flow's zoom Controls sit bottom-left and the MiniMap bottom-right; clear
 // whichever the legend shares a corner with so they don't stack.
 const legendOffset = computed(() => {
@@ -716,8 +796,9 @@ const legendItems = computed(() => [
 onEdgeContextMenu(({ edge, event }) => {
   // Right-click an edge → host renders edge actions (change transport, remove…).
   const e = event as MouseEvent
-  e.preventDefault?.()
   emit("edge-contextmenu", { id: edge.id, x: e.clientX, y: e.clientY })
+  if (props.menu && (props.edgeMenu || !listens("onEdgeContextmenu"))) openMenuFor(e, { kind: "edge", id: edge.id })
+  e.preventDefault?.()
 })
 onPaneClick(() => {
   focused.value = null
@@ -1084,6 +1165,7 @@ defineExpose({
       </div>
     </Panel>
     </Transition>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </VueFlow>
 </template>
 

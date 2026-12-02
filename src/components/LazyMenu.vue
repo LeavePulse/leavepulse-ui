@@ -7,6 +7,7 @@
  * asked for, headed by the name of what was hit when `build` gives one.
  */
 import { computed, onMounted, ref } from "vue"
+import { isHTMLElement } from "../composables/realm"
 import type { UiOverrides } from "../composables/useUi"
 import { useMenuItems, type UseMenuItems } from "./menuItems"
 import LpContextMenu, { type ContextMenuPart } from "./LpContextMenu.vue"
@@ -23,6 +24,23 @@ const items = useMenuItems()
 const menu = computed(() => resolveRowMenu(props.build(items)))
 const anchor = ref<HTMLElement | null>(null)
 onMounted(() => anchor.value && emit("ready", anchor.value))
+
+// Where focus was when the menu opened (Shift+F10 on a focused reading): the anchor is hidden and takes none
+// back on close, so that element gets it instead of the page.
+let returnTo: HTMLElement | null = null
+function onOpen(open: boolean) {
+  const doc = anchor.value?.ownerDocument
+  if (!doc) return
+  if (open) {
+    const active = doc.activeElement
+    returnTo = isHTMLElement(active) && active !== doc.body ? active : null
+    return
+  }
+  const to = returnTo
+  returnTo = null
+  // After reka's own close focus, which aims at the hidden anchor and lands nowhere.
+  if (to) setTimeout(() => to.isConnected && (!doc.activeElement || doc.activeElement === doc.body) && to.focus({ preventScroll: true }))
+}
 </script>
 
 <template>
@@ -36,6 +54,7 @@ onMounted(() => anchor.value && emit("ready", anchor.value))
     :ui="ui"
     always
     no-hint
+    @update:open="onOpen"
   >
     <span ref="anchor" hidden data-lp-menu-anchor />
   </LpContextMenu>

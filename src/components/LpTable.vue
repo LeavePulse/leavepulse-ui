@@ -68,6 +68,7 @@ import {
   type TableFilters,
 } from "./tableFilter"
 import { resolveRowMenu, type TableRowMenuResult } from "./tableRowMenu"
+import { joinMenus, plainText, tsvLine, useMenuItems } from "./menuItems"
 import { labelCaseVars, type LabelCase } from "./labelCase"
 
 /** How a column reads in a list line: alone, after its label, or not at all. */
@@ -381,6 +382,14 @@ const props = withDefaults(
      *  `{ title, subtitle?, image?, icon?, items }` to head the menu with the
      *  row's name, so it is clear which row the right-click hit. */
     rowMenu?: (row: T) => TableRowMenuResult
+    /**
+     * The table's own row items, under `rowMenu`'s: Copy cell (the one under
+     * the pointer), Copy row ("Name: value" lines), Copy row as TSV (one line
+     * a spreadsheet pastes as a row), Copy row as JSON (the row's data). Built
+     * when the menu opens, never per row. Default on; false leaves a row
+     * without `rowMenu` items to the browser's own menu, as before.
+     */
+    menu?: boolean
     /** Wording for the header's right-click menu. Passed in because the kit
      *  carries no translations: an app that leaves these alone gets English. */
     sortAscLabel?: string
@@ -520,6 +529,7 @@ const props = withDefaults(
     ui?: UiOverrides<TablePart>
   }>(),
   { palette: undefined,
+    menu: true,
     rows: () => [],
     pageSize: 25,
     skeletonRows: 5,
@@ -717,9 +727,42 @@ function alignClass(align?: "left" | "right" | "center"): string {
  * populates.
  */
 const menuRow = ref<T | null>(null)
+/* The column of the cell the right-click landed on; null from the keyboard, a card, or a cell of the table's own. */
+const menuColumn = shallowRef<TableColumn<T> | null>(null)
 
-function onRowContextMenu(row: T) {
+function onRowContextMenu(row: T, event?: MouseEvent) {
   menuRow.value = row
+  menuColumn.value = null
+  const cell = (event?.target as Element | null)?.closest?.("td")
+  if (!cell || cell.parentElement !== event?.currentTarget) return
+  // The leading cells (expand, tick) are the table's own; the rest follow `shownColumns`.
+  const lead = (expansionOn.value ? 1 : 0) + (props.selectable ? 1 : 0)
+  menuColumn.value = shownColumns.value[(cell as HTMLTableCellElement).cellIndex - lead] ?? null
+}
+
+/* A right-click anywhere starts over; a row's own handler then names the row on the way up. */
+function clearMenuRow() {
+  menuRow.value = null
+  menuColumn.value = null
+}
+
+/*
+ * The copies every row offers (with `menu`), worked out for the row and cell
+ * that were hit, when the menu opens: a cell's value as the CSV export writes
+ * it (`exportValue`), the row as "Name: value" lines, as one TSV line of the
+ * named columns shown, and as JSON of the row's own data.
+ */
+const copies = useMenuItems()
+const cellValue = (col: TableColumn<T>, row: T) => (col.exportValue ? col.exportValue(row) : row[col.key])
+function rowCopies(row: T, col: TableColumn<T> | null): ContextMenuItemDef[] {
+  const t = copies.labels.value
+  const named = visibleColumns.value.filter((c) => c.label)
+  return [
+    ...(col ? [copies.copyItem(() => plainText(cellValue(col, row)), t.copyCell)] : []),
+    copies.copyItem(() => named.map((c) => `${c.label}: ${plainText(cellValue(c, row))}`).join("\n"), t.copyRow),
+    { ...copies.copyItem(() => tsvLine(named.map((c) => cellValue(c, row))), t.copyRowTsv), icon: "lucide:table" },
+    copies.copyJsonItem(() => row, t.copyRowJson),
+  ]
 }
 
 /*
@@ -762,7 +805,7 @@ const contextMenu = computed<ContextMenuItemDef[]>(() => {
   // A finger's long press opens this menu too; while it is selecting rows, no.
   if (paint.painting.value) return []
   const table = tableMenu()
-  const row = rowMenuFor.value.items
+  const row = joinMenus(rowMenuFor.value.items, props.menu && menuRow.value ? rowCopies(menuRow.value, menuColumn.value) : [])
   if (!row.length) return table
   if (!table.length) return row
   return [...row, { ...table[0], separatorBefore: true }, ...table.slice(1)]
@@ -2143,6 +2186,7 @@ usePaletteCommands(() => {
       :class="fixedLayout ? 'table-fixed' : ''"
       :style="tableStyle"
       :aria-rowcount="virtualRowHeight ? allEntries.length + 1 : undefined"
+      @contextmenu.capture="clearMenuRow"
     >
       <!-- The background belongs on `thead` itself, not only on its row:
            `border-collapse` collapses the borders, and with a sticky header the
@@ -2361,14 +2405,14 @@ usePaletteCommands(() => {
                which row the event came from — see `contextMenu`. -->
           <tr
             v-else
-            @contextmenu="onRowContextMenu(entry.row)"
+            @contextmenu="onRowContextMenu(entry.row, $event)"
             :class="mergeClass(ui.row, rowClass?.(entry.row, entry.index), isSelected(keyFor(entry.row, entry.index)) ? 'bg-brand-soft/40' : '')"
             data-part="row"
             :style="rowStyle"
             :aria-rowindex="virtualRowHeight ? rowOffset(entry) : undefined"
             v-bind="roving.itemProps(String(keyFor(entry.row, entry.index)))"
             :data-paint-key="selectable ? String(keyFor(entry.row, entry.index)) : undefined"
-            :data-lp-context-row="rowMenu ? '' : undefined"
+            :data-lp-context-row="rowMenu || menu ? '' : undefined"
             @click="onRowClick(entry.row, keyFor(entry.row, entry.index))"
             @pointerdown="onRowPointerDown($event, keyFor(entry.row, entry.index))"
             @keydown="onRowKeydown"
@@ -2446,6 +2490,7 @@ usePaletteCommands(() => {
     <TransitionGroup
       :key="activeLayout"
       tag="div"
+      @contextmenu.capture="clearMenuRow"
       name="lp-row"
       :css="cardMotion"
       :move-class="bigSwap ? 'lp-row-still' : undefined"
@@ -2531,8 +2576,8 @@ usePaletteCommands(() => {
           ]"
           v-bind="roving.itemProps(String(keyFor(entry.row, entry.index)))"
           :data-paint-key="selectable ? String(keyFor(entry.row, entry.index)) : undefined"
-          :data-lp-context-row="rowMenu ? '' : undefined"
-          @contextmenu="onRowContextMenu(entry.row)"
+          :data-lp-context-row="rowMenu || menu ? '' : undefined"
+          @contextmenu="onRowContextMenu(entry.row, $event)"
           @click="onRowClick(entry.row, keyFor(entry.row, entry.index))"
           @pointerdown="onRowPointerDown($event, keyFor(entry.row, entry.index))"
           @keydown="onRowKeydown"

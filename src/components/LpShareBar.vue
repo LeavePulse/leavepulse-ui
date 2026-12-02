@@ -30,6 +30,8 @@ export interface SharePart<D = unknown> {
  * - `sort` orders the parts largest first; `hideLegend` for a bare bar.
  */
 import { computed } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -54,8 +56,12 @@ const props = withDefaults(
      * entry), swatch (its colour dot).
      */
     ui?: UiOverrides<ShareBarPart>
+    /** Right-click menu: Copy (every part, a line each), then `menuItems`. Default on; false leaves the browser's own. */
+    menu?: boolean
+    /** The app's actions, below Copy. Given, the bar is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { sort: false, hideLegend: false, animateOnMount: true },
+  { sort: false, hideLegend: false, animateOnMount: true, menu: true },
 )
 const locale = useLocale()
 const fmt = (v: number) => (props.format ? props.format(v) : formatNumber(v, locale.value))
@@ -76,15 +82,34 @@ const ui = useUi<ShareBarPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+// Every part as the legend reads it, a line each: "Building: 120 min (40%)".
+const { host, tabindex, mark, ring } = useReadingMenu({
+  yields: false,
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  title: () => props.label,
+  items: (b) => [b.copyItem(segments.value.map((seg) => `${seg.label}: ${fmt(seg.value)} (${pct(seg.share)})`).join("\n"))],
+})
 </script>
 
 <template>
-  <div :ref="(el) => (anchor = el as Element | null)" v-bind="rest" :class="rootClass" data-lp-share-bar data-part="root">
+  <div
+    :ref="(el) => (anchor = el as Element | null)"
+    v-bind="rest"
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
+    data-lp-share-bar
+    data-part="root"
+    @contextmenu="host.onContextMenu"
+  >
     <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
     <StackedBar :segments="segments" :revealed="revealed" :format="fmt" :percent="pct" :legend="!hideLegend" tall :ui="ui" />
     <!-- The legend is read as it is; without it, the same list for a screen reader. -->
     <ul v-if="hideLegend" class="sr-only" :aria-label="label">
       <li v-for="seg in segments" :key="seg.label">{{ seg.label }}, {{ fmt(seg.value) }}, {{ pct(seg.share) }}</li>
     </ul>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

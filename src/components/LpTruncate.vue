@@ -30,6 +30,8 @@ export type TruncatePart = "root" | "text" | "copy"
  */
 import { nodeWindow } from "../composables/useView"
 import { computed, nextTick, onMounted, ref, watch } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
@@ -54,8 +56,16 @@ const props = withDefaults(
     noTooltip?: boolean
     /** Classes for the parts: root (the row), text (the box that cuts), copy (the copy button). */
     ui?: UiOverrides<TruncatePart>
+    /**
+     * Right-click menu: Copy full text, and Show full text (Show less) while
+     * something is cut, then `menuItems`. Default on; false leaves the
+     * browser's own. In a row with a menu, it leaves the right-click to the row.
+     */
+    menu?: boolean
+    /** The app's actions, below the built-ins. Given, the text is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { lines: 1, side: "top" },
+  { lines: 1, side: "top", menu: true },
 )
 
 const box = ref<HTMLElement | null>(null)
@@ -75,7 +85,8 @@ function measurer(el: HTMLElement): (s: string) => number {
 
 function measure() {
   const el = box.value
-  if (!el) return
+  // Shown whole on request: what was cut is still what "Show less" goes back to.
+  if (!el || expanded.value) return
   if (props.middle) {
     const width = el.clientWidth
     if (!width) return
@@ -104,13 +115,37 @@ watch(
   },
 )
 
+/* Shown whole, from the menu, until it is shortened again or the text changes. */
+const expanded = ref(false)
+watch(() => props.text, () => (expanded.value = false))
+watch(expanded, async (open) => {
+  if (open) return
+  await nextTick()
+  measure()
+})
+
+const { host, tabindex, mark, ring } = useReadingMenu({
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  items: (b) => [
+    b.copyItem(props.text, b.labels.value.copyFullText),
+    ...(truncated.value || expanded.value
+      ? [{
+          label: expanded.value ? b.labels.value.showLess : b.labels.value.showFull,
+          icon: expanded.value ? "lucide:chevrons-down-up" : "lucide:unfold-vertical",
+          onSelect: () => (expanded.value = !expanded.value),
+        }]
+      : []),
+  ],
+})
+
 const clampStyle = computed(() =>
-  !props.middle && props.lines > 1
+  !expanded.value && !props.middle && props.lines > 1
     ? { display: "-webkit-box", WebkitBoxOrient: "vertical" as const, WebkitLineClamp: props.lines, overflow: "hidden" }
     : undefined,
 )
 const boxClass = computed(() =>
-  props.middle ? "block overflow-hidden whitespace-pre" : props.lines > 1 ? "break-words" : "block truncate",
+  expanded.value ? "break-words" : props.middle ? "block overflow-hidden whitespace-pre" : props.lines > 1 ? "break-words" : "block truncate",
 )
 
 const ui = useUi<TruncatePart>(
@@ -126,8 +161,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span data-part="root" :class="rootClass" v-bind="rest" data-lp-truncate>
-    <LpTooltip :content="text" :side="side" :disabled="noTooltip || !truncated">
+  <span
+    data-part="root"
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
+    v-bind="rest"
+    data-lp-truncate
+    @contextmenu="host.onContextMenu"
+  >
+    <LpTooltip :content="text" :side="side" :disabled="noTooltip || !truncated || expanded">
       <span
         ref="box"
         :class="[ui.text, boxClass]"
@@ -135,7 +178,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :style="clampStyle"
         :tabindex="truncated && !noTooltip ? 0 : undefined"
       >
-        <template v-if="middle">
+        <template v-if="middle && !expanded">
           <span aria-hidden="true">{{ drawn }}</span>
           <!-- The full text, invisible and flat, gives the box its natural
                width; without it the box would shrink to the cut text and
@@ -147,5 +190,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </span>
     </LpTooltip>
     <LpCopyButton v-if="copyable" :value="text" size="xs" :class="ui.copy" data-part="copy" />
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </span>
 </template>

@@ -46,6 +46,8 @@ export type AgentStatusPart = "root" | "mark" | "outcome" | "icon" | "line" | "l
 import { useNow } from "../composables/useNow"
 import { DEFAULT_UNIT_LABELS, formatElapsed, type TimeUnitLabels } from "./timeSpan"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -88,8 +90,18 @@ const props = withDefaults(
      * (the text beside the mark), label (the rolling words), elapsed (the count).
      */
     ui?: UiOverrides<AgentStatusPart>
+    /**
+     * Right-click menu: Copy (the line, with the time when counted), Stop
+     * while working when `stop` is listened to, then `menuItems`. Default on;
+     * false leaves the browser's own.
+     */
+    menu?: boolean
+    /** The app's actions, below the built-ins. Given (or a `stop` listener), the status is a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
+    /** Listening to `stop` offers Stop in the menu while the agent works (a prop, so the status can tell someone listens). */
+    onStop?: () => void
   }>(),
-  { state: "thinking", size: "md", stepEvery: 2000, elapsedFormat: "clock", mark: "orb" },
+  { state: "thinking", size: "md", stepEvery: 2000, elapsedFormat: "clock", mark: "orb", menu: true },
 )
 
 const labels = useLabels<AgentStatusLabels>(
@@ -221,10 +233,32 @@ const ui = useUi<AgentStatusPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+const { host, tabindex, mark: menuMark, ring } = useReadingMenu({
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  focusable: () => !!props.onStop,
+  items: (b) => [
+    b.copyItem(showElapsed.value ? `${line.value} (${elapsedText.value})` : line.value),
+    ...(props.onStop && working.value
+      ? [{ label: b.labels.value.stop, icon: "lucide:circle-slash", danger: true, onSelect: () => props.onStop?.() }]
+      : []),
+  ],
+})
 </script>
 
 <template>
-  <span v-bind="rest" :class="rootClass" :data-state="state" :data-mark="mark" data-lp-agent-status data-part="root">
+  <span
+    v-bind="rest"
+    :class="[rootClass, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="menuMark"
+    :data-state="state"
+    :data-mark="mark"
+    data-lp-agent-status
+    data-part="root"
+    @contextmenu="host.onContextMenu"
+  >
     <span
       ref="orb"
       data-part="mark"
@@ -323,6 +357,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </span>
     </component>
     <LpLiveRegion :text="live.text" />
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </span>
 </template>
 

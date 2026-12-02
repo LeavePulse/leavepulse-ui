@@ -20,6 +20,8 @@ export type LogInspectorPart = "root" | "filter" | "empty" | "tree" | "row" | "t
  * message, or `value` for a payload the app already has parsed.
  */
 import { computed, ref, watch } from "vue"
+import { LazyMenu, MENU_FOCUS_RING, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { toneLook } from "./tone"
 import LpIcon from "./LpIcon.vue"
 import LpInput from "./LpInput.vue"
@@ -27,7 +29,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { jsonRows, stackLines, structuredPayload } from "./logTools"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** The entry's text. Its JSON, if it holds any, becomes the tree. */
   message?: string
   /** A parsed payload, instead of reading one from `message`. */
@@ -39,7 +41,16 @@ const props = defineProps<{
    * frame (a frame line), error (the line it starts from), message (plain text).
    */
   ui?: UiOverrides<LogInspectorPart>
-}>()
+  /**
+   * Right-click menu: Copy message, Copy payload as JSON (when it holds one),
+   * Copy stack trace (when it is one), then `menuItems`. Default on; false
+   * leaves the browser's own. The trace and the message are Tab stops, so
+   * Shift+F10 reaches it.
+   */
+  menu?: boolean
+  /** The app's actions, below the copies. */
+  menuItems?: ContextMenuItemDef[]
+}>(), { menu: true })
 
 const ui = useUi<LogInspectorPart>(
   "logInspector",
@@ -83,6 +94,21 @@ function toggle(path: string) {
   collapsed.value = next
 }
 
+const { host, mark } = useReadingMenu({
+  yields: false,
+  menu: () => props.menu,
+  menuItems: () => props.menuItems,
+  items: (b) => {
+    const t = b.labels.value
+    return [
+      b.copyItem(props.message ?? "", t.copyMessage),
+      ...(payload.value ? [b.copyJsonItem(() => payload.value, t.copyPayload)] : []),
+      ...(stack.value ? [b.copyItem(stack.value.map((line) => line.text).join("\n"), t.copyStack)] : []),
+    ]
+  },
+})
+const stop = computed(() => (props.menu ? 0 : undefined))
+
 /* A value's colour by its type, in the kit's tones (tone.ts), so a theme recolours them. Strings had a
    `text-success` class that no token stands behind, and showed uncoloured. */
 const VALUE_TONE = {
@@ -98,11 +124,11 @@ const INDENT_REM = 1
 </script>
 
 <template>
-  <section :aria-label="text.title" :class="ui.root" data-lp-log-inspector>
+  <section :aria-label="text.title" :class="ui.root" data-part="root" :data-lp-menu-host="mark" data-lp-log-inspector @contextmenu="host.onContextMenu">
     <template v-if="payload">
       <LpInput v-model="filter" type="search" size="sm" icon="lucide:filter" clearable :class="ui.filter" :aria-label="text.filterFields" :placeholder="text.filterFields" />
       <p v-if="!rows.length" :class="ui.empty" data-part="empty">{{ text.noFields }}</p>
-      <ul v-else :class="ui.tree" data-part="tree">
+      <ul v-else :class="[ui.tree, stop === 0 ? MENU_FOCUS_RING : '']" :tabindex="stop" data-part="tree">
         <li v-for="row in rows" :key="row.path" :class="ui.row" data-part="row" :style="{ paddingLeft: `${row.depth * INDENT_REM}rem` }">
           <button
             v-if="row.expandable"
@@ -121,7 +147,8 @@ const INDENT_REM = 1
         </li>
       </ul>
     </template>
-    <pre v-else-if="stack" :class="ui.stack" data-part="stack"><template v-for="(line, i) in stack" :key="i"><span :class="line.frame ? ui.frame : ui.error" :data-part="line.frame ? 'frame' : 'error'">{{ line.text }}</span>{{ "\n" }}</template></pre>
-    <p v-else :class="ui.message" data-part="message">{{ message }}</p>
+    <pre v-else-if="stack" :class="[ui.stack, stop === 0 ? MENU_FOCUS_RING : '']" :tabindex="stop" data-part="stack"><template v-for="(line, i) in stack" :key="i"><span :class="line.frame ? ui.frame : ui.error" :data-part="line.frame ? 'frame' : 'error'">{{ line.text }}</span>{{ "\n" }}</template></pre>
+    <p v-else :class="[ui.message, stop === 0 ? MENU_FOCUS_RING : '']" :tabindex="stop" data-part="message">{{ message }}</p>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </section>
 </template>

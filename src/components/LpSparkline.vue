@@ -20,6 +20,8 @@ export type SparklinePart = "root" | "loading" | "empty" | "bar" | "area" | "lin
  *   <LpSparkline :data="load" area tone="danger" :width="72" />
  */
 import { computed, ref } from "vue"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import { sampleValues } from "./chartSkeleton"
 import { useSample } from "../composables/useSample"
@@ -104,8 +106,12 @@ const props = withDefaults(
      * value's dot).
      */
     ui?: UiOverrides<SparklinePart>
+    /** Right-click menu: Copy value (the latest), Copy all (every reading), then `menuItems`. Default on; false leaves the browser's own. */
+    menu?: boolean
+    /** The app's actions, below the copies. Given, the sparkline is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { width: 84, height: 24, tone: "brand", smooth: 0.9, animate: true, duration: 900, sample: true },
+  { width: 84, height: 24, tone: "brand", smooth: 0.9, animate: true, duration: 900, sample: true, menu: true },
 )
 
 const stroke = computed(() => props.color ?? toneLook(props.tone).color)
@@ -249,6 +255,17 @@ const text = useLabels<SparklineLabels>(
   () => props.labels,
 )
 
+const readings = () => props.data.filter((v): v is number => v != null)
+const { host, tabindex, mark, ring } = useReadingMenu({
+  // A made-up tour trend is nothing to copy.
+  menu: () => props.menu && !sampling.value,
+  menuItems: () => props.menuItems,
+  items: (b) => [
+    b.copyItem(String(readings().at(-1) ?? ""), b.labels.value.copyValue),
+    b.copyItem(readings().join(", "), b.labels.value.copyAll),
+  ],
+})
+
 const label = computed(() => {
   if (props.ariaLabel) return props.ariaLabel
   const values = series.value[0].values.filter((v): v is number => v != null)
@@ -348,9 +365,12 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
     :viewBox="`0 0 ${width} ${height}`"
     role="img"
     :aria-label="label"
-    :class="ui.root"
+    :class="[ui.root, ring]"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
     data-lp-sparkline
     data-part="root"
+    @contextmenu="host.onContextMenu"
   >
     <defs v-if="area">
       <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
@@ -428,6 +448,8 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
         :style="revealStyle"
       />
     </g>
+    <!-- The menu's anchor is HTML, so it waits in the document's body rather than inside the SVG. -->
+    <Teleport v-if="host.wanted.value && el" :to="el.ownerDocument.body"><LazyMenu v-bind="host.props" /></Teleport>
   </svg>
 
   <!-- Keeps the row's rhythm when a machine has reported nothing yet. -->

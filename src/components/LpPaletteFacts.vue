@@ -29,6 +29,8 @@ import LpSkeleton from "./LpSkeleton.vue"
 import type { PaletteFact } from "./commandPalette"
 import { computed } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { LazyMenu, useReadingMenu } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -43,8 +45,16 @@ const props = withDefaults(
      * fact), dot (its colour), icon, label (name and hint), name, hint, value.
      */
     ui?: UiOverrides<PaletteFactsPart>
+    /**
+     * Right-click menu: over a row, Copy value and Copy with label; Copy all
+     * (every row, a line each), then `menuItems`. Default on; false leaves
+     * the browser's own.
+     */
+    menu?: boolean
+    /** The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { plain: false },
+  { plain: false, menu: true },
 )
 const ui = useUi<PaletteFactsPart>(
   "paletteFacts",
@@ -67,16 +77,41 @@ const shown = computed(() => props.loading && !props.items.length ? Array.from({
 defineSlots<{
   value?: (props: { item: PaletteFact; index: number }) => unknown
 }>()
+
+const valueOf = (item: PaletteFact) => (item.value === undefined ? "" : String(item.value))
+const { host, tabindex, mark, ring } = useReadingMenu<PaletteFact | undefined>({
+  yields: false,
+  menu: () => props.menu && !props.loading,
+  menuItems: () => props.menuItems,
+  title: () => props.title,
+  context: (event) => props.items[Number((event.target as Element | null)?.closest?.("[data-fact]")?.getAttribute("data-fact") ?? -1)],
+  items: (b, item) => {
+    const t = b.labels.value
+    return [
+      ...(item ? [b.copyItem(valueOf(item), t.copyValue), b.copyItem(`${item.label}: ${valueOf(item)}`, t.copyWithLabel)] : []),
+      b.copyItem(props.items.map((it) => `${it.label}: ${valueOf(it)}`).join("\n"), t.copyAll),
+    ]
+  },
+})
 </script>
 
 <template>
-  <section :class="[ui.root, { 'lp-palette-facts--plain': plain }]" :aria-busy="loading || undefined" data-part="root" data-lp-palette-facts>
+  <section
+    :class="[ui.root, { 'lp-palette-facts--plain': plain }, ring]"
+    :aria-busy="loading || undefined"
+    :tabindex="tabindex"
+    :data-lp-menu-host="mark"
+    data-part="root"
+    data-lp-palette-facts
+    @contextmenu="host.onContextMenu"
+  >
     <p v-if="title" :class="ui.title" data-part="title">{{ title }}</p>
     <ul :class="ui.list" data-part="list">
       <li
         v-for="(item, index) in shown"
         :key="index"
         :class="[ui.row, { 'is-current': item.current }]"
+        :data-fact="index"
         data-part="row"
         :aria-current="item.current || undefined"
       >
@@ -98,6 +133,7 @@ defineSlots<{
         </span>
       </li>
     </ul>
+    <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </section>
 </template>
 
