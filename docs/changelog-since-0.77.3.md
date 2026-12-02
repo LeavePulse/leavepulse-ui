@@ -779,9 +779,9 @@ Notable non-`use` exports:
 12. **LpTooltip lazy mount and travel:** reka internals reached through the root context, and `data-tooltip-state`. File: `src/components/LpTooltip.vue`; also LpHoverCard.
 13. **LpLogViewer parsing:** stack trace folding heuristics (Java, Node, Python), ANSI runs, gaps and `seq` dedup. Files: `src/components/logFormat.ts`, `logTools.ts`, `ansi.ts`, `logTail.ts`, `LpLogViewer.vue`.
 14. **Overlay history and page guard:** history.go steps racing pushState, and the router mute. Files: `src/composables/overlayHistory.ts`, `useOverlayHistory.ts`, `usePageGuard.ts`, `src/components/overlay.ts` (global stack).
-0. **Right-click menu host (new, touches ~75 components):** the lazy host and its first-click hand-over
+15. **Video and in-browser transcode:** WebCodecs, abort handling and memory. Files: `src/composables/videoTranscode.ts`, `useVideoMedia.ts`, `LpVideoPlayer.vue`, `LpVideoTrim.vue`, `LpVideoCompress.vue`. Also the sound engine (`src/sound/`, Web Audio context lifecycle).
+16. **Right-click menu host (new, touches ~75 components):** the lazy host and its first-click hand-over
    (`menuOpener.onReady`), `yields` / `MENU_AROUND` (an inner component leaving the click to a row's menu), focus
    return after Shift+F10, Toaster's "Keep open" (it pokes reka's viewport pause events), cross-origin Download
    (fetch to a blob). Files: `src/composables/menuHost.ts`, `menuRoot.ts`, `fieldMenuHost.ts`, `useFieldMenu.ts`,
    `src/components/LazyMenu.vue`, `menuItems.ts`, `menuText.ts`, `LpToaster.vue`, `LpTable.vue` (row menus).
-15. **Video and in-browser transcode:** WebCodecs, abort handling and memory. Files: `src/composables/videoTranscode.ts`, `useVideoMedia.ts`, `LpVideoPlayer.vue`, `LpVideoTrim.vue`, `LpVideoCompress.vue`. Also the sound engine (`src/sound/`, Web Audio context lifecycle).
