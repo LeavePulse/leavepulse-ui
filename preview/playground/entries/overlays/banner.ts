@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Banner",
   description:
-    "A strip across the top of the app for what everyone on it should know: maintenance tonight, a new version ready, a failed payment. LpAlert is a message inside a page; a toast leaves by itself.\n\n- `title`, a description (prop or slot), `#actions`, and `tone` (brand, success, warning, danger, neutral) with its icon.\n- `dismissible` with an `id` remembers the dismissal, so the same banner stays gone across reloads; a new id shows again. `v-model:open` drives it from the app.\n- A status region, so one that appears while the page is open is read out.",
+    "A strip across the top of the app for what everyone on it should know: maintenance tonight, a new version ready, a failed payment. LpAlert is a message inside a page; a toast leaves by itself.\n\n- Its place is LpAppShell's `#banner` slot: across the content region under the header, outside the page's scroll (sticky under the header when the window scrolls). Inside a page column use LpAlert.\n- `title`, a description (prop or slot), `#actions`, and `tone` (brand, success, warning, danger, neutral) with its icon.\n- `dismissible` with an `id` remembers the dismissal, so the same banner stays gone across reloads; a new id shows again. `v-model:open` drives it from the app.\n- A status region, so one that appears while the page is open is read out.",
   components: { LpBanner, LpButton },
   state: () => {
     const s = reactive({ key: 0, reset: () => { try { Object.keys(localStorage).filter((k) => k.includes("lp-banner:demo")).forEach((k) => localStorage.removeItem(k)) } catch { /* storage off */ } s.key++ } })

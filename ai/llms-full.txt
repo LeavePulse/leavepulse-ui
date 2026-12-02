@@ -423,7 +423,10 @@ Example (Alert):
   <LpAlert variant="danger" title="Payment failed">We couldn't charge your card.</LpAlert>
   <p class="-mt-1.5 text-xs text-muted">Screen reader: interrupts and reads it at once (role="alert").</p>
   <LpAlert busy>Collecting data from every source…</LpAlert>
-  <p class="-mt-1.5 text-xs text-muted">busy: the icon spins and the alert is announced politely.</p>
+  <p class="-mt-1.5 text-xs text-muted">busy: the loader takes the icon's place and the alert is announced politely.</p>
+  <LpAlert variant="warning" icon="lucide:wifi-off" title="Reconnecting" busy>Changes are not sent until the connection is back.</LpAlert>
+  <LpAlert icon="lucide:refresh-cw" title="Syncing" busy>Reading the latest state.</LpAlert>
+  <p class="-mt-1.5 text-xs text-muted">busy with its own icon: a turn (refresh, rotate, loader) turns, any other breathes.</p>
   <LpAlert v-if="collecting || collected" :busy="collecting" :variant="collected ? 'success' : 'info'">{{ collected ? "Collected from 6 sources." : "Collecting from 6 sources…" }}</LpAlert>
   <p v-if="collecting || collected" class="-mt-1.5 text-xs text-muted">Once busy ends the alert stays a polite region, so the result replacing "Collecting…" is announced too.</p>
   <LpButton variant="outline" size="sm" class="self-start" :loading="collecting" @click="collect">Collect, then show the result</LpButton>
