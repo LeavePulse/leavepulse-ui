@@ -260,3 +260,6 @@ Pickers, toggles, sliders and editors: each takes `menu` and `menuItems`; `defau
 - LpCheckbox, LpSwitch: inside a required LpFormField with a label, the field's mark is the only one.
 - LpCheckbox, LpSwitch (label after the track): the error line under a labelled control now starts where the label's words do, not under the box. LpRadio has no message line of its own, so it is unchanged.
 - LpCheckbox: new `description` slot, in place of the prop, for a muted line with markup (a link to the terms); it keeps the description's id, so the box is still described by it.
+- LpButton: new `iconEnd`, an icon after the label ("Next →", a link out).
+- LpAppShell: new `#banner` slot (part `banner`), LpBanner's place: across the content region under the header, outside the page's scroll, sticky under the header when the window scrolls. Inside a page column use LpAlert; a banner there reads as a square-cornered alert.
+- LpAlert: with `busy`, its own icon turns only when it is itself a turn (refresh, rotate, loader); any other icon (wifi-off) breathes instead of spinning.
