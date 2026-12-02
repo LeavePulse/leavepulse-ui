@@ -113,11 +113,21 @@ const initials = computed(() => {
   return letters.join("").toUpperCase()
 })
 
+/*
+ * An avatar with a menu is a Tab stop, so Shift+F10 / the menu key reach the
+ * menu, and is named as a picture of whoever it is. Without one it stays out
+ * of the tab order. An app's own `tabindex`, `role` or `aria-label` wins.
+ */
+const hasMenu = computed(() => !!props.menuItems?.length)
+
 // A consumer's `size-20` must beat the preset's `size-9`, not race it.
 const ui = useUi<AvatarPart>(
   "avatar",
   () => ({
-    root: avatar({ size: props.pixelSize ? undefined : props.size, shape: props.shape, ring: props.ring }),
+    root: [
+      avatar({ size: props.pixelSize ? undefined : props.size, shape: props.shape, ring: props.ring }),
+      hasMenu.value ? "outline-none focus-visible:ring-2 focus-visible:ring-ring" : "",
+    ].join(" "),
     image: "size-full object-cover animate-[fade-in_var(--duration-medium)_ease] motion-reduce:animate-none",
     fallback: "",
   }),
@@ -154,7 +164,16 @@ onMounted(() => {
     :title-image="menuHeading && mounted ? src : undefined"
     :title-icon="menuHeading && !src ? icon : undefined"
   >
-    <AvatarRoot data-part="root" :class="rootClass" :style="sizeStyle" v-bind="rest" data-lp-avatar>
+    <AvatarRoot
+      data-part="root"
+      :class="rootClass"
+      :style="sizeStyle"
+      :tabindex="hasMenu ? 0 : undefined"
+      :role="hasMenu ? 'img' : undefined"
+      :aria-label="hasMenu ? alt || menuHeading || initials : undefined"
+      v-bind="rest"
+      data-lp-avatar
+    >
       <AvatarImage v-if="src && mounted" :src="src" :alt="alt" :class="ui.image" data-part="image" />
       <AvatarFallback :class="[ui.fallback, identiconSeed ? 'size-full' : undefined]" data-part="fallback">
         <LpIdenticon v-if="identiconSeed" :seed="identiconSeed" :padding="shape === 'circle' ? 0.24 : 0.14" />

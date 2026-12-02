@@ -133,6 +133,16 @@ const props = withDefaults(
   { variant: "raised", padded: true, interactive: false, as: "div", loading: false },
 )
 
+/*
+ * A card with a menu is a Tab stop of its own, so Shift+F10 / the menu key
+ * reach the menu from the keyboard: a control inside the card may carry a
+ * menu of its own (a link's, a field's), and a card of plain text has nothing
+ * to focus at all. With `actions` the fan's buttons are that stop instead (the
+ * menu key on one of them bubbles to the card's menu), and a card with no
+ * menu adds no stop. An app's own `tabindex` wins.
+ */
+const menuStop = computed(() => !!props.menuItems?.length && !props.actions?.length)
+
 // Merged rather than concatenated: binding the raw `$attrs` would otherwise put the
 // consumer's `class` next to ours and leave the winner to stylesheet order —
 // `class="p-1"` lost to the `p-5` of `padded`. useMergedAttrs merges it in and
@@ -154,6 +164,8 @@ const cardUi = useUi<"root">(
       props.glow && "lp-glow-border",
       // The fan is placed from the card's corner.
       props.actions?.length && "relative",
+      // An outline, not a ring: the skin painter and the accent stripe own box-shadow.
+      menuStop.value && "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     ]
       .filter(Boolean)
       .join(" "),
@@ -212,7 +224,17 @@ const accentStyle = computed(() =>
   <!-- The menu wraps the card only when it has items, so a directive the app
        puts on the card (`v-hint`) reaches its element: see menuWhen.ts. -->
   <MenuWhen :items="allMenuItems" :title="menuTitle" :subtitle="menuSubtitle">
-    <component :is="as" ref="spotlightEl" :class="classes" :style="accentStyle" :aria-busy="loading || undefined" v-bind="rest">
+    <component
+      :is="as"
+      ref="spotlightEl"
+      :class="classes"
+      :style="accentStyle"
+      :aria-busy="loading || undefined"
+      :tabindex="menuStop ? 0 : undefined"
+      :role="menuStop && as === 'div' && menuTitle ? 'group' : undefined"
+      :aria-label="menuStop && as === 'div' && menuTitle ? menuTitle : undefined"
+      v-bind="rest"
+    >
       <!-- The swap only once loading has been asked for: a card that never
            loads keeps its slot as a direct child, so layouts that style the
            card's children (grids, `space-y-*`) are left exactly as they were. -->

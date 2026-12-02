@@ -699,7 +699,7 @@ export const uk: KitLabels = {
   eventCalendar: { previous: "Попередній місяць", next: "Наступний місяць", today: "Сьогодні", more: "Ще {n}", events: "подій: {n}" },
   accordion: { expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   checkboxGroup: { selectAll: "Вибрати все", clear: "Очистити" },
-  terminal: { copy: "Копіювати команди", replay: "Програти знову" },
+  terminal: { copy: "Копіювати команди", replay: "Програти знову", name: "Термінал" },
   marquee: { label: "Стрічка, що прокручується — фокус ставить на паузу" },
   barList: { more: "Ще {n}", less: "Згорнути" },
   select: {

@@ -16,8 +16,13 @@ export interface TerminalLine {
   delay?: number
 }
 
-/** Wording of LpTerminal's right-click menu. */
-export type TerminalLabels = { copy: string; replay: string }
+/** Wording of LpTerminal: its right-click menu and its name. */
+export type TerminalLabels = {
+  copy: string
+  replay: string
+  /** The window's name to a screen reader when there is no `title`. */
+  name: string
+}
 </script>
 
 <script setup lang="ts">
@@ -31,7 +36,9 @@ export type TerminalLabels = { copy: string; replay: string }
  *   scrolled into view and `loop` plays it again after a pause.
  * - The first command has a copy button. A screen reader gets the whole
  *   script as text at once; under reduced motion it is all there from the start.
- * - Its right-click menu copies every command and plays the script again.
+ * - Its right-click menu copies every command and plays the script again;
+ *   Shift+F10 / the menu key open it from the copy button, or from the window
+ *   itself (a Tab stop then) when the script has no command to copy.
  */
 import WindowBar from "./WindowBar.vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
@@ -106,7 +113,7 @@ watch(revealed, (now) => now && play(), { immediate: true })
 watch(() => props.lines, () => revealed.value && play(), { deep: true })
 onBeforeUnmount(() => clearTimeout(timer))
 
-const labels = useLabels<TerminalLabels>("terminal", { copy: "Copy the commands", replay: "Play again" }, () => props.labels)
+const labels = useLabels<TerminalLabels>("terminal", { copy: "Copy the commands", replay: "Play again", name: "Terminal" }, () => props.labels)
 const clipboard = useClipboard()
 const menu = computed<ContextMenuItemDef[]>(() => [
   { label: labels.value.copy, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.lines.filter((l) => l.type === "command").map((l) => l.text).join("\n")) },
@@ -133,7 +140,19 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="el" data-part="root" v-bind="rest" :class="rootClass" data-lp-terminal @contextmenu="forwardContextMenu">
+  <!-- Shift+F10 / the menu key on the copy button open the menu; a script
+       with no command has no copy button, so the window takes the Tab stop. -->
+  <div
+    ref="el"
+    data-part="root"
+    :tabindex="firstCommand ? undefined : 0"
+    role="group"
+    :aria-label="title || labels.name"
+    v-bind="rest"
+    :class="[rootClass, 'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface']"
+    data-lp-terminal
+    @contextmenu="forwardContextMenu"
+  >
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu" :title="title">
     <div class="contents">

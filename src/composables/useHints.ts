@@ -122,19 +122,33 @@ function mark(el: HTMLElement, id: string | null | undefined) {
   else attach(el, id)
 }
 
+/*
+ * On a component whose root is several nodes (an LpAvatar or LpCard with a
+ * menu: the menu's trigger and its portal), Vue hands the directive the
+ * fragment's start anchor, an empty text node. The element it stands for is
+ * the first one after it, as reka resolves its own as-child triggers.
+ */
+export function directiveElement(node: Node): HTMLElement | null {
+  if (node.nodeType === 1) return node as HTMLElement
+  return (node as CharacterData).nextElementSibling as HTMLElement | null
+}
+
 /** `v-hint="'page.feature'"` on the element that represents a feature. */
 export const vHint: Directive<HTMLElement, string | null | undefined> = {
-  mounted(el, binding) {
-    mark(el, binding.value)
+  mounted(node, binding) {
+    const el = directiveElement(node)
+    if (el) mark(el, binding.value)
   },
-  updated(el, binding) {
-    if (binding.value === (idOf.get(el) ?? el.dataset.lpHintPart)) return
+  updated(node, binding) {
+    const el = directiveElement(node)
+    if (!el || binding.value === (idOf.get(el) ?? el.dataset.lpHintPart)) return
     detach(el)
     delete el.dataset.lpHintPart
     mark(el, binding.value)
   },
-  beforeUnmount(el) {
-    detach(el)
+  beforeUnmount(node) {
+    const el = directiveElement(node)
+    if (el) detach(el)
   },
 }
 

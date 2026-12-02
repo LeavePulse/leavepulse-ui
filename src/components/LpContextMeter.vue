@@ -33,7 +33,8 @@ export type ContextMeterLabels = {
  * - After a compaction (a kind shrinks), the dots that change colour do so in
  *   a ripple along the field, each a little after the one before (the whole
  *   ripple starts within --duration-medium), and the bands after it close up.
- * - Right-click (or Shift+F10) copies the breakdown as text.
+ * - Right-click (or Shift+F10 / the menu key on a legend chip, or on the
+ *   meter itself when the legend is hidden) copies the breakdown as text.
  * - To a screen reader: a meter with "84,200 of 200,000 tokens (42%)", then
  *   the legend as a list.
  */
@@ -184,8 +185,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex w-full min-
       </div>
       <!-- The meter itself. Its children are presentational to a screen
            reader, so the legend stays outside it. -->
+      <!-- With the legend there, its chips are the Tab stop the menu key is
+           pressed on; without one the meter itself takes the stop. -->
       <div
         role="meter"
+        :tabindex="hideLegend || !segments.length ? 0 : undefined"
+        class="rounded-inner outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         :aria-label="label ?? text.title"
         aria-valuemin="0"
         :aria-valuemax="limit"

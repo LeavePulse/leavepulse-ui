@@ -141,10 +141,14 @@ watch(() => props.mode, (m) => (shownMode.value = m))
 const menu = computed<ContextMenuItemDef[]>(() => [
   { label: labels.value.copyBefore, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.before) },
   { label: labels.value.copyAfter, icon: "lucide:copy", onSelect: () => void clipboard.copy(props.after) },
-  { label: labels.value.showAll, icon: "lucide:unfold-vertical", separatorBefore: true, disabled: !rows.value.some((r) => r.op === "gap"), onSelect: () => (allShown.value = true) },
+  { label: labels.value.showAll, icon: "lucide:unfold-vertical", separatorBefore: true, disabled: !hasGap.value, onSelect: () => (allShown.value = true) },
   { label: labels.value.unified, selected: shownMode.value === "unified", separatorBefore: true, onSelect: () => (shownMode.value = "unified") },
   { label: labels.value.split, selected: shownMode.value === "split", onSelect: () => (shownMode.value = "split") },
 ])
+
+const hasGap = computed(() => rows.value.some((r) => r.op === "gap"))
+const bodyStop = computed(() => !props.toggle && !hasGap.value)
+const summaryText = computed(() => labels.value.summary.replace("{added}", String(added.value)).replace("{removed}", String(removed.value)))
 
 const open = (at: number) => (opened.value = new Set([...opened.value, at]))
 const tint = (op?: string) => (op === "add" ? "bg-action/10" : op === "remove" ? "bg-danger/10" : "")
@@ -188,7 +192,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <template v-if="unchanged">{{ labels.noChanges }}</template>
         <template v-else>
           <span class="text-action">+{{ added }}</span> <span class="text-danger">−{{ removed }}</span>
-          <span class="sr-only">{{ labels.summary.replace("{added}", String(added)).replace("{removed}", String(removed)) }}</span>
+          <span class="sr-only">{{ summaryText }}</span>
         </template>
       </span>
       <LpSegmented
@@ -208,7 +212,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
       leave-to-class="opacity-0"
     >
-    <div :key="shownMode" :class="ui.body" data-part="body">
+    <!-- With no view switch and no gap button there is nothing in the diff
+         to focus: the body (a scroller anyway) takes the Tab stop, so
+         Shift+F10 / the menu key reach the menu. -->
+    <div
+      :key="shownMode"
+      :class="[ui.body, bodyStop ? 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : '']"
+      :tabindex="bodyStop ? 0 : undefined"
+      :role="bodyStop ? 'group' : undefined"
+      :aria-label="bodyStop ? title || summaryText : undefined"
+      data-part="body"
+    >
       <!-- Which mark is which side, once, rather than a header over line numbers. -->
       <div
         v-if="sides && shownMode === 'unified'"

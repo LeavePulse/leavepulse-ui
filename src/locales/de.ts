@@ -428,7 +428,7 @@ export const de: KitLabels = {
   eventCalendar: { previous: "Vorheriger Monat", next: "Nächster Monat", today: "Heute", more: "+{n} weitere", events: "{n} Termine" },
   accordion: { expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },
   checkboxGroup: { selectAll: "Alle auswählen", clear: "Leeren" },
-  terminal: { copy: "Befehle kopieren", replay: "Erneut abspielen" },
+  terminal: { copy: "Befehle kopieren", replay: "Erneut abspielen", name: "Terminal" },
   marquee: { label: "Laufband – Fokus hält es an" },
   barList: { more: "+{n} weitere", less: "Weniger anzeigen" },
   select: {

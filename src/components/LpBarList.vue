@@ -42,7 +42,8 @@ export interface BarListItem<D = unknown> {
  * - A list to a screen reader, each row "name, value". Rows with `href` are
  *   links; `@select` makes them buttons instead.
  * - Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
- *   a row a right-click menu.
+ *   a row a right-click menu; a plain row then becomes a Tab stop, so
+ *   Shift+F10 / the menu key open it from the keyboard.
  */
 import { useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink } from "./link"
@@ -93,6 +94,8 @@ const rest = computed(() => sorted.value.length - (props.limit ? Math.min(props.
 const total = computed(() => props.items.reduce((sum, i) => sum + Math.max(0, i.value), 0) || 1)
 const shareOf = (item: BarListItem) => Math.max(0, item.value) / total.value
 const pct = (item: BarListItem) => formatNumber(shareOf(item) * 100, locale.value, { maximumFractionDigits: shareOf(item) < 0.1 ? 1 : 0 }) + "%"
+/* Each shown row's menu, built once per render: it also decides whether a plain row is a Tab stop. */
+const menus = computed(() => shown.value.map((item) => props.itemMenu?.(item) ?? []))
 const max = computed(() => Math.max(0, ...props.items.map((i) => i.value)) || 1)
 const locale = useLocale()
 const labels = useLabels<BarListLabels>("barList", { more: "+{n} more", less: "Show less" }, () => props.labels)
@@ -128,12 +131,16 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.roo
 
 <template>
   <ul v-bind="restAttrs" :class="rootClass" data-lp-bar-list data-part="root">
-    <LpContextMenu v-for="(item, i) in shown" :key="item.id ?? item.name + i" :items="itemMenu ? itemMenu(item) : []" :title="item.name">
+    <!-- A plain row (no link, no @select) with an item menu is a Tab stop, as
+         LpTimeline's events are, so Shift+F10 / the menu key reach its menu. -->
+    <LpContextMenu v-for="(item, i) in shown" :key="item.id ?? item.name + i" :items="menus[i]!" :title="item.name">
     <li :class="ui.row" data-part="row">
       <component
         :is="item.href ? linkOf(item.href).is : onSelect ? 'button' : 'div'"
         v-bind="item.href ? linkOf(item.href).props : {}"
         :type="!item.href && onSelect ? 'button' : undefined"
+        :tabindex="!item.href && !onSelect && menus[i]!.length ? 0 : undefined"
+        :role="!item.href && !onSelect && menus[i]!.length ? 'group' : undefined"
         :class="[ui.label, item.href || onSelect ? 'hover:bg-ink/[0.04]' : '']"
         data-part="label"
         :aria-label="`${item.name}, ${fmt(item.value)}${share ? `, ${pct(item)}` : ''}`"

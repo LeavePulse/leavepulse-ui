@@ -130,3 +130,10 @@ export function wantsNativeMenu(event: MouseEvent): boolean {
 export function fromTouch(event: Event): boolean {
   return isTouchRequest(pressFor(event), event as PointerEvent)
 }
+
+/**
+ * The keys that ask for a context menu from the keyboard, for `matchesCombo`:
+ * a component whose own key handling swallows them (a combobox, a canvas)
+ * opens its menu on these itself.
+ */
+export const MENU_KEYS = ["Shift+F10", "ContextMenu"] as const

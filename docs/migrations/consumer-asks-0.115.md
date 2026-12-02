@@ -140,3 +140,13 @@ of the three takes `refusalLabels` and the `refusals` / `refused` parts).
 - LpLogViewer `gap.unavailable`: the reason instead of Load, no `gap-load`. LpCodeBlock `lang="properties"`.
   `usePageGuard({ router })` takes a vue-router Router without a cast.
 - LpContextMenu mounts its panel on first open. LpActionFan's tip is LpTooltip.
+
+## Right-click menus
+
+- LpAvatar (and a face in LpAvatarGroup) with `menuItems` is a Tab stop named by `alt` (`role="img"`), so Shift+F10 / the menu key open its menu; without items it stays out of the tab order. `v-hint` on an avatar or card that carries a menu now lands on its element.
+- LpCard with `menuItems` (and no `actions`) is a Tab stop of its own, named by `menuTitle`; with `actions` the fan's buttons are the stop and the menu key on one opens the card's menu. A card without a menu adds no stop.
+- LpContextMeter with `hideLegend` (or nothing in the legend) makes the meter itself the Tab stop for its menu; with the legend, its chips are.
+- LpBarList: a plain row (no `href`, no `@select`) whose `itemMenu` has items is a Tab stop, as LpTimeline's events are.
+- LpDiff with no `toggle` and no gap button focuses its body (named by `title`, else the +/− summary) for the menu.
+- LpTerminal with no command (so no copy button) is a Tab stop of its own, named by `title` or the new `terminal.name` label.
+- LpCommandPalette: Shift+F10 / the menu key in the filter box open the highlighted row's actions, as Tab and the footer's actions button do.

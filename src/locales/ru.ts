@@ -432,7 +432,7 @@ export const ru: KitLabels = {
   eventCalendar: { previous: "Предыдущий месяц", next: "Следующий месяц", today: "Сегодня", more: "Ещё {n}", events: "событий: {n}" },
   accordion: { expandAll: "Развернуть всё", collapseAll: "Свернуть всё" },
   checkboxGroup: { selectAll: "Выбрать все", clear: "Очистить" },
-  terminal: { copy: "Копировать команды", replay: "Проиграть снова" },
+  terminal: { copy: "Копировать команды", replay: "Проиграть снова", name: "Терминал" },
   marquee: { label: "Прокручивающаяся лента — фокус ставит на паузу" },
   barList: { more: "Ещё {n}", less: "Свернуть" },
   select: {

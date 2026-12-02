@@ -12,6 +12,7 @@ import { useSound } from "../sound/useSound"
 import { matchesCombo } from "../composables/useHotkeys"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { nodeWindow } from "../composables/realm"
+import { MENU_KEYS } from "../composables/menuRoot"
 /*
  * Command palette (⌘K). A centered dialog with a filter box and a keyboard-
  * navigable, grouped command list. Built on reka Dialog (focus trap + overlay);
@@ -287,7 +288,7 @@ const rootCommands = computed<Command[]>(() => mergePaletteCommands([
   ...Object.entries(PALETTE_MODES).flatMap(([key, definition]) => {
     const name = key as PaletteMode
     const children = props.modes?.[name] ?? (name === "commands" ? baseCommands.value.filter(c => !c.href && !c.children && !c.editInPreview)
-      : name === "help" ? [{ id: "palette/help/keys", label: "Keyboard navigation", editInPreview: true, previewComponent: { render: () => h("p", { class: "whitespace-pre-line text-sm leading-relaxed" }, "↑ ↓ Navigate results\nEnter Run or edit\nTab Result actions\nAlt+P Pin a result\nEscape Back or close") } }] : undefined)
+      : name === "help" ? [{ id: "palette/help/keys", label: "Keyboard navigation", editInPreview: true, previewComponent: { render: () => h("p", { class: "whitespace-pre-line text-sm leading-relaxed" }, "↑ ↓ Navigate results\nEnter Run or edit\nTab, Shift+F10 Result actions\nAlt+P Pin a result\nEscape Back or close") } }] : undefined)
     return children ? [{ id: `palette/mode/${name}`, ...definition, label: text.value[name], children, group: text.value.search, remember: false }] : []
   }),
 ], []))
@@ -885,11 +886,32 @@ function moveUp() {
 function movePage(direction: -1 | 1) {
   select(selectedIndex.value + direction * 8, true, direction)
 }
+/*
+ * Some browsers still raise the field's own context menu after the menu key
+ * opened the row's actions (the menu key's event follows its key-up): that
+ * one is swallowed, a right-click on the field later is not.
+ */
+let menuKeyAt = 0
+const MENU_KEY_ECHO_MS = 1000
+function onInputContextMenu(event: MouseEvent) {
+  if (Date.now() - menuKeyAt > MENU_KEY_ECHO_MS) return
+  menuKeyAt = 0
+  event.preventDefault()
+}
 function onPaletteKeydown(event: KeyboardEvent) {
   if (event.isComposing || event.target !== inputRef.value || promptCommand.value) return
   if (matchesCombo(event, "Alt+P")) {
     event.preventDefault()
     togglePin(active.value)
+    return
+  }
+  // Shift+F10 / the menu key: the highlighted row's actions, as the footer's
+  // actions button and a right-click on the row open them.
+  if (active.value && selectedActions.value.length && matchesCombo(event, MENU_KEYS)) {
+    event.preventDefault()
+    event.stopPropagation()
+    menuKeyAt = Date.now()
+    openActions(active.value)
     return
   }
   if (!(["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"] as string[]).includes(event.key)) return
@@ -1275,6 +1297,7 @@ const guardOutside = useOutsideGuard()
             @keydown.backspace="onBackspace"
             @keydown.esc="onEscape"
             @keydown.tab="onTab"
+            @contextmenu="onInputContextMenu"
           />
           <!-- Beside the box: a scope picker, a filter, an "Ask AI" button. -->
           <slot name="search-end" :query="inputQuery" />
