@@ -27,6 +27,12 @@ its class (`socket.gaierror: …`). A traceback after an unrelated line (an info
 record) is an error entry of its own, shown shut by its exception line; after
 the logger's own failure message it stays under that message.
 
+## LpLogViewer: the time column
+
+A row without a `time` keeps the time column's width when any row in the
+stream has one, so a plain stderr line lines up with the timestamped ones
+around it. A stream with no times at all draws no time column.
+
 ## Forms
 
 - **`invalid`** is a prop on LpSwitch, LpCheckbox, LpCheckboxGroup,

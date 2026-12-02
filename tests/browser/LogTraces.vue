@@ -41,6 +41,7 @@ function load(index: number) {
     <LpLogViewer data-testid="raw" :lines="lines" :join-traces="false" :tail="false" height="8rem" />
     <LpLogViewer data-testid="stream" :lines="stream" toolbar tools :tail="false" height="10rem" @gap-load="load($event.index)" />
     <output data-testid="asked">{{ asked }}</output>
+    <LpLogViewer data-testid="mixed" :lines="[{ time: 1000, message: 'with a time' }, { message: 'plain stderr' }]" :tail="false" height="5rem" />
     <LpLogViewer data-testid="many" :lines="many" height="10rem" />
   </main>
 </template>

@@ -61,3 +61,10 @@ test("the user's own command is marked apart, and the toolbar can hide them", as
   await expect(typed).toHaveCount(0)
   await expect(viewer.getByRole("button", { name: "Hide my commands" })).toHaveAttribute("aria-pressed", "true")
 })
+
+test("a row without a time keeps the time column, so its message lines up with the timed rows", async ({ page }) => {
+  const messages = page.getByTestId("mixed").locator("[data-log-row] [data-part=message]")
+  await expect(messages).toHaveCount(2)
+  const [a, b] = await messages.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)))
+  expect(b).toBe(a)
+})

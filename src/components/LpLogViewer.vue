@@ -33,6 +33,7 @@ import { usePersisted } from "../composables/usePersisted"
 import { useClipboard } from "../composables/useClipboard"
 import { useHotkeys } from "../composables/useHotkeys"
 import LpBadge from "./LpBadge.vue"
+import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpIcon from "./LpIcon.vue"
@@ -608,6 +609,18 @@ function cutHighlight(message: string): MessagePart[] {
   return parts
 }
 
+/*
+ * The time column's width: the longest time in the stream, so a row without a
+ * time (a plain stderr line among timestamped ones) keeps the column and its
+ * level and message line up with the rest. No time anywhere, no column.
+ */
+const timeWidth = computed(() => {
+  if (!props.showTime) return 0
+  let widest = 0
+  for (const entry of entries.value) widest = Math.max(widest, fmtTime(entry.line.time).length)
+  return widest
+})
+
 // ── folded stack traces ──────────────────────────────────────────────
 // A folded trace shows its first line and a toggle. Opened by hand, or by a
 // search that hits inside it; closing by hand wins over the search.
@@ -780,8 +793,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
       </div>
     </Transition>
 
+    <!-- Folds away and back when `toolbar` is switched. -->
+    <LpCollapse :open="toolbar">
     <LogViewerToolbar
-      v-if="toolbar"
       ref="toolbarEl"
       v-model:query="query"
       v-model:levels="levels"
@@ -802,6 +816,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
       @copy="copySelection"
       @download="downloadSelection()"
     />
+    </LpCollapse>
 
     <!-- `instant`: this viewer decides for itself when a jump animates (see
          rideToBottom) and restores scrollTop directly after prepending older
@@ -913,8 +928,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
 
           <!-- timestamp -->
           <span
-            v-if="showTime"
+            v-if="showTime && timeWidth"
             :class="ui.time" data-part="time"
+            :style="{ minWidth: `${timeWidth}ch` }"
           >{{ fmtTime(line.time) }}</span>
 
           <!-- level chip -->
