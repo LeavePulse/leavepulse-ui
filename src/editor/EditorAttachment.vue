@@ -51,3 +51,23 @@ watch(
     <span v-else class="rounded-md bg-ink/[0.06] px-1 text-[0.85em] text-muted">{{ id.split(":")[0] }}</span>
   </NodeViewWrapper>
 </template>
+
+<style>
+/* An attached file in a line of text, and the ghost a deleted one leaves (attachments.ts). */
+.lp-rich-doc .lp-attachment {
+  margin: 0 1px;
+  white-space: nowrap;
+}
+.lp-rich-doc .lp-attachment-ghost {
+  display: inline-block;
+  pointer-events: none;
+  vertical-align: -0.3em;
+}
+.lp-rich-doc .lp-attachment-ghost > * {
+  vertical-align: top;
+}
+.lp-rich-doc .lp-attachment.ProseMirror-selectednode [data-part="file"] {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+</style>

@@ -32,9 +32,8 @@ import LpInput from "../components/LpInput.vue"
 import LpRollingText from "../components/LpRollingText.vue"
 import LpSkeleton from "../components/LpSkeleton.vue"
 import LpTooltip from "../components/LpTooltip.vue"
-import LpButton from "../components/LpButton.vue"
-import FileRefusals, { FILE_REFUSALS_LABELS, FILE_REFUSALS_UI, type FileRefusalsLabels } from "../components/FileRefusals.vue"
-import { mergeClass } from "../composables/useMergedClass"
+import EditorFieldTools, { fieldUi } from "./EditorFieldTools.vue"
+import type { FileRefusalsLabels } from "../components/FileRefusals.vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import type { FileRejection } from "../composables/useFileDrop"
 import { useFormDraft } from "../composables/useFormDraft"
@@ -317,27 +316,9 @@ const attachments = useEditorAttachments(editor, files, {
   onOverLimit: (n, limit) => refusals.value?.overLimit(n, limit),
 })
 // A refused file is shown and said in the field (FileRefusals, as LpDropzone's), not dropped in silence.
-const refusals = ref<InstanceType<typeof FileRefusals> | null>(null)
-const limits = useLabels<FileRefusalsLabels>("fileRefusals", FILE_REFUSALS_LABELS, () => props.refusalLabels)
-// The paperclip stays a stop (aria-disabled, not disabled) once full, so its tip can say why.
-const attachTip = computed(() =>
-  attachments.full.value ? limits.value.full.replace("{limit}", String(attachments.limit.value)) : text.value.attach,
-)
+const refusals = ref<InstanceType<typeof EditorFieldTools> | null>(null)
 
-const ui = useUi<RichEditorPart>(
-  "richEditor",
-  () => ({
-    field: mergeClass(
-      "lp-rich-frame relative flex min-w-0 flex-col rounded-control border bg-surface-soft text-sm text-ink transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none focus-within:border-brand focus-within:ring-2 focus-within:ring-ring data-[dragging]:border-dashed data-[dragging]:border-brand data-[dragging]:bg-brand/5",
-      props.invalid ? "border-danger focus-within:border-danger focus-within:ring-danger-soft" : "border-line",
-    ),
-    attach: "absolute bottom-1 end-1 size-7 text-muted hover:text-ink",
-    ...FILE_REFUSALS_UI,
-    // On the field's bottom edge, clear of the paperclip.
-    refusals: mergeClass(FILE_REFUSALS_UI.refusals, "inset-x-2 bottom-1.5 pe-9"),
-  }),
-  () => props.ui,
-)
+const ui = useUi<RichEditorPart>("richEditor", () => fieldUi(props.invalid), () => props.ui)
 
 /* A draft kept across a reload, with `draftKey`: the document without its file chips. */
 const drafted = shallowRef<JSONContent | null>(null)
@@ -810,22 +791,16 @@ defineExpose({ editor, plainText })
       </div>
     </div>
 
-    <LpTooltip v-if="field && attachments.active.value && editable" :content="attachTip" label>
-      <LpButton
-        variant="ghost"
-        size="xs"
-        square
-        :class="ui.attach"
-        data-part="attach"
-        :aria-label="attachTip"
-        :aria-disabled="attachments.full.value ? 'true' : undefined"
-        :data-full="attachments.full.value ? '' : undefined"
-        @click="attachments.pick(editor?.view.dom)"
-      >
-        <LpIcon name="lucide:paperclip" :size="16" />
-      </LpButton>
-    </LpTooltip>
-    <FileRefusals v-if="field && attachments.active.value" ref="refusals" :ui="ui" :labels="refusalLabels" :max-bytes="attachments.maxBytes()" :max-files="attachments.limit.value" />
+    <EditorFieldTools
+      v-if="field && attachments.active.value"
+      ref="refusals"
+      :attachments="attachments"
+      :editable="editable"
+      :ui="ui"
+      :attach-label="text.attach"
+      :refusal-labels="refusalLabels"
+      :near="() => editor?.view.dom"
+    />
 
     <EditorPickMenu
       ref="menu"
@@ -841,37 +816,6 @@ defineExpose({ editor, plainText })
 </template>
 
 <style>
-.lp-rich-doc.lp-rich-field {
-  min-height: calc(var(--lp-rows, 1) * 1.5em + 1rem);
-  max-height: calc(var(--lp-max-rows, 8) * 1.5em + 1rem);
-  overflow-y: auto;
-  padding: 0.5rem 0.75rem;
-  font-size: inherit;
-  line-height: 1.5;
-  container-type: normal;
-}
-.lp-rich-frame[data-attach] .lp-rich-field {
-  padding-inline-end: 2.5rem;
-}
-.lp-rich-doc.lp-rich-field > * + * {
-  margin-top: 0;
-}
-.lp-rich-doc .lp-attachment {
-  margin: 0 1px;
-  white-space: nowrap;
-}
-.lp-rich-doc .lp-attachment-ghost {
-  display: inline-block;
-  pointer-events: none;
-  vertical-align: -0.3em;
-}
-.lp-rich-doc .lp-attachment-ghost > * {
-  vertical-align: top;
-}
-.lp-rich-doc .lp-attachment.ProseMirror-selectednode [data-part="file"] {
-  border-color: var(--color-brand);
-  box-shadow: 0 0 0 2px var(--color-ring);
-}
 .lp-rich-doc {
   min-height: 10rem;
   padding: 1.5rem 3rem;
@@ -1116,13 +1060,6 @@ defineExpose({ editor, plainText })
 }
 .lp-rich-doc div[data-type="details"]:not(.is-open) div[data-type="detailsContent"] {
   display: none;
-}
-.lp-rich-doc .is-empty::before {
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-  color: color-mix(in srgb, var(--color-muted) 70%, transparent);
 }
 .lp-rich-doc .lp-live-syntax {
   display: inline-grid;

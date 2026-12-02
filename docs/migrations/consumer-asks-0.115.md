@@ -86,6 +86,11 @@ of the three takes `refusalLabels` and the `refusals` / `refused` parts).
   LpTextarea and puts a pasted or dropped picture at the caret like a word. `v-model:files` follows the order
   in the text; `plainText()` gives "[name]" for each file. Plugins kept in reactive state work (they used to
   throw `storage.host is null` on paste).
+- **`LpTextarea attachmentsPlace="inline"`** does the same without leaving LpTextarea: `v-model` stays a string
+  with "[name]" for each picture, `v-model:files` holds the files in text order. The field is a small editor
+  loaded on first use (its own chunk: TipTap's core and ProseMirror, about 133 KB gzip, none of the document
+  editor); a plain textarea stands in until it arrives. A string set from outside turns "[name]" back into chips
+  for files in `files`; other brackets stay text, and unnamed files keep their chips at the end.
 
 ## Drafts
 

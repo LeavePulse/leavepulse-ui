@@ -830,7 +830,8 @@ the name on the bar and the figure at the end.
 - A list to a screen reader, each row "name, value". Rows with `href` are
   links; `@select` makes them buttons instead.
 - Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
-  a row a right-click menu.
+  a row a right-click menu; a plain row then becomes a Tab stop, so
+  Shift+F10 / the menu key open it from the keyboard.
 
 Props:
 - items: BarListItem<unknown>[]
@@ -2260,7 +2261,8 @@ Or the same as one bar (`variant="bar"`).
 - After a compaction (a kind shrinks), the dots that change colour do so in
   a ripple along the field, each a little after the one before (the whole
   ripple starts within --duration-medium), and the bands after it close up.
-- Right-click (or Shift+F10) copies the breakdown as text.
+- Right-click (or Shift+F10 / the menu key on a legend chip, or on the
+  meter itself when the legend is hidden) copies the breakdown as text.
 - To a screen reader: a meter with "84,200 of 200,000 tokens (42%)", then
   the legend as a list.
 
@@ -10718,7 +10720,9 @@ page, an onboarding demo, the empty state of a console tab.
   scrolled into view and `loop` plays it again after a pause.
 - The first command has a copy button. A screen reader gets the whole
   script as text at once; under reduced motion it is all there from the start.
-- Its right-click menu copies every command and plays the script again.
+- Its right-click menu copies every command and plays the script again;
+  Shift+F10 / the menu key open it from the copy button, or from the window
+  itself (a Tab stop then) when the script has no command to copy.
 
 Props:
 - lines: TerminalLine[]
@@ -10758,7 +10762,7 @@ Props:
 - counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute: under the box, or with `attachments` inside its frame, at the bottom end beside the paperclip, on a line of its own under the text.
 - draftKey?: string — Keep what is typed across a reload under this key (the kit's storage): a half-written message or note survives a refresh. Handed back when the field mounts empty; dropped once it is empty again (sent or cleared).
 - attachments?: boolean — Files can be attached: pasted, dropped on the box or picked with the paperclip in its corner, and listed under it as chips (`v-model:files`).
-- attachmentsPlace?: "below" | "inside" = "below" — Where attached files show. `below`: chips under the box. `inside`: the box's frame takes in the chips above the text, so the pictures sit in the field with the words, as in a message composer.
+- attachmentsPlace?: "inline" | "below" | "inside" = "below" — Where attached files show. `below`: chips under the box. `inside`: the box's frame takes in the chips above the text, so the pictures sit in the field with the words, as in a message composer. `inline`: the pictures sit in the text itself, at the caret, like a word ("see [picture] here"), which a <textarea> cannot draw: the box is an editor field, loaded on first use (a plain textarea stands in until then). `v-model` stays a string, each file in it as "[name]"; `v-model:files` holds the files in the order the text does. A text set from outside gets its "[name]" back as chips for the files in `files` of those names; any other "[...]" stays text, and a file the text does not name keeps its chip at the end. Not inline: Ctrl+Z of a value set from outside (the field's own undo works), `maxlength` (counted, not enforced), the drop overlay (the frame goes dashed instead), the chip parts (`file`, `thumb`… : inline chips keep their own look) and the app-wide `control` part. Without `autosize` it holds `rows` and scrolls. Switched at runtime, text and files stay: leaving `inline` keeps the "[name]" in the text, coming back turns them into chips again.
 - accept?: string — Same syntax as a file input's: "image/*", ".pdf,.txt". Checked on a paste and a drop too.
 - maxBytes?: number — Largest file attached, in bytes; bigger ones are `rejected`.
 - maxFiles?: number = 10 — How many files may be attached. A file past it is refused (shown and said as any refusal, `rejected` with cause "count") and the paperclip says the limit is reached. Live: raised, more fit; lowered under the files already attached, none is dropped: the last ones past it are marked over the limit (and it is said) until enough are removed.
@@ -10781,6 +10785,8 @@ Example (Textarea):
   <LpTextarea v-model="value" label="Broadcast" counter maxlength="200" placeholder="Server restarts in 5 minutes…" />
   <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" :max-files="3" counter maxlength="500" label="Bug report" hint="Paste or drop up to three screenshots." :rows="3" />
   <LpTextarea v-model="message" v-model:files="pictures" attachments attachments-place="inside" accept="image/*" label="Message" hint="The pictures sit in the field, above the text." autosize :rows="2" />
+  <LpTextarea v-model="steps" v-model:files="stepShots" attachments attachments-place="inline" accept="image/*" :max-files="5" counter maxlength="1000" label="Bug report, pictures in the text" hint="Paste a screenshot where it belongs: after the step it shows." placeholder="1. Open settings…" autosize :rows="3" />
+  <p class="mt-1 break-words font-mono text-xs text-muted">{{ JSON.stringify(steps) }} · {{ stepShots.map((f) => f.name).join(", ") || "no files" }}</p>
 </div>
 ```
 

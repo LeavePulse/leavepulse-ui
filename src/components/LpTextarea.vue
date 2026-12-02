@@ -52,6 +52,8 @@ import LpButton from "./LpButton.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import LpTooltip from "./LpTooltip.vue"
+import TextareaInline from "./TextareaInline.vue"
+import { inlineTextWithoutFiles } from "../editor/inlineText"
 
 const props = withDefaults(defineProps<{
     /** Contextual palette metadata; false excludes this control. */
@@ -96,9 +98,23 @@ const props = withDefaults(defineProps<{
   /**
    * Where attached files show. `below`: chips under the box. `inside`: the
    * box's frame takes in the chips above the text, so the pictures sit in the
-   * field with the words, as in a message composer.
+   * field with the words, as in a message composer. `inline`: the pictures
+   * sit in the text itself, at the caret, like a word ("see [picture] here"),
+   * which a <textarea> cannot draw: the box is an editor field, loaded on
+   * first use (a plain textarea stands in until then). `v-model` stays a
+   * string, each file in it as "[name]"; `v-model:files` holds the files in
+   * the order the text does. A text set from outside gets its "[name]" back as
+   * chips for the files in `files` of those names; any other "[...]" stays
+   * text, and a file the text does not name keeps its chip at the end. Not
+   * inline: Ctrl+Z of a value set from outside (the field's own undo works),
+   * `maxlength` (counted, not enforced), the drop overlay (the frame goes
+   * dashed instead), the chip parts (`file`, `thumb`… : inline chips keep
+   * their own look) and the app-wide `control` part. Without `autosize` it
+   * holds `rows` and scrolls. Switched at runtime, text and files stay:
+   * leaving `inline` keeps the "[name]" in the text, coming back turns them
+   * into chips again.
    */
-  attachmentsPlace?: "below" | "inside"
+  attachmentsPlace?: "below" | "inside" | "inline"
   /** Same syntax as a file input's: "image/*", ".pdf,.txt". Checked on a paste and a drop too. */
   accept?: string
   /** Largest file attached, in bytes; bigger ones are `rejected`. */
@@ -147,6 +163,8 @@ const files = defineModel<File[]>("files", { default: () => [] })
 
 const outerFieldOf = useField()
 const hasField = computed(() => wrapsItself(props, outerFieldOf))
+// `inline`: the files in the text itself, drawn by an editor field (TextareaInline).
+const inline = computed(() => !!props.attachments && props.attachmentsPlace === "inline")
 
 // class/style lay out the field when there is one, and style the <textarea>
 // when it stands alone; every other attr (name, maxlength, autofocus, @blur…)
@@ -177,7 +195,8 @@ const box = ref<HTMLTextAreaElement | null>(null)
 // Ctrl+Z that always works, a value set from outside included (see useTextHistory).
 const history = useTextHistory(box, { value: () => props.modelValue ?? "", enabled: () => !field.value.disabled && attrs.readonly === undefined })
 // A draft kept across a reload, with `draftKey`.
-useFieldDraft({ key: () => props.draftKey, value: () => props.modelValue, restore: (text) => emit("update:modelValue", text) })
+// Inline, the files' "[name]" are left out of it: a file cannot be kept.
+useFieldDraft({ key: () => props.draftKey, value: () => (inline.value ? inlineTextWithoutFiles(props.modelValue ?? "", files.value) : props.modelValue), restore: (text) => emit("update:modelValue", text) })
 
 // Measured rather than styled with `field-sizing: content`, which WebKit does
 // not have: an app in a WebKitGTK window would keep a fixed box.
@@ -211,7 +230,8 @@ const attach = useAttachments(files, {
   accept: () => props.accept,
   maxBytes: () => props.maxBytes,
   maxFiles: () => props.maxFiles,
-  enabled: () => !!props.attachments && !field.value.disabled && attrs.readonly === undefined,
+  // Inline, the editor field takes the files itself.
+  enabled: () => !!props.attachments && !inline.value && !field.value.disabled && attrs.readonly === undefined,
   onRejected: (refused) => {
     refusals.value?.show(refused)
     emit("rejected", refused)
@@ -255,7 +275,7 @@ const ui = useUi<TextareaPart>(
     ),
     // Under the box; with attachments, a line of its own at the frame's bottom,
     // as tall as the paperclip and ending just before it, so the two sit side by side.
-    counter: props.attachments ? "mb-1 flex h-7 items-center justify-end ps-3 pe-9" : "mt-1 flex justify-end",
+    counter: props.attachments && !inline.value ? "mb-1 flex h-7 items-center justify-end ps-3 pe-9" : "mt-1 flex justify-end",
     // With attachments: the frame around the text (and, `inside`, the chips), wearing the box's border, fill and focus ring.
     frame: mergeClass(
       "relative flex flex-col rounded-control border bg-surface-soft transition-[border-color,background-color,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
@@ -296,6 +316,35 @@ const boxBinds = computed(() => ({
   style: hasField.value || props.attachments ? undefined : (attrs.style as never),
 }))
 
+// EditorField's props with `attachmentsPlace="inline"`: the textarea's, read the way the field takes them.
+const inlineField = computed(() => ({
+  placeholder: props.placeholder,
+  rows: props.rows ?? 4,
+  maxRows: props.autosize ? Math.max(props.maxRows, props.rows ?? 4) : (props.rows ?? 4),
+  editable: !field.value.disabled && attrs.readonly === undefined,
+  invalid: field.value.invalid,
+  accept: props.accept,
+  maxBytes: props.maxBytes,
+  maxFiles: props.maxFiles,
+  attachLabel: labels.value.attach,
+  removeLabel: labels.value.remove,
+  refusalLabels: props.refusalLabels,
+  ui: { frame: ui.value.frame, control: props.ui?.control, attach: ui.value.attach, refusals: ui.value.refusals, refused: ui.value.refused },
+  class: hasField.value ? undefined : (attrs.class as string),
+  style: hasField.value ? undefined : (attrs.style as never),
+  attributes: {
+    id: field.value.id,
+    // A <label for> does not name an editable <div>: the label's id does (LpFormField writes it as `${id}-label`).
+    "aria-labelledby": field.value.labelId ?? (hasField.value && props.label ? `${field.value.id}-label` : undefined),
+    "aria-describedby": boxBinds.value["aria-describedby"],
+    "aria-invalid": field.value.invalid ? "true" : undefined,
+    "aria-required": field.value.required ? "true" : undefined,
+    "aria-readonly": field.value.disabled ? "true" : undefined,
+    "aria-label": typeof attrs["aria-label"] === "string" ? attrs["aria-label"] : undefined,
+    "data-lp-textarea": "",
+  },
+}))
+
 usePaletteControl({ label: () => props.label, disabled: () => field.value.disabled, invalid: () => field.value.invalid, editorProps: () => ({ label: undefined, hint: undefined, error: undefined }) })
 </script>
 
@@ -309,6 +358,17 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       v-bind="boxBinds"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value); fit()"
       @contextmenu="menuHost.onContextMenu"
+    />
+    <TextareaInline
+      v-else-if="inline"
+      v-model:files="files"
+      :model-value="modelValue"
+      :field="inlineField"
+      :box="boxBinds"
+      :control="mergeClass(ui.control, hasField ? '' : (attrs.class as string))"
+      data-lp-textarea-inline
+      @update:model-value="(text: string) => $emit('update:modelValue', text)"
+      @rejected="(reason: FileRejection[]) => $emit('rejected', reason)"
     />
     <!-- Out of scroll anchoring: switching attachmentsPlace grows the frame's
          top row while the row under it shrinks, and a browser anchoring the
@@ -404,7 +464,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
     </div>
     <!-- Folds away and back when `counter` is switched; flow-root keeps the
          counter's top margin inside the fold, so nothing jumps when it ends. -->
-    <LpCollapse v-if="!attachments" :open="counter" class="flow-root">
+    <LpCollapse v-if="!attachments || inline" :open="counter" class="flow-root">
       <div :class="ui.counter" data-part="counter">
         <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
       </div>

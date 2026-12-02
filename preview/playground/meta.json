@@ -19053,11 +19053,12 @@
    },
    {
     "name": "attachmentsPlace",
-    "type": "\"below\" | \"inside\" | undefined",
+    "type": "\"inline\" | \"below\" | \"inside\" | undefined",
     "required": false,
     "default": "\"below\"",
-    "description": "Where attached files show. `below`: chips under the box. `inside`: the\nbox's frame takes in the chips above the text, so the pictures sit in the\nfield with the words, as in a message composer.",
+    "description": "Where attached files show. `below`: chips under the box. `inside`: the\nbox's frame takes in the chips above the text, so the pictures sit in the\nfield with the words, as in a message composer. `inline`: the pictures\nsit in the text itself, at the caret, like a word (\"see [picture] here\"),\nwhich a <textarea> cannot draw: the box is an editor field, loaded on\nfirst use (a plain textarea stands in until then). `v-model` stays a\nstring, each file in it as \"[name]\"; `v-model:files` holds the files in\nthe order the text does. A text set from outside gets its \"[name]\" back as\nchips for the files in `files` of those names; any other \"[...]\" stays\ntext, and a file the text does not name keeps its chip at the end. Not\ninline: Ctrl+Z of a value set from outside (the field's own undo works),\n`maxlength` (counted, not enforced), the drop overlay (the frame goes\ndashed instead), the chip parts (`file`, `thumb`… : inline chips keep\ntheir own look) and the app-wide `control` part. Without `autosize` it\nholds `rows` and scrolls. Switched at runtime, text and files stay:\nleaving `inline` keeps the \"[name]\" in the text, coming back turns them\ninto chips again.",
     "choices": [
+     "inline",
      "below",
      "inside"
     ]
