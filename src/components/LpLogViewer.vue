@@ -608,7 +608,7 @@ const traceBelow = ref<LogLine | null>(null)
 const folded = (line: LogLine) => props.joinTraces && isTrace(line.message)
 function hitInTrace(line: LogLine): boolean {
   if (!term.value) return false
-  const rest = line.message.slice(line.message.indexOf("\n") + 1)
+  const rest = traceHead(line.message).rest
   if (regex.value) return !!pattern.value?.test(rest)
   return rest.toLowerCase().includes(term.value.toLowerCase())
 }
@@ -646,9 +646,10 @@ function gapLabel(gap: NonNullable<LogLine["gap"]>): string {
 /* What a row prints: its first line (and the trace under it when open), or the whole message. */
 function segmentsOf(line: LogLine, n: number): { text: string; runs: LogLine["runs"]; block: boolean }[] {
   if (folded(line)) {
-    const head = traceHead(line.message).head
-    const out = [{ text: head, runs: line.runs, block: false }]
-    if (!virtualise.value && traceOpen(n, line)) out.push({ text: line.message.slice(head.length + 1), runs: undefined, block: true })
+    const { head, rest } = traceHead(line.message)
+    // The colour runs belong to the first line; a head taken from further down has none.
+    const out = [{ text: head, runs: line.message.startsWith(head) ? line.runs : undefined, block: false }]
+    if (!virtualise.value && traceOpen(n, line)) out.push({ text: rest, runs: undefined, block: true })
     return out
   }
   // Virtualised rows must stay one row tall: a multi-line message is shown on one line with ↵ marks.

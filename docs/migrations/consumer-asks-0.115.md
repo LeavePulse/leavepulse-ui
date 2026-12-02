@@ -18,6 +18,15 @@ search, number, tag, colour, palette, code, rename and signature-name fields.
 - A test that pressed Ctrl+Z and expected the whole typed phrase to vanish
   at once now sees one word go per press.
 
+## LpLogViewer: Python tracebacks
+
+A Python traceback folds whole: frames, code over several lines, the `^^^` /
+`~~~` markers, `...<n lines>...`, blank lines and chained tracebacks ("The
+above exception was the direct cause…"), up to the exception's line, whatever
+its class (`socket.gaierror: …`). A traceback after an unrelated line (an info
+record) is an error entry of its own, shown shut by its exception line; after
+the logger's own failure message it stays under that message.
+
 ## Forms
 
 - **`invalid`** is a prop on LpSwitch, LpCheckbox, LpCheckboxGroup,

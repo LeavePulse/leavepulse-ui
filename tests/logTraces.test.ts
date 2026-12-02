@@ -59,5 +59,52 @@ test("isTrace and traceHead read a folded message", () => {
   const { line } = joinTraces(java)[1]!
   expect(isTrace(line.message)).toBe(true)
   expect(isTrace("two\nplain lines")).toBe(false)
-  expect(traceHead(line.message)).toEqual({ head: "12:00:02 ERROR request failed", more: 6 })
+  expect(traceHead(line.message)).toMatchObject({ head: "12:00:02 ERROR request failed", more: 6 })
+})
+
+describe("Python 3.11+ tracebacks, as docker logs hand them over", () => {
+  const sample = [
+    '{"event": "nats_bus_ready", "level": "info"}',
+    "Traceback (most recent call last):",
+    '  File "/app/resolver.py", line 47, in resolve',
+    "    infos = await self._loop.getaddrinfo(",
+    "            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "    ...<5 lines>...",
+    "    )",
+    "    ^",
+    '  File "/usr/lib/socket.py", line 989, in getaddrinfo',
+    "    for res in _socket.getaddrinfo(host, port):",
+    "               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^",
+    "socket.gaierror: [Errno -2] Name or service not known",
+    "",
+    "The above exception was the direct cause of the following exception:",
+    "",
+    "Traceback (most recent call last):",
+    '  File "/app/bot.py", line 19, in run',
+    "    await run_bot()",
+    "app.core.bus.BusUnavailable: down",
+    "logging in using static token",
+  ].map((message) => ({ message }))
+
+  test("markers, code over several lines, the chain and any exception class stay in one entry", () => {
+    const out = joinTraces(sample)
+    expect(out.map((e) => e.n)).toEqual([0, 1, 19])
+    expect(out[1]!.line.message).toContain("The above exception was the direct cause")
+    expect(out[1]!.line.message.split("\n").at(-1)).toBe("app.core.bus.BusUnavailable: down")
+    // No blank lines left inside.
+    expect(out[1]!.line.message).not.toMatch(/\n\s*\n/)
+  })
+
+  test("after an unrelated info line the traceback is an error entry of its own, summed up by its exception", () => {
+    const out = joinTraces(sample)
+    expect(out[0]!.line.level).toBeUndefined()
+    expect(out[1]!.line.level).toBe("error")
+    expect(traceHead(out[1]!.line.message).head).toBe("app.core.bus.BusUnavailable: down")
+  })
+
+  test("a logger's own failure message keeps its traceback", () => {
+    const out = joinTraces(["Unhandled exception in task", "Traceback (most recent call last):", '  File "a.py", line 1, in <module>', "KeyboardInterrupt"].map((message) => ({ message })))
+    expect(out).toHaveLength(1)
+    expect(traceHead(out[0]!.line.message).head).toBe("Unhandled exception in task")
+  })
 })

@@ -299,74 +299,110 @@ export function rowSpan(from: number, to: number): [number, number] {
 
 /*
  * Stack traces. A runtime writes one error over many lines (Java's `\tat`
- * frames and `Caused by:`, Node's `    at`, Python's `File "…", line n`), and a
- * stream that delivers them line by line made one error look like thirty:
- * thirty rows, thirty hits for a search, thirty in the error count. Those
- * lines belong to the line before them.
+ * frames and `Caused by:`, Node's `    at`, Python's traceback), and a stream
+ * that delivers them line by line made one error look like thirty: thirty
+ * rows, thirty hits for a search, thirty in the error count. Those lines
+ * belong to one entry.
  */
 const FRAME = /^\s+at\s+\S/
-const PY_FRAME = /^\s+File ".+", line \d+/
-const TRACE_TAIL = /^\s*(?:\.\.\. \d+ (?:more|common frames omitted)|Caused by: |Suppressed: |Traceback \(most recent call last\):)/
+const JAVA_TAIL = /^\s*(?:\.\.\. \d+ (?:more|common frames omitted)|Caused by: |Suppressed: )/
 const EXCEPTION = /^[\w$.]*(?:Exception|Error|Throwable|Panic)\b(?::.*)?$/
+const PY_START = /^Traceback \(most recent call last\):\s*$/
+/* The sentences Python puts between the tracebacks of a chain. */
+const PY_CHAIN = /^(?:The above exception was the direct cause of the following exception:|During handling of the above exception, another exception occurred:)\s*$/
+/* The line that ends a Python traceback: the exception's (dotted) class, and its message after a colon. */
+const PY_END = /^[A-Za-z_][\w.]*(?::\s.*|:)?$/
+/* A line written by the logger that the traceback belongs to: it was about a failure. */
+const FAILURE_WORDS = /\b(?:error|exception|fail(?:ed|ure)?|crash(?:ed)?|traceback|unhandled|fatal)\b/i
+const CALM_JSON = /"level"\s*:\s*"(?:info|debug|trace)"/i
 
-/** The kind of trace line a message is, or null for an ordinary line. */
-function traceKind(message: string): "frame" | "py-frame" | "tail" | null {
-  if (FRAME.test(message)) return "frame"
-  if (PY_FRAME.test(message)) return "py-frame"
-  if (TRACE_TAIL.test(message)) return "tail"
-  return null
-}
-
-/** True when a message spans lines and the lines after the first read as a stack trace. */
+/** True when a message spans lines and reads as a stack trace. */
 export function isTrace(message: string): boolean {
-  const cut = message.indexOf("\n")
-  if (cut < 0) return false
-  return message.slice(cut + 1).split(/\r?\n/).some((rest) => traceKind(rest) !== null || EXCEPTION.test(rest.trim()))
-}
-
-/** The first line of a message and how many follow it. */
-export function traceHead(message: string): { head: string; more: number } {
   const lines = message.split(/\r?\n/)
-  return { head: lines[0]!, more: lines.length - 1 }
+  if (lines.length < 2) return false
+  return lines.some((l, i) => PY_START.test(l) || FRAME.test(l) || JAVA_TAIL.test(l) || (i > 0 && EXCEPTION.test(l.trim())))
 }
 
 /**
- * Folds the lines of each stack trace into the line that opened it: the
- * frames, `Caused by:` and `... n more`, a Python frame's code line, and the
- * exception's own line just before its frames or just after them. A line from
- * another source never joins. Each entry keeps the index of its first line; a
- * folded line with no level of its own reads as an error.
+ * What a folded trace shows while shut, and the rest. A Python traceback that
+ * stands alone is summed up by its last line, the exception, which is what a
+ * reader wants first; anything else by its first line.
+ */
+export function traceHead(message: string): { head: string; rest: string; more: number } {
+  const lines = message.split(/\r?\n/)
+  if (PY_START.test(lines[0]!)) {
+    for (let i = lines.length - 1; i > 0; i--) {
+      if (PY_END.test(lines[i]!) && !PY_CHAIN.test(lines[i]!)) return { head: lines[i]!, rest: message, more: lines.length }
+    }
+  }
+  return { head: lines[0]!, rest: lines.slice(1).join("\n"), more: lines.length - 1 }
+}
+
+/**
+ * Folds the lines of each stack trace into one entry.
+ *
+ * - Java and Node: the frames, `Caused by:` and `... n more`, and the
+ *   exception's line just before its frames, join the line before them.
+ * - Python: from `Traceback (most recent call last):` to the exception's line
+ *   everything belongs to it (frames, the code under them over several lines,
+ *   the ^^^ and ~~~ markers, `...<n lines>...`, blank lines), and a chain
+ *   sentence ("The above exception was the direct cause…") carries the trace
+ *   on into the next traceback. The traceback joins the line before it when
+ *   that line was about a failure (the logger's `log.exception` message);
+ *   after an unrelated line it is an entry of its own.
+ *
+ * A line from another source, a gap row or a typed command never joins. Each
+ * entry keeps the index of its first line; a folded entry with no level of its
+ * own, or one a traceback opens, reads as an error.
  */
 export function joinTraces<L extends { message: string; level?: string; source?: string; gap?: unknown; origin?: string }>(lines: readonly L[]): { line: L; n: number }[] {
-  const out: { line: L; n: number; parts: string[]; open: boolean }[] = []
-  let previousKind: ReturnType<typeof traceKind> = null
+  const out: { line: L; n: number; parts: string[]; opened: boolean }[] = []
+  /* Inside a Python traceback: "body" until its exception line, "chain" right after one, where a chain sentence may follow. */
+  let py: "body" | "after" | null = null
+  let javaTrace = false
   for (let n = 0; n < lines.length; n++) {
     const line = lines[n]!
+    const text = line.message
     const head = out[out.length - 1]
-    const kind = traceKind(line.message)
-    const sameSource = !!head && head.line.source === line.source
-    const nextIsFrame = n + 1 < lines.length && traceKind(lines[n + 1]!.message) === "frame"
-    // A gap row and a typed command never fold, either way.
-    const joins: boolean =
-      sameSource &&
-      !head.line.gap &&
-      !line.gap &&
-      head.line.origin !== "input" &&
-      line.origin !== "input" &&
-      (kind !== null ||
-        // A Python frame's code line, indented under it.
-        (previousKind === "py-frame" && /^\s{2,}\S/.test(line.message)) ||
-        // The exception's line: before its frames (Java), or closing them (Python).
-        (EXCEPTION.test(line.message.trim()) && (nextIsFrame || (head.open && previousKind !== null))))
-    if (joins) {
-      head.parts.push(line.message)
-      head.open = true
+    const joinable =
+      !!head && head.line.source === line.source && !head.line.gap && !line.gap && head.line.origin !== "input" && line.origin !== "input"
+    let joins = false
+    let opens = false
+
+    if (PY_START.test(text)) {
+      const before = head?.parts[head.parts.length - 1] ?? ""
+      const aboutFailure =
+        head?.line.level === "error" || head?.line.level === "fatal" || (FAILURE_WORDS.test(before) && !CALM_JSON.test(before))
+      // Carried on by a chain sentence, or the message the logger wrote about it.
+      joins = joinable && (py === "after" || (head!.parts.length === 1 && aboutFailure) || (py === null && head!.opened && PY_CHAIN.test(before)))
+      opens = !joins
+      py = "body"
+      javaTrace = false
+    } else if (py === "body") {
+      joins = joinable
+      // The exception's own line ends the traceback; indented lines and blanks are its body.
+      if (!/^\s/.test(text) && text.trim() !== "" && PY_END.test(text)) py = "after"
+      if (!joinable) py = null
+    } else if (py === "after") {
+      joins = joinable && (PY_CHAIN.test(text) || text.trim() === "")
+      if (!joins) py = null
     } else {
-      out.push({ line, n, parts: [line.message], open: false })
+      const frame = FRAME.test(text) || JAVA_TAIL.test(text)
+      const nextIsFrame = n + 1 < lines.length && FRAME.test(lines[n + 1]!.message)
+      joins = joinable && (frame || (EXCEPTION.test(text.trim()) && (nextIsFrame || javaTrace)))
+      javaTrace = joins || (frame && joinable)
     }
-    previousKind = joins ? (kind ?? (previousKind === "py-frame" ? "frame" : null)) : null
+
+    if (joins) {
+      head!.parts.push(text)
+      head!.opened = true
+    } else {
+      out.push({ line: opens ? { ...line, level: line.level ?? "error" } : line, n, parts: [text], opened: false })
+    }
   }
-  return out.map(({ line, n, parts }) =>
-    parts.length === 1 ? { line, n } : { line: { ...line, message: parts.join("\n"), level: line.level ?? "error" }, n },
-  )
+  return out.map(({ line, n, parts }) => {
+    // Blank lines inside a trace carry nothing once it is one entry.
+    const kept = parts.filter((p, i) => i === 0 || p.trim() !== "")
+    return kept.length === 1 ? { line, n } : { line: { ...line, message: kept.join("\n"), level: line.level ?? "error" }, n }
+  })
 }
