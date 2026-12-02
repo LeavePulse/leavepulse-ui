@@ -43,7 +43,7 @@ test("slider: the bounds and Reset, with the right press not moving the thumb", 
 })
 
 test("select: copy, and Reset back to its default", async ({ page }) => {
-  const menu = await menuOf(page, page.getByRole("combobox", { name: "Fruit" }))
+  const menu = await menuOf(page, page.locator("[aria-label=Fruit] [data-part=trigger]"))
   await expect(menu.getByRole("menuitem", { name: "Copy name" })).toBeVisible()
   await expect(menu.getByRole("menuitem", { name: "Copy value" })).toBeVisible()
   await menu.getByRole("menuitem", { name: "Reset to default" }).click()

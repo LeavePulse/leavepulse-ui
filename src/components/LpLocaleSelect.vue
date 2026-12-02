@@ -36,7 +36,8 @@ const menu = computed<ContextMenuItemDef[]>(() =>
   <!-- One element at the root (a Transition and v-show work on it); the menu is inside. -->
   <div class="contents" data-lp-locale-select>
     <LpContextMenu :items="menu">
-      <LpSelect v-bind="$attrs" v-model="model" :options="options" />
+      <!-- The language list is this menu; the select's own (copy, reset) would cover it. -->
+      <LpSelect v-bind="$attrs" v-model="model" :options="options" :menu="false" />
     </LpContextMenu>
   </div>
 </template>
