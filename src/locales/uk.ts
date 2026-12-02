@@ -91,6 +91,7 @@ import type { SplitPaneLabels } from "../components/LpSplitPane.vue"
 import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
 import type { ThinkingTraceLabels } from "../components/LpThinkingTrace.vue"
 import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
+import type { FileChipsLabels } from "../components/FileChips.vue"
 import type { TextareaLabels } from "../components/LpTextarea.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
 import type { SelectionActionsLabels } from "../components/LpSelectionActions.vue"
@@ -222,6 +223,7 @@ export type KitLabels = {
   agentStatus: FullLabels<AgentStatusLabels>
   thinkingTrace: FullLabels<ThinkingTraceLabels>
   chatComposer: FullLabels<ChatComposerLabels>
+  fileChips: FullLabels<FileChipsLabels>
   textarea: FullLabels<TextareaLabels>
   ghostInput: FullLabels<GhostInputLabels>
   selectionActions: FullLabels<SelectionActionsLabels>
@@ -710,6 +712,7 @@ export const uk: KitLabels = {
     hide: "Сховати кроки",
     copy: "Копіювати кроки",
   },
+  fileChips: { open: "Відкрити", download: "Завантажити", edit: "Редагувати", copy: "Копіювати зображення", save: "Зберегти", cancel: "Скасувати" },
   chatComposer: {
     placeholder: "Повідомлення…",
     send: "Надіслати",

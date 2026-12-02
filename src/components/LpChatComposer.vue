@@ -76,6 +76,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useAttachments } from "../composables/useAttachments"
+import { matchesCombo } from "../composables/useHotkeys"
 import type { FileRejection } from "../composables/useFileDrop"
 import { useSound } from "../sound/useSound"
 import LpIcon from "./LpIcon.vue"
@@ -166,9 +167,7 @@ function send() {
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return
-  const mod = event.ctrlKey || event.metaKey
-  const sends = props.submit === "enter" ? !event.shiftKey && !mod : mod
-  if (!sends) return
+  if (!matchesCombo(event, props.submit === "enter" ? "Enter" : "Ctrl+Enter")) return
   event.preventDefault()
   send()
 }
@@ -227,6 +226,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :class="files.length ? 'pt-2.5' : 'pt-0'"
         data-lp-chat-files
         @remove="remove"
+          @replace="attach.replace"
       />
 
       <LpTextarea

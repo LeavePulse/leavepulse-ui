@@ -268,6 +268,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
           :class="files.length ? 'px-2 pt-2' : 'p-0'"
           data-lp-textarea-files
           @remove="removeFile"
+          @replace="attach.replace"
         />
         <textarea
           ref="box"
@@ -309,6 +310,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         :class="files.length ? 'pt-1.5' : 'pt-0'"
         data-lp-textarea-files
         @remove="removeFile"
+          @replace="attach.replace"
       />
     </div>
     <!-- Folds away and back when `counter` is switched; flow-root keeps the

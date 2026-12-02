@@ -449,6 +449,7 @@ export const ru: KitLabels = {
     hide: "Скрыть шаги",
     copy: "Копировать шаги",
   },
+  fileChips: { open: "Открыть", download: "Скачать", edit: "Редактировать", copy: "Копировать изображение", save: "Сохранить", cancel: "Отмена" },
   chatComposer: {
     placeholder: "Сообщение…",
     send: "Отправить",

@@ -48,6 +48,10 @@ export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions =
   function remove(file: File) {
     files.value = files.value.filter((f) => f !== file)
   }
+  /* An edited copy takes the original's place in the list (a crop, a turn). */
+  function replace(file: File, next: File) {
+    files.value = files.value.map((f) => (f === file ? next : f))
+  }
 
   const drop = useFileDrop({
     accept: options.accept,
@@ -124,6 +128,7 @@ export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions =
   return {
     add,
     remove,
+    replace,
     pick,
     onPick,
     onPaste,
