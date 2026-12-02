@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.115.1
+# @leavepulse/ui 0.116.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -55,6 +55,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpCheckboxGroup: Several checkboxes as one value: permissions on a role, flags on a server, the channels a notification goes to.
 - LpCodeDisplay: A short code shown to be read or typed elsewhere: big grouped monospace characters, copy without separators, optional masking, a countdown to expiry and an "I've saved this" confirmation. Not an input
 - LpColorPicker: Colour field with a popover: a saturation/brightness area over a hue rail, an optional alpha rail, a hex/CSS text field and preset swatches.
+- LpConfigForm: A structured editor for a configuration file (server.properties, YAML, TOML) described by field descriptors: each key gets the kit control its type calls for, inside LpFormField.
 - LpDateRangePicker: Date range field with a popover (reka RangeCalendar).
 - LpDropzone: Drop files, click to browse, or paste from the clipboard: three routes to the same intent, because a zone that takes only one of them is the one people call broken.
 - LpEditable: Text edited where it stands: click, Enter or F2 to edit, Enter or leaving commits, Escape cancels. Saving is optimistic; a failed save reopens the field with what was typed and the error under it. `si

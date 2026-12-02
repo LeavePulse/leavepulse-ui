@@ -144,7 +144,7 @@ test("a managed field is read-only, says where it is set, links there, and its m
   await expect(badge).toHaveText("Set in Settings")
   await expect(badge).toHaveAttribute("href", "#settings")
   await badge.hover()
-  await expect(page.getByRole("tooltip")).toContainText("Assigned by the panel.")
+  await expect(page.locator("[data-lp-tooltip]", { hasText: "Assigned by the panel." })).toBeVisible()
 
   await port.locator('[data-part="key"]').click({ button: "right" })
   const menu = page.getByRole("menu")
@@ -160,7 +160,7 @@ test("a row says when the value in force differs, when it applies, and where the
   await expect(view.locator('[data-part="source"]')).toHaveText("Source: Example docs · CC BY-SA 4.0 · version 1.21")
   await expect(view.locator('[data-part="source"] a')).toHaveAttribute("href", "https://example.com/docs")
   await view.locator("[data-config-machine]").hover()
-  await expect(page.getByRole("tooltip")).toContainText("Original: Sets the view distance.")
+  await expect(page.locator("[data-lp-tooltip]", { hasText: "Original: Sets the view distance." })).toBeVisible()
   await expect(row(page, "max-players").locator('[data-config-apply="restart"]')).toHaveText("At next start")
   await expect(row(page, "pvp").locator('[data-config-apply="live"]')).toHaveText("Applies now")
 })

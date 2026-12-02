@@ -3580,7 +3580,7 @@
     "name": "ui",
     "type": "Partial<Record<CodeBlockPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root (the panel), header, title, lang (the\nlanguage chip), actions (the header's button row), lock (the lock\ntoggle), copy (the copy button), body (the scrolling area), editor (the\ntextarea while unlocked), pre, line (one line of code), gutter (its\nnumber), fold (a fold's toggle row)."
+    "description": "Classes for the parts: root (the panel), header, title, lang (the\nlanguage chip), actions (the header's button row), lock (the lock\ntoggle), copy (the copy button), body (the scrolling area), editor (the\ntextarea while unlocked), pre, line (one line of code), gutter (its\nnumber), fold (a fold's toggle row), locked (a locked line's lock icon),\ncompletions (the suggestion panel), completion (one suggestion), docs\n(the active suggestion's documentation), tip (the hover or refusal tip)."
    },
    {
     "name": "menu",
@@ -3594,6 +3594,24 @@
     "type": "ContextMenuItemDef[] | undefined",
     "required": false,
     "description": "The app's actions, below the built-ins."
+   },
+   {
+    "name": "completions",
+    "type": "((at: CodeCursor) => CodeCompletion[] | Promise<CodeCompletion[]>) | undefined",
+    "required": false,
+    "description": "Suggestions at the caret while editing. Asked a moment after a word\ncharacter is typed and on Ctrl+Space, and again on every keystroke while\nthe list is open; an async answer that a newer question overtook is\ndropped. The kit keeps the items that match the text each would replace\n(prefix matches first) and closes the list when none do."
+   },
+   {
+    "name": "hover",
+    "type": "((at: CodeHoverAt) => CodeHover | null) | undefined",
+    "required": false,
+    "description": "Documentation for the word under the pointer (locked or not), or under\nthe caret on Alt+F1. Null shows nothing."
+   },
+   {
+    "name": "lockedLines",
+    "type": "CodeLockedLines[] | undefined",
+    "required": false,
+    "description": "Lines nobody may edit (0-based, inclusive), each with the reason shown\nwhen an edit is refused and an optional action. They index the current\ntext: recompute them whenever the text changes."
    }
   ],
   "events": [
@@ -3602,12 +3620,20 @@
     "type": "[value: string]"
    },
    {
+    "name": "complete",
+    "type": "[item: CodeCompletion]"
+   },
+   {
     "name": "update:locked",
     "type": "[value: boolean]"
    },
    {
     "name": "update:wrap",
     "type": "[value: boolean]"
+   },
+   {
+    "name": "locked-edit",
+    "type": "[value: CodeLockedEdit]"
    }
   ],
   "slots": [],
@@ -3626,7 +3652,12 @@
     "pre",
     "line",
     "gutter",
-    "fold"
+    "fold",
+    "locked",
+    "completions",
+    "completion",
+    "docs",
+    "tip"
    ]
   }
  },
@@ -4384,6 +4415,94 @@
     "type": "{}"
    }
   ]
+ },
+ "LpConfigForm": {
+  "props": [
+   {
+    "name": "fields",
+    "type": "ConfigField[]",
+    "required": true,
+    "description": "The keys, in the order they are listed; `section` groups them."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Every field read-only."
+   },
+   {
+    "name": "defaultOpen",
+    "type": "string[] | \"none\" | \"all\" | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Which sections start open: \"all\", \"none\", or their names (the unnamed group is `\"\"`). By\ndefault all of them up to 150 fields, and only the first above that.\nWhile the filter has text, every section with a match is open."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ConfigFormLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ConfigFormPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, toolbar (the filter and the summary),\nfilter, summary (\"N changed\" and Reset all), section, row (one field),\nname (the field's label), key (the raw key), badges, reset (a field's reset button), hint,\nsource (where the description came from), effective (the in-force\nwarning), more (Show more), empty (nothing matches)."
+   },
+   {
+    "name": "filter",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\"",
+    "description": "The filter's text."
+   },
+   {
+    "name": "values",
+    "type": "Record<string, unknown> | undefined",
+    "required": false,
+    "default": "{}",
+    "description": "The changed values only, keyed by `configFieldId(path)`."
+   }
+  ],
+  "events": [
+   {
+    "name": "reset",
+    "type": "[path: string[]]"
+   },
+   {
+    "name": "change",
+    "type": "[path: string[], value: unknown]"
+   },
+   {
+    "name": "update:filter",
+    "type": "[value: string]"
+   },
+   {
+    "name": "update:values",
+    "type": "[value: Record<string, unknown>]"
+   }
+  ],
+  "slots": [],
+  "ui": {
+   "key": "configForm",
+   "parts": [
+    "root",
+    "toolbar",
+    "filter",
+    "summary",
+    "section",
+    "row",
+    "name",
+    "key",
+    "badges",
+    "reset",
+    "hint",
+    "source",
+    "effective",
+    "more",
+    "empty"
+   ]
+  }
  },
  "LpConfirmDialog": {
   "props": [
@@ -7808,13 +7927,13 @@
    },
    {
     "name": "arrow",
-    "type": "\"word\" | \"all\" | undefined",
+    "type": "\"all\" | \"word\" | undefined",
     "required": false,
     "default": "\"word\"",
     "description": "What → at the end takes: the next `word` of the suggestion, or `all` of it (a shell's habit).",
     "choices": [
-     "word",
-     "all"
+     "all",
+     "word"
     ]
    },
    {
@@ -14584,13 +14703,13 @@
    },
    {
     "name": "trigger",
-    "type": "\"press\" | \"hover\" | undefined",
+    "type": "\"hover\" | \"press\" | undefined",
     "required": false,
     "default": "\"hover\"",
     "description": "`hover`: pointing opens it. `press`: a click does, and a click outside closes it.",
     "choices": [
-     "press",
-     "hover"
+     "hover",
+     "press"
     ]
    },
    {
@@ -15001,14 +15120,14 @@
    },
    {
     "name": "trigger",
-    "type": "\"none\" | \"reveal\" | \"hover\" | \"mount\" | undefined",
+    "type": "\"none\" | \"hover\" | \"reveal\" | \"mount\" | undefined",
     "required": false,
     "default": "\"reveal\"",
     "description": "What starts a scramble besides a change of `value`:\n`reveal` the first time it is on screen (a key below the fold decrypts\nwhen it is scrolled to), `mount` at once, `hover` each time the pointer\ncomes in (a teaser), `none` only on changes and `play()`.",
     "choices": [
      "none",
-     "reveal",
      "hover",
+     "reveal",
      "mount"
     ]
    },

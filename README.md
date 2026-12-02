@@ -386,7 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-215 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+216 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (46)</summary>
@@ -441,7 +441,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (43)</summary>
+<summary><b>Forms</b> (44)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -450,6 +450,7 @@ from the comment that opens the component.
 - `LpCheckboxGroup`: Several checkboxes as one value: permissions on a role, flags on a server, the channels a notification goes to.
 - `LpCodeDisplay`: A short code a person reads off the screen, types somewhere else or writes down: a one-time sign-in code, a pairing code for a device, a recovery key, a licence key.
 - `LpColorPicker`: Colour picker — a trigger showing the current colour, and a popover holding a saturation/value field, a hue rail, an optional alpha rail, a hex field and a row of presets.
+- `LpConfigForm`: A structured editor for a configuration file: each key a field of its type (a switch, a number, a choice, a list, a map, or the raw text for what the catalogue does not know), grouped into folding…
 - `LpDatePicker`: Date field + calendar popover.
 - `LpDateRangePicker`: Range field + popover: presets on one side, a range calendar on the other.
 - `LpDropzone`: A place to put files: drop them, click to browse, or paste from the clipboard.

@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.115.1
+# @leavepulse/ui 0.116.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -1822,6 +1822,28 @@ output and from copied text. `foldImports` additionally collapses a leading
 import/package block automatically without markers. Regions collapse by default;
 set `region:open` (e.g. `// #region label open`) to start expanded.
 
+Editing aids (generic, for config editors and the like; the logic is in
+codeEditing.ts, the popups load on first use):
+- `completions(at)` — suggestions at the caret, asked shortly after a word
+  character is typed and on Ctrl+Space, again on each keystroke while open
+  (the latest answer wins). A listbox at the caret with each item's kind,
+  detail and, beside it, the active item's documentation. ↑/↓, PageUp/Down,
+  Home/End move; Enter or Tab (or a click) writes it and emits `complete`
+  with the item (its `path` untouched); Esc, blur, leaving the word or no
+  match closes it. Closed, Tab and Enter do what they always did.
+- `hover(at)` — documentation for the word under the pointer (locked or not)
+  after a short pause, or under the caret on Alt+F1. Escape hides it; Tab
+  steps into its link.
+- `lockedLines` — 0-based inclusive line runs nobody may edit: tinted, with
+  a lock in the left margin whose hover shows the reason. Typing, deleting
+  into them or the line breaks around them, paste, cut, drop, IME and the
+  kit's undo are all refused; a new line above or below the run is fine.
+  A refusal shows the reason (and the lock's action, reached with Tab) by
+  the caret until the caret moves or Esc, and emits `locked-edit`. The
+  indexes are of the current text: recompute them when it changes.
+Positions come from monospace metrics (a measured character, the drawn line
+boxes); with `wrap` a wrapped line's column is approximated per row.
+
 Props:
 - modelValue?: string — The code (v-model when editable).
 - lang?: CodeLang = "plain"
@@ -1834,13 +1856,16 @@ Props:
 - height?: string — Fixed height; defaults to content height.
 - foldImports?: boolean = false — Auto-collapse a leading import/package block (no markers needed).
 - labels?: Partial<CodeBlockLabels>
-- ui?: Partial<Record<CodeBlockPart, string>> — Classes for the parts: root (the panel), header, title, lang (the language chip), actions (the header's button row), lock (the lock toggle), copy (the copy button), body (the scrolling area), editor (the textarea while unlocked), pre, line (one line of code), gutter (its number), fold (a fold's toggle row).
+- ui?: Partial<Record<CodeBlockPart, string>> — Classes for the parts: root (the panel), header, title, lang (the language chip), actions (the header's button row), lock (the lock toggle), copy (the copy button), body (the scrolling area), editor (the textarea while unlocked), pre, line (one line of code), gutter (its number), fold (a fold's toggle row), locked (a locked line's lock icon), completions (the suggestion panel), completion (one suggestion), docs (the active suggestion's documentation), tip (the hover or refusal tip).
 - menu?: boolean = true — Right-click menu over the code (or Shift+F10 on it, focused): Copy code, Copy line N (the line under the pointer), Wrap lines, Download as <file> (the title when it is a file name, else the language's extension), then `menuItems`. Default on; false leaves the browser's own. While unlocked the editor keeps the browser's text menu.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins.
+- completions?: ((at: CodeCursor) => CodeCompletion[] | Promise<CodeCompletion[]>) — Suggestions at the caret while editing. Asked a moment after a word character is typed and on Ctrl+Space, and again on every keystroke while the list is open; an async answer that a newer question overtook is dropped. The kit keeps the items that match the text each would replace (prefix matches first) and closes the list when none do.
+- hover?: ((at: CodeHoverAt) => CodeHover | null) — Documentation for the word under the pointer (locked or not), or under the caret on Alt+F1. Null shows nothing.
+- lockedLines?: CodeLockedLines[] — Lines nobody may edit (0-based, inclusive), each with the reason shown when an edit is refused and an optional action. They index the current text: recompute them whenever the text changes.
 
-Events: update:modelValue [value: string]; update:locked [value: boolean]; update:wrap [value: boolean]
+Events: update:modelValue [value: string]; complete [item: CodeCompletion]; update:locked [value: boolean]; update:wrap [value: boolean]; locked-edit [value: CodeLockedEdit]
 
-Parts (`ui` prop, lpConfig({ ui: { codeBlock } }), [data-part]): root, header, title, lang, actions, lock, copy, body, editor, pre, line, gutter, fold
+Parts (`ui` prop, lpConfig({ ui: { codeBlock } }), [data-part]): root, header, title, lang, actions, lock, copy, body, editor, pre, line, gutter, fold, locked, completions, completion, docs, tip
 
 Example (CodeBlock):
 ```vue
@@ -1849,6 +1874,19 @@ Example (CodeBlock):
   <LpCodeBlock :model-value="py" lang="python" />
   <LpCodeBlock :model-value="properties" lang="properties" line-numbers title="server.properties" />
   <LpCodeBlock v-model="editable" lang="json" lock-toggle v-model:locked="locked" title="config.json" />
+  <LpCodeBlock
+    v-model="config"
+    :locked="false"
+    lang="properties"
+    line-numbers
+    title="server.properties"
+    :completions="suggest"
+    :hover="explain"
+    :locked-lines="locks"
+    @complete="(item) => (completed = item.path.join('.'))"
+    @locked-edit="(e) => (refused = e.reason)"
+  />
+  <p class="text-xs text-muted">Last completion: {{ completed || "none" }} · last refusal: {{ refused || "none" }}</p>
 </div>
 ```
 
@@ -2154,6 +2192,65 @@ Props:
 - commands?: Command[]
 
 Slots: #default
+
+## LpConfigForm
+
+import { LpConfigForm } from "@leavepulse/ui"
+
+Section: Forms
+
+A structured editor for a configuration file: each key a field of its type
+(a switch, a number, a choice, a list, a map, or the raw text for what the
+catalogue does not know), grouped into folding sections, with a filter, a
+count of what changed and a way back.
+
+The form holds the edits, not the file: `v-model:values` is the record of
+changed values only, keyed by `configFieldId(path)` (the path as JSON, so a
+dot inside a YAML key cannot collide), and `change` says each edit with the
+field's path. An edit back to the file's value drops out of the record, and
+so does one the file catches up with when `fields` is handed in again after
+a save.
+
+A thousand keys stay quick: a closed section renders nothing, an open one
+renders its first rows and the next as they scroll near, and the filter
+runs on a short pause after typing over text read once per field.
+
+Right-click on a row (Shift+F10 or the menu key from inside it): Copy key,
+Copy value, Reset to default, and Open where it is set for a managed field.
+"/" anywhere outside a text field goes to the filter.
+
+Props:
+- fields: ConfigField[] — The keys, in the order they are listed; `section` groups them.
+- disabled?: boolean = false — Every field read-only.
+- defaultOpen?: string[] | "none" | "all" = undefined — Which sections start open: "all", "none", or their names (the unnamed group is `""`). By default all of them up to 150 fields, and only the first above that. While the filter has text, every section with a match is open.
+- labels?: Partial<ConfigFormLabels>
+- ui?: Partial<Record<ConfigFormPart, string>> — Classes for the parts: root, toolbar (the filter and the summary), filter, summary ("N changed" and Reset all), section, row (one field), name (the field's label), key (the raw key), badges, reset (a field's reset button), hint, source (where the description came from), effective (the in-force warning), more (Show more), empty (nothing matches).
+- filter?: string = "" — The filter's text.
+- values?: Record<string, unknown> = {} — The changed values only, keyed by `configFieldId(path)`.
+
+Events: reset [path: string[]]; change [path: string[], value: unknown]; update:filter [value: string]; update:values [value: Record<string, unknown>]
+
+Parts (`ui` prop, lpConfig({ ui: { configForm } }), [data-part]): root, toolbar, filter, summary, section, row, name, key, badges, reset, hint, source, effective, more, empty
+
+Example (Config form):
+```vue
+<div class="flex w-full max-w-3xl flex-col gap-4">
+  <LpConfigForm
+    v-model:values="values"
+    v-model:filter="filter"
+    :fields="fields"
+    :disabled="locked"
+    @change="(path, value) => note('change ' + path.join('.') + ' = ' + JSON.stringify(value))"
+    @reset="(path) => note('reset ' + path.join('.'))"
+  />
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton :disabled="!Object.keys(values).length" @click="save">Save {{ Object.keys(values).length }} change(s)</LpButton>
+    <LpButton variant="outline" @click="locked = !locked">{{ locked ? 'Unlock' : 'Lock' }} the form</LpButton>
+  </div>
+  <pre class="max-h-48 overflow-auto rounded-control bg-surface-soft p-3 text-xs text-muted">{{ JSON.stringify(values, null, 2) }}
+{{ log.join('\n') }}</pre>
+</div>
+```
 
 ## LpConfirmDialog
 
@@ -3874,7 +3971,7 @@ Props:
 - suggestion?: string | null — The suggestion, given by the parent instead of asked for: the whole line or the rest after the text. `undefined` leaves it to `suggest`.
 - debounce?: number = 500 — Milliseconds of quiet before asking: 150..1500. Short reads as the field finishing your words; long, as an offer once you pause.
 - stream?: number = 45 — Milliseconds between one suggested word and the next: 0..150. 0 shows the suggestion whole.
-- arrow?: "word" | "all" = "word" — What → at the end takes: the next `word` of the suggestion, or `all` of it (a shell's habit).
+- arrow?: "all" | "word" = "word" — What → at the end takes: the next `word` of the suggestion, or `all` of it (a shell's habit).
 - minChars?: number = 1 — Characters typed before asking.
 - labels?: Partial<GhostInputLabels>
 - label?: string
@@ -7876,7 +7973,7 @@ Props:
 - actions: ActionFanItem[] — The buttons, top (or start) first; the first comes in first.
 - side?: RevealActionsSide = "auto"
 - mode?: RevealActionsMode = "slide"
-- trigger?: "press" | "hover" = "hover" — `hover`: pointing opens it. `press`: a click does, and a click outside closes it.
+- trigger?: "hover" | "press" = "hover" — `hover`: pointing opens it. `press`: a click does, and a click outside closes it.
 - variant?: "tiles" | "buttons" = "tiles" — How the actions look in the strip. `tiles`: rounded tiles sharing the strip out evenly, an icon over the name. `buttons`: round icon buttons in a row down its middle, the name in a tip.
 - thickness?: number = undefined — How deep the strip is, px 48..160: its width at a side, its height at the top or bottom. 88 for tiles, 56 for buttons.
 - showLabels?: boolean = true — `tiles`: the name under the icon; off, it is only in the tip.
@@ -8164,7 +8261,7 @@ its own markup.
 
 Props:
 - value: string — The value the text settles on.
-- trigger?: "none" | "reveal" | "hover" | "mount" = "reveal" — What starts a scramble besides a change of `value`: `reveal` the first time it is on screen (a key below the fold decrypts when it is scrolled to), `mount` at once, `hover` each time the pointer comes in (a teaser), `none` only on changes and `play()`.
+- trigger?: "none" | "hover" | "reveal" | "mount" = "reveal" — What starts a scramble besides a change of `value`: `reveal` the first time it is on screen (a key below the fold decrypts when it is scrolled to), `mount` at once, `hover` each time the pointer comes in (a teaser), `none` only on changes and `play()`.
 - duration?: number = 900 — Scramble travel time in ms.
 - order?: "sequential" | "together" = "sequential" — `sequential` decodes left to right; `together` lands every position at the end.
 - glyphs?: string — Glyph pool to churn through. Defaults to upper case, digits and a few symbols.
