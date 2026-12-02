@@ -214,7 +214,14 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
       wantsPlay.value = false
       playing.value = false
       stopTicking()
-      if (el.value && !seekBusy) time.value = el.value.currentTime
+      const video = el.value
+      if (!video || seekBusy) return
+      // The bar runs up to AHEAD_LIMIT past the last decoded frame. Stopping
+      // on the frame's time snapped it back; the video is brought up to where
+      // the bar stands instead, so both stop where they were seen.
+      const shown = time.value
+      if (shown > video.currentTime && shown - video.currentTime <= AHEAD_LIMIT) video.currentTime = shown
+      else time.value = video.currentTime
     },
     ended() {
       instant = true

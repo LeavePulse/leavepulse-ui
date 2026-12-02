@@ -436,7 +436,9 @@ let wheelResume: boolean | null = null
 const onBarWheel = useWheelValue({
   enabled: () => ready.value && (!scrubbing.value || wheelResume !== null),
   page: () => barEl.value?.clientWidth ?? 0,
-  notchNeedsFocus: true,
+  // A thin bar inside the player is pointed at on purpose: a notch steps it on
+  // hover too (the page still scrolls when the bar is at an end).
+  notchNeedsFocus: false,
   notch(dir) {
     if (dir < 0 ? time.value <= 0 : time.value >= duration.value) return false
     skip(dir * NUDGE.value)

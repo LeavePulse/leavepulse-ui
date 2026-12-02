@@ -164,11 +164,16 @@ test("swipe deck: a sideways swipe throws the top card; the rest of that swipe i
   await expect(page.getByTestId("swiped")).toHaveText("Alpha:right,Beta:left")
 })
 
-test("video player: a sideways swipe scrubs the seek bar; a focused notch nudges as ←/→; the ends are the page's", async ({ page }) => {
+test("video player: a sideways swipe scrubs the seek bar; a notch nudges as ←/→, on hover too; the ends are the page's", async ({ page }) => {
   const seek = page.getByTestId("video").getByRole("slider", { name: "Seek" })
   const now = async () => Number(await seek.getAttribute("aria-valuenow"))
   await expect(seek).toHaveAttribute("aria-valuemax", "6")
-  expect(await fire(seek, notch(100))).toEqual([false])
+  // The bar is pointed at on purpose: a notch steps it on hover too, and one back returns it.
+  expect(await fire(seek, notch(100))).toEqual([true])
+  await expect.poll(now).toBeCloseTo(1, 1)
+  expect(await fire(seek, notch(-100))).toEqual([true])
+  await expect.poll(now).toBe(0)
+  // An up/down touchpad swipe stays the page's until the bar has focus.
   expect(await fire(seek, { dy: 8 })).toEqual([false])
   await expect(seek).toHaveAttribute("aria-valuenow", "0")
   // At the start, backward is the page's.

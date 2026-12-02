@@ -19,6 +19,9 @@ import { useSpring } from "./useSpring"
  *   for the frame or two reka needs to place it, so it is never seen at its
  *   destination first.
  * - Reduced motion: the old one goes and the new one is simply there.
+ * - A panel that closes holds still for GRACE_MS before its exit plays: the
+ *   pointer crossing the gap to the next button would otherwise catch the old
+ *   tip starting to fade, then the new one arriving, which read as a blink.
  *
  * `recent()` tells a member that it should open without its delay (a card's
  * long open delay is for the first one; running along the faces is not
@@ -50,6 +53,9 @@ export function provideTravelGroup(options: { window: () => number; enabled: () 
   provide(KEY, group)
   return group
 }
+
+/* How long a closing panel waits before its exit plays, in case a neighbour opens and it travels instead. */
+const GRACE_MS = 90
 
 /* A panel cut short by its successor: gone at once, its exit not played. */
 function cut(panel: HTMLElement | null | undefined) {
@@ -145,6 +151,7 @@ export function useTravel(options: {
     if (open) {
       // The same element again (reopened during its exit): seen again.
       options.panel()?.style.removeProperty("visibility")
+      options.panel()?.style.removeProperty("animation-delay")
       if (!on()) return
       let source: DOMRect | null = null
       const prev = lane.current
@@ -169,7 +176,11 @@ export function useTravel(options: {
     if (lane.current !== me) return
     lane.current = null
     const el = options.panel()
-    if (el) lane.last = { rect: el.getBoundingClientRect(), at: now(), panel: el }
+    if (el) {
+      lane.last = { rect: el.getBoundingClientRect(), at: now(), panel: el }
+      // Its exit waits a beat: a neighbour opening in that time cuts it, and the tip travels without a flicker.
+      if (on() && !prefersReducedMotion(nodeWindow(el))) el.style.animationDelay = `${GRACE_MS}ms`
+    }
   })
 
   onBeforeUnmount(() => {

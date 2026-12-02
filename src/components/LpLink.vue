@@ -14,6 +14,7 @@ import { useLinkComponent } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { resolveLink, type LinkTarget } from "./link"
+import { GROW_LINE } from "./growLine"
 
 const props = withDefaults(
   defineProps<{
@@ -94,15 +95,10 @@ const colorClass = computed(() => {
 })
 
 // The reveal bar: an ::after pseudo-element pinned to the baseline, full-width
-// but scaled to 0 on the x-axis from the left, growing to 1 on hover/focus. The
-// bar colour follows the link colour (brand, or ink when muted) so it re-skins
-// with the theme.
-//
-// motion-reduce drops the travel rather than the feedback: the bar still
-// appears, it just stops sweeping. A link that gave no hover response at all
-// would be worse for the people that setting is for, not better.
-const REVEAL_BASE =
-  "relative after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-[var(--duration-medium)] after:ease-[var(--ease-emphasized)] motion-reduce:after:transition-none"
+// but scaled to 0 on the x-axis from the left, growing to 1 on hover/focus
+// (GROW_LINE, shared with the split pane's divider). The bar colour follows
+// the link colour (brand, or ink when muted) so it re-skins with the theme.
+const REVEAL_BASE = `relative after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current ${GROW_LINE.after}`
 
 // Whose hover draws the bar. `self` is the ordinary inline link. `group` is for
 // a link inside a row, card or tile that is ITSELF the click target: the whole

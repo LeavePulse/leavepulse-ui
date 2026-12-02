@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The split pane's parts, for its `ui` prop, `lpConfig({ ui: { splitPane } })` and `[data-part]` CSS. */
-export type SplitPanePart = "root" | "start" | "content" | "divider" | "grip" | "end"
+export type SplitPanePart = "root" | "start" | "content" | "divider" | "line" | "grip" | "end"
 
 /** Wording of LpSplitPane. */
 export type SplitPaneLabels = {
@@ -53,6 +53,7 @@ import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { nodeWindow } from "../composables/useView"
 import { useSpring } from "../composables/useSpring"
 import { useSound } from "../sound/useSound"
+import { GROW_LINE } from "./growLine"
 
 const props = withDefaults(
   defineProps<{
@@ -77,8 +78,9 @@ const props = withDefaults(
     labels?: Partial<SplitPaneLabels>
     /**
      * Classes for the parts: root, start (the first pane), content (the box
-     * inside it that folds away), divider (the hairline between them), grip
-     * (the handle on the divider), end (the second pane).
+     * inside it that folds away), divider (the hairline between them), line
+     * (the highlight that grows along the divider on hover, focus and drag),
+     * grip (the handle on the divider), end (the second pane).
      */
     ui?: UiOverrides<SplitPanePart>
   }>(),
@@ -305,7 +307,26 @@ const ui = useUi<SplitPanePart>(
     start: "min-h-0 min-w-0 shrink-0 grow-0",
     content: "h-full motion-reduce:!transition-none",
     divider:
-      "group/divider relative z-[1] shrink-0 touch-none bg-line outline-none transition-[background-color,box-shadow] duration-[var(--duration-fast)] focus-visible:bg-brand focus-visible:ring-2 focus-visible:ring-ring",
+      "group/divider relative z-[1] shrink-0 touch-none bg-line outline-none transition-[background-color,box-shadow] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring",
+    // The highlight grows out along the divider from its middle, where the grip
+    // sits, the way LpLink's reveal underline grows (GROW_LINE), and folds back
+    // into it on leave. Hover, keyboard focus and a held drag all draw it.
+    // Each orientation spelled out whole: the consumer scans this file as text.
+    line: [
+      "pointer-events-none absolute inset-0 origin-center bg-brand",
+      GROW_LINE.element,
+      vertical.value
+        ? dragging.value
+          ? "scale-x-100"
+          : props.disabled
+            ? "scale-x-0"
+            : "scale-x-0 group-hover/divider:scale-x-100 group-focus-visible/divider:scale-x-100"
+        : dragging.value
+          ? "scale-y-100"
+          : props.disabled
+            ? "scale-y-0"
+            : "scale-y-0 group-hover/divider:scale-y-100 group-focus-visible/divider:scale-y-100",
+    ].join(" "),
     grip: "pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line bg-surface-raised opacity-0 shadow-sm transition-[opacity,scale] duration-[var(--duration-fast)] group-hover/divider:opacity-100 group-focus-visible/divider:opacity-100 group-focus-visible/divider:border-brand",
     end: "min-h-0 min-w-0 flex-1 overflow-auto",
   }),
@@ -353,8 +374,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       :class="[
         ui.divider,
         vertical ? 'h-px w-full' : 'h-full w-px',
-        disabled ? '' : vertical ? 'cursor-row-resize hover:bg-brand' : 'cursor-col-resize hover:bg-brand',
-        dragging ? 'bg-brand' : '',
+        disabled ? '' : vertical ? 'cursor-row-resize' : 'cursor-col-resize',
         // Shut, the divider lies on the frame's own edge: its hairline would double that edge into a wider stripe.
         collapsed && !dragging ? 'bg-transparent' : '',
       ]"
@@ -365,6 +385,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     >
       <!-- A hit area wider than the hairline, and a grip that shows on hover and focus. -->
       <span class="absolute" :class="vertical ? '-inset-y-1.5 inset-x-0' : '-inset-x-1.5 inset-y-0'" aria-hidden="true" />
+      <span data-part="line" :class="ui.line" aria-hidden="true" />
       <span
         data-part="grip"
         :class="[ui.grip, vertical ? 'h-1.5 w-8' : 'h-8 w-1.5', dragging ? 'scale-110 opacity-100' : '', resisting ? 'border-brand' : '']"
