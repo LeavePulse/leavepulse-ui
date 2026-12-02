@@ -9,9 +9,9 @@ export default {
   components: { LpCodeBlock },
   state: () =>
     reactive({
-      rust: 'fn main() {\\n    let count = 42; // answer\\n    println!("hello, {}", count);\\n}',
-      py: 'def greet(name: str) -> str:\\n    # build the greeting\\n    return f"hello, {name}"',
-      editable: '{\\n  "service": "api",\\n  "replicas": 3,\\n  "healthy": true\\n}',
+      rust: 'fn main() {\n    let count = 42; // answer\n    println!("hello, {}", count);\n}',
+      py: 'def greet(name: str) -> str:\n    # build the greeting\n    return f"hello, {name}"',
+      editable: '{\n  "service": "api",\n  "replicas": 3,\n  "healthy": true\n}',
       properties: [
         "#Minecraft server properties",
         "! an old-style comment",

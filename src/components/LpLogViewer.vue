@@ -37,6 +37,7 @@ import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpIcon from "./LpIcon.vue"
+import LpTruncate from "./LpTruncate.vue"
 import LpLoader from "./LpLoader.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LogViewerToolbar from "./LogViewerToolbar.vue"
@@ -910,10 +911,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
               v-if="line.gap.unavailable"
               :class="ui.gapReason"
               data-part="gap-reason"
-              :title="line.gap.unavailable"
             >
               <LpIcon name="lucide:circle-slash" :size="12" class="shrink-0" />
-              <span class="truncate">{{ line.gap.unavailable }}</span>
+              <!-- The kit's tip, and only when the reason is cut short. -->
+              <LpTruncate :text="line.gap.unavailable" />
             </span>
             <LpLoader v-else-if="line.gap.loading" size="inline" :delay="0" class="text-[12px]" />
             <button
