@@ -101,7 +101,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useRovingFocus } from "../composables/useRovingFocus"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { isHTMLElement, usePortalTarget } from "../composables/useView"
+import { isHTMLElement, nodeWindow, usePortalTarget } from "../composables/useView"
 import { useSound } from "../sound/useSound"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -369,7 +369,11 @@ watch(pill, (element) => {
 const size = ref<{ w: number; h: number } | null>(null)
 useResizeObserver(inner, () => {
   const el = inner.value
-  if (el) size.value = { w: el.offsetWidth, h: el.offsetHeight }
+  // The pill is border-box: its own border goes on top of the content, or the content is clipped by it at the bottom and end.
+  const pill = el?.parentElement
+  const edge = pill ? (s: CSSStyleDeclaration) => [parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth), parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth)] : null
+  const [bx, by] = pill && edge ? edge(nodeWindow(pill).getComputedStyle(pill)) : [0, 0]
+  if (el) size.value = { w: el.offsetWidth + (bx || 0), h: el.offsetHeight + (by || 0) }
 })
 watch(phase, (now) => now === "closed" && (size.value = null))
 
