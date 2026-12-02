@@ -174,6 +174,9 @@ Notes in `docs/migrations/`: `ui-parts-and-shell-layouts.md` (0.111), `lpshift-r
 - `FileChip` eases its width when its size line gives way to "Over the limit"; `FileChips` in a folding row no longer FLIP-moves (below → inside switch grew the field for a frame).
 - LpLogViewer: an unloadable gap's reason uses LpTruncate (kit tip only when cut) instead of `title`.
 
+- Rich editor field: pasting a picture no longer throws when the plugins sit in reactive state (`storage.host` is a function now); the browser fixture covers it.
+- `docs/migrations/consumer-asks-0.115.md` now covers every 0.115 change.
+
 ### In progress
 
 Nothing is being built on a side branch: every change made so far is on `main` above. Still open from the
