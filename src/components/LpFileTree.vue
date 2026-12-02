@@ -1223,6 +1223,9 @@ const nodeUi = computed<UiOverrides<FileTreeNodePart>>(() => {
 })
 // The loading box takes the consumer's class (the tree itself never has).
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.value.root, "gap-1 overflow-hidden"))
+/* The caller's class and attributes land on whichever root is showing, not only the loading one. */
+const { class: mainClass } = useMergedAttrs(() => ui.value.root)
+const { class: emptyClass } = useMergedAttrs(() => ui.value.empty)
 </script>
 
 <template>
@@ -1245,7 +1248,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.val
     icon="lucide:folder-search"
     :title="emptyLabel ?? text.empty"
     :description="emptyDescription ?? text.emptyDescription"
-    :class="ui.empty || undefined"
+    :class="emptyClass"
+    v-bind="rest"
     data-part="empty"
   />
 
@@ -1253,7 +1257,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.val
        area below gets a bounded height; without it the rows just grow past the
        container and nothing ever scrolls. min-w-0/w-full for the same reason
        sideways: a long path must truncate inside the box rather than widen it. -->
-  <div v-else :class="ui.root" data-lp-file-tree data-part="root">
+  <div v-else :class="mainClass" v-bind="rest" data-lp-file-tree data-part="root">
     <LpInput
       v-if="searchable"
       type="search"
