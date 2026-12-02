@@ -6679,6 +6679,7 @@ Props:
 - labels?: Partial<PasswordInputLabels>
 - ui?: Partial<Record<"toggle", string>> = undefined — Class overrides per part: toggle (the show/hide button). The box, input and slots are LpInput's, styled through `class`.
 - copyable?: boolean — Offer Cut and Copy in the right-click menu. Off by default, as the browser's own menu has them off for a password: the menu offers Show / Hide instead. The rest of the menu is LpInput's (`menu`, `defaultValue`).
+- menu?: boolean = true — The kit's right-click menu (also Shift+F10 / the menu key); false leaves the browser's own.
 - menuItems?: ContextMenuItemDef[] — The app's own items in the right-click menu, below the field's.
 - visible?: boolean = false — Whether the text shows; bind it to reveal or hide from outside.
 

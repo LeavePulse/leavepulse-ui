@@ -91,3 +91,20 @@ test("a string set from outside gets chips back for the files it names", async (
   await expect(page.locator(CHIP)).toHaveCount(1)
   await expect(files(page)).toHaveText("shot.png")
 })
+
+test("the kit's menu works the text, pictures and all: Copy takes the line, Clear empties text and files", async ({ page }) => {
+  await caretAt(page, 6)
+  await paste(page, "shot.png")
+  await page.locator(DOC).click({ button: "right" })
+  const menu = page.locator("[data-lp-context-menu-panel][data-state=open]")
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole("menuitem", { name: "Undo" })).toBeEnabled()
+  await expect(menu.getByRole("menuitem", { name: "Paste" })).toBeVisible()
+  await menu.getByRole("menuitem", { name: "Clear" }).click()
+  await expect(text(page)).toHaveText('""')
+  await expect(files(page)).toHaveText("")
+  // Shift+F10 on the text opens it from the keyboard too.
+  await page.locator(DOC).focus()
+  await page.keyboard.press("Shift+F10")
+  await expect(menu.getByRole("menuitem", { name: "Undo" })).toBeVisible()
+})

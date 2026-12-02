@@ -12581,6 +12581,13 @@
     "description": "Offer Cut and Copy in the right-click menu. Off by default, as the\nbrowser's own menu has them off for a password: the menu offers Show /\nHide instead. The rest of the menu is LpInput's (`menu`, `defaultValue`)."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The kit's right-click menu (also Shift+F10 / the menu key); false leaves the browser's own."
+   },
+   {
     "name": "menuItems",
     "type": "ContextMenuItemDef[] | undefined",
     "required": false,

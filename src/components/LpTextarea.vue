@@ -329,6 +329,8 @@ const inlineField = computed(() => ({
   attachLabel: labels.value.attach,
   removeLabel: labels.value.remove,
   refusalLabels: props.refusalLabels,
+  menu: props.menu,
+  menuItems: props.menuItems,
   ui: { frame: ui.value.frame, control: props.ui?.control, attach: ui.value.attach, refusals: ui.value.refusals, refused: ui.value.refused },
   class: hasField.value ? undefined : (attrs.class as string),
   style: hasField.value ? undefined : (attrs.style as never),
