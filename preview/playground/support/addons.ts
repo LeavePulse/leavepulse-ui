@@ -151,3 +151,12 @@ export const installedAddons: InstalledAddon[] = [
   { ref: { provider: "manual", id: "OptiFine_1.21.4_HD_U_J3.jar" }, name: "OptiFine", version: "HD U J3", enabled: false, source: "manual" },
   { ref: { provider: "manual", id: "server-utils-2.1.jar" }, name: "server-utils", version: "2.1", enabled: true, source: "manual" },
 ]
+
+/** Plugins on a host that applies changes at the next start: one waiting to install, one on its way out, one that failed. */
+export const stagedAddons: InstalledAddon[] = [
+  { ref: { provider: "hangar", id: "ha-0006" }, name: "LuckPerms", version: "5.4.140", enabled: true, source: "catalog", state: "applied", updateAvailable: { provider: "hangar", projectId: "ha-0006", versionId: "lp5" } },
+  { ref: { provider: "hangar", id: "ha-0020" }, name: "Geyser", version: "2.4.1", enabled: true, source: "catalog", state: "pending" },
+  { ref: { provider: "hangar", id: "ha-0021" }, name: "EssentialsX", version: "2.20.1", enabled: true, source: "catalog", state: "removing", updateAvailable: { provider: "hangar", projectId: "ha-0021", versionId: "ess221" } },
+  { ref: { provider: "modrinth", id: "mo-0030" }, name: "Chunky", version: "1.4.16", enabled: true, source: "catalog", state: "failed" },
+  { ref: { provider: "manual", id: "server-utils-2.1.jar" }, name: "server-utils", version: "2.1", enabled: true, source: "manual" },
+]

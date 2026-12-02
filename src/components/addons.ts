@@ -80,7 +80,17 @@ export interface InstalledAddon {
   /** "manual": a file placed by hand, which the catalogue neither updates nor removes. */
   source: "catalog" | "manual"
   icon?: string
+  /**
+   * Where the add-on stands on the server, for a host that applies changes at
+   * the next start: "pending" (installs then), "removing" (goes then; its
+   * Update and Remove wait), "failed" (the install did not take). Unset or
+   * "applied": in place, nothing shown.
+   */
+  state?: InstalledAddonState
 }
+
+/** Where an installed add-on stands: in place, waiting for the next start, or failed. */
+export type InstalledAddonState = "applied" | "pending" | "failed" | "removing"
 
 /** One version on a project's profile. */
 export interface AddonVersion {
@@ -297,9 +307,30 @@ export function addonInPlan(plan: AddonPlan | null | undefined, ref: AddonRef): 
 
 /* ----------------------------------------------------------- installed */
 
-/** The add-ons an Update all would update: catalogue ones with a newer version. */
+/** The add-ons an Update all would update: catalogue ones with a newer version, not on their way out. */
 export function updatableAddons(list: InstalledAddon[]): InstalledAddon[] {
-  return list.filter((a) => a.source === "catalog" && !!a.updateAvailable)
+  return list.filter((a) => a.source === "catalog" && !!a.updateAvailable && !addonLocked(a))
+}
+
+/** An add-on going at the next start: nothing more can be done to it until then. */
+export function addonLocked(addon: Pick<InstalledAddon, "state">): boolean {
+  return addon.state === "removing"
+}
+
+/** The badge a state shows after the name: its label key and tone. None for an add-on in place. */
+export interface AddonStateBadge {
+  label: "statePending" | "stateRemoving" | "stateFailed"
+  tone: "info" | "neutral" | "danger"
+}
+
+const STATE_BADGES: Record<Exclude<InstalledAddonState, "applied">, AddonStateBadge> = {
+  pending: { label: "statePending", tone: "info" },
+  removing: { label: "stateRemoving", tone: "neutral" },
+  failed: { label: "stateFailed", tone: "danger" },
+}
+
+export function addonStateBadge(addon: Pick<InstalledAddon, "state">): AddonStateBadge | null {
+  return addon.state && addon.state !== "applied" ? STATE_BADGES[addon.state] : null
 }
 
 /** The add-ons named by `keys` (addonKey), in the list's order. */
@@ -405,6 +436,9 @@ export const ADDON_LABELS = {
   removeConfirm: "Remove {name}?",
   removeConfirmHint: "The file is deleted. It can be installed again from the catalogue.",
   installedEmpty: "No add-ons installed",
+  statePending: "Installs at next start",
+  stateRemoving: "Removed at next start",
+  stateFailed: "Failed to install",
 } as const
 
 export type AddonLabels = { [K in keyof typeof ADDON_LABELS]: string }

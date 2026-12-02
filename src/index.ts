@@ -12,10 +12,12 @@ export {
   addonBlocked,
   addonInitials,
   addonInPlan,
+  addonLocked,
   addonKey,
   addonMatches,
   addonPlanName,
   addonSide,
+  addonStateBadge,
   addonsByKey,
   addonVersionKey,
   addonVersionsShown,
@@ -42,9 +44,11 @@ export type {
   AddonRef,
   AddonSideFilter,
   AddonSideSupport,
+  AddonStateBadge,
   AddonVersion,
   AddonVersionRef,
   InstalledAddon,
+  InstalledAddonState,
 } from "./components/addons"
 export { default as LpMapPicker, type MapPickerPart } from "./components/LpMapPicker.vue"
 export type { MapPickerLabels } from "./components/LpMapPicker.vue"

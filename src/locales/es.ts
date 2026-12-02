@@ -494,6 +494,9 @@ export const es: KitLabels = {
     removeConfirm: "¿Quitar {name}?",
     removeConfirmHint: "El archivo se borrará. Se puede volver a instalar desde el catálogo.",
     installedEmpty: "No hay complementos instalados",
+    statePending: "Se instalará en el próximo inicio",
+    stateRemoving: "Se quitará en el próximo inicio",
+    stateFailed: "No se pudo instalar",
   },
   notifications: {
     title: "Notificaciones",

@@ -442,12 +442,20 @@ all" in the toolbar takes every update on offer. Every row has a right-click
 menu (Shift+F10 on the focused row) with the same actions and Copy name.
 The table's own keys, sorting, source filter and layouts come with it.
 
+A host that cannot switch add-ons on and off passes `toggleable: false`:
+the On column, Enable / Disable and the bulk Enable / Disable go. A host
+that applies changes at the next start sets each add-on's `state`; a
+pending, removing or failed one carries a badge after its name, and a
+removing one is dimmed with its Update and Remove held.
+
 Props:
 - addons?: InstalledAddon[] = []
 - loading?: boolean
 - busy?: AddonRef[] = [] — Add-ons with an action under way: their controls wait.
 - selectable?: boolean = true — Rows can be selected for bulk actions. Default true.
 - confirmRemove?: boolean = true — Ask before Remove. Default true.
+- toggleable?: boolean = true — Add-ons can be switched on and off. Default true. False drops the On column, Enable / Disable from the row menu and the bulk Enable / Disable.
+- sourceLabel?: ((addon: InstalledAddon) => string) — How the Source column and its filter name an add-on's source ("hangar" -> "Hangar"). Called for every row, hand-placed ones included; an empty string keeps the default: "Placed by hand", else the provider as given (and Catalogue / Placed by hand in the filter).
 - rowMenu?: ((addon: InstalledAddon) => ContextMenuItemDef[]) — The app's own right-click entries for a row.
 - persist?: string — Remember sorting, columns and layout under this key (LpTable `persist`).
 - labels?: Partial<AddonLabels>
@@ -462,7 +470,7 @@ Parts (`ui` prop, lpConfig({ ui: { addonList } }), [data-part]): root, toolbar, 
 
 Example (AddonList):
 ```vue
-<div class="flex w-full flex-col gap-2">
+<div class="flex w-full flex-col gap-4">
   <LpAddonList
     v-model:selected="selected"
     :addons="addons"
@@ -471,6 +479,16 @@ Example (AddonList):
     @remove="remove"
     @bulk-update="(items) => items.forEach((i) => update(i.ref, i.to))"
     @bulk-enable="(refs, on) => refs.forEach((r) => toggle(r, on))"
+  />
+  <p class="text-xs text-muted">A host that applies changes at the next start and cannot switch add-ons off:</p>
+  <LpAddonList
+    :addons="staged"
+    :toggleable="false"
+    :selectable="false"
+    :source-label="sourceLabel"
+    @update="stageUpdate"
+    @remove="stage"
+    @bulk-update="(items) => items.forEach((i) => stageUpdate(i.ref, i.to))"
   />
   <p class="text-xs text-muted">{{ log || "Toggle, update, remove, or select rows for bulk actions." }}</p>
 </div>
