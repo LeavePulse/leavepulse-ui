@@ -1,5 +1,51 @@
 export { default as LayoutCanvas } from "./components/LayoutCanvas.vue"
 export { default as LpAddressInput, type AddressInputPart } from "./components/LpAddressInput.vue"
+export { default as LpAddonHit, type AddonHitPart } from "./components/LpAddonHit.vue"
+export { default as LpAddonBrowser, type AddonBrowserPart } from "./components/LpAddonBrowser.vue"
+export { default as LpAddonProfile, type AddonProfilePart } from "./components/LpAddonProfile.vue"
+export { default as LpAddonPlan, type AddonPlanPart } from "./components/LpAddonPlan.vue"
+export { default as LpAddonList, type AddonListPart } from "./components/LpAddonList.vue"
+export {
+  ADDON_LABELS,
+  DEFAULT_ADDON_FILTERS,
+  activeAddonFilters,
+  addonBlocked,
+  addonInitials,
+  addonInPlan,
+  addonKey,
+  addonMatches,
+  addonPlanName,
+  addonSide,
+  addonsByKey,
+  addonVersionKey,
+  addonVersionsShown,
+  clearAddonFilters,
+  formatAddonCount,
+  groupAddonPlan,
+  projectOf,
+  sameAddon,
+  toggleAddonCategory,
+  updatableAddons,
+} from "./components/addons"
+export type {
+  AddonDependency,
+  AddonFilters,
+  AddonHit,
+  AddonLabels,
+  AddonLink,
+  AddonOption,
+  AddonPlan,
+  AddonPlanGroups,
+  AddonPlanItem,
+  AddonProject,
+  AddonProvider,
+  AddonRef,
+  AddonSideFilter,
+  AddonSideSupport,
+  AddonVersion,
+  AddonVersionRef,
+  InstalledAddon,
+} from "./components/addons"
 export { default as LpMapPicker, type MapPickerPart } from "./components/LpMapPicker.vue"
 export type { MapPickerLabels } from "./components/LpMapPicker.vue"
 export {
