@@ -5,6 +5,8 @@
  * source — the @source globs inside it still resolve against the kit.
  */
 @import "tailwindcss";
+/* Local pages (preview/local/, kept out of git, which Tailwind's own scan skips) still get their classes. */
+@source "./local";
 @import "../src/index.css";
 /* LpTopologyCanvas: Vue Flow base CSS + chrome (the consumer imports this). */
 @import "../src/canvas.css";
