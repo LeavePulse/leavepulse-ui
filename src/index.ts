@@ -472,7 +472,7 @@ export { de, es, pl, ru, KIT_LOCALES, defineLocale, extendLocale } from "./local
 export type { KitLocaleCode } from "./locales"
 export type { FullLabels, KitLabels } from "./locales/uk"
 export type { VideoTrimLabels } from "./components/LpVideoTrim.vue"
-export { browserStorage, useKitStorage, usePersisted } from "./composables/usePersisted"
+export { browserSessionStorage, browserStorage, useKitStorage, usePersisted } from "./composables/usePersisted"
 export { useTextHistory, type TextHistoryOptions } from "./composables/useTextHistory"
 export { useCloseGuard } from "./composables/useCloseGuard"
 export { useOptimisticToggle } from "./composables/useOptimisticToggle"
@@ -812,7 +812,18 @@ export type { BarListItem, BarListPart } from "./components/LpBarList.vue"
 export { default as LpCategoryBar } from "./components/LpCategoryBar.vue"
 export type { CategoryBand, CategoryBarPart } from "./components/LpCategoryBar.vue"
 export { useUploadQueue } from "./composables/useUploadQueue"
-export type { UploadContext, UploadItem, UploadQueue, UploadQueueOptions, UploadStatus } from "./composables/useUploadQueue"
+export type {
+  ChunkedBeginMeta,
+  ChunkedTarget,
+  ChunkedUploadOptions,
+  ChunkedUploadResult,
+  InterruptedUpload,
+  UploadContext,
+  UploadItem,
+  UploadQueue,
+  UploadQueueOptions,
+  UploadStatus,
+} from "./composables/useUploadQueue"
 export { default as LpUploadList, type UploadListPart } from "./components/LpUploadList.vue"
 export type { UploadListLabels } from "./components/LpUploadList.vue"
 export { default as LpConsoleInput } from "./components/LpConsoleInput.vue"

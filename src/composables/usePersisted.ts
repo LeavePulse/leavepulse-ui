@@ -6,29 +6,42 @@ import { LP_CONFIG, type KitStorage, type LpConfig } from "./useLpConfig"
  * policy, a full quota and SSR all throw or have nothing to give; a component
  * that cannot remember still has to work, so every access may fail quietly.
  */
-export const browserStorage: KitStorage = {
-  get(key) {
-    try {
-      return typeof window === "undefined" ? null : window.localStorage.getItem(key)
-    } catch {
-      return null
-    }
-  },
-  set(key, value) {
-    try {
-      if (typeof window !== "undefined") window.localStorage.setItem(key, value)
-    } catch {
-      // Quota or policy: the value simply is not remembered.
-    }
-  },
-  remove(key) {
-    try {
-      if (typeof window !== "undefined") window.localStorage.removeItem(key)
-    } catch {
-      // As above.
-    }
-  },
+function webStorage(area: "localStorage" | "sessionStorage"): KitStorage {
+  // Looked up on every call: reading the property itself throws where storage is blocked.
+  const store = () => (typeof window === "undefined" ? null : window[area])
+  return {
+    get(key) {
+      try {
+        return store()?.getItem(key) ?? null
+      } catch {
+        return null
+      }
+    },
+    set(key, value) {
+      try {
+        store()?.setItem(key, value)
+      } catch {
+        // Quota or policy: the value simply is not remembered.
+      }
+    },
+    remove(key) {
+      try {
+        store()?.removeItem(key)
+      } catch {
+        // As above.
+      }
+    },
+  }
 }
+
+/** The browser's localStorage, every access allowed to fail. */
+export const browserStorage: KitStorage = webStorage("localStorage")
+
+/**
+ * The browser's sessionStorage the same way: survives a reload of this tab,
+ * not a new tab. Where a resumable upload keeps its id.
+ */
+export const browserSessionStorage: KitStorage = webStorage("sessionStorage")
 
 /**
  * The store the nearest `provideLpConfig` names, else the browser's. Callable

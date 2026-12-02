@@ -393,7 +393,7 @@ export const ru: KitLabels = {
     empty: "Не задано",
     hidesIn: "Скроется автоматически",
   },
-  uploadList: { list: "Загрузки", queued: "В очереди", progress: "{loaded} из {total}", done: "Загружено", failed: "Не удалось", canceled: "Отменено", cancel: "Отменить загрузку {name}", retry: "Повторить {name}", remove: "Убрать {name}" },
+  uploadList: { list: "Загрузки", queued: "В очереди", progress: "{loaded} из {total}", chunks: "{done} из {total} частей", resumed: "Продолжено", retrying: "Переподключение…", done: "Загружено", failed: "Не удалось", canceled: "Отменено", cancel: "Отменить загрузку {name}", retry: "Повторить {name}", remove: "Убрать {name}" },
   consoleInput: { input: "Команда", placeholder: "Введите команду…", send: "Отправить", completions: "Вариантов: {n}", copy: "Копировать", paste: "Вставить", clear: "Очистить", recent: "Недавние команды", clearHistory: "Очистить историю" },
   diff: { summary: "Добавлено: {added}, удалено: {removed}", expand: "Неизменённых строк: {n}", unified: "Вместе", split: "Рядом", noChanges: "Без изменений", added: "Добавлено", removed: "Удалено", copyBefore: "Копировать «до»", copyAfter: "Копировать «после»", showAll: "Показать все строки", before: "До", after: "После" },
   jsonView: { items: "Элементов: {n}", keys: "Ключей: {n}", copyPath: "Копировать путь", copied: "Скопировано {path}", invalid: "Это не JSON: {error}", copyValue: "Копировать значение", expandAll: "Развернуть всё", collapseAll: "Свернуть всё" },

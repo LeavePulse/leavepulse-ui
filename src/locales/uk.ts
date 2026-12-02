@@ -658,7 +658,7 @@ export const uk: KitLabels = {
     empty: "Не задано",
     hidesIn: "Сховається автоматично",
   },
-  uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
+  uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", chunks: "{done} з {total} частин", resumed: "Продовжено", retrying: "Перепідключення…", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
   consoleInput: { input: "Команда", placeholder: "Введіть команду…", send: "Надіслати", completions: "Варіантів: {n}", copy: "Копіювати", paste: "Вставити", clear: "Очистити", recent: "Недавні команди", clearHistory: "Очистити історію" },
   diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено", copyBefore: "Копіювати «до»", copyAfter: "Копіювати «після»", showAll: "Показати всі рядки", before: "До", after: "Після" },
   jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}", copyValue: "Копіювати значення", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },

@@ -2,11 +2,20 @@
 // The root class is merged with the consumer's (useMergedAttrs).
 export default { inheritAttrs: false }
 
-/** Wording of LpUploadList. `{loaded}` and `{total}` are sizes. */
+/**
+ * Wording of LpUploadList. In `progress` `{loaded}` and `{total}` are sizes;
+ * in `chunks` `{done}` and `{total}` are counts of a chunked upload's chunks.
+ */
 export type UploadListLabels = {
   list: string
   queued: string
   progress: string
+  /** A chunked upload's progress. */
+  chunks: string
+  /** The tag on an upload that continued one interrupted before (a reload, a drop). */
+  resumed: string
+  /** A chunk failed and waits to be sent again. */
+  retrying: string
   done: string
   failed: string
   canceled: string
@@ -16,7 +25,7 @@ export type UploadListLabels = {
 }
 
 /** The upload list's parts, for its `ui` prop, `lpConfig({ ui: { uploadList } })` and `[data-part]` CSS. */
-export type UploadListPart = "root" | "row" | "chip" | "fill" | "icon" | "body" | "line" | "name" | "status" | "error" | "action"
+export type UploadListPart = "root" | "row" | "chip" | "fill" | "icon" | "body" | "line" | "name" | "status" | "badge" | "error" | "action"
 </script>
 
 <script setup lang="ts">
@@ -36,6 +45,10 @@ export type UploadListPart = "root" | "row" | "chip" | "fill" | "icon" | "body" 
  *   removed. While it sends, the chip fills with the brand tint from its
  *   start edge as far as it has got; once through the fill fades. The icon
  *   turns over into the outcome. A row's right-click menu holds the same actions.
+ * - A chunked upload (useUploadQueue `chunked`) counts chunks instead of bytes
+ *   ("5 of 12 chunks"), says "Reconnecting" while a dropped chunk waits for
+ *   its retry, and carries a "Resumed" tag when it continued an upload
+ *   interrupted before; the row has `data-resumed` and `data-retrying` then.
  */
 import { useSound } from "../sound/useSound"
 import LpButton from "./LpButton.vue"
@@ -63,8 +76,9 @@ const props = defineProps<{
   /**
    * Class overrides per part: root (the list), row (one file's item), chip (its
    * box), fill (the progress behind it), icon (the status glyph), body (the name and
-   * error column), line (the name and status row), name, status (sizes, waiting,
-   * canceled), error (the failure line), action (the cancel, retry and remove buttons).
+   * error column), line (the name and status row), name, status (sizes, chunks, waiting,
+   * canceled), badge (the "Resumed" tag), error (the failure line), action (the
+   * cancel, retry and remove buttons).
    */
   ui?: UiOverrides<UploadListPart>
 }>()
@@ -76,6 +90,9 @@ const labels = useLabels<UploadListLabels>(
     list: "Uploads",
     queued: "Waiting",
     progress: "{loaded} of {total}",
+    chunks: "{done} of {total} chunks",
+    resumed: "Resumed",
+    retrying: "Reconnecting…",
     done: "Uploaded",
     failed: "Failed",
     canceled: "Canceled",
@@ -128,8 +145,21 @@ watch(
   },
   { immediate: true },
 )
+/* An upload that picks up where it stopped is said once as it does (it would otherwise look like a jump). */
+const resumedNow = new Set<string>()
+watch(
+  () => props.items.filter((i) => i.status === "uploading" && (i.resumed ?? 0) > 0).map((i) => i.id),
+  (ids) => {
+    const now = new Set(ids)
+    for (const id of resumedNow) if (!now.has(id)) resumedNow.delete(id)
+    const fresh = ids.filter((id) => !resumedNow.has(id))
+    for (const id of fresh) resumedNow.add(id)
+    const names = fresh.map((id) => props.items.find((i) => i.id === id)?.name).filter(Boolean)
+    if (names.length) announced.say(names.map((n) => `${n}: ${labels.value.resumed}`).join(". "))
+  },
+)
 
-const icon = (i: UploadItem) =>
+const icon =(i: UploadItem) =>
   i.status === "done" ? "lucide:circle-check" : i.status === "error" ? "lucide:circle-alert" : i.status === "canceled" ? "lucide:circle-slash" : "lucide:file"
 const tone = (i: UploadItem) => (i.status === "done" ? "text-action" : i.status === "error" ? "text-danger" : "text-muted")
 const pct = (i: UploadItem) => (i.size ? Math.min(100, (i.loaded / i.size) * 100) : 0)
@@ -167,6 +197,11 @@ function chipIn(el: Element, done: () => void) {
 }
 
 const sending = (i: UploadItem) => i.status === "uploading" || i.status === "queued"
+/* Counted in chunks once there is more than one; a one-chunk file reads as bytes like any other. */
+const chunked = (i: UploadItem) => (i.chunks ?? 0) > 1
+const bytes = (i: UploadItem) => labels.value.progress.replace("{loaded}", size(i.loaded)).replace("{total}", size(i.size))
+/* The status line swaps (fading) between states, not on every count. */
+const statusKey = (i: UploadItem) => (i.status !== "uploading" ? i.status : i.retrying ? "retry" : "up")
 
 const BTN = "shrink-0 text-muted hover:text-ink"
 // Focus on a control that goes away (removed, disabled) moves to the one now in its place, not to <body>.
@@ -183,7 +218,9 @@ const ui = useUi<UploadListPart>(
     body: "flex min-w-0 flex-1 flex-col gap-1",
     line: "flex items-baseline justify-between gap-3 text-sm",
     name: "truncate text-ink",
-    status: "shrink-0 text-xs tabular-nums text-muted",
+    status: "flex shrink-0 items-baseline gap-1.5 text-xs tabular-nums text-muted",
+    badge:
+      "rounded-pill bg-brand-soft px-1.5 text-[0.6875rem] font-medium text-brand animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none",
     error: "m-0 truncate text-xs text-danger",
     action: `${BTN} animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none`,
   }),
@@ -206,7 +243,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     @leave="rowOut"
   >
     <!-- The row is the group's child itself (a menu wrapper around it is not one element, and could not be animated). -->
-    <li v-for="item in items" :key="item.id" :data-status="item.status" :class="ui.row || undefined" data-part="row">
+    <li
+      v-for="item in items"
+      :key="item.id"
+      :data-status="item.status"
+      :data-resumed="item.resumed ? '' : undefined"
+      :data-retrying="item.status === 'uploading' && item.retrying ? '' : undefined"
+      :class="ui.row || undefined"
+      data-part="row"
+    >
     <LpContextMenu :items="rowMenu(item)" :title="item.name">
     <div data-part="chip" :class="ui.chip">
       <!-- The progress fill: from the start edge as far as the file has got. -->
@@ -235,8 +280,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
             leave-to-class="opacity-0"
           >
-            <span :key="item.status === 'uploading' ? 'up' : item.status" :class="ui.status" data-part="status">
-              <template v-if="item.status === 'uploading'">{{ labels.progress.replace("{loaded}", size(item.loaded)).replace("{total}", size(item.size)) }}</template>
+            <span :key="statusKey(item)" :class="ui.status" data-part="status" :title="item.status === 'uploading' && chunked(item) ? bytes(item) : undefined">
+              <span v-if="item.status === 'uploading' && item.resumed" :class="ui.badge" data-part="badge">{{ labels.resumed }}</span>
+              <template v-if="item.status === 'uploading' && item.retrying">{{ labels.retrying }}</template>
+              <template v-else-if="item.status === 'uploading' && chunked(item)">{{ labels.chunks.replace("{done}", String(item.chunksDone ?? 0)).replace("{total}", String(item.chunks)) }}</template>
+              <template v-else-if="item.status === 'uploading'">{{ bytes(item) }}</template>
               <template v-else-if="item.status === 'queued'">{{ labels.queued }} · {{ size(item.size) }}</template>
               <template v-else-if="item.status === 'done'">{{ size(item.size) }}</template>
               <template v-else-if="item.status === 'canceled'">{{ labels.canceled }}</template>

@@ -125,10 +125,3 @@ entry is deleted, not ticked: the commit says what changed.
     `drop-files { node, files: FileList, items?: DataTransferItemList }` (items for folders via
     `webkitGetAsEntry` later). Their bridge: `app/pages/r/[kind]/[id]/files.vue:129-150`.
   - `LpFileTree` applies deltas `{ added, removed, changed }` without rebuilding its nodes (inotify listing).
-  - Chunked, resumable uploads in `useUploadQueue`/`LpUploadList` through an adapter that keeps the protocol in
-    the app: `begin(file, meta) -> { uploadId, confirmed: number[] }`, `putChunk(uploadId, index, bytes,
-    sha256Hex, signal)`, `finish(uploadId, chunkHashes, signal) -> { etag? }`. The queue slices (8 MiB by
-    default), runs 4 at once, hashes with WebCrypto, retries with backoff, cancels, counts progress by
-    confirmed bytes and keeps `uploadId` in sessionStorage by `(scope, path, size, lastModified)` for a
-    resume after reload; the list shows "N of M resumed". Their code: `app/lib/files/upload.ts`,
-    `transfer.ts`, `composables/useFileUploads.ts`.
