@@ -65,5 +65,8 @@ jobs:
       - name: Check every component can be restyled part by part
         run: bun run check:parts
 
+      - name: Check no component compares a letter key by hand
+        run: bun run check:keys
+
       - name: Check package contents
         run: npm run check:pack

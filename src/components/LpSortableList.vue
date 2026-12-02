@@ -51,6 +51,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
+import { matchesCombo } from "../composables/useHotkeys"
 import { computed, nextTick, ref, useId } from "vue"
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
@@ -157,6 +158,7 @@ function focusGrip(key: string) {
   void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-sortable-grip="${CSS.escape(key)}"]`)?.focus())
 }
 
+const ALT_ARROWS = ["Alt+ArrowUp", "Alt+ArrowDown"]
 function onGripKeydown(event: KeyboardEvent, item: T) {
   if (props.disabled) return
   const key = keyOf(item)
@@ -181,7 +183,7 @@ function onGripKeydown(event: KeyboardEvent, item: T) {
     moveTo(index, from, true)
     say(labels.value.cancelled, item, from)
     focusGrip(key)
-  } else if (event.key in step && (held || (event.altKey && event.key.startsWith("Arrow")))) {
+  } else if (event.key in step && (held || matchesCombo(event, ALT_ARROWS))) {
     event.preventDefault()
     const to = Math.max(0, Math.min(last, step[event.key]!))
     if (to === index) return

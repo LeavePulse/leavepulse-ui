@@ -9,7 +9,7 @@ import { useMenuPalette, type PaletteControlOptions } from "../composables/usePa
  * surface + option-row look with the rest of the kit via dropdown.ts.
  */
 import { ContextMenuContent, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui"
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import { hints } from "../composables/useHints"
 import { HINT_SIGNALS, noteContextTarget } from "../composables/hintSignals"
 import ContextMenuItems from "./ContextMenuItems.vue"
@@ -150,7 +150,16 @@ function keepContextMenu(event: Event) {
   if (enabled.value) event.stopPropagation()
 }
 
+/*
+ * The panel mounts the first time the menu opens, and stays for the close to
+ * play. A closed menu is only its trigger: in a list of a thousand rows with a
+ * menu each, a portal, a teleport and a panel waiting under every row were
+ * most of what mounting a row cost.
+ */
+const everOpened = ref(false)
+
 function opened(open: boolean) {
+  if (open) everOpened.value = true
   if (open && !synthetic) hints.use(HINT_SIGNALS.contextMenu)
   synthetic = false
   emit("update:open", open)
@@ -217,7 +226,7 @@ defineOptions({ inheritAttrs: false })
     >
       <slot />
     </ContextMenuTrigger>
-    <ContextMenuPortal :to="portalTo" v-if="items.length">
+    <ContextMenuPortal :to="portalTo" v-if="everOpened && items.length">
       <ContextMenuContent
         @interact-outside="guardOutside"
         @escape-key-down="guardOutside"

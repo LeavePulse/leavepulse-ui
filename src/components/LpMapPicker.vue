@@ -28,6 +28,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { createDragSession, slopFor, type DragSession } from "../composables/gesture"
 import { glide, type Glide } from "../composables/useGesture"
 import { nodeWindow } from "../composables/realm"
+import { matchesCombo } from "../composables/useHotkeys"
 import { type LatLon, OSM_TILES, type TileSource, project, tileUrl, unproject } from "./address"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
@@ -418,6 +419,12 @@ function onDoubleClick(e: MouseEvent) {
 
 function onKeydown(e: KeyboardEvent) {
   if (props.disabled) return
+  if (matchesCombo(e, ["+", "=", "-", "0"])) {
+    e.preventDefault()
+    if (matchesCombo(e, "0")) recentre()
+    else zoomBy(matchesCombo(e, "-") ? -1 : 1)
+    return
+  }
   switch (e.key) {
     case "ArrowUp":
       e.preventDefault()
@@ -434,19 +441,6 @@ function onKeydown(e: KeyboardEvent) {
     case "ArrowRight":
       e.preventDefault()
       panBy(PAN_STEP, 0)
-      break
-    case "+":
-    case "=":
-      e.preventDefault()
-      zoomBy(1)
-      break
-    case "-":
-      e.preventDefault()
-      zoomBy(-1)
-      break
-    case "0":
-      e.preventDefault()
-      recentre()
       break
     // Without this a keyboard could pan and zoom but never actually pick.
     case "Enter":

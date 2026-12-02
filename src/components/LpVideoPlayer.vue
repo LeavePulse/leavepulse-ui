@@ -51,6 +51,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { startPointerDrag } from "../composables/pointerDrag"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
 import { useClipboard } from "../composables/useClipboard"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -502,6 +503,7 @@ const previewSize = computed(() => {
 
 /* ---------- keys and taps ---------- */
 
+const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
@@ -509,25 +511,30 @@ function onKeydown(event: KeyboardEvent) {
   // The volume slider and the seek bar's own keys stay theirs.
   if (target.getAttribute("role") === "slider" && target !== barEl.value) return
   const key = event.key
-  const actions: Record<string, () => void> = {
+  const keys: Record<string, () => void> = {
     " ": togglePlayback,
-    k: togglePlayback,
-    j: () => skip(-SKIP.value),
-    l: () => skip(SKIP.value),
     ArrowLeft: () => skip(-NUDGE.value),
     ArrowRight: () => skip(NUDGE.value),
     ArrowUp: () => setVolumeBy(0.1),
     ArrowDown: () => setVolumeBy(-0.1),
-    m: () => media.setMuted(!muted.value),
-    f: () => toggleFullscreen(),
-    c: () => toggleCaptions(),
     Home: () => media.seek(0),
     End: () => media.seek(duration.value),
-    "<": () => stepRate(-1),
-    ">": () => stepRate(1),
   }
-  const digit = /^[0-9]$/.test(key) ? () => media.seek((Number(key) / 10) * duration.value) : undefined
-  const run = actions[key.length === 1 ? key.toLowerCase() : key] ?? actions[key] ?? digit
+  // Letters and digits by their place too, so K still plays on a Cyrillic layout.
+  const chords: [string, () => void][] = [
+    ["K", togglePlayback],
+    ["J", () => skip(-SKIP.value)],
+    ["L", () => skip(SKIP.value)],
+    ["M", () => media.setMuted(!muted.value)],
+    ["F", () => toggleFullscreen()],
+    ["C", () => toggleCaptions()],
+    ["<", () => stepRate(-1)],
+    [">", () => stepRate(1)],
+  ]
+  const digit = DIGITS.findIndex((d) => matchesCombo(event, d))
+  const run = keys[key]
+    ?? chords.find(([combo]) => matchesCombo(event, combo))?.[1]
+    ?? (digit >= 0 ? () => media.seek((digit / 10) * duration.value) : undefined)
   // A button's own Space and Enter stay the button's.
   if (!run || (key === " " && target.tagName === "BUTTON") || (!ready.value && key !== " ")) return
   event.preventDefault()

@@ -26,15 +26,17 @@ export type FileTreeNodePart =
  * The selected row draws no background of its own: the tree slides one
  * highlight between rows. Rows picked besides it in `multiple` keep their own.
  */
-import { computed, inject, nextTick, onBeforeUnmount, ref, watch, type FunctionalComponent } from "vue"
+import { Comment, computed, inject, isVNode, nextTick, onBeforeUnmount, ref, watch, type FunctionalComponent, type Slot, type VNode } from "vue"
 import {
   FILE_TREE_RENDER_ALL,
+  FILE_TREE_VIEW_ROWS,
   fileIcon,
   formatModified,
   formatSize,
   renameSelectionEnd,
   sortNodes,
   type FileNode,
+  type FileTreeRowSlotProps,
   type NodeStats,
 } from "./fileTree"
 import LpBadge from "./LpBadge.vue"
@@ -102,6 +104,14 @@ const props = defineProps<{
    * (the list of children).
    */
   ui?: UiOverrides<FileTreeNodePart>
+  /**
+   * The tree's `row` slot, handed down as a prop rather than forwarded as a
+   * slot. A forwarded slot is marked dynamic whenever the tree itself was given
+   * none, and Vue then re-renders every child of a row each time the row
+   * renders: a big folder mounting a batch a frame re-rendered every row it
+   * already had, each batch. A prop changes only when the slot does.
+   */
+  rowSlot?: Slot<FileTreeRowSlotProps>
 }>()
 
 const emit = defineEmits<{
@@ -120,12 +130,6 @@ const emit = defineEmits<{
   (e: "rename-cancel"): void
   /** A press that may become a sweep: on the tick (`checkable`), or a held row (`multiple`). */
   (e: "paint-press", node: FileNode, event: PointerEvent, on: "tick" | "row"): void
-}>()
-
-// Declared explicitly: the component renders itself, so an inferred slot type
-// would reference its own initializer (TS7022).
-defineSlots<{
-  row(props: { node: FileNode; depth: number; expanded: boolean; selected: boolean }): unknown
 }>()
 
 const isDir = computed(() => props.node.kind === "dir")
@@ -152,25 +156,38 @@ const children = computed(() => {
   return props.sort ? sortNodes(list) : list
 })
 
-/*
- * A big folder opens without a stall: the first FIRST_ROWS rows mount with the
- * fold (more than a view shows), the rest follow a batch a frame, under the
- * fold's own animation. A batch is sized to what the last one cost, about
- * FRAME_BUDGET_MS of work, so a slow machine gets smaller ones, not long frames. The tree asks for everything at once
- * (FILE_TREE_RENDER_ALL) when it must reach a row not mounted yet: End, a
- * reveal. Only the first ANIMATED_ROWS rise in; past them a row is below the
- * fold before it would be seen, and a thousand running animations are a cost
- * every frame.
- */
+/* The tree's `row` slot, drawn with the name as its fallback when it renders nothing. */
+const RowLabel: FunctionalComponent<FileTreeRowSlotProps & { render: Slot<FileTreeRowSlotProps> }> = ({ render, node, depth, expanded, selected }) => {
+  const out = render({ node, depth, expanded, selected })
+  return out.some((vnode: VNode) => !isVNode(vnode) || vnode.type !== Comment) ? out : node.name
+}
+RowLabel.props = ["render", "node", "depth", "expanded", "selected"]
+
 /* What a row is wrapped in when the tree has no menus: just the row. */
 const NoMenu: FunctionalComponent<{ items?: unknown; title?: string; titleIcon?: string }> = (_, { slots }) => slots.default?.()
 NoMenu.props = ["items", "title", "titleIcon"]
 
+/*
+ * A big folder (more than FIRST_ROWS entries) opens without a stall: the rows
+ * that show between its own row and the bottom of the tree's view, and one
+ * more, mount with the fold (FIRST_ROWS when the view is unknown), the rest
+ * follow a batch a frame, under the fold's own animation. The click's frame
+ * used to mount forty rows where six would show. A batch is sized to what the last one cost,
+ * about FRAME_BUDGET_MS of work, so a slow machine gets smaller ones, not long
+ * frames. The tree asks for everything at once (FILE_TREE_RENDER_ALL) when it
+ * must reach a row not mounted yet: End, a reveal. Only the first
+ * ANIMATED_ROWS rise in; past them a row is below the fold before it would be
+ * seen, and a thousand running animations are a cost every frame.
+ */
 const FIRST_ROWS = 40
-const FIRST_BATCH = 24
+const MIN_FIRST_ROWS = 4
+const FIRST_BATCH = 8
+const MIN_BATCH = 2
 const FRAME_BUDGET_MS = 8
 const ANIMATED_ROWS = 24
 const renderAll = inject(FILE_TREE_RENDER_ALL, ref(0))
+const viewRows = inject(FILE_TREE_VIEW_ROWS, () => undefined)
+const rowEl = ref<HTMLElement | null>(null)
 const limit = ref(Number.POSITIVE_INFINITY)
 let growFrame = 0
 let growWindow: Window | null = null
@@ -189,7 +206,7 @@ function grow() {
   // Measured once the rows are rendered, which Vue does before the next tick.
   void nextTick(() => {
     const spent = Math.max(0.5, view.performance.now() - started)
-    batch = clamp(Math.round((added * FRAME_BUDGET_MS) / spent), 8, 400)
+    batch = clamp(Math.round((added * FRAME_BUDGET_MS) / spent), MIN_BATCH, 400)
     if (limit.value < children.value.length && !growFrame) growFrame = view.requestAnimationFrame(grow)
   })
 }
@@ -202,7 +219,7 @@ watch(
       limit.value = Number.POSITIVE_INFINITY
       return
     }
-    limit.value = FIRST_ROWS
+    limit.value = clamp((viewRows(rowEl.value) ?? FIRST_ROWS) + 1, MIN_FIRST_ROWS, FIRST_ROWS)
     batch = FIRST_BATCH
     growFrame = growWindow.requestAnimationFrame(grow)
   },
@@ -257,6 +274,8 @@ const modifiedLabel = computed(() =>
 function rowDelay(index: number): string {
   return `${staggerDelay(index, 0, 18, 10)}ms`
 }
+/* One style object per place, kept: a new one each render would re-render the row it goes on. */
+const ROW_STYLES = Array.from({ length: ANIMATED_ROWS }, (_, i) => ({ "--row-delay": rowDelay(i) }))
 
 function onActivate(event: MouseEvent) {
   if (props.node.disabled) return
@@ -352,6 +371,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
            width of the branch, and a branch clips its overflow to animate its
            height, so an outset ring loses its left and right edge. -->
       <div
+        ref="rowEl"
         role="treeitem"
         :aria-level="depth + 1"
         :aria-selected="isSelected"
@@ -467,9 +487,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             @input="emit('rename-input', ($event.target as HTMLInputElement).value)"
             @blur="emit('rename-commit', true)"
           >
-          <slot v-else name="row" :node="node" :depth="depth" :expanded="isOpen" :selected="isSelected">
-            {{ node.name }}
-          </slot>
+          <RowLabel v-else-if="rowSlot" :render="rowSlot" :node="node" :depth="depth" :expanded="isOpen" :selected="isSelected" />
+          <template v-else>{{ node.name }}</template>
         </span>
 
         <!-- Partial-selection counter: says outright how much of the folder is
@@ -522,7 +541,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <LpFileTreeNode
           v-for="(child, i) in shownChildren"
           :key="child.id"
-          :style="i < ANIMATED_ROWS ? { '--row-delay': rowDelay(i) } : undefined"
+          :style="ROW_STYLES[i]"
           :class="i < ANIMATED_ROWS ? 'animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none' : ''"
           :node="child"
           :depth="depth + 1"
@@ -550,6 +569,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           :rename-invalid="renameInvalid"
           :rename-label="renameLabel"
           :ui="props.ui"
+          :row-slot="rowSlot"
           @select="emit('select', $event)"
           @toggle="emit('toggle', $event)"
           @focus="emit('focus', $event)"
@@ -564,11 +584,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           @rename-commit="emit('rename-commit', $event)"
           @rename-cancel="emit('rename-cancel')"
           @paint-press="(n, e, on) => emit('paint-press', n, e, on)"
-        >
-          <template #row="slotProps">
-            <slot name="row" v-bind="slotProps" />
-          </template>
-        </LpFileTreeNode>
+        />
       </ul>
     </LpCollapse>
   </li>

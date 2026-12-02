@@ -3433,9 +3433,9 @@ px in. The selection is one highlight that glides from row to row on a
 spring (bounce 30) and follows its row as folders above it open and close.
 Under reduced motion all of it lands at once.
 
-Big folders: one with more than 40 entries opens with its first 40 and
-mounts the rest a batch a frame (sized to about 8ms of work), so opening a
-thousand files does not stall; End or a reveal reaches past them at once.
+Big folders: one with more than 40 entries opens with as many rows as the
+view holds (40 at most) and mounts the rest a batch a frame (sized to about
+8ms of work), so opening a thousand files does not stall; End or a reveal reaches past them at once.
 A tree with no `menu` on any entry mounts no context menus. For tens of
 thousands, `virtual` is still the way.
 
@@ -3564,10 +3564,9 @@ Props:
 - renameInvalid?: boolean
 - renameLabel?: string
 - ui?: Partial<Record<FileTreeNodePart, string>> — Classes for the row's parts, handed down to the rows under it: root (the list item), row (the tree item), guide (an indent line), chevron (the expander's box), check (the checkbox), icon, name, rename (the rename field), count (the ticked-children badge), meta, modified, size, branch (the list of children).
+- rowSlot?: Slot<FileTreeRowSlotProps> — The tree's `row` slot, handed down as a prop rather than forwarded as a slot. A forwarded slot is marked dynamic whenever the tree itself was given none, and Vue then re-renders every child of a row each time the row renders: a big folder mounting a batch a frame re-rendered every row it already had, each batch. A prop changes only when the slot does.
 
 Events: toggle [node: FileNode]; select [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []; paint-press [node: FileNode, event: PointerEvent, on: "row" | "tick"]
-
-Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }
 
 Parts (`ui` prop, lpConfig({ ui: { fileTreeNode } }), [data-part]): root, row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch
 
@@ -4574,6 +4573,7 @@ Props:
 - prefix?: string — Fixed text attached to the start or end of the field, inside its border: "https://", ".leavepulse.net", "MB". The `#prefix`/`#suffix` slots take a control instead (a unit select, a Test button); they sit flush, sharing the field's border and focus ring.
 - suffix?: string
 - counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute.
+- draftKey?: string — Keep what is typed across a reload under this key (the kit's storage): a half-written message or note survives a refresh. Handed back when the field mounts empty; dropped once it is empty again (sent or cleared).
 - ui?: Partial<Record<InputPart, string>> — Classes for the parts: root (the field's bordered shell), prefix, leading (the leading icon's box), input (the native input), clear (the clear button), counter, suffix.
 
 Events: update:modelValue [value: string]; update:raw [value: string]
@@ -7793,14 +7793,25 @@ Props:
 - collaboration?: Collaboration = undefined
 - editable?: boolean = true
 - toolbar?: boolean = true
+- variant?: "field" | "document" = "document" — `document` (the default): the full editor, toolbar, block menus and handles. `field`: a text field that looks and sizes like LpTextarea — border, fill, focus ring, a placeholder, growing with its content from `rows` to `maxRows` — with no toolbar or block menus; Enter starts a new line. Read once, like `plugins`; its default plugins are `textPlugin()`.
+- placeholder?: string = undefined — The empty field's wording (`variant="field"`).
+- rows?: number = 1 — Lines the field shows when empty (`variant="field"`).
+- maxRows?: number = 8 — Lines the field grows to before it scrolls (`variant="field"`).
+- invalid?: boolean
+- draftKey?: string = undefined — Keep what is written across a reload under this key (the kit's storage), as LpTextarea's `draftKey`: handed back when the editor starts empty, dropped once it is empty again (sent or cleared). Attached files are not kept (a file cannot be stored), so their chips are left out of the draft. Not with `collaboration`, whose document is already kept by its peers.
 - labels?: Partial<RichEditorLabels> = undefined
+- ui?: Partial<Record<RichEditorPart, string>> = undefined — Class overrides per part, with `variant="field"`: field (the framed box), attach (the paperclip).
+- files?: File[] = [] — With the attachments plugin: the files in the text, in the order they appear (see attachments.ts).
 
-Events: update:modelValue [value: JSONContent]; outline [headings: OutlineHeading[]]; ready [editor: Editor]
+Events: update:modelValue [value: JSONContent]; outline [headings: OutlineHeading[]]; update:files [value: File[]]; rejected [reason: FileRejection[]]; ready [editor: Editor]
 
 Slots: #peer { peer: Collaborator; }
 
+Parts (`ui` prop, lpConfig({ ui: { richEditor } }), [data-part]): field, attach
+
 Example (RichEditor):
 ```vue
+<div class="flex w-full flex-col gap-8">
 <div class="flex w-full gap-6">
   <div class="min-w-0 flex-1 overflow-hidden rounded-card border border-line">
     <LpRichEditor v-model="doc" :plugins="plugins" @outline="outline = $event" />
@@ -7813,6 +7824,12 @@ Example (RichEditor):
       <p v-if="!threads.length">Select text, then the speech-bubble button.</p>
     </div>
   </div>
+</div>
+<section class="flex max-w-lg flex-col gap-2">
+  <p class="text-sm font-medium text-ink">Message with pictures</p>
+  <LpRichEditor v-model="message" v-model:files="pictures" variant="field" :plugins="messagePlugins" :rows="2" placeholder="Write a message, paste a screenshot in the middle of it…" />
+  <p class="text-xs text-muted">{{ pictures.length ? pictures.map(f => f.name).join(", ") : "Paste or drop a picture where the caret is." }}</p>
+</section>
 </div>
 ```
 
@@ -9770,14 +9787,14 @@ Props:
 - persist?: string — Remember the share under this key.
 - disabled?: boolean
 - labels?: Partial<SplitPaneLabels>
-- ui?: Partial<Record<SplitPanePart, string>> — Classes for the parts: root, start (the first pane), content (the box inside it that folds away), divider (the hairline between them), grip (the handle on the divider), end (the second pane).
+- ui?: Partial<Record<SplitPanePart, string>> — Classes for the parts: root, start (the first pane), content (the box inside it that folds away), divider (the hairline between them), line (the highlight that grows along the divider on hover, focus and drag), grip (the handle on the divider), end (the second pane).
 - modelValue?: number
 
 Events: update:modelValue [value: number | undefined]; resize-start []; resize-end [size: number]
 
 Slots: #start; #end
 
-Parts (`ui` prop, lpConfig({ ui: { splitPane } }), [data-part]): root, start, content, divider, grip, end
+Parts (`ui` prop, lpConfig({ ui: { splitPane } }), [data-part]): root, start, content, divider, line, grip, end
 
 Example (SplitPane):
 ```vue
@@ -10688,17 +10705,19 @@ Props:
 - autosize?: boolean — Grows with what is typed, wrapped lines included, from `rows` up to `maxRows`, then scrolls; the drag handle goes, since the height is the text's. For a composer, where a fixed box is either cramped or empty.
 - maxRows?: number = 8
 - counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box.
+- draftKey?: string — Keep what is typed across a reload under this key (the kit's storage): a half-written message or note survives a refresh. Handed back when the field mounts empty; dropped once it is empty again (sent or cleared).
 - attachments?: boolean — Files can be attached: pasted, dropped on the box or picked with the paperclip in its corner, and listed under it as chips (`v-model:files`).
+- attachmentsPlace?: "below" | "inside" = "below" — Where attached files show. `below`: chips under the box. `inside`: the box's frame takes in the chips above the text, so the pictures sit in the field with the words, as in a message composer.
 - accept?: string — Same syntax as a file input's: "image/*", ".pdf,.txt". Checked on a paste and a drop too.
 - maxBytes?: number — Largest file attached, in bytes; bigger ones are `rejected`.
 - maxFiles?: number = 10
 - labels?: Partial<TextareaLabels>
-- ui?: Partial<Record<TextareaPart, string>> = undefined — Class overrides per part: control (the <textarea>), counter (the row holding the character count). With `attachments`: files (the row of chips), file (one chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), attach (the paperclip), drop (the overlay while files are dragged over). The label and messages are LpFormField's.
+- ui?: Partial<Record<TextareaPart, string>> = undefined — Class overrides per part: control (the <textarea>), counter (the row holding the character count). With `attachments`: files (the row of chips), file (one chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), attach (the paperclip), drop (the overlay while files are dragged over), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace="inside"`). The label and messages are LpFormField's.
 - files?: File[] = []
 
 Events: update:modelValue [value: string]; update:files [value: File[]]; rejected [reason: FileRejection[]]
 
-Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter, files, file, thumb, fileIcon, fileName, fileSize, remove, attach, drop
+Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter, frame, files, file, thumb, fileIcon, fileName, fileSize, remove, attach, drop
 
 Example (Textarea):
 ```vue
@@ -10706,6 +10725,7 @@ Example (Textarea):
   <LpTextarea v-model="value" label="Billing address" hint="Street, building, apt." placeholder="Multi-line…" />
   <LpTextarea v-model="value" label="Broadcast" counter maxlength="200" placeholder="Server restarts in 5 minutes…" />
   <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" label="Bug report" hint="Paste or drop screenshots." :rows="3" />
+  <LpTextarea v-model="message" v-model:files="pictures" attachments attachments-place="inside" accept="image/*" label="Message" hint="The pictures sit in the field, above the text." autosize :rows="2" />
 </div>
 ```
 

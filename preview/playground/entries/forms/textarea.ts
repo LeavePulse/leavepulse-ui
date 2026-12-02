@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Textarea",
   description:
-    "Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field. `attachments` lets files be pasted, dropped or picked with the paperclip and lists them as chips under the box (`v-model:files`), or inside its frame above the text with `attachmentsPlace=\"inside\"`; `accept`, `maxBytes` and `maxFiles` bound them, and a refused file arrives as `rejected`.",
+    "Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field. `attachments` lets files be pasted, dropped or picked with the paperclip and lists them as chips under the box (`v-model:files`), or inside its frame above the text with `attachmentsPlace=\"inside\"`; `accept`, `maxBytes` and `maxFiles` bound them, and a refused file arrives as `rejected`. Switching `attachmentsPlace` folds the chips out of one place and into the other. For pictures that sit in the text itself, between the words, see RichEditor's \"Message with pictures\" (`variant=\"field\"` with `attachmentsPlugin`).",
   components: { LpTextarea },
   state: () => reactive({ value: "", note: "", files: [] as File[], message: "", pictures: [] as File[] }),
   template: `<div class="w-80">

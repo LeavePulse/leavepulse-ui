@@ -7,6 +7,7 @@ export type LightboxPart =
 
 <script setup lang="ts">
 import { useSound } from "../sound/useSound"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 /*
  * Full-screen image viewer — the Discord-style lightbox: click a thumbnail, the
@@ -337,13 +338,22 @@ function onKeydown(e: KeyboardEvent) {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
   if (inTextField(e.target, OWNS_KEYS)) return
   // A video plays on Space or K from anywhere in the viewer; with the player focused it answers that itself.
-  if (isVideo.value && (e.key === " " || e.key === "k") && !inPlayer(e.target)) {
+  if (isVideo.value && (e.key === " " || matchesCombo(e, "K")) && !inPlayer(e.target)) {
     e.preventDefault()
     player.value?.toggle()
     return
   }
-  // The picture's tools are not a video's.
-  if (isVideo.value && ["+", "=", "-", "0", "r"].includes(e.key)) return
+  // The picture's tools, which a video does not have. R counts by its place, so it rotates on a Cyrillic layout too.
+  if (matchesCombo(e, ["+", "=", "-", "0", "R"])) {
+    if (isVideo.value) return
+    if (matchesCombo(e, ["+", "="])) zoom.zoomBy(1.3)
+    else if (matchesCombo(e, "-")) zoom.zoomBy(1 / 1.3)
+    else if (matchesCombo(e, "0")) zoom.reset()
+    else if (props.rotatable) rotate()
+    else return
+    e.preventDefault()
+    return
+  }
   switch (e.key) {
     case "ArrowRight":
       e.preventDefault()
@@ -360,25 +370,6 @@ function onKeydown(e: KeyboardEvent) {
     case "End":
       e.preventDefault()
       go(total.value - 1)
-      break
-    case "+":
-    case "=":
-      e.preventDefault()
-      zoom.zoomBy(1.3)
-      break
-    case "-":
-      e.preventDefault()
-      zoom.zoomBy(1 / 1.3)
-      break
-    case "0":
-      e.preventDefault()
-      zoom.reset()
-      break
-    case "r":
-      if (props.rotatable) {
-        e.preventDefault()
-        rotate()
-      }
       break
   }
 }

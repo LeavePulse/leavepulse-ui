@@ -441,6 +441,7 @@ export {
   findHotkeyConflicts,
   hotkeyConflicts,
   hotkeySteps,
+  matchesCombo,
   matchesHotkey,
   parseCombo,
   pendingHotkey,
@@ -852,7 +853,8 @@ export { toneColor } from "./components/tone"
 export { focusAfter, useFocusKeeper, type FocusKeeperOptions } from "./composables/useFocusKeeper"
 export { dragCarriesFiles, fileMatches, pastedFiles, useFileDrop } from "./composables/useFileDrop"
 export type { FileDropOptions, FileRejection, UseFileDrop } from "./composables/useFileDrop"
-export { useAttachments, type AttachmentsOptions, type UseAttachments } from "./composables/useAttachments"
+export type { FileChipsLabels } from "./components/FileChips.vue"
+export { attachmentKey, useAttachments, type AttachmentsOptions, type UseAttachments } from "./composables/useAttachments"
 export { default as LpLiveRegion } from "./components/LpLiveRegion.vue"
 export { useAnnounce, type Announcer } from "./composables/useAnnounce"
 export { default as LpEmojiPicker, type EmojiItem, type EmojiPickerLabels, type EmojiSet, type EmojiPickerPart } from "./components/LpEmojiPicker.vue"

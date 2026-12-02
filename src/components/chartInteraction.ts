@@ -3,6 +3,7 @@ import { clamp } from "../composables/clamp"
 import { MOUSE_SLOP } from "../composables/gesture"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { useChartSync } from "../composables/useChartSync"
+import { matchesCombo } from "../composables/useHotkeys"
 import { nodeWindow } from "../composables/useView"
 import { chartSummary, nearestIndex, plotHeight, plotWidth, xAt, yAt, type Box, type NormalSeries } from "./chart"
 import type { ChartColumn } from "./chartBars"
@@ -272,6 +273,13 @@ export function useChartInteraction<S extends InteractiveSeries>(options: ChartI
     if (!count.value || !ready.value) return
     const last = count.value - 1
     let next: number
+    if (matchesCombo(e, ["+", "=", "-", "0"])) {
+      if (!options.zoomable()) return
+      e.preventDefault()
+      if (matchesCombo(e, "0")) resetZoom()
+      else zoomBy(matchesCombo(e, "-") ? 1 / ZOOM_STEP : ZOOM_STEP, active.value < 0 ? 0.5 : active.value / last)
+      return
+    }
     switch (e.key) {
       case "ArrowRight":
         next = active.value < 0 ? 0 : Math.min(last, active.value + 1)
@@ -293,18 +301,6 @@ export function useChartInteraction<S extends InteractiveSeries>(options: ChartI
         return
       case "Escape":
         active.value = -1
-        return
-      case "+":
-      case "=":
-      case "-":
-        if (!options.zoomable()) return
-        e.preventDefault()
-        zoomBy(e.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP, active.value < 0 ? 0.5 : active.value / last)
-        return
-      case "0":
-        if (!options.zoomable()) return
-        e.preventDefault()
-        resetZoom()
         return
       default:
         return

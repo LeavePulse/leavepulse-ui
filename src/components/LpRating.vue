@@ -44,6 +44,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
+import { matchesCombo } from "../composables/useHotkeys"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -136,7 +137,7 @@ function onKeydown(event: KeyboardEvent) {
   else if (down.includes(event.key)) next = Math.max(stepSize.value, model.value - stepSize.value)
   else if (event.key === "Home") next = stepSize.value
   else if (event.key === "End") next = props.max
-  else if (event.key === "0" || event.key === "Delete" || event.key === "Backspace") next = 0
+  else if (matchesCombo(event, "0") || event.key === "Delete" || event.key === "Backspace") next = 0
   if (next === null) return
   event.preventDefault()
   // Keys step through the stars as detents.

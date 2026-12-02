@@ -31,6 +31,7 @@ export type VideoTrimPart = "root" | "stage" | "video" | "region" | "corner" | "
  *   bin, a download), with `buttonClass` to look like the editor's own.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
+import { matchesCombo } from "../composables/useHotkeys"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { createGesture } from "../composables/useGesture"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
@@ -646,7 +647,7 @@ function onKeydown(event: KeyboardEvent) {
   const end = handle === "0" ? 0 : handle === "1" ? 1 : null
   // Another slider inside (the volume) owns its arrows.
   if (target.getAttribute("role") === "slider" && end === null && target.dataset.lpPlayhead === undefined) return
-  if ((event.key === "m" || event.key === "M") && !event.altKey) {
+  if (matchesCombo(event, "M")) {
     if (!ready.value) return
     event.preventDefault()
     toggleMute()
@@ -672,10 +673,10 @@ function onKeydown(event: KeyboardEvent) {
       seek(event.key === "Home" ? 0 : duration.value)
     } else step(delta[event.key]!)
     if (zoomed.value) view.value = revealTime(view.value, time.value, duration.value)
-  } else if ((event.key === "i" || event.key === "I" || event.key === "o" || event.key === "O") && !event.altKey) {
+  } else if (matchesCombo(event, ["I", "O"])) {
     if (off.value) return
     event.preventDefault()
-    put(setEnd(local.value, event.key.toLowerCase() === "i" ? 0 : 1, time.value, limits.value), true)
+    put(setEnd(local.value, matchesCombo(event, "I") ? 0 : 1, time.value, limits.value), true)
   }
 }
 

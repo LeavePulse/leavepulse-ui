@@ -36,6 +36,7 @@ import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
 import CharCounter from "./CharCounter.vue"
 import { useTextHistory } from "../composables/useTextHistory"
+import { useFieldDraft } from "../composables/useFormDraft"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useAttachments } from "../composables/useAttachments"
 import type { FileRejection } from "../composables/useFileDrop"
@@ -73,6 +74,12 @@ const props = withDefaults(defineProps<{
   /** Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box. */
   counter?: boolean
   /**
+   * Keep what is typed across a reload under this key (the kit's storage):
+   * a half-written message or note survives a refresh. Handed back when the
+   * field mounts empty; dropped once it is empty again (sent or cleared).
+   */
+  draftKey?: string
+  /**
    * Files can be attached: pasted, dropped on the box or picked with the
    * paperclip in its corner, and listed under it as chips (`v-model:files`).
    */
@@ -95,7 +102,7 @@ const props = withDefaults(defineProps<{
    * chips), file (one chip), thumb (an image's preview), fileIcon (the icon of
    * a file that is not an image), fileName, fileSize, remove (a chip's remove
    * button), attach (the paperclip), drop (the overlay while files are dragged
-   * over), frame (with `attachmentsPlace="inside"`, the frame around chips and text). The label and messages are LpFormField's.
+   * over), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace="inside"`). The label and messages are LpFormField's.
    */
   ui?: UiOverrides<TextareaPart>
 }>(), { palette: undefined, maxRows: 8, maxFiles: 10, attachmentsPlace: "below", ui: undefined })
@@ -138,6 +145,8 @@ const counterId = `${useId()}-counter`
 const box = ref<HTMLTextAreaElement | null>(null)
 // Ctrl+Z that always works, a value set from outside included (see useTextHistory).
 useTextHistory(box, { value: () => props.modelValue ?? "", enabled: () => !field.value.disabled && attrs.readonly === undefined })
+// A draft kept across a reload, with `draftKey`.
+useFieldDraft({ key: () => props.draftKey, value: () => props.modelValue, restore: (text) => emit("update:modelValue", text) })
 
 // Measured rather than styled with `field-sizing: content`, which WebKit does
 // not have: an app in a WebKitGTK window would keep a fixed box.
@@ -194,9 +203,9 @@ const ui = useUi<TextareaPart>(
       field.value.invalid ? "border-danger focus:border-danger focus:ring-danger-soft" : "border-line",
     ),
     counter: "mt-1 flex justify-end",
-    // `attachmentsPlace="inside"`: the frame around the chips and the text, wearing the box's border, fill and focus ring.
+    // With attachments: the frame around the text (and, `inside`, the chips), wearing the box's border, fill and focus ring.
     frame: mergeClass(
-      "relative flex flex-col rounded-control border bg-surface-soft transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
+      "relative flex flex-col rounded-control border bg-surface-soft transition-[border-color,background-color,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
       field.value.invalid ? "border-danger focus-within:border-danger focus-within:ring-danger-soft" : "border-line",
     ),
     ...FILE_CHIPS_UI,
@@ -211,8 +220,8 @@ const ui = useUi<TextareaPart>(
 const inside = computed(() => props.attachments && props.attachmentsPlace === "inside")
 const textareaClass = computed(() =>
   props.attachments
-    ? // Inside a frame the frame is the field: the box itself goes bare.
-      mergeClass(ui.value.control, "pe-10", inside.value ? "border-0 bg-transparent focus:ring-0 focus:border-transparent" : "")
+    ? // The frame is the field, wherever the chips sit: the box itself goes bare.
+      mergeClass(ui.value.control, "pe-10 border-0 bg-transparent focus:ring-0 focus:border-transparent")
     : mergeClass(ui.value.control, hasField.value ? "" : (attrs.class as string)),
 )
 const boxBinds = computed(() => ({
@@ -252,21 +261,25 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       data-lp-textarea-attachments
     >
       <div
-        :class="inside ? ui.frame : 'relative flex'"
-        :data-part="inside ? 'frame' : undefined"
+        :class="ui.frame"
+        data-part="frame"
         @dragenter="attach.onDragOver"
         @dragover="attach.onDragOver"
         @dragleave="attach.onDragLeave"
         @drop="attach.onDrop"
       >
+        <!-- Both rows stay mounted: switching attachmentsPlace folds one shut
+             as the other opens, so the chips leave one place and arrive in the
+             other and the field's height eases between the two. -->
         <FileChips
-          v-if="inside"
+          :shown="inside"
           :files="files"
           :ui="ui"
           :preview="attach.preview"
           :remove-label="labels.remove"
-          :class="files.length ? 'px-2 pt-2' : 'p-0'"
+          class="px-2 pt-2"
           data-lp-textarea-files
+          :data-place="inside ? 'inside' : undefined"
           @remove="removeFile"
           @replace="attach.replace"
         />
@@ -302,15 +315,16 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         </Transition>
       </div>
       <FileChips
-        v-if="!inside"
+        :shown="!inside"
         :files="files"
         :ui="ui"
         :preview="attach.preview"
         :remove-label="labels.remove"
-        :class="files.length ? 'pt-1.5' : 'pt-0'"
+        class="pt-1.5"
         data-lp-textarea-files
+        :data-place="inside ? undefined : 'below'"
         @remove="removeFile"
-          @replace="attach.replace"
+        @replace="attach.replace"
       />
     </div>
     <!-- Folds away and back when `counter` is switched; flow-root keeps the

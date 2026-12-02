@@ -695,6 +695,9 @@ export const ru: KitLabels = {
     insertBelow: "Вставить ниже",
     duplicate: "Дублировать блок",
     deleteBlock: "Удалить блок",
+    field: "Напишите сообщение…",
+    attach: "Прикрепить файлы",
+    removeFile: "Убрать {name}",
   },
   editorBlocks: {
     "group:text": "Текст",

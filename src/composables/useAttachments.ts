@@ -28,9 +28,16 @@ export interface AttachmentsOptions {
   /** Whether attaching is possible now (off while the host is disabled). Default true. */
   enabled?: () => boolean
   onRejected?: (rejected: FileRejection[]) => void
+  /**
+   * The files just attached, by any route, after the check. A host that
+   * places each file somewhere (the editor sets a chip at the caret) does it here.
+   */
+  onAdd?: (added: File[]) => void
 }
 
-const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
+/** What tells one attached file from another: name, size and modification time. */
+export const attachmentKey = (file: File) => `${file.name}:${file.size}:${file.lastModified}`
+const sameFile = (a: File, b: File) => attachmentKey(a) === attachmentKey(b)
 
 export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions = {}) {
   const enabled = () => options.enabled?.() ?? true
@@ -42,7 +49,10 @@ export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions =
     if (!enabled()) return
     const room = maxFiles() - files.value.length
     const fresh = [...list].filter((f) => !files.value.some((g) => sameFile(f, g)))
-    if (room > 0 && fresh.length) files.value = [...files.value, ...fresh.slice(0, room)]
+    if (room <= 0 || !fresh.length) return
+    const added = fresh.slice(0, room)
+    files.value = [...files.value, ...added]
+    options.onAdd?.(added)
   }
 
   function remove(file: File) {
@@ -112,11 +122,14 @@ export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions =
     }
     return url
   }
+  // A file taken away is let go a moment later, not at once: a chip that
+  // fades out (or an undo that brings it straight back) still shows its picture.
+  const LINGER = 2000
   watch(files, (now) => {
     for (const [file, url] of previews) {
       if (!now.includes(file)) {
-        URL.revokeObjectURL(url)
         previews.delete(file)
+        setTimeout(() => URL.revokeObjectURL(url), LINGER)
       }
     }
   })

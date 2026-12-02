@@ -25,6 +25,7 @@ import FieldWrapper from "./FieldWrapper.vue"
 import FieldLeading from "./FieldLeading.vue"
 import CharCounter from "./CharCounter.vue"
 import { useTextHistory } from "../composables/useTextHistory"
+import { useFieldDraft } from "../composables/useFormDraft"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 
@@ -109,6 +110,12 @@ const props = withDefaults(
     suffix?: string
     /** Count characters as they are typed, "n/max" with the `maxlength` attribute. */
     counter?: boolean
+    /**
+     * Keep what is typed across a reload under this key (the kit's storage):
+     * a half-written message or note survives a refresh. Handed back when the
+     * field mounts empty; dropped once it is empty again (sent or cleared).
+     */
+    draftKey?: string
     /**
      * Classes for the parts: root (the field's bordered shell), prefix,
      * leading (the leading icon's box), input (the native input), clear (the
@@ -216,6 +223,8 @@ const hasSuffix = computed(() => !!props.suffix || !!slots.suffix)
 const inputEl = ref<HTMLInputElement | null>(null)
 // Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
 useTextHistory(inputEl, { value: () => shown.value ?? "", enabled: () => !field.value.disabled && !isAttrOn(attrs.readonly) })
+// A draft kept across a reload, with `draftKey`.
+useFieldDraft({ key: () => props.draftKey, value: () => props.modelValue, restore: (text) => emit("update:modelValue", text) })
 function clear() {
   if (!showClear.value) return
   emit("update:modelValue", "")

@@ -11,6 +11,16 @@ import { readdirSync, readFileSync, existsSync } from "node:fs"
 import { partsOf } from "./uiParts.mjs"
 
 const DIR = "src/components"
+
+function internalChildren(source, seen) {
+  for (const m of source.matchAll(/import\s+\w+(?:,\s*\{[^}]*\})?\s+from\s+"\.\/([A-Z]\w+)\.vue"/g)) {
+    const path = `${DIR}/${m[1]}.vue`
+    if (seen.has(path) || /\/Lp/.test(path) || !existsSync(path)) continue
+    seen.add(path)
+    internalChildren(readFileSync(path, "utf8"), seen)
+  }
+  return [...seen]
+}
 const problems = []
 const notes = []
 let withUi = 0
@@ -34,10 +44,9 @@ for (const file of readdirSync(DIR).filter((f) => /^Lp.*\.vue$/.test(f))) {
     problems.push(`${name}: cannot read the parts of \`${prop[1]}\``)
     continue
   }
-  // The marker may sit in this file or in an internal child it hands the class to.
-  const children = [...source.matchAll(/import\s+\w+\s+from\s+"\.\/([A-Z]\w+)\.vue"/g)]
-    .map((m) => `${DIR}/${m[1]}.vue`)
-    .filter((path) => existsSync(path) && !/\/Lp/.test(path))
+  // The marker may sit in this file or in an internal child it hands the class
+  // to, or that child's own internal child (FileChips draws each FileChip).
+  const children = internalChildren(source, new Set())
   const text = [source, ...children.map((path) => readFileSync(path, "utf8"))].join("\n")
   // The root is found by the component's own `data-lp-*` marker; the rest by `data-part`.
   // A component that hands its whole `ui` on to a child (the sidebar to its nav) applies it there.

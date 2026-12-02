@@ -28,6 +28,7 @@ import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useReveal } from "../composables/useReveal"
+import { matchesCombo } from "../composables/useHotkeys"
 import { toneLook } from "./tone"
 import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
@@ -89,8 +90,8 @@ function onKeydown(event: KeyboardEvent) {
     case "ArrowLeft": j += rtl ? 1 : -1; break
     case "ArrowDown": i += 1; break
     case "ArrowUp": i -= 1; break
-    case "Home": j = 0; if (event.ctrlKey) i = 0; break
-    case "End": j = cols - 1; if (event.ctrlKey) i = rows - 1; break
+    case "Home": j = 0; if (matchesCombo(event, "Ctrl+Home")) i = 0; break
+    case "End": j = cols - 1; if (matchesCombo(event, "Ctrl+End")) i = rows - 1; break
     case "PageDown": i = rows - 1; break
     case "PageUp": i = 0; break
     default: return

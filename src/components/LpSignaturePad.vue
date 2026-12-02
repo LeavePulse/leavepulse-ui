@@ -46,6 +46,7 @@ export type SignaturePadPart = "root" | "pad" | "canvas" | "line" | "placeholder
  *   whether it is signed.
  */
 import LpLiveRegion from "./LpLiveRegion.vue"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -264,7 +265,7 @@ function clearFromButton(event: MouseEvent) {
   if (had) void nextTick(() => (typing.value ? nameInput.value : canvas.value)?.focus())
 }
 function onKeydown(event: KeyboardEvent) {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+  if (matchesCombo(event, "Ctrl+Z")) {
     event.preventDefault()
     undo()
   }

@@ -38,6 +38,7 @@ export type EditablePart = "root" | "display" | "placeholder" | "text" | "loader
 import { useSound } from "../sound/useSound"
 import { computed, nextTick, ref, watch } from "vue"
 import { useFieldNotice } from "../composables/useFieldNotice"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -199,7 +200,7 @@ function onFieldKey(event: KeyboardEvent) {
     event.preventDefault()
     event.stopPropagation()
     cancel()
-  } else if (event.key === "Enter" && !event.isComposing && (!props.multiline || event.ctrlKey || event.metaKey)) {
+  } else if (event.key === "Enter" && !event.isComposing && (!props.multiline || matchesCombo(event, "Ctrl+Enter"))) {
     event.preventDefault()
     void commit(true)
   }

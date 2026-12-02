@@ -12,6 +12,9 @@ import { formatBytes } from "./format"
 /** Bumped by LpFileTree when it must reach a row a big branch has not mounted yet: every branch then mounts all its rows. */
 export const FILE_TREE_RENDER_ALL: InjectionKey<Ref<number>> = Symbol("lp-file-tree-render-all")
 
+/** How many rows fit in the tree's view below an element (a folder's row), read when a big branch opens: what it mounts at once. */
+export const FILE_TREE_VIEW_ROWS: InjectionKey<(below: Element | null) => number | undefined> = Symbol("lp-file-tree-view-rows")
+
 export interface FileNode {
   /** Stable identity — use the full path when you have one. */
   id: string
@@ -236,6 +239,14 @@ export function checkedCount(
   }
   walk(node.children ?? [])
   return { checked: count, total }
+}
+
+/** What the tree's `row` slot is given for each row. */
+export interface FileTreeRowSlotProps {
+  node: FileNode
+  depth: number
+  expanded: boolean
+  selected: boolean
 }
 
 /** Everything a row needs to render, precomputed once per node. */

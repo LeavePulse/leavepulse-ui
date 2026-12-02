@@ -132,10 +132,17 @@ export function useValuePill(options: {
   return { follow, style, pos }
 }
 
-/* The pill's own look: risen out of the knob while the slider is hovered, focused or dragged. */
+/*
+ * The pill's own look: risen out of the knob while the slider is hovered, focused or dragged.
+ * Keyboard focus is read off the thumb before it (the pill's anchor comes after
+ * every thumb), not with `group-has-[:focus-visible]`: a `:has()` under a
+ * descendant combinator made Chrome restyle the whole subtree around any
+ * element inserted anywhere on the page, and a file tree mounting its rows a
+ * batch a frame restyled every row it had, each frame.
+ */
 export const PILL_ANCHOR = "pointer-events-none absolute bottom-full mb-2 size-0 origin-bottom"
 export const PILL =
-  "absolute bottom-0 left-0 origin-bottom -translate-x-1/2 translate-y-2 scale-50 rounded-pill bg-ink px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-ink-inverse opacity-0 shadow-sm transition-[opacity,scale,translate] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-hover/slider:translate-y-0 group-hover/slider:scale-100 group-hover/slider:opacity-100 group-has-[:focus-visible]/slider:translate-y-0 group-has-[:focus-visible]/slider:scale-100 group-has-[:focus-visible]/slider:opacity-100 group-data-[dragging]/slider:translate-y-0 group-data-[dragging]/slider:scale-100 group-data-[dragging]/slider:opacity-100 motion-reduce:transition-none"
+  "absolute bottom-0 left-0 origin-bottom -translate-x-1/2 translate-y-2 scale-50 rounded-pill bg-ink px-2 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums text-ink-inverse opacity-0 shadow-sm transition-[opacity,scale,translate] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-hover/slider:translate-y-0 group-hover/slider:scale-100 group-hover/slider:opacity-100 [[data-part=thumb]:focus-visible~*>&]:translate-y-0 [[data-part=thumb]:focus-visible~*>&]:scale-100 [[data-part=thumb]:focus-visible~*>&]:opacity-100 group-data-[dragging]/slider:translate-y-0 group-data-[dragging]/slider:scale-100 group-data-[dragging]/slider:opacity-100 motion-reduce:transition-none"
 
 /*
  * The wake: a row of bars with no thumb. Every bar the value crosses takes

@@ -95,7 +95,7 @@ export interface SelectionReplaceEvent {
 import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useAnnounce } from "../composables/useAnnounce"
-import { matchesHotkey, parseCombo } from "../composables/useHotkeys"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useResizeObserver } from "../composables/useResizeObserver"
@@ -293,7 +293,7 @@ function enterPill() {
 
 function onDocKeydown(event: KeyboardEvent) {
   if (props.disabled || event.defaultPrevented) return
-  if (matchesHotkey(event, parseCombo(props.shortcut)) && !focusInPill() && hostSelection()) {
+  if (matchesCombo(event, props.shortcut) && !focusInPill() && hostSelection()) {
     event.preventDefault()
     enterPill()
   } else if (event.key === "Escape" && phase.value === "actions" && !focusInPill()) {

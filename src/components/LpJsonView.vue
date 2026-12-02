@@ -39,6 +39,7 @@ export type JsonViewLabels = {
  *   menu copies its path or its value, and opens or shuts everything under it.
  */
 import LpLiveRegion from "./LpLiveRegion.vue"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, onMounted, provide, ref } from "vue"
 import { useClipboard } from "../composables/useClipboard"
@@ -119,7 +120,7 @@ function onTreeKeydown(event: KeyboardEvent) {
   const el = list[at]!
   const expanded = el.getAttribute("aria-expanded")
   // Ctrl/⌘+C on a node copies its path (the row's copy button is not a Tab stop of its own).
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c" && !el.ownerDocument.getSelection()?.toString()) {
+  if (matchesCombo(event, "Ctrl+C") && !el.ownerDocument.getSelection()?.toString()) {
     event.preventDefault()
     void copy(el.dataset.path ?? "")
     return

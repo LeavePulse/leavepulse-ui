@@ -1,5 +1,6 @@
 import { useKitStorage } from "./usePersisted"
 import {
+  onMounted,
   onScopeDispose,
   ref,
   toValue,
@@ -255,4 +256,37 @@ export function useFormDraft<T>(options: UseFormDraftOptions<T>): UseFormDraft<T
   })
 
   return { hasDraft, savedAt, read, discard, save }
+}
+
+/*
+ * One field's text, kept across a reload: LpInput's and LpTextarea's
+ * `draftKey`. What was typed is written as it changes and handed back when the
+ * field mounts empty; once the field is empty again (sent, cleared) the draft
+ * goes with it.
+ */
+export function useFieldDraft(options: {
+  key: MaybeRefOrGetter<string | undefined>
+  value: () => string | null | undefined
+  restore: (text: string) => void
+}) {
+  const key = () => toValue(options.key)
+  const draft = useFormDraft<string>({
+    key: () => key() ?? "",
+    value: () => options.value() ?? "",
+    dirty: () => !!key() && !!options.value(),
+    disabled: () => !key(),
+    validate: (value): value is string => typeof value === "string",
+  })
+  let restored = false
+  onMounted(() => {
+    restored = true
+    if (!key() || options.value()) return
+    const text = draft.read()
+    if (text) options.restore(text)
+  })
+  // Emptied after it was typed in (sent, cleared): nothing is left to come back.
+  watch(options.value, (now, before) => {
+    if (restored && key() && !now && before) draft.discard()
+  })
+  return draft
 }

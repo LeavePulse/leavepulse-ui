@@ -171,6 +171,19 @@ const MODIFIER_KEYS = new Set(["control", "meta", "shift", "alt"])
 
 type KeyLike = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">
 
+/*
+ * The Latin letter or digit a key stands for, whatever the layout: on a
+ * Russian, Ukrainian or Greek layout Ctrl+Z arrives as key "я" with code
+ * "KeyZ". A key that already is a Latin letter wins (so AZERTY's own letters
+ * count where they are printed); otherwise the physical key decides.
+ */
+function latinKey(event: Pick<KeyboardEvent, "key" | "code">): string {
+  const key = event.key.toLowerCase()
+  if (key.length !== 1 || /^[a-z0-9]$/.test(key)) return key
+  const physical = /^Key([A-Z])$/.exec(event.code) ?? /^Digit(\d)$/.exec(event.code)
+  return physical ? physical[1]!.toLowerCase() : key
+}
+
 export function matchesHotkey(event: KeyLike, binding: HotkeyBinding | HotkeyStep): boolean {
   if (binding.key === undefined) return false
   const key = binding.key.toLowerCase()
@@ -187,6 +200,8 @@ export function matchesHotkey(event: KeyLike, binding: HotkeyBinding | HotkeySte
   return (
     event.key.toLowerCase() === key
     || (binding.code !== undefined && event.code === binding.code)
+    // A letter or digit binding matches on any layout, Ctrl+Z on a Cyrillic one included.
+    || (/^[a-z0-9]$/.test(key) && latinKey(event) === key)
   )
 }
 
@@ -214,7 +229,8 @@ const NAMED_KEYS: Record<string, string> = {
  * bindings treat the two as one.
  */
 export function parseCombo(combo: string): HotkeyStep {
-  const parts = combo.split("+").map((part) => part.trim()).filter(Boolean)
+  // A "+" that ends the combo is the key itself: "+", "Ctrl++".
+  const parts = combo.split(/\+(?=.)/).map((part) => part.trim()).filter(Boolean)
   const step: HotkeyStep = { key: "" }
   for (const part of parts) {
     const lower = part.toLowerCase()
@@ -226,6 +242,25 @@ export function parseCombo(combo: string): HotkeyStep {
   if (/^[a-z]$/.test(step.key)) step.code = `Key${step.key.toUpperCase()}`
   else if (/^\d$/.test(step.key)) step.code = `Digit${step.key}`
   return step
+}
+
+/*
+ * A key event against a chord written the way it reads ("Ctrl+Z",
+ * "Shift+F10", "Alt+P", or several: ["Ctrl+Y", "Ctrl+Shift+Z"]), for a
+ * component's own keydown handler. The same parse and match as useHotkeys:
+ * Cmd counts as Ctrl, a letter or digit matches by its place on a Cyrillic
+ * layout too, Shift is free on a symbol. Components compare keys through this
+ * (or useHotkeys), never `event.key === "z"` by hand.
+ */
+const parsedCombos = new Map<string, HotkeyStep>()
+export function matchesCombo(event: KeyLike, combo: string | readonly string[]): boolean {
+  if (typeof combo !== "string") return combo.some((one) => matchesCombo(event, one))
+  let step = parsedCombos.get(combo)
+  if (!step) {
+    step = parseCombo(combo)
+    parsedCombos.set(combo, step)
+  }
+  return matchesHotkey(event, step)
 }
 
 /** The keys a binding waits for, in order: one step for a plain binding. */

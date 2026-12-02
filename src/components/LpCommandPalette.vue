@@ -9,6 +9,7 @@ export type { Command, CommandFetcher, CommandImage, CommandPrompt, PaletteLabel
 
 <script setup lang="ts">
 import { useSound } from "../sound/useSound"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { nodeWindow } from "../composables/realm"
 /*
@@ -886,7 +887,7 @@ function movePage(direction: -1 | 1) {
 }
 function onPaletteKeydown(event: KeyboardEvent) {
   if (event.isComposing || event.target !== inputRef.value || promptCommand.value) return
-  if (event.altKey && event.key.toLowerCase() === "p") {
+  if (matchesCombo(event, "Alt+P")) {
     event.preventDefault()
     togglePin(active.value)
     return

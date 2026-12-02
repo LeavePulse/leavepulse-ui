@@ -54,6 +54,7 @@ export type GhostSuggest = (text: string, signal: AbortSignal) => string | null 
  */
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAsyncTask } from "../composables/useAsyncTask"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
@@ -242,13 +243,14 @@ function nextWord(text: string) {
 
 function onKeydown(event: KeyboardEvent) {
   if (!rest.value || event.isComposing) return
-  if (event.key === "Tab" && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+  if (matchesCombo(event, "Tab")) {
     event.preventDefault()
     take(rest.value)
-  } else if (event.key === "ArrowRight" && (event.ctrlKey || event.altKey)) {
+  } else if (matchesCombo(event, ["Ctrl+ArrowRight", "Alt+ArrowRight"]) && !event.metaKey) {
+    // Ctrl+→, or a Mac's Alt+→, takes a word; Cmd+→ goes to the line's end and stays the browser's.
     event.preventDefault()
     take(nextWord(rest.value))
-  } else if (event.key === "ArrowRight" && !event.shiftKey && !event.metaKey) {
+  } else if (matchesCombo(event, "ArrowRight")) {
     event.preventDefault()
     take(props.arrow === "all" ? rest.value : nextWord(rest.value))
   } else if (event.key === "Escape") {

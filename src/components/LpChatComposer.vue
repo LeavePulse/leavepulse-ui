@@ -166,7 +166,7 @@ function send() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return
+  if (event.isComposing || event.keyCode === 229) return
   if (!matchesCombo(event, props.submit === "enter" ? "Enter" : "Ctrl+Enter")) return
   event.preventDefault()
   send()
@@ -223,10 +223,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :ui="ui"
         :preview="attach.preview"
         :remove-label="labels.remove"
-        :class="files.length ? 'pt-2.5' : 'pt-0'"
+        class="pt-2.5"
         data-lp-chat-files
         @remove="remove"
-          @replace="attach.replace"
+        @replace="attach.replace"
       />
 
       <LpTextarea

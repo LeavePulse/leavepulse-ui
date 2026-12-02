@@ -11,6 +11,7 @@ import { expect, test as base, type Locator, type Page } from "@playwright/test"
 const NETWORK_CHANGED = "net::ERR_NETWORK_CHANGED"
 const NAVIGATION_TRIES = 3
 const RESOURCE_FAILED = "Failed to load resource"
+const MOTION_BROKEN = /cannot be animated|<TransitionGroup> children must be keyed|<transition> can only be used on a single element/i
 
 function retryingGoto(page: Page, errors: string[]) {
   const goto = page.goto.bind(page)
@@ -59,6 +60,10 @@ export const test = base.extend({
     // is logged as an error by the code under test is a failure.
     page.on("console", (message) => {
       if (message.type() === "error" && !message.text().startsWith(RESOURCE_FAILED)) errors.push(`console: ${message.text()}`)
+      // Motion that silently stopped: Vue says so when something inside a
+      // Transition or TransitionGroup cannot be animated (a wrapper with more
+      // than one root, a child without a key). The kit moves smoothly or fails.
+      if (message.type() === "warning" && MOTION_BROKEN.test(message.text())) errors.push(`motion: ${message.text().split("\n")[0]}`)
     })
     page.goto = retryingGoto(page, errors)
     page.reload = async (options) => page.goto(page.url(), options)

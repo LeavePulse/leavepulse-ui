@@ -32,11 +32,17 @@ import LpInput from "../components/LpInput.vue"
 import LpRollingText from "../components/LpRollingText.vue"
 import LpSkeleton from "../components/LpSkeleton.vue"
 import LpTooltip from "../components/LpTooltip.vue"
+import LpButton from "../components/LpButton.vue"
+import { mergeClass } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import type { FileRejection } from "../composables/useFileDrop"
+import { useFormDraft } from "../composables/useFormDraft"
+import { ATTACHMENT, attachmentOptions, useEditorAttachments } from "./attachments"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { nodeWindow } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { HeadingAnchors, outlineOf, type OutlineHeading } from "./anchors"
-import { defaultEditorPlugins } from "./basics"
+import { defaultEditorPlugins, textPlugin } from "./basics"
 import { resolvePlugins, type EditorBlock, type EditorMark, type EditorMenu, type EditorPlugin, type EditorTrigger, type PickItem } from "./blocks"
 import type { Collaboration as Shared } from "./collaboration"
 import EditorPickMenu from "./EditorPickMenu.vue"
@@ -68,7 +74,16 @@ export type RichEditorLabels = {
   insertBelow: string
   duplicate: string
   deleteBlock: string
+  /** The empty field's wording with `variant="field"`. */
+  field: string
+  /** The field's paperclip. */
+  attach: string
+  /** An attached file's remove action: "Remove {name}". */
+  removeFile: string
 }
+
+/** The field's parts (`variant="field"`), for its `ui` prop, `lpConfig({ ui: { richEditor } })` and `[data-part]` CSS. */
+export type RichEditorPart = "field" | "attach"
 
 const props = withDefaults(
   defineProps<{
@@ -78,16 +93,46 @@ const props = withDefaults(
     collaboration?: Shared
     editable?: boolean
     toolbar?: boolean
+    /**
+     * `document` (the default): the full editor, toolbar, block menus and
+     * handles. `field`: a text field that looks and sizes like LpTextarea —
+     * border, fill, focus ring, a placeholder, growing with its content from
+     * `rows` to `maxRows` — with no toolbar or block menus; Enter starts a new
+     * line. Read once, like `plugins`; its default plugins are `textPlugin()`.
+     */
+    variant?: "document" | "field"
+    /** The empty field's wording (`variant="field"`). */
+    placeholder?: string
+    /** Lines the field shows when empty (`variant="field"`). */
+    rows?: number
+    /** Lines the field grows to before it scrolls (`variant="field"`). */
+    maxRows?: number
+    invalid?: boolean
+    /**
+     * Keep what is written across a reload under this key (the kit's storage),
+     * as LpTextarea's `draftKey`: handed back when the editor starts empty,
+     * dropped once it is empty again (sent or cleared). Attached files are not
+     * kept (a file cannot be stored), so their chips are left out of the draft.
+     * Not with `collaboration`, whose document is already kept by its peers.
+     */
+    draftKey?: string
     labels?: Partial<RichEditorLabels>
+    /** Class overrides per part, with `variant="field"`: field (the framed box), attach (the paperclip). */
+    ui?: UiOverrides<RichEditorPart>
   }>(),
-  { plugins: undefined, modelValue: null, collaboration: undefined, editable: true, toolbar: true, labels: undefined },
+  { plugins: undefined, modelValue: null, collaboration: undefined, editable: true, toolbar: true, variant: "document", placeholder: undefined, draftKey: undefined, rows: 1, maxRows: 8, labels: undefined, ui: undefined },
 )
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: JSONContent): void
   (e: "outline", headings: OutlineHeading[]): void
   (e: "ready", editor: Editor): void
+  /** Files the attachments plugin refused (`accept`, `maxBytes`), and why. */
+  (e: "rejected", reason: FileRejection[]): void
 }>()
+/** With the attachments plugin: the files in the text, in the order they appear (see attachments.ts). */
+const files = defineModel<File[]>("files", { default: () => [] })
+const field = props.variant === "field"
 
 const text = useLabels<RichEditorLabels>(
   "editor",
@@ -115,6 +160,9 @@ const text = useLabels<RichEditorLabels>(
     insertBelow: "Insert below",
     duplicate: "Duplicate block",
     deleteBlock: "Delete block",
+    field: "Write a message…",
+    attach: "Attach files",
+    removeFile: "Remove {name}",
   },
   () => props.labels,
 )
@@ -125,9 +173,9 @@ const named = useLabels<Record<string, string>>("editorBlocks", {
   "group:media": "Media",
 })
 
-const resolved = resolvePlugins(props.plugins ?? defaultEditorPlugins(), {
+const resolved = resolvePlugins(props.plugins ?? (field ? [textPlugin()] : defaultEditorPlugins()), {
   collaborative: !!props.collaboration,
-  placeholder: (first) => (first ? text.value.titlePlaceholder : text.value.placeholder),
+  placeholder: (first) => (field ? (props.placeholder ?? text.value.field) : first ? text.value.titlePlaceholder : text.value.placeholder),
 })
 const blockName = (block: EditorBlock) => named.value[block.id] ?? block.label
 const blockHint = (block: EditorBlock) => named.value[`${block.id}:hint`] ?? block.description
@@ -152,7 +200,8 @@ const slashTrigger: EditorTrigger = {
     if (block) block.insert(target.chain().focus().deleteRange(range), target).run()
   },
 }
-const triggers = [slashTrigger, ...resolved.triggers]
+// A field has no block menu: "/" is a character like any other there.
+const triggers = field ? resolved.triggers : [slashTrigger, ...resolved.triggers]
 
 const picking = shallowRef<TriggerState | null>(null)
 const pickItems = shallowRef<PickItem[]>([])
@@ -233,18 +282,67 @@ const editor = useEditor({
         ]
       : []),
   ],
-  editorProps: { attributes: { class: "lp-rich-doc" } },
+  editorProps: { attributes: field ? { class: "lp-rich-doc lp-rich-field", "aria-multiline": "true", role: "textbox" } : { class: "lp-rich-doc" } },
   onCreate: ({ editor: created }) => {
+    restoreDraft(created)
     empty.value = created.isEmpty
     emit("ready", created)
     publishOutline(created)
   },
   onUpdate: ({ editor: changed }) => {
     empty.value = changed.isEmpty
+    attachments.fromText(changed)
+    keepDraft(changed)
     if (!collab) emit("update:modelValue", changed.getJSON())
     publishOutline(changed)
   },
 })
+
+/* Files in the text (attachmentsPlugin): kept in `v-model:files`, checked by useAttachments. */
+const attachments = useEditorAttachments(editor, files, {
+  options: () => attachmentOptions(resolved.extensions as { name: string; options?: unknown }[]),
+  enabled: () => props.editable,
+  removeLabel: () => text.value.removeFile,
+  onRejected: (refused) => emit("rejected", refused),
+})
+
+const ui = useUi<RichEditorPart>(
+  "richEditor",
+  () => ({
+    field: mergeClass(
+      "lp-rich-frame relative flex min-w-0 flex-col rounded-control border bg-surface-soft text-sm text-ink transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none focus-within:border-brand focus-within:ring-2 focus-within:ring-ring data-[dragging]:border-dashed data-[dragging]:border-brand data-[dragging]:bg-brand/5",
+      props.invalid ? "border-danger focus-within:border-danger focus-within:ring-danger-soft" : "border-line",
+    ),
+    attach: "absolute bottom-1 end-1 size-7 text-muted hover:text-ink",
+  }),
+  () => props.ui,
+)
+
+/* A draft kept across a reload, with `draftKey`: the document without its file chips. */
+const drafted = shallowRef<JSONContent | null>(null)
+const draft = useFormDraft<JSONContent>({
+  key: () => props.draftKey ?? "",
+  value: () => drafted.value ?? {},
+  dirty: () => !!drafted.value,
+  disabled: () => !props.draftKey || !!collab,
+  validate: (value): value is JSONContent => !!value && typeof value === "object" && (value as JSONContent).type === "doc",
+})
+const withoutFiles = (node: JSONContent): JSONContent =>
+  node.content ? { ...node, content: node.content.filter((child) => child.type !== ATTACHMENT).map(withoutFiles) } : node
+function keepDraft(target: Editor) {
+  if (!props.draftKey || collab) return
+  if (target.isEmpty) {
+    drafted.value = null
+    draft.discard()
+  } else drafted.value = withoutFiles(target.getJSON())
+}
+function restoreDraft(target: Editor) {
+  if (!props.draftKey || collab || !target.isEmpty) return
+  const saved = draft.read()
+  if (!saved) return
+  target.commands.setContent(saved, { emitUpdate: false })
+  emit("update:modelValue", target.getJSON())
+}
 
 let lastOutline = ""
 function publishOutline(target: Editor) {
@@ -408,11 +506,19 @@ function buildMenu(event: MouseEvent) {
   const selected = !target.state.selection.empty
   const block = topBlock(target)
   const pluginActions = resolved.actions.flatMap((actions) => actions(target))
-  contextItems.value = [
+  const clipboard: MenuItem[] = [
     { label: text.value.cut, icon: "lucide:scissors", shortcut: "Ctrl+X", disabled: !selected, onSelect: () => clipboardCommand("cut") },
     { label: text.value.copy, icon: "lucide:copy", shortcut: "Ctrl+C", disabled: !selected, onSelect: () => clipboardCommand("copy") },
     { label: text.value.paste, icon: "lucide:clipboard-paste", shortcut: "Ctrl+V", onSelect: () => void pasteFromClipboard(false) },
     { label: text.value.pasteText, icon: "lucide:clipboard-type", shortcut: "Ctrl+Shift+V", onSelect: () => void pasteFromClipboard(true) },
+  ]
+  // A field is text, not blocks: the clipboard, and whatever the plugins add.
+  if (field) {
+    contextItems.value = [...clipboard, ...pluginActions.map((action, index) => ({ label: named.value[action.id] ?? action.label, icon: action.icon, danger: action.danger, separatorBefore: index === 0, onSelect: () => action.run(target) }))]
+    return
+  }
+  contextItems.value = [
+    ...clipboard,
     {
       label: text.value.format,
       icon: "lucide:type",
@@ -549,12 +655,27 @@ watch(customValue, (value) => {
   if (target && menu?.custom) menu.custom.apply(target.chain(), value).run()
 })
 
-defineExpose({ editor })
+/** The text as plain lines, each file standing as its placeholder (by default "[name]"; the plugin's `text` option). */
+const plainText = () => editor.value?.getText({ blockSeparator: "\n" }) ?? ""
+
+defineExpose({ editor, plainText })
 </script>
 
 <template>
-  <div class="lp-rich flex min-w-0 flex-col rounded-[inherit]">
-    <div v-if="toolbar && editor && editable" ref="toolbarEl" class="sticky top-0 z-20 flex flex-wrap items-center gap-1 rounded-t-[inherit] border-b border-line bg-surface/90 px-2 py-1.5 backdrop-blur">
+  <div
+    :class="field ? ['lp-rich', ui.field] : 'lp-rich flex min-w-0 flex-col rounded-[inherit]'"
+    :data-part="field ? 'field' : undefined"
+    :data-variant="variant"
+    :data-dragging="field && attachments.dragging.value ? '' : undefined"
+    :data-attach="field && attachments.active.value && editable ? '' : undefined"
+    :style="field ? { '--lp-rows': rows, '--lp-max-rows': maxRows } : undefined"
+    data-lp-rich-editor
+    @dragenter="attachments.onDragOver"
+    @dragover="attachments.onDragOver"
+    @dragleave="attachments.onDragLeave"
+    @drop.capture="attachments.onDrop"
+  >
+    <div v-if="!field && toolbar && editor && editable" ref="toolbarEl" class="sticky top-0 z-20 flex flex-wrap items-center gap-1 rounded-t-[inherit] border-b border-line bg-surface/90 px-2 py-1.5 backdrop-blur">
       <LpTooltip :content="text.undo" label>
         <button type="button" :class="TOOL" :disabled="!editor.can().undo()" @click="editor.chain().focus().undo().run()"><LpIcon name="lucide:undo-2" /></button>
       </LpTooltip>
@@ -630,7 +751,7 @@ defineExpose({ editor })
       </div>
     </div>
 
-    <BubbleMenu v-if="editor && editable" :editor="editor" class="z-(--z-popover)" :options="bubbleOptions" :should-show="({ editor: target, from, to }) => from !== to && !target.isActive('codeBlock') && !target.isActive('image')">
+    <BubbleMenu v-if="!field && editor && editable" :editor="editor" class="z-(--z-popover)" :options="bubbleOptions" :should-show="({ editor: target, from, to }) => from !== to && !target.isActive('codeBlock') && !target.isActive('image')">
       <div :key="bubbleShown" :class="POPOVER_PANEL" class="flex items-center gap-0.5 p-1" data-state="open" data-side="top" @mousedown.prevent>
         <template v-if="!linking">
           <button v-for="mark in resolved.marks" :key="mark.id" type="button" :class="TOOL" :data-active="mark.active(editor) || undefined" :aria-label="markName(mark)" @click="toggleMark(mark)"><LpIcon :name="mark.icon" /></button>
@@ -647,7 +768,7 @@ defineExpose({ editor })
       </div>
     </BubbleMenu>
 
-    <DragHandle v-if="editor && editable" :editor="editor" :nested="NESTED" :on-node-change="onNodeChange">
+    <DragHandle v-if="!field && editor && editable" :editor="editor" :nested="NESTED" :on-node-change="onNodeChange">
       <div ref="handleEl" class="flex items-center gap-0.5 pr-1 transition-transform duration-(--duration-fast) ease-(--ease-emphasized)" :class="hoveredItem && '-translate-x-6'">
         <LpTooltip :content="text.addBlock" label>
           <button type="button" :class="HANDLE" @click="addBelow(hovered)"><LpIcon name="lucide:plus" /></button>
@@ -668,6 +789,21 @@ defineExpose({ editor })
       </div>
     </div>
 
+    <LpTooltip v-if="field && attachments.active.value && editable" :content="text.attach" label>
+      <LpButton
+        variant="ghost"
+        size="xs"
+        square
+        :class="ui.attach"
+        data-part="attach"
+        :aria-label="text.attach"
+        :disabled="attachments.full.value"
+        @click="attachments.pick(editor?.view.dom)"
+      >
+        <LpIcon name="lucide:paperclip" :size="16" />
+      </LpButton>
+    </LpTooltip>
+
     <EditorPickMenu
       ref="menu"
       :open="!!picking"
@@ -682,6 +818,37 @@ defineExpose({ editor })
 </template>
 
 <style>
+.lp-rich-doc.lp-rich-field {
+  min-height: calc(var(--lp-rows, 1) * 1.5em + 1rem);
+  max-height: calc(var(--lp-max-rows, 8) * 1.5em + 1rem);
+  overflow-y: auto;
+  padding: 0.5rem 0.75rem;
+  font-size: inherit;
+  line-height: 1.5;
+  container-type: normal;
+}
+.lp-rich-frame[data-attach] .lp-rich-field {
+  padding-inline-end: 2.5rem;
+}
+.lp-rich-doc.lp-rich-field > * + * {
+  margin-top: 0;
+}
+.lp-rich-doc .lp-attachment {
+  margin: 0 1px;
+  white-space: nowrap;
+}
+.lp-rich-doc .lp-attachment-ghost {
+  display: inline-block;
+  pointer-events: none;
+  vertical-align: -0.3em;
+}
+.lp-rich-doc .lp-attachment-ghost > * {
+  vertical-align: top;
+}
+.lp-rich-doc .lp-attachment.ProseMirror-selectednode [data-part="file"] {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
 .lp-rich-doc {
   min-height: 10rem;
   padding: 1.5rem 3rem;

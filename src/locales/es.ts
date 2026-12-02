@@ -691,6 +691,9 @@ export const es: KitLabels = {
     insertBelow: "Insertar debajo",
     duplicate: "Duplicar bloque",
     deleteBlock: "Eliminar bloque",
+    field: "Escribe un mensaje…",
+    attach: "Adjuntar archivos",
+    removeFile: "Quitar {name}",
   },
   editorBlocks: {
     "group:text": "Texto",

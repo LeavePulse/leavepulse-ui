@@ -1,4 +1,5 @@
 import { onScopeDispose, toValue, watch, type MaybeRefOrGetter } from "vue"
+import { matchesCombo } from "./useHotkeys"
 
 /*
  * Undo and redo for a text field that always work.
@@ -105,9 +106,13 @@ export function useTextHistory(target: MaybeRefOrGetter<Field | null | undefined
 
   function onKeydown(raw: Event) {
     const event = raw as KeyboardEvent
-    if (!on() || event.altKey || !(event.ctrlKey || event.metaKey)) return
-    const key = event.key.toLowerCase()
-    const which = key === "z" ? (event.shiftKey ? "redo" : "undo") : key === "y" && !event.metaKey ? "redo" : null
+    if (!on()) return
+    // Cmd+Y is not redo on a Mac (it is History in Safari), so Y is Ctrl's only.
+    const which = matchesCombo(event, "Ctrl+Z")
+      ? "undo"
+      : matchesCombo(event, "Ctrl+Shift+Z") || (matchesCombo(event, "Ctrl+Y") && !event.metaKey)
+        ? "redo"
+        : null
     if (!which) return
     event.preventDefault()
     step(event.currentTarget as Field, which)

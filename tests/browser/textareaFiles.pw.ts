@@ -87,7 +87,7 @@ test("the paperclip is in the Tab order after the box and opens the picker", asy
 })
 
 test("inside: the chips sit within the field's frame, above the text, and the frame carries the focus ring", async ({ page }) => {
-  const frame = page.locator("[data-part=frame]")
+  const frame = page.locator("[data-part=frame]").filter({ has: page.getByRole("textbox", { name: "Inside" }) })
   const field = frame.getByRole("textbox", { name: "Inside" })
   await field.focus()
   await field.evaluate((el, b64) => {
@@ -98,9 +98,83 @@ test("inside: the chips sit within the field's frame, above the text, and the fr
   }, PNG_1X1)
   const chip = frame.locator("[data-part=file]")
   await expect(chip).toHaveCount(1)
-  const [chipBox, fieldBox] = [(await chip.boundingBox())!, (await field.boundingBox())!]
-  expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(fieldBox.y + 1)
+  // Once the row has folded open.
+  await expect.poll(async () => {
+    const [chipBox, fieldBox] = [(await chip.boundingBox())!, (await field.boundingBox())!]
+    return chipBox.y + chipBox.height - fieldBox.y
+  }).toBeLessThanOrEqual(1)
   // The ring is the frame's: the bare box inside draws none of its own.
   expect(await frame.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none")
   expect(await field.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px")
+})
+
+/* Samples on every frame for `ms`: the chip's opacity and scale, or an element's top. */
+function sample(page: Page, selector: string, what: "fade" | "top", ms = 700) {
+  return page.evaluate(
+    ([selector, what, ms]) =>
+      new Promise<number[][]>((resolve) => {
+        const seen: number[][] = []
+        const start = performance.now()
+        const tick = () => {
+          const el = document.querySelector(selector) as HTMLElement | null
+          if (el) {
+            const style = getComputedStyle(el)
+            seen.push(what === "fade" ? [Number(style.opacity), Number(style.scale === "none" ? 1 : style.scale)] : [el.getBoundingClientRect().top])
+          }
+          if (performance.now() - start > ms) return resolve(seen)
+          requestAnimationFrame(tick)
+        }
+        tick()
+      }),
+    [selector, what, ms] as const,
+  )
+}
+
+test("a removed chip fades and shrinks out on the tokens while the row folds shut", async ({ page }) => {
+  await drag(page, "drop", { name: "a.txt", type: "text/plain" })
+  const chip = '[data-lp-textarea-files][data-place=below] [data-lp-file-chip]'
+  await expect(page.locator(chip)).toHaveCount(1)
+  await page.waitForTimeout(400)
+  const [samples] = await Promise.all([sample(page, chip, "fade"), page.getByRole("button", { name: "Remove a.txt" }).click()])
+  expect(samples.some(([o, s]) => o > 0.05 && o < 0.95 && s! < 1)).toBe(true)
+  await expect(page.locator(chip)).toHaveCount(0)
+})
+
+test("under reduced motion a removed chip goes at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await drag(page, "drop", { name: "a.txt", type: "text/plain" })
+  await page.getByRole("button", { name: "Remove a.txt" }).click()
+  expect(await page.locator('[data-lp-textarea-files] [data-lp-file-chip]').count()).toBe(0)
+})
+
+test.describe("switching attachmentsPlace", () => {
+test.beforeEach(async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=textarea-files&moving")
+})
+
+test("switching attachmentsPlace moves the chips and eases the field's height instead of jumping", async ({ page }) => {
+  const moving = page.getByTestId("moving")
+  await expect(moving.locator("[data-place=below] [data-part=file]")).toHaveCount(1)
+  const after = "[data-testid=after-moving]"
+  await page.waitForTimeout(400)
+  const before = (await page.locator(after).boundingBox())!.y
+  const [tops] = await Promise.all([sample(page, after, "top", 800), page.getByTestId("flip").click()])
+  await expect(moving.locator("[data-place=inside] [data-part=file]")).toHaveCount(1)
+  await expect(moving.locator("[data-place=below] [data-part=file]")).toHaveCount(0)
+  const end = (await page.locator(after).boundingBox())!.y
+  const ys = tops.map(([y]) => y!)
+  // Somewhere on the way, neither where it started nor where it ends.
+  expect(ys.some((y) => Math.abs(y - before) > 1 && Math.abs(y - end) > 1)).toBe(true)
+  // The chip is inside the frame, above the text.
+  const [chipBox, fieldBox] = [(await moving.locator("[data-part=file]").boundingBox())!, (await moving.getByRole("textbox").boundingBox())!]
+  expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(fieldBox.y + 1)
+})
+
+test("under reduced motion switching attachmentsPlace is instant", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const moving = page.getByTestId("moving")
+  await page.getByTestId("flip").click()
+  expect(await moving.locator("[data-place=inside] [data-part=file]").count()).toBe(1)
+  expect(await moving.locator("[data-place=below] [data-part=file]").count()).toBe(0)
+})
 })

@@ -80,6 +80,7 @@
     "check:ssr": "node scripts/check-ssr.mjs",
     "check:size": "node scripts/check-size.mjs",
     "check:parts": "node scripts/check-parts.mjs",
+    "check:keys": "node scripts/check-keys.mjs",
     "test:coverage": "bun test --coverage",
     "gen:icons": "node scripts/gen-kit-icons.mjs && node scripts/gen-pixel-look.mjs",
     "gen:meta": "node scripts/gen-preview-meta.mjs",

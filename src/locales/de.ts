@@ -691,6 +691,9 @@ export const de: KitLabels = {
     insertBelow: "Darunter einfügen",
     duplicate: "Block duplizieren",
     deleteBlock: "Block löschen",
+    field: "Nachricht schreiben…",
+    attach: "Dateien anhängen",
+    removeFile: "{name} entfernen",
   },
   editorBlocks: {
     "group:text": "Text",

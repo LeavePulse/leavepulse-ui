@@ -6967,6 +6967,12 @@
     "type": "Partial<Record<FileTreeNodePart, string>> | undefined",
     "required": false,
     "description": "Classes for the row's parts, handed down to the rows under it: root (the\nlist item), row (the tree item), guide (an indent line), chevron (the\nexpander's box), check (the checkbox), icon, name, rename (the rename\nfield), count (the ticked-children badge), meta, modified, size, branch\n(the list of children)."
+   },
+   {
+    "name": "rowSlot",
+    "type": "Slot<FileTreeRowSlotProps> | undefined",
+    "required": false,
+    "description": "The tree's `row` slot, handed down as a prop rather than forwarded as a\nslot. A forwarded slot is marked dynamic whenever the tree itself was given\nnone, and Vue then re-renders every child of a row each time the row\nrenders: a big folder mounting a batch a frame re-rendered every row it\nalready had, each batch. A prop changes only when the slot does."
    }
   ],
   "events": [
@@ -7027,12 +7033,7 @@
     "type": "[node: FileNode, event: PointerEvent, on: \"row\" | \"tick\"]"
    }
   ],
-  "slots": [
-   {
-    "name": "row",
-    "type": "{ node: FileNode; depth: number; expanded: boolean; selected: boolean; }"
-   }
-  ],
+  "slots": [],
   "ui": {
    "key": "fileTreeNode",
    "parts": [
@@ -8543,6 +8544,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute."
+   },
+   {
+    "name": "draftKey",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Keep what is typed across a reload under this key (the kit's storage):\na half-written message or note survives a refresh. Handed back when the\nfield mounts empty; dropped once it is empty again (sent or cleared)."
    },
    {
     "name": "ui",
@@ -13893,10 +13900,68 @@
     "default": "true"
    },
    {
+    "name": "variant",
+    "type": "\"field\" | \"document\" | undefined",
+    "required": false,
+    "default": "\"document\"",
+    "description": "`document` (the default): the full editor, toolbar, block menus and\nhandles. `field`: a text field that looks and sizes like LpTextarea —\nborder, fill, focus ring, a placeholder, growing with its content from\n`rows` to `maxRows` — with no toolbar or block menus; Enter starts a new\nline. Read once, like `plugins`; its default plugins are `textPlugin()`.",
+    "choices": [
+     "field",
+     "document"
+    ]
+   },
+   {
+    "name": "placeholder",
+    "type": "string | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The empty field's wording (`variant=\"field\"`)."
+   },
+   {
+    "name": "rows",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Lines the field shows when empty (`variant=\"field\"`)."
+   },
+   {
+    "name": "maxRows",
+    "type": "number | undefined",
+    "required": false,
+    "default": "8",
+    "description": "Lines the field grows to before it scrolls (`variant=\"field\"`)."
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "draftKey",
+    "type": "string | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Keep what is written across a reload under this key (the kit's storage),\nas LpTextarea's `draftKey`: handed back when the editor starts empty,\ndropped once it is empty again (sent or cleared). Attached files are not\nkept (a file cannot be stored), so their chips are left out of the draft.\nNot with `collaboration`, whose document is already kept by its peers."
+   },
+   {
     "name": "labels",
     "type": "Partial<RichEditorLabels> | undefined",
     "required": false,
     "default": "undefined"
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RichEditorPart, string>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Class overrides per part, with `variant=\"field\"`: field (the framed box), attach (the paperclip)."
+   },
+   {
+    "name": "files",
+    "type": "File[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "With the attachments plugin: the files in the text, in the order they appear (see attachments.ts)."
    }
   ],
   "events": [
@@ -13909,6 +13974,14 @@
     "type": "[headings: OutlineHeading[]]"
    },
    {
+    "name": "update:files",
+    "type": "[value: File[]]"
+   },
+   {
+    "name": "rejected",
+    "type": "[reason: FileRejection[]]"
+   },
+   {
     "name": "ready",
     "type": "[editor: Editor]"
    }
@@ -13918,7 +13991,14 @@
     "name": "peer",
     "type": "{ peer: Collaborator; }"
    }
-  ]
+  ],
+  "ui": {
+   "key": "richEditor",
+   "parts": [
+    "field",
+    "attach"
+   ]
+  }
  },
  "LpRollingText": {
   "props": [
@@ -16877,7 +16957,7 @@
     "name": "ui",
     "type": "Partial<Record<SplitPanePart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, start (the first pane), content (the box\ninside it that folds away), divider (the hairline between them), grip\n(the handle on the divider), end (the second pane)."
+    "description": "Classes for the parts: root, start (the first pane), content (the box\ninside it that folds away), divider (the hairline between them), line\n(the highlight that grows along the divider on hover, focus and drag),\ngrip (the handle on the divider), end (the second pane)."
    },
    {
     "name": "modelValue",
@@ -16916,6 +16996,7 @@
     "start",
     "content",
     "divider",
+    "line",
     "grip",
     "end"
    ]
@@ -18757,6 +18838,12 @@
     "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute, under the box."
    },
    {
+    "name": "draftKey",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Keep what is typed across a reload under this key (the kit's storage):\na half-written message or note survives a refresh. Handed back when the\nfield mounts empty; dropped once it is empty again (sent or cleared)."
+   },
+   {
     "name": "attachments",
     "type": "boolean | undefined",
     "required": false,
@@ -18801,7 +18888,7 @@
     "type": "Partial<Record<TextareaPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part: control (the <textarea>), counter (the row\nholding the character count). With `attachments`: files (the row of\nchips), file (one chip), thumb (an image's preview), fileIcon (the icon of\na file that is not an image), fileName, fileSize, remove (a chip's remove\nbutton), attach (the paperclip), drop (the overlay while files are dragged\nover), frame (with `attachmentsPlace=\"inside\"`, the frame around chips and text). The label and messages are LpFormField's."
+    "description": "Class overrides per part: control (the <textarea>), counter (the row\nholding the character count). With `attachments`: files (the row of\nchips), file (one chip), thumb (an image's preview), fileIcon (the icon of\na file that is not an image), fileName, fileSize, remove (a chip's remove\nbutton), attach (the paperclip), drop (the overlay while files are dragged\nover), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace=\"inside\"`). The label and messages are LpFormField's."
    },
    {
     "name": "files",

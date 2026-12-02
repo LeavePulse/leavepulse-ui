@@ -1,5 +1,5 @@
 import { LpRollingText, LpTableOfContents } from "../../../../src"
-import { commentsPlugin, defaultEditorPlugins, LpRichEditor, mentionPlugin, stylingPlugin } from "../../../../src/editor"
+import { attachmentsPlugin, commentsPlugin, defaultEditorPlugins, LpRichEditor, mentionPlugin, stylingPlugin, textPlugin } from "../../../../src/editor"
 import { reactive } from "vue"
 import { stepPlugin, people, channels, matching, sample } from "../../support/editor"
 import type { EntryDef } from "../shared"
@@ -7,11 +7,20 @@ import type { EntryDef } from "../shared"
 export default {
   name: "RichEditor",
   description:
-    "A block editor assembled from plugins (`@leavepulse/ui/editor`).\n\n- A plugin is one description: its TipTap extensions plus the blocks and marks the UI derives from them. The `/` menu, Insert, Turn into, the toolbar and the selection bubble all read the same list, so a new block is described once.\n- `defineNodeBlock` makes a custom block from a Vue view, its attributes and its menu entry: the Progress block here is one call.\n- `@` and `#` mention people and channels (`mentionPlugin`): the chip keeps an id and the app draws the current name. Select text and press the speech bubble to comment (`commentsPlugin`): the anchor is a mark, the thread lives in the app.\n- `/` search is the command palette's: words, keywords, and a query typed in the wrong keyboard layout.\n- `stylingPlugin` adds font, size, text and background colour and alignment menus: fonts come from the app, the palette (`editorColors`) is the theme's tokens plus three hues mixed with ink, so a coloured word stays readable in every theme, and \"Custom colour…\" opens a picker that colours the selection live.\n- Headings get stable ids; `@outline` feeds LpTableOfContents.\n- Without `collaboration` it is a v-model over TipTap JSON.",
+    "A block editor assembled from plugins (`@leavepulse/ui/editor`).\n\n- A plugin is one description: its TipTap extensions plus the blocks and marks the UI derives from them. The `/` menu, Insert, Turn into, the toolbar and the selection bubble all read the same list, so a new block is described once.\n- `defineNodeBlock` makes a custom block from a Vue view, its attributes and its menu entry: the Progress block here is one call.\n- `@` and `#` mention people and channels (`mentionPlugin`): the chip keeps an id and the app draws the current name. Select text and press the speech bubble to comment (`commentsPlugin`): the anchor is a mark, the thread lives in the app.\n- `/` search is the command palette's: words, keywords, and a query typed in the wrong keyboard layout.\n- `stylingPlugin` adds font, size, text and background colour and alignment menus: fonts come from the app, the palette (`editorColors`) is the theme's tokens plus three hues mixed with ink, so a coloured word stays readable in every theme, and \"Custom colour…\" opens a picker that colours the selection live.\n- Headings get stable ids; `@outline` feeds LpTableOfContents.\n- Without `collaboration` it is a v-model over TipTap JSON.\n\n**Message with pictures.** `variant=\"field\"` makes it a text field that looks and grows like LpTextarea (no toolbar or block menus; Enter starts a new line). With `attachmentsPlugin` a pasted or dropped picture sits in the text at the caret like a word — \"bla bla [screenshot] bla bla\": an inline FileChip that opens large on click or Enter, and has Open / Edit / Copy image / Download / Remove on right-click. Backspace takes it like a character, and its file with it; undo brings both back. The files are `v-model:files`, in the order they appear in the text; the document keeps only a reference to each, and `plainText()` gives the words with \"[name]\" for each file.",
   components: { LpRichEditor, LpTableOfContents, LpRollingText },
   state: () => {
     const threads: string[] = []
-    const state = reactive({ doc: sample, outline: [] as unknown[], opened: "", threads, plugins: [] as unknown[] })
+    const state = reactive({
+      doc: sample,
+      outline: [] as unknown[],
+      opened: "",
+      threads,
+      plugins: [] as unknown[],
+      message: null as unknown,
+      pictures: [] as File[],
+      messagePlugins: [textPlugin(), attachmentsPlugin({ accept: "image/*", maxBytes: 10 * 1024 * 1024 })],
+    })
     state.plugins = [
       ...defaultEditorPlugins({ upload: async (file: File) => URL.createObjectURL(file) }),
       stepPlugin,
@@ -42,7 +51,8 @@ export default {
   </div>
 </div>`,
   thumbLoop: { every: 2200, frames: [{ tTitle: "Moderator handbook" }, { tTitle: "First shift" }, { tTitle: "Sanctions" }] },
-  template: `<div class="flex w-full gap-6">
+  template: `<div class="flex w-full flex-col gap-8">
+<div class="flex w-full gap-6">
   <div class="min-w-0 flex-1 overflow-hidden rounded-card border border-line">
     <LpRichEditor v-model="doc" :plugins="plugins" @outline="outline = $event" />
   </div>
@@ -54,5 +64,11 @@ export default {
       <p v-if="!threads.length">Select text, then the speech-bubble button.</p>
     </div>
   </div>
+</div>
+<section class="flex max-w-lg flex-col gap-2">
+  <p class="text-sm font-medium text-ink">Message with pictures</p>
+  <LpRichEditor v-model="message" v-model:files="pictures" variant="field" :plugins="messagePlugins" :rows="2" placeholder="Write a message, paste a screenshot in the middle of it…" />
+  <p class="text-xs text-muted">{{ pictures.length ? pictures.map(f => f.name).join(", ") : "Paste or drop a picture where the caret is." }}</p>
+</section>
 </div>`,
 } satisfies EntryDef

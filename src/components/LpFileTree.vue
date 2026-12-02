@@ -4,6 +4,7 @@
 // a second time, unmerged.
 export default { inheritAttrs: false }
 import type { FileTreeNodePart } from "./LpFileTreeNode.vue"
+import { matchesCombo } from "../composables/useHotkeys"
 
 /**
  * The file tree's parts, for its `ui` prop, `lpConfig({ ui: { fileTree } })` and `[data-part]` CSS:
@@ -64,9 +65,9 @@ const OVERSCAN_ROWS = 8
  * spring (bounce 30) and follows its row as folders above it open and close.
  * Under reduced motion all of it lands at once.
  *
- * Big folders: one with more than 40 entries opens with its first 40 and
- * mounts the rest a batch a frame (sized to about 8ms of work), so opening a
- * thousand files does not stall; End or a reveal reaches past them at once.
+ * Big folders: one with more than 40 entries opens with as many rows as the
+ * view holds (40 at most) and mounts the rest a batch a frame (sized to about
+ * 8ms of work), so opening a thousand files does not stall; End or a reveal reaches past them at once.
  * A tree with no `menu` on any entry mounts no context menus. For tens of
  * thousands, `virtual` is still the way.
  *
@@ -83,6 +84,7 @@ import { useLocale } from "../composables/useLocale"
 import { isElement } from "../composables/useView"
 import {
   FILE_TREE_RENDER_ALL,
+  FILE_TREE_VIEW_ROWS,
   ancestorIds,
   canDrop,
   computeStats,
@@ -115,6 +117,7 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
 import { usePaintSelect } from "../composables/usePaintSelect"
+import { suppressPaletteDiscovery } from "../composables/usePaletteCommands"
 
 export type { FileNode, FileTreeFilter } from "./fileTree"
 
@@ -149,6 +152,11 @@ export interface FileTreeSummary {
   /** `bytes` pre-formatted ("2.4 GB"), or "—". */
   sizeLabel: string
 }
+
+// As in LpTable: the rows' ticks and menus are the tree's own, not a palette
+// entry each. A folder of a thousand files put a thousand "Go to field"
+// commands in the palette, and registering them was a share of every row's mount.
+suppressPaletteDiscovery()
 
 // Rows dropped on a folder land with the kit's `drop`.
 const treeSound = useSound()
@@ -578,6 +586,14 @@ function focusRow(id: string) {
 const scrollArea = ref<{ viewportEl: HTMLElement | null } | null>(null)
 const scrollTop = ref(0)
 const viewportHeight = ref(0)
+// A big branch mounts the rows that show under its folder with its fold, and the rest a batch a frame.
+provide(FILE_TREE_VIEW_ROWS, (below) => {
+  const viewport = scrollArea.value?.viewportEl
+  if (!viewport?.clientHeight) return undefined
+  const bottom = viewport.getBoundingClientRect().bottom
+  const from = below ? below.getBoundingClientRect().bottom : bottom - viewport.clientHeight
+  return Math.max(0, Math.ceil((bottom - from) / props.rowHeight))
+})
 
 useResizeObserver(
   () => (props.virtual ? scrollArea.value?.viewportEl : null),
@@ -856,6 +872,12 @@ function current(): FileNode | undefined {
 
 function onKeydown(e: KeyboardEvent) {
   const node = current()
+  // Ctrl+A ticks every row shown, on any layout (matchesCombo, as every chord in the kit).
+  if (props.multiple && matchesCombo(e, "Ctrl+A")) {
+    e.preventDefault()
+    setPicked(new Set([...pickedIds.value, ...visible.value.filter((row) => !row.disabled).map((row) => row.id)]))
+    return
+  }
   switch (e.key) {
     case "ArrowDown":
       e.preventDefault()
@@ -871,11 +893,6 @@ function onKeydown(e: KeyboardEvent) {
       if (!node || !props.renamable) return
       e.preventDefault()
       startRename(node.id)
-      break
-    case "a":
-      if (!props.multiple || !(e.ctrlKey || e.metaKey)) return
-      e.preventDefault()
-      setPicked(new Set([...pickedIds.value, ...visible.value.filter((row) => !row.disabled).map((row) => row.id)]))
       break
     case "ArrowRight": {
       if (!node) return
@@ -1299,12 +1316,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.val
             :set-size="row.setSize"
             :pos-in-set="row.posInSet"
             v-bind="rowProps"
+            :row-slot="$slots.row"
             v-on="rowEvents"
-          >
-            <template #row="slotProps">
-              <slot name="row" v-bind="slotProps" />
-            </template>
-          </LpFileTreeNode>
+          />
         </template>
         <template v-else>
           <LpFileTreeNode
@@ -1313,12 +1327,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.val
             :node="node"
             :depth="0"
             v-bind="rowProps"
+            :row-slot="$slots.row"
             v-on="rowEvents"
-          >
-            <template #row="slotProps">
-              <slot name="row" v-bind="slotProps" />
-            </template>
-          </LpFileTreeNode>
+          />
         </template>
       </ul>
       </div>
