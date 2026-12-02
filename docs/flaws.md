@@ -106,6 +106,13 @@ entry is deleted, not ticked: the commit says what changed.
   like a headed one, or the fitted player misreads its box there; check in a headed Firefox before
   deciding which.
 
+- **`v-hint` on LpAvatar or LpCard with a menu does nothing.** With `menuItems` their root is the context
+  menu's (reka's ContextMenuRoot → Popper renders a fragment), and Vue does not run a directive on a
+  component with a non-element root ("Runtime directive used on component with non-element root node").
+  `directiveElement()` in useHints.ts cannot help because the directive is never called. Fix: give these
+  components a single element root with the menu inside it (as FileChip did), or a `hint` prop. The test
+  is `test.fixme` in tests/browser/menuKeys.pw.ts.
+
 ## Ideas
 
 - **Context switcher in the rail header**: server, workspace or machine, which

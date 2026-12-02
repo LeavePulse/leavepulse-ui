@@ -12,11 +12,13 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(DOC)).toBeVisible()
 })
 
-/* The caret after the first `offset` characters of "Hello world". */
+/* The caret after the first `offset` characters of "Hello world" (no picture before them). */
 async function caretAt(page: Page, offset: number) {
+  // From the start: a picture already in the line is one more step from the end, never from the start
+  // when it sits after the offset.
   await page.locator(DOC).click()
-  await page.keyboard.press("End")
-  for (let i = 0; i < "Hello world".length - offset; i++) await page.keyboard.press("ArrowLeft")
+  await page.keyboard.press("Home")
+  for (let i = 0; i < offset; i++) await page.keyboard.press("ArrowRight")
   await page.waitForTimeout(100)
 }
 
