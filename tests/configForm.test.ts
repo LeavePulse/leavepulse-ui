@@ -119,6 +119,8 @@ describe("controls", () => {
     expect(configControlOf(field({ path: ["a"], type: "list", value: "a,b" }))).toBe("raw")
     expect(configControlOf(field({ path: ["a"], type: "map", value: { a: 1 } }))).toBe("map")
     expect(configControlOf(field({ path: ["a"], type: "map", value: [1] }))).toBe("raw")
+    expect(configControlOf(field({ path: ["a"], type: "string", value: "§aHi", markup: "legacy" }))).toBe("mctext")
+    expect(configControlOf(field({ path: ["a"], type: "string", value: { a: 1 }, markup: "legacy" }))).toBe("raw")
   })
 
   test("enum: segmented for a few short choices, select, then search", () => {

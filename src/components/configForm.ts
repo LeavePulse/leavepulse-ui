@@ -10,6 +10,7 @@
  * `configFieldId(path)`, the path as JSON, which no two paths share.
  */
 
+import type { McMarkup } from "./mcText"
 import { fillLabel } from "./menuText"
 
 export type ConfigFieldType = "bool" | "int" | "float" | "string" | "enum" | "list" | "map" | "raw"
@@ -82,6 +83,13 @@ export interface ConfigField {
   effective?: unknown
   /** When a change takes effect. */
   apply?: "live" | "restart"
+  /**
+   * A `string` written in Minecraft formatting (a MOTD, a plugin message): it
+   * gets LpMcTextInput, with colours, a gradient and decorations written in
+   * this markup, and a preview. `legacy`: § codes; `ampersand`: & codes;
+   * `minimessage`: tags.
+   */
+  markup?: McMarkup
 }
 
 /** The form's parts, for its `ui` prop, `lpConfig({ ui: { configForm } })` and `[data-part]` CSS. */
@@ -308,7 +316,7 @@ export function formatConfigValue(value: unknown): string {
  * the control never changes under the typing): a value its type cannot read
  * ("abc" for an int) gets the raw text box, so nothing in the file is lost.
  */
-export type ConfigControl = "switch" | "number" | "text" | "segmented" | "select" | "search" | "tags" | "map" | "raw"
+export type ConfigControl = "switch" | "number" | "text" | "mctext" | "segmented" | "select" | "search" | "tags" | "map" | "raw"
 
 /** At most this many short options are a segmented control. */
 const SEGMENTED_MAX = 4
@@ -325,7 +333,8 @@ export function configControlOf(field: ConfigField): ConfigControl {
     case "float":
       return parseConfigNumber(value) !== undefined ? "number" : "raw"
     case "string":
-      return value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? "text" : "raw"
+      if (!(value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean")) return "raw"
+      return field.markup ? "mctext" : "text"
     case "enum": {
       if (field.search) return "search"
       const options = field.options ?? []

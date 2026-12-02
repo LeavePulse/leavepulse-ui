@@ -39,7 +39,7 @@ const levelTypes = ["default", "flat", "large_biomes", "amplified", "single_biom
 export function configCatalog(): ConfigField[] {
   return [
     // ── Server ──
-    { path: ["motd"], section: "Server", type: "string", label: "Message of the day", value: "A friendly server", default: "A server", description: "Shown under the server's name in the list.", descriptionNote: { ...DOCS, upstreamVersion: "1.21" }, apply: "restart" },
+    { path: ["motd"], section: "Server", type: "string", label: "Message of the day", value: "§6§lA friendly §eserver", markup: "legacy", default: "A server", description: "Shown under the server's name in the list.", descriptionNote: { ...DOCS, upstreamVersion: "1.21" }, apply: "restart" },
     { path: ["server-name"], section: "Server", type: "string", value: "lobby-01", pattern: "[a-z0-9-]{3,32}", description: "Lower-case letters, digits and dashes, 3 to 32 characters.", apply: "restart" },
     { path: ["max-players"], section: "Server", type: "int", value: "20", default: 20, min: 1, max: 500, description: "How many players may be online at once.", apply: "restart", effective: 20 },
     { path: ["server-port"], section: "Server", type: "int", value: 25565, default: 25565, min: 1, max: 65535, managed: { by: "settings", reason: "The port is assigned by the panel when the server is created.", href: "#/settings/network" }, apply: "restart" },

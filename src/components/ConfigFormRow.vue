@@ -17,6 +17,7 @@ import LpButton from "./LpButton.vue"
 import LpFormField from "./LpFormField.vue"
 import LpIcon from "./LpIcon.vue"
 import LpInput from "./LpInput.vue"
+import LpMcTextInput from "./LpMcTextInput.vue"
 import LpLink from "./LpLink.vue"
 import LpNumberField from "./LpNumberField.vue"
 import LpSwitch from "./LpSwitch.vue"
@@ -272,6 +273,15 @@ const FADE = "animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] mo
           </OwnFields>
         </template>
       </LpRepeater>
+      <LpMcTextInput
+        v-else-if="control === 'mctext'"
+        :model-value="textValue"
+        :markup="field.markup!"
+        :disabled="readOnly"
+        :placeholder="defaultText"
+        data-config-mctext
+        @update:model-value="emit('update', $event)"
+      />
       <LpInput
         v-else-if="control === 'text'"
         :model-value="textValue"
