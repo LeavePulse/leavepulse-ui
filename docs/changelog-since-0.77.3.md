@@ -167,6 +167,13 @@ Notes in `docs/migrations/`: `ui-parts-and-shell-layouts.md` (0.111), `lpshift-r
 - Local pages from `preview/local/`, a re-ordered component page (example, behaviour, playground, API tabs, parts tab, on-this-page rail), and number-knob and playground-error fixes. Agent worktrees under `.claude/` are ignored by the Vite and Tailwind watchers.
 - Not in the 0.115 migration note (additive only): chunked uploads, LpFileTree drops and delta, `draftKey`, `matchesCombo`, `attachmentsPlugin`.
 
+### Late additions (after the changelog was written)
+
+- `LpButton` no longer overwrites a caller's `aria-disabled` and `tabindex` with `undefined` (affected the full paperclips, LpPullToRefresh, LpPaletteTheme).
+- Video: a pressed pause holds the seek bar where it was drawn while the picture eases to rest; play catches up at twice the speed (`videoPlayhead.stop/resume`).
+- `FileChip` eases its width when its size line gives way to "Over the limit"; `FileChips` in a folding row no longer FLIP-moves (below → inside switch grew the field for a frame).
+- LpLogViewer: an unloadable gap's reason uses LpTruncate (kit tip only when cut) instead of `title`.
+
 ### In progress
 
 Nothing is being built on a side branch: every change made so far is on `main` above. Still open from the
