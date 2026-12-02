@@ -256,7 +256,8 @@ test.describe("split pane feel", () => {
     await page.keyboard.press("Enter")
     await expect(value(page)).toHaveText("0")
     const width = await page.evaluate(
-      () => new Promise<number>((resolve) => requestAnimationFrame(() => resolve(document.querySelector("[data-lp-split-start]")!.getBoundingClientRect().width))),
+      // Two frames: reduced motion's global reset leaves a 0.01ms transition, which lands on the frame after it starts.
+      () => new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.querySelector("[data-lp-split-start]")!.getBoundingClientRect().width)))),
     )
     expect(width).toBeLessThan(1)
   })
