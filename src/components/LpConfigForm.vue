@@ -105,7 +105,7 @@ const ui = useUi<ConfigFormPart>(
     root: "flex min-w-0 flex-col gap-3",
     toolbar: "flex flex-wrap items-center gap-x-3 gap-y-2",
     filter: "min-w-48 flex-1",
-    summary: "flex min-h-8 items-center gap-2 text-sm text-muted",
+    summary: "flex min-h-8 items-center gap-2 text-sm text-muted empty:-ms-3", // an empty summary stays (it is the live region) but takes back the gap it would leave
     section: "min-w-0",
     row:
       "relative px-3 py-3 [content-visibility:auto] [contain-intrinsic-size:auto_7rem] before:absolute before:inset-y-3 before:start-0 before:w-0.5 before:rounded-full before:bg-brand before:opacity-0 before:transition-opacity before:duration-[var(--duration-medium)] before:ease-[var(--ease-emphasized)] data-[changed]:before:opacity-100 motion-reduce:before:transition-none",
