@@ -4,7 +4,8 @@ import { expect, test } from "./fixtures"
 /* Right-click a target and read the menu that opens. */
 async function menuOf(page: Page, target: Locator) {
   await target.click({ button: "right" })
-  const menu = page.getByRole("menu")
+  // The open panel: a submenu that closed earlier can still be in the page.
+  const menu = page.locator("[data-lp-context-menu-panel][data-state=open]")
   await expect(menu).toBeVisible()
   return menu
 }
@@ -36,7 +37,8 @@ test("a crumb's menu is headed by the crumb and copies the whole path", async ({
 test("the pager opens its menu from the keyboard and jumps to the last page", async ({ page }) => {
   await page.getByRole("button", { name: "1", exact: true }).focus()
   await page.keyboard.press("Shift+F10")
-  const menu = page.getByRole("menu")
+  // The open panel: a submenu that closed earlier can still be in the page.
+  const menu = page.locator("[data-lp-context-menu-panel][data-state=open]")
   await expect(menu).toBeVisible()
   await expect(menu.getByRole("menuitem", { name: "First page" })).toBeDisabled()
   await menu.getByRole("menuitem", { name: "Last page" }).click()

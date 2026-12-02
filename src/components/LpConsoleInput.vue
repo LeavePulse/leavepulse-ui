@@ -47,14 +47,13 @@ import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, watch } from "vue"
 import { useAsyncTask } from "../composables/useAsyncTask"
-import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { forwardContextMenu } from "../composables/menuRoot"
 import { usePersisted } from "../composables/usePersisted"
 import { OPTION_ITEM, POPOVER_PANEL } from "./dropdown"
-import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpGhostInput from "./LpGhostInput.vue"
 import LpIcon from "./LpIcon.vue"
 
@@ -195,41 +194,11 @@ function submit() {
   options.value = []
 }
 
-/* ── right-click: as on LpColorPicker, copy and paste the value, plus the console's own ── */
-const clipboard = useClipboard()
-function insertAtCaret(text: string) {
-  const el = inputEl()
-  const start = el?.selectionStart ?? line.value.length
-  const end = el?.selectionEnd ?? line.value.length
-  line.value = line.value.slice(0, start) + text + line.value.slice(end)
-  void nextTick(() => {
-    el?.focus()
-    el?.setSelectionRange(start + text.length, start + text.length)
-  })
-}
-async function paste() {
-  try {
-    // One line: a pasted block would send its first line on Enter and lose the rest.
-    insertAtCaret((await navigator.clipboard.readText()).replace(/\s*\n\s*/g, " "))
-  } catch {
-    // Reading the clipboard needs a permission the user may not have granted.
-  }
-}
+/* ── right-click: the field's own menu (undo, copy, paste, clear…), plus the console's recent commands ── */
 const menu = computed<ContextMenuItemDef[]>(() => {
   if (props.disabled) return []
   const recent = history.value.slice(0, 8)
   return [
-    { label: labels.value.copy, icon: "lucide:copy", disabled: !line.value, onSelect: () => void clipboard.copy(line.value) },
-    { label: labels.value.paste, icon: "lucide:clipboard", onSelect: paste },
-    {
-      label: labels.value.clear,
-      icon: "lucide:eraser",
-      disabled: !line.value,
-      onSelect: () => {
-        line.value = ""
-        field.value?.focus()
-      },
-    },
     {
       label: labels.value.recent,
       icon: "lucide:history",
@@ -265,7 +234,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-console-input data-part="root" @contextmenu="forwardContextMenu">
-    <LpContextMenu :items="menu" :title="labels.input">
       <div class="contents">
         <!-- The completions, above the line as a game console shows them; the picked one is also the ghost in the line. -->
         <Transition
@@ -316,6 +284,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           spellcheck="false"
           autocapitalize="off"
           @keydown="onKeydown"
+          :menu-items="menu"
           @accept="options = []"
         >
           <template #leading><span :class="ui.prompt" aria-hidden="true" data-part="prompt">{{ prompt }}</span></template>
@@ -334,6 +303,5 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         </LpGhostInput>
         <LpLiveRegion :text="status.text" />
       </div>
-    </LpContextMenu>
   </div>
 </template>

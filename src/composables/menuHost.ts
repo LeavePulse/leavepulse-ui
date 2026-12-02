@@ -67,10 +67,14 @@ export function menuOpener(options: MenuOpenerOptions = {}): MenuOpener {
     wanted.value = true
   }
 
+  // A frame later: Vue skips a listener for an event stamped in the millisecond the listener was attached
+  // (its guard against handlers added during a dispatch), so a right-click handed to the just-mounted anchor
+  // reached only its capture handler, bubbled past the menu and nothing opened (one first click in two).
   function onReady(el: Element) {
     anchor = el
-    if (pending) openMenuAt(el, pending)
+    const point = pending
     pending = null
+    if (point) nodeWindow(el).requestAnimationFrame(() => el.isConnected && openMenuAt(el, point))
   }
 
   return { wanted, onContextMenu, onReady }
