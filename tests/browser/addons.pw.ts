@@ -39,7 +39,7 @@ test("addon hit: a blocked one keeps its Add focusable, says why and adds nothin
   const add = blocked.getByRole("button", { name: "Add" })
   await expect(add).toHaveAttribute("aria-disabled", "true")
   await add.focus()
-  await expect(page.getByRole("tooltip")).toContainText("does not allow downloads")
+  await expect(page.locator("[data-lp-tooltip]", { hasText: "does not allow downloads" })).toBeVisible()
   await add.click({ force: true })
   await expect(log(page)).not.toContainText("toggle cu-0003")
 })
@@ -96,7 +96,7 @@ test("addon profile: versions are picked from the list with the keys and added",
 test("addon list: a hand-placed file has no Update or Remove; Remove asks first", async ({ page }) => {
   const list = page.getByTestId("list")
   const manual = list.getByRole("row", { name: /server-utils/ })
-  await expect(manual.getByText("Placed by hand")).toBeVisible()
+  await expect(manual.locator("[data-lp-manual]")).toHaveText("Placed by hand")
   await expect(manual.locator("[data-lp-addon-remove], [data-lp-addon-update]")).toHaveCount(0)
   const sodium = list.getByRole("row", { name: /Sodium/ })
   await sodium.locator("[data-lp-addon-update]").click()

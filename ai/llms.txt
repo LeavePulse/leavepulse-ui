@@ -96,6 +96,11 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 ## Data
 
 - LpActivityLine: A hairline over the edge of a card, table or page saying "something is happening here": a sweep while the length of the work is unknown, a fill once `value` is known, and on `active` going false a run
+- LpAddonBrowser: A catalogue of add-ons to search and pick from, for a launcher's mod browser or a game panel's plugin page. Provider-neutral: the app searches (Modrinth, Hangar, CurseForge, its own backend) and hands
+- LpAddonHit: One add-on in a catalogue's results: logo (or two letters of its name), title and author, a two-line summary, downloads, followers and when it was updated, the side it runs on and a few categories, an
+- LpAddonList: The add-ons in place, on LpTable: a switch per add-on, its version with an Update when the catalogue has a newer one, and Remove, asked first through the kit's confirm.
+- LpAddonPlan: The install plan as a basket: what was picked, what it brings in as dependencies, the sizes and the total, and what stands in the way.
+- LpAddonProfile: One add-on's profile: logo, title, author, downloads, the side it runs on, licence and links, then tabs for the description, the gallery (LpMediaGallery into LpLightbox), the versions and the dependen
 - LpBarList: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk. Each bar is its share of the largest value, the name on the bar, the figure at the end.
 - LpCarousel: Slides seen a few at a time: screenshots of a release, plans side by side, onboarding cards.
 - LpCategoryBar: A straight bar cut into bands with a marker at the value: TPS against red, amber and green, RAM headroom, ping. Fits a table cell or a KPI card where a dial would be too big.

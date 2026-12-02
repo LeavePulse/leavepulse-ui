@@ -394,6 +394,634 @@
    ]
   }
  },
+ "LpAddonBrowser": {
+  "props": [
+   {
+    "name": "hits",
+    "type": "AddonHit[] | undefined",
+    "required": false,
+    "default": "[]"
+   },
+   {
+    "name": "total",
+    "type": "number | undefined",
+    "required": false,
+    "description": "How many hits the whole search has, for the count line."
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The first page (or a new search) is on its way: rows shaped like hits stand in."
+   },
+   {
+    "name": "loadingMore",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "A `@load-more` is in flight."
+   },
+   {
+    "name": "hasMore",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "More hits wait past the last one."
+   },
+   {
+    "name": "infinite",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Load more as the end of the list scrolls into view, not only on a press."
+   },
+   {
+    "name": "error",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Why the last search failed; shown with Try again (`@retry`)."
+   },
+   {
+    "name": "categories",
+    "type": "AddonOption[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Categories to pick from; none, no category filter."
+   },
+   {
+    "name": "sorts",
+    "type": "AddonOption[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Orders to pick from; none, no sort select."
+   },
+   {
+    "name": "sideFilter",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Offer the Runs on (client / server) filter. Default true."
+   },
+   {
+    "name": "blockedFilter",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Offer the \"show not downloadable\" switch. Default true."
+   },
+   {
+    "name": "planned",
+    "type": "AddonRef[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Projects in the install plan: their hits read \"In plan\"."
+   },
+   {
+    "name": "busy",
+    "type": "AddonRef[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Projects whose plan change is under way."
+   },
+   {
+    "name": "debounce",
+    "type": "number | undefined",
+    "required": false,
+    "default": "300",
+    "description": "Wait this many ms after the last key before `update:query`. Default 300."
+   },
+   {
+    "name": "variant",
+    "type": "\"row\" | \"card\" | undefined",
+    "required": false,
+    "default": "\"row\"",
+    "description": "`row` (a list) or `card` (a grid).",
+    "choices": [
+     "row",
+     "card"
+    ]
+   },
+   {
+    "name": "hotkey",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "\"/\" focuses the search. Default true; off where two browsers share a page."
+   },
+   {
+    "name": "categoryLabel",
+    "type": "((value: string) => string) | undefined",
+    "required": false,
+    "description": "Show a category value the app's way (\"kitchen-sink\" → \"Kitchen sink\")."
+   },
+   {
+    "name": "hitMenu",
+    "type": "((hit: AddonHit) => ContextMenuItemDef[]) | undefined",
+    "required": false,
+    "description": "The app's own right-click entries for a hit."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<AddonLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AddonBrowserPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, toolbar, filters, count, list, more."
+   },
+   {
+    "name": "query",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   },
+   {
+    "name": "filters",
+    "type": "AddonFilters | undefined",
+    "required": false,
+    "default": "{ ...DEFAULT_ADDON_FILTERS }"
+   }
+  ],
+  "events": [
+   {
+    "name": "toggle",
+    "type": "[ref: AddonRef, next: boolean]"
+   },
+   {
+    "name": "open",
+    "type": "[ref: AddonRef]"
+   },
+   {
+    "name": "openSource",
+    "type": "[url: string, ref: AddonRef]"
+   },
+   {
+    "name": "loadMore",
+    "type": "[]"
+   },
+   {
+    "name": "retry",
+    "type": "[]"
+   },
+   {
+    "name": "update:query",
+    "type": "[value: string]"
+   },
+   {
+    "name": "update:filters",
+    "type": "[value: AddonFilters]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "hit",
+    "type": "{ hit: AddonHit; inPlan: boolean; busy: boolean; open: () => void; toggle: () => void; }",
+    "description": "Draws one hit. Keep `data-lp-addon-hit` on its root for the arrow keys (an LpAddonHit has it)."
+   },
+   {
+    "name": "empty",
+    "type": "{ filtered: boolean; clear: () => void; }",
+    "description": "Replaces the nothing-found state."
+   },
+   {
+    "name": "toolbar",
+    "type": "any",
+    "description": "Extra controls at the end of the toolbar, after the search field."
+   }
+  ],
+  "ui": {
+   "key": "addonBrowser",
+   "parts": [
+    "root",
+    "toolbar",
+    "filters",
+    "count",
+    "list",
+    "more"
+   ]
+  }
+ },
+ "LpAddonHit": {
+  "props": [
+   {
+    "name": "hit",
+    "type": "AddonHit",
+    "required": true
+   },
+   {
+    "name": "variant",
+    "type": "\"row\" | \"card\" | undefined",
+    "required": false,
+    "default": "\"row\"",
+    "description": "`row` (a line in a list) or `card` (a tile in a grid).",
+    "choices": [
+     "row",
+     "card"
+    ]
+   },
+   {
+    "name": "inPlan",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The hit is in the install plan: the toggle reads \"In plan\" and is pressed."
+   },
+   {
+    "name": "busy",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "A change of the plan for this hit is under way: the toggle spins and waits."
+   },
+   {
+    "name": "toggleable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Draw the plan toggle (default true). Off, the `#actions` slot is all there is."
+   },
+   {
+    "name": "maxCategories",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3",
+    "description": "How many categories to show before \"+n\". Default 3."
+   },
+   {
+    "name": "categoryLabel",
+    "type": "((value: string) => string) | undefined",
+    "required": false,
+    "description": "Show the categories as written by the catalogue (\"kitchen-sink\") through this."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (default true)."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own entries, after the built-in ones."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<AddonLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AddonHitPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, icon, title, summary, meta, categories, actions."
+   }
+  ],
+  "events": [
+   {
+    "name": "toggle",
+    "type": "[ref: AddonRef, next: boolean]"
+   },
+   {
+    "name": "open",
+    "type": "[ref: AddonRef]"
+   },
+   {
+    "name": "openSource",
+    "type": "[url: string, ref: AddonRef]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "actions",
+    "type": "{ hit: AddonHit; inPlan: boolean; blocked: boolean; }",
+    "description": "Replaces the plan toggle: the app's own buttons for this hit. A click in it does not open the hit."
+   }
+  ],
+  "ui": {
+   "key": "addonHit",
+   "parts": [
+    "root",
+    "icon",
+    "title",
+    "summary",
+    "meta",
+    "categories",
+    "actions"
+   ]
+  }
+ },
+ "LpAddonList": {
+  "props": [
+   {
+    "name": "addons",
+    "type": "InstalledAddon[] | undefined",
+    "required": false,
+    "default": "[]"
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "busy",
+    "type": "AddonRef[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Add-ons with an action under way: their controls wait."
+   },
+   {
+    "name": "selectable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Rows can be selected for bulk actions. Default true."
+   },
+   {
+    "name": "confirmRemove",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Ask before Remove. Default true."
+   },
+   {
+    "name": "rowMenu",
+    "type": "((addon: InstalledAddon) => ContextMenuItemDef[]) | undefined",
+    "required": false,
+    "description": "The app's own right-click entries for a row."
+   },
+   {
+    "name": "persist",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Remember sorting, columns and layout under this key (LpTable `persist`)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<AddonLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AddonListPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, toolbar, name, bulk."
+   },
+   {
+    "name": "selected",
+    "type": "RowKey[] | undefined",
+    "required": false,
+    "default": "[]"
+   }
+  ],
+  "events": [
+   {
+    "name": "toggle",
+    "type": "[ref: AddonRef, enabled: boolean]"
+   },
+   {
+    "name": "remove",
+    "type": "[ref: AddonRef]"
+   },
+   {
+    "name": "update",
+    "type": "[ref: AddonRef, to: AddonVersionRef]"
+   },
+   {
+    "name": "update:selected",
+    "type": "[value: RowKey[]]"
+   },
+   {
+    "name": "bulkUpdate",
+    "type": "[items: { ref: AddonRef; to: AddonVersionRef; }[]]"
+   },
+   {
+    "name": "bulkEnable",
+    "type": "[refs: AddonRef[], enabled: boolean]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "toolbar",
+    "type": "any",
+    "description": "Extra controls in the toolbar, before Update all."
+   }
+  ],
+  "ui": {
+   "key": "addonList",
+   "parts": [
+    "root",
+    "toolbar",
+    "name",
+    "bulk"
+   ]
+  }
+ },
+ "LpAddonPlan": {
+  "props": [
+   {
+    "name": "plan",
+    "type": "AddonPlan | null | undefined",
+    "required": false,
+    "default": "null"
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The plan is being worked out again: the rows dim."
+   },
+   {
+    "name": "compact",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Tighter, for a sidebar."
+   },
+   {
+    "name": "nameOf",
+    "type": "((ref: AddonRef) => string | undefined) | undefined",
+    "required": false,
+    "description": "Names for refs the plan's items do not cover (a blocked project): usually the hits shown."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<AddonLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AddonPlanPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, group, item, alerts, summary."
+   }
+  ],
+  "events": [
+   {
+    "name": "remove",
+    "type": "[ref: AddonVersionRef]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "actions",
+    "type": "{ problems: number; empty: boolean; }",
+    "description": "Under the summary: the app's Install button and the like."
+   },
+   {
+    "name": "empty",
+    "type": "any",
+    "description": "Replaces the empty state."
+   }
+  ],
+  "ui": {
+   "key": "addonPlan",
+   "parts": [
+    "root",
+    "group",
+    "item",
+    "alerts",
+    "summary"
+   ]
+  }
+ },
+ "LpAddonProfile": {
+  "props": [
+   {
+    "name": "project",
+    "type": "AddonProject | null | undefined",
+    "required": false,
+    "default": "null"
+   },
+   {
+    "name": "versions",
+    "type": "AddonVersion[] | undefined",
+    "required": false,
+    "default": "[]"
+   },
+   {
+    "name": "dependencies",
+    "type": "AddonDependency[] | undefined",
+    "required": false,
+    "default": "[]"
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The profile is on its way: its shape stands in."
+   },
+   {
+    "name": "drawer",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Inside an LpDrawer (v-model:open) instead of inline."
+   },
+   {
+    "name": "compatibleOnly",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Start with \"Compatible only\" on. Default true."
+   },
+   {
+    "name": "addable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show the footer's Add to plan. Default true."
+   },
+   {
+    "name": "busy",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "An add is under way."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<AddonLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<AddonProfilePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, header, links, description, versions, version, dependencies."
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "version",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The picked version's id."
+   },
+   {
+    "name": "tab",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"description\""
+   }
+  ],
+  "events": [
+   {
+    "name": "open",
+    "type": "[ref: AddonRef]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
+   },
+   {
+    "name": "add",
+    "type": "[ref: AddonVersionRef]"
+   },
+   {
+    "name": "update:version",
+    "type": "[value: string | undefined]"
+   },
+   {
+    "name": "update:tab",
+    "type": "[value: string]"
+   },
+   {
+    "name": "pick",
+    "type": "[ref: AddonVersionRef]"
+   },
+   {
+    "name": "openLink",
+    "type": "[url: string]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "description",
+    "type": "{ project: AddonProject; }",
+    "description": "The description, rendered the app's way (markdown, sanitised HTML)."
+   },
+   {
+    "name": "footer",
+    "type": "{ version: AddonVersion | undefined; }",
+    "description": "Replaces the footer (Add to plan)."
+   }
+  ],
+  "ui": {
+   "key": "addonProfile",
+   "parts": [
+    "root",
+    "header",
+    "links",
+    "description",
+    "versions",
+    "version",
+    "dependencies"
+   ]
+  }
+ },
  "LpAddressInput": {
   "props": [
    {
@@ -7290,16 +7918,24 @@
     "type": "[node: FileNode]"
    },
    {
+    "name": "summary",
+    "type": "[summary: FileTreeSummary]"
+   },
+   {
+    "name": "update:query",
+    "type": "[value: string]"
+   },
+   {
+    "name": "update:selected",
+    "type": "[id: string]"
+   },
+   {
     "name": "expand",
     "type": "[node: FileNode]"
    },
    {
     "name": "collapse",
     "type": "[node: FileNode]"
-   },
-   {
-    "name": "summary",
-    "type": "[summary: FileTreeSummary]"
    },
    {
     "name": "update:expanded",
@@ -7310,16 +7946,8 @@
     "type": "[node: FileNode, name: string]"
    },
    {
-    "name": "update:selected",
-    "type": "[id: string]"
-   },
-   {
     "name": "update:checked",
     "type": "[ids: string[]]"
-   },
-   {
-    "name": "update:query",
-    "type": "[value: string]"
    },
    {
     "name": "update:selection",
@@ -11579,6 +12207,10 @@
     "type": "[item: NotificationItem]"
    },
    {
+    "name": "loadMore",
+    "type": "[]"
+   },
+   {
     "name": "clear",
     "type": "[]"
    },
@@ -11600,10 +12232,6 @@
    },
    {
     "name": "settings",
-    "type": "[]"
-   },
-   {
-    "name": "loadMore",
     "type": "[]"
    }
   ],
@@ -11735,6 +12363,10 @@
     "type": "[item: NotificationItem]"
    },
    {
+    "name": "loadMore",
+    "type": "[]"
+   },
+   {
     "name": "clear",
     "type": "[]"
    },
@@ -11756,10 +12388,6 @@
    },
    {
     "name": "settings",
-    "type": "[]"
-   },
-   {
-    "name": "loadMore",
     "type": "[]"
    }
   ],
@@ -17060,7 +17688,7 @@
    },
    {
     "name": "ui",
-    "type": "Partial<Record<\"pill\" | \"section\" | \"row\", string>> | undefined",
+    "type": "Partial<Record<\"row\" | \"pill\" | \"section\", string>> | undefined",
     "required": false,
     "description": "LpSidebar's `ui`: this reads its section, row and pill."
    }
@@ -17332,12 +17960,12 @@
   "props": [
    {
     "name": "rounded",
-    "type": "\"control\" | \"pill\" | \"card\" | undefined",
+    "type": "\"card\" | \"control\" | \"pill\" | undefined",
     "required": false,
     "choices": [
+     "card",
      "control",
-     "pill",
-     "card"
+     "pill"
     ]
    },
    {
@@ -21840,15 +22468,15 @@
   ],
   "events": [
    {
-    "name": "cancel",
-    "type": "[id: string]"
-   },
-   {
     "name": "remove",
     "type": "[id: string]"
    },
    {
     "name": "retry",
+    "type": "[id: string]"
+   },
+   {
+    "name": "cancel",
     "type": "[id: string]"
    }
   ],

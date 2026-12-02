@@ -386,11 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-<<<<<<< HEAD
-216 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
-=======
-220 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
->>>>>>> bd85711 (feat: add-on catalogue components — LpAddonHit, LpAddonBrowser, LpAddonProfile, LpAddonPlan, LpAddonList)
+221 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (46)</summary>

@@ -263,6 +263,339 @@ Example (Activity Line):
 </div>
 ```
 
+## LpAddonBrowser
+
+import { LpAddonBrowser } from "@leavepulse/ui"
+
+Section: Data
+
+A catalogue of add-ons to search and pick from: the search field, the
+filters, the results as LpAddonHit rows or cards, and more of them on
+demand.
+
+  <LpAddonBrowser
+    v-model:query="query" v-model:filters="filters"
+    :hits="hits" :loading="loading" :has-more="more" :error="error"
+    :categories="categories" :sorts="sorts" :planned="plan.items.map(i => i.ref)"
+    infinite
+    @load-more="next" @retry="search" @open="profile" @toggle="addOrRemove"
+  />
+
+Data in, events out: the app searches (on `update:query`, which waits
+`debounce` ms after the last key, and `update:filters`) and hands the hits
+back. Categories and the order are for that query; the side filter and the
+"show not downloadable" switch are applied to the hits shown as well, so a
+catalogue that cannot filter by them still reads right.
+
+More: a Load more button while `hasMore`; with `infinite` the button loads
+by itself as it scrolls into view. Loading shows rows shaped like hits; an
+error, a line saying so with Try again (`@retry`); nothing found, a hint
+and Clear filters when filters are in force.
+
+Keyboard: "/" focuses the search (listed in the shortcuts reference); ↓
+from the search goes to the first hit; ↑ ↓ (and ← → between cards), Home
+and End move between hits, which are one Tab stop; Enter opens a hit and
+Space puts it in the plan or takes it out. Each hit has its right-click
+menu (LpAddonHit). A `#hit` slot draws a hit the app's way; give its root
+`data-lp-addon-hit` (an LpAddonHit has it) to keep the arrow keys.
+
+Props:
+- hits?: AddonHit[] = []
+- total?: number — How many hits the whole search has, for the count line.
+- loading?: boolean — The first page (or a new search) is on its way: rows shaped like hits stand in.
+- loadingMore?: boolean — A `@load-more` is in flight.
+- hasMore?: boolean — More hits wait past the last one.
+- infinite?: boolean — Load more as the end of the list scrolls into view, not only on a press.
+- error?: string — Why the last search failed; shown with Try again (`@retry`).
+- categories?: AddonOption[] = [] — Categories to pick from; none, no category filter.
+- sorts?: AddonOption[] = [] — Orders to pick from; none, no sort select.
+- sideFilter?: boolean = true — Offer the Runs on (client / server) filter. Default true.
+- blockedFilter?: boolean = true — Offer the "show not downloadable" switch. Default true.
+- planned?: AddonRef[] = [] — Projects in the install plan: their hits read "In plan".
+- busy?: AddonRef[] = [] — Projects whose plan change is under way.
+- debounce?: number = 300 — Wait this many ms after the last key before `update:query`. Default 300.
+- variant?: "row" | "card" = "row" — `row` (a list) or `card` (a grid).
+- hotkey?: boolean = true — "/" focuses the search. Default true; off where two browsers share a page.
+- categoryLabel?: ((value: string) => string) — Show a category value the app's way ("kitchen-sink" → "Kitchen sink").
+- hitMenu?: ((hit: AddonHit) => ContextMenuItemDef[]) — The app's own right-click entries for a hit.
+- labels?: Partial<AddonLabels>
+- ui?: Partial<Record<AddonBrowserPart, string>> — Classes for the parts: root, toolbar, filters, count, list, more.
+- query?: string = ""
+- filters?: AddonFilters = { ...DEFAULT_ADDON_FILTERS }
+
+Events: toggle [ref: AddonRef, next: boolean]; open [ref: AddonRef]; openSource [url: string, ref: AddonRef]; loadMore []; retry []; update:query [value: string]; update:filters [value: AddonFilters]
+
+Slots: #hit { hit: AddonHit; inPlan: boolean; busy: boolean; open: () => void; toggle: () => void; }; #empty { filtered: boolean; clear: () => void; }; #toolbar any
+
+Parts (`ui` prop, lpConfig({ ui: { addonBrowser } }), [data-part]): root, toolbar, filters, count, list, more
+
+Example (AddonBrowser):
+```vue
+<div class="grid w-full gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+  <LpAddonBrowser
+    v-model:query="query"
+    v-model:filters="filters"
+    class="max-h-[640px] overflow-auto pr-1"
+    :hits="hits"
+    :total="total"
+    :loading="loading"
+    :loading-more="loadingMore"
+    :has-more="hits.length < total"
+    :error="error"
+    :categories="categories"
+    :sorts="sorts"
+    :planned="plan.items.map((i) => ({ provider: i.ref.provider, id: i.ref.projectId }))"
+    infinite
+    @update:query="search()"
+    @update:filters="search()"
+    @load-more="search(true)"
+    @retry="search()"
+    @toggle="toggle"
+    @open="(r) => (opened = r.id)"
+  />
+  <div class="flex flex-col gap-2">
+    <p class="text-xs text-muted">Opened: {{ opened || "—" }}</p>
+    <LpAddonPlan :plan="plan" :name-of="names" compact @remove="remove" />
+  </div>
+</div>
+```
+
+## LpAddonHit
+
+import { LpAddonHit } from "@leavepulse/ui"
+
+Section: Data
+
+One add-on in a catalogue's results: its logo (or two letters of its name),
+title and author, a summary clamped to two lines, downloads and when it was
+last updated, the side it runs on and a few categories; and the toggle that
+puts it in the install plan or takes it out ("Add" / "In plan").
+
+  <LpAddonHit :hit="hit" :in-plan="planned.has(key)" @toggle="toggle" @open="openProfile" />
+
+A project whose author blocks third-party downloads (`distribution:
+"blocked"`) is still shown, so it can be found and read about, but its Add
+is off and says why: a tooltip on hover and on focus, the button staying a
+Tab stop so the keyboard reaches the reason too.
+
+Keyboard: the hit is a Tab stop; Enter opens it, Space toggles it in the
+plan. Right-click, Shift+F10 or the menu key: Add / Remove, Details, Open
+source page, Copy name, then the app's `menuItems`. Nothing is fetched here:
+the app owns the hit and the plan.
+
+Props:
+- hit: AddonHit
+- variant?: "row" | "card" = "row" — `row` (a line in a list) or `card` (a tile in a grid).
+- inPlan?: boolean = false — The hit is in the install plan: the toggle reads "In plan" and is pressed.
+- busy?: boolean = false — A change of the plan for this hit is under way: the toggle spins and waits.
+- toggleable?: boolean = true — Draw the plan toggle (default true). Off, the `#actions` slot is all there is.
+- maxCategories?: number = 3 — How many categories to show before "+n". Default 3.
+- categoryLabel?: ((value: string) => string) — Show the categories as written by the catalogue ("kitchen-sink") through this.
+- menu?: boolean = true — The right-click menu (default true).
+- menuItems?: ContextMenuItemDef[] — The app's own entries, after the built-in ones.
+- labels?: Partial<AddonLabels>
+- ui?: Partial<Record<AddonHitPart, string>> — Classes for the parts: root, icon, title, summary, meta, categories, actions.
+
+Events: toggle [ref: AddonRef, next: boolean]; open [ref: AddonRef]; openSource [url: string, ref: AddonRef]
+
+Slots: #actions { hit: AddonHit; inPlan: boolean; blocked: boolean; }
+
+Parts (`ui` prop, lpConfig({ ui: { addonHit } }), [data-part]): root, icon, title, summary, meta, categories, actions
+
+Example (AddonHit):
+```vue
+<div class="flex w-full max-w-2xl flex-col gap-4">
+  <div class="flex flex-col gap-1">
+    <LpAddonHit
+      v-for="hit in hits"
+      :key="hit.ref.id"
+      :hit="hit"
+      :in-plan="planned.has(hit.ref.id)"
+      @toggle="(r, next) => toggle(r.id, next)"
+      @open="(r) => (log = 'opened ' + r.id)"
+    />
+  </div>
+  <div class="grid gap-2 sm:grid-cols-3">
+    <LpAddonHit v-for="hit in hits" :key="'c' + hit.ref.id" variant="card" :hit="hit" :in-plan="planned.has(hit.ref.id)" @toggle="(r, next) => toggle(r.id, next)" />
+  </div>
+  <p class="text-xs text-muted">{{ log || "Click, press Enter or Space, or right-click a hit." }}</p>
+</div>
+```
+
+## LpAddonList
+
+import { LpAddonList } from "@leavepulse/ui"
+
+Section: Data
+
+The add-ons in place, on LpTable: each with its switch, its version, an
+Update when the catalogue has a newer one, and Remove (asked first through
+the kit's confirm, so mount LpConfirmHost or LpApp). A file placed by hand
+(`source: "manual"`) carries a "Placed by hand" badge and no Update or
+Remove: the catalogue did not put it there and does not manage it.
+
+  <LpAddonList :addons="installed" @toggle="setEnabled" @update="update"
+    @remove="remove" @bulk-update="updateMany" @bulk-enable="setMany" />
+
+Rows can be selected for bulk actions (Update, Enable, Disable); "Update
+all" in the toolbar takes every update on offer. Every row has a right-click
+menu (Shift+F10 on the focused row) with the same actions and Copy name.
+The table's own keys, sorting, source filter and layouts come with it.
+
+Props:
+- addons?: InstalledAddon[] = []
+- loading?: boolean
+- busy?: AddonRef[] = [] — Add-ons with an action under way: their controls wait.
+- selectable?: boolean = true — Rows can be selected for bulk actions. Default true.
+- confirmRemove?: boolean = true — Ask before Remove. Default true.
+- rowMenu?: ((addon: InstalledAddon) => ContextMenuItemDef[]) — The app's own right-click entries for a row.
+- persist?: string — Remember sorting, columns and layout under this key (LpTable `persist`).
+- labels?: Partial<AddonLabels>
+- ui?: Partial<Record<AddonListPart, string>> — Classes for the parts: root, toolbar, name, bulk.
+- selected?: RowKey[] = []
+
+Events: toggle [ref: AddonRef, enabled: boolean]; remove [ref: AddonRef]; update [ref: AddonRef, to: AddonVersionRef]; update:selected [value: RowKey[]]; bulkUpdate [items: { ref: AddonRef; to: AddonVersionRef; }[]]; bulkEnable [refs: AddonRef[], enabled: boolean]
+
+Slots: #toolbar any
+
+Parts (`ui` prop, lpConfig({ ui: { addonList } }), [data-part]): root, toolbar, name, bulk
+
+Example (AddonList):
+```vue
+<div class="flex w-full flex-col gap-2">
+  <LpAddonList
+    v-model:selected="selected"
+    :addons="addons"
+    @toggle="toggle"
+    @update="update"
+    @remove="remove"
+    @bulk-update="(items) => items.forEach((i) => update(i.ref, i.to))"
+    @bulk-enable="(refs, on) => refs.forEach((r) => toggle(r, on))"
+  />
+  <p class="text-xs text-muted">{{ log || "Toggle, update, remove, or select rows for bulk actions." }}</p>
+</div>
+```
+
+## LpAddonPlan
+
+import { LpAddonPlan } from "@leavepulse/ui"
+
+Section: Data
+
+The install plan, a basket: what was picked, what comes with it as
+dependencies, how big it all is, and what stands in the way (a conflict, a
+dependency no catalogue has, a file its author blocks) as alerts naming the
+add-ons and the reason the backend gave.
+
+  <LpAddonPlan :plan="plan" @remove="unpick">
+    <template #actions><LpButton variant="action" :disabled="!!problems">Install</LpButton></template>
+  </LpAddonPlan>
+
+A picked add-on can be removed (its ✕, Delete on the focused row, or the
+right-click menu): that is a `remove` event, and the app asks the backend
+for the new plan. A dependency cannot be removed by itself; it goes when
+what needs it goes. Rows grow in and shrink out as the plan changes (not
+under reduced motion). `compact` tightens it for a sidebar.
+
+Props:
+- plan?: AddonPlan | null = null
+- loading?: boolean — The plan is being worked out again: the rows dim.
+- compact?: boolean — Tighter, for a sidebar.
+- nameOf?: ((ref: AddonRef) => string | undefined) — Names for refs the plan's items do not cover (a blocked project): usually the hits shown.
+- labels?: Partial<AddonLabels>
+- ui?: Partial<Record<AddonPlanPart, string>> — Classes for the parts: root, group, item, alerts, summary.
+
+Events: remove [ref: AddonVersionRef]
+
+Slots: #actions { problems: number; empty: boolean; }; #empty any
+
+Parts (`ui` prop, lpConfig({ ui: { addonPlan } }), [data-part]): root, group, item, alerts, summary
+
+Example (AddonPlan):
+```vue
+<div class="grid w-full gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
+  <LpAddonPlan :plan="plan" :name-of="names" @remove="remove">
+    <template #actions="{ problems, empty }">
+      <span class="flex gap-2">
+        <LpButton size="sm" variant="ghost" @click="reset">Reset</LpButton>
+        <LpButton size="sm" variant="action" icon="lucide:download" :disabled="empty || problems > 0">Install</LpButton>
+      </span>
+    </template>
+  </LpAddonPlan>
+  <div class="flex flex-col gap-6">
+    <LpAddonPlan :plan="plan" :name-of="names" compact @remove="remove" />
+    <LpAddonPlan :plan="empty" compact />
+  </div>
+</div>
+```
+
+## LpAddonProfile
+
+import { LpAddonProfile } from "@leavepulse/ui"
+
+Section: Data
+
+One add-on's profile: the header (logo, title, author, downloads, the side
+it runs on, licence and links), then tabs for the description, the gallery
+(LpMediaGallery, which opens LpLightbox), the versions and the
+dependencies.
+
+  <LpAddonProfile :project="project" :versions="versions" :dependencies="deps"
+    v-model:version="picked" @add="addToPlan" @open="openOther" />
+
+Inline by default; with `drawer` it sits in an LpDrawer (v-model:open).
+Everything comes from props: `loading` draws the profile's shape while the
+app fetches. The description is plain text (line breaks kept); a
+`#description` slot renders the app's markdown or sanitised HTML instead.
+
+Versions: "Compatible only" hides those marked `compatible: false`; picking
+a row (a click, Enter or Space on it; ↑ ↓ between rows) sets
+v-model:version and emits `pick`; the footer's Add to plan emits `add` with
+the picked version. Right-click a version, a dependency or the header for
+their menus (Shift+F10 on the focused one).
+
+Props:
+- project?: AddonProject | null = null
+- versions?: AddonVersion[] = []
+- dependencies?: AddonDependency[] = []
+- loading?: boolean — The profile is on its way: its shape stands in.
+- drawer?: boolean — Inside an LpDrawer (v-model:open) instead of inline.
+- compatibleOnly?: boolean = true — Start with "Compatible only" on. Default true.
+- addable?: boolean = true — Show the footer's Add to plan. Default true.
+- busy?: boolean — An add is under way.
+- labels?: Partial<AddonLabels>
+- ui?: Partial<Record<AddonProfilePart, string>> — Classes for the parts: root, header, links, description, versions, version, dependencies.
+- open?: boolean = false
+- version?: string — The picked version's id.
+- tab?: string = "description"
+
+Events: open [ref: AddonRef]; update:open [value: boolean]; add [ref: AddonVersionRef]; update:version [value: string | undefined]; update:tab [value: string]; pick [ref: AddonVersionRef]; openLink [url: string]
+
+Slots: #description { project: AddonProject; }; #footer { version: AddonVersion | undefined; }
+
+Parts (`ui` prop, lpConfig({ ui: { addonProfile } }), [data-part]): root, header, links, description, versions, version, dependencies
+
+Example (AddonProfile):
+```vue
+<div class="flex w-full max-w-3xl flex-col gap-3">
+  <div class="flex gap-2">
+    <LpButton size="sm" variant="soft" @click="loading = !loading">{{ loading ? "Loaded" : "Loading" }}</LpButton>
+    <LpButton size="sm" variant="soft" @click="open = true">In a drawer</LpButton>
+    <span class="self-center text-xs text-muted">{{ log }}</span>
+  </div>
+  <LpAddonProfile
+    v-model:version="version"
+    :project="project"
+    :versions="versions"
+    :dependencies="dependencies"
+    :loading="loading"
+    @add="(r) => (log = 'add ' + r.versionId)"
+    @open="(r) => (log = 'open ' + r.id)"
+  />
+  <LpAddonProfile v-model:open="open" v-model:version="version" drawer :project="project" :versions="versions" :dependencies="dependencies" @add="(r) => (log = 'add ' + r.versionId)" />
+</div>
+```
+
 ## LpAddressInput
 
 import { LpAddressInput } from "@leavepulse/ui"
@@ -3675,7 +4008,7 @@ Props:
 - rowHeight?: number = DEFAULT_ROW_HEIGHT — Height of every row in `virtual` mode, in px.
 - ui?: Partial<Record<FileTreePart, string>> — Classes per part: root, skeleton (a placeholder row while loading), search (the field), breadcrumbs, empty (the empty state), scroller (the scroll area), glide (the selection's sliding highlight), tree (the list), summary (the selection line under it); and each row's: item (its <li>), row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch (an open folder's list).
 
-Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; collapse [node: FileNode]; summary [summary: FileTreeSummary]; update:expanded [ids: string[]]; rename [node: FileNode, name: string]; update:selected [id: string]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
+Events: open [node: FileNode]; select [node: FileNode]; summary [summary: FileTreeSummary]; update:query [value: string]; update:selected [id: string]; expand [node: FileNode]; collapse [node: FileNode]; update:expanded [ids: string[]]; rename [node: FileNode, name: string]; update:checked [ids: string[]]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }; #summary FileTreeSummary
 
@@ -6081,7 +6414,7 @@ Props:
 - open?: boolean = false
 - filter?: string = "all"
 
-Events: dismiss [id: string]; update:open [value: boolean]; action [item: NotificationItem, action: NotificationAction]; select [item: NotificationItem]; clear []; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
+Events: dismiss [id: string]; update:open [value: boolean]; action [item: NotificationItem, action: NotificationAction]; select [item: NotificationItem]; loadMore []; clear []; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []
 
 Parts (`ui` prop, lpConfig({ ui: { notificationBell } }), [data-part]): trigger, icon, badge, panel
 
@@ -6130,7 +6463,7 @@ Props:
 - ui?: Partial<Record<NotificationFeedPart, string>> — Classes for the parts: item (a row), day (a day's heading).
 - filter?: string = "all"
 
-Events: dismiss [id: string]; action [item: NotificationItem, action: NotificationAction]; select [item: NotificationItem]; clear []; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
+Events: dismiss [id: string]; action [item: NotificationItem, action: NotificationAction]; select [item: NotificationItem]; loadMore []; clear []; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []
 
 Slots: #empty { filter: string; }; #item { item: NotificationItem; markRead: () => void; dismiss: () => void; }; #footer
 
@@ -9456,7 +9789,7 @@ Props:
 - pinned?: SidebarItem[] = []
 - previewDelay?: number = 900
 - labels: { pinned: string; pin: string; unpin: string; expand: string; }
-- ui?: Partial<Record<"pill" | "section" | "row", string>> — LpSidebar's `ui`: this reads its section, row and pill.
+- ui?: Partial<Record<"row" | "pill" | "section", string>> — LpSidebar's `ui`: this reads its section, row and pill.
 
 Events: activate [item: SidebarItem]; toggle-pin [id: string]; toggle-section [key: string, collapsed: boolean]
 
@@ -9595,7 +9928,7 @@ it before it was ever seen. `immediate` skips the wait, for a placeholder
 that is the state itself rather than a stand-in for a request in flight.
 
 Props:
-- rounded?: "control" | "pill" | "card"
+- rounded?: "card" | "control" | "pill"
 - immediate?: boolean — Show at once instead of after the short wait that hides fast loads.
 - ui?: Partial<Record<"root", string>> — Classes for the parts: root (the block, or the wrapper around the items).
 
@@ -12086,7 +12419,7 @@ Props:
 - labels?: Partial<UploadListLabels>
 - ui?: Partial<Record<UploadListPart, string>> — Class overrides per part: root (the list), row (one file's item), chip (its box), fill (the progress behind it), icon (the status glyph), body (the name and error column), line (the name and status row), name, status (sizes, chunks, waiting, canceled), badge (the "Resumed" tag), error (the failure line), action (the cancel, retry and remove buttons).
 
-Events: cancel [id: string]; remove [id: string]; retry [id: string]
+Events: remove [id: string]; retry [id: string]; cancel [id: string]
 
 Parts (`ui` prop, lpConfig({ ui: { uploadList } }), [data-part]): root, row, chip, fill, icon, body, line, name, status, badge, error, action
 
