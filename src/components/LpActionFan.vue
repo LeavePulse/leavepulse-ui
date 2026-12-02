@@ -417,7 +417,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         type="button"
         :tabindex="!disabled && i === tabStop ? 0 : -1"
         :aria-label="item.label"
-        :title="item.label"
         :aria-disabled="item.disabled ? 'true' : undefined"
         :data-index="i"
         data-part="action"
