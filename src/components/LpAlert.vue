@@ -133,6 +133,13 @@ const ui = useUi<AlertPart>(
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const spinning = computed(() => props.busy && !props.icon)
+// An alert's own icon shows the work too, without losing its meaning: one
+// that is a turn already (refresh, rotate, loader) turns; any other (a
+// wifi-off, a cloud) would read as a spinning picture, so it breathes instead.
+const TURNING = /(^|:)(refresh-c?c?w|rotate-c?c?w|loader(-circle|-pinwheel)?)$/
+const busyMotion = computed(() =>
+  !props.busy ? "" : TURNING.test(resolvedIcon.value) ? "animate-spin motion-reduce:animate-none" : "animate-pulse motion-reduce:animate-none",
+)
 const resolvedIcon = computed(() => props.icon ?? ICONS[props.variant ?? "info"])
 const iconTone = computed(() => toneLook(props.variant ?? "info").text)
 
@@ -168,7 +175,7 @@ const messageKey = () => [props.variant, props.title ?? "", slotText(slots.defau
           :key="resolvedIcon"
           :name="resolvedIcon"
           :size="18"
-          :class="[iconTone, 'transition-colors duration-(--duration-medium)', busy ? 'animate-spin motion-reduce:animate-none' : '']"
+          :class="[iconTone, 'transition-colors duration-(--duration-medium)', busyMotion]"
         />
       </Transition>
       </slot>

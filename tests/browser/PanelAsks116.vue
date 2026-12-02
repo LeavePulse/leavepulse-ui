@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpButton, LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
+import { LpAlert, LpButton, LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
 
 const loaders: RadioOption[] = [
   { value: "paper", label: "Paper", badge: "Recommended" },
@@ -65,6 +65,10 @@ const eula = ref(false)
     </div>
     <section data-testid="icon-end">
       <LpButton icon-end="lucide:arrow-right">Next</LpButton>
+    </section>
+    <section data-testid="busy-icons">
+      <LpAlert variant="warning" icon="lucide:wifi-off" title="Reconnecting" busy>Waiting.</LpAlert>
+      <LpAlert icon="lucide:refresh-cw" title="Syncing" busy>Working.</LpAlert>
     </section>
   </main>
 </template>

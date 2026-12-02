@@ -204,3 +204,13 @@ test("LpButton iconEnd draws its icon after the label, centred on its line", asy
   expect(icon.x).toBeGreaterThan(wordsEnd.right - 1)
   expect(Math.abs(centreY(icon) - wordsEnd.mid)).toBeLessThan(2)
 })
+
+test("a busy alert turns only an icon that is a turn; any other breathes", async ({ page }) => {
+  const icons = page.getByTestId("busy-icons").locator("[data-part=icon] svg, [data-part=icon] [class*=animate]")
+  const anim = (title: string) =>
+    page.getByTestId("busy-icons").locator("[data-lp-alert]", { hasText: title }).locator("[data-part=icon] *").first()
+      .evaluate((el) => getComputedStyle(el).animationName)
+  await expect(icons.first()).toBeAttached()
+  expect(await anim("Reconnecting")).toBe("pulse")
+  expect(await anim("Syncing")).toBe("spin")
+})
