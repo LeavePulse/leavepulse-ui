@@ -6,7 +6,7 @@
  * right-click to the anchor, at the pointer, so the menu opens where it was
  * asked for, headed by the name of what was hit when `build` gives one.
  */
-import { computed, onMounted, ref } from "vue"
+import { computed, ref } from "vue"
 import { isHTMLElement } from "../composables/realm"
 import type { UiOverrides } from "../composables/useUi"
 import { useMenuItems, type UseMenuItems } from "./menuItems"
@@ -23,7 +23,16 @@ const emit = defineEmits<{ ready: [anchor: Element] }>()
 const items = useMenuItems()
 const menu = computed(() => resolveRowMenu(props.build(items)))
 const anchor = ref<HTMLElement | null>(null)
-onMounted(() => anchor.value && emit("ready", anchor.value))
+// The anchor through a function ref, as FieldMenu: a string ref on reka's
+// as-child trigger was not always written back, and the menu never said ready.
+let told = false
+function setAnchor(el: unknown) {
+  if (!(el instanceof Object) || !("isConnected" in el)) return
+  anchor.value = el as HTMLElement
+  if (told) return
+  told = true
+  emit("ready", el as Element)
+}
 
 // Where focus was when the menu opened (Shift+F10 on a focused reading): the anchor is hidden and takes none
 // back on close, so that element gets it instead of the page.
@@ -56,6 +65,6 @@ function onOpen(open: boolean) {
     no-hint
     @update:open="onOpen"
   >
-    <span ref="anchor" hidden data-lp-menu-anchor />
+    <span :ref="setAnchor" hidden data-lp-menu-anchor />
   </LpContextMenu>
 </template>
