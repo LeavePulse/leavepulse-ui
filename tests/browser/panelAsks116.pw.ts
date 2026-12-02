@@ -214,3 +214,12 @@ test("a busy alert turns only an icon that is a turn; any other breathes", async
   expect(await anim("Reconnecting")).toBe("pulse")
   expect(await anim("Syncing")).toBe("spin")
 })
+
+test("a log's info lines draw no rail; a warning's rail stays", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=panel-asks-116")
+  const rail = (text: string) =>
+    page.getByTestId("log-rails").locator("[data-part=row]", { hasText: text }).locator("[data-part=rail]")
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await rail("plain info")).toBe("rgba(0, 0, 0, 0)")
+  expect(await rail("a warning")).not.toBe("rgba(0, 0, 0, 0)")
+})

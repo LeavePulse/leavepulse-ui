@@ -263,3 +263,4 @@ Pickers, toggles, sliders and editors: each takes `menu` and `menuItems`; `defau
 - LpButton: new `iconEnd`, an icon after the label ("Next →", a link out).
 - LpAppShell: new `#banner` slot (part `banner`), LpBanner's place: across the content region under the header, outside the page's scroll, sticky under the header when the window scrolls. Inside a page column use LpAlert; a banner there reads as a square-cornered alert.
 - LpAlert: with `busy`, its own icon turns only when it is itself a turn (refresh, rotate, loader); any other icon (wifi-off) breathes instead of spinning.
+- LpLogViewer: info lines draw no level rail (it was a solid bar down the whole viewer, white where the brand is white); warn, error, success keep theirs.

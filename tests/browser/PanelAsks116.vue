@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpAlert, LpButton, LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
+import { LpAlert, LpButton, LpLogViewer, LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
 
 const loaders: RadioOption[] = [
   { value: "paper", label: "Paper", badge: "Recommended" },
@@ -69,6 +69,9 @@ const eula = ref(false)
     <section data-testid="busy-icons">
       <LpAlert variant="warning" icon="lucide:wifi-off" title="Reconnecting" busy>Waiting.</LpAlert>
       <LpAlert icon="lucide:refresh-cw" title="Syncing" busy>Working.</LpAlert>
+    </section>
+    <section data-testid="log-rails">
+      <LpLogViewer :lines="[{ message: 'plain info', level: 'info' }, { message: 'a warning', level: 'warn' }]" height="6rem" />
     </section>
   </main>
 </template>

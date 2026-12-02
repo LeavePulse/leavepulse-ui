@@ -31,7 +31,10 @@ const toned = (tone: ToneName): LogLevelLook => {
 const levelMeta: Record<LogLevel, LogLevelLook> = {
   trace: { rail: "bg-line-strong", text: "text-muted", chip: "text-muted", sel: TONES.neutral.selection },
   debug: { rail: "bg-line-strong", text: "text-muted-strong", chip: "text-muted-strong", sel: "selection:bg-muted-strong/40" },
-  info: toned("info"),
+  // Info is most of any log: a rail on it would be a solid bar down the
+  // whole viewer (white where the brand is white), drowning the rails that
+  // mean something. Its rail stays empty; warn, error and success keep theirs.
+  info: { ...toned("info"), rail: "bg-transparent" },
   success: toned("success"),
   warn: toned("warning"),
   error: toned("error"),
