@@ -371,6 +371,7 @@ export const uk: KitLabels = {
     deprecated: "застаріло",
     learnMore: "Докладніше",
     lockedLine: "Цей рядок заблоковано",
+    editor: "Редактор коду",
   },
   codeDisplay: {
     show: "Показати код",

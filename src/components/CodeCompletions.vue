@@ -120,18 +120,21 @@ onBeforeUnmount(() => stop?.())
             <span v-if="item.detail" class="ml-auto min-w-0 shrink truncate pl-2 text-[11px] text-muted">{{ item.detail }}</span>
           </div>
         </div>
-        <Transition
-          enter-active-class="motion-safe:transition-opacity motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-emphasized)"
-          enter-from-class="opacity-0"
+        <!-- One pane with a stable id (the active option points at it); only its text fades as the active item changes. -->
+        <div
+          v-if="docs"
+          :id="`${id}-docs`"
+          :class="[ui.docs, stacked ? 'w-full border-t' : 'w-72 self-stretch border-l']"
+          data-part="docs"
         >
-          <div
-            v-if="docs"
-            :id="`${id}-docs`"
-            :key="active"
-            :class="[ui.docs, stacked ? 'w-full border-t' : 'w-72 self-stretch border-l']"
-            data-part="docs"
-          >{{ docs }}</div>
-        </Transition>
+          <Transition
+            enter-active-class="motion-safe:transition-opacity motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-emphasized)"
+            enter-from-class="opacity-0"
+            leave-active-class="hidden"
+          >
+            <span :key="active">{{ docs }}</span>
+          </Transition>
+        </div>
       </div>
     </Transition>
   </Teleport>

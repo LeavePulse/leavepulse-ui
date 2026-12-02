@@ -39,7 +39,7 @@ test("typing a word opens the list at the caret; arrows pick and Enter writes th
 
   await page.keyboard.press("ArrowDown")
   await expect(options.nth(1)).toHaveAttribute("aria-selected", "true")
-  await expect(page.locator('[data-part="docs"]')).toHaveText("Docs for pvp.")
+  await expect(page.locator('[data-lp-code-completions] [data-part="docs"]')).toHaveText("Docs for pvp.")
   await page.keyboard.press("Enter")
   await expect(list(page)).toBeHidden()
   await expect(text(page)).toHaveText(JSON.stringify("# managed\nlocked: yes\nport: 1\npvp: "))

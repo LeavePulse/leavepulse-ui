@@ -103,6 +103,8 @@ export type CodeBlockLabels = {
   learnMore: string
   /** Title of the note shown when an edit into a locked line is refused. */
   lockedLine: string
+  /** The editor's accessible name when the block has no title. */
+  editor: string
 }
 
 const props = withDefaults(
@@ -209,6 +211,7 @@ const text = useLabels<CodeBlockLabels>(
     deprecated: "deprecated",
     learnMore: "Learn more",
     lockedLine: "This line is locked",
+    editor: "Code editor",
   },
   () => props.labels,
 )
@@ -893,6 +896,7 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
         ref="editorEl"
         :value="code"
         spellcheck="false"
+        :aria-label="title || text.editor"
         data-part="editor"
         :class="[ui.editor, wrapped ? 'whitespace-pre-wrap break-words' : 'whitespace-pre', lineNumbers ? 'pl-13' : '']"
         :aria-autocomplete="completions ? 'list' : undefined"

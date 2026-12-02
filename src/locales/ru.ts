@@ -104,6 +104,7 @@ export const ru: KitLabels = {
     deprecated: "устарело",
     learnMore: "Подробнее",
     lockedLine: "Эта строка заблокирована",
+    editor: "Редактор кода",
   },
   codeDisplay: {
     show: "Показать код",

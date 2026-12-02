@@ -101,6 +101,7 @@ export const de: KitLabels = {
     deprecated: "veraltet",
     learnMore: "Mehr erfahren",
     lockedLine: "Diese Zeile ist gesperrt",
+    editor: "Code-Editor",
   },
   codeDisplay: {
     show: "Code anzeigen",

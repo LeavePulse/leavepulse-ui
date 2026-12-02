@@ -103,6 +103,7 @@ export const pl: KitLabels = {
     deprecated: "przestarzałe",
     learnMore: "Dowiedz się więcej",
     lockedLine: "Ta linia jest zablokowana",
+    editor: "Edytor kodu",
   },
   codeDisplay: {
     show: "Pokaż kod",
