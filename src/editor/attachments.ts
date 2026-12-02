@@ -69,8 +69,12 @@ export interface AttachmentHost {
 }
 
 export interface AttachmentStorage {
-  /** Set by the editor once it is up, after the first chips may already be drawn: hence a ref. */
-  host: ShallowRef<AttachmentHost | null>
+  /**
+   * Set by the editor once it is up, after the first chips may already be drawn: hence a ref.
+   * Handed out by a function, never kept as a field: an editor that ends up inside Vue's
+   * reactivity (plugins kept in reactive state) would have the field unwrapped to its value.
+   */
+  host: () => ShallowRef<AttachmentHost | null>
   /** The chip drawn for each id, for the ghost a deleted one leaves. */
   drawn: Map<string, HTMLElement>
 }
@@ -164,8 +168,10 @@ export function attachmentsPlugin(options: AttachmentsPluginOptions = {}): Edito
     selectable: true,
     draggable: true,
     addOptions: () => options,
-    // Raw: the editor sits in Vue's reactivity, which would unwrap `host` to its value and break `host.value`.
-    addStorage: () => markRaw({ host: shallowRef<AttachmentHost | null>(null), drawn: new Map() }),
+    addStorage: () => {
+      const host = shallowRef<AttachmentHost | null>(null)
+      return markRaw({ host: () => host, drawn: new Map<string, HTMLElement>() })
+    },
     addAttributes() {
       return { id: { default: "", parseHTML: (element) => element.getAttribute("data-id") ?? "" } }
     },
@@ -177,7 +183,7 @@ export function attachmentsPlugin(options: AttachmentsPluginOptions = {}): Edito
     },
     renderText: ({ node: current }) => {
       const id = String(current.attrs.id)
-      const file = latest?.host.value?.file(id)
+      const file = latest?.host().value?.file(id)
       return options.text ? options.text(file, id) : `[${file?.name ?? id}]`
     },
     renderMarkdown: (current: JSONContent) => `[${String(current.attrs?.id ?? "")}]`,
@@ -221,7 +227,7 @@ export function attachmentsPlugin(options: AttachmentsPluginOptions = {}): Edito
         ghostPlugin(storage),
         new Plugin({
           props: {
-            handlePaste: (_view, event) => storage.host.value?.paste(event) ?? false,
+            handlePaste: (_view, event) => storage.host().value?.paste(event) ?? false,
             // A drop of files is the editor's to place (see useEditorAttachments); text drops as text.
             handleDrop: (_view, event) => !!event.dataTransfer?.files.length,
           },
@@ -338,7 +344,7 @@ export function useEditorAttachments(
     editor,
     (target) => {
       const storage = target && storageOf(target)
-      if (storage) storage.host.value = host
+      if (storage) storage.host().value = host
     },
     { immediate: true },
   )
@@ -371,7 +377,7 @@ export function useEditorAttachments(
   onBeforeUnmount(() => {
     const target = editor.value
     const storage = target && storageOf(target)
-    if (storage?.host.value === host) storage.host.value = null
+    if (storage?.host().value === host) storage.host().value = null
   })
 
   return {

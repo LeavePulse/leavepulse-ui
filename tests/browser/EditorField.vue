@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { ref, reactive } from "vue"
 import type { JSONContent } from "@tiptap/core"
 import { attachmentsPlugin, LpRichEditor, textPlugin } from "../../src/editor"
 
 const doc = ref<JSONContent>({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hello world" }] }] })
 const files = ref<File[]>([])
 const rejected = ref<string[]>([])
-const plugins = [textPlugin(), attachmentsPlugin({ accept: "image/*,.txt" })]
+// Kept in reactive state, as apps and the preview do: the plugins then reach the editor through Vue's proxies.
+const state = reactive({ plugins: [textPlugin(), attachmentsPlugin({ accept: "image/*,.txt" })] })
 const field = ref<InstanceType<typeof LpRichEditor> | null>(null)
 </script>
 
@@ -17,7 +18,7 @@ const field = ref<InstanceType<typeof LpRichEditor> | null>(null)
       v-model="doc"
       v-model:files="files"
       variant="field"
-      :plugins="plugins"
+      :plugins="state.plugins"
       :max-rows="6"
       placeholder="Message"
       @rejected="(r) => rejected.push(...r.map((x) => `${x.file.name}:${x.cause}`))"

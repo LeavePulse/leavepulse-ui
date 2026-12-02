@@ -13,7 +13,7 @@ import { storageOf } from "./attachments"
 const props = defineProps<NodeViewProps>()
 
 const id = computed(() => String(props.node.attrs.id))
-const host = computed(() => storageOf(props.editor)?.host.value ?? null)
+const host = computed(() => storageOf(props.editor)?.host().value ?? null)
 const file = computed(() => host.value?.file(id.value))
 const chip = ref<InstanceType<typeof FileChip> | null>(null)
 
