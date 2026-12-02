@@ -29,6 +29,8 @@ function addTag(text: string) {
 }
 const item = ref<number>()
 const items: SelectOption<number>[] = Array.from({ length: 5000 }, (_, i) => ({ value: i, label: `Item ${i}` }))
+const build = ref<number>()
+const builds: SelectOption<number>[] = Array.from({ length: 400 }, (_, i) => ({ value: i, label: `Build ${i}`, description: i % 3 ? `Released day ${i}` : undefined }))
 </script>
 
 <template>
@@ -41,5 +43,6 @@ const items: SelectOption<number>[] = Array.from({ length: 5000 }, (_, i) => ({ 
     <p data-testid="tag">{{ tag }}</p>
     <LpSelect v-model="item" :options="items" searchable aria-label="Item" />
     <p data-testid="item">{{ item }}</p>
+    <LpSelect v-model="build" :options="builds" searchable virtual aria-label="Build" />
   </div>
 </template>

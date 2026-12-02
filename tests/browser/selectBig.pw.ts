@@ -46,3 +46,13 @@ test("creatable offers what was typed when nothing matches it, and the app adds 
   await expect(page.getByTestId("tag")).toHaveText("hardcore")
   await expect(page.getByRole("button", { name: /^Tag/ })).toContainText("Hardcore")
 })
+
+test("in a virtual list an option with a description gets a taller row, so no row runs into the next", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=select-big")
+  await page.getByRole("button", { name: /^Build/ }).click()
+  const options = page.getByRole("option")
+  await expect(options.first()).toBeVisible()
+  const boxes = await options.evaluateAll((els) => els.slice(0, 8).map((e) => e.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })).sort((a, b) => a.top - b.top))
+  expect(boxes.length).toBeGreaterThan(4)
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom - 0.5)
+})

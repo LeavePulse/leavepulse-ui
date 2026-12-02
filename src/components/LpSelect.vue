@@ -456,6 +456,9 @@ function onCreate() {
   }
 }
 
+// The virtual list places rows by these heights and never measures them: an option with a muted
+// second line (description) is one line taller, or its rows overlap the next.
+const rowSize = (i: number) => (filtered.value[i]?.description ? 52 : 36)
 const isVirtual = computed(() => (typeof props.virtual === "number" ? filtered.value.length > props.virtual : props.virtual))
 
 /*
@@ -832,7 +835,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
             v-if="isVirtual"
             v-slot="{ option: opt }"
             :options="filtered"
-            :estimate-size="36"
+            :estimate-size="rowSize"
             :text-content="(o: SelectOption<V>) => o.label"
           >
             <ComboboxItem :value="encode(opt.value)" :disabled="opt.disabled" :class="[ui.option, 'w-full !animate-none']" data-part="option">
