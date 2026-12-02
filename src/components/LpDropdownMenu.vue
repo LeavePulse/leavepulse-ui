@@ -24,6 +24,7 @@ import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, DropdownMenu
 import ContextMenuItems from "./ContextMenuItems.vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import MenuScrollFade from "./MenuScrollFade.vue"
 import MenuTitle from "./MenuTitle.vue"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
@@ -106,6 +107,7 @@ useMenuPalette(props)
         data-part="panel"
         v-bind="{ ...panelAttrs, ...(title ? { 'aria-label': title, 'aria-labelledby': undefined } : {}) }"
       >
+        <MenuScrollFade edge="start" />
         <MenuTitle v-if="title" :title="title" :subtitle="subtitle" :icon="titleIcon" :image="titleImage" />
         <!-- #header and #footer stand in the panel around the items: a search, an account line, a "Manage…" link. -->
         <slot name="header" />
@@ -113,6 +115,7 @@ useMenuPalette(props)
           <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
         </ContextMenuItems>
         <slot name="footer" />
+        <MenuScrollFade edge="end" />
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>

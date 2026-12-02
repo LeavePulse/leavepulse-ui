@@ -9,6 +9,7 @@
 import { ContextMenuContent, ContextMenuPortal } from "reka-ui"
 import ContextMenuItems from "./ContextMenuItems.vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import MenuScrollFade from "./MenuScrollFade.vue"
 import MenuTitle from "./MenuTitle.vue"
 import { useOutsideGuard } from "../composables/useView"
 
@@ -42,12 +43,14 @@ const guardOutside = useOutsideGuard()
       :aria-label="title"
       @close-auto-focus="emit('closeAutoFocus', $event)"
     >
+      <MenuScrollFade edge="start" />
       <MenuTitle v-if="title" :title="title" :subtitle="subtitle" :icon="titleIcon" :image="titleImage" />
       <slot name="header" />
       <ContextMenuItems :items="items" :panel="panel" :item-class="itemClass">
         <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
       </ContextMenuItems>
       <slot name="footer" />
+      <MenuScrollFade edge="end" />
     </ContextMenuContent>
   </ContextMenuPortal>
 </template>
