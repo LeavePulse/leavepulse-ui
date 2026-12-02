@@ -109,6 +109,31 @@ export default {
         s.query = by.source ?? by.level ?? ""
         s.onlyMatches = true
       },
+      // A stream with holes: one the app can still read, one it cannot (gone from the ring).
+      gapLines: [
+        { seq: 0, level: "info", source: "server", message: "Starting minecraft server version 1.21.4" },
+        { seq: 1, gap: { lines: 3 }, message: "" },
+        { seq: 5, level: "info", source: "server", message: "Preparing level \"world\"" },
+        { seq: 6, gap: { bytes: 48_000, unavailable: "No longer in the server's buffer" }, message: "" },
+        { seq: 90, level: "info", source: "server", message: "Done (4.2s)! For help, type \"help\"" },
+      ] as Record<string, unknown>[],
+      // gap-load: show the spinner, then put the read lines where the gap row was.
+      loadGap({ index }: { index: number }) {
+        const gap = s.gapLines[index]
+        if (!gap) return
+        s.gapLines[index] = { ...gap, gap: { ...(gap.gap as object), loading: true } }
+        setTimeout(() => {
+          const at = s.gapLines.findIndex((line) => line.seq === gap.seq && line.gap)
+          if (at < 0) return
+          s.gapLines.splice(
+            at,
+            1,
+            { seq: 2, level: "info", source: "server", message: "Loading properties" },
+            { seq: 3, level: "info", source: "server", message: "Default game type: SURVIVAL" },
+            { seq: 4, level: "warn", source: "server", message: "Can't keep up! Is the server overloaded?" },
+          )
+        }, 700)
+      },
       // Consumer-supplied extra row actions, appended below the built-ins.
       extraItems: (line: { source?: string }) => [
         { label: "Open trace", icon: "lucide:scan-search", onSelect: () => alert("trace for " + (line.source ?? "?")) },
@@ -160,6 +185,8 @@ export default {
   </div>
   <p class="text-xs text-muted">The game server's lines come in raw, ANSI codes and all, and show in colour (named colours follow the theme, 256-colour and true-colour keep theirs). Each trace arrives one line at a time and folds into one entry: press <b>+N lines</b> to open it. Search for <code>socket</code> and the trace opens on its own; the level chips count one error per trace.</p>
   <LpLogViewer :lines="traced" toolbar :join-traces="joined" :show-time="false" height="20rem" />
+  <p class="text-xs text-muted">Gaps: <code>gap: { lines }</code> offers Load (emits <code>gap-load</code>); <code>gap: { unavailable: "why" }</code> says why instead and cannot be loaded.</p>
+  <LpLogViewer :lines="gapLines" :tail="false" height="9rem" @gap-load="loadGap" />
 </div>`,
   thumb: `<div class="w-72">
   <LpLogViewer :lines="lines.slice(tStart, tStart + 6)" height="8.5rem" :row-menu="false" />

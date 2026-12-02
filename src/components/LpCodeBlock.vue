@@ -19,7 +19,7 @@ export type CodeBlockPart = "root" | "header" | "title" | "lang" | "actions" | "
  * and a header toggle flips lock/unlock. Useful for editable config snippets.
  *
  * Folding: wrap a range in `// #region label` … `// #endregion` markers (or `#`
- * for shell/python/yaml/toml) to make it collapsible — handy for boilerplate that
+ * for shell/python/yaml/toml/properties) to make it collapsible — handy for boilerplate that
  * is useful but not essential to the point. The marker lines are removed from the
  * output and from copied text. `foldImports` additionally collapses a leading
  * import/package block automatically without markers. Regions collapse by default;

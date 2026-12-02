@@ -20,6 +20,7 @@ export type CodeLang =
   | "rust"
   | "yaml"
   | "toml"
+  | "properties"
   | "kotlin"
   | "java"
   | "groovy"
@@ -97,6 +98,8 @@ const COMMENTS: Record<CodeLang, CommentStyle> = {
   rust: "c",
   yaml: "hash",
   toml: "hash",
+  // Not used: a .properties file goes through its own line reader (tokenizeProperties).
+  properties: "hash",
   kotlin: "c",
   java: "c",
   groovy: "c",
@@ -152,6 +155,7 @@ function classifyIdent(name: string, before: string, after: string): string {
 /** Tokenize one line into coloured spans. JSON keys get the property colour. */
 export function tokenizeLine(line: string, lang: CodeLang): Token[] {
   if (lang === "plain") return line ? [{ text: line, cls: "" }] : []
+  if (lang === "properties") return tokenizeProperties([line])[0]!
   const out: Token[] = []
   let last = 0
   let m: RegExpExecArray | null
@@ -192,6 +196,7 @@ export function tokenizeLine(line: string, lang: CodeLang): Token[] {
  * and coloured the middle of a doc comment as code.
  */
 export function tokenizeLines(lines: string[], lang: CodeLang): Token[][] {
+  if (lang === "properties") return tokenizeProperties(lines)
   const block = BLOCK[COMMENTS[lang]]
   if (!block) return lines.map((line) => tokenizeLine(line, lang))
   const out: Token[][] = []
@@ -227,6 +232,101 @@ export function tokenizeLines(lines: string[], lang: CodeLang): Token[][] {
       tokens.push({ text: tail, cls: C.comment })
       open = true
     } else tokens.push(...lineTokens)
+    out.push(tokens)
+  }
+  return out
+}
+
+/*
+ * Java `.properties` (Minecraft's server.properties among them), read the way
+ * java.util.Properties reads it rather than through the regex tokenizer: the
+ * format is line-based and its rules are its own.
+ *
+ * - A line whose first non-blank character is `#` or `!` is a comment.
+ * - The key runs to the first unescaped `=`, `:` or blank; blanks, then one
+ *   `=` or `:`, then blanks part it from the value.
+ * - A backslash escapes the next character (`\t`, `\n`, `\uXXXX`, `\=`, `\\` …).
+ * - A line ending in an odd number of backslashes goes on in the next line,
+ *   whose leading blanks are dropped; a comment line never goes on.
+ *
+ * Keys take the property colour and values the string colour (a value that is
+ * all `true`/`false` or a number takes that colour instead); escapes and the
+ * continuation backslash stand out.
+ */
+type PropertiesPart = "key" | "separator" | "value"
+
+const PROPERTY_ESCAPE = /\\(?:u[0-9a-fA-F]{4}|[\s\S])/y
+const BLANKS = /[ \t\f]*/y
+
+export function tokenizeProperties(lines: readonly string[]): Token[][] {
+  const out: Token[][] = []
+  // Where a logical line stands when a natural line ends in a continuation; null: a fresh line.
+  let carried: PropertiesPart | null = null
+  // The value began on an earlier line, so it is never read as one number or flag.
+  let valueCarried = false
+  for (const line of lines) {
+    const tokens: Token[] = []
+    const push = (text: string, cls: string) => {
+      if (!text) return
+      const prev = tokens[tokens.length - 1]
+      if (prev && prev.cls === cls) prev.text += text
+      else tokens.push({ text, cls })
+    }
+    const blanksAt = (text: string, at: number) => {
+      BLANKS.lastIndex = at
+      return BLANKS.exec(text)![0]
+    }
+    const lead = blanksAt(line, 0)
+    push(lead, "")
+    let body = line.slice(lead.length)
+    if (carried === null && (!body || body[0] === "#" || body[0] === "!")) {
+      push(body, C.comment)
+      out.push(tokens)
+      continue
+    }
+    const continues = /\\*$/.exec(body)![0].length % 2 === 1
+    if (continues) body = body.slice(0, -1)
+
+    let part: PropertiesPart = carried ?? "key"
+    let valueFrom = part === "value" ? tokens.length : -1
+    let i = 0
+    while (i < body.length) {
+      const ch = body[i]!
+      if (part === "separator") {
+        const before = blanksAt(body, i)
+        push(before, "")
+        i += before.length
+        // Split by a continuation before its `=`: the next line may still bring one.
+        if (i === body.length && continues) break
+        if (body[i] === "=" || body[i] === ":") {
+          push(body[i]!, C.punct)
+          const after = blanksAt(body, ++i)
+          push(after, "")
+          i += after.length
+        }
+        part = "value"
+        valueFrom = tokens.length
+      } else if (ch === "\\") {
+        PROPERTY_ESCAPE.lastIndex = i
+        const escape = PROPERTY_ESCAPE.exec(body)![0]
+        push(escape, C.keyword)
+        i += escape.length
+      } else if (part === "key" && (ch === "=" || ch === ":" || ch === " " || ch === "\t" || ch === "\f")) {
+        part = "separator"
+      } else {
+        push(ch, part === "key" ? C.property : C.string)
+        i++
+      }
+    }
+    // A value that is all on this line and plainly a flag or a number reads as one.
+    const value = valueFrom >= 0 ? tokens.slice(valueFrom) : []
+    if (!continues && !valueCarried && value.length === 1 && value[0]!.cls === C.string) {
+      if (/^(?:true|false)$/.test(value[0]!.text)) value[0]!.cls = C.boolean
+      else if (/^-?\d+(?:\.\d+)?$/.test(value[0]!.text)) value[0]!.cls = C.number
+    }
+    if (continues) push("\\", C.punct)
+    valueCarried = continues && part === "value" && (valueCarried || value.length > 0)
+    carried = continues ? part : null
     out.push(tokens)
   }
   return out

@@ -323,6 +323,11 @@ export function isTrace(message: string): boolean {
   return lines.some((l, i) => PY_START.test(l) || FRAME.test(l) || JAVA_TAIL.test(l) || (i > 0 && EXCEPTION.test(l.trim())))
 }
 
+/** Whether a gap row offers to load: not once the app marked it unavailable, nor while it is being read. */
+export function gapLoadable(gap: { loading?: boolean; unavailable?: string } | undefined): boolean {
+  return !!gap && !gap.loading && !gap.unavailable
+}
+
 /**
  * What a folded trace shows while shut, and the rest. A Python traceback that
  * stands alone is summed up by its last line, the exception, which is what a

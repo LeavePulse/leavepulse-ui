@@ -7,7 +7,7 @@ export default { inheritAttrs: false }
 /** The viewer's parts, for its `ui` prop, `lpConfig({ ui: { logViewer } })` and `[data-part]` CSS. */
 export type LogViewerPart =
   | "root" | "frozen" | "list" | "row" | "rail" | "number" | "time" | "level" | "source" | "prompt" | "message" | "hit"
-  | "trace" | "traceToggle" | "traceBelow" | "gap" | "gapLoad" | "inspector" | "jump"
+  | "trace" | "traceToggle" | "traceBelow" | "gap" | "gapLoad" | "gapReason" | "inspector" | "jump"
 
 // The public types live in logViewerTypes.ts; re-exported so imports from the SFC keep working.
 export type { LogLevel, LogLine, LogViewerLabels } from "./logViewerTypes"
@@ -55,6 +55,7 @@ import {
   inTimeRange,
   isTrace,
   joinTraces as foldTraces,
+  gapLoadable,
   traceHead,
   messageParts,
   nearestByTime,
@@ -186,8 +187,8 @@ const props = withDefaults(
      * Classes for the parts: root, frozen (the held badge), list, row, rail
      * (the level stripe), number, time, level, source, prompt (the › of a typed
      * line), message, hit (a search match), trace (an opened trace), traceToggle,
-     * traceBelow (a trace opened from a long stream), gap, gapLoad, inspector,
-     * jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
+     * traceBelow (a trace opened from a long stream), gap, gapLoad, gapReason
+     * (why a gap cannot be loaded), inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
      */
     ui?: UiOverrides<LogViewerPart>
     labels?: Partial<LogViewerLabels>
@@ -665,6 +666,10 @@ function gapLabel(gap: NonNullable<LogLine["gap"]>): string {
   if (gap.bytes) return text.value.gapBytes.replace("{size}", formatBytes(gap.bytes))
   return text.value.gapUnknown
 }
+/** Ask the app to read a gap: never one it marked unavailable, nor one being read. */
+function loadGap(line: LogLine, index: number) {
+  if (gapLoadable(line.gap)) emit("gap-load", { line, index })
+}
 
 /* What a row prints: its first line (and the trace under it when open), or the whole message. */
 function segmentsOf(line: LogLine, n: number): { text: string; runs: LogLine["runs"]; block: boolean }[] {
@@ -744,6 +749,7 @@ const ui = useUi<LogViewerPart>(
     row: "group relative flex items-start gap-0 px-0 leading-5 transition-colors hover:bg-surface-soft/60",
     gap: "flex min-w-0 flex-1 items-center gap-2 border-y border-dashed border-line px-3 text-muted",
     gapLoad: "rounded-xs px-1 font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+    gapReason: "flex min-w-0 items-center gap-1 italic text-muted",
     rail: "absolute inset-y-0 left-0 w-0.5",
     number: "mr-3 w-10 shrink-0 select-none text-right tabular-nums text-muted/70",
     time: "mr-3 shrink-0 tabular-nums text-muted",
@@ -899,13 +905,23 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
           >
             <LpIcon name="lucide:unfold-vertical" :size="12" class="shrink-0" />
             <span class="truncate">{{ gapLabel(line.gap) }}</span>
-            <LpLoader v-if="line.gap.loading" size="inline" :delay="0" class="text-[12px]" />
+            <!-- A gap that can no longer be read says why, and offers nothing to press. -->
+            <span
+              v-if="line.gap.unavailable"
+              :class="ui.gapReason"
+              data-part="gap-reason"
+              :title="line.gap.unavailable"
+            >
+              <LpIcon name="lucide:circle-slash" :size="12" class="shrink-0" />
+              <span class="truncate">{{ line.gap.unavailable }}</span>
+            </span>
+            <LpLoader v-else-if="line.gap.loading" size="inline" :delay="0" class="text-[12px]" />
             <button
               v-else
               type="button"
               :class="ui.gapLoad"
               data-part="gap-load"
-              @click="emit('gap-load', { line, index: n })"
+              @click="loadGap(line, n)"
             >{{ text.gapLoad }}</button>
           </span>
           <template v-else>

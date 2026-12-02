@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { countLevels, matchPositions, ringWindow, stepMatch } from "../src/components/logSearch"
 import {
-  compilePattern, exportLines, findIds, groupRepeats, inTimeRange, jsonRows, MATCH_BUDGET_MS, MAX_MATCH_INPUT, MAX_PATTERN_LENGTH,
+  compilePattern, exportLines, findIds, gapLoadable, groupRepeats, inTimeRange, jsonRows, MATCH_BUDGET_MS, MAX_MATCH_INPUT, MAX_PATTERN_LENGTH,
   messageParts, messageShape, nearestByTime, patternPositions, rowSpan, stackLines, structuredPayload, timeMs,
 } from "../src/components/logTools"
 
@@ -161,4 +161,14 @@ test("parseLogLine moves colour runs with the prefixes it takes off", async () =
   expect(out.level).toBe("error")
   expect(out.message).toBe("disk full")
   expect(out.runs).toEqual([{ start: 0, end: 4, color: runs[0]!.color }])
+})
+
+describe("log viewer gaps", () => {
+  test("a gap offers to load unless it is being read or the app marked it unavailable", () => {
+    expect(gapLoadable({ bytes: 4096 })).toBe(true)
+    expect(gapLoadable({ lines: 12, loading: true })).toBe(false)
+    expect(gapLoadable({ bytes: 4096, unavailable: "Gone from the buffer" })).toBe(false)
+    expect(gapLoadable({ unavailable: "Server restarted", loading: false })).toBe(false)
+    expect(gapLoadable(undefined)).toBe(false)
+  })
 })

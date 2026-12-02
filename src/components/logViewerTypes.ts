@@ -85,7 +85,9 @@ export interface LogLine {
    * Not text but a hole in the stream (a reader that fell behind a ring
    * buffer): a row says how much was skipped and offers to load it
    * (`gap-load`); the app reads the range and puts the lines in its place.
-   * `loading` shows a spinner instead of the button.
+   * `loading` shows a spinner instead of the button. `unavailable` says why it
+   * can no longer be read (gone from the ring, the server restarted): the row
+   * shows that reason in place of the button and sends no `gap-load`.
    */
-  gap?: { lines?: number; bytes?: number; loading?: boolean }
+  gap?: { lines?: number; bytes?: number; loading?: boolean; unavailable?: string }
 }

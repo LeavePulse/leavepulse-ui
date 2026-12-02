@@ -25,9 +25,15 @@ import { useLabels } from "./useLpConfig"
  */
 export type PageGuardLabels = { title: string; description: string; discard: string; keep: string }
 
-/** What the kit needs of a router to ask before it navigates: vue-router's `beforeEach`. */
+/**
+ * What the kit needs of a router to ask before it navigates: vue-router's
+ * `beforeEach`. Written so a vue-router `Router` (`useRouter()`) is one as it
+ * is: the guard handed over returns what a vue-router guard may return (a
+ * boolean, or a promise of one), and takes the routes as whatever the router
+ * passes. Nothing here imports vue-router.
+ */
 export interface GuardRouter {
-  beforeEach: (guard: (to: unknown, from: unknown) => unknown) => () => void
+  beforeEach(guard: (to: unknown, from: unknown) => boolean | Promise<boolean>): () => void
 }
 
 export interface PageGuardOptions {
