@@ -75,3 +75,68 @@ of the three takes `refusalLabels` and the `refusals` / `refused` parts).
   LpChatComposer holds its send until enough are removed.
 - LpTextarea with `attachments` and `counter`: the counter is inside the
   frame, on the paperclip's line at the bottom end, instead of under the field.
+
+## Attachments in fields and in the text
+
+- **LpTextarea `attachments`** takes pasted, dropped and picked files as chips (`v-model:files`), below the
+  field or inside its frame (`attachmentsPlace`). A chip is a Tab stop: Enter opens the picture large
+  (LpLightbox), the right-click menu (or Shift+F10) opens, edits (LpImageEditor; the edited copy takes the
+  original's place), copies, downloads or removes it.
+- **Pictures inside the text:** `LpRichEditor variant="field"` with `attachmentsPlugin` looks and grows like
+  LpTextarea and puts a pasted or dropped picture at the caret like a word. `v-model:files` follows the order
+  in the text; `plainText()` gives "[name]" for each file. Plugins kept in reactive state work (they used to
+  throw `storage.host is null` on paste).
+
+## Drafts
+
+- **`draftKey`** on LpInput, LpTextarea and LpRichEditor keeps what is typed across a reload; the draft goes
+  once the field is emptied (sent, cleared). Text typed after a restored draft is kept too.
+
+## Keys in any layout
+
+- Every key chord in the kit goes through `matchesCombo` (exported), which reads the physical key when the
+  layout gives another letter: Ctrl+Z / Ctrl+Y in fields, Ctrl+A in the tree, Alt+P in the palette, the
+  player and lightbox keys work on a Cyrillic layout.
+- Behaviour changes: Shift+letter no longer fires a plain-letter shortcut; Ctrl+0 and Ctrl++ are left to the
+  browser's zoom on the chart and map; Alt+Enter no longer sends LpChatComposer; Shift+digit matches the digit.
+
+## LpButton
+
+- **A caller's `aria-disabled` and `tabindex` are kept.** LpButton used to overwrite them with `undefined`
+  when it was not disabled itself. Anything that passed them (a paperclip, `:tabindex="-1"`) now gets them.
+
+## Motion
+
+- Prop switches ease instead of cutting on about 30 components (show/hide props fold or fade; LpStatus
+  variant and size, LpGauge variant and thresholds, LpPie sort and percentages). `disabled` fades kit-wide
+  through the new `lp-state` / `lp-state-size` utilities, and field and button sizes ease. A test that read
+  a size or opacity right after a prop change should wait for the transition or run with reduced motion.
+- LpSkeletonMorph's skeleton blurs away (its root is now a wrapper around LpSkeleton).
+- LpTooltip travelling between neighbours keeps the old tip until the new one is placed; a tip waits a beat
+  before fading.
+- LpVideoPlayer: a pressed pause holds the seek bar where it was drawn; play catches up with the picture.
+  LpVideoTrim shares this.
+
+## LpFileTree
+
+- **Files from the desktop:** with a `@drop-files` listener, a folder row (or a file row's folder) is marked
+  while files are dragged over it and opens after a hold; `drop-files { node, files, items? }`. A
+  `dropTarget(node)` prop decides the target. Node drags are untouched.
+- **Live listings:** `applyFileTreeDelta(nodes, { added, removed, changed })` patches the array, keeping
+  untouched nodes; rows grow in and shrink out. A focused row that is removed hands focus to the next row.
+- Rows no longer register palette commands; their context menus mount on first open; big folders open
+  without stalls. The caller's `class` reaches the tree's root.
+
+## Uploads
+
+- **Chunked, resumable:** `useUploadQueue({ chunked: { target } })` with a `ChunkedTarget` adapter
+  (`begin` / `putChunk` / `finish`): 8 MiB chunks, SHA-256 each, 4 at once, retries with backoff, resume after
+  a reload by (scope, path, size, lastModified) in sessionStorage; `queue.interrupted`, `queue.forget(key)`.
+  LpUploadList shows "N of M chunks", "Reconnecting…" and a "Resumed" tag (new `badge` part).
+  `browserSessionStorage` is exported beside `browserStorage`.
+
+## Smaller
+
+- LpLogViewer `gap.unavailable`: the reason instead of Load, no `gap-load`. LpCodeBlock `lang="properties"`.
+  `usePageGuard({ router })` takes a vue-router Router without a cast.
+- LpContextMenu mounts its panel on first open. LpActionFan's tip is LpTooltip.
