@@ -99,6 +99,10 @@ export const pl: KitLabels = {
     imports: "importy",
     details: "szczegóły",
     lines: "(wierszy: {n})",
+    suggestions: "Podpowiedzi",
+    deprecated: "przestarzałe",
+    learnMore: "Dowiedz się więcej",
+    lockedLine: "Ta linia jest zablokowana",
   },
   codeDisplay: {
     show: "Pokaż kod",

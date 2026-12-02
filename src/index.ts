@@ -69,6 +69,7 @@ export { default as LpCheckbox, type CheckboxPart } from "./components/LpCheckbo
 export { default as LpCodeBlock, type CodeBlockPart } from "./components/LpCodeBlock.vue"
 export type { CodeBlockLabels } from "./components/LpCodeBlock.vue"
 export type { CodeLang } from "./components/codeHighlight"
+export type { CodeCompletion, CodeCursor, CodeHover, CodeHoverAt, CodeLockedEdit, CodeLockedLines } from "./components/codeEditing"
 export { tokenizeLines } from "./components/codeHighlight"
 export { default as LpColorPicker, type ColorPickerPart } from "./components/LpColorPicker.vue"
 export type { ColorPickerLabels } from "./components/LpColorPicker.vue"

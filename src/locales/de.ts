@@ -97,6 +97,10 @@ export const de: KitLabels = {
     imports: "Importe",
     details: "Details",
     lines: "(Zeilen: {n})",
+    suggestions: "Vorschläge",
+    deprecated: "veraltet",
+    learnMore: "Mehr erfahren",
+    lockedLine: "Diese Zeile ist gesperrt",
   },
   codeDisplay: {
     show: "Code anzeigen",

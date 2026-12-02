@@ -100,6 +100,10 @@ export const ru: KitLabels = {
     imports: "импорты",
     details: "подробности",
     lines: "(строк: {n})",
+    suggestions: "Подсказки",
+    deprecated: "устарело",
+    learnMore: "Подробнее",
+    lockedLine: "Эта строка заблокирована",
   },
   codeDisplay: {
     show: "Показать код",

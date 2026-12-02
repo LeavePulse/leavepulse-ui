@@ -32,6 +32,12 @@ export interface TextHistoryOptions {
   enabled?: MaybeRefOrGetter<boolean | undefined>
   /** Steps kept, oldest dropped first. */
   limit?: number
+  /**
+   * Asked before an undo or redo writes `next` over `current`: false refuses
+   * the step and leaves both stacks as they were (an editor whose locked
+   * lines the step would rewrite).
+   */
+  accept?: (next: string, current: string) => boolean
 }
 
 interface Snapshot {
@@ -121,8 +127,10 @@ export function useTextHistory(target: MaybeRefOrGetter<Field | null | undefined
   function step(el: Field, which: "undo" | "redo") {
     const from = which === "undo" ? undo : redo
     const to = which === "undo" ? redo : undo
-    const state = from.pop()
+    const state = from[from.length - 1]
     if (!state) return
+    if (options.accept && !options.accept(state.value, el.value)) return
+    from.pop()
     to.push(snap(el))
     restoring = true
     el.value = state.value

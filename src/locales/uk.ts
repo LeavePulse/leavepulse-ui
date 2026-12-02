@@ -367,6 +367,10 @@ export const uk: KitLabels = {
     imports: "імпорти",
     details: "подробиці",
     lines: "(рядків: {n})",
+    suggestions: "Підказки",
+    deprecated: "застаріло",
+    learnMore: "Докладніше",
+    lockedLine: "Цей рядок заблоковано",
   },
   codeDisplay: {
     show: "Показати код",
