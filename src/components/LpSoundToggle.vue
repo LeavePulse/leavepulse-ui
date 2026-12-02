@@ -53,6 +53,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { SOUND_PACK_DESCRIPTIONS, SOUND_PACK_NAMES } from "../sound/patches"
 import { useSound } from "../sound/useSound"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { afterMenuCloses } from "../composables/menuRoot"
 import LpIcon from "./LpIcon.vue"
 import LpPopover from "./LpPopover.vue"
 import LpSlider from "./LpSlider.vue"
@@ -160,9 +161,11 @@ const menu = computed<ContextMenuItemDef[]>(() => [
       },
     })),
   },
-  ...(props.panel ? [{ label: labels.value.more, icon: "lucide:sliders-horizontal", onSelect: () => (open.value = true) }] : []),
+  ...(props.panel ? [{ label: labels.value.more, icon: "lucide:sliders-horizontal", onSelect: () => afterMenuCloses(() => (open.value = true), rootEl.value) }] : []),
 ])
 
+// Opened from the menu, the panel waits for the menu to close and hand focus back, or that return pulled focus out of it.
+const rootEl = ref<HTMLElement | null>(null)
 /*
  * Opened from the menu, the panel must not take the menu handing focus back
  * to the speaker (or the menu's own closing layer) for a click outside it.
@@ -200,7 +203,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" data-lp-sound-toggle data-part="root" :data-on="sound.enabled.value ? '' : undefined">
+  <div ref="rootEl" v-bind="rest" :class="rootClass" data-lp-sound-toggle data-part="root" :data-on="sound.enabled.value ? '' : undefined">
     <LpContextMenu :items="menu">
     <LpTooltip :content="labels.toggle" label>
       <button
