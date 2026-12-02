@@ -850,6 +850,7 @@ export const uk: KitLabels = {
     columns: "Стовпці",
     exportCsv: "Експорт CSV",
     selectAll: "Вибрати всі рядки",
+    selectRow: "Вибрати цей рядок",
     shortcutsGroup: "Таблиця",
     filterColumn: "Фільтр: {column}",
     filterSearch: "Пошук значень",

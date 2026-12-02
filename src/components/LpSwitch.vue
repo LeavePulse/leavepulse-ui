@@ -27,6 +27,8 @@ const props = withDefaults(
     disabled?: boolean
     /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
     error?: string
+    /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+    invalid?: boolean
     label?: string
     /** Secondary line under the label. */
     description?: string
@@ -96,7 +98,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => (labelled.value ?
 
 // Whatever is not class (name, aria-*, @focus…) belongs to the switch itself,
 // labelled or not: on the label row it would land on the <label>.
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, id: typeof rest.value.id === "string" ? rest.value.id : undefined,
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, id: typeof rest.value.id === "string" ? rest.value.id : undefined,
   disabled: props.disabled,
 }))
 const descriptionId = `${useId()}-description`
@@ -131,6 +133,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :disabled="field.disabled"
       :required="field.required"
       :aria-describedby="describedBy"
+      :aria-invalid="field.invalid || undefined"
       :aria-busy="pending || undefined"
       :class="labelled ? ui.track : rootClass"
       :data-lp-switch="labelled ? undefined : ''"

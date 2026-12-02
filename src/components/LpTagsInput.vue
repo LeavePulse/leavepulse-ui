@@ -50,6 +50,7 @@ import { prefersReducedMotion } from "../composables/easing"
 import { useFieldNotice, type FieldNoticeOptions } from "../composables/useFieldNotice"
 import { useShift } from "../composables/useShift"
 import { useLabels } from "../composables/useLpConfig"
+import { useTextHistory } from "../composables/useTextHistory"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpFieldNotice from "./LpFieldNotice.vue"
@@ -311,6 +312,8 @@ const focused = ref(false)
 const dismissed = ref(false)
 const activeIndex = ref(-1)
 const listId = `${useId()}-suggestions`
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(inputEl, { value: () => draft.value, enabled: () => !field.value.disabled })
 
 function sync(el: HTMLInputElement): void {
   if (draft.value === el.value) return

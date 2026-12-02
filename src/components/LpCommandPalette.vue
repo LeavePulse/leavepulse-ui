@@ -70,6 +70,7 @@ import { hints } from "../composables/useHints"
 import { HINT_SIGNALS, runningHintSystem } from "../composables/useHintSystem"
 import { useModalLayer } from "./modalDepth"
 import { useLabels } from "../composables/useLpConfig"
+import { useTextHistory } from "../composables/useTextHistory"
 import {
   applyQueryFilters,
   highlightParts,
@@ -394,6 +395,8 @@ const selectedId = ref<string | null>(null)
  */
 let userChose = false
 const inputRef = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(inputRef, { value: () => inputQuery.value, enabled: () => !(executing.value && !!promptCommand.value) })
 const scrollRef = ref<{ viewportEl: HTMLElement | null } | null>(null)
 
 // ── modes ────────────────────────────────────────────────────

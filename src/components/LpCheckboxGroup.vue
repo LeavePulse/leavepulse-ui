@@ -42,6 +42,8 @@ const props = withDefaults(
     options: CheckboxGroupOption[]
     disabled?: boolean
     error?: string
+    /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+    invalid?: boolean
     variant?: "list" | "cards"
     orientation?: "vertical" | "horizontal"
     labels?: Partial<CheckboxGroupLabels>
@@ -55,7 +57,7 @@ const props = withDefaults(
 )
 const model = defineModel<string[]>({ default: () => [] })
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid, disabled: props.disabled }))
 // The boxes are the group's, not each a control of the LpFormField around it.
 detachField()
 

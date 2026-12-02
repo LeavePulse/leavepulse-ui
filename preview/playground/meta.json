@@ -3042,6 +3042,12 @@
     "description": "A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
    },
    {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
+   },
+   {
     "name": "label",
     "type": "string | undefined",
     "required": false
@@ -3133,6 +3139,12 @@
     "name": "error",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
    },
    {
     "name": "variant",
@@ -3393,6 +3405,12 @@
     "name": "error",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
    },
    {
     "name": "groups",
@@ -13035,6 +13053,12 @@
     "description": "A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
    },
    {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
+   },
+   {
     "name": "variant",
     "type": "\"list\" | \"cards\" | undefined",
     "required": false,
@@ -13230,6 +13254,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
    },
    {
     "name": "ariaLabels",
@@ -13555,6 +13585,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
    },
    {
     "name": "labels",
@@ -14487,6 +14523,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
    },
    {
     "name": "hoverFollow",
@@ -16323,6 +16365,12 @@
     "description": "A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
    },
    {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
+   },
+   {
     "name": "ariaLabel",
     "type": "string | undefined",
     "required": false,
@@ -17470,6 +17518,12 @@
     "description": "A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it)."
    },
    {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
+   },
+   {
     "name": "label",
     "type": "string | undefined",
     "required": false
@@ -17680,6 +17734,12 @@
     "required": false,
     "default": "false",
     "description": "Rows can be selected (v-model:selected). `true` shows a tick column,\nwhere pressing a tick and sweeping ticks the run. `\"hold\"` keeps the\ncolumn out of sight until it is needed: a long press on a row selects it\n(and the same press goes on selecting the rows it is dragged across), the\ncolumn slides in, and while anything is selected a click on a row toggles\nit. Emptying the selection, or Escape, slides the column away again."
+   },
+   {
+    "name": "canSelect",
+    "type": "((row: T) => boolean) | undefined",
+    "required": false,
+    "description": "Which rows may be selected, when not all of them: a row it turns down\nshows a disabled tick and stays out of \"select all\", a sweep and Ctrl+A\n(records the system made, a row being deleted)."
    },
    {
     "name": "selected",
@@ -20018,6 +20078,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "A message under the field, as on LpInput (what `form.field()` hands it)."
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks it invalid without a message of its own (what `form.field()` hands it beside `error`)."
    },
    {
     "name": "labels",

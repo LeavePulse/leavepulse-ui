@@ -150,7 +150,8 @@ let holdTimer: ReturnType<typeof setTimeout> | undefined
 const dragging = ref(false)
 
 function cellAt(x: number, y: number): HTMLElement | null {
-  const hit = document.elementFromPoint(x, y)
+  // The calendar's own document: inside a frame (LpFrame, an iframe) the global one is another page.
+  const hit = (root.value?.ownerDocument ?? document).elementFromPoint(x, y)
   const cell = hit?.closest<HTMLElement>("[data-reka-calendar-cell-trigger]")
   if (!cell || !root.value?.contains(cell)) return null
   if (cell.hasAttribute("data-outside-view") || cell.hasAttribute("data-disabled")) return null

@@ -69,6 +69,8 @@ const props = withDefaults(
     disabled?: boolean
     /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
     error?: string
+    /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+    invalid?: boolean
     /**
      * The pill glides under the hovered segment and springs back on leave (the
      * default, as in LpTabs). False pins it to the selected segment and hover
@@ -137,7 +139,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
 const toneText = (opt: SegmentedOption) => (opt.tone ? toneLook(opt.tone).text : "")
 const tonePill = (opt: SegmentedOption) => (opt.tone ? `${toneLook(opt.tone).softBg} border-transparent` : "")
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 
 const pillId = `lp-segmented-${useId()}`
 const pillTransition = usePillTransition()
@@ -192,6 +194,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :class="rootClass"
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+    :aria-invalid="field.invalid || undefined"
     @update:model-value="onChange"
     @pointerleave="hovered = null"
   >

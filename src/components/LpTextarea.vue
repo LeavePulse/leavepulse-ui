@@ -13,6 +13,7 @@ import { wrapsItself, useField, fieldWrapperBinds, useFieldControl, mergeDescrib
 import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
 import CharCounter from "./CharCounter.vue"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(defineProps<{
@@ -75,6 +76,8 @@ const maxLength = computed(() => {
 const counterId = `${useId()}-counter`
 
 const box = ref<HTMLTextAreaElement | null>(null)
+// Ctrl+Z that always works, a value set from outside included (see useTextHistory).
+useTextHistory(box, { value: () => props.modelValue ?? "", enabled: () => !field.value.disabled && attrs.readonly === undefined })
 
 // Measured rather than styled with `field-sizing: content`, which WebKit does
 // not have: an app in a WebKitGTK window would keep a fixed box.

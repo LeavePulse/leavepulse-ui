@@ -52,6 +52,8 @@ const props = withDefaults(
     disabled?: boolean
     /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
     error?: string
+    /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+    invalid?: boolean
     /** Accessible names for the two thumbs when there's no visible label. */
     ariaLabels?: [string, string]
     /** Label over each thumb while it is in use: `(value) => "1:05"`. */
@@ -91,7 +93,7 @@ function onCommit(v: number[] | undefined) {
   if (value) emit("change", value)
 }
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 
 const ui = useUi<RangeSliderPart>(
   "rangeSlider",
@@ -178,6 +180,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :aria-label="ariaLabels?.[index]"
       :aria-labelledby="ariaLabels ? undefined : field.labelId"
       :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+      :aria-invalid="field.invalid || undefined"
       :class="ui.thumb"
       data-part="thumb"
       :style="shift(index) ? { translate: shift(index) } : undefined"

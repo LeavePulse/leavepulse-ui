@@ -592,6 +592,7 @@ export const ru: KitLabels = {
     columns: "Столбцы",
     exportCsv: "Экспорт в CSV",
     selectAll: "Выбрать все строки",
+    selectRow: "Выбрать эту строку",
     shortcutsGroup: "Таблица",
     filterColumn: "Фильтр: {column}",
     filterSearch: "Поиск значений",

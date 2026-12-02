@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.113.4
+# @leavepulse/ui 0.114.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -1596,6 +1596,7 @@ Props:
 - indeterminate?: boolean — Mixed state (e.g. a "select all" with a partial selection). Shows a dash.
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - label?: string
 - description?: string — Secondary line under the label, as on LpSwitch.
 - id?: string
@@ -1676,6 +1677,7 @@ Props:
 - options: CheckboxGroupOption[]
 - disabled?: boolean
 - error?: string
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - variant?: "list" | "cards" = "list"
 - orientation?: "horizontal" | "vertical" = "vertical"
 - labels?: Partial<CheckboxGroupLabels>
@@ -1822,6 +1824,7 @@ Props:
 - label?: string — A name above it, as on LpInput (it wraps itself in LpFormField).
 - hint?: string
 - error?: string
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - groups?: number | number[] — One size for every group, or exact sizes in order. Unset picks 3s or 4s by length.
 - separator?: string = "" — Drawn between groups: `""` (a gap, the default), `"-"`, `"·"`, `" "`.
 - copyAs?: "raw" | "grouped" = "raw" — Copy with separators (`grouped`) or the characters alone (`raw`, default).
@@ -7302,6 +7305,7 @@ Props:
 - options?: RadioOption[]
 - disabled?: boolean
 - error?: string — A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - variant?: "list" | "cards" = "list" — `cards` lays the options out as selectable cards (icon, title, description), for a choice that deserves a look at each: a server type, a plan, a runtime.
 - ui?: Partial<Record<RadioGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one option's row or card), control (the round box), indicator (what holds the dot), dot (the filled centre), icon, text (the label and description column), description, end (the `option-end` slot).
 
@@ -7418,6 +7422,7 @@ Props:
 - minGap?: number = 0 — The least distance the two ends keep between them, in model units.
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - ariaLabels?: [string, string] — Accessible names for the two thumbs when there's no visible label.
 - format?: ((value: number) => string) — Label over each thumb while it is in use: `(value) => "1:05"`.
 - valuePill?: boolean = false — Each end's value in a pill that rises while the slider is hovered, focused or dragged and trails its thumb on a softer spring.
@@ -7586,6 +7591,7 @@ Props:
 - label?: string
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - labels?: Partial<RepeaterLabels>
 - ui?: Partial<Record<RepeaterPart, string>> — Class overrides per part: root, header (the label and Add row), label, add (the Add button), rows (the list), row (one item), content (an item's slot), remove (an item's remove button), empty (the line shown with no items).
 - modelValue?: T[] = []
@@ -8203,6 +8209,7 @@ Props:
 - block?: boolean = false — Stretch to fill the container with equal-width segments.
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - hoverFollow?: boolean = true — The pill glides under the hovered segment and springs back on leave (the default, as in LpTabs). False pins it to the selected segment and hover only tints the label.
 - pill?: PillMode = undefined — How the single-choice pill moves: "slide" flies it to the new segment, "jelly" stretches it over both and lands with a wobble. Unset follows the look (`Look.pill`; jelly under the soft look), else "slide".
 - ui?: Partial<Record<SegmentedPart, string>> — Classes for the parts: root, item, pill, icon, label.
@@ -9427,6 +9434,7 @@ Props:
 - step?: number = 1
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - ariaLabel?: string — Accessible name for the thumb when there's no visible label.
 - variant?: "field" | "rail" | "wake" = "rail" — `field`: the slider is a whole control row, a knob on an instrument panel. The fill is the value, the name sits inside at the start and the reading at the end ("Bend 60"); drag anywhere along it, or use the keys.
 - label?: string — `field`: the name inside the row (also its accessible name).
@@ -10195,6 +10203,7 @@ Props:
 - modelValue?: boolean
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - label?: string
 - description?: string — Secondary line under the label.
 - labelPosition?: "end" | "start" = "end" — Where the text sits. `end` (default) reads like LpCheckbox: switch, then text. `start` is the settings-row shape: text on the left, the switch pushed to the right edge of the row.
@@ -10300,6 +10309,7 @@ Props:
 - emptyLabel?: string
 - emptyIcon?: string = "lucide:inbox"
 - selectable?: boolean | "hold" = false — Rows can be selected (v-model:selected). `true` shows a tick column, where pressing a tick and sweeping ticks the run. `"hold"` keeps the column out of sight until it is needed: a long press on a row selects it (and the same press goes on selecting the rows it is dragged across), the column slides in, and while anything is selected a click on a row toggles it. Emptying the selection, or Escape, slides the column away again.
+- canSelect?: ((row: T) => boolean) — Which rows may be selected, when not all of them: a row it turns down shows a disabled tick and stays out of "select all", a sweep and Ctrl+A (records the system made, a row being deleted).
 - selected?: RowKey[] = [] — Selected row keys (v-model:selected).
 - sort?: SortState | null = undefined — Active sort (v-model:sort). When set, the parent owns ordering (server side); otherwise the table sorts its own rows client-side.
 - filters?: TableFilters = undefined — The header filters (v-model:filters): per column key, the values hidden. When set, the parent owns them, so a control above the table that filters the same column (see `useTableFilterChoice`) and the column's funnel are one state: each shows what the other picked, and the table's resets clear both. Left unset, the table keeps them itself. With `persist`, remembered filters fill only the columns the parent leaves unfiltered, and arrive through `update:filters`.
@@ -11492,6 +11502,7 @@ Props:
 - searchable?: boolean = true
 - disabled?: boolean = false
 - error?: string — A message under the field, as on LpInput (what `form.field()` hands it).
+- invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - labels?: Partial<TreeSelectLabels>
 - ui?: Partial<Record<TreeSelectPart, string>> = undefined — Class overrides per part: root, trigger (the field button), value (its text), chevron, panel (the popover), body (the box the tree scrolls in), tree (the LpFileTree).
 - modelValue?: string | string[]

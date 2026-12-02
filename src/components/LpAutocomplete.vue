@@ -43,6 +43,7 @@ import {
 import { computed, nextTick, ref, useId, watch, useAttrs } from "vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useInputFilter } from "../composables/useInputFilter"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useLabels } from "../composables/useLpConfig"
 import { CLOSE_ICON, OPTION_ITEM, optionStagger, COMBOBOX_FIT, COMBOBOX_PANEL, POPOVER_PANEL } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
@@ -173,6 +174,9 @@ const showSelected = computed(() => !!props.selected?.label && !focused.value)
 // leaving without typing keeps the pick as it was.
 const draft = ref<string | null>(null)
 const showImage = computed(() => !!props.selected?.image && (!focused.value || draft.value !== null))
+const inputEl = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(inputEl, { value: () => draft.value ?? text.value, enabled: () => !field.value.disabled })
 // The pick can change under an untouched, focused field (the name resolves, a
 // parent swaps the value): the box follows it instead of keeping the old name.
 watch(
@@ -344,6 +348,7 @@ const ui = useUi<AutocompletePart>(
       -->
       <div class="relative flex min-w-0 flex-1 self-stretch">
         <ComboboxInput
+          :ref="(c) => (inputEl = (c as { $el?: HTMLInputElement } | null)?.$el ?? null)"
           v-bind="inputAttrs"
           :id="field.id"
           :model-value="draft ?? text"

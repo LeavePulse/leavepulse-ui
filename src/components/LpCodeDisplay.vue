@@ -61,6 +61,8 @@ const props = withDefaults(
     label?: string
     hint?: string
     error?: string
+    /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+    invalid?: boolean
     /** One size for every group, or exact sizes in order. Unset picks 3s or 4s by length. */
     groups?: number | number[]
     /** Drawn between groups: `""` (a gap, the default), `"-"`, `"·"`, `" "`. */
@@ -162,7 +164,7 @@ const SIZE = {
 } as const
 
 /* `label`, `hint`, `error` as on LpInput: the display wraps itself in LpFormField and is named by its label. */
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ label: props.label, hint: props.hint, error: props.error }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, label: props.label, hint: props.hint, error: props.error }))
 const ui = useUi<CodeDisplayPart>(
   "codeDisplay",
   () => ({

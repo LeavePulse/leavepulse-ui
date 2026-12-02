@@ -588,6 +588,7 @@ export const de: KitLabels = {
     columns: "Spalten",
     exportCsv: "Als CSV exportieren",
     selectAll: "Alle Zeilen auswählen",
+    selectRow: "Diese Zeile auswählen",
     shortcutsGroup: "Tabelle",
     filterColumn: "Filter: {column}",
     filterSearch: "Werte suchen",

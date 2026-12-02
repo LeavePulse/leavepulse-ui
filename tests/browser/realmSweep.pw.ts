@@ -65,3 +65,15 @@ test("a tour spotlights a target of the frame", async ({ page }) => {
   await page.keyboard.press("Escape")
   await expect(frame.getByText("Sweep step")).toHaveCount(0)
 })
+
+test("a range calendar draws a new range by dragging across days in the frame", async ({ page }) => {
+  const frame = inFrame(page)
+  const day = (n: number) => frame.locator("[data-sweep-range] [data-reka-calendar-cell-trigger]:not([data-outside-view])").filter({ hasText: new RegExp(`^${n}$`) }).first()
+  const from = (await day(10).boundingBox())!
+  const to = (await day(13).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  for (let i = 1; i <= 6; i++) await page.mouse.move(from.x + from.width / 2 + ((to.x - from.x) * i) / 6, from.y + from.height / 2 + ((to.y - from.y) * i) / 6)
+  await page.mouse.up()
+  await expect(frame.locator("[data-sweep-range-value]")).toHaveText(/-10\.\.\d{4}-\d{2}-13$/)
+})

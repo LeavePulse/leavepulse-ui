@@ -76,6 +76,8 @@ const props = withDefaults(
     disabled?: boolean
     /** A message under the field, as on LpInput (what `form.field()` hands it). */
     error?: string
+    /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+    invalid?: boolean
     labels?: Partial<TreeSelectLabels>
     /**
      * Class overrides per part: root, trigger (the field button), value (its text),
@@ -215,7 +217,7 @@ function onSelect(node: FileNode) {
 }
 
 /* Inside LpFormField: named by its label plus the pick, its error linked, the tree named too. */
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 const valueId = `${useId()}-value`
 const ui = useUi<TreeSelectPart>(
   "treeSelect",

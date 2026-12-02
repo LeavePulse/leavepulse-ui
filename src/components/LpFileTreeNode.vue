@@ -47,6 +47,7 @@ import { staggerDelay } from "./reveal"
 import { useLocale } from "../composables/useLocale"
 import { clamp } from "../composables/clamp"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = defineProps<{
@@ -271,6 +272,8 @@ function onActivate(event: MouseEvent) {
 }
 
 const renameField = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(renameField, { value: () => props.renameValue ?? "" })
 
 // Opens on the name without its extension, so typing replaces only that.
 watch(

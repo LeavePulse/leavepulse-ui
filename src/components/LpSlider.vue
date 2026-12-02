@@ -57,6 +57,8 @@ const props = withDefaults(
     disabled?: boolean
     /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
     error?: string
+    /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+    invalid?: boolean
     /** Accessible name for the thumb when there's no visible label. */
     ariaLabel?: string
     /**
@@ -106,7 +108,7 @@ function onCommit(v: number[] | undefined) {
   if (v && v.length) emit("change", v[0])
 }
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 
 // A slider is full-width by default; putting one in a toolbar means constraining it, and a fixed h-5 has to yield to a denser row.
 const ui = useUi<SliderPart>(
@@ -269,6 +271,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-labelledby="ariaLabel || label ? undefined : field.labelId"
         :aria-valuetext="reading"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+        :aria-invalid="field.invalid || undefined"
         :data-hidden="thumbHidden || undefined"
         :class="ui.thumb"
         data-part="thumb"
@@ -291,6 +294,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-labelledby="ariaLabel ? undefined : field.labelId"
         :aria-valuetext="format ? reading : undefined"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+        :aria-invalid="field.invalid || undefined"
         :class="ui.thumb"
         data-part="thumb"
       />
@@ -303,6 +307,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-labelledby="ariaLabel ? undefined : field.labelId"
         :aria-valuetext="format ? reading : undefined"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
+        :aria-invalid="field.invalid || undefined"
         :style="thumbShift"
         :class="ui.thumb"
         data-part="thumb"

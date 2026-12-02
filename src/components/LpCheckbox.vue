@@ -41,6 +41,8 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
   error?: string
+  /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+  invalid?: boolean
   label?: string
   /** Secondary line under the label, as on LpSwitch. */
   description?: string
@@ -129,7 +131,7 @@ const parts = computed(() => {
   return { label, control }
 })
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, id: props.id,
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid, id: props.id,
   required: isAttrOn(rest.value.required),
   disabled: props.disabled,
 }))
@@ -156,6 +158,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :disabled="field.disabled"
       :required="field.required"
       :aria-describedby="describedBy"
+      :aria-invalid="field.invalid || undefined"
       :aria-busy="pending || undefined"
       :class="[ui.control, description ? 'mt-px' : '']"
       data-part="control"

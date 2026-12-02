@@ -31,6 +31,8 @@ export interface RadioOption extends LpOptionBase<string> {
 const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelValue?: string; options?: RadioOption[]; disabled?: boolean
   /** A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
   error?: string
+  /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+  invalid?: boolean
   /**
    * `cards` lays the options out as selectable cards (icon, title, description),
    * for a choice that deserves a look at each: a server type, a plan, a runtime.
@@ -44,7 +46,7 @@ const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelV
   ui?: UiOverrides<RadioGroupPart> }>(), { palette: undefined, variant: "list", ui: undefined })
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 const uid = useId()
 
 const ui = useUi<RadioGroupPart>(

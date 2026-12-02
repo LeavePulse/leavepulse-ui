@@ -18,12 +18,14 @@ import {
   NumberFieldIncrement,
   NumberFieldInput,
   NumberFieldRoot,
+  useLocale,
 } from "reka-ui"
-import { computed, useId, useAttrs } from "vue"
+import { computed, ref, toRef, useId, useAttrs } from "vue"
 import FieldLeading from "./FieldLeading.vue"
 import LpIcon from "./LpIcon.vue"
 import { focusLeft, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useMergedClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
@@ -127,6 +129,16 @@ const inputAttrs = computed(() => {
   return rest
 })
 
+const inputEl = ref<HTMLInputElement | null>(null)
+// The text reka shows for the model: its own locale fallback and format options.
+const numberLocale = useLocale(toRef(props, "locale"))
+const formatter = computed(() => new Intl.NumberFormat(numberLocale.value, props.formatOptions))
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(inputEl, {
+  value: () => (props.modelValue == null || Number.isNaN(props.modelValue) ? "" : formatter.value.format(props.modelValue)),
+  enabled: () => !field.value.disabled && !props.readonly,
+})
+
 function onFocusOut(event: FocusEvent) {
   if (focusLeft(event)) emit("blur", event)
 }
@@ -199,6 +211,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
       />
     </NumberFieldDecrement>
     <NumberFieldInput
+      :ref="(c) => (inputEl = (c as { $el?: HTMLInputElement } | null)?.$el ?? null)"
       v-bind="inputAttrs"
       :id="field.id"
       :aria-describedby="describedBy"

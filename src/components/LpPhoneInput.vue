@@ -56,6 +56,7 @@ import { computed, onMounted, ref, shallowRef, useAttrs } from "vue"
 import { useField, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useFieldNotice, type FieldNoticeOptions } from "../composables/useFieldNotice"
 import { useInputFilter } from "../composables/useInputFilter"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useLabels } from "../composables/useLpConfig"
 import { type Country, filterCountries, flagEmoji, loadCountries, matchCountryByValue } from "./countries"
 import { OPTION_ITEM, optionStagger, COMBOBOX_FIT, COMBOBOX_PANEL, POPOVER_PANEL } from "./dropdown"
@@ -163,6 +164,9 @@ const activeCountry = computed<Country | undefined>(
 
 const open = ref(false)
 const query = ref("")
+const searchEl = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(searchEl, { value: () => query.value })
 
 const filtered = computed(() => filterCountries(countries.value, query.value))
 
@@ -449,6 +453,7 @@ const guardOutside = useOutsideGuard()
               for the same fix.)
             -->
             <ComboboxInput
+              :ref="(c) => (searchEl = (c as { $el?: HTMLInputElement } | null)?.$el ?? null)"
               :model-value="query"
               :placeholder="searchPlaceholder ?? text.search"
               :aria-label="text.searchLabel"

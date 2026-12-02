@@ -28,6 +28,7 @@ export type CodeBlockPart = "root" | "header" | "title" | "lang" | "actions" | "
 import { computed, h, reactive, ref, watch, type FunctionalComponent } from "vue"
 import { type CodeLang, tokenizeLines } from "./codeHighlight"
 import { useLabels } from "../composables/useLpConfig"
+import { useTextHistory } from "../composables/useTextHistory"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -107,6 +108,9 @@ const text = useLabels<CodeBlockLabels>(
 )
 
 const code = computed(() => props.modelValue ?? "")
+const editorEl = ref<HTMLTextAreaElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(editorEl, { value: () => code.value, enabled: () => !props.locked })
 /* A trailing newline is not shown as a last empty line in a read-only block.
    An editable one keeps it: the textarea over the copy shows that line, and a
    copy one line shorter cannot scroll as far, so at the bottom of the file
@@ -332,6 +336,7 @@ const CodeLine: FunctionalComponent<{ n: number }> = ({ n }) =>
       <!-- Editable overlay: only when unlocked and there are no folds. -->
       <textarea
         v-if="!locked && !hasFolds"
+        ref="editorEl"
         :value="code"
         spellcheck="false"
         data-part="editor"

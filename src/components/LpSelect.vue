@@ -52,6 +52,7 @@ import { useAsyncTask } from "../composables/useAsyncTask"
 import FieldWrapper from "./FieldWrapper.vue"
 import { useFieldBlur, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { COMBOBOX_FIT, OPTION_ITEM, optionStagger, POPOVER_PANEL } from "./dropdown"
@@ -227,6 +228,9 @@ const query = computed<string>({
     else localQuery.value = v
   },
 })
+const searchEl = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(searchEl, { value: () => query.value })
 
 /* `load`: the options come from the app per query; the last answer wins, earlier requests are aborted. */
 const loaded = shallowRef<SelectOption<V>[] | null>(null)
@@ -750,6 +754,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
       >
         <div v-if="searchable || serverSide" :class="ui.search" data-part="search">
           <ComboboxInput
+            :ref="(c) => (searchEl = (c as { $el?: HTMLInputElement } | null)?.$el ?? null)"
             v-model="query"
             :placeholder="searchPlaceholderText"
             :aria-label="labels.searchLabel"

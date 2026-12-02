@@ -28,12 +28,15 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
  * the kit's icon set, which every icon-drawing component carries. Topology
  * moved to 172 on 2026-12-02 (170.8): every component it draws took a `ui`
  * part table, the price of restyling a node's insides without forking it.
+ * Palette to 117 and topology to 173.5 on 2026-12-02 (115.6, 171.8): every
+ * text field carries its own undo history (useTextHistory), so Ctrl+Z works
+ * after a value the page wrote, and the table learned `canSelect`.
  */
 const SCENARIOS = {
   button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
   modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 73.5 },
-  palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 115.5 },
-  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 172 },
+  palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 117 },
+  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 173.5 },
   icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },
 }
 

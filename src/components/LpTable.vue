@@ -201,6 +201,8 @@ export interface TableLabels {
   columns: string
   exportCsv: string
   selectAll: string
+  /** A row's own tick. */
+  selectRow: string
   shortcutsGroup: string
   filterColumn: string
   filterSearch: string
@@ -344,6 +346,12 @@ const props = withDefaults(
      * it. Emptying the selection, or Escape, slides the column away again.
      */
     selectable?: boolean | "hold"
+    /**
+     * Which rows may be selected, when not all of them: a row it turns down
+     * shows a disabled tick and stays out of "select all", a sweep and Ctrl+A
+     * (records the system made, a row being deleted).
+     */
+    canSelect?: (row: T) => boolean
     /** Selected row keys (v-model:selected). */
     selected?: RowKey[]
     /** Active sort (v-model:sort). When set, the parent owns ordering (server
@@ -559,6 +567,7 @@ const labelSet = useLabels<TableLabels>(
     columns: "Columns",
     exportCsv: "Export CSV",
     selectAll: "Select every row",
+    selectRow: "Select this row",
     shortcutsGroup: "Table",
     filterColumn: "Filter {column}",
     filterSearch: "Search values",
@@ -1397,8 +1406,15 @@ const selectedSet = computed(() => new Set(props.selected))
 const excluded = ref<Set<RowKey>>(new Set())
 const tokenActive = computed(() => !!props.selectionToken && !!props.load && props.allMatching)
 const isSelected = (key: RowKey) => (tokenActive.value ? !excluded.value.has(key) : selectedSet.value.has(key))
-// "All" is what the user can see: rows a header filter hides are left alone.
-const allKeys = computed(() => filteredRows.value.map((r, i) => keyFor(r, i)))
+/* The rows `canSelect` turns down, by key: no tick, no part in "all". */
+const locked = computed(() => {
+  const test = props.canSelect
+  if (!test) return new Set<RowKey>()
+  return new Set(filteredRows.value.flatMap((r, i) => (test(r) ? [] : [keyFor(r, i)])))
+})
+const isLocked = (key: RowKey) => locked.value.has(key)
+// "All" is what the user can see and may pick: rows a header filter hides, or `canSelect` refuses, are left alone.
+const allKeys = computed(() => filteredRows.value.map((r, i) => keyFor(r, i)).filter((key) => !locked.value.has(key)))
 const allChecked = computed(
   () => allKeys.value.length > 0 && allKeys.value.every(isSelected),
 )
@@ -1421,6 +1437,7 @@ function toggleAll(checked: boolean) {
 }
 
 function toggleRow(key: RowKey, checked: boolean) {
+  if (checked && isLocked(key)) return
   if (tokenActive.value) {
     const out = new Set(excluded.value)
     if (checked) out.delete(key)
@@ -1445,7 +1462,10 @@ const paint = usePaintSelect<RowKey>({
   enabled: () => !!props.selectable && !tokenActive.value,
   selection: () => props.selected,
   set: (keys) => emit("update:selected", keys),
-  resolve: (raw) => keyByText.value.get(raw),
+  resolve: (raw) => {
+    const key = keyByText.value.get(raw)
+    return key === undefined || isLocked(key) ? undefined : key
+  },
   selectAll: () => [...new Set([...props.selected, ...allKeys.value])],
   help: () => ({ group: text.value.shortcutsGroup, label: text.value.selectAll }),
 })
@@ -1493,7 +1513,7 @@ watch(hiddenValues, () => {
  */
 const OWN_CLICKS = "a,button,input,select,textarea,label,[role=button],[role=checkbox],[contenteditable=true]"
 function onRowPointerDown(event: PointerEvent, key: RowKey) {
-  if (!holdMode.value) return
+  if (!holdMode.value || isLocked(key)) return
   if ((event.target as Element | null)?.closest(OWN_CLICKS)) return
   paint.onPointerDown(event, key, { hold: 420 })
 }
@@ -2145,6 +2165,7 @@ usePaletteCommands(() => {
               <LpCheckbox
                 :model-value="allChecked"
                 :indeterminate="someChecked"
+                :aria-label="text.selectAll"
                 @update:model-value="toggleAll"
               />
             </div>
@@ -2369,11 +2390,13 @@ usePaletteCommands(() => {
               class="w-px cursor-pointer p-0 select-none"
               :class="cellY"
               @click.stop
-              @pointerdown.stop="paint.onPointerDown($event, keyFor(entry.row, entry.index))"
+              @pointerdown.stop="isLocked(keyFor(entry.row, entry.index)) || paint.onPointerDown($event, keyFor(entry.row, entry.index))"
             >
               <div class="lp-tick lp-tick-open" :class="ticksShown ? '' : 'lp-tick-cue'">
                 <LpCheckbox
                   :model-value="isSelected(keyFor(entry.row, entry.index))"
+                  :disabled="isLocked(keyFor(entry.row, entry.index))"
+                  :aria-label="text.selectRow"
                   @update:model-value="(v) => toggleRow(keyFor(entry.row, entry.index), v)"
                 />
               </div>
@@ -2519,7 +2542,7 @@ usePaletteCommands(() => {
             class="cursor-pointer select-none"
             :class="activeLayout === 'cards' ? 'absolute top-2 right-2 z-[1]' : ['shrink-0 transition-[margin] duration-medium ease-[var(--ease-emphasized)] motion-reduce:transition-none', ticksShown ? '' : '-mr-3']"
             @click.stop
-            @pointerdown.stop="paint.onPointerDown($event, keyFor(entry.row, entry.index))"
+            @pointerdown.stop="isLocked(keyFor(entry.row, entry.index)) || paint.onPointerDown($event, keyFor(entry.row, entry.index))"
           >
             <div
               class="lp-tick"
@@ -2529,6 +2552,8 @@ usePaletteCommands(() => {
             >
               <LpCheckbox
                 :model-value="isSelected(keyFor(entry.row, entry.index))"
+                :disabled="isLocked(keyFor(entry.row, entry.index))"
+                  :aria-label="text.selectRow"
                 @update:model-value="(v) => toggleRow(keyFor(entry.row, entry.index), v)"
               />
             </div>

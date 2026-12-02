@@ -591,6 +591,7 @@ export const pl: KitLabels = {
     columns: "Kolumny",
     exportCsv: "Eksportuj CSV",
     selectAll: "Zaznacz wszystkie wiersze",
+    selectRow: "Zaznacz ten wiersz",
     shortcutsGroup: "Tabela",
     filterColumn: "Filtr: {column}",
     filterSearch: "Szukaj wartości",

@@ -63,6 +63,7 @@ import {
 } from "./color"
 import { useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -408,6 +409,9 @@ const alphaWheel = wheelOn(
 const typed = ref<string | null>(null)
 let typedChange = false
 const inputValue = computed(() => typed.value ?? current.value)
+const hexInput = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(hexInput, { value: () => inputValue.value, enabled: () => !props.disabled })
 
 function onInput(e: Event) {
   const value = (e.target as HTMLInputElement).value
@@ -935,6 +939,7 @@ const ui = useUi<ColorPickerPart>(
                 class="pointer-events-none absolute inset-0 font-mono text-xs text-ink"
               />
               <input
+                ref="hexInput"
                 :value="inputValue"
                 :disabled="disabled"
                 spellcheck="false"

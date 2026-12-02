@@ -50,6 +50,7 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useTextHistory } from "../composables/useTextHistory"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
@@ -254,6 +255,8 @@ function clear() {
 }
 /* Clear disables itself once there is nothing to clear: focus goes to where signing starts again, not to <body>. */
 const nameInput = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(nameInput, { value: () => typed.value, enabled: () => !props.disabled })
 function clearFromButton(event: MouseEvent) {
   const button = event.currentTarget as HTMLElement
   const had = button.ownerDocument.activeElement === button

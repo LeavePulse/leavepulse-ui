@@ -41,7 +41,7 @@ import { computed, ref, useAttrs } from "vue"
 import { useOwnField } from "../composables/useField"
 import { useLocale } from "../composables/useLocale"
 import { useLabels } from "../composables/useLpConfig"
-import { pickerFieldUi, type CalendarLabels, type PickerFieldProps } from "./calendar"
+import { pickerFieldUi, useCloseAfterPick, type CalendarLabels, type PickerFieldProps } from "./calendar"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { type DatePreset, dayAllowed, defaultDatePresets } from "./dateRange"
 import LpCalendar from "./LpCalendar.vue"
@@ -99,6 +99,7 @@ const emit = defineEmits<{
 
 /** Open from the app as well (v-model:open): a shortcut, a "pick dates" step that opens it for the person. */
 const open = defineModel<boolean>("open", { default: false })
+const closeAfterPick = useCloseAfterPick(open)
 
 /** Day half of the model; the calendar never sees the time. */
 const day = computed(() => (props.modelValue || "").slice(0, 10))
@@ -126,7 +127,7 @@ function onPick(picked: string | undefined) {
   const v = picked ?? (day.value || undefined)
   if (!props.time) {
     emit("update:modelValue", v)
-    open.value = false
+    closeAfterPick()
     return
   }
   // The popover stays open: the time row below is part of the same choice, and

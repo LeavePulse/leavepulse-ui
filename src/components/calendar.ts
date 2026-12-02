@@ -6,6 +6,9 @@
  * pair drifting apart again (one had translatable month buttons, the other
  * English ones).
  */
+import { onScopeDispose, watch, type Ref } from "vue"
+import { prefersReducedMotion } from "../composables/easing"
+import { useLook } from "../looks/look"
 import { CONTROL_SIZE } from "./controlSize"
 
 export interface CalendarLabels extends Record<string, string> {
@@ -75,5 +78,30 @@ export function pickerFieldUi(size: "sm" | "md" | "lg", presetsClass: string): R
     presets: `${PICKER_PRESETS} ${presetsClass}`,
     preset: PICKER_PRESET,
     clear: PICKER_CLEAR,
+  }
+}
+
+/*
+ * A picker closing on a pick: the chosen day lights first, then the panel
+ * leaves. Closing in the same tick as the pick had the selection, the field's
+ * text and the panel's exit all move at once, which read as a jump and a snap.
+ * At once under reduced motion or a stepped look; a new pick restarts the wait,
+ * and reopening or unmounting cancels it.
+ */
+export const PICK_SETTLE_MS = 180
+
+export function useCloseAfterPick(open: Ref<boolean>) {
+  const look = useLook()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const cancel = () => clearTimeout(timer)
+  watch(open, (now) => now && cancel())
+  onScopeDispose(cancel)
+  return function closeAfterPick() {
+    cancel()
+    if (prefersReducedMotion() || look.value.motion === "stepped") {
+      open.value = false
+      return
+    }
+    timer = setTimeout(() => (open.value = false), PICK_SETTLE_MS)
   }
 }

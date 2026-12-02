@@ -33,6 +33,8 @@ const props = defineProps<{
   disabled?: boolean
   /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
   error?: string
+  /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
+  invalid?: boolean
   labels?: Partial<RepeaterLabels>
   /**
    * Class overrides per part: root, header (the label and Add row), label, add (the
@@ -47,7 +49,7 @@ defineSlots<{
   empty?(): unknown
 }>()
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, disabled: props.disabled }))
+const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 const text = useLabels<RepeaterLabels>("repeater", { add: "Add item", remove: "Remove item {index}", empty: "No items" }, () => props.labels)
 const list = useRepeater({
   value: () => model.value,

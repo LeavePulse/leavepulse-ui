@@ -24,6 +24,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
 import FieldLeading from "./FieldLeading.vue"
 import CharCounter from "./CharCounter.vue"
+import { useTextHistory } from "../composables/useTextHistory"
 import LpIcon from "./LpIcon.vue"
 
 // Single source of truth for the field shell — bare input and adorned input
@@ -212,6 +213,8 @@ const hasPrefix = computed(() => !!props.prefix || !!slots.prefix)
 const hasSuffix = computed(() => !!props.suffix || !!slots.suffix)
 
 const inputEl = ref<HTMLInputElement | null>(null)
+// Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
+useTextHistory(inputEl, { value: () => shown.value ?? "", enabled: () => !field.value.disabled && !isAttrOn(attrs.readonly) })
 function clear() {
   if (!showClear.value) return
   emit("update:modelValue", "")

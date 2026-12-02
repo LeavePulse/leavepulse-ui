@@ -36,7 +36,7 @@ import {
   normalizeRange,
   sameRange,
 } from "./dateRange"
-import { pickerFieldUi, type CalendarLabels, type PickerFieldProps } from "./calendar"
+import { pickerFieldUi, useCloseAfterPick, type CalendarLabels, type PickerFieldProps } from "./calendar"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import PickerField from "./PickerField.vue"
 import LpRangeCalendar, { type RangeChange } from "./LpRangeCalendar.vue"
@@ -124,6 +124,7 @@ const text = useLabels<DateRangePickerLabels>(
 
 /** Open from the app as well (v-model:open): a shortcut, a "pick dates" step that opens it for the person. */
 const open = defineModel<boolean>("open", { default: false })
+const closeAfterPick = useCloseAfterPick(open)
 /* The day halves, which the calendar and presets work on; the minutes ride beside them. */
 const dayOf = (v?: string) => (v ?? "").slice(0, 10)
 const minuteOf = (v: string | undefined, fallback: string) => {
@@ -159,7 +160,7 @@ const presetList = computed<DateRangePreset[]>(() => {
 function pick(range: DateRange, change?: RangeChange) {
   emit("update:modelValue", withTimes(range))
   // With time, the popover stays for the time row; a preset is still a whole answer.
-  if (!change && !props.time) open.value = false
+  if (!change && !props.time) closeAfterPick()
 }
 function onTime(which: "start" | "end", at: string | undefined) {
   if (!value.value) return
@@ -186,7 +187,7 @@ function pickPreset(preset: DateRangePreset) {
   if (!range) return
   pick(range)
   // A preset is a whole answer, with time too.
-  open.value = false
+  closeAfterPick()
 }
 
 function presetFits(preset: DateRangePreset): boolean {
