@@ -7,6 +7,8 @@
 @import "tailwindcss";
 /* Local pages (preview/local/, kept out of git, which Tailwind's own scan skips) still get their classes. */
 @source "./local/*.{vue,ts}";
+/* Agents' worktrees live under .claude/: without this every file they write reloads the preview. */
+@source not "../.claude";
 @import "../src/index.css";
 /* LpTopologyCanvas: Vue Flow base CSS + chrome (the consumer imports this). */
 @import "../src/canvas.css";

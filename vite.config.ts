@@ -29,5 +29,7 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 4500,
     strictPort: true,
+    // Agents' worktrees live under .claude/; a file written there must not reload the preview.
+    watch: { ignored: ["**/.claude/**"] },
   },
 })

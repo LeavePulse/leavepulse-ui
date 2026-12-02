@@ -21,3 +21,6 @@ dist-preview/
 playwright-report/
 test-results/
 .playwright-mcp/
+
+# Claude Code's local state, agents' worktrees included.
+.claude/
