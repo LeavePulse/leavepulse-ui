@@ -52,10 +52,13 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: "click", event: MouseEvent): void }>()
 const labels = useLabels<SplitButtonLabels>("splitButton", { more: "More options" }, () => props.labels)
 const ui = useUi<SplitButtonPart>("splitButton", () => ({ root: "", main: "", more: "", caret: "" }), () => props.ui)
+// Template:
+// The group merges the consumer's class over `ui.root`, so it still wins.
+// (Here, not as an HTML comment at the template's root: in dev that makes the root a fragment, so $el,
+// a parent's v-hint and attribute fallthrough miss the element.)
 </script>
 
 <template>
-  <!-- The group merges the consumer's class over `ui.root`, so it still wins. -->
   <LpButtonGroup v-bind="$attrs" :ui="{ root: ui.root }" data-lp-split-button>
     <!-- The menu on each half, not round the group: the group stays one element, its children its own. -->
     <LpContextMenu :items="disabled ? [] : items" :title="label">

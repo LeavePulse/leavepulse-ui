@@ -352,13 +352,16 @@ const ui = useUi<FileTreeNodePart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+// Template:
+// The treeitem is the row, the element that takes focus: a reader hears
+// the focused row as a tree item with its state, and its name is the row's
+// own text, not its folder's content. Its level is stated on it, so the
+// list item is only layout.
+// (Here, not as an HTML comment at the template's root: in dev that makes the root a fragment, so $el,
+// a parent's v-hint and attribute fallthrough miss the element.)
 </script>
 
 <template>
-  <!-- The treeitem is the row, the element that takes focus: a reader hears
-       the focused row as a tree item with its state, and its name is the row's
-       own text, not its folder's content. Its level is stated on it, so the
-       list item is only layout. -->
   <li
     role="none"
     :class="rootClass"

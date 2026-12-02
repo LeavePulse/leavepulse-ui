@@ -49,9 +49,11 @@ const props = withDefaults(defineProps<{
    * Hide instead. The rest of the menu is LpInput's (`menu`, `defaultValue`).
    */
   copyable?: boolean
+  /** The kit's right-click menu (also Shift+F10 / the menu key); false leaves the browser's own. */
+  menu?: boolean
   /** The app's own items in the right-click menu, below the field's. */
   menuItems?: ContextMenuItemDef[]
-}>(), { revealable: true, ui: undefined })
+}>(), { revealable: true, ui: undefined, menu: true })
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
 /** Whether the text shows; bind it to reveal or hide from outside. */
 const visible = defineModel<boolean>("visible", { default: false })
@@ -97,6 +99,7 @@ suppressPaletteDiscovery()
     :error="error"
     :required="required"
     :size="size"
+    :menu="menu"
     :menu-copy="copyable"
     :menu-items="menuList"
     @update:model-value="(v) => $emit('update:modelValue', v)"

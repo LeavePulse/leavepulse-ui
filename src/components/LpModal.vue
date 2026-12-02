@@ -394,10 +394,13 @@ const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
 // the page) is not "outside" for this layer.
 const guardOutside = useOutsideGuard()
+// Template:
+// On a narrow screen with drawerBelow: the same content as a bottom sheet.
+// (Here, not as an HTML comment at the template's root: in dev that makes the root a fragment, so $el,
+// a parent's v-hint and attribute fallthrough miss the element.)
 </script>
 
 <template>
-  <!-- On a narrow screen with drawerBelow: the same content as a bottom sheet. -->
   <LpDrawer
     v-if="asDrawer"
     :open="open"

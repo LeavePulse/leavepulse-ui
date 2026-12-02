@@ -137,11 +137,14 @@ const ui = useUi<TerminalPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+// Template:
+// Shift+F10 / the menu key on the copy button open the menu; a script
+// with no command has no copy button, so the window takes the Tab stop.
+// (Here, not as an HTML comment at the template's root: in dev that makes the root a fragment, so $el,
+// a parent's v-hint and attribute fallthrough miss the element.)
 </script>
 
 <template>
-  <!-- Shift+F10 / the menu key on the copy button open the menu; a script
-       with no command has no copy button, so the window takes the Tab stop. -->
   <div
     ref="el"
     data-part="root"

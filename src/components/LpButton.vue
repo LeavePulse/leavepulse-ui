@@ -454,13 +454,16 @@ const { class: classes, attrs: rest } = useMergedAttrs(() => buttonUi.value.root
 
 // Through paletteAction: a button registers in a palette scope without carrying the palette.
 useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" ? attrs["aria-label"] : undefined, element: () => rootEl(), disabled: () => props.disabled || busy.value })
+// Template:
+// The bindings after v-bind replace the caller's attributes of the same
+// name, so where the button has nothing of its own to say they hand the
+// caller's back: an `aria-disabled` given by the host (a paperclip that
+// stays a focusable stop once its field is full) or its `tabindex`.
+// (Here, not as an HTML comment at the template's root: in dev that makes the root a fragment, so $el,
+// a parent's v-hint and attribute fallthrough miss the element.)
 </script>
 
 <template>
-  <!-- The bindings after v-bind replace the caller's attributes of the same
-       name, so where the button has nothing of its own to say they hand the
-       caller's back: an `aria-disabled` given by the host (a paperclip that
-       stays a focusable stop once its field is full) or its `tabindex`. -->
   <component
     :is="resolved.is"
     ref="root"
