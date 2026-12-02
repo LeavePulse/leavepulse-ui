@@ -25,7 +25,7 @@ import type { Node as PMNode } from "@tiptap/pm/model"
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "@tiptap/pm/state"
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view"
 import { VueNodeViewRenderer } from "@tiptap/vue-3"
-import { computed, onBeforeUnmount, shallowRef, watch, type Ref, type ShallowRef } from "vue"
+import { computed, markRaw, onBeforeUnmount, shallowRef, type Ref, type ShallowRef, watch } from "vue"
 import { chipLeave } from "../components/chipLeave"
 import { prefersReducedMotion } from "../composables/easing"
 import { attachmentKey, useAttachments } from "../composables/useAttachments"
@@ -158,7 +158,8 @@ export function attachmentsPlugin(options: AttachmentsPluginOptions = {}): Edito
     selectable: true,
     draggable: true,
     addOptions: () => options,
-    addStorage: () => ({ host: shallowRef<AttachmentHost | null>(null), drawn: new Map() }),
+    // Raw: the editor sits in Vue's reactivity, which would unwrap `host` to its value and break `host.value`.
+    addStorage: () => markRaw({ host: shallowRef<AttachmentHost | null>(null), drawn: new Map() }),
     addAttributes() {
       return { id: { default: "", parseHTML: (element) => element.getAttribute("data-id") ?? "" } }
     },
