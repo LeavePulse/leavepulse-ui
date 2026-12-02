@@ -296,6 +296,8 @@ Props:
 - hideMap?: boolean — Hide the map button when picking a point makes no sense.
 - labels?: Partial<AddressLabels>
 - ui?: Partial<Record<AddressInputPart, string>> — Class overrides per part: root (the group), line (the street row), search (the street autocomplete), mapButton (the square map button beside it), cityRow (the city and postal code row), mapRow (the row under the country), coords (the picked point), preview (the address read back in the map dialog).
+- menu?: boolean = true — The right-click menus: each part's own field menu, and on all of them (and on the group) Copy as one line and Pick on map. False leaves the browser's own menus.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the address's.
 
 Events: update:modelValue [value: AddressValue]; pick [value: LatLon]
 
@@ -609,6 +611,8 @@ Props:
 - selected?: OptionSelection | null — What the current value stands for, shown in the field itself while it is not being edited: a picked id reads as a person (avatar in place of the icon, name, muted hint) instead of digits nobody recognises, and nothing appears or jumps below the field. Focusing it puts the name in the box, selected, so typing starts a new search; leaving untouched keeps the pick. When room runs short the hint gives way first; the name stays.
 - labels?: Partial<AutocompleteLabels>
 - ui?: Partial<Record<AutocompletePart, string>> — Classes for the parts: panel (`w-96` unpins it from the field's width), list, option, empty.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut, Copy, Paste, Select all, Clear. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
 
 Events: update:modelValue [value: string]; select [value: string]
 
@@ -1541,11 +1545,14 @@ Props:
 - attachments?: boolean = true — Allow attaching files.
 - accept?: string — Same syntax as the input's: "image/*", ".pdf,.txt". Checked on a drop and a paste too.
 - maxBytes?: number — Largest file attached, in bytes; bigger ones are `rejected`.
-- maxFiles?: number = 10
+- maxFiles?: number = 10 — How many files may be attached. One past it is refused (shown and said in the box, `rejected` with cause "count") and the clip's tip says the limit. Live: lowered under the files attached, none is dropped; the last ones are marked over the limit, it is said, and send waits until enough are removed.
 - maxLength?: number
 - maxRows?: number = 10 — Rows the box grows to before it scrolls.
 - labels?: Partial<ChatComposerLabels>
-- ui?: Partial<Record<ChatComposerPart, string>> — Class overrides per part: root, box (the framed field), files (the row of attached files), file (one file chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), field (the LpTextarea, whose own `data-part="control"` it keeps), toolbar (the row under it), attach (the paperclip), counter (characters left), send (the send or stop button), drop (the overlay while files are dragged over).
+- refusalLabels?: Partial<FileRefusalsLabels> — Wording of refused files and of the limit (the kit's `fileRefusals` labels, here for this composer).
+- ui?: Partial<Record<ChatComposerPart, string>> — Class overrides per part: root, box (the framed field), files (the row of attached files), file (one file chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), field (the LpTextarea, whose own `data-part="control"` it keeps), toolbar (the row under it), attach (the paperclip), counter (characters left), send (the send or stop button), drop (the overlay while files are dragged over), refusals (the row of refused files on the box's bottom edge), refused (one refused file's chip).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): on the text, its editing items; anywhere in the box, Attach file… (with `attachments`), Copy draft and Clear all (the text and the files). False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the composer's.
 - modelValue?: string = ""
 - files?: File[] = []
 
@@ -1553,7 +1560,7 @@ Events: update:modelValue [value: string]; send [draft: ChatMessageDraft]; stop 
 
 Slots: #toolbar; #footer
 
-Parts (`ui` prop, lpConfig({ ui: { chatComposer } }), [data-part]): root, box, files, file, thumb, fileIcon, fileName, fileSize, remove, field, toolbar, attach, counter, send, drop
+Parts (`ui` prop, lpConfig({ ui: { chatComposer } }), [data-part]): root, box, files, file, thumb, fileIcon, fileName, fileSize, remove, field, toolbar, attach, counter, send, drop, refusals, refused
 
 Example (ChatComposer):
 ```vue
@@ -1758,7 +1765,7 @@ editable code field — v-model writes back the text, highlighting stays in sync
 and a header toggle flips lock/unlock. Useful for editable config snippets.
 
 Folding: wrap a range in `// #region label` … `// #endregion` markers (or `#`
-for shell/python/yaml/toml) to make it collapsible — handy for boilerplate that
+for shell/python/yaml/toml/properties) to make it collapsible — handy for boilerplate that
 is useful but not essential to the point. The marker lines are removed from the
 output and from copied text. `foldImports` additionally collapses a leading
 import/package block automatically without markers. Regions collapse by default;
@@ -1787,6 +1794,7 @@ Example (CodeBlock):
 <div class="flex flex-col gap-4">
   <LpCodeBlock :model-value="rust" lang="rust" line-numbers title="main.rs" />
   <LpCodeBlock :model-value="py" lang="python" />
+  <LpCodeBlock :model-value="properties" lang="properties" line-numbers title="server.properties" />
   <LpCodeBlock v-model="editable" lang="json" lock-toggle v-model:locked="locked" title="config.json" />
 </div>
 ```
@@ -2213,6 +2221,7 @@ Props:
 - titleImage?: string
 - ui?: Partial<Record<ContextMenuPart, string>> — Classes for the parts: panel, item.
 - noHint?: boolean — Do not count this element as "has a right-click menu" for hint tips: for menus that only hold generic items (a whole table without row actions).
+- touch?: boolean = true — Open on a long press of a finger or a pen. Off for a text field, where a long press is how text is selected and the browser's own menu (paste, look up, spell-check) is what a phone should show.
 
 Events: update:open [open: boolean]
 
@@ -3221,6 +3230,8 @@ Props:
 - size?: "md" | "sm" | "lg" | "inherit" = "md" — `inherit` takes the font of the text around it, for a page title or a heading.
 - labels?: Partial<EditableLabels & { required: string; }>
 - ui?: Partial<Record<EditablePart, string>> = undefined — Class overrides per part: root, display (the text while reading), placeholder (shown when empty), text, loader (the spinner while saving), icon (the pencil), box (the frame while editing), input, notice (where an error shows under it).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Edit and Copy on the text; while editing, the field's own (Cut, Copy, Paste, Select all, Clear). False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the component's.
 
 Events: update:modelValue [value: string]; error [error: unknown]; cancel []; edit []; saved [value: string]
 
@@ -3419,6 +3430,17 @@ Optional, and off unless asked for:
 - `multiple`: Ctrl/Cmd and Shift pick rows into `selection`, by id, so a pick
   outlives its folder being closed or filtered away.
 - `movable`: drag rows onto a folder (mouse only, HTML drag and drop).
+- `@drop-files`: files dragged in from the desktop. Listening is what turns
+  it on. The folder they would land in is marked while they hover (a file's
+  row marks its folder; `dropTarget` can decide otherwise), the empty space
+  around the rows is the top level, and a closed folder held under the drag
+  for a moment (DRAG_HOVER_OPEN_MS) springs open. Rows' own moves are left
+  alone: only a drag carrying files is taken.
+- Live listings: patch `nodes` with `applyFileTreeDelta` instead of building
+  them again, and only the rows that changed render. Either way an entry
+  that appears in a loaded folder grows in and one that goes shrinks out
+  (in `virtual`, it fades in and goes at once); a row with focus that goes
+  hands it to the next. A burst of many at once just lands.
 - `virtual`: renders only the rows in view, for directories of thousands. The
   DOM is flat, so rows state aria-level, aria-setsize and aria-posinset instead
   of nesting in role="group"; aria-setsize stays true for rows not rendered.
@@ -3472,12 +3494,13 @@ Props:
 - multiple?: boolean — Ctrl/Cmd and Shift pick several rows into `selection`.
 - selection?: string[] — Picked ids (v-model:selection), kept while their folders close or filter away.
 - movable?: boolean — Drag rows onto a folder. Emits `move`; the app changes `nodes`. Mouse only.
+- dropTarget?: ((node: FileNode) => FileNode | null) — Where files dragged from the desktop onto a row land (`drop-files`): the folder to mark and hand over, or null when they cannot land there (no mark, no drop). Without it a folder takes them and a file hands them to its folder. The empty space around the rows is the top level.
 - renamable?: boolean — F2 renames the focused row in place. Emits `rename`; the app changes `nodes`.
 - virtual?: boolean — Render only the rows in view. See the note above on what it changes.
 - rowHeight?: number = DEFAULT_ROW_HEIGHT — Height of every row in `virtual` mode, in px.
 - ui?: Partial<Record<FileTreePart, string>> — Classes per part: root, skeleton (a placeholder row while loading), search (the field), breadcrumbs, empty (the empty state), scroller (the scroll area), glide (the selection's sliding highlight), tree (the list), summary (the selection line under it); and each row's: item (its <li>), row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch (an open folder's list).
 
-Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; summary [summary: FileTreeSummary]; rename [node: FileNode, name: string]; update:selected [id: string]; update:expanded [ids: string[]]; collapse [node: FileNode]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]
+Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; summary [summary: FileTreeSummary]; rename [node: FileNode, name: string]; update:selected [id: string]; update:expanded [ids: string[]]; collapse [node: FileNode]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }; #summary FileTreeSummary
 
@@ -3506,12 +3529,19 @@ Example (FileTree):
       v-model:expanded="expanded"
       v-model:checked="checked"
       @expand="onExpand"
+      @drop-files="onDropFiles"
       @summary="(s) => (stats = s.files + ' files / ' + s.dirs + ' folders / ' + s.sizeLabel)"
     />
   </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton size="sm" variant="soft" icon="lucide:file-plus" @click="addLog">Log appears</LpButton>
+    <LpButton size="sm" variant="soft" icon="lucide:file-minus" @click="removeLog">Log goes</LpButton>
+    <LpButton size="sm" variant="soft" icon="lucide:file-pen" @click="touchOptions">options.txt changes</LpButton>
+  </div>
   <p class="text-xs text-muted">
-    "mods" loads lazily · tick a folder to take its whole subtree · right-click a row
+    "mods" loads lazily · tick a folder to take its whole subtree · right-click a row · drop files from the desktop onto a row
   </p>
+  <p class="text-xs text-muted">drop-files event → {{ dropped || '—' }}</p>
   <p class="text-xs text-muted">summary event → {{ stats || '—' }}</p>
 </div>
 ```
@@ -3777,6 +3807,7 @@ Props:
 - disabled?: boolean
 - required?: boolean
 - ui?: Partial<Record<GhostInputPart, string>> — Class overrides per part: host (the wrapper round the field), overlay (the layer the suggestion is drawn on, over the field's text), ghost (the suggested rest), word (one word of it, clickable). LpInput's own parts (root, input, prefix, …) are handed to the field inside.
+- menuItems?: ContextMenuItemDef[] — The app's own items in the right-click menu, below the field's (LpInput's, with "Accept suggestion" while one shows).
 - modelValue?: string = ""
 
 Events: update:modelValue [value: string]; accept [taken: string]
@@ -4575,6 +4606,10 @@ Props:
 - counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute.
 - draftKey?: string — Keep what is typed across a reload under this key (the kit's storage): a half-written message or note survives a refresh. Handed back when the field mounts empty; dropped once it is empty again (sent or cleared).
 - ui?: Partial<Record<InputPart, string>> — Classes for the parts: root (the field's bordered shell), prefix, leading (the leading icon's box), input (the native input), clear (the clear button), counter, suffix.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut, Copy, Paste, Select all, Clear, and Reset to default with `defaultValue`. False leaves the browser's own menu; Shift+right-click shows the browser's one either way (spell-check). Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
+- defaultValue?: string — The value the menu's "Reset to default" puts back.
+- menuCopy?: boolean = undefined — Offer Cut and Copy in the menu. Default: on, but for a masked password.
 
 Events: update:modelValue [value: string]; update:raw [value: string]
 
@@ -5233,7 +5268,7 @@ Props:
 - inspector?: boolean — Show the selected line in an LpLogInspector under the stream. Needs `selectable`.
 - fileName?: string — File name for a download, without its extension.
 - joinTraces?: boolean = true — Fold each stack trace into the line that logged it (Java `at` frames, `Caused by:`, `... n more`, Node and Python frames): one row, one search hit, one in the error count. The row shows its first line with a "+n lines" toggle that opens the rest. On by default; false shows every line as it came.
-- ui?: Partial<Record<LogViewerPart, string>> — Classes for the parts: root, frozen (the held badge), list, row, rail (the level stripe), number, time, level, source, prompt (the › of a typed line), message, hit (a search match), trace (an opened trace), traceToggle, traceBelow (a trace opened from a long stream), gap, gapLoad, inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
+- ui?: Partial<Record<LogViewerPart, string>> — Classes for the parts: root, frozen (the held badge), list, row, rail (the level stripe), number, time, level, source, prompt (the › of a typed line), message, hit (a search match), trace (an opened trace), traceToggle, traceBelow (a trace opened from a long stream), gap, gapLoad, gapReason (why a gap cannot be loaded), inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
 - labels?: Partial<LogViewerLabels>
 - search?: string = "" — The toolbar's search term. Without the toolbar, `highlight` is the term.
 - levels?: LogLevel[] = [] — Levels to show. Empty shows every level.
@@ -5244,7 +5279,7 @@ Props:
 
 Events: filter [by: { source?: string | undefined; level?: LogLevel | undefined; }]; select [payload: { line: LogLine; index: number; }]; update:search [value: string]; update:selection [value: [number, number] | null]; update:levels [value: LogLevel[]]; update:regex [value: boolean]; update:sources [value: string[]]; update:hideInput [value: boolean]; reach-top []; id-click [payload: { kind: LogIdKind; value: string; line: LogLine; }]; gap-load [payload: { line: LogLine; index: number; }]
 
-Parts (`ui` prop, lpConfig({ ui: { logViewer } }), [data-part]): root, frozen, list, row, rail, number, time, level, source, prompt, message, hit, trace, traceToggle, traceBelow, gap, gapLoad, inspector, jump
+Parts (`ui` prop, lpConfig({ ui: { logViewer } }), [data-part]): root, frozen, list, row, rail, number, time, level, source, prompt, message, hit, trace, traceToggle, traceBelow, gap, gapLoad, gapReason, inspector, jump
 
 Example (Log Viewer):
 ```vue
@@ -5292,6 +5327,8 @@ Example (Log Viewer):
   </div>
   <p class="text-xs text-muted">The game server's lines come in raw, ANSI codes and all, and show in colour (named colours follow the theme, 256-colour and true-colour keep theirs). Each trace arrives one line at a time and folds into one entry: press <b>+N lines</b> to open it. Search for <code>socket</code> and the trace opens on its own; the level chips count one error per trace.</p>
   <LpLogViewer :lines="traced" toolbar :join-traces="joined" :show-time="false" height="20rem" />
+  <p class="text-xs text-muted">Gaps: <code>gap: { lines }</code> offers Load (emits <code>gap-load</code>); <code>gap: { unavailable: "why" }</code> says why instead and cannot be loaded.</p>
+  <LpLogViewer :lines="gapLines" :tail="false" height="9rem" @gap-load="loadGap" />
 </div>
 ```
 
@@ -5927,6 +5964,9 @@ Props:
 - size?: "md" | "sm" | "lg" = "md" — Control height, matching LpInput.
 - labels?: Partial<NumberFieldLabels>
 - ui?: Partial<Record<NumberFieldPart, string>> = undefined — Class overrides per part: root (the field box), leading (the icon or `leading` slot), stepper (the − and + buttons), stepperIcon (their glyphs), input, unit.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): the field's editing items, Set to minimum / maximum (with `min` / `max`), Clear, and Reset to default with `defaultValue`. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
+- defaultValue?: number — The number the menu's "Reset to default" puts back.
 
 Events: update:modelValue [value: number | null]; blur [event: FocusEvent]
 
@@ -6094,6 +6134,8 @@ Props:
 - size?: "md" | "sm" | "lg" = "md"
 - labels?: Partial<OtpInputLabels>
 - ui?: Partial<Record<OtpInputPart, string>> = undefined — Class overrides per part: root (the row), cell (one character's place), input (its box), glyph (the drawn character), caret, separator (the dash between groups), capsule (the pill the cells fuse into), verified (the words on it).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Paste code (the code is picked out of the clipboard's text: "Your code: 123 456"), Copy (not with `mask`), Clear. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
 - status?: "error" | "idle" | "success" = "idle" — How the code fared: "success" fuses the cells into a "Verified" capsule, "error" shivers the row and drains the code out; "idle" is plain entry. Bind with `v-model:status`: typing after a refusal sets it back to "idle".
 
 Events: update:modelValue [value: string]; complete [value: string]; update:status [value: "error" | "idle" | "success"]
@@ -6550,6 +6592,8 @@ Props:
 - size?: "md" | "sm" | "lg" — Control height, as on LpInput.
 - labels?: Partial<PasswordInputLabels>
 - ui?: Partial<Record<"toggle", string>> = undefined — Class overrides per part: toggle (the show/hide button). The box, input and slots are LpInput's, styled through `class`.
+- copyable?: boolean — Offer Cut and Copy in the right-click menu. Off by default, as the browser's own menu has them off for a password: the menu offers Show / Hide instead. The rest of the menu is LpInput's (`menu`, `defaultValue`).
+- menuItems?: ContextMenuItemDef[] — The app's own items in the right-click menu, below the field's.
 - visible?: boolean = false — Whether the text shows; bind it to reveal or hide from outside.
 
 Events: update:modelValue [value: string]; update:visible [value: boolean]
@@ -6690,6 +6734,8 @@ Props:
 - searchPlaceholder?: string
 - labels?: Partial<PhoneInputLabels>
 - ui?: Partial<Record<PhoneInputPart, string>> = undefined — Class overrides per part: root (the field box), trigger (the country button), flag (its flag and each option's), chevron, panel (the country list's popover), searchRow (the row holding the search box), search, list (the scrolling options), empty (no match), option (one country), name (its name), dial (its code), input (the number).
+- menu?: boolean = true — The right-click menu on the number (also Shift+F10 / the menu key): Copy in international format (E.164), Copy as shown, Paste, Select all, Clear. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
 
 Events: update:modelValue [value: string]; change [detail: PhoneDetail]
 
@@ -7800,14 +7846,15 @@ Props:
 - invalid?: boolean
 - draftKey?: string = undefined — Keep what is written across a reload under this key (the kit's storage), as LpTextarea's `draftKey`: handed back when the editor starts empty, dropped once it is empty again (sent or cleared). Attached files are not kept (a file cannot be stored), so their chips are left out of the draft. Not with `collaboration`, whose document is already kept by its peers.
 - labels?: Partial<RichEditorLabels> = undefined
-- ui?: Partial<Record<RichEditorPart, string>> = undefined — Class overrides per part, with `variant="field"`: field (the framed box), attach (the paperclip).
+- refusalLabels?: Partial<FileRefusalsLabels> — Wording of refused files and of the file limit (the kit's `fileRefusals` labels, here for this editor).
+- ui?: Partial<Record<RichEditorPart, string>> = undefined — Class overrides per part, with `variant="field"`: field (the framed box), attach (the paperclip), refusals (the row of refused files on the field's bottom edge), refused (one refused file's chip).
 - files?: File[] = [] — With the attachments plugin: the files in the text, in the order they appear (see attachments.ts).
 
-Events: update:modelValue [value: JSONContent]; outline [headings: OutlineHeading[]]; update:files [value: File[]]; rejected [reason: FileRejection[]]; ready [editor: Editor]
+Events: update:modelValue [value: JSONContent]; ready [editor: Editor]; outline [headings: OutlineHeading[]]; update:files [value: File[]]; rejected [reason: FileRejection[]]
 
 Slots: #peer { peer: Collaborator; }
 
-Parts (`ui` prop, lpConfig({ ui: { richEditor } }), [data-part]): field, attach
+Parts (`ui` prop, lpConfig({ ui: { richEditor } }), [data-part]): field, attach, refusals, refused
 
 Example (RichEditor):
 ```vue
@@ -8104,6 +8151,8 @@ Props:
 - maskLength?: number = 24 — How many dots stand for the value while hidden.
 - labels?: Partial<SecretFieldLabels>
 - ui?: Partial<Record<SecretFieldPart, string>> = undefined — Class overrides per part. The display form: root (the box), value (what holds the text), empty (shown with no value), text (the revealed value), mask (the dots), actions (the button row), reveal (show/hide), drain (the auto-hide line along the bottom). Both forms: copy, regenerate (their buttons). The input form's box is LpPasswordInput's, styled through `class`.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Show / Hide and Copy, as the buttons; in the input form, the field's editing items too. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items in the right-click menu, below the field's.
 - revealed?: boolean = false — Shown or hidden; bind it to drive the reveal from outside.
 
 Events: update:modelValue [value: string]; copied [text: string]; update:revealed [value: boolean]
@@ -10626,6 +10675,8 @@ Props:
 - filter?: boolean = true — Filter `options` against the typed text here. Off when the parent narrows them itself.
 - size?: "md" | "sm" | "lg" = "md" — Box height and text size, as LpInput.
 - ui?: Partial<Record<TagsInputPart, string>> = undefined — Class overrides per part: root (the box), tag (one chip), image (a chip's picture), tagText (its label), hint (its muted second word), remove (its ×), input (where tags are typed), panel (the suggestions popover), loading (the line shown while they load), option (one suggestion).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key). On a tag: Copy, Edit (back into the field as text), Remove. On the field: its editing items, Copy all, Clear all. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's (on the field, not on a tag).
 
 Events: update:modelValue [value: string[]]; search [text: string]; blur [event: FocusEvent]; reject [rejected: TagRejection[]]
 
@@ -10704,27 +10755,31 @@ Props:
 - required?: boolean — Marks the label with the required indicator; the attribute still reaches the <textarea> for native validation.
 - autosize?: boolean — Grows with what is typed, wrapped lines included, from `rows` up to `maxRows`, then scrolls; the drag handle goes, since the height is the text's. For a composer, where a fixed box is either cramped or empty.
 - maxRows?: number = 8
-- counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box.
+- counter?: boolean — Count characters as they are typed, "n/max" with the `maxlength` attribute: under the box, or with `attachments` inside its frame, at the bottom end beside the paperclip, on a line of its own under the text.
 - draftKey?: string — Keep what is typed across a reload under this key (the kit's storage): a half-written message or note survives a refresh. Handed back when the field mounts empty; dropped once it is empty again (sent or cleared).
 - attachments?: boolean — Files can be attached: pasted, dropped on the box or picked with the paperclip in its corner, and listed under it as chips (`v-model:files`).
 - attachmentsPlace?: "below" | "inside" = "below" — Where attached files show. `below`: chips under the box. `inside`: the box's frame takes in the chips above the text, so the pictures sit in the field with the words, as in a message composer.
 - accept?: string — Same syntax as a file input's: "image/*", ".pdf,.txt". Checked on a paste and a drop too.
 - maxBytes?: number — Largest file attached, in bytes; bigger ones are `rejected`.
-- maxFiles?: number = 10
+- maxFiles?: number = 10 — How many files may be attached. A file past it is refused (shown and said as any refusal, `rejected` with cause "count") and the paperclip says the limit is reached. Live: raised, more fit; lowered under the files already attached, none is dropped: the last ones past it are marked over the limit (and it is said) until enough are removed.
 - labels?: Partial<TextareaLabels>
-- ui?: Partial<Record<TextareaPart, string>> = undefined — Class overrides per part: control (the <textarea>), counter (the row holding the character count). With `attachments`: files (the row of chips), file (one chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), attach (the paperclip), drop (the overlay while files are dragged over), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace="inside"`). The label and messages are LpFormField's.
+- refusalLabels?: Partial<FileRefusalsLabels> — Wording of refused files and of the limit (the kit's `fileRefusals` labels, here for this field).
+- ui?: Partial<Record<TextareaPart, string>> = undefined — Class overrides per part: control (the <textarea>), counter (the row holding the character count). With `attachments`: files (the row of chips), file (one chip), thumb (an image's preview), fileIcon (the icon of a file that is not an image), fileName, fileSize, remove (a chip's remove button), attach (the paperclip), drop (the overlay while files are dragged over), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace="inside"`), refusals (the row of refused files on the frame's bottom edge), refused (one refused file's chip). The label and messages are LpFormField's.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut, Copy, Paste, Select all, Clear, Reset to default with `defaultValue`, and "Attach file…" with `attachments`. False leaves the browser's own menu; Shift+right-click shows the browser's one either way (spell-check).
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
+- defaultValue?: string — The text the menu's "Reset to default" puts back.
 - files?: File[] = []
 
 Events: update:modelValue [value: string]; update:files [value: File[]]; rejected [reason: FileRejection[]]
 
-Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter, frame, files, file, thumb, fileIcon, fileName, fileSize, remove, attach, drop
+Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter, frame, files, file, thumb, fileIcon, fileName, fileSize, remove, attach, drop, refusals, refused
 
 Example (Textarea):
 ```vue
 <div class="w-80">
   <LpTextarea v-model="value" label="Billing address" hint="Street, building, apt." placeholder="Multi-line…" />
   <LpTextarea v-model="value" label="Broadcast" counter maxlength="200" placeholder="Server restarts in 5 minutes…" />
-  <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" label="Bug report" hint="Paste or drop screenshots." :rows="3" />
+  <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" :max-files="3" counter maxlength="500" label="Bug report" hint="Paste or drop up to three screenshots." :rows="3" />
   <LpTextarea v-model="message" v-model:files="pictures" attachments attachments-place="inside" accept="image/*" label="Message" hint="The pictures sit in the field, above the text." autosize :rows="2" />
 </div>
 ```
@@ -11693,15 +11748,19 @@ Pairs with useUploadQueue (which runs them) and LpDropzone (which takes them).
   removed. While it sends, the chip fills with the brand tint from its
   start edge as far as it has got; once through the fill fades. The icon
   turns over into the outcome. A row's right-click menu holds the same actions.
+- A chunked upload (useUploadQueue `chunked`) counts chunks instead of bytes
+  ("5 of 12 chunks"), says "Reconnecting" while a dropped chunk waits for
+  its retry, and carries a "Resumed" tag when it continued an upload
+  interrupted before; the row has `data-resumed` and `data-retrying` then.
 
 Props:
 - items: UploadItem[]
 - labels?: Partial<UploadListLabels>
-- ui?: Partial<Record<UploadListPart, string>> — Class overrides per part: root (the list), row (one file's item), chip (its box), fill (the progress behind it), icon (the status glyph), body (the name and error column), line (the name and status row), name, status (sizes, waiting, canceled), error (the failure line), action (the cancel, retry and remove buttons).
+- ui?: Partial<Record<UploadListPart, string>> — Class overrides per part: root (the list), row (one file's item), chip (its box), fill (the progress behind it), icon (the status glyph), body (the name and error column), line (the name and status row), name, status (sizes, chunks, waiting, canceled), badge (the "Resumed" tag), error (the failure line), action (the cancel, retry and remove buttons).
 
 Events: cancel [id: string]; remove [id: string]; retry [id: string]
 
-Parts (`ui` prop, lpConfig({ ui: { uploadList } }), [data-part]): root, row, chip, fill, icon, body, line, name, status, error, action
+Parts (`ui` prop, lpConfig({ ui: { uploadList } }), [data-part]): root, row, chip, fill, icon, body, line, name, status, badge, error, action
 
 Example (Upload list):
 ```vue

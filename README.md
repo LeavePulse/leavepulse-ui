@@ -657,7 +657,7 @@ from the comment that opens the component.
 - `LpServiceNode`: Custom Vue Flow node for a SERVICE inside a host frame on LpTopologyCanvas.
 - `LpThemeStudioSection`: One row of LpThemeStudio: a label and its controls.
 - `LpToaster`: Where toasts appear; mount it once near the app root.
-- `LpTopologyCanvas`: A declarative infra topology graph on Vue Flow (the engine n8n & NetBird use), themed with kit tokens.
+- `LpTopologyCanvas`: The search field only when `search` is on: a canvas without it never loads the field and its menu.
 - `LpWindow`: A floating panel over the page that the page keeps working under: a log tail beside a dashboard, a console, a reference next to a form.
 - `LpWorkspaceSwitcher`: The menu for useWorkspaces: which layout is showing, the others, and making, copying, renaming and deleting them.
 

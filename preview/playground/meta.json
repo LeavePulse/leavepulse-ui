@@ -491,6 +491,19 @@
     "type": "Partial<Record<AddressInputPart, string>> | undefined",
     "required": false,
     "description": "Class overrides per part: root (the group), line (the street row), search (the\nstreet autocomplete), mapButton (the square map button beside it), cityRow (the\ncity and postal code row), mapRow (the row under the country), coords (the\npicked point), preview (the address read back in the map dialog)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menus: each part's own field menu, and on all of them\n(and on the group) Copy as one line and Pick on map. False leaves the\nbrowser's own menus."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the address's."
    }
   ],
   "events": [
@@ -1268,6 +1281,19 @@
     "type": "Partial<Record<AutocompletePart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: panel (`w-96` unpins it from the field's width), list, option, empty."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut,\nCopy, Paste, Select all, Clear. False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's."
    }
   ],
   "events": [
@@ -2919,7 +2945,8 @@
     "name": "maxFiles",
     "type": "number | undefined",
     "required": false,
-    "default": "10"
+    "default": "10",
+    "description": "How many files may be attached. One past it is refused (shown and said\nin the box, `rejected` with cause \"count\") and the clip's tip says the\nlimit. Live: lowered under the files attached, none is dropped; the\nlast ones are marked over the limit, it is said, and send waits until\nenough are removed."
    },
    {
     "name": "maxLength",
@@ -2939,10 +2966,29 @@
     "required": false
    },
    {
+    "name": "refusalLabels",
+    "type": "Partial<FileRefusalsLabels> | undefined",
+    "required": false,
+    "description": "Wording of refused files and of the limit (the kit's `fileRefusals` labels, here for this composer)."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<ChatComposerPart, string>> | undefined",
     "required": false,
-    "description": "Class overrides per part: root, box (the framed field), files (the row\nof attached files), file (one file chip), thumb (an image's preview),\nfileIcon (the icon of a file that is not an image), fileName, fileSize,\nremove (a chip's remove button), field (the LpTextarea, whose own\n`data-part=\"control\"` it keeps), toolbar (the row\nunder it), attach (the paperclip), counter (characters left), send (the\nsend or stop button), drop (the overlay while files are dragged over)."
+    "description": "Class overrides per part: root, box (the framed field), files (the row\nof attached files), file (one file chip), thumb (an image's preview),\nfileIcon (the icon of a file that is not an image), fileName, fileSize,\nremove (a chip's remove button), field (the LpTextarea, whose own\n`data-part=\"control\"` it keeps), toolbar (the row\nunder it), attach (the paperclip), counter (characters left), send (the\nsend or stop button), drop (the overlay while files are dragged over),\nrefusals (the row of refused files on the box's bottom edge), refused\n(one refused file's chip)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): on the text, its\nediting items; anywhere in the box, Attach file… (with `attachments`),\nCopy draft and Clear all (the text and the files). False leaves the\nbrowser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the composer's."
    },
    {
     "name": "modelValue",
@@ -3006,7 +3052,9 @@
     "attach",
     "counter",
     "send",
-    "drop"
+    "drop",
+    "refusals",
+    "refused"
    ]
   }
  },
@@ -4385,6 +4433,13 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Do not count this element as \"has a right-click menu\" for hint tips: for\nmenus that only hold generic items (a whole table without row actions)."
+   },
+   {
+    "name": "touch",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Open on a long press of a finger or a pen. Off for a text field, where a\nlong press is how text is selected and the browser's own menu (paste,\nlook up, spell-check) is what a phone should show."
    }
   ],
   "events": [
@@ -6232,6 +6287,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root, display (the text while reading), placeholder\n(shown when empty), text, loader (the spinner while saving), icon (the pencil),\nbox (the frame while editing), input, notice (where an error shows under it)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Edit and Copy on\nthe text; while editing, the field's own (Cut, Copy, Paste, Select all,\nClear). False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the component's."
    }
   ],
   "events": [
@@ -6700,6 +6768,12 @@
     "description": "Drag rows onto a folder. Emits `move`; the app changes `nodes`. Mouse only."
    },
    {
+    "name": "dropTarget",
+    "type": "((node: FileNode) => FileNode | null) | undefined",
+    "required": false,
+    "description": "Where files dragged from the desktop onto a row land (`drop-files`):\nthe folder to mark and hand over, or null when they cannot land there\n(no mark, no drop). Without it a folder takes them and a file hands\nthem to its folder. The empty space around the rows is the top level."
+   },
+   {
     "name": "renamable",
     "type": "boolean | undefined",
     "required": false,
@@ -6777,6 +6851,10 @@
    {
     "name": "load-error",
     "type": "[node: FileNode, error: unknown]"
+   },
+   {
+    "name": "drop-files",
+    "type": "[drop: FileTreeDropFiles]"
    }
   ],
   "slots": [
@@ -7431,6 +7509,12 @@
     "type": "Partial<Record<GhostInputPart, string>> | undefined",
     "required": false,
     "description": "Class overrides per part: host (the wrapper round the field), overlay\n(the layer the suggestion is drawn on, over the field's text), ghost (the\nsuggested rest), word (one word of it, clickable). LpInput's own parts\n(root, input, prefix, …) are handed to the field inside."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items in the right-click menu, below the field's (LpInput's, with \"Accept suggestion\" while one shows)."
    },
    {
     "name": "modelValue",
@@ -8556,6 +8640,32 @@
     "type": "Partial<Record<InputPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the field's bordered shell), prefix,\nleading (the leading icon's box), input (the native input), clear (the\nclear button), counter, suffix."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut,\nCopy, Paste, Select all, Clear, and Reset to default with\n`defaultValue`. False leaves the browser's own menu; Shift+right-click\nshows the browser's one either way (spell-check). Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The value the menu's \"Reset to default\" puts back."
+   },
+   {
+    "name": "menuCopy",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Offer Cut and Copy in the menu. Default: on, but for a masked password."
    }
   ],
   "events": [
@@ -9759,7 +9869,7 @@
     "name": "ui",
     "type": "Partial<Record<LogViewerPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, frozen (the held badge), list, row, rail\n(the level stripe), number, time, level, source, prompt (the › of a typed\nline), message, hit (a search match), trace (an opened trace), traceToggle,\ntraceBelow (a trace opened from a long stream), gap, gapLoad, inspector,\njump (the jump-to-latest pill). A row stays 20px tall in a long stream."
+    "description": "Classes for the parts: root, frozen (the held badge), list, row, rail\n(the level stripe), number, time, level, source, prompt (the › of a typed\nline), message, hit (a search match), trace (an opened trace), traceToggle,\ntraceBelow (a trace opened from a long stream), gap, gapLoad, gapReason\n(why a gap cannot be loaded), inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream."
    },
    {
     "name": "labels",
@@ -9876,6 +9986,7 @@
     "traceBelow",
     "gap",
     "gapLoad",
+    "gapReason",
     "inspector",
     "jump"
    ]
@@ -11155,6 +11266,25 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the field box), leading (the icon or `leading`\nslot), stepper (the − and + buttons), stepperIcon (their glyphs), input, unit."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): the field's editing\nitems, Set to minimum / maximum (with `min` / `max`), Clear, and Reset\nto default with `defaultValue`. False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The number the menu's \"Reset to default\" puts back."
    }
   ],
   "events": [
@@ -11369,6 +11499,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the row), cell (one character's place), input\n(its box), glyph (the drawn character), caret, separator (the dash between\ngroups), capsule (the pill the cells fuse into), verified (the words on it)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Paste code (the\ncode is picked out of the clipboard's text: \"Your code: 123 456\"),\nCopy (not with `mask`), Clear. False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's."
    },
    {
     "name": "status",
@@ -11876,6 +12019,18 @@
     "description": "Class overrides per part: toggle (the show/hide button). The box, input and slots are LpInput's, styled through `class`."
    },
    {
+    "name": "copyable",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Offer Cut and Copy in the right-click menu. Off by default, as the\nbrowser's own menu has them off for a password: the menu offers Show /\nHide instead. The rest of the menu is LpInput's (`menu`, `defaultValue`)."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items in the right-click menu, below the field's."
+   },
+   {
     "name": "visible",
     "type": "boolean | undefined",
     "required": false,
@@ -12102,6 +12257,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the field box), trigger (the country button),\nflag (its flag and each option's), chevron, panel (the country list's popover),\nsearchRow (the row holding the search box), search, list (the scrolling\noptions), empty (no match), option (one country), name (its name), dial (its\ncode), input (the number)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on the number (also Shift+F10 / the menu key):\nCopy in international format (E.164), Copy as shown, Paste, Select all,\nClear. False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's."
    }
   ],
   "events": [
@@ -13950,11 +14118,17 @@
     "default": "undefined"
    },
    {
+    "name": "refusalLabels",
+    "type": "Partial<FileRefusalsLabels> | undefined",
+    "required": false,
+    "description": "Wording of refused files and of the file limit (the kit's `fileRefusals` labels, here for this editor)."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<RichEditorPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part, with `variant=\"field\"`: field (the framed box), attach (the paperclip)."
+    "description": "Class overrides per part, with `variant=\"field\"`: field (the framed box),\nattach (the paperclip), refusals (the row of refused files on the\nfield's bottom edge), refused (one refused file's chip)."
    },
    {
     "name": "files",
@@ -13970,6 +14144,10 @@
     "type": "[value: JSONContent]"
    },
    {
+    "name": "ready",
+    "type": "[editor: Editor]"
+   },
+   {
     "name": "outline",
     "type": "[headings: OutlineHeading[]]"
    },
@@ -13980,10 +14158,6 @@
    {
     "name": "rejected",
     "type": "[reason: FileRejection[]]"
-   },
-   {
-    "name": "ready",
-    "type": "[editor: Editor]"
    }
   ],
   "slots": [
@@ -13996,7 +14170,9 @@
    "key": "richEditor",
    "parts": [
     "field",
-    "attach"
+    "attach",
+    "refusals",
+    "refused"
    ]
   }
  },
@@ -14404,6 +14580,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part. The display form: root (the box), value (what holds\nthe text), empty (shown with no value), text (the revealed value), mask (the\ndots), actions (the button row), reveal (show/hide), drain (the auto-hide line\nalong the bottom). Both forms: copy, regenerate (their buttons). The input\nform's box is LpPasswordInput's, styled through `class`."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Show / Hide and\nCopy, as the buttons; in the input form, the field's editing items too.\nFalse leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items in the right-click menu, below the field's."
    },
    {
     "name": "revealed",
@@ -18579,6 +18768,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the box), tag (one chip), image (a chip's\npicture), tagText (its label), hint (its muted second word), remove (its ×),\ninput (where tags are typed), panel (the suggestions popover), loading (the\nline shown while they load), option (one suggestion)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key). On a tag: Copy,\nEdit (back into the field as text), Remove. On the field: its editing\nitems, Copy all, Clear all. False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's (on the field, not on a tag)."
    }
   ],
   "events": [
@@ -18835,7 +19037,7 @@
     "name": "counter",
     "type": "boolean | undefined",
     "required": false,
-    "description": "Count characters as they are typed, \"n/max\" with the `maxlength` attribute, under the box."
+    "description": "Count characters as they are typed, \"n/max\" with the `maxlength`\nattribute: under the box, or with `attachments` inside its frame, at the\nbottom end beside the paperclip, on a line of its own under the text."
    },
    {
     "name": "draftKey",
@@ -18876,7 +19078,8 @@
     "name": "maxFiles",
     "type": "number | undefined",
     "required": false,
-    "default": "10"
+    "default": "10",
+    "description": "How many files may be attached. A file past it is refused (shown and said\nas any refusal, `rejected` with cause \"count\") and the paperclip says the\nlimit is reached. Live: raised, more fit; lowered under the files already\nattached, none is dropped: the last ones past it are marked over the limit\n(and it is said) until enough are removed."
    },
    {
     "name": "labels",
@@ -18884,11 +19087,36 @@
     "required": false
    },
    {
+    "name": "refusalLabels",
+    "type": "Partial<FileRefusalsLabels> | undefined",
+    "required": false,
+    "description": "Wording of refused files and of the limit (the kit's `fileRefusals` labels, here for this field)."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<TextareaPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part: control (the <textarea>), counter (the row\nholding the character count). With `attachments`: files (the row of\nchips), file (one chip), thumb (an image's preview), fileIcon (the icon of\na file that is not an image), fileName, fileSize, remove (a chip's remove\nbutton), attach (the paperclip), drop (the overlay while files are dragged\nover), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace=\"inside\"`). The label and messages are LpFormField's."
+    "description": "Class overrides per part: control (the <textarea>), counter (the row\nholding the character count). With `attachments`: files (the row of\nchips), file (one chip), thumb (an image's preview), fileIcon (the icon of\na file that is not an image), fileName, fileSize, remove (a chip's remove\nbutton), attach (the paperclip), drop (the overlay while files are dragged\nover), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace=\"inside\"`),\nrefusals (the row of refused files on the frame's bottom edge), refused (one\nrefused file's chip). The label and messages are LpFormField's."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut,\nCopy, Paste, Select all, Clear, Reset to default with `defaultValue`, and\n\"Attach file…\" with `attachments`. False leaves the browser's own menu;\nShift+right-click shows the browser's one either way (spell-check)."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The text the menu's \"Reset to default\" puts back."
    },
    {
     "name": "files",
@@ -18926,7 +19154,9 @@
     "fileSize",
     "remove",
     "attach",
-    "drop"
+    "drop",
+    "refusals",
+    "refused"
    ]
   }
  },
@@ -20457,7 +20687,7 @@
     "name": "ui",
     "type": "Partial<Record<UploadListPart, string>> | undefined",
     "required": false,
-    "description": "Class overrides per part: root (the list), row (one file's item), chip (its\nbox), fill (the progress behind it), icon (the status glyph), body (the name and\nerror column), line (the name and status row), name, status (sizes, waiting,\ncanceled), error (the failure line), action (the cancel, retry and remove buttons)."
+    "description": "Class overrides per part: root (the list), row (one file's item), chip (its\nbox), fill (the progress behind it), icon (the status glyph), body (the name and\nerror column), line (the name and status row), name, status (sizes, chunks, waiting,\ncanceled), badge (the \"Resumed\" tag), error (the failure line), action (the\ncancel, retry and remove buttons)."
    }
   ],
   "events": [
@@ -20487,6 +20717,7 @@
     "line",
     "name",
     "status",
+    "badge",
     "error",
     "action"
    ]
