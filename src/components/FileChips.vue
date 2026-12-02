@@ -57,6 +57,9 @@ import { useClipboard } from "../composables/useClipboard"
 import { downloadFile } from "./exportData"
 import { formatBytes } from "./format"
 
+// Several roots (the list, the lightbox, the editor): the host's class and markers go on the list.
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps<{
   files: File[]
   ui: Record<FileChipPart, string>
@@ -125,6 +128,7 @@ const menuOf = (file: File): ContextMenuItemDef[] => [
 
 <template>
   <TransitionGroup
+    v-bind="$attrs"
     tag="ul"
     :class="ui.files"
     data-part="files"
