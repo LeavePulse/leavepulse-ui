@@ -58,6 +58,7 @@ import { useReveal } from "../composables/useReveal"
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui"
 import DropzoneLinkField from "./DropzoneLinkField.vue"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import { inTextField } from "../composables/textEntry"
 import { pastedFiles, useFileDrop, type FileRejection } from "../composables/useFileDrop"
@@ -594,16 +595,20 @@ const guardOutside = useOutsideGuard()
             data-part="icon"
           />
           <span v-if="title" :class="ui.title" data-part="title">{{ title }}</span>
-          <span v-if="hint || links" :class="ui.hint" data-part="hint">
-            {{ hint }}<template v-if="hint && links"> · </template><button
-              v-if="links"
-              type="button"
-              :class="ui.link"
-              data-part="link"
-              :disabled="disabled"
-              @click.stop="startLink"
-            >{{ labels.orLink }}</button>
-          </span>
+          <!-- Switching `links` slides the link in after the hint, or folds the whole line when it is all there is. -->
+          <LpCollapse :open="!!hint || links" class="flow-root">
+            <span :class="ui.hint" data-part="hint">
+              {{ hint }}<LpCollapse :open="links" axis="width" class="inline-flex align-baseline">
+                <span class="whitespace-pre"><template v-if="hint">{{ " · " }}</template><button
+                  type="button"
+                  :class="ui.link"
+                  data-part="link"
+                  :disabled="disabled || !links"
+                  @click.stop="startLink"
+                >{{ labels.orLink }}</button></span>
+              </LpCollapse>
+            </span>
+          </LpCollapse>
         </slot>
       </div>
     </Transition>
