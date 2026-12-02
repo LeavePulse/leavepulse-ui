@@ -105,3 +105,43 @@ test("addon list: a hand-placed file has no Update or Remove; Remove asks first"
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click()
   await expect(log(page)).toContainText("uninstall mo-0000")
 })
+
+test("addon list: not toggleable has no switch and no Enable / Disable; the source reads through sourceLabel", async ({ page }) => {
+  const list = page.getByTestId("staged")
+  await expect(list.getByRole("switch")).toHaveCount(0)
+  await expect(list.getByRole("columnheader", { name: "On" })).toHaveCount(0)
+  await expect(page.getByTestId("list").getByRole("switch").first()).toBeVisible()
+  const geyser = list.getByRole("row", { name: /Geyser/ })
+  await expect(geyser).toContainText("HANGAR")
+  await expect(list.getByRole("row", { name: /Chunky/ })).toContainText("MODRINTH")
+  await expect(list.getByRole("row", { name: /server-utils/ })).toContainText("Placed by hand")
+  await geyser.click({ button: "right" })
+  await expect(page.getByRole("menuitem", { name: "Copy name" })).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: /^(Enable|Disable)$/ })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+})
+
+test("addon list: a badge per state; a removing row is dimmed with Update and Remove held", async ({ page }) => {
+  const list = page.getByTestId("staged")
+  const badge = (name: RegExp) => list.getByRole("row", { name }).locator("[data-lp-addon-state-badge]")
+  await expect(badge(/Geyser/)).toHaveText("Installs at next start")
+  await expect(badge(/EssentialsX/)).toHaveText("Removed at next start")
+  await expect(badge(/Chunky/)).toHaveText("Failed to install")
+  await expect(badge(/LuckPerms/)).toHaveCount(0)
+
+  const going = list.getByRole("row", { name: /EssentialsX/ })
+  await expect(going.locator("[data-part=name]")).toHaveCSS("opacity", "0.6")
+  await expect(going.locator("[data-lp-addon-update]")).toBeDisabled()
+  await expect(going.locator("[data-lp-addon-remove]")).toBeDisabled()
+  await going.focus()
+  await page.keyboard.press("Shift+F10")
+  await expect(page.getByRole("menuitem", { name: "Remove", exact: true })).toHaveAttribute("aria-disabled", "true")
+  await expect(page.getByRole("menuitem", { name: "Update", exact: true })).toHaveAttribute("aria-disabled", "true")
+  await expect(page.getByRole("menuitem", { name: "Copy name", exact: true })).not.toHaveAttribute("aria-disabled", "true")
+  await page.keyboard.press("Escape")
+
+  // Update all offers only the add-on that is not on its way out.
+  await expect(list.locator("[data-lp-update-all]")).toHaveText(/\(1\)/)
+  await list.getByRole("row", { name: /Chunky/ }).locator("[data-lp-addon-remove]").click()
+  await expect(log(page)).toContainText("stage-remove mo-0030")
+})

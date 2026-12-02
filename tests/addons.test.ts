@@ -7,10 +7,12 @@ import {
   addonInitials,
   addonInPlan,
   addonKey,
+  addonLocked,
   addonMatches,
   addonPlanName,
   addonSide,
   addonsByKey,
+  addonStateBadge,
   addonVersionKey,
   addonVersionsShown,
   clearAddonFilters,
@@ -157,6 +159,25 @@ describe("installed", () => {
 
   test("picks by key in the list's order", () => {
     expect(addonsByKey(list, ["modrinth:c", "modrinth:a"]).map((a) => a.name)).toEqual(["A", "C"])
+  })
+
+  test("an add-on on its way out is locked and left out of Update all", () => {
+    const going: InstalledAddon = { ...list[0]!, state: "removing" }
+    expect(addonLocked(going)).toBe(true)
+    expect(addonLocked({ state: "pending" })).toBe(false)
+    expect(addonLocked({ state: "failed" })).toBe(false)
+    expect(addonLocked({})).toBe(false)
+    expect(updatableAddons([going, list[1]!])).toEqual([])
+    expect(updatableAddons([{ ...list[0]!, state: "pending" }]).map((a) => a.name)).toEqual(["A"])
+  })
+
+  test("a badge per state, none for an add-on in place", () => {
+    expect(addonStateBadge({})).toBeNull()
+    expect(addonStateBadge({ state: "applied" })).toBeNull()
+    expect(addonStateBadge({ state: "pending" })).toEqual({ label: "statePending", tone: "info" })
+    expect(addonStateBadge({ state: "removing" })).toEqual({ label: "stateRemoving", tone: "neutral" })
+    expect(addonStateBadge({ state: "failed" })).toEqual({ label: "stateFailed", tone: "danger" })
+    for (const state of ["pending", "removing", "failed"] as const) expect(ADDON_LABELS[addonStateBadge({ state })!.label].length).toBeGreaterThan(0)
   })
 })
 

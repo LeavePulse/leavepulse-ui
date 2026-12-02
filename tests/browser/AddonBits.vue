@@ -16,7 +16,7 @@ import {
   type AddonVersionRef,
   type InstalledAddon,
 } from "../../src"
-import { addonDependencies, addonHits, addonNames, addonPlan, addonProject, addonVersions, installedAddons } from "../../preview/playground/support/addons"
+import { addonDependencies, addonHits, addonNames, addonPlan, addonProject, addonVersions, installedAddons, stagedAddons } from "../../preview/playground/support/addons"
 
 const PAGE = 10
 const query = ref("")
@@ -45,6 +45,7 @@ function removeFromPlan(r: AddonVersionRef) {
 
 const version = ref<string | undefined>()
 const installed = ref<InstalledAddon[]>(structuredClone(installedAddons))
+const staged = ref<InstalledAddon[]>(structuredClone(stagedAddons))
 </script>
 
 <template>
@@ -85,6 +86,16 @@ const installed = ref<InstalledAddon[]>(structuredClone(installedAddons))
       @remove="(r) => say(`uninstall ${r.id}`)"
       @update="(r) => say(`update ${r.id}`)"
       @toggle="(r, on) => say(`enable ${r.id} ${on}`)"
+    />
+
+    <LpAddonList
+      data-testid="staged"
+      :addons="staged"
+      :toggleable="false"
+      :confirm-remove="false"
+      :source-label="(a) => (a.source === 'manual' ? '' : a.ref.provider.toUpperCase())"
+      @remove="(r) => say(`stage-remove ${r.id}`)"
+      @update="(r) => say(`stage-update ${r.id}`)"
     />
     <LpConfirmHost />
   </div>

@@ -497,6 +497,9 @@ export const pl: KitLabels = {
     removeConfirm: "Usunąć {name}?",
     removeConfirmHint: "Plik zostanie usunięty. Można go ponownie zainstalować z katalogu.",
     installedEmpty: "Brak zainstalowanych dodatków",
+    statePending: "Zainstaluje się przy następnym uruchomieniu",
+    stateRemoving: "Zostanie usunięty przy następnym uruchomieniu",
+    stateFailed: "Nie udało się zainstalować",
   },
   notifications: {
     title: "Powiadomienia",

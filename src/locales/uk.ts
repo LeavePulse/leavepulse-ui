@@ -771,6 +771,9 @@ export const uk: KitLabels = {
     removeConfirm: "Видалити {name}?",
     removeConfirmHint: "Файл буде видалено. Його можна знову встановити з каталогу.",
     installedEmpty: "Доповнень не встановлено",
+    statePending: "Встановиться під час наступного запуску",
+    stateRemoving: "Буде видалено під час наступного запуску",
+    stateFailed: "Не вдалося встановити",
   },
   notifications: {
     title: "Сповіщення",

@@ -494,6 +494,9 @@ export const de: KitLabels = {
     removeConfirm: "{name} entfernen?",
     removeConfirmHint: "Die Datei wird gelöscht. Sie kann aus dem Katalog erneut installiert werden.",
     installedEmpty: "Keine Add-ons installiert",
+    statePending: "Wird beim nächsten Start installiert",
+    stateRemoving: "Wird beim nächsten Start entfernt",
+    stateFailed: "Installation fehlgeschlagen",
   },
   notifications: {
     title: "Mitteilungen",

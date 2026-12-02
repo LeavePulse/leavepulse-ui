@@ -746,6 +746,19 @@
     "description": "Ask before Remove. Default true."
    },
    {
+    "name": "toggleable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Add-ons can be switched on and off. Default true. False drops the On\ncolumn, Enable / Disable from the row menu and the bulk Enable / Disable."
+   },
+   {
+    "name": "sourceLabel",
+    "type": "((addon: InstalledAddon) => string) | undefined",
+    "required": false,
+    "description": "How the Source column and its filter name an add-on's source (\"hangar\" ->\n\"Hangar\"). Called for every row, hand-placed ones included; an empty\nstring keeps the default: \"Placed by hand\", else the provider as given\n(and Catalogue / Placed by hand in the filter)."
+   },
+   {
     "name": "rowMenu",
     "type": "((addon: InstalledAddon) => ContextMenuItemDef[]) | undefined",
     "required": false,
