@@ -73,6 +73,8 @@ const props = withDefaults(defineProps<{
   menu?: boolean
   /** The app's own items, below the box's. */
   menuItems?: ContextMenuItemDef[]
+  /** Marks the label (a red *) and the control (aria-required); inside a required LpFormField with a label, the field's mark stands alone. */
+  required?: boolean
   /** What the menu's "Reset to default" puts back. Default: unticked. */
   defaultValue?: boolean
 }>(), { palette: undefined, ui: undefined, menu: true })
@@ -150,7 +152,7 @@ const parts = computed(() => {
 })
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid, id: props.id,
-  required: isAttrOn(rest.value.required),
+  required: (props.required || isAttrOn(rest.value.required)),
   disabled: props.disabled,
 }))
 const descriptionId = `${useId()}-description`
@@ -160,7 +162,7 @@ const describedBy = computed(() =>
 // `required` marks the label as LpFormField marks its own; the box says aria-required.
 const outerField = useField()
 const labelled = computed(() => !!(props.label || slots.default))
-const requiredMark = computed(() => ownRequiredMark(isAttrOn(rest.value.required), labelled.value, outerField?.value))
+const requiredMark = computed(() => ownRequiredMark((props.required || isAttrOn(rest.value.required)), labelled.value, outerField?.value))
 // The error under a labelled box starts where the words do (box 18px + gap-2), not under the box.
 const MESSAGE_INSET = "ps-[calc(18px+0.5rem)]"
 

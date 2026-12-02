@@ -64,6 +64,8 @@ const props = withDefaults(
     menu?: boolean
     /** The app's own items, below the switch's. */
     menuItems?: ContextMenuItemDef[]
+    /** Marks the label (a red *) and the control (aria-required); inside a required LpFormField with a label, the field's mark stands alone. */
+    required?: boolean
     /** What the menu's "Reset to default" puts back. Default: off. */
     defaultValue?: boolean
   }>(),
@@ -115,12 +117,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => (labelled.value ?
 // `required` arrives as an attribute, as on LpCheckbox: read here, or the
 // field's own flag bound after `rest` would overwrite it with false.
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, id: typeof rest.value.id === "string" ? rest.value.id : undefined,
-  required: isAttrOn(rest.value.required),
+  required: (props.required || isAttrOn(rest.value.required)),
   disabled: props.disabled,
 }))
 // The label takes the mark LpFormField gives its own; the switch says aria-required.
 const outerField = useField()
-const requiredMark = computed(() => ownRequiredMark(isAttrOn(rest.value.required), !!(props.label || slots.default), outerField?.value))
+const requiredMark = computed(() => ownRequiredMark((props.required || isAttrOn(rest.value.required)), !!(props.label || slots.default), outerField?.value))
 // With the words after the track, an error under them starts where they do
 // (track w-9 + gap-2), as on LpCheckbox; text first already lines up.
 const messageInset = computed(() => (labelled.value && props.labelPosition === "end" ? "ps-[calc(2.25rem+0.5rem)]" : undefined))

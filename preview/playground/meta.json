@@ -3246,7 +3246,7 @@
     "name": "description",
     "type": "string | undefined",
     "required": false,
-    "description": "Secondary line under the label, as on LpSwitch."
+    "description": "Secondary line under the label, as on LpSwitch. The `description` slot replaces it (a line with a link)."
    },
    {
     "name": "id",
@@ -3285,6 +3285,12 @@
     "description": "The app's own items, below the box's."
    },
    {
+    "name": "required",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks the label (a red *) and the control (aria-required); inside a required LpFormField with a label, the field's mark stands alone."
+   },
+   {
     "name": "defaultValue",
     "type": "boolean | undefined",
     "required": false,
@@ -3316,6 +3322,10 @@
   "slots": [
    {
     "name": "default",
+    "type": "{}"
+   },
+   {
+    "name": "description",
     "type": "{}"
    }
   ],
@@ -13863,7 +13873,7 @@
     "type": "Partial<Record<RadioGroupPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part: root (the group), option (one option's row or card),\ncontrol (the round box), indicator (what holds the dot), dot (the filled centre),\nicon, text (the label and description column), description, end (the `option-end` slot)."
+    "description": "Class overrides per part: root (the group), option (one option's row or card),\ncontrol (the round box), indicator (what holds the dot), dot (the filled centre),\nicon, text (the label and description column), description, badge (an option's\nLpBadge), end (the `option-end` slot)."
    },
    {
     "name": "menu",
@@ -13912,6 +13922,7 @@
     "icon",
     "text",
     "description",
+    "badge",
     "end"
    ]
   }
@@ -18406,6 +18417,13 @@
     "description": "The app's own items, below the stepper's."
    },
    {
+    "name": "navigable",
+    "type": "StepperNavigable | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Steps a click (or Enter / Space) goes back to, with `v-model:current`:\n`true` or `\"completed\"` the finished ones, `\"all\"` any step but the current."
+   },
+   {
     "name": "onUpdate:current",
     "type": "((value: string | number) => void) | undefined",
     "required": false,
@@ -18680,6 +18698,12 @@
     "type": "ContextMenuItemDef[] | undefined",
     "required": false,
     "description": "The app's own items, below the switch's."
+   },
+   {
+    "name": "required",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks the label (a red *) and the control (aria-required); inside a required LpFormField with a label, the field's mark stands alone."
    },
    {
     "name": "defaultValue",

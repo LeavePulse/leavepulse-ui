@@ -151,7 +151,8 @@ test.describe("required marks", () => {
     const grouped = page.getByTestId("grouped")
     await expect(grouped.locator(".text-danger")).toHaveCount(1)
     await expect(grouped.locator("[data-lp-checkbox] .text-danger")).toHaveCount(0)
-    await expect(grouped.getByRole("checkbox", { name: "I agree" })).toHaveAttribute("aria-required", "true")
+    // The field names the box (its label is "Consent"), so it is found by role alone.
+    await expect(grouped.getByRole("checkbox")).toHaveAttribute("aria-required", "true")
   })
 })
 
