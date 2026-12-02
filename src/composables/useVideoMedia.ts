@@ -116,7 +116,8 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
    * second (a screen recording, a slideshow) a bar or a playhead driven by it
    * jumps along. Between steps the position runs on the clock (`smooth`), and
    * a paused bar is held where it was drawn rather than stepping back to the
-   * frame or keyframe the element reports (see videoPlayhead).
+   * frame or keyframe the element reports, and a pause stops the bar at the
+   * press while the picture slows to rest (see videoPlayhead).
    */
   const playhead = createPlayhead()
   const settle = (video: HTMLVideoElement) => {
@@ -199,7 +200,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
       if (!seekBusy && !probingDuration) playhead.release()
     },
     play() {
-      playhead.release()
+      playhead.resume()
       // Started from outside (media keys, the picture-in-picture window): it wants to play now.
       wantsPlay.value = true
       playing.value = true
@@ -219,6 +220,9 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
       settle(video)
     },
     ended() {
+      // The end is where the bar goes, whatever held it.
+      playhead.release()
+      if (el.value) settle(el.value)
       instant = true
       wantsPlay.value = false
       ended.value = true
@@ -327,6 +331,8 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     const video = el.value
     if (!video || failure.value) return
     if (ended.value) seek(0)
+    // Pressed again while still slowing from a pause: the element never stopped, so no `play` event lets the bar go.
+    playhead.resume()
     wantsPlay.value = true
     // From a standstill the first frame already plays slow and quiet, not at full speed for one frame.
     if (!instant && !reducedMotion.value && (options.ease?.() ?? true) && throttle.value === 0) applyThrottle(video, 0)
@@ -337,6 +343,8 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
   /** Pause, easing to a stop unless `instant` (a seek, a drag, a clip's end, where the frame must be exact). */
   function pause(options: { instant?: boolean } = {}) {
     if (options.instant) instant = true
+    // The bar stops where it is drawn now, not where the slowing picture comes to rest (see videoPlayhead).
+    if (playing.value && wantsPlay.value) playhead.stop(time.value)
     wantsPlay.value = false
   }
   function toggle() {

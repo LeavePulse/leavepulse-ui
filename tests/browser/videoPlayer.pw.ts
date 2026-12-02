@@ -155,3 +155,35 @@ test("a fitted player in full screen fills the screen instead of going black", a
   expect(box?.width).toBe(1000)
   expect(box?.height).toBe(800)
 })
+
+test("a pause leaves the bar where it was drawn while the picture slows to rest", async ({ page }) => {
+  await open(page)
+  await page.getByRole("button", { name: "Play", exact: true }).first().click()
+  await expect.poll(() => page.evaluate(() => document.querySelector("video")!.playbackRate)).toBe(1)
+  await page.waitForTimeout(700)
+  // Pressed inside a frame, so the position measured before it is the one on screen when the press lands.
+  const moved = await page.evaluate(
+    () =>
+      new Promise<{ before: number; drift: number; paused: boolean }>((resolve) => {
+        const progress = document.querySelector<HTMLElement>("[data-part=progress]")!
+        const thumb = document.querySelector<HTMLElement>("[data-part=thumb]")!
+        const at = () => [progress.getBoundingClientRect().width, thumb.getBoundingClientRect().x]
+        requestAnimationFrame(() => {
+          const [width, x] = at()
+          document.querySelector<HTMLButtonElement>("button[aria-label=Pause]")!.click()
+          let drift = 0
+          const start = performance.now()
+          const sample = () => {
+            const [w, tx] = at()
+            drift = Math.max(drift, Math.abs(w - width), Math.abs(tx - x))
+            if (performance.now() - start < 500) requestAnimationFrame(sample)
+            else resolve({ before: width, drift, paused: document.querySelector("video")!.paused })
+          }
+          requestAnimationFrame(sample)
+        })
+      }),
+  )
+  expect(moved.before).toBeGreaterThan(20)
+  expect(moved.paused).toBe(true)
+  expect(moved.drift).toBeLessThanOrEqual(1)
+})
