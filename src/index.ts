@@ -589,6 +589,35 @@ export type { LinkTarget, ResolvedLink } from "./components/link"
 
 export { default as LpRepeater, type RepeaterPart } from "./components/LpRepeater.vue"
 export type { RepeaterLabels } from "./components/LpRepeater.vue"
+export { default as LpConfigForm } from "./components/LpConfigForm.vue"
+export {
+  CONFIG_FORM_LABELS,
+  configFieldId,
+  parseConfigFieldId,
+  configKey,
+  configFieldLabel,
+  humanizeKey,
+  parseConfigNumber,
+  parseConfigBool,
+  configValueEquals,
+  sameConfigValue,
+  isModified,
+  formatConfigValue,
+  validateConfigValue,
+  filterConfigFields,
+  groupConfigSections,
+  pruneConfigChanges,
+  withConfigChange,
+  type ConfigField,
+  type ConfigFieldType,
+  type ConfigFieldOption,
+  type ConfigDescriptionNote,
+  type ConfigManaged,
+  type ConfigManagedBy,
+  type ConfigFormLabels,
+  type ConfigFormPart,
+  type ConfigSection,
+} from "./components/configForm"
 export type { RepeaterItemKey } from "./composables/useRepeater"
 
 // ── Status and data (group: status) ──

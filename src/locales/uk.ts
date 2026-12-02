@@ -107,6 +107,7 @@ import type { ChecklistLabels } from "../components/LpChecklist.vue"
 import type { RadialMenuLabels } from "../components/LpRadialMenu.vue"
 import type { ActionFanLabels } from "../components/LpActionFan.vue"
 import type { RevealActionsLabels } from "../components/LpRevealActions.vue"
+import type { ConfigFormLabels } from "../components/configForm"
 import type { BannerLabels } from "../components/LpBanner.vue"
 import type { SplitButtonLabels } from "../components/LpSplitButton.vue"
 import type { UploadListLabels } from "../components/LpUploadList.vue"
@@ -212,6 +213,7 @@ export type KitLabels = {
   quota: FullLabels<QuotaLabels>
   rangeCalendar: FullLabels<RangeCalendarLabels>
   repeater: FullLabels<RepeaterLabels>
+  configForm: FullLabels<ConfigFormLabels>
   secretField: FullLabels<SecretFieldLabels>
   select: FullLabels<SelectLabels>
   shortcuts: FullLabels<ShortcutsLabels>
@@ -783,6 +785,42 @@ export const uk: KitLabels = {
   },
   rangeCalendar: { previous: "Попередній місяць", next: "Наступний місяць" },
   repeater: { add: "Додати", remove: "Видалити елемент {index}", empty: "Немає елементів" },
+  configForm: {
+    filter: "Фільтр налаштувань",
+    filterPlaceholder: "Фільтр за ключем, назвою чи описом",
+    shortcutGroup: "Налаштування",
+    changed: "Змінено: {count}",
+    resetAll: "Скинути все",
+    general: "Загальні",
+    count: "Налаштувань: {count}",
+    noMatches: "Немає налаштувань для «{query}»",
+    resetToDefault: "Скинути до типового ({value})",
+    modified: "Змінено",
+    applyLive: "Діє одразу",
+    applyRestart: "Після перезапуску",
+    managedSettings: "Задано в Налаштуваннях",
+    managedSystem: "Задано системою",
+    managedOperator: "Задано оператором",
+    openManaged: "Відкрити, де це задано",
+    machine: "Машинний переклад",
+    original: "Оригінал: {text}",
+    source: "Джерело: {source} · {licence}",
+    version: "версія {version}",
+    effective: "Діє: {value} — не збігається з файлом",
+    copyKey: "Копіювати ключ",
+    copyValue: "Копіювати значення",
+    showMore: "Показати ще {count}",
+    empty: "(порожньо)",
+    invalidInteger: "Введіть ціле число",
+    invalidNumber: "Введіть число",
+    tooSmall: "Не менше {min}",
+    tooLarge: "Не більше {max}",
+    pattern: "Не відповідає очікуваному формату",
+    duplicateKey: "«{key}» вказано двічі",
+    emptyKey: "Кожен запис потребує ключа",
+    mapKey: "Ключ",
+    mapValue: "Значення",
+  },
   secretField: {
     show: "Показати",
     hide: "Сховати",
