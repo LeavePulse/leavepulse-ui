@@ -18763,6 +18763,17 @@
     "description": "Files can be attached: pasted, dropped on the box or picked with the\npaperclip in its corner, and listed under it as chips (`v-model:files`)."
    },
    {
+    "name": "attachmentsPlace",
+    "type": "\"below\" | \"inside\" | undefined",
+    "required": false,
+    "default": "\"below\"",
+    "description": "Where attached files show. `below`: chips under the box. `inside`: the\nbox's frame takes in the chips above the text, so the pictures sit in the\nfield with the words, as in a message composer.",
+    "choices": [
+     "below",
+     "inside"
+    ]
+   },
+   {
     "name": "accept",
     "type": "string | undefined",
     "required": false,
@@ -18790,7 +18801,7 @@
     "type": "Partial<Record<TextareaPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part: control (the <textarea>), counter (the row\nholding the character count). With `attachments`: files (the row of\nchips), file (one chip), thumb (an image's preview), fileIcon (the icon of\na file that is not an image), fileName, fileSize, remove (a chip's remove\nbutton), attach (the paperclip), drop (the overlay while files are dragged\nover). The label and messages are LpFormField's."
+    "description": "Class overrides per part: control (the <textarea>), counter (the row\nholding the character count). With `attachments`: files (the row of\nchips), file (one chip), thumb (an image's preview), fileIcon (the icon of\na file that is not an image), fileName, fileSize, remove (a chip's remove\nbutton), attach (the paperclip), drop (the overlay while files are dragged\nover), frame (with `attachmentsPlace=\"inside\"`, the frame around chips and text). The label and messages are LpFormField's."
    },
    {
     "name": "files",
@@ -18819,6 +18830,7 @@
    "parts": [
     "control",
     "counter",
+    "frame",
     "files",
     "file",
     "thumb",

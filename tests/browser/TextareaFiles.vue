@@ -5,6 +5,7 @@ import { LpTextarea } from "../../src"
 const text = ref("")
 const files = ref<File[]>([])
 const rejected = ref<string[]>([])
+const insideFiles = ref<File[]>([])
 </script>
 
 <template>
@@ -18,6 +19,7 @@ const rejected = ref<string[]>([])
       aria-label="Note"
       @rejected="(r) => rejected.push(...r.map((x) => `${x.file.name}:${x.cause}`))"
     />
+    <LpTextarea v-model:files="insideFiles" attachments attachments-place="inside" aria-label="Inside" data-testid="inside" />
     <p data-testid="files">{{ files.map((f) => f.name).join(",") }}</p>
     <p data-testid="rejected">{{ rejected.join(",") }}</p>
   </div>

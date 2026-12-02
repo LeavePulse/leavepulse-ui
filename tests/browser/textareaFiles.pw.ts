@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/tests/browser/?scenario=textarea-files")
 })
 
-const FIELD = "[data-lp-textarea-attachments] textarea"
+const FIELD = "textarea[aria-label=Note]"
 // A real 1x1 PNG, so the thumbnail actually decodes.
 const PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
@@ -77,11 +77,30 @@ test("the paperclip is in the Tab order after the box and opens the picker", asy
   await page.keyboard.press("Tab")
   await expect(page.locator(FIELD)).toBeFocused()
   await page.keyboard.press("Tab")
-  const clip = page.getByRole("button", { name: "Attach files" })
+  const clip = page.getByRole("button", { name: "Attach files" }).first()
   await expect(clip).toBeFocused()
   await expect(clip).toHaveAttribute("data-part", "attach")
   const chooser = page.waitForEvent("filechooser")
   await page.keyboard.press("Enter")
   await (await chooser).setFiles([{ name: "pick.png", mimeType: "image/png", buffer: Buffer.from(PNG_1X1, "base64") }])
   await expect(page.getByTestId("files")).toHaveText("pick.png")
+})
+
+test("inside: the chips sit within the field's frame, above the text, and the frame carries the focus ring", async ({ page }) => {
+  const frame = page.locator("[data-part=frame]")
+  const field = frame.getByRole("textbox", { name: "Inside" })
+  await field.focus()
+  await field.evaluate((el, b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+    const data = new DataTransfer()
+    data.items.add(new File([bytes], "inside.png", { type: "image/png" }))
+    el.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }))
+  }, PNG_1X1)
+  const chip = frame.locator("[data-part=file]")
+  await expect(chip).toHaveCount(1)
+  const [chipBox, fieldBox] = [(await chip.boundingBox())!, (await field.boundingBox())!]
+  expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(fieldBox.y + 1)
+  // The ring is the frame's: the bare box inside draws none of its own.
+  expect(await frame.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none")
+  expect(await field.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px")
 })

@@ -5,6 +5,7 @@ export default { inheritAttrs: false }
 export type TextareaPart =
   | "control"
   | "counter"
+  | "frame"
   | "files"
   | "file"
   | "thumb"
@@ -76,6 +77,12 @@ const props = withDefaults(defineProps<{
    * paperclip in its corner, and listed under it as chips (`v-model:files`).
    */
   attachments?: boolean
+  /**
+   * Where attached files show. `below`: chips under the box. `inside`: the
+   * box's frame takes in the chips above the text, so the pictures sit in the
+   * field with the words, as in a message composer.
+   */
+  attachmentsPlace?: "below" | "inside"
   /** Same syntax as a file input's: "image/*", ".pdf,.txt". Checked on a paste and a drop too. */
   accept?: string
   /** Largest file attached, in bytes; bigger ones are `rejected`. */
@@ -88,10 +95,10 @@ const props = withDefaults(defineProps<{
    * chips), file (one chip), thumb (an image's preview), fileIcon (the icon of
    * a file that is not an image), fileName, fileSize, remove (a chip's remove
    * button), attach (the paperclip), drop (the overlay while files are dragged
-   * over). The label and messages are LpFormField's.
+   * over), frame (with `attachmentsPlace="inside"`, the frame around chips and text). The label and messages are LpFormField's.
    */
   ui?: UiOverrides<TextareaPart>
-}>(), { palette: undefined, maxRows: 8, maxFiles: 10, ui: undefined })
+}>(), { palette: undefined, maxRows: 8, maxFiles: 10, attachmentsPlace: "below", ui: undefined })
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void
@@ -187,6 +194,11 @@ const ui = useUi<TextareaPart>(
       field.value.invalid ? "border-danger focus:border-danger focus:ring-danger-soft" : "border-line",
     ),
     counter: "mt-1 flex justify-end",
+    // `attachmentsPlace="inside"`: the frame around the chips and the text, wearing the box's border, fill and focus ring.
+    frame: mergeClass(
+      "relative flex flex-col rounded-control border bg-surface-soft transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
+      field.value.invalid ? "border-danger focus-within:border-danger focus-within:ring-danger-soft" : "border-line",
+    ),
     ...FILE_CHIPS_UI,
     attach: "absolute bottom-1 end-1 size-7 text-muted hover:text-ink",
     drop: "pointer-events-none absolute inset-0 grid place-items-center rounded-control border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]",
@@ -196,9 +208,11 @@ const ui = useUi<TextareaPart>(
 
 // With attachments the box, its paperclip and its chips go together, and a
 // standalone textarea's class and style lay out that whole group instead.
+const inside = computed(() => props.attachments && props.attachmentsPlace === "inside")
 const textareaClass = computed(() =>
   props.attachments
-    ? mergeClass(ui.value.control, "pe-10")
+    ? // Inside a frame the frame is the field: the box itself goes bare.
+      mergeClass(ui.value.control, "pe-10", inside.value ? "border-0 bg-transparent focus:ring-0 focus:border-transparent" : "")
     : mergeClass(ui.value.control, hasField.value ? "" : (attrs.class as string)),
 )
 const boxBinds = computed(() => ({
@@ -238,12 +252,23 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       data-lp-textarea-attachments
     >
       <div
-        class="relative flex"
+        :class="inside ? ui.frame : 'relative flex'"
+        :data-part="inside ? 'frame' : undefined"
         @dragenter="attach.onDragOver"
         @dragover="attach.onDragOver"
         @dragleave="attach.onDragLeave"
         @drop="attach.onDrop"
       >
+        <FileChips
+          v-if="inside"
+          :files="files"
+          :ui="ui"
+          :preview="attach.preview"
+          :remove-label="labels.remove"
+          :class="files.length ? 'px-2 pt-2' : 'p-0'"
+          data-lp-textarea-files
+          @remove="removeFile"
+        />
         <textarea
           ref="box"
           v-bind="boxBinds"
@@ -276,6 +301,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         </Transition>
       </div>
       <FileChips
+        v-if="!inside"
         :files="files"
         :ui="ui"
         :preview="attach.preview"
