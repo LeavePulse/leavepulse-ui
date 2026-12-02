@@ -46,6 +46,20 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: "remove", file: File): void; (e: "replace", file: File, next: File): void }>()
 
 const open = computed(() => props.shown && props.files.length > 0)
+
+/*
+ * Chips glide to their new places only while the row is shown. TransitionGroup
+ * reads where each chip stood on the page before a render and after it, so
+ * when the row itself moves (the host's other row folds open above it in the
+ * same render, the moment attachmentsPlace switches) every chip "moved": the
+ * chips of the row folding shut were translated by the other row's height,
+ * the fold read that overflow as its height (twice the row) and closed from
+ * there, and the field grew by a row for a frame and jumped back. Folded
+ * away, the move class is one with no transition: TransitionGroup sees none
+ * and leaves the chips where they are.
+ */
+const MOVE = "transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+const moveClass = computed(() => (props.shown ? MOVE : "lp-no-move"))
 </script>
 
 <template>
@@ -58,7 +72,7 @@ const open = computed(() => props.shown && props.files.length > 0)
       enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
       enter-from-class="scale-90 opacity-0"
       @leave="chipLeave"
-      move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
+      :move-class="moveClass"
     >
       <FileChip
         v-for="(file, i) in files"

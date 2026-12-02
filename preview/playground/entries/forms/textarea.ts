@@ -6,6 +6,13 @@ export default {
   name: "Textarea",
   description:
     "Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field. `attachments` lets files be pasted, dropped or picked with the paperclip and lists them as chips under the box (`v-model:files`), or inside its frame above the text with `attachmentsPlace=\"inside\"`; `accept`, `maxBytes` and `maxFiles` bound them: a refused file drops into the field as a chip with the reason, shakes and falls out (read out too) and arrives as `rejected`; full, the paperclip says the limit; a `maxFiles` lowered under the files attached marks the extra ones over the limit. With `counter` the count sits in the frame beside the paperclip. Switching `attachmentsPlace` folds the chips out of one place and into the other. For pictures that sit in the text itself, between the words, see RichEditor's \"Message with pictures\" (`variant=\"field\"` with `attachmentsPlugin`).",
+  related: [
+    {
+      id: "rich-editor",
+      description:
+        "Pictures in the text itself, between the words (a plain textarea cannot hold them): `variant=\"field\"` with `attachmentsPlugin`, its \"Message with pictures\" example.",
+    },
+  ],
   components: { LpTextarea },
   state: () => reactive({ value: "", note: "", files: [] as File[], message: "", pictures: [] as File[] }),
   template: `<div class="w-80">

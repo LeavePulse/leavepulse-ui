@@ -52,8 +52,13 @@ const importLine = computed(() => {
   return [...byModule.entries()].map(([module, names]) => `import { ${names.join(", ")} } from "${module}"`).join("\n")
 })
 
-/* The stage is the knobs playground when the page is about one component; a comparison page leads with its example. */
-const staged = computed(() => !!lead.value && (!props.entry.related || props.entry.stage === "context"))
+/*
+ * The stage is the knobs playground when the page is about one component; a
+ * comparison page leads with its example. A page with only its own component
+ * in scope is about that one, even when it links others (Textarea pointing to
+ * RichEditor for pictures in the text): it keeps its knobs.
+ */
+const staged = computed(() => !!lead.value && (!props.entry.related || props.entry.stage === "context" || documented.value.length === 1))
 const leadLine = computed(() => firstSentence(props.entry.description))
 const restOfDescription = computed(() => afterLeadText(props.entry.description))
 

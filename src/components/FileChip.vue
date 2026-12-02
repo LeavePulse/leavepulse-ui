@@ -23,11 +23,11 @@ export type FileChipsLabels = {
    files are attached; a host adds to them (its padding) in its useUi. */
 export const FILE_CHIPS_UI: Record<FileChipPart, string> = {
   files: "flex flex-wrap gap-1.5",
-  file: "group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs outline-none transition-colors duration-[var(--duration-fast)] hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring data-[openable]:cursor-zoom-in data-[over]:border-danger data-[over]:bg-danger-soft data-[over]:hover:border-danger",
+  file: "group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs outline-none transition-colors duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring data-[openable]:cursor-zoom-in data-[over]:border-danger data-[over]:bg-danger-soft data-[over]:hover:border-danger",
   thumb: "size-8 shrink-0 rounded-inner object-cover",
   fileIcon: "grid size-8 shrink-0 place-items-center rounded-inner bg-ink/[0.06] text-muted",
   fileName: "truncate font-medium text-ink",
-  fileSize: "text-muted transition-colors duration-[var(--duration-fast)] group-data-[over]/file:text-danger",
+  fileSize: "text-muted transition-colors duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none group-data-[over]/file:text-danger",
   remove: "absolute end-1 top-1/2 -translate-y-1/2",
 }
 
@@ -35,7 +35,7 @@ export const FILE_CHIPS_UI: Record<FileChipPart, string> = {
    small thumbnail, the name, a small x; the size is left to its label. */
 export const FILE_CHIP_INLINE_UI: Record<FileChipPart, string> = {
   files: "",
-  file: "relative inline-flex max-w-48 items-center gap-1 rounded-md border border-line bg-surface-raised py-px pe-0.5 ps-px align-[-0.3em] text-[0.85em] leading-[1.35] outline-none transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] hover:border-line-strong data-[openable]:cursor-zoom-in data-[over]:border-danger data-[over]:bg-danger-soft data-[over]:hover:border-danger",
+  file: "relative inline-flex max-w-48 items-center gap-1 rounded-md border border-line bg-surface-raised py-px pe-0.5 ps-px align-[-0.3em] text-[0.85em] leading-[1.35] outline-none transition-[border-color,background-color,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none hover:border-line-strong data-[openable]:cursor-zoom-in data-[over]:border-danger data-[over]:bg-danger-soft data-[over]:hover:border-danger",
   thumb: "size-[1.35em] shrink-0 rounded-[3px] object-cover",
   fileIcon: "grid size-[1.35em] shrink-0 place-items-center rounded-[3px] bg-ink/[0.06] text-muted",
   fileName: "truncate font-medium text-ink",
@@ -75,6 +75,7 @@ import LpButton from "./LpButton.vue"
 import LpImageEditor from "./LpImageEditor.vue"
 import LpLightbox from "./LpLightbox.vue"
 import LpModal from "./LpModal.vue"
+import LpSwap from "./LpSwap.vue"
 import { downloadFile } from "./exportData"
 import { formatBytes } from "./format"
 
@@ -190,16 +191,14 @@ defineExpose({ open, openMenu, el: chip })
         <span v-if="inline" :class="cls.fileName" data-part="fileName">{{ file.name }}</span>
         <span v-else class="flex min-w-0 flex-col">
           <span :class="cls.fileName" data-part="fileName">{{ file.name }}</span>
-          <!-- Its size gives way to "over the limit" (and back) with a fade, not a blink. -->
-          <Transition
-            mode="out-in"
-            enter-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
-            enter-from-class="opacity-0"
-            leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
-            leave-to-class="opacity-0"
-          >
-            <span :key="over ? 'over' : 'size'" :class="cls.fileSize" data-part="fileSize">{{ over ? text.over : formatBytes(file.size) }}</span>
-          </Transition>
+          <!-- Its size gives way to "over the limit" (and back) through LpSwap:
+               the old words fade, the new ones rise in, and the line eases its
+               width, so the chip (and the chips after it in the row) widens
+               and narrows instead of jumping. Kept on one line: while the
+               width catches up, "over the limit" must not wrap to two. -->
+          <LpSwap :swap-key="over ? 'over' : 'size'" axis="width" :ui="{ content: 'whitespace-nowrap' }">
+            <span :class="cls.fileSize" data-part="fileSize">{{ over ? text.over : formatBytes(file.size) }}</span>
+          </LpSwap>
         </span>
         <span v-if="inline" :class="cls.fileSize" data-part="fileSize">{{ formatBytes(file.size) }}</span>
         <IconCloseButton v-if="!readonly" :class="cls.remove" data-part="remove" :label="removeText" :tabindex="inline ? -1 : undefined" @click.stop="remove" />

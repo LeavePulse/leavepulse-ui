@@ -457,6 +457,10 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
 </script>
 
 <template>
+  <!-- The bindings after v-bind replace the caller's attributes of the same
+       name, so where the button has nothing of its own to say they hand the
+       caller's back: an `aria-disabled` given by the host (a paperclip that
+       stays a focusable stop once its field is full) or its `tabindex`. -->
   <component
     :is="resolved.is"
     ref="root"
@@ -465,8 +469,8 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
     :aria-keyshortcuts="hotkey || undefined"
     :type="isNativeButton ? type : undefined"
     :disabled="isNativeButton ? disabled : undefined"
-    :aria-disabled="!isNativeButton && disabled ? 'true' : undefined"
-    :tabindex="!isNativeButton && disabled ? -1 : undefined"
+    :aria-disabled="!isNativeButton && disabled ? 'true' : rest['aria-disabled']"
+    :tabindex="!isNativeButton && disabled ? -1 : rest.tabindex"
     :aria-busy="busy ? 'true' : undefined"
     :class="classes"
     @click.capture="guardClick"
