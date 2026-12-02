@@ -23,7 +23,7 @@ import {
   type Padding,
 } from "@vue-flow/core"
 import { MiniMap } from "@vue-flow/minimap"
-import { computed, defineComponent, h, markRaw, nextTick, ref, shallowRef, watch, type Component } from "vue"
+import { computed, defineComponent, h, markRaw, nextTick, ref, shallowRef, watch, type Component, defineAsyncComponent } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
@@ -33,7 +33,8 @@ import { backgroundOf, resolveCssColor, svgToPng } from "./exportData"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpInfraNode, { type InfraNodeData } from "./LpInfraNode.vue"
-import LpInput from "./LpInput.vue"
+/* The search field only when `search` is on: a canvas without it never loads the field and its menu. */
+const LpInput = defineAsyncComponent(() => import("./LpInput.vue"))
 import LpLaneNode from "./LpLaneNode.vue"
 import LpServiceNode, { type ServiceNodeData } from "./LpServiceNode.vue"
 import LpSlider from "./LpSlider.vue"
