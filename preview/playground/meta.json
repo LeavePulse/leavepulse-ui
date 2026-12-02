@@ -634,6 +634,25 @@
     "type": "Partial<Record<AgentStatusPart, string>> | undefined",
     "required": false,
     "description": "Class overrides per part: root, mark (the orb, rays or pixels), outcome\n(the done or error badge over the mark), icon (its tick or cross), line\n(the text beside the mark), label (the rolling words), elapsed (the count)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy (the line, with the time when counted), Stop\nwhile working when `stop` is listened to, then `menuItems`. Default on;\nfalse leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the built-ins. Given (or a `stop` listener), the status is a Tab stop, so Shift+F10 reaches them."
+   },
+   {
+    "name": "onStop",
+    "type": "(() => void) | undefined",
+    "required": false,
+    "description": "Listening to `stop` offers Stop in the menu while the agent works (a prop, so the status can tell someone listens)."
    }
   ],
   "events": [],
@@ -1577,6 +1596,19 @@
     "type": "Partial<Record<BadgePart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the chip), frame (the box that eases its\nwidth), content (the row of dot and text), dot, remove (the ✕ button)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu (Copy text, then `menuItems`). Default on; false leaves\nthe browser's own. Inside a row or a card that has a menu, the badge\nleaves the right-click to it unless `menuItems` are given."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the built-in Copy. Given, the badge also becomes\na Tab stop, so Shift+F10 reaches them; without, a badge is no stop."
    }
   ],
   "events": [
@@ -2646,6 +2678,19 @@
     "type": "Partial<Record<CategoryBarPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, bar (the box holding track and marker), track\n(the row of bands), band (each one), marker (the dot at the value),\nlabels (the row of edges under it), tick (each edge's number)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy value (with the band's name), then `menuItems`. Default on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below Copy. Given, the bar is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -2914,6 +2959,13 @@
     "type": "((point: ChartPointEvent) => ContextMenuItemDef[]) | undefined",
     "required": false,
     "description": "Right-click menu for a point, built from whatever was hit. Return [] to\nleave the browser's own menu alone for that point. Which actions a point\noffers is an application question — \"compare with last week\", \"open the\nincident\", \"copy value\" — so the chart supplies the context and the\ncaller supplies the items."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The chart's own items before `menuItems`: Copy value (the point under\nthe pointer, or the one the arrow keys are on), Export PNG, Export CSV.\nDefault on; false keeps only the app's."
    },
    {
     "name": "ui",
@@ -3476,6 +3528,19 @@
     "type": "Partial<Record<CodeBlockPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the panel), header, title, lang (the\nlanguage chip), actions (the header's button row), lock (the lock\ntoggle), copy (the copy button), body (the scrolling area), editor (the\ntextarea while unlocked), pre, line (one line of code), gutter (its\nnumber), fold (a fold's toggle row)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu over the code (or Shift+F10 on it, focused): Copy code,\nCopy line N (the line under the pointer), Wrap lines, Download as\n<file> (the title when it is a file name, else the language's\nextension), then `menuItems`. Default on; false leaves the browser's\nown. While unlocked the editor keeps the browser's text menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the built-ins."
    }
   ],
   "events": [
@@ -3485,6 +3550,10 @@
    },
    {
     "name": "update:locked",
+    "type": "[value: boolean]"
+   },
+   {
+    "name": "update:wrap",
     "type": "[value: boolean]"
    }
   ],
@@ -3613,6 +3682,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root, row (the code and its buttons), code (the\ncharacters), group (one run between separators), char (one character cell),\nseparator, actions (the button pair), reveal (the show/hide button), copy (the\ncopy button), expiry (the countdown line), ack (the \"I've saved this\" box)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy (grouped, as drawn), Copy without separators,\nShow / Hide when masked, then `menuItems`. Default on; false leaves the\nbrowser's own. Shift+F10 on its copy or show button opens it too."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the built-ins. Given, the code is also a Tab stop."
    },
    {
     "name": "revealed",
@@ -4901,6 +4983,19 @@
     "type": "Partial<Record<CountdownPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, ring (the progress ring), timer (the figure's\nbox), time (the digits' row), digit (each rolling digit), unit (the\nseparator or unit after a group), done (the #done slot's box), bar (the\nprogress bar)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy value (the time left as shown), Copy as ISO 8601\n(the moment it ends), then `menuItems`. Default on; false leaves the\nbrowser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies. Given, the countdown is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [
@@ -4982,6 +5077,19 @@
     "type": "Partial<Record<DataListPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root (the sized box), list (the <dl> grid), row, label\n(the <dt>), hint (its info button), value (the <dd>), text (the value's\nown text), empty (the placeholder), copy (the copy button)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: over a row, Copy value and Copy with label (\"Region:\nFrankfurt\"); always Copy all (every row, a line each); then `menuItems`.\nDefault on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -7509,6 +7617,19 @@
     "type": "Partial<Record<GaugePart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, dial (the box around the arc), svg, track (the\nempty arc), fill (the arc up to the value), notch (a threshold mark),\ncenter (the figure's box in the bowl), value (the figure), unit, label,\nrange (the row under the arc), min and max (its ends)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy value (the figure and its unit), then `menuItems`. Default on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below Copy. Given, the gauge is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -7802,6 +7923,19 @@
     "type": "Partial<Record<HeatmapPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, grid (the table), columnLabel and rowLabel (the\nheaders), cell, legend (the row under the grid), readout (the cell read\nout in it), swatch (each step of the less-to-more scale)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu (or Shift+F10 on the focused cell): over a cell, Copy\nvalue and Copy with label (\"Mon, 14:00: 31\"); always Copy as CSV (the\nwhole grid, a row per row), then `menuItems`. Default on; false leaves\nthe browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies."
    }
   ],
   "events": [],
@@ -8928,6 +9062,38 @@
     "description": "Classes for the parts: header, title, body, section (a section's heading), footer."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu on the panel (or Shift+F10 on its close button):\nCopy ID, Copy as JSON (the subject), Pin / Unpin when `v-model:pinned`\nis bound, Close when closable, then `menuItems`. Default on; false\nleaves the browser's own. A fact list inside keeps its own copies."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the built-ins."
+   },
+   {
+    "name": "subjectId",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "The subject's id for Copy ID; unset, its `id` field when it has one."
+   },
+   {
+    "name": "pinned",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Held on this subject while the selection moves on (the app decides what that means); a pin marks the header."
+   },
+   {
+    "name": "onUpdate:pinned",
+    "type": "((pinned: boolean) => void) | undefined",
+    "required": false,
+    "description": "Binding `v-model:pinned` offers Pin / Unpin in the menu (a prop, so the panel can tell it is bound)."
+   },
+   {
     "name": "open",
     "type": "boolean | undefined",
     "required": false,
@@ -9821,6 +9987,19 @@
     "type": "Partial<Record<LogInspectorPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root, filter (the field search), empty, tree (the\nlist), row, toggle (fold button), key, value, stack (the trace's pre),\nframe (a frame line), error (the line it starts from), message (plain text)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy message, Copy payload as JSON (when it holds one),\nCopy stack trace (when it is one), then `menuItems`. Default on; false\nleaves the browser's own. The trace and the message are Tab stops, so\nShift+F10 reaches it."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies."
    }
   ],
   "events": [],
@@ -11902,6 +12081,19 @@
     "type": "Partial<Record<PaletteFactsPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root, title (the small heading), list, row (one\nfact), dot (its colour), icon, label (name and hint), name, hint, value."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: over a row, Copy value and Copy with label; Copy all\n(every row, a line each), then `menuItems`. Default on; false leaves\nthe browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -12101,6 +12293,19 @@
     "type": "Partial<Record<PaletteSwatchesPart, string>> | undefined",
     "required": false,
     "description": "Classes for the strip's parts: root (the surface), swatch (one colour)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy colour (the swatch under the pointer), Copy all, then `menuItems`. Default on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies. Given, the strip is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -12648,6 +12853,13 @@
     "description": "Right-click menu, built from the slice that was hit and the whole current\nselection — so an action can apply to one slice or to all the picked ones."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The pie's own items before `menuItems`: Copy value (the slice hit, with\nits share), Export PNG, Export CSV. Default on; false keeps only the\napp's. Without a legend the circle itself is a Tab stop, so Shift+F10\nreaches the menu from the keyboard (for the selected slice, if one is)."
+   },
+   {
     "name": "emptyLabel",
     "type": "string | undefined",
     "required": false
@@ -12795,6 +13007,37 @@
     "type": "Partial<Record<PipelinePart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root (the list), step (each job), rail (the vertical\ncolumn of mark and line), mark (the status glyph), connector (the line\nto the next job), trigger (a compact mark's focusable box), body (a\nvertical job's column), row (its clickable line), text (the words'\ncolumn), label, description, meta (elapsed time and progress), progress,\nchevron (the fold arrow), detail (the folded-open box), nested (a\nsub-pipeline inside it)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu on a job (or Shift+F10 on it, focused): Retry and Open\nlogs when listened to, Copy name, Copy ID (its `key`), then the job's\n`jobMenu` and the pipeline's `menuItems`, headed by the job's name and\nstate. Default on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions for every job, at the end."
+   },
+   {
+    "name": "jobMenu",
+    "type": "((step: PipelineStep, index: number) => TableRowMenuResult) | undefined",
+    "required": false,
+    "description": "A job's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`."
+   },
+   {
+    "name": "onRetry",
+    "type": "((step: PipelineStep, index: number) => void) | undefined",
+    "required": false,
+    "description": "Listening offers Retry on a job that failed, was cancelled or skipped (a prop, so the pipeline can tell someone listens)."
+   },
+   {
+    "name": "onOpenLogs",
+    "type": "((step: PipelineStep, index: number) => void) | undefined",
+    "required": false,
+    "description": "Listening offers Open logs on a job that has started."
    },
    {
     "name": "expanded",
@@ -13234,6 +13477,19 @@
     "type": "Partial<Record<QuotaUiPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, header (the row above the bar), label, reading\n(used / limit), bar (the track), segment (each part on it), footer (the\nline saying what is left), icon (its warning or check), legend, chip (a\nlegend entry), swatch (its colour dot)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy value (\"used / limit\"), then `menuItems`. Default on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below Copy. Given, the quota is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -13918,6 +14174,19 @@
     "type": "Partial<Record<\"root\", string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the `<time>` element)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy date (as the tip writes it), Copy as ISO 8601,\nthen `menuItems`. Default on; false leaves the browser's own. In a row\nwith a menu, it leaves the right-click to the row."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies. Given, the time is also a Tab stop (it is one anyway with its tip)."
    }
   ],
   "events": [],
@@ -15587,6 +15856,19 @@
     "type": "Partial<Record<ShareBarPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, label (the name above), bar (the track),\nsegment (each part on the bar), legend (the list), chip (a legend\nentry), swatch (its colour dot)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy (every part, a line each), then `menuItems`. Default on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below Copy. Given, the bar is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -17160,6 +17442,19 @@
     "type": "Partial<Record<SparklinePart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the chart's svg), loading (the pulsing box\nwhile `loading`), empty (the flat stub without values), bar (each bar\nwith `bars`), area (the fill under the line), line, dot (the latest\nvalue's dot)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy value (the latest), Copy all (every reading), then `menuItems`. Default on; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies. Given, the sparkline is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -17568,6 +17863,19 @@
     "type": "Partial<Record<StatPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, header (the label row), icon, label, row (the\nfigure's line), value (the figure), delta (the change beside it), trend\n(the #trend slot's box), hint (the line under it)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy value (the figure as written), Copy with change\n(the figure and the delta, when there is one), then `menuItems`. Default\non; false leaves the browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the copies. Given, the tile is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -17663,6 +17971,19 @@
     "type": "Partial<Record<StatusPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the line, or the chip under `pill`), light (the box of the light), halo (the pulse ring), dot (the light itself), label (the word)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy (the word), then `menuItems`. Default on; false\nleaves the browser's own. In a row or card with a menu of its own, the\nstatus leaves the right-click to it unless `menuItems` are given."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below Copy. Given, the status is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -18267,6 +18588,13 @@
     "type": "((row: T) => TableRowMenuResult) | undefined",
     "required": false,
     "description": "Per-row right-click menu. Return [] (or omit the prop) to disable it for\na row; the row then keeps the browser's native context menu. Return\n`{ title, subtitle?, image?, icon?, items }` to head the menu with the\nrow's name, so it is clear which row the right-click hit."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The table's own row items, under `rowMenu`'s: Copy cell (the one under\nthe pointer), Copy row (\"Name: value\" lines), Copy row as TSV (one line\na spreadsheet pastes as a row), Copy row as JSON (the row's data). Built\nwhen the menu opens, never per row. Default on; false leaves a row\nwithout `rowMenu` items to the browser's own menu, as before."
    },
    {
     "name": "sortAscLabel",
@@ -20514,6 +20842,25 @@
     "description": "Classes for the canvas's parts: root, minimap, search (its panel),\nsearchResults (the match count), selection (the selected-nodes bar),\ntimeline (the version slider's panel), legend (the legend box),\nlegendItem (one of its rows)."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The canvas's own right-click menus, on a node (or Shift+F10 on a focused\none): Open (when `node-activate` is listened to), Focus, Copy ID, Copy\nname, then `nodeMenu`; on an edge: Focus (both ends in view), Copy ID,\nthen `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire\nfirst. A host that listens to one of those and gives no `nodeMenu` /\n`edgeMenu` is taken to draw its own menu, and the canvas leaves that\none alone. Default on; false: only the events."
+   },
+   {
+    "name": "nodeMenu",
+    "type": "((node: TopologyNode) => TableRowMenuResult) | undefined",
+    "required": false,
+    "description": "A node's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`."
+   },
+   {
+    "name": "edgeMenu",
+    "type": "((edge: TopologyEdge) => TableRowMenuResult) | undefined",
+    "required": false,
+    "description": "An edge's own actions, asked when its menu opens."
+   },
+   {
     "name": "timelineIndex",
     "type": "number | undefined",
     "required": false,
@@ -20815,6 +21162,19 @@
     "type": "Partial<Record<TruncatePart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the row), text (the box that cuts), copy (the copy button)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu: Copy full text, and Show full text (Show less) while\nsomething is cut, then `menuItems`. Default on; false leaves the\nbrowser's own. In a row with a menu, it leaves the right-click to the row."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the built-ins. Given, the text is also a Tab stop, so Shift+F10 reaches them."
    }
   ],
   "events": [],
@@ -21053,6 +21413,31 @@
     "type": "Partial<Record<UptimeBarPart, string>> | undefined",
     "required": false,
     "description": "Classes per part: root, title, bar (the row of slices), slot (a slice's\nbutton), mark (its coloured tick), tip (the tooltip's readout), footer\n(the dates line), start and end (its dates), rule (the lines between),\nuptime (the figure)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Right-click menu (on the bar, or Shift+F10 on a focused slice): Copy\nuptime; over a slice, Copy (its status and dates), Open day and Open\nincident when listened to; then `menuItems`. Default on; false leaves\nthe browser's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's actions, below the built-ins."
+   },
+   {
+    "name": "onOpenDay",
+    "type": "((segment: UptimeSegment, index: number) => void) | undefined",
+    "required": false,
+    "description": "Listening offers Open day on a slice's menu (a prop, so the bar can tell someone listens)."
+   },
+   {
+    "name": "onOpenIncident",
+    "type": "((segment: UptimeSegment, index: number) => void) | undefined",
+    "required": false,
+    "description": "Listening offers Open incident on a slice that was not operational or has events."
    }
   ],
   "events": [],

@@ -367,6 +367,9 @@ Props:
 - orbOnly?: boolean — Only the mark; the line is still the mark's accessible name.
 - labels?: Partial<AgentStatusLabels>
 - ui?: Partial<Record<AgentStatusPart, string>> — Class overrides per part: root, mark (the orb, rays or pixels), outcome (the done or error badge over the mark), icon (its tick or cross), line (the text beside the mark), label (the rolling words), elapsed (the count).
+- menu?: boolean = true — Right-click menu: Copy (the line, with the time when counted), Stop while working when `stop` is listened to, then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins. Given (or a `stop` listener), the status is a Tab stop, so Shift+F10 reaches them.
+- onStop?: (() => void) — Listening to `stop` offers Stop in the menu while the agent works (a prop, so the status can tell someone listens).
 
 Parts (`ui` prop, lpConfig({ ui: { agentStatus } }), [data-part]): root, mark, outcome, icon, line, label, elapsed
 
@@ -742,6 +745,8 @@ Props:
 - removable?: boolean — A ✕ after the content that emits `remove`: a tag, a filter chip.
 - removeLabel?: string — Accessible name of the ✕, e.g. "Remove tag alpha".
 - ui?: Partial<Record<BadgePart, string>> — Classes for the parts: root (the chip), frame (the box that eases its width), content (the row of dot and text), dot, remove (the ✕ button).
+- menu?: boolean = true — Right-click menu (Copy text, then `menuItems`). Default on; false leaves the browser's own. Inside a row or a card that has a menu, the badge leaves the right-click to it unless `menuItems` are given.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the built-in Copy. Given, the badge also becomes a Tab stop, so Shift+F10 reaches them; without, a badge is no stop.
 
 Events: remove []
 
@@ -1346,6 +1351,8 @@ Props:
 - showLabels?: boolean = false
 - format?: ((value: number) => string)
 - ui?: Partial<Record<CategoryBarPart, string>> — Classes per part: root, bar (the box holding track and marker), track (the row of bands), band (each one), marker (the dot at the value), labels (the row of edges under it), tick (each edge's number).
+- menu?: boolean = true — Right-click menu: Copy value (with the band's name), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below Copy. Given, the bar is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { categoryBar } }), [data-part]): root, bar, track, band, marker, labels, tick
 
@@ -1422,6 +1429,7 @@ Props:
 - dataTable?: boolean = false — Render the data as a visually hidden table for screen readers.
 - text?: Partial<ChartText> — Text overrides (`labels` is taken by the x axis).
 - menuItems?: ((point: ChartPointEvent) => ContextMenuItemDef[]) — Right-click menu for a point, built from whatever was hit. Return [] to leave the browser's own menu alone for that point. Which actions a point offers is an application question — "compare with last week", "open the incident", "copy value" — so the chart supplies the context and the caller supplies the items.
+- menu?: boolean = true — The chart's own items before `menuItems`: Copy value (the point under the pointer, or the one the arrow keys are on), Export PNG, Export CSV. Default on; false keeps only the app's.
 - ui?: Partial<Record<ChartPart, string>> — Classes per part: root, header (title, subtitle and #actions), title, subtitle, legend, legendItem (a series' toggle), legendLabel (its name), plot (the framed drawing area), empty (the no-data state), svg, yLabel and xLabel (the axes' tick labels), markLabel (a threshold's, marker's or annotation's text), tooltip, tooltipLabel, tooltipRow, tooltipValue, reset (the reset-zoom button).
 
 Events: pointClick [payload: ChartPointEvent]; pointContextMenu [payload: ChartPointEvent]; update:range [range: ChartRange | null]
@@ -1798,8 +1806,10 @@ Props:
 - foldImports?: boolean = false — Auto-collapse a leading import/package block (no markers needed).
 - labels?: Partial<CodeBlockLabels>
 - ui?: Partial<Record<CodeBlockPart, string>> — Classes for the parts: root (the panel), header, title, lang (the language chip), actions (the header's button row), lock (the lock toggle), copy (the copy button), body (the scrolling area), editor (the textarea while unlocked), pre, line (one line of code), gutter (its number), fold (a fold's toggle row).
+- menu?: boolean = true — Right-click menu over the code (or Shift+F10 on it, focused): Copy code, Copy line N (the line under the pointer), Wrap lines, Download as <file> (the title when it is a file name, else the language's extension), then `menuItems`. Default on; false leaves the browser's own. While unlocked the editor keeps the browser's text menu.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins.
 
-Events: update:modelValue [value: string]; update:locked [value: boolean]
+Events: update:modelValue [value: string]; update:locked [value: boolean]; update:wrap [value: boolean]
 
 Parts (`ui` prop, lpConfig({ ui: { codeBlock } }), [data-part]): root, header, title, lang, actions, lock, copy, body, editor, pre, line, gutter, fold
 
@@ -1858,6 +1868,8 @@ Props:
 - size?: "md" | "sm" | "lg" = "md"
 - labels?: Partial<CodeDisplayLabels>
 - ui?: Partial<Record<CodeDisplayPart, string>> = undefined — Class overrides per part: root, row (the code and its buttons), code (the characters), group (one run between separators), char (one character cell), separator, actions (the button pair), reveal (the show/hide button), copy (the copy button), expiry (the countdown line), ack (the "I've saved this" box).
+- menu?: boolean = true — Right-click menu: Copy (grouped, as drawn), Copy without separators, Show / Hide when masked, then `menuItems`. Default on; false leaves the browser's own. Shift+F10 on its copy or show button opens it too.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins. Given, the code is also a Tab stop.
 - revealed?: boolean = false
 - saved?: boolean = false
 
@@ -2440,6 +2452,8 @@ Props:
 - announce?: boolean | number[] = true — Announce the time left at these marks (ms remaining) and at the end. `false` keeps it silent apart from what the timer role itself offers.
 - labels?: Partial<CountdownLabels>
 - ui?: Partial<Record<CountdownPart, string>> — Classes per part: root, ring (the progress ring), timer (the figure's box), time (the digits' row), digit (each rolling digit), unit (the separator or unit after a group), done (the #done slot's box), bar (the progress bar).
+- menu?: boolean = true — Right-click menu: Copy value (the time left as shown), Copy as ISO 8601 (the moment it ends), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the countdown is also a Tab stop, so Shift+F10 reaches them.
 
 Events: done []
 
@@ -2508,6 +2522,8 @@ Props:
 - monoLabels?: boolean = false — Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins.
 - labels?: Partial<DataListLabels>
 - ui?: Partial<Record<DataListPart, string>> — Classes per part: root (the sized box), list (the <dl> grid), row, label (the <dt>), hint (its info button), value (the <dd>), text (the value's own text), empty (the placeholder), copy (the copy button).
+- menu?: boolean = true — Right-click menu: over a row, Copy value and Copy with label ("Region: Frankfurt"); always Copy all (every row, a line each); then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them.
 
 Slots: #value { item: DataListItem; value: string | number | null | undefined; }; #label { item: DataListItem; }
 
@@ -3750,6 +3766,8 @@ Props:
 - locale?: string
 - labels?: Partial<GaugeLabels>
 - ui?: Partial<Record<GaugePart, string>> — Classes per part: root, dial (the box around the arc), svg, track (the empty arc), fill (the arc up to the value), notch (a threshold mark), center (the figure's box in the bowl), value (the figure), unit, label, range (the row under the arc), min and max (its ends).
+- menu?: boolean = true — Right-click menu: Copy value (the figure and its unit), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below Copy. Given, the gauge is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { gauge } }), [data-part]): root, dial, svg, track, fill, notch, center, value, unit, label, range, min, max
 
@@ -3933,6 +3951,8 @@ Props:
 - caption?: string
 - labels?: Partial<HeatmapLabels>
 - ui?: Partial<Record<HeatmapPart, string>> — Classes per part: root, grid (the table), columnLabel and rowLabel (the headers), cell, legend (the row under the grid), readout (the cell read out in it), swatch (each step of the less-to-more scale).
+- menu?: boolean = true — Right-click menu (or Shift+F10 on the focused cell): over a cell, Copy value and Copy with label ("Mon, 14:00: 31"); always Copy as CSV (the whole grid, a row per row), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies.
 
 Parts (`ui` prop, lpConfig({ ui: { heatmap } }), [data-part]): root, grid, columnLabel, rowLabel, cell, legend, readout, swatch
 
@@ -4705,6 +4725,11 @@ Props:
 - guard?: CloseGuard — Unsaved edits: `true` asks before closing, a function asks the app.
 - labels?: Partial<InspectorLabels>
 - ui?: Partial<Record<InspectorPart, string>> — Classes for the parts: header, title, body, section (a section's heading), footer.
+- menu?: boolean = true — Right-click menu on the panel (or Shift+F10 on its close button): Copy ID, Copy as JSON (the subject), Pin / Unpin when `v-model:pinned` is bound, Close when closable, then `menuItems`. Default on; false leaves the browser's own. A fact list inside keeps its own copies.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins.
+- subjectId?: string | number — The subject's id for Copy ID; unset, its `id` field when it has one.
+- pinned?: boolean = false — Held on this subject while the selection moves on (the app decides what that means); a pin marks the header.
+- onUpdate:pinned?: ((pinned: boolean) => void) — Binding `v-model:pinned` offers Pin / Unpin in the menu (a prop, so the panel can tell it is bound).
 - open?: boolean = true
 
 Events: update:open [value: boolean]
@@ -5250,6 +5275,8 @@ Props:
 - value?: object — A parsed payload, instead of reading one from `message`.
 - labels?: Partial<LogInspectorLabels>
 - ui?: Partial<Record<LogInspectorPart, string>> — Classes for the parts: root, filter (the field search), empty, tree (the list), row, toggle (fold button), key, value, stack (the trace's pre), frame (a frame line), error (the line it starts from), message (plain text).
+- menu?: boolean = true — Right-click menu: Copy message, Copy payload as JSON (when it holds one), Copy stack trace (when it is one), then `menuItems`. Default on; false leaves the browser's own. The trace and the message are Tab stops, so Shift+F10 reaches it.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies.
 
 Parts (`ui` prop, lpConfig({ ui: { logInspector } }), [data-part]): root, filter, empty, tree, row, toggle, key, value, stack, frame, error, message
 
@@ -6296,6 +6323,8 @@ Props:
 - title?: string — Small heading over the list.
 - plain?: boolean = false — Plain rows instead of soft tiles, for a list read as text.
 - ui?: Partial<Record<PaletteFactsPart, string>> — Classes for the parts: root, title (the small heading), list, row (one fact), dot (its colour), icon, label (name and hint), name, hint, value.
+- menu?: boolean = true — Right-click menu: over a row, Copy value and Copy with label; Copy all (every row, a line each), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them.
 
 Slots: #value { item: PaletteFact; index: number; }
 
@@ -6559,6 +6588,8 @@ Props:
 - background?: string — The surface the swatches sit on, usually the theme's own.
 - label?: string — Accessible name of the strip, e.g. the theme's name.
 - ui?: Partial<Record<PaletteSwatchesPart, string>> — Classes for the strip's parts: root (the surface), swatch (one colour).
+- menu?: boolean = true — Right-click menu: Copy colour (the swatch under the pointer), Copy all, then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the strip is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { paletteSwatches } }), [data-part]): root, swatch
 
@@ -6835,6 +6866,7 @@ Props:
 - animate?: boolean = true — Sweep the circle open, clockwise from twelve, when it first comes into view. Turn it off where several are drawn at once and the sweeps would compete rather than read as one arrival.
 - duration?: number = 900 — Sweep time in ms.
 - menuItems?: ((slice: SliceEvent, selection: SliceEvent[]) => ContextMenuItemDef[]) — Right-click menu, built from the slice that was hit and the whole current selection — so an action can apply to one slice or to all the picked ones.
+- menu?: boolean = true — The pie's own items before `menuItems`: Copy value (the slice hit, with its share), Export PNG, Export CSV. Default on; false keeps only the app's. Without a legend the circle itself is a Tab stop, so Shift+F10 reaches the menu from the keyboard (for the selected slice, if one is).
 - emptyLabel?: string
 - loading?: boolean = false — The slices are on their way. A pulsing ring (a disc for `pie`) of the chart's own size stands in, with legend rows beside it when there will be a legend, and eases into the real chart when the data lands.
 - skeletonRows?: number = 4 — Legend rows drawn while loading.
@@ -6947,6 +6979,11 @@ Props:
 - announce?: boolean = true — Announce status changes to screen readers. A nested pipeline turns it off so its parent speaks once.
 - labels?: Partial<PipelineLabels>
 - ui?: Partial<Record<PipelinePart, string>> — Classes per part: root (the list), step (each job), rail (the vertical column of mark and line), mark (the status glyph), connector (the line to the next job), trigger (a compact mark's focusable box), body (a vertical job's column), row (its clickable line), text (the words' column), label, description, meta (elapsed time and progress), progress, chevron (the fold arrow), detail (the folded-open box), nested (a sub-pipeline inside it).
+- menu?: boolean = true — Right-click menu on a job (or Shift+F10 on it, focused): Retry and Open logs when listened to, Copy name, Copy ID (its `key`), then the job's `jobMenu` and the pipeline's `menuItems`, headed by the job's name and state. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions for every job, at the end.
+- jobMenu?: ((step: PipelineStep, index: number) => TableRowMenuResult) — A job's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`.
+- onRetry?: ((step: PipelineStep, index: number) => void) — Listening offers Retry on a job that failed, was cancelled or skipped (a prop, so the pipeline can tell someone listens).
+- onOpenLogs?: ((step: PipelineStep, index: number) => void) — Listening offers Open logs on a job that has started.
 - expanded?: string[] = [] — Keys of the open steps. Works uncontrolled; bind it to keep it in the app.
 
 Events: update:expanded [value: string[]]
@@ -7247,6 +7284,8 @@ Props:
 - locale?: string
 - labels?: Partial<QuotaLabels>
 - ui?: Partial<Record<QuotaUiPart, string>> — Classes per part: root, header (the row above the bar), label, reading (used / limit), bar (the track), segment (each part on it), footer (the line saying what is left), icon (its warning or check), legend, chip (a legend entry), swatch (its colour dot).
+- menu?: boolean = true — Right-click menu: Copy value ("used / limit"), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below Copy. Given, the quota is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { quota } }), [data-part]): root, header, label, reading, bar, segment, footer, icon, legend, chip, swatch
 
@@ -7663,6 +7702,8 @@ Props:
 - absolute?: Intl.DateTimeFormatOptions — How the exact date is written. Defaults to the full date with the time.
 - locale?: string
 - ui?: Partial<Record<"root", string>> — Classes for the parts: root (the `<time>` element).
+- menu?: boolean = true — Right-click menu: Copy date (as the tip writes it), Copy as ISO 8601, then `menuItems`. Default on; false leaves the browser's own. In a row with a menu, it leaves the right-click to the row.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the time is also a Tab stop (it is one anyway with its tip).
 
 Parts (`ui` prop, lpConfig({ ui: { relativeTime } }), [data-part]): root
 
@@ -8579,6 +8620,8 @@ Props:
 - hideLegend?: boolean = false
 - animateOnMount?: boolean = true
 - ui?: Partial<Record<ShareBarPart, string>> — Classes per part: root, label (the name above), bar (the track), segment (each part on the bar), legend (the list), chip (a legend entry), swatch (its colour dot).
+- menu?: boolean = true — Right-click menu: Copy (every part, a line each), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below Copy. Given, the bar is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { shareBar } }), [data-part]): root, label, bar, segment, legend, chip, swatch
 
@@ -9736,6 +9779,8 @@ Props:
 - sample?: boolean = true — Inside a `v-hint` element with no values, a tour step on that hint draws a made-up trend here (no tag: it would not fit inline; the tour card says it is an example). Off: the flat stub shows on the tour too.
 - labels?: Partial<SparklineLabels>
 - ui?: Partial<Record<SparklinePart, string>> — Classes for the parts: root (the chart's svg), loading (the pulsing box while `loading`), empty (the flat stub without values), bar (each bar with `bars`), area (the fill under the line), line, dot (the latest value's dot).
+- menu?: boolean = true — Right-click menu: Copy value (the latest), Copy all (every reading), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the sparkline is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { sparkline } }), [data-part]): root, loading, empty, bar, area, line, dot
 
@@ -9965,6 +10010,8 @@ Props:
 - tone?: ToneName — Colour of the figure, from the kit's tones (`danger` for offenders, `success`, `warning`…). Unset, it is ink. The delta keeps its own colour.
 - size?: "md" | "sm" | "lg" = "lg" — Size of the figure: `lg` (the tile's own, text-3xl), `md` or `sm` for a dense row.
 - ui?: Partial<Record<StatPart, string>> — Classes per part: root, header (the label row), icon, label, row (the figure's line), value (the figure), delta (the change beside it), trend (the #trend slot's box), hint (the line under it).
+- menu?: boolean = true — Right-click menu: Copy value (the figure as written), Copy with change (the figure and the delta, when there is one), then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the tile is also a Tab stop, so Shift+F10 reaches them.
 
 Slots: #trend
 
@@ -10010,6 +10057,8 @@ Props:
 - announce?: boolean = false — Speak changes as they happen (`role="status"`). Off by default: a table of twenty servers announcing each flip would drown everything else. Turn it on for the one status the user is waiting on.
 - labels?: Partial<Record<StatusKind, string>>
 - ui?: Partial<Record<StatusPart, string>> — Classes for the parts: root (the line, or the chip under `pill`), light (the box of the light), halo (the pulse ring), dot (the light itself), label (the word).
+- menu?: boolean = true — Right-click menu: Copy (the word), then `menuItems`. Default on; false leaves the browser's own. In a row or card with a menu of its own, the status leaves the right-click to it unless `menuItems` are given.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below Copy. Given, the status is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { status } }), [data-part]): root, light, halo, dot, label
 
@@ -10426,6 +10475,7 @@ Props:
 - filtered?: boolean = false — The rows are narrowed by filters outside the table (a search, a period). An empty table then says nothing matches rather than that there is nothing at all, and its reset button also emits `resetFilters`, for the parent to clear its own.
 - stickyHeader?: boolean — Pin the header while the body scrolls. Pair with a height on the wrapper.
 - rowMenu?: ((row: T) => TableRowMenuResult) — Per-row right-click menu. Return [] (or omit the prop) to disable it for a row; the row then keeps the browser's native context menu. Return `{ title, subtitle?, image?, icon?, items }` to head the menu with the row's name, so it is clear which row the right-click hit.
+- menu?: boolean = true — The table's own row items, under `rowMenu`'s: Copy cell (the one under the pointer), Copy row ("Name: value" lines), Copy row as TSV (one line a spreadsheet pastes as a row), Copy row as JSON (the row's data). Built when the menu opens, never per row. Default on; false leaves a row without `rowMenu` items to the browser's own menu, as before.
 - sortAscLabel?: string — Wording for the header's right-click menu. Passed in because the kit carries no translations: an app that leaves these alone gets English.
 - sortDescLabel?: string
 - sortClearLabel?: string
@@ -11532,6 +11582,9 @@ Props:
 - zoomOnDoubleClick?: boolean = true — A double click or double tap zooms in. Default true.
 - labels?: Partial<TopologyLabels> = undefined
 - ui?: Partial<Record<TopologyCanvasPart, string>> — Classes for the canvas's parts: root, minimap, search (its panel), searchResults (the match count), selection (the selected-nodes bar), timeline (the version slider's panel), legend (the legend box), legendItem (one of its rows).
+- menu?: boolean = true — The canvas's own right-click menus, on a node (or Shift+F10 on a focused one): Open (when `node-activate` is listened to), Focus, Copy ID, Copy name, then `nodeMenu`; on an edge: Focus (both ends in view), Copy ID, then `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire first. A host that listens to one of those and gives no `nodeMenu` / `edgeMenu` is taken to draw its own menu, and the canvas leaves that one alone. Default on; false: only the events.
+- nodeMenu?: ((node: TopologyNode) => TableRowMenuResult) — A node's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`.
+- edgeMenu?: ((edge: TopologyEdge) => TableRowMenuResult) — An edge's own actions, asked when its menu opens.
 - timelineIndex?: number = undefined — Index into `timeline`; unset follows the newest version.
 
 Events: update:timelineIndex [value: number | undefined]; connect [value: Connection]; node-select [id: string]; node-activate [id: string]; node-contextmenu [value: { id: string; x: number; y: number; }]; edge-contextmenu [value: { id: string; x: number; y: number; }]; pane-click []; selection-change [ids: string[]]; update:nodes [value: TopologyNode[]]; node-drag-stop [value: { id: string; position: { x: number; y: number; }; }]; path-change [value: GraphPath | null]; selection-action [value: { action: string; ids: string[]; }]; viewport-change [value: { zoom: number; x: number; y: number; }]
@@ -11691,6 +11744,8 @@ Props:
 - side?: "top" | "bottom" | "left" | "right" = "top" — Where the tip opens.
 - noTooltip?: boolean — Never show the tip, even when cut (the full text is shown elsewhere).
 - ui?: Partial<Record<TruncatePart, string>> — Classes for the parts: root (the row), text (the box that cuts), copy (the copy button).
+- menu?: boolean = true — Right-click menu: Copy full text, and Show full text (Show less) while something is cut, then `menuItems`. Default on; false leaves the browser's own. In a row with a menu, it leaves the right-click to the row.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins. Given, the text is also a Tab stop, so Shift+F10 reaches them.
 
 Parts (`ui` prop, lpConfig({ ui: { truncate } }), [data-part]): root, text, copy
 
@@ -11835,6 +11890,10 @@ Props:
 - loading?: boolean = false — The history is on its way. The row of ticks pulses in place of the slices (as many as `segments` already holds, else `skeletonSlices`) at the bar's own height, and the uptime figure waits as a block; the captions stay, so nothing around the bar moves when the data lands.
 - skeletonSlices?: number = 45 — Ticks drawn while loading with no segments yet.
 - ui?: Partial<Record<UptimeBarPart, string>> — Classes per part: root, title, bar (the row of slices), slot (a slice's button), mark (its coloured tick), tip (the tooltip's readout), footer (the dates line), start and end (its dates), rule (the lines between), uptime (the figure).
+- menu?: boolean = true — Right-click menu (on the bar, or Shift+F10 on a focused slice): Copy uptime; over a slice, Copy (its status and dates), Open day and Open incident when listened to; then `menuItems`. Default on; false leaves the browser's own.
+- menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins.
+- onOpenDay?: ((segment: UptimeSegment, index: number) => void) — Listening offers Open day on a slice's menu (a prop, so the bar can tell someone listens).
+- onOpenIncident?: ((segment: UptimeSegment, index: number) => void) — Listening offers Open incident on a slice that was not operational or has events.
 
 Parts (`ui` prop, lpConfig({ ui: { uptimeBar } }), [data-part]): root, title, bar, slot, mark, tip, footer, start, end, rule, uptime
 
