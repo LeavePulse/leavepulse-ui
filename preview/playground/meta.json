@@ -4227,7 +4227,7 @@
     "name": "completions",
     "type": "((at: CodeCursor) => CodeCompletion[] | Promise<CodeCompletion[]>) | undefined",
     "required": false,
-    "description": "Suggestions at the caret while editing. Asked a moment after a word\ncharacter is typed and on Ctrl+Space, and again on every keystroke while\nthe list is open; an async answer that a newer question overtook is\ndropped. The kit keeps the items that match the text each would replace\n(prefix matches first) and closes the list when none do."
+    "description": "Suggestions at the caret while editing. Asked a moment after a word\ncharacter is typed and on Ctrl+Space (or Ctrl+I), and again on every keystroke while\nthe list is open; an async answer that a newer question overtook is\ndropped. The kit keeps the items that match the text each would replace\n(prefix matches first) and closes the list when none do."
    },
    {
     "name": "hover",

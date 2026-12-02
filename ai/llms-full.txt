@@ -2158,7 +2158,7 @@ set `region:open` (e.g. `// #region label open`) to start expanded.
 Editing aids (generic, for config editors and the like; the logic is in
 codeEditing.ts, the popups load on first use):
 - `completions(at)` — suggestions at the caret, asked shortly after a word
-  character is typed and on Ctrl+Space, again on each keystroke while open
+  character is typed and on Ctrl+Space (or Ctrl+I), again on each keystroke while open
   (the latest answer wins). A listbox at the caret with each item's kind,
   detail and, beside it, the active item's documentation. ↑/↓, PageUp/Down,
   Home/End move; Enter or Tab (or a click) writes it and emits `complete`
@@ -2192,7 +2192,7 @@ Props:
 - ui?: Partial<Record<CodeBlockPart, string>> — Classes for the parts: root (the panel), header, title, lang (the language chip), actions (the header's button row), lock (the lock toggle), copy (the copy button), body (the scrolling area), editor (the textarea while unlocked), pre, line (one line of code), gutter (its number), fold (a fold's toggle row), locked (a locked line's lock icon), completions (the suggestion panel), completion (one suggestion), docs (the active suggestion's documentation), tip (the hover or refusal tip).
 - menu?: boolean = true — Right-click menu over the code (or Shift+F10 on it, focused): Copy code, Copy line N (the line under the pointer), Wrap lines, Download as <file> (the title when it is a file name, else the language's extension), then `menuItems`. Default on; false leaves the browser's own. While unlocked the editor keeps the browser's text menu.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins.
-- completions?: ((at: CodeCursor) => CodeCompletion[] | Promise<CodeCompletion[]>) — Suggestions at the caret while editing. Asked a moment after a word character is typed and on Ctrl+Space, and again on every keystroke while the list is open; an async answer that a newer question overtook is dropped. The kit keeps the items that match the text each would replace (prefix matches first) and closes the list when none do.
+- completions?: ((at: CodeCursor) => CodeCompletion[] | Promise<CodeCompletion[]>) — Suggestions at the caret while editing. Asked a moment after a word character is typed and on Ctrl+Space (or Ctrl+I), and again on every keystroke while the list is open; an async answer that a newer question overtook is dropped. The kit keeps the items that match the text each would replace (prefix matches first) and closes the list when none do.
 - hover?: ((at: CodeHoverAt) => CodeHover | null) — Documentation for the word under the pointer (locked or not), or under the caret on Alt+F1. Null shows nothing.
 - lockedLines?: CodeLockedLines[] — Lines nobody may edit (0-based, inclusive), each with the reason shown when an edit is refused and an optional action. They index the current text: recompute them whenever the text changes.
 

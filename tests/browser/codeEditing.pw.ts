@@ -69,6 +69,11 @@ test("the list wraps, pages, closes on Escape and when nothing matches; Ctrl+Spa
   await expect(options.last().locator(".line-through")).toHaveText("deprecated-key")
   await page.keyboard.press("Escape")
   await expect(list(page)).toBeHidden()
+  // Ctrl+I asks too, for a desktop whose Ctrl+Space switches the layout.
+  await page.keyboard.press("Control+KeyI")
+  await expect(options).toHaveCount(6)
+  await page.keyboard.press("Escape")
+  await expect(list(page)).toBeHidden()
 
   // Closed, Enter is a line break as ever.
   await page.keyboard.press("Enter")

@@ -28,7 +28,7 @@ export type CodeBlockPart = "root" | "header" | "title" | "lang" | "actions" | "
  * Editing aids (generic, for config editors and the like; the logic is in
  * codeEditing.ts, the popups load on first use):
  * - `completions(at)` — suggestions at the caret, asked shortly after a word
- *   character is typed and on Ctrl+Space, again on each keystroke while open
+ *   character is typed and on Ctrl+Space (or Ctrl+I), again on each keystroke while open
  *   (the latest answer wins). A listbox at the caret with each item's kind,
  *   detail and, beside it, the active item's documentation. ↑/↓, PageUp/Down,
  *   Home/End move; Enter or Tab (or a click) writes it and emits `complete`
@@ -151,7 +151,7 @@ const props = withDefaults(
     menuItems?: ContextMenuItemDef[]
     /**
      * Suggestions at the caret while editing. Asked a moment after a word
-     * character is typed and on Ctrl+Space, and again on every keystroke while
+     * character is typed and on Ctrl+Space (or Ctrl+I), and again on every keystroke while
      * the list is open; an async answer that a newer question overtook is
      * dropped. The kit keeps the items that match the text each would replace
      * (prefix matches first) and closes the list when none do.
@@ -653,7 +653,8 @@ function onEditorKeydown(e: KeyboardEvent) {
     }
     return
   }
-  if (props.completions && matchesCombo(e, "Ctrl+Space")) {
+  // Ctrl+I as well, as in VS Code: on many Linux desktops Ctrl+Space switches the keyboard layout and never reaches the page.
+  if (props.completions && (matchesCombo(e, "Ctrl+Space") || matchesCombo(e, "Ctrl+I"))) {
     e.preventDefault()
     hideTip()
     scheduleCompletions(true)
