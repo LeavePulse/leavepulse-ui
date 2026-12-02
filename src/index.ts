@@ -911,7 +911,7 @@ export type {
 export { default as LpUploadList, type UploadListPart } from "./components/LpUploadList.vue"
 export type { UploadListLabels } from "./components/LpUploadList.vue"
 export { default as LpConsoleInput } from "./components/LpConsoleInput.vue"
-export type { ConsoleInputLabels, ConsoleInputPart } from "./components/LpConsoleInput.vue"
+export type { ConsoleCompletion, ConsoleInputLabels, ConsoleInputPart } from "./components/LpConsoleInput.vue"
 export { default as LpDiff } from "./components/LpDiff.vue"
 export type { DiffLabels, DiffPart } from "./components/LpDiff.vue"
 export { diffLines, foldUnchanged } from "./components/diff"

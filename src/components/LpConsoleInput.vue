@@ -5,6 +5,21 @@ export default { inheritAttrs: false }
 /** The console input's parts, for its `ui` prop, `lpConfig({ ui: { consoleInput } })` and `[data-part]` CSS. */
 export type ConsoleInputPart = "root" | "completions" | "option" | "input" | "prompt" | "send"
 
+/**
+ * One completion: the whole line it makes, and how the list shows it. A plain
+ * string is a line shown as is.
+ */
+export interface ConsoleCompletion {
+  /** The line once taken (the ghost in the field shows what it adds). */
+  line: string
+  /** What the list shows: the word it puts in, say. Default: `line`. */
+  label?: string
+  /** A quieter note after it: an argument's type, a command's purpose. */
+  detail?: string
+  /** Iconify name before it (a command, a player, a world). */
+  icon?: string
+}
+
 /** Wording of LpConsoleInput. */
 export type ConsoleInputLabels = {
   /** The field's name. */
@@ -30,8 +45,11 @@ export type ConsoleInputLabels = {
  *
  *   <LpConsoleInput history-key="console:survival" :complete="completeCommand" @submit="run" />
  *
- * - As you type, `complete(line)` (sync or async; earlier requests dropped)
- *   lists what fits above the line. ↑ ↓ pick one, and the picked one shows
+ * - As you type, `complete(line, caret)` (sync or async; earlier requests
+ *   dropped) lists what fits above the line: whole lines, or
+ *   ConsoleCompletion with a label, a note and an icon (a server's own
+ *   suggestions: a command tree's, say). Ctrl+Space (or Ctrl+I) asks at once,
+ *   on an empty line too: what can be typed at all. ↑ ↓ pick one, and the picked one shows
  *   greyed in the line itself (LpGhostInput); Tab or → takes it. Escape
  *   closes the list until the line changes.
  * - With no list open, ↑ ↓ walk back through what was sent (the draft comes
@@ -59,8 +77,11 @@ import LpIcon from "./LpIcon.vue"
 
 const props = withDefaults(
   defineProps<{
-    /** What fits the line as typed: whole replacement lines, best first. */
-    complete?: (line: string) => string[] | Promise<string[]>
+    /**
+     * What fits the line as typed, best first: whole replacement lines, or
+     * ConsoleCompletion. `caret` is where the caret is (a UTF-16 index).
+     */
+    complete?: (line: string, caret: number) => (string | ConsoleCompletion)[] | Promise<(string | ConsoleCompletion)[]>
     /** Remember the history under this key (the kit's storage). */
     historyKey?: string
     /** Most lines kept in the history. */
@@ -125,36 +146,55 @@ function walk(step: 1 | -1) {
 }
 
 /* ── completions: the list above, the picked one as the ghost ── */
-const options = ref<string[]>([])
+const options = ref<ConsoleCompletion[]>([])
 const picked = ref(0)
 const closedFor = ref<string | null>(null)
 const status = useAnnounce()
-const finder = useAsyncTask<string[]>()
-watch(line, (text) => {
-  if (walking) return
-  at = -1
-  if (closedFor.value !== text) closedFor.value = null
+const finder = useAsyncTask<ConsoleCompletion[]>()
+const asCompletion = (o: string | ConsoleCompletion): ConsoleCompletion => (typeof o === "string" ? { line: o } : o)
+
+/* Asks for what fits `text`; `always` asks on an empty line too (Ctrl+Space). */
+function ask(text: string, always = false) {
   const complete = props.complete
-  if (!complete || !text.trim()) {
+  if (!complete || (!always && !text.trim())) {
     finder.cancel()
     options.value = []
     return
   }
-  finder.run(async () => (await complete(text)).filter((o) => o !== text).slice(0, props.maxCompletions), {
-    delay: 60,
-    apply: (found) => {
-      options.value = found
-      picked.value = 0
-      status.say(found.length > 1 ? labels.value.completions.replace("{n}", String(found.length)) : "")
+  const caret = inputEl()?.selectionStart ?? text.length
+  const seen = new Set<string>()
+  finder.run(
+    async () =>
+      (await complete(text, caret))
+        .map(asCompletion)
+        .filter((o) => o.line !== text && !seen.has(o.line) && !!seen.add(o.line))
+        .slice(0, props.maxCompletions),
+    {
+      delay: always ? 0 : 60,
+      apply: (found) => {
+        options.value = found
+        picked.value = 0
+        status.say(found.length > 1 ? labels.value.completions.replace("{n}", String(found.length)) : "")
+      },
+      fail: () => (options.value = []),
     },
-    fail: () => (options.value = []),
-  })
+  )
+}
+watch(line, (text) => {
+  if (walking) return
+  at = -1
+  if (closedFor.value !== text) closedFor.value = null
+  ask(text)
 })
 const open = computed(() => options.value.length > 0 && closedFor.value !== line.value && !props.disabled)
-const suggestion = computed(() => (open.value ? (options.value[picked.value] ?? null) : null))
+// The ghost shows what the picked line adds; one that rewrites the middle of the line has no ghost (the list still shows it).
+const suggestion = computed(() => {
+  const o = open.value ? options.value[picked.value] : undefined
+  return o && o.line.startsWith(line.value) ? o.line : null
+})
 
 function choose(i: number) {
-  line.value = options.value[i] ?? line.value
+  line.value = options.value[i]?.line ?? line.value
   options.value = []
   void nextTick(() => {
     const el = inputEl()
@@ -166,6 +206,18 @@ function choose(i: number) {
 /* ── keys: Tab, → and Escape on the ghost are LpGhostInput's own ── */
 function onKeydown(event: KeyboardEvent) {
   if (event.isComposing) return
+  if (props.complete && event.ctrlKey && !event.altKey && !event.metaKey && (event.code === "Space" || event.key.toLowerCase() === "i")) {
+    event.preventDefault()
+    closedFor.value = null
+    ask(line.value, true)
+    return
+  }
+  if (event.key === "Tab" && !event.shiftKey && open.value && suggestion.value === null) {
+    // A picked completion the ghost cannot show (it rewrites the middle of the line) is taken by Tab all the same.
+    event.preventDefault()
+    choose(picked.value)
+    return
+  }
   if (event.key === "Enter") {
     event.preventDefault()
     submit()
@@ -253,7 +305,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             <li
               v-for="(o, i) in options"
               :id="`${uid}-opt-${i}`"
-              :key="o"
+              :key="o.line"
               role="option"
               :aria-selected="i === picked ? 'true' : 'false'"
               :class="[ui.option, i === picked ? 'bg-brand-soft text-ink' : '']"
@@ -261,7 +313,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               :data-highlighted="i === picked ? '' : undefined"
               @pointerdown.prevent="choose(i)"
               @pointermove="picked = i"
-            >{{ o }}</li>
+            >
+              <span class="flex min-w-0 items-center gap-2">
+                <LpIcon v-if="o.icon" :name="o.icon" :size="14" class="shrink-0 text-muted" />
+                <span class="truncate">{{ o.label ?? o.line }}</span>
+                <span v-if="o.detail" class="ms-auto shrink-0 truncate ps-3 text-xs text-muted" data-part="detail">{{ o.detail }}</span>
+              </span>
+            </li>
           </ul>
         </Transition>
         <LpGhostInput

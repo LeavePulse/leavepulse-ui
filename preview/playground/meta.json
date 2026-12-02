@@ -5262,9 +5262,9 @@
   "props": [
    {
     "name": "complete",
-    "type": "((line: string) => string[] | Promise<string[]>) | undefined",
+    "type": "((line: string, caret: number) => (string | ConsoleCompletion)[] | Promise<(string | ConsoleCompletion)[]>) | undefined",
     "required": false,
-    "description": "What fits the line as typed: whole replacement lines, best first."
+    "description": "What fits the line as typed, best first: whole replacement lines, or\nConsoleCompletion. `caret` is where the caret is (a UTF-16 index)."
    },
    {
     "name": "historyKey",

@@ -2654,8 +2654,11 @@ game's console works:
 
   <LpConsoleInput history-key="console:survival" :complete="completeCommand" @submit="run" />
 
-- As you type, `complete(line)` (sync or async; earlier requests dropped)
-  lists what fits above the line. ↑ ↓ pick one, and the picked one shows
+- As you type, `complete(line, caret)` (sync or async; earlier requests
+  dropped) lists what fits above the line: whole lines, or
+  ConsoleCompletion with a label, a note and an icon (a server's own
+  suggestions: a command tree's, say). Ctrl+Space (or Ctrl+I) asks at once,
+  on an empty line too: what can be typed at all. ↑ ↓ pick one, and the picked one shows
   greyed in the line itself (LpGhostInput); Tab or → takes it. Escape
   closes the list until the line changes.
 - With no list open, ↑ ↓ walk back through what was sent (the draft comes
@@ -2667,7 +2670,7 @@ game's console works:
   command back into the line, or forget the history.
 
 Props:
-- complete?: ((line: string) => string[] | Promise<string[]>) — What fits the line as typed: whole replacement lines, best first.
+- complete?: ((line: string, caret: number) => (string | ConsoleCompletion)[] | Promise<(string | ConsoleCompletion)[]>) — What fits the line as typed, best first: whole replacement lines, or ConsoleCompletion. `caret` is where the caret is (a UTF-16 index).
 - historyKey?: string — Remember the history under this key (the kit's storage).
 - historySize?: number = 100 — Most lines kept in the history.
 - maxCompletions?: number = 8 — Most completions listed at once.
