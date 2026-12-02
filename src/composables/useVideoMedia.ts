@@ -4,6 +4,7 @@ import { nodeWindow } from "./realm"
 import { usePersisted } from "./usePersisted"
 import { usePrefersReducedMotion } from "./useReducedMotion"
 import { useTween } from "./useTween"
+import { createPlayhead } from "./videoPlayhead"
 
 /*
  * The state of a <video> as a component that draws its own controls needs it,
@@ -99,6 +100,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     const video = el.value
     const target = Math.min(Math.max(0, t), duration.value || t)
     time.value = target
+    playhead.seek(target)
     ended.value = false
     if (!video) return
     if (seekBusy) {
@@ -112,29 +114,20 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
   /*
    * `currentTime` moves in steps, one per decoded frame: at a few frames a
    * second (a screen recording, a slideshow) a bar or a playhead driven by it
-   * jumps along. Between steps the position runs on the clock from the last
-   * one, at the playback rate; it never goes back (a step that lands a hair
-   * behind the estimate is held), and never runs more than a moment ahead of
-   * the video, so a stall shows as a stop, not as a bar that keeps going.
+   * jumps along. Between steps the position runs on the clock (`smooth`), and
+   * a paused bar is held where it was drawn rather than stepping back to the
+   * frame or keyframe the element reports (see videoPlayhead).
    */
-  const AHEAD_LIMIT = 0.25
-  let lastMedia = -1
-  let lastAt = 0
-  function smoothTime(video: HTMLVideoElement, now: number): number {
-    const t = video.currentTime
-    if (t !== lastMedia) {
-      lastMedia = t
-      lastAt = now
-    }
-    const estimate = Math.min(lastMedia + ((now - lastAt) / 1000) * video.playbackRate, lastMedia + AHEAD_LIMIT, duration.value || Infinity)
-    return Math.max(estimate, Math.min(time.value, lastMedia + AHEAD_LIMIT))
+  const playhead = createPlayhead()
+  const settle = (video: HTMLVideoElement) => {
+    time.value = playhead.settle(video.currentTime)
   }
 
   function tick(now: number) {
     frame = 0
     const video = el.value
     if (!video || !playing.value) return
-    if (!seekBusy) time.value = smoothTime(video, now)
+    if (!seekBusy) time.value = playhead.smooth(video.currentTime, now, video.playbackRate, duration.value, time.value)
     options.onFrame?.()
     if (playing.value) frame = nodeWindow(video).requestAnimationFrame(tick)
   }
@@ -195,15 +188,18 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     },
     seeked() {
       seekBusy = false
-      lastMedia = -1
       if (seekTarget !== null) {
         const next = seekTarget
         seekTarget = null
         seek(next)
-      } else if (el.value && !playing.value) time.value = el.value.currentTime
+      } else if (el.value && !playing.value) settle(el.value)
+    },
+    seeking() {
+      // A seek nobody here asked for (media keys, picture-in-picture, the page's own code): the element leads again.
+      if (!seekBusy && !probingDuration) playhead.release()
     },
     play() {
-      lastMedia = -1
+      playhead.release()
       // Started from outside (media keys, the picture-in-picture window): it wants to play now.
       wantsPlay.value = true
       playing.value = true
@@ -216,12 +212,11 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
       stopTicking()
       const video = el.value
       if (!video || seekBusy) return
-      // The bar runs up to AHEAD_LIMIT past the last decoded frame. Stopping
-      // on the frame's time snapped it back; the video is brought up to where
-      // the bar stands instead, so both stop where they were seen.
-      const shown = time.value
-      if (shown > video.currentTime && shown - video.currentTime <= AHEAD_LIMIT) video.currentTime = shown
-      else time.value = video.currentTime
+      // The bar stops where it was drawn. Seeking the element up to it (as
+      // once done) lands on the keyframe before on WebKitGTK, seconds back on
+      // a long video; the bar is held instead, and the frame is a hair behind.
+      playhead.pause(time.value)
+      settle(video)
     },
     ended() {
       instant = true
@@ -238,7 +233,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
       waiting.value = false
     },
     timeupdate() {
-      if (el.value && !playing.value && !seekBusy) time.value = el.value.currentTime
+      if (el.value && !playing.value && !seekBusy) settle(el.value)
     },
     progress() {
       if (el.value) readBuffered(el.value)
@@ -400,6 +395,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     seekBusy = false
     seekTarget = null
     probingDuration = false
+    playhead.release()
   })
 
   onBeforeUnmount(() => {

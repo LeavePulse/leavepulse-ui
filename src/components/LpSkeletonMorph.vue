@@ -51,9 +51,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       leave-active-class="absolute inset-x-0 top-0 transition-[opacity,filter] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       leave-to-class="opacity-0 blur-[6px]"
     >
-      <LpSkeleton v-if="loading" key="skeleton" :immediate="immediate">
-        <slot name="skeleton" />
-      </LpSkeleton>
+      <!-- The fade and blur go on a wrapper: LpSkeleton's own reveal holds
+           `filter` on its root (animation fill), which overrode the leave's
+           blur, so the skeleton only thinned out instead of blurring away. -->
+      <div v-if="loading" key="skeleton">
+        <LpSkeleton :immediate="immediate">
+          <slot name="skeleton" />
+        </LpSkeleton>
+      </div>
       <div v-else key="content" :class="ui.content || undefined" data-part="content">
         <slot />
       </div>

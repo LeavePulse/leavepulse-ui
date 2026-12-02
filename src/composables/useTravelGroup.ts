@@ -17,7 +17,10 @@ import { useSpring } from "./useSpring"
  *   and the new one starts from where the old one was.
  * - From there one spring carries it to its own place. The panel stays hidden
  *   for the frame or two reka needs to place it, so it is never seen at its
- *   destination first.
+ *   destination first; the old one stays on screen, its exit frozen, through
+ *   those frames and is hidden in the same frame the new one shows where it
+ *   stood. Hiding it at the open left a frame or two with no tip at all,
+ *   which read as the tip vanishing between two buttons.
  * - Reduced motion: the old one goes and the new one is simply there.
  * - A panel that closes holds still for GRACE_MS before its exit plays: the
  *   pointer crossing the gap to the next button would otherwise catch the old
@@ -60,6 +63,22 @@ const GRACE_MS = 90
 /* A panel cut short by its successor: gone at once, its exit not played. */
 function cut(panel: HTMLElement | null | undefined) {
   if (panel) panel.style.visibility = "hidden"
+}
+
+/* Panels being handed over. One that opens again meanwhile leaves the set, and its successor no longer hides it. */
+const held = new WeakSet<HTMLElement>()
+
+/* A panel being handed over: held as it is (its exit frozen) until its successor is placed. */
+function hold(panel: HTMLElement) {
+  held.add(panel)
+  panel.style.animationPlayState = "paused"
+}
+
+/* Its successor is placed: gone, and its exit runs on unseen so the panel still unmounts. */
+function release(panel: HTMLElement) {
+  if (!held.delete(panel)) return
+  cut(panel)
+  panel.style.removeProperty("animation-play-state")
 }
 
 export interface Travel {
@@ -108,6 +127,12 @@ export function useTravel(options: {
   })
   let from = { x: 0, y: 0 }
   let run = 0
+  /* The neighbour this panel is taking over from, kept on screen until this one is placed. */
+  let handing: HTMLElement | null = null
+  const handOver = () => {
+    if (handing) release(handing)
+    handing = null
+  }
 
   const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now())
   const recent = () => {
@@ -119,7 +144,7 @@ export function useTravel(options: {
   function start(source: DOMRect) {
     const id = ++run
     const view = win()
-    if (!view || prefersReducedMotion(view)) return
+    if (!view || prefersReducedMotion(view)) return handOver()
     pending.value = true
     let frames = 0
     const measure = () => {
@@ -130,6 +155,7 @@ export function useTravel(options: {
       if (!rect || rect.width === 0 || rect.bottom <= 0) {
         if (++frames < 12) return void view.requestAnimationFrame(measure)
         pending.value = false
+        handOver()
         return
       }
       from = {
@@ -139,6 +165,8 @@ export function useTravel(options: {
       offset.value = from
       moving.value = true
       pending.value = false
+      // Same frame: the new one shows where the old one stood as the old one goes.
+      handOver()
       p.set(1)
       void p.to(0).then(() => {
         if (id === run) moving.value = false
@@ -152,24 +180,36 @@ export function useTravel(options: {
       // The same element again (reopened during its exit): seen again.
       options.panel()?.style.removeProperty("visibility")
       options.panel()?.style.removeProperty("animation-delay")
+      const self = options.panel()
+      if (self) {
+        held.delete(self)
+        self.style.removeProperty("animation-play-state")
+      }
+      handOver()
       if (!on()) return
       let source: DOMRect | null = null
+      let old: HTMLElement | null = null
       const prev = lane.current
       if (prev && prev !== me) {
-        const el = prev.panel()
-        if (el) source = el.getBoundingClientRect()
+        old = prev.panel()
+        if (old) source = old.getBoundingClientRect()
         prev.close()
-        cut(el)
       } else if (lane.last && now() - lane.last.at < group.window()) {
         source = lane.last.rect
-        cut(lane.last.panel)
+        old = lane.last.panel
       }
       lane.current = me
       lane.last = null
+      if (old && old !== options.panel()) {
+        hold(old)
+        handing = old
+      }
       if (source && source.width) start(source)
+      else handOver()
       return
     }
     run++
+    handOver()
     pending.value = false
     moving.value = false
     p.stop()
@@ -184,6 +224,7 @@ export function useTravel(options: {
   })
 
   onBeforeUnmount(() => {
+    handOver()
     if (lane.current === me) lane.current = null
   })
 
