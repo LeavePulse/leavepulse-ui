@@ -109,7 +109,7 @@ test("addon list: a hand-placed file has no Update or Remove; Remove asks first"
 test("addon list: not toggleable has no switch and no Enable / Disable; the source reads through sourceLabel", async ({ page }) => {
   const list = page.getByTestId("staged")
   await expect(list.getByRole("switch")).toHaveCount(0)
-  await expect(list.getByRole("columnheader", { name: "On" })).toHaveCount(0)
+  await expect(list.getByRole("columnheader", { name: "On", exact: true })).toHaveCount(0)
   await expect(page.getByTestId("list").getByRole("switch").first()).toBeVisible()
   const geyser = list.getByRole("row", { name: /Geyser/ })
   await expect(geyser).toContainText("HANGAR")
