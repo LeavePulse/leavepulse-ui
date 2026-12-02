@@ -31,7 +31,8 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useHotkeys } from "../composables/useHotkeys"
 import { easeTravel, flightFraction, prefersReducedMotion } from "../composables/easing"
 import { useReveal } from "../composables/useReveal"
-import { lerp, mixColor, useTween } from "../composables/useTween"
+import { lerp, useTween } from "../composables/useTween"
+import { mixWedges, type Wedge } from "./pieWedges"
 import { arcPath, calloutLabels, resolveSlices, formatTick, type PieSlice } from "./chart"
 import LegendSwatch from "./LegendSwatch.vue"
 import LpCollapse from "./LpCollapse.vue"
@@ -408,25 +409,18 @@ const sweepPath = computed(() => {
  * What is DRAWN, as opposed to what is: each slice's span as fractions of the
  * circle, travelling from the last data to the new.
  *
- * Interpolated as cumulative edges, not as sizes. Two neighbours share an edge
- * at both ends of the move, so they share it at every frame between — a slice
- * that grows pushes the next one round rather than overlapping it, and the
- * circle stays closed throughout. A new slice opens from a zero-width sliver at
- * the edge where it will sit; a removed one closes onto the edge its
- * neighbours meet at, and is dropped once it has.
+ * Laid end to end from sizes every frame (mixWedges, pieWedges.ts), so the
+ * circle stays closed throughout: a slice that grows pushes the next one round
+ * rather than overlapping it, a new slice opens from a zero-width sliver where
+ * it will sit, a removed one closes where it was, and a re-sort moves each
+ * slice that changes place by closing it there and opening it at its new
+ * place at once, instead of sweeping it across the others.
  *
  * Only the drawing moves. Hit areas, callouts, the legend and every event keep
  * reading `arcs`, the data as it now is: a click mid-move lands on the slice
  * the reader is aiming at, which is where it is going, and callouts laid out
  * per frame would reshuffle their stacked labels as the slices slid.
  */
-interface Wedge {
-  key: string
-  from: number
-  to: number
-  color: string
-}
-
 const wedges = computed<Wedge[]>(() => {
   let at = 0
   return resolved.value.slices.map((s, i) => {
@@ -435,47 +429,6 @@ const wedges = computed<Wedge[]>(() => {
     return w
   })
 })
-
-const mixWedges = (from: Wedge[], to: Wedge[], t: number): Wedge[] => {
-  const before = new Map(from.map((w) => [w.key, w]))
-  const after = new Map(to.map((w) => [w.key, w]))
-  const out: Wedge[] = []
-
-  // Entering slices open at the far edge of the nearest earlier slice that was
-  // already drawn — exactly where the slice after them used to start.
-  let edge = 0
-  for (const w of to) {
-    const was = before.get(w.key)
-    const a = was ?? { from: edge, to: edge, color: w.color }
-    if (was) edge = was.to
-    out.push({
-      key: w.key,
-      from: lerp(a.from, w.from, t),
-      to: lerp(a.to, w.to, t),
-      color: mixColor(a.color, w.color, t),
-    })
-  }
-
-  // Leaving slices close onto the edge their surviving predecessor will end
-  // at, and keep their place in the order so the drawing stays in sequence.
-  edge = 0
-  let slot = 0
-  for (const w of from) {
-    const next = after.get(w.key)
-    if (next) {
-      edge = next.to
-      slot = out.findIndex((o) => o.key === w.key) + 1
-      continue
-    }
-    out.splice(slot++, 0, {
-      key: w.key,
-      from: lerp(w.from, edge, t),
-      to: lerp(w.to, edge, t),
-      color: w.color,
-    })
-  }
-  return out
-}
 
 /*
  * The sweep and the tween never overlap: while the circle is still to open
@@ -495,10 +448,13 @@ const shownWedges = useTween(() => wedges.value, mixWedges, {
  */
 const figureChars = ref(0)
 watch(
-  () => arcs.value.map((a) => [a.key, props.showPercent ? a.fraction : a.value] as const),
-  (next, prev) => {
-    const text = props.showPercent ? pct : fmt
-    const before = new Map(prev ?? [])
+  () => ({ percent: props.showPercent, figures: arcs.value.map((a) => [a.key, props.showPercent ? a.fraction : a.value] as const) }),
+  ({ percent, figures: next }, previous) => {
+    const text = percent ? pct : fmt
+    // A switch between shares and values is not a journey: a share read as a
+    // value (or the reverse) passed through figures neither end shows, and
+    // the column took the width of "120000%".
+    const before = new Map(previous?.percent === percent ? previous.figures : [])
     let widest = 0
     for (const [key, to] of next) {
       const from = before.get(key) ?? to
@@ -1115,7 +1071,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
              the height is what the page feels. -->
         <LpCollapse :open="legendShown" class="min-w-0">
         <LpShift axis="width" class="min-w-0">
-          <div :class="ui.legend" data-part="legend" @pointerup="endDrag">
+          <!-- A re-sort slides each row to its new place (move-class) instead
+               of reprinting the list in the new order. The row's own
+               transition is replaced for the move, hence the `!`. -->
+          <TransitionGroup
+            tag="div"
+            :class="ui.legend"
+            data-part="legend"
+            move-class="transition-[transform,opacity,background-color]! duration-(--duration-medium)! ease-(--ease-emphasized)! motion-reduce:transition-none!"
+            @pointerup="endDrag"
+          >
             <button
               v-for="(a, i) in arcs"
               :key="a.key"
@@ -1135,18 +1100,26 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <span :class="ui.legendLabel" data-part="legendLabel">{{ a.label }}</span>
               <!-- What the bucket stands for, so a fold is never a silent loss. -->
               <span v-if="a.isOther" :class="ui.legendCount" data-part="legendCount">({{ a.count }})</span>
-              <!-- Counts to the new figure, on the same beat as its slice resizing. -->
-              <LpNumberFlow
-                :class="ui.legendValue"
-                data-part="legendValue"
-                :style="{ minWidth: `calc(${figureChars}ch + 0.5rem)` }"
-                :value="showPercent ? a.fraction : a.value"
-                :duration="360"
-                :format="showPercent ? pct : fmt"
-                :animate-on-mount="false"
-              />
+              <!-- Counts to the new figure, on the same beat as its slice resizing.
+                   Switching between shares and values is a different figure,
+                   not a count from one to the other: it rolls over to it
+                   (LpRollingText keyed by what is shown) while its width eases
+                   (LpShift), from the end the figure is aligned to. -->
+              <LpShift axis="width" anchor="end" class="ms-auto flex shrink-0">
+                <LpRollingText :value="showPercent ? 'percent' : 'value'" align="end">
+                  <LpNumberFlow
+                    :class="ui.legendValue"
+                    data-part="legendValue"
+                    :style="{ minWidth: `calc(${figureChars}ch + 0.5rem)` }"
+                    :value="showPercent ? a.fraction : a.value"
+                    :duration="360"
+                    :format="showPercent ? pct : fmt"
+                    :animate-on-mount="false"
+                  />
+                </LpRollingText>
+              </LpShift>
             </button>
-          </div>
+          </TransitionGroup>
         </LpShift>
         </LpCollapse>
       </div>

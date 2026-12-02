@@ -148,14 +148,14 @@ const ui = useUi<NumberFieldPart>(
   "numberField",
   () => ({
     root: [
-      "@container flex w-full items-center rounded-control border bg-surface-soft transition-colors duration-[var(--duration-fast)] focus-within:ring-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
+      "@container flex w-full items-center rounded-control border bg-surface-soft lp-state-size focus-within:ring-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
       SIZE[props.size],
       field.value.invalid
         ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"
         : "border-line focus-within:border-brand focus-within:ring-ring",
     ].join(" "),
     leading: "pl-2.5",
-    stepper: "group grid h-full w-8 shrink-0 place-items-center @max-[8.5rem]:hidden text-muted transition-colors duration-[var(--duration-fast)] hover:text-ink disabled:opacity-40",
+    stepper: "group grid h-full w-8 shrink-0 place-items-center @max-[8.5rem]:hidden text-muted lp-state hover:text-ink disabled:opacity-40",
     stepperIcon: "transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-active:scale-75 motion-reduce:group-active:scale-100",
     input:
       "lp-entry min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none",

@@ -455,7 +455,7 @@ const ui = useUi<TagsInputPart>(
   "tagsInput",
   () => ({
     root: [
-      "flex w-full flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-soft px-2 text-ink transition-colors duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55",
+      "flex w-full flex-wrap items-center gap-1.5 rounded-control border border-line bg-surface-soft px-2 text-ink lp-state-size focus-within:border-brand focus-within:ring-2 focus-within:ring-ring has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55",
       sizeCls[props.size],
       field.value.invalid ? "border-danger focus-within:border-danger focus-within:ring-danger-soft" : "",
     ].join(" "),

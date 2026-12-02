@@ -37,11 +37,12 @@ const badge = tv({
   /*
    * A status changes while it is watched, so the change shows as one: the
    * colours ease between tones, the width eases (LpShift) and plain text rolls
-   * to the new word (LpRollingText). The outline tone draws its edge as an
+   * to the new word (LpRollingText); a switch of `size` eases the padding, the
+   * height and the text size the same way. The outline tone draws its edge as an
    * inset ring rather than a border, so switching to it neither adds a pixel
    * nor snaps: the ring is there in every tone, transparent.
    */
-  base: "inline-flex shrink-0 items-center rounded-pill align-middle font-medium leading-[1.2] ring-1 ring-transparent ring-inset transition-[color,background-color,box-shadow] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+  base: "inline-flex shrink-0 items-center rounded-pill align-middle font-medium leading-[1.2] ring-1 ring-transparent ring-inset transition-[color,background-color,box-shadow,font-size,padding,height] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
   variants: {
     size: {
       // Fits inside a text-sm line without growing it — for a badge beside a

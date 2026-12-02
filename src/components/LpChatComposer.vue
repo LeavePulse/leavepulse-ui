@@ -193,7 +193,7 @@ const ui = useUi<ChatComposerPart>(
   "chatComposer",
   () => ({
     root: "flex w-full flex-col gap-1.5",
-    box: "relative flex flex-col rounded-card border bg-surface-soft transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
+    box: "relative flex flex-col rounded-card border bg-surface-soft transition-[border-color,box-shadow,opacity] duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
     ...FILE_CHIPS_UI,
     files: `${FILE_CHIPS_UI.files} px-2.5`,
     field: "!rounded-none !border-0 !bg-transparent px-3.5 pb-1 pt-3 !shadow-none !ring-0",

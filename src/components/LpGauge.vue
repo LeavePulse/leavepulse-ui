@@ -30,6 +30,7 @@ import { useRevealedValue } from "../composables/useRevealedValue"
 import LpCollapse from "./LpCollapse.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpRollingText from "./LpRollingText.vue"
+import { lerp, useTween } from "../composables/useTween"
 import {
   arcPath,
   capacityThresholds,
@@ -145,17 +146,37 @@ const steps = computed(() => props.thresholds ?? capacityThresholds(props.min, p
 const paintedTone = computed<MeterTone>(() => props.tone ?? toneAt(props.value, steps.value))
 
 const thick = computed(() => props.thickness ?? Math.max(4, Math.round(props.size * 0.075)))
-const sweep = computed(() => GAUGE_SWEEP[props.variant])
 // Threshold notches sit just outside the arc, so the arc gives up their room.
 const NOTCH = 5
-const radius = computed(() => (props.size - thick.value) / 2 - (props.showThresholds ? NOTCH : 0))
+
+/*
+ * The shape travels between its two forms instead of being redrawn in the
+ * new one. `full` is how far the dial is along the way from the semicircle
+ * (0) to the 270° dial (1), and `room` is the space kept outside the arc for
+ * the notches: switching `variant` opens the arc round and grows the box, and
+ * switching `showThresholds` lets the arc swell into the notches' room or
+ * shrink back from it, while the notches themselves fade.
+ */
+const geometry = useTween(
+  () => ({ full: props.variant === "full" ? 1 : 0, room: props.showThresholds ? NOTCH : 0 }),
+  (from, to, t) => ({ full: lerp(from.full, to.full, t), room: lerp(from.room, to.room, t) }),
+  { equal: (a, b) => a.full === b.full && a.room === b.room },
+)
+const sweep = computed<[number, number]>(() => {
+  const f = geometry.value.full
+  return [lerp(GAUGE_SWEEP.semi[0], GAUGE_SWEEP.full[0], f), lerp(GAUGE_SWEEP.semi[1], GAUGE_SWEEP.full[1], f)]
+})
+const radius = computed(() => (props.size - thick.value) / 2 - geometry.value.room)
 const cx = computed(() => props.size / 2)
 const cy = computed(() => props.size / 2)
 // A semicircle needs only its top half plus the round caps hanging below the
 // ends; the full dial needs the square.
 const height = computed(() =>
-  props.variant === "semi" ? Math.ceil(cy.value + thick.value / 2) : props.size,
+  lerp(Math.ceil(cy.value + thick.value / 2), props.size, geometry.value.full),
 )
+// The figure rests on the semicircle's baseline and in the middle of the dial;
+// between the two it travels as the box grows.
+const centerAt = computed(() => `${lerp(100, 50, geometry.value.full)}%`)
 
 const track = computed(() => arcPath(cx.value, cy.value, radius.value, sweep.value[0], sweep.value[1]))
 const fraction = computed(() => meterFraction(shown.value, props.min, props.max))
@@ -167,8 +188,9 @@ const fraction = computed(() => meterFraction(shown.value, props.min, props.max)
  */
 const dash = computed(() => `${(fraction.value * 1000).toFixed(2)} 1000`)
 
+// Laid out whether shown or not, so switching `showThresholds` fades them in
+// place (NOTCH_FADE) rather than popping them.
 const notches = computed(() => {
-  if (!props.showThresholds) return []
   const [from, to] = sweep.value
   const inner = radius.value + thick.value / 2 + 1.5
   const outer = inner + NOTCH - 1
@@ -185,6 +207,7 @@ const notches = computed(() => {
 const rangeShown = computed(() => props.showRange ?? props.variant === "semi")
 // How the range ends come and go beside a label. Written out whole so the app's Tailwind sees it.
 const FADE = "transition-opacity duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
+const NOTCH_FADE = "transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
 
 const formatter = computed(() => {
   if (props.format) return props.format
@@ -277,7 +300,7 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
           :x2="n.b.x"
           :y2="n.b.y"
           :stroke="n.color"
-          :class="ui.notch || undefined"
+          :class="[ui.notch, NOTCH_FADE, showThresholds ? '' : 'opacity-0']"
           data-part="notch"
           stroke-width="2"
           stroke-linecap="round"
@@ -285,9 +308,10 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
       </svg>
 
       <!-- The figure sits in the bowl of the arc: on its baseline for the
-           semicircle, in the middle for the dial. -->
+           semicircle, in the middle for the dial (centerAt). -->
       <div
-        :class="[ui.center, variant === 'semi' ? 'bottom-0' : 'top-1/2 -translate-y-1/2']"
+        :class="ui.center"
+        :style="{ top: centerAt, translate: `0 -${centerAt}` }"
         data-part="center"
       >
         <span :class="ui.value" :style="{ fontSize: figureSize }" data-part="value">
@@ -302,9 +326,13 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
           />
           <span v-if="unit" :class="ui.unit" data-part="unit">{{ unit }}</span>
         </span>
-        <span v-if="label && variant === 'full'" :class="[ui.label, 'mt-1']" data-part="label">
-          <LpRollingText :value="label" />
-        </span>
+        <!-- Folds in under the figure as the dial opens round, and away as it
+             closes to a semicircle, where the label moves to the row below. -->
+        <LpCollapse :open="!!label && variant === 'full'">
+          <span :class="[ui.label, 'block pt-1']" data-part="label">
+            <LpRollingText :value="label ?? ''" />
+          </span>
+        </LpCollapse>
       </div>
     </div>
 
@@ -320,8 +348,14 @@ const figureSize = computed(() => `${Math.max(14, Math.round(props.size * 0.19))
       :style="{ paddingInline: `${Math.max(0, cx - radius - thick / 2)}px` }"
     >
       <span :class="[ui.min, FADE, rangeShown ? '' : 'opacity-0']" aria-hidden="true" data-part="min">{{ formatter(min) }}</span>
-      <span :class="[ui.label, 'truncate']" data-part="label">
-        <LpRollingText v-if="label && variant === 'semi'" :value="label" />
+      <!-- Fades rather than vanishing when the dial takes the label in, so a
+           row that folds away with it does not lose its word first. -->
+      <span
+        :class="[ui.label, 'truncate', FADE, variant === 'semi' ? '' : 'opacity-0']"
+        :aria-hidden="variant === 'semi' ? undefined : 'true'"
+        data-part="label"
+      >
+        <LpRollingText v-if="label" :value="label" />
       </span>
       <span :class="[ui.max, FADE, rangeShown ? '' : 'opacity-0']" aria-hidden="true" data-part="max">{{ formatter(max) }}</span>
     </div>

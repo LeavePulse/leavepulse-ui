@@ -26,7 +26,6 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import LpBadge from "./LpBadge.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpRollingText from "./LpRollingText.vue"
-import LpShift from "./LpShift.vue"
 import { TONE_COLOR, type MeterTone } from "./meter"
 import { STATUS_LABELS, STATUS_LOOK, type StatusKind } from "./status"
 
@@ -71,17 +70,21 @@ const tone = computed(() => props.tone ?? look.value.tone)
 const pulsing = computed(() => props.pulse ?? look.value.pulse)
 const word = computed(() => props.label ?? names.value[props.state] ?? props.state)
 
+/*
+ * Both variants are the one chip (LpBadge), `inline` with its fill and padding
+ * taken off. A switch of `variant` or `size` is then a change of classes on
+ * the same element rather than a different element: the fill fades in, the
+ * padding, the text and the light grow on the kit's tokens, and nothing
+ * remounts.
+ */
 const ui = useUi<StatusPart>(
   "status",
   () => ({
     root:
       props.variant === "pill"
         ? ""
-        : [
-            "inline-flex shrink-0 items-center align-middle font-medium leading-[1.2] whitespace-nowrap text-muted-strong",
-            props.size === "sm" ? "gap-1.5 text-[11px]" : "gap-2 text-xs",
-          ].join(" "),
-    light: `relative inline-flex shrink-0 ${props.size === "sm" ? "size-1.5" : "size-2"}`,
+        : ["bg-transparent px-0 py-0 text-muted-strong", props.size === "sm" ? "h-[1.2em]" : ""].join(" "),
+    light: `relative inline-flex shrink-0 transition-[width,height] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none ${props.size === "sm" ? "size-1.5" : "size-2"}`,
     halo: "lp-status-halo absolute inset-0 rounded-full transition-[background-color,opacity] duration-(--duration-medium)",
     dot: "relative inline-flex size-full rounded-full transition-[background-color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
     label: "",
@@ -89,15 +92,34 @@ const ui = useUi<StatusPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+// The space between light and word: the chip's own, a little wider inline at `md`.
+const wide = computed(() => props.variant === "inline" && props.size !== "sm")
+
+/*
+ * The chip's frame clips while it eases its width (a word rolling to a longer
+ * one, the word folding away), and the light sits on its starting edge: the
+ * pulse swelling past the light was cut along that edge and the top. The
+ * frame reaches out by the halo's room on those sides and gives it back as
+ * margin, so the layout does not move and the halo has space inside the clip.
+ * Not the trailing edge: there the clip is what hides the word as it folds.
+ */
+const chipUi = computed(() => ({
+  frame: "ps-2 -ms-2 py-2 -my-2",
+  content: `transition-[gap] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none ${wide.value ? "gap-2" : "gap-1.5"}`,
+}))
 </script>
 
 <template>
-  <component
-    :is="variant === 'pill' ? LpBadge : 'span'"
+  <LpBadge
     :role="announce ? 'status' : undefined"
     :title="hideLabel ? word : undefined"
     :class="rootClass"
-    data-part="root" v-bind="variant === 'pill' ? { ...rest, tone, size } : rest"
+    :tone="tone"
+    :size="size"
+    :ui="chipUi"
+    data-part="root"
+    v-bind="rest"
     data-lp-status
   >
     <span :class="ui.light" aria-hidden="true" data-part="light">
@@ -117,16 +139,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <span v-if="hideLabel" class="sr-only">{{ word }}</span>
     <!-- The visible word folds sideways when `hideLabel` is switched, with the
          gap before it (pulled back by the negative margin), so the light ends
-         exactly where it rests without a label. -->
-    <LpCollapse :open="!hideLabel" axis="width" :class="['flex shrink-0', size === 'sm' || variant === 'pill' ? '-ms-1.5' : '-ms-2']">
-      <span :class="['flex shrink-0', size === 'sm' || variant === 'pill' ? 'ps-1.5' : 'ps-2']">
-        <LpRollingText v-if="variant === 'pill'" :value="word" align="start" :class="ui.label || undefined" data-part="label" />
-        <LpShift v-else axis="width" :class="ui.label || undefined" data-part="label">
-          <LpRollingText :value="word" align="start" />
-        </LpShift>
+         exactly where it rests without a label. The margin and padding ease
+         with the gap, so the word's distance from the light glides too. The
+         chip's frame eases the width when the word itself changes. -->
+    <LpCollapse :open="!hideLabel" axis="width" :class="['flex shrink-0 transition-[margin] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none', wide ? '-ms-2' : '-ms-1.5']">
+      <span :class="['flex shrink-0 transition-[padding] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none', wide ? 'ps-2' : 'ps-1.5']">
+        <LpRollingText :value="word" align="start" :class="ui.label || undefined" data-part="label" />
       </span>
     </LpCollapse>
-  </component>
+  </LpBadge>
 </template>
 
 <style>

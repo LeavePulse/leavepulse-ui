@@ -330,13 +330,13 @@ const ui = useUi<SignaturePadPart>(
   "signaturePad",
   () => ({
     root: "flex w-full flex-col gap-2",
-    pad: "relative overflow-hidden rounded-card border border-line bg-surface-soft text-ink transition-colors duration-[var(--duration-fast)]",
+    pad: "relative overflow-hidden rounded-card border border-line bg-surface-soft text-ink lp-state",
     canvas: "absolute inset-0 size-full touch-none rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     line: "pointer-events-none absolute inset-x-6 border-b border-dashed border-line-strong",
     placeholder: "pointer-events-none absolute start-6 flex items-center gap-1.5 text-sm text-muted",
     input: "absolute inset-x-4 top-3 rounded-control border border-line bg-surface-raised px-3 py-1.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-ring",
     toolbar: "flex items-center gap-1",
-    button: "inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted outline-none transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    button: "inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted outline-none lp-state hover:bg-ink/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
   }),
   () => props.ui,
 )

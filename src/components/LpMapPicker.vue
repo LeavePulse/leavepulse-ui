@@ -542,7 +542,7 @@ const ui = useUi<MapPickerPart>(
   "mapPicker",
   () => ({
     root: "relative overflow-hidden rounded-control border border-line bg-surface-soft",
-    viewport: "absolute inset-0 touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    viewport: "absolute inset-0 touch-none select-none outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring",
     layer: "absolute left-0 top-0 will-change-transform motion-reduce:transition-none",
     tile: "absolute max-w-none",
     pin: "pointer-events-none absolute",

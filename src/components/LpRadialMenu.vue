@@ -226,7 +226,7 @@ const ui = useUi<RadialMenuPart>(
     initials: "text-xs font-semibold",
     label: "pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-control bg-ink px-2 py-0.5 text-xs font-medium text-ink-inverse",
     trigger:
-      "relative z-30 grid size-12 touch-none select-none place-items-center rounded-full bg-brand text-ink-inverse shadow-panel outline-none transition-[scale,rotate] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-95 disabled:opacity-50 motion-reduce:transition-none",
+      "relative z-30 grid size-12 touch-none select-none place-items-center rounded-full bg-brand text-ink-inverse shadow-panel outline-none transition-[scale,rotate,opacity] duration-[var(--duration-medium)] ease-[var(--ease-settle)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-95 disabled:opacity-50 motion-reduce:transition-none",
     triggerIcon: "",
   }),
   () => props.ui,

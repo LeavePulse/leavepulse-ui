@@ -99,7 +99,7 @@ const ui = useUi<TimeFieldPart>(
   "timeField",
   () => ({
     root: [
-      "lp-entry flex w-full items-center gap-0.5 rounded-control border bg-surface-soft px-3 text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2 focus-within:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
+      "lp-entry flex w-full items-center gap-0.5 rounded-control border bg-surface-soft px-3 text-ink lp-state-size focus-within:ring-2 focus-within:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
       shellSize[props.size],
       field.value.invalid ? "border-danger focus-within:ring-danger-soft" : "border-line focus-within:border-brand",
     ].join(" "),

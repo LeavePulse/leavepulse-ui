@@ -110,7 +110,7 @@ const ui = useUi<AccordionPart>(
     item: "",
     heading: "m-0",
     trigger:
-      "group flex w-full items-center gap-3 px-4 py-3 text-start text-sm outline-none transition-colors hover:bg-ink/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      "group flex w-full items-center gap-3 px-4 py-3 text-start text-sm outline-none lp-state hover:bg-ink/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     icon: "shrink-0 text-muted",
     text: "flex min-w-0 flex-1 flex-col",
     title: "font-semibold text-ink",

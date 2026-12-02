@@ -539,7 +539,7 @@ const imageStyle = computed(() => ({
 }))
 
 const BTN =
-  "flex size-9 items-center justify-center rounded-control text-white/80 outline-none transition-colors duration-[var(--duration-fast)] hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+  "flex size-9 items-center justify-center rounded-control text-white/80 outline-none lp-state hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
 /*
  * The arrows sit on a photograph, which is the hard surface to answer on: the
  * resting chrome is a dark translucent disc, and a hover that only deepens that

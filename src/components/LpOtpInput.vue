@@ -338,7 +338,7 @@ const ui = useUi<OtpInputPart>(
     root: "relative flex min-w-0 max-w-full items-center gap-1.5 sm:gap-2",
     cell: "lp-otp__cell relative flex aspect-square min-w-0 flex-1 basis-0",
     input:
-      "lp-otp__box size-full min-w-0 p-0 rounded-control border text-center font-semibold text-transparent caret-transparent selection:bg-transparent outline-none transition-colors duration-[var(--duration-fast)] disabled:cursor-not-allowed disabled:opacity-55",
+      "lp-otp__box size-full min-w-0 p-0 rounded-control border text-center font-semibold text-transparent caret-transparent selection:bg-transparent outline-none lp-state disabled:cursor-not-allowed disabled:opacity-55",
     glyph: "pointer-events-none absolute inset-0 flex items-center justify-center font-semibold",
     caret: "lp-otp__caret h-[1.1em] w-0.5 rounded-pill bg-brand",
     separator: "h-0.5 w-2 shrink-0 rounded-full bg-muted transition-opacity duration-[var(--duration-fast)]",

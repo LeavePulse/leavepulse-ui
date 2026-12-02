@@ -27,7 +27,7 @@ const props = defineProps<{
 const ui = useUi<RadioPart>(
   "radio",
   () => ({
-    root: "group/radio inline-flex cursor-pointer items-center gap-2 text-sm text-ink",
+    root: "group/radio inline-flex cursor-pointer items-center gap-2 text-sm text-ink lp-state",
     control:
       "lp-tap flex size-[18px] shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:group-hover/radio:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-brand disabled:cursor-not-allowed disabled:opacity-55",
     indicator: "flex data-[state=checked]:animate-[indicator-in_140ms_var(--ease-emphasized)]",

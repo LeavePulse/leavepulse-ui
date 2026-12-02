@@ -39,7 +39,7 @@ const shell = tv({
     // paint of its own — the background a browser applies to an autofilled
     // field, most visibly — reached into the rounded corners.
     "overflow-hidden rounded-control border border-line",
-    "transition-colors duration-[var(--duration-fast)]",
+    "lp-state-size",
     "focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
     "has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55",
   ],

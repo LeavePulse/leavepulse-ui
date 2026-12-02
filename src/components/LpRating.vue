@@ -158,7 +158,7 @@ const ui = useUi<RatingPart>(
   "rating",
   () => ({
     root: "inline-flex items-center gap-2",
-    stars: "inline-flex items-center gap-0.5",
+    stars: "inline-flex items-center gap-0.5 lp-state",
     star: "relative inline-grid rounded-inner p-0.5 outline-none transition-[scale] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
     glyph: "relative inline-grid",
     empty: "text-ink/15",

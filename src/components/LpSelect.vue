@@ -190,7 +190,7 @@ function isSelected(value: unknown): boolean {
 const ui = useUi<SelectPart>(
   "select",
   () => ({
-    trigger: "group flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2",
+    trigger: "group flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-ink lp-state-size focus-within:ring-2",
     value: "flex min-w-0 items-center gap-2",
     chip: "inline-flex max-w-40 min-w-0 items-center gap-1 rounded-pill bg-surface-raised py-0.5 pr-2 text-xs font-medium text-ink",
     panel: `${POPOVER_PANEL} z-(--z-popover) w-(--reka-combobox-trigger-width) overflow-hidden ${COMBOBOX_FIT}`,

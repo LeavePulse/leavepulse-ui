@@ -34,7 +34,7 @@ function rowOf(item: SidebarItem): ResolvedLink {
       v-bind="rowOf(item).props"
       :aria-current="isActive(item) ? 'page' : undefined"
       :class="[
-        'shrink-0 rounded-control px-2.5 py-1 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring',
+        'shrink-0 rounded-control px-2.5 py-1 text-sm font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring',
         item.disabled ? 'cursor-not-allowed opacity-45' : isActive(item) ? 'bg-surface-soft text-ink' : 'text-muted hover:text-ink',
       ]"
       @click="emit('select', item)"

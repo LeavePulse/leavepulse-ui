@@ -213,7 +213,7 @@ const ui = useUi<SlideConfirmPart>(
   "slideConfirm",
   () => ({
     root: [
-      "relative isolate flex h-[calc(var(--knob)+2*var(--pad)+2px)] w-80 max-w-full select-none items-center overflow-hidden rounded-full border border-line bg-surface-soft font-semibold [--pad:0.25rem]",
+      "relative isolate flex h-[calc(var(--knob)+2*var(--pad)+2px)] w-80 max-w-full select-none items-center overflow-hidden rounded-full border border-line bg-surface-soft font-semibold lp-state [--pad:0.25rem]",
       SIZES[props.size],
       props.disabled ? "opacity-55" : "",
     ].join(" "),

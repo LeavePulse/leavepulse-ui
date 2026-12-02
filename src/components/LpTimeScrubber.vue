@@ -321,7 +321,7 @@ const ui = useUi<TimeScrubberPart>(
   () => ({
     root: "flex w-full flex-col items-center gap-2 select-none",
     readout: "text-3xl font-semibold tabular-nums text-ink",
-    ruler: "relative h-14 w-full touch-pan-y overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    ruler: "relative h-14 w-full touch-pan-y overflow-hidden rounded-control outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring",
     tick: "pointer-events-none absolute bottom-2 left-1/2 origin-bottom rounded-full bg-ink",
     tickLabel: "pointer-events-none absolute top-0.5 left-1/2 whitespace-nowrap text-[10px] tabular-nums text-muted",
     mark: "pointer-events-none absolute inset-y-1 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-brand",

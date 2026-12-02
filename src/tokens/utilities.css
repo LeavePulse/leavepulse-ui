@@ -211,17 +211,55 @@
  * quick ease and its scale springs (--ease-spring), each with its own timing.
  * One shorthand with one curve could only overshoot the colours too, or give
  * the scale none. Use it in place of a transition-[…] list on anything with
- * `active:scale-*` or `hover:scale-*`.
+ * `active:scale-*` or `hover:scale-*`. Its size eases too, so a button whose
+ * `size` is switched grows to the new one instead of jumping (only between
+ * lengths: a width left to its content has nothing to ease between).
  */
 @layer utilities {
   .lp-press {
-    transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke, scale;
-    transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-medium);
-    transition-timing-function: ease, ease, ease, ease, ease, ease, ease, var(--ease-spring);
+    transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke, scale, width, height;
+    transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-medium), var(--duration-medium), var(--duration-medium);
+    transition-timing-function: ease, ease, ease, ease, ease, ease, ease, var(--ease-spring), var(--ease-emphasized), var(--ease-emphasized);
   }
   @media (prefers-reduced-motion: reduce) {
     .lp-press {
       transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke;
+    }
+  }
+}
+
+/*
+ * A control's state on the kit's tokens: its colours (hover, focus, invalid)
+ * on a quick ease and its `disabled` dimming on a slower one, so switching
+ * `disabled` fades the control rather than cutting it. Tailwind's
+ * `transition-colors` leaves opacity out, which is why a bare
+ * `disabled:opacity-55` beside it snapped. Use it in place of
+ * `transition-colors duration-…` on anything that dims when disabled; it
+ * sets the whole transition, so it does not combine with another
+ * `transition-*` on the same element.
+ *
+ * `lp-state-size` adds the box: a field whose `size` is switched eases its
+ * height, padding and text instead of jumping to the new size. Only for
+ * boxes sized by tokens (`h-(--size-control-*)`): a height set by script on
+ * every keystroke, an auto-growing textarea, would lag behind its text.
+ *
+ * Colour and opacity fades stay under reduced motion, as `lp-press` keeps
+ * its colours: they move nothing. The size does not ease there.
+ */
+@layer utilities {
+  .lp-state {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity;
+    transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-medium);
+    transition-timing-function: ease;
+  }
+  .lp-state-size {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, height, min-height, padding, font-size;
+    transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-medium), var(--duration-medium), var(--duration-medium), var(--duration-medium), var(--duration-medium);
+    transition-timing-function: ease, ease, ease, ease, ease, ease, ease, ease, var(--ease-emphasized), var(--ease-emphasized), var(--ease-emphasized), var(--ease-emphasized);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp-state-size {
+      transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity;
     }
   }
 }

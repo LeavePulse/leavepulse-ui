@@ -362,7 +362,7 @@ const ui = useUi<PhoneInputPart>(
   "phoneInput",
   () => ({
     root: [
-      "relative flex w-full items-stretch rounded-control border bg-surface-soft text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2 focus-within:ring-ring",
+      "relative flex w-full items-stretch rounded-control border bg-surface-soft text-ink lp-state-size focus-within:ring-2 focus-within:ring-ring",
       sizeClass[props.size],
       field.value.invalid
         ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"

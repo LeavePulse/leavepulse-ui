@@ -225,7 +225,7 @@ const ui = useUi<SortableListPart>(
   () => ({
     root: "relative m-0 flex list-none flex-col gap-1.5 p-0",
     row: "group/row flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-2 text-sm transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] data-[drag-source]:opacity-40",
-    grip: "grid size-6 shrink-0 touch-none place-items-center rounded-inner text-muted outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring",
+    grip: "grid size-6 shrink-0 touch-none place-items-center rounded-inner text-muted outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring",
     content: "min-w-0 flex-1",
   }),
   () => props.ui,

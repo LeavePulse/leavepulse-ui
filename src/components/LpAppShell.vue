@@ -869,7 +869,7 @@ const backToTopClass = computed(() =>
                   :ref="(el) => groupTriggers.set(item.id, el as HTMLElement | null)"
                   type="button"
                   :disabled="item.disabled"
-                  class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55 data-[state=open]:bg-ink/[0.05]"
+                  class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55 data-[state=open]:bg-ink/[0.05]"
                   :class="item.children.some((c) => activeTest(c)) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'"
                 >
                   <LpIcon v-if="item.icon" :name="item.icon" :size="15" />
@@ -897,7 +897,7 @@ const backToTopClass = computed(() =>
               :is="item.disabled ? 'button' : topLink(item).is"
               v-else
               v-bind="item.disabled ? { type: 'button', disabled: true } : topLink(item).props"
-              class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55"
+              class="relative inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55"
               :class="activeTest(item) ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'"
               :aria-current="activeTest(item) ? 'page' : undefined"
               @click="!item.disabled && onBottom(item)"

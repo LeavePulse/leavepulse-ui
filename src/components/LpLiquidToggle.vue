@@ -70,7 +70,7 @@ const ui = useUi<LiquidTogglePart>(
   () => ({
     root: "inline-flex items-center gap-3 text-sm text-ink",
     track:
-      "group/liquid relative h-8 w-14 shrink-0 overflow-hidden rounded-pill border border-line outline-none transition-[background-color] duration-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55",
+      "group/liquid relative h-8 w-14 shrink-0 overflow-hidden rounded-pill border border-line outline-none transition-[background-color,opacity] [transition-duration:0s,var(--duration-medium)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55",
     fill: "absolute inset-0 bg-brand transition-[clip-path] duration-[var(--duration-slow)] ease-[var(--ease-travel)] [--lp-pour-at:1rem] motion-reduce:transition-none rtl:[--lp-pour-at:calc(100%-1rem)]",
     thumb:
       "absolute left-1 top-1/2 size-6 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25),inset_0_-2px_4px_rgb(0_0_0/0.08),inset_0_2px_3px_rgb(255_255_255/0.9)] transition-[translate] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none rtl:left-auto rtl:right-1",

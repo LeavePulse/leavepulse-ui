@@ -116,7 +116,7 @@ const ui = useUi<TableFilterPart>(
     search: "",
     actions: "flex flex-wrap items-center gap-1",
     action:
-      "rounded-control px-1.5 py-0.5 text-xs font-medium text-muted outline-none transition-colors duration-fast hover:bg-surface-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+      "rounded-control px-1.5 py-0.5 text-xs font-medium text-muted outline-none lp-state hover:bg-surface-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
     list: "-mx-1 flex max-h-64 flex-col overflow-y-auto overscroll-contain",
     item: "group/opt flex items-center gap-2 rounded-control px-1.5 py-1 transition-colors duration-fast select-none hover:bg-surface-soft",
     label: "truncate",

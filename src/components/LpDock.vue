@@ -96,7 +96,7 @@ const ui = useUi<DockPart>(
     ].join(" "),
     item: "relative flex shrink-0 items-center justify-center",
     button:
-      "flex items-center justify-center rounded-control bg-surface-soft text-ink outline-none transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50",
+      "flex items-center justify-center rounded-control bg-surface-soft text-ink outline-none lp-state hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50",
     icon: "size-[52%]",
     dot: "pointer-events-none absolute size-1 rounded-pill bg-brand transition-[opacity,scale] duration-(--duration-medium) ease-(--ease-emphasized)",
   }),

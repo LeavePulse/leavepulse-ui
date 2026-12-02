@@ -726,7 +726,7 @@ const ui = useUi<ColorPickerPart>(
     root: props.variant === "swatch" ? "inline-block" : "block w-full",
     panel: [POPOVER_PANEL, PANEL_FIT, "z-(--z-popover) w-64 select-none rounded-card p-3 outline-none"].join(" "),
     swatch: "relative shrink-0 overflow-hidden rounded-full outline-none ring-2 ring-offset-2 ring-offset-surface-raised lp-press hover:scale-110 focus-visible:ring-ring data-[state=open]:ring-brand disabled:cursor-not-allowed disabled:opacity-55",
-    trigger: "group inline-flex w-full items-center gap-2 rounded-control border bg-surface-soft px-2 text-left text-ink outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-brand disabled:cursor-not-allowed disabled:opacity-55",
+    trigger: "group inline-flex w-full items-center gap-2 rounded-control border bg-surface-soft px-2 text-left text-ink outline-none lp-state-size focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-brand disabled:cursor-not-allowed disabled:opacity-55",
     chip: "relative size-5 shrink-0 overflow-hidden rounded-inner",
     value: "min-w-0 flex-1 truncate font-mono text-xs text-muted-strong",
     chevron: "shrink-0 text-muted transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-data-[state=open]:rotate-180",

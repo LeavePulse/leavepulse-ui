@@ -116,7 +116,7 @@ const ui = useUi<SliderPart>(
   () =>
     props.variant === "field"
       ? {
-          root: `group/knob relative flex h-9 w-full cursor-ew-resize touch-none select-none items-center overflow-hidden rounded-control bg-surface-soft text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+          root: `group/knob relative flex h-9 w-full cursor-ew-resize touch-none select-none items-center overflow-hidden rounded-control bg-surface-soft text-sm lp-state has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
           track: "absolute inset-0",
           fill: "absolute inset-y-0 bg-ink/[0.08] transition-colors duration-[var(--duration-fast)] group-hover/knob:bg-ink/[0.11] group-data-[dragging]/knob:bg-ink/[0.13]",
           thumb:
@@ -128,7 +128,7 @@ const ui = useUi<SliderPart>(
         }
       : props.variant === "wake"
         ? {
-            root: `group/slider relative flex h-8 w-62 cursor-ew-resize touch-none select-none items-center justify-between rounded-control outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55`,
+            root: `group/slider relative flex h-8 w-62 cursor-ew-resize touch-none select-none items-center justify-between rounded-control outline-none lp-state has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55`,
             track: "",
             fill: "",
             thumb: "block size-px opacity-0 outline-none",
@@ -138,7 +138,7 @@ const ui = useUi<SliderPart>(
             pill: PILL,
           }
         : {
-            root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+            root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center lp-state data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
             track: RAIL_TRACK,
             fill: RAIL_FILL,
             thumb:

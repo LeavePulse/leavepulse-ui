@@ -98,7 +98,7 @@ const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid
 const ui = useUi<RangeSliderPart>(
   "rangeSlider",
   () => ({
-    root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+    root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center lp-state data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
     track: RAIL_TRACK,
     fill: RAIL_FILL,
     thumb: thumbClass,

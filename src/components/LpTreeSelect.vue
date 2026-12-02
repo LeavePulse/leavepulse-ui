@@ -224,7 +224,7 @@ const ui = useUi<TreeSelectPart>(
   () => ({
     root: "w-full",
     trigger:
-      "flex h-(--size-control-md) w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-start text-sm text-ink outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
+      "flex h-(--size-control-md) w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-start text-sm text-ink outline-none lp-state-size focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
     value: "min-w-0 flex-1 truncate",
     chevron: "shrink-0 text-muted transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]",
     panel: "w-(--reka-popover-trigger-width) min-w-56 p-0",

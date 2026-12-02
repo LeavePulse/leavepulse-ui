@@ -470,7 +470,7 @@ const ui = useUi<DropzonePart>(
   "dropzone",
   () => ({
     root: [
-      "lp-dropzone relative flex w-full flex-col items-center justify-center gap-2 rounded-card px-6 py-8 text-center transition-colors duration-[var(--duration-fast)] has-[>.lp-dropzone__press:focus-visible]:ring-2 has-[>.lp-dropzone__press:focus-visible]:ring-ring",
+      "lp-dropzone relative flex w-full flex-col items-center justify-center gap-2 rounded-card px-6 py-8 text-center lp-state has-[>.lp-dropzone__press:focus-visible]:ring-2 has-[>.lp-dropzone__press:focus-visible]:ring-ring",
       props.disabled ? "cursor-not-allowed opacity-55" : "",
       TONES[props.tone],
     ].join(" "),

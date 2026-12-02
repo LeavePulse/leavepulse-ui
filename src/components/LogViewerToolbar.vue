@@ -90,7 +90,7 @@ defineExpose({ focus: () => searchEl.value?.focus() })
     <div class="flex items-center">
       <button
         type="button"
-        class="rounded-xs p-1 text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+        class="rounded-xs p-1 text-muted outline-none lp-state hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
         :aria-label="text.previousMatch"
         :disabled="!hasMatches"
         @click="emit('step', -1)"
@@ -99,7 +99,7 @@ defineExpose({ focus: () => searchEl.value?.focus() })
       </button>
       <button
         type="button"
-        class="rounded-xs p-1 text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+        class="rounded-xs p-1 text-muted outline-none lp-state hover:text-ink focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
         :aria-label="text.nextMatch"
         :disabled="!hasMatches"
         @click="emit('step', 1)"

@@ -195,7 +195,7 @@ const ui = useUi<WheelPickerPart>(
   () => ({
     root: "relative w-full min-w-16 select-none",
     window: "pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-control border border-line bg-ink/[0.05]",
-    list: "lp-scrollbar-none relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-control outline-none [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)] [perspective:600px] focus-visible:ring-2 focus-visible:ring-ring",
+    list: "lp-scrollbar-none lp-state relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-control outline-none [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)] [perspective:600px] focus-visible:ring-2 focus-visible:ring-ring",
     option:
       "flex snap-center items-center justify-center truncate px-3 tabular-nums [backface-visibility:hidden] [transform-style:preserve-3d] transition-colors duration-[var(--duration-fast)]",
   }),

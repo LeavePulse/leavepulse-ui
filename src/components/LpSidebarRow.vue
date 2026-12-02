@@ -157,7 +157,7 @@ const ui = useUi<SidebarRowPart>(
     cardHeader: props.item.preview
       ? "flex items-center gap-2 border-b border-line px-3 py-2 text-sm font-medium text-ink"
       : "flex items-center gap-2 px-2 py-1 text-sm font-medium text-ink",
-    cardItem: "flex shrink-0 items-center gap-2 rounded-control px-2 py-1.5 text-left text-[13px] outline-none transition-colors hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring",
+    cardItem: "flex shrink-0 items-center gap-2 rounded-control px-2 py-1.5 text-left text-[13px] outline-none lp-state hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring",
   }),
   () => props.ui,
 )

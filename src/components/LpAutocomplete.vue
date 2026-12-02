@@ -308,7 +308,7 @@ const ui = useUi<AutocompletePart>(
   >
     <ComboboxAnchor
       data-lp-ring-owner
-      class="flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-ink transition-colors duration-[var(--duration-fast)] focus-within:ring-2 focus-within:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55"
+      class="flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-ink lp-state-size focus-within:ring-2 focus-within:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55"
       :class="[
         anchorSize[size],
         isInvalidState
