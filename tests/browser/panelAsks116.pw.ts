@@ -223,3 +223,16 @@ test("a log's info lines draw no rail; a warning's rail stays", async ({ page })
   expect(await rail("plain info")).toBe("rgba(0, 0, 0, 0)")
   expect(await rail("a warning")).not.toBe("rgba(0, 0, 0, 0)")
 })
+
+test("a menu item's disabledReason turns it off and is written under it, readable, describing it", async ({ page }) => {
+  await page.getByTestId("menu-reason").getByRole("button", { name: "Actions" }).click()
+  const start = page.getByRole("menuitem", { name: /Start/ })
+  await expect(start).toHaveAttribute("aria-disabled", "true")
+  await expect(start).toHaveAccessibleDescription("The server is already running")
+  const reason = start.locator("[data-part=reason]")
+  await expect(reason).toBeVisible()
+  expect(await reason.evaluate((el) => getComputedStyle(el.closest("[data-part=item]")!).opacity)).toBe("1")
+  // The keyboard passes it by, as any disabled item.
+  await page.keyboard.press("ArrowDown")
+  await expect(page.getByRole("menuitem", { name: "Stop" })).toBeFocused()
+})

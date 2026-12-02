@@ -32,6 +32,13 @@ export interface ContextMenuItemDef {
   shortcut?: string
   danger?: boolean
   disabled?: boolean
+  /**
+   * Why the item cannot be chosen now ("The server is already running"):
+   * it turns the item off and is written under its label in a muted line,
+   * which stays readable while the label dims, and describes the item.
+   * For plain items.
+   */
+  disabledReason?: string
   separatorBefore?: boolean
   onSelect?: () => void
   /** Nested submenu, to any depth. When present, onSelect is ignored. */

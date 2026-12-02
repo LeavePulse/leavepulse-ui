@@ -4,12 +4,13 @@ import type { EntryDef } from "../shared"
 
 export default {
   name: "DropdownMenu",
-  description: "Action menu with icons and danger items.\n\n- Same items as ContextMenu, drawn by the same renderer, so one array serves a row's \"…\" button and its right click alike: submenus (`children`), tick-box items (`checked`, the menu stays open) and shortcut hints (LpKeys: \"Ctrl+D\" reads ⌘D on a Mac) all show in both.\n- Heading: `title`/`subtitle`/`titleIcon` head the menu with what it acts on.\n- `rightClickToo` marks a \"…\" button whose items the row also opens on right-click: each use of it counts toward contextMenuTip(), which then tells the user that right-click works there.",
+  description: "Action menu with icons and danger items.\n\n- An item's `disabledReason` turns it off and says why in a muted line under its label (Publish here).\n- Same items as ContextMenu, drawn by the same renderer, so one array serves a row's \"…\" button and its right click alike: submenus (`children`), tick-box items (`checked`, the menu stays open) and shortcut hints (LpKeys: \"Ctrl+D\" reads ⌘D on a Mac) all show in both.\n- Heading: `title`/`subtitle`/`titleIcon` head the menu with what it acts on.\n- `rightClickToo` marks a \"…\" button whose items the row also opens on right-click: each use of it counts toward contextMenuTip(), which then tells the user that right-click works there.",
   components: { LpDropdownMenu, LpButton, LpContextMenu, LpIcon, LpKeys },
   state: () => reactive({
     items: [
       { label: "Edit", icon: "lucide:pencil", shortcut: "Ctrl+E" },
       { label: "Duplicate", icon: "lucide:copy", shortcut: "Ctrl+D" },
+      { label: "Publish", icon: "lucide:send", disabledReason: "Fill in the title first" },
       {
         label: "Move to",
         icon: "lucide:folder-input",

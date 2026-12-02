@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpAlert, LpButton, LpLogViewer, LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
+import { LpAlert, LpButton, LpDropdownMenu, LpLogViewer, LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
 
 const loaders: RadioOption[] = [
   { value: "paper", label: "Paper", badge: "Recommended" },
@@ -72,6 +72,11 @@ const eula = ref(false)
     </section>
     <section data-testid="log-rails">
       <LpLogViewer :lines="[{ message: 'plain info', level: 'info' }, { message: 'a warning', level: 'warn' }]" height="6rem" />
+    </section>
+    <section data-testid="menu-reason">
+      <LpDropdownMenu :items="[{ label: 'Start', icon: 'lucide:play', disabledReason: 'The server is already running' }, { label: 'Stop', icon: 'lucide:square' }]">
+        <template #trigger><LpButton>Actions</LpButton></template>
+      </LpDropdownMenu>
     </section>
   </main>
 </template>

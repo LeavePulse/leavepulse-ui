@@ -27,7 +27,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "reka-ui"
-import { computed } from "vue"
+import { computed, useId } from "vue"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -75,6 +75,8 @@ const PRIMITIVES = {
 } as const
 
 const P = computed(() => PRIMITIVES[props.kind])
+// Ids for the reasons under disabled items, which describe them.
+const uid = useId()
 const portalTo = usePortalTarget()
 const guardOutside = useOutsideGuard()
 
@@ -163,14 +165,29 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
     <component
       :is="P.Item"
       v-else
-      :class="[ITEM, 'justify-between', item.danger ? 'text-danger data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger' : 'text-ink data-[highlighted]:text-brand', itemClass]"
+      :class="[
+        ITEM,
+        'justify-between',
+        item.danger ? 'text-danger data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger' : 'text-ink data-[highlighted]:text-brand',
+        item.disabledReason && 'data-[disabled]:opacity-100',
+        itemClass,
+      ]"
       data-part="item"
-      :disabled="item.disabled"
+      :disabled="item.disabled || !!item.disabledReason"
+      :aria-describedby="item.disabledReason ? `${uid}-why-${i}` : undefined"
       @select="item.onSelect?.()"
     >
       <!-- #item draws a plain row's content; the row (its role, keys, select) stays the menu's. -->
       <slot name="item" :item="item">
-      <span class="flex items-center gap-2">
+      <!-- With a reason, the label dims and the reason under it stays readable. -->
+      <span v-if="item.disabledReason" class="flex min-w-0 flex-col">
+        <span class="flex items-center gap-2 opacity-45">
+          <LpIcon v-if="item.icon" :name="item.icon" :size="15" />
+          <span :style="item.labelStyle">{{ item.label }}</span>
+        </span>
+        <span :id="`${uid}-why-${i}`" class="text-xs text-muted" :class="item.icon && 'ps-[23px]'" data-part="reason">{{ item.disabledReason }}</span>
+      </span>
+      <span v-else class="flex items-center gap-2">
         <span v-if="item.swatch" :class="SWATCH" :style="{ background: item.swatch }" />
         <LpIcon v-else-if="item.icon" :name="item.icon" :size="15" :class="ICON" />
         <span :style="item.labelStyle">{{ item.label }}</span>
