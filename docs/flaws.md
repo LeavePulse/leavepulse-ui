@@ -100,6 +100,12 @@ entry is deleted, not ticked: the commit says what changed.
   repeats included. Both wait on a debounced async step; the slower runner misses the window.
   A rerun passes. Worth making them wait on the state they assert instead of a fixed timeout.
 
+- **Full screen in headless Firefox.** `tests/browser/videoPlayer.pw.ts` "a fitted player in full
+  screen fills the screen instead of going black" fails under headless Firefox (it did before the 0.115
+  video work too) and passes in Chromium. Either headless Firefox does not size the full-screen element
+  like a headed one, or the fitted player misreads its box there; check in a headed Firefox before
+  deciding which.
+
 ## Ideas
 
 - **Context switcher in the rail header**: server, workspace or machine, which
