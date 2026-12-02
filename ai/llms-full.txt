@@ -6056,6 +6056,66 @@ Example (Masonry):
 </div>
 ```
 
+## LpMcText
+
+import { LpMcText } from "@leavepulse/ui"
+
+Section: Forms
+
+Props:
+- source: string
+- markup: McMarkup
+- surface?: boolean = false — Draw on the game's dark backdrop, with its text shadow.
+- ui?: Partial<Record<McTextPart, string>> — Classes for the parts: root, run (styled text), raw (a tag shown as written).
+
+Parts (`ui` prop, lpConfig({ ui: { mcText } }), [data-part]): root, run, raw
+
+Example (McTextInput):
+```vue
+<div class="flex w-full max-w-2xl flex-col gap-6">
+  <LpMcTextInput v-model="legacy" markup="legacy" label="MOTD (server.properties, § codes)" />
+  <LpMcTextInput v-model="amp" markup="ampersand" label="Join message (& codes)" />
+  <LpMcTextInput v-model="mini" markup="minimessage" label="MiniMessage" :rows="2" />
+  <LpMcTextInput model-value="Can't touch this" markup="legacy" label="Disabled" disabled />
+</div>
+```
+
+## LpMcTextInput
+
+import { LpMcTextInput } from "@leavepulse/ui"
+
+Section: Forms
+
+Props:
+- markup: McMarkup
+- placeholder?: string
+- disabled?: boolean
+- invalid?: boolean
+- label?: string
+- hint?: string
+- error?: string
+- required?: boolean
+- rows?: number = 1 — Lines the field starts with; it grows as the text does. Default 1.
+- preview?: boolean = true — Show the preview under the field. Default true.
+- menuItems?: ContextMenuItemDef[] — The app's own items in the right-click menu, below the formatting.
+- labels?: Partial<McTextInputLabels>
+- ui?: Partial<Record<McTextInputPart, string>> — Classes for the parts: root, toolbar, input, preview.
+- modelValue?: string = ""
+
+Events: update:modelValue [value: string]
+
+Parts (`ui` prop, lpConfig({ ui: { mcTextInput } }), [data-part]): root, toolbar, input, preview
+
+Example (McTextInput):
+```vue
+<div class="flex w-full max-w-2xl flex-col gap-6">
+  <LpMcTextInput v-model="legacy" markup="legacy" label="MOTD (server.properties, § codes)" />
+  <LpMcTextInput v-model="amp" markup="ampersand" label="Join message (& codes)" />
+  <LpMcTextInput v-model="mini" markup="minimessage" label="MiniMessage" :rows="2" />
+  <LpMcTextInput model-value="Can't touch this" markup="legacy" label="Disabled" disabled />
+</div>
+```
+
 ## LpMediaGallery
 
 import { LpMediaGallery } from "@leavepulse/ui"
@@ -9561,7 +9621,7 @@ page. The loop pauses while the text is off screen or the tab is hidden;
 under reduced motion it stands still (the gradient stays, the sheen goes).
 
 Props:
-- variant?: "shine" | "gradient" = "shine" — `shine` sweeps a band over toned text; `gradient` paints it with drifting theme colours.
+- variant?: "gradient" | "shine" = "shine" — `shine` sweeps a band over toned text; `gradient` paints it with drifting theme colours.
 - tone?: "ink" | ToneName = "brand" — Base colour for `shine`. `ink` sweeps the brand colour over plain text.
 - speed?: number = 3 — Seconds per sweep. Slower reads as ambient; under ~1.5 s it starts to nag.
 - paused?: boolean = false — Stop the motion (keeps the look). For a word that should only shine while something is happening.

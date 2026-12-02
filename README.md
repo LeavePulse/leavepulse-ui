@@ -386,7 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-221 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+223 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (46)</summary>
@@ -441,7 +441,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (44)</summary>
+<summary><b>Forms</b> (46)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -460,6 +460,8 @@ from the comment that opens the component.
 - `LpInput`: A text field with a label, hint, error, icons, a clear button and leading or trailing slots.
 - `LpLiquidToggle`: A switch with some give: the thumb stretches as it runs across, wobbles as it lands, and the colour pours in behind it from the side it left.
 - `LpMapPicker`: Point picker on a raster tile map — drag to pan, wheel or the buttons to zoom, click to drop the pin, arrows and +/−/0 from the keyboard.
+- `LpMcText`: Minecraft formatted text drawn as the game draws it: the colours, bold, italic, underline, strikethrough and the shimmering "obfuscated" text, from the markup a server's files use (`legacy` § codes…
+- `LpMcTextInput`: A text field for Minecraft formatted text (a MOTD, a plugin message, a translation string) that writes the markup for the user: pick a colour, a gradient across the selection, bold, italic, underli…
 - `LpNumberField`: A number field with steppers, limits and locale-aware formatting.
 - `LpOtpInput`: One-time-code input (TOTP / 2FA).
 - `LpPasswordInput`: A password field with a show/hide button.

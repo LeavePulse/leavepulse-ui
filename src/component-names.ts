@@ -109,6 +109,8 @@ export const COMPONENT_NAMES = [
   "LpMapPicker",
   "LpMarquee",
   "LpMasonry",
+  "LpMcText",
+  "LpMcTextInput",
   "LpMediaGallery",
   "LpModal",
   "LpModalNav",

@@ -11519,6 +11519,140 @@
    ]
   }
  },
+ "LpMcText": {
+  "props": [
+   {
+    "name": "source",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "markup",
+    "type": "McMarkup",
+    "required": true
+   },
+   {
+    "name": "surface",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Draw on the game's dark backdrop, with its text shadow."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<McTextPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, run (styled text), raw (a tag shown as written)."
+   }
+  ],
+  "events": [],
+  "slots": [],
+  "ui": {
+   "key": "mcText",
+   "parts": [
+    "root",
+    "run",
+    "raw"
+   ]
+  }
+ },
+ "LpMcTextInput": {
+  "props": [
+   {
+    "name": "markup",
+    "type": "McMarkup",
+    "required": true
+   },
+   {
+    "name": "placeholder",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "invalid",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "hint",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "error",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "required",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "rows",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Lines the field starts with; it grows as the text does. Default 1."
+   },
+   {
+    "name": "preview",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show the preview under the field. Default true."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items in the right-click menu, below the formatting."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<McTextInputLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<McTextInputPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, toolbar, input, preview."
+   },
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\""
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   }
+  ],
+  "slots": [],
+  "ui": {
+   "key": "mcTextInput",
+   "parts": [
+    "root",
+    "toolbar",
+    "input",
+    "preview"
+   ]
+  }
+ },
  "LpMediaGallery": {
   "props": [
    {
@@ -17170,13 +17304,13 @@
   "props": [
    {
     "name": "variant",
-    "type": "\"shine\" | \"gradient\" | undefined",
+    "type": "\"gradient\" | \"shine\" | undefined",
     "required": false,
     "default": "\"shine\"",
     "description": "`shine` sweeps a band over toned text; `gradient` paints it with drifting theme colours.",
     "choices": [
-     "shine",
-     "gradient"
+     "gradient",
+     "shine"
     ]
    },
    {

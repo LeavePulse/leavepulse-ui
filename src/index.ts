@@ -1,5 +1,20 @@
 export { default as LayoutCanvas } from "./components/LayoutCanvas.vue"
 export { default as LpAddressInput, type AddressInputPart } from "./components/LpAddressInput.vue"
+export { default as LpMcText, type McTextPart } from "./components/LpMcText.vue"
+export { default as LpMcTextInput, type McTextInputPart, type McTextInputLabels } from "./components/LpMcTextInput.vue"
+export {
+  MC_COLORS,
+  MC_DECORATIONS,
+  editMcText,
+  mcColorHex,
+  mcGradientAt,
+  mcLegacyCodes,
+  mcPlainText,
+  mcSelectionStyle,
+  readMcText,
+  snapMcSelection,
+} from "./components/mcText"
+export type { McDecoration, McEdit, McMarkup, McRun, McSelection, McSelectionStyle, McStyle } from "./components/mcText"
 export { default as LpAddonHit, type AddonHitPart } from "./components/LpAddonHit.vue"
 export { default as LpAddonBrowser, type AddonBrowserPart } from "./components/LpAddonBrowser.vue"
 export { default as LpAddonProfile, type AddonProfilePart } from "./components/LpAddonProfile.vue"

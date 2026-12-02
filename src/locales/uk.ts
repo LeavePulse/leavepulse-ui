@@ -45,6 +45,7 @@ import type { ChartText } from "../components/LpChart.vue"
 import type { CodeBlockLabels } from "../components/LpCodeBlock.vue"
 import type { CodeDisplayLabels } from "../components/LpCodeDisplay.vue"
 import type { ColorPickerLabels } from "../components/LpColorPicker.vue"
+import type { McTextInputLabels } from "../components/LpMcTextInput.vue"
 import type { ConfirmLabels } from "../components/LpConfirmDialog.vue"
 import type { ContextSwitcherLabels } from "../components/LpContextSwitcher.vue"
 import type { CopyButtonLabels } from "../components/LpCopyButton.vue"
@@ -282,6 +283,7 @@ export type KitLabels = {
   window: FullLabels<WindowLabels>
   workspaces: FullLabels<WorkspaceSwitcherLabels>
   likeButton: FullLabels<LikeButtonLabels>
+  mcTextInput: FullLabels<McTextInputLabels>
 }
 
 export const uk: KitLabels = {
@@ -1395,4 +1397,24 @@ export const uk: KitLabels = {
     required: "Введіть назву",
   },
   likeButton: { like: "Подобається", unlike: "Більше не подобається", copy: "Копіювати кількість" },
+  mcTextInput: {
+    toolbar: "Форматування",
+    color: "Колір",
+    custom: "Свій колір",
+    gradient: "Градієнт",
+    from: "Від",
+    to: "До",
+    addStop: "Додати колір",
+    removeStop: "Прибрати цей колір",
+    apply: "Застосувати",
+    bold: "Жирний",
+    italic: "Курсив",
+    underlined: "Підкреслений",
+    strikethrough: "Закреслений",
+    obfuscated: "Мерехтливий",
+    clear: "Прибрати форматування",
+    preview: "Попередній перегляд",
+    scope: "Діє на виділене, а без виділення — на весь текст",
+    format: "Формат",
+  },
 }

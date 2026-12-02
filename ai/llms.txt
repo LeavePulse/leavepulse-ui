@@ -64,6 +64,8 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpInput: Text field with sizes and invalid state. Optional `label`/`hint`/`error` wrap it in a form field; `icon` (or the `leading`/`trailing` slots) adorn it. `pattern`/`restrict` validate or hard-block input
 - LpLiquidToggle: A switch with some give: the thumb stretches as it runs across, wobbles as it lands, and the colour pours in from the side it left. For the one switch a page is about (go live, a feature flag on its o
 - LpMapPicker: The picker on its own: drag to pan, wheel or the buttons to zoom, click to drop the pin. v-model is { lat, lon }. Raster {z}/{x}/{y} tiles from any server via `tiles` — no mapping library, so nothing 
+- LpMcText: A field for Minecraft formatted text (a server MOTD, a plugin message, a translation string) that writes the markup for the user, with the game's look in a preview below.
+- LpMcTextInput: A field for Minecraft formatted text (a server MOTD, a plugin message, a translation string) that writes the markup for the user, with the game's look in a preview below.
 - LpNumberField: Numeric input with stepper buttons, min/max/step, optional unit, and `size` (sm/md/lg) as on LpInput. The stepper buttons are named through `labels` (scope "numberField") instead of reka's built-in En
 - LpOtpInput: One-time-code (TOTP, 2FA) input: a row of cells with auto-advance, backspace (a phone's on-screen one too) and full-code paste.
 - LpPasswordInput: Password field with show/hide toggle. `size` (sm/md/lg) as on LpInput; the toggle's names go through `labels` (scope "passwordInput").
