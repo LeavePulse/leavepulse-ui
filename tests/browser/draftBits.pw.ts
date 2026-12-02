@@ -14,3 +14,14 @@ test("with draftKey, what is typed survives a reload; once the field is emptied 
   // The other field keeps its own draft.
   await expect(page.getByLabel("Title")).toHaveValue("Server down")
 })
+
+test("what is typed after a draft came back is kept too", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=draft-bits")
+  await page.getByLabel("Body").fill("Awful try block.")
+  await page.reload()
+  await expect(page.getByLabel("Body")).toHaveValue("Awful try block.")
+  await page.getByLabel("Body").press("End")
+  await page.keyboard.type(" And the issue box has no rounding.")
+  await page.reload()
+  await expect(page.getByLabel("Body")).toHaveValue("Awful try block. And the issue box has no rounding.")
+})

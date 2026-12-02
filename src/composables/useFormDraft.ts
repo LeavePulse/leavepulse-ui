@@ -280,8 +280,11 @@ export function useFieldDraft(options: {
   let restored = false
   onMounted(() => {
     restored = true
-    if (!key() || options.value()) return
-    const text = draft.read()
+    if (!key()) return
+    const text = options.value() ? null : draft.read()
+    // The field holds its text now (the draft or its own), so what is typed from here on is the draft:
+    // left set, `hasDraft` would keep every later keystroke out of storage.
+    draft.hasDraft.value = false
     if (text) options.restore(text)
   })
   // Emptied after it was typed in (sent, cleared): nothing is left to come back.
