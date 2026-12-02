@@ -89,6 +89,22 @@ async function writeBlob(blob: Blob): Promise<boolean> {
   }
 }
 
+/**
+ * The clipboard's text, or null where it cannot be read: no Clipboard API
+ * (plain http, a test runner), a permission the user or the host refused, or
+ * a call outside a user gesture. Never rejects. A menu's Paste calls it inside
+ * the click, and on null tells the person to press the paste keys instead,
+ * which every browser lets through.
+ */
+export async function readClipboardText(): Promise<string | null> {
+  if (typeof navigator === "undefined" || !navigator.clipboard?.readText) return null
+  try {
+    return await navigator.clipboard.readText()
+  } catch {
+    return null
+  }
+}
+
 /** How long `copied` stays true — long enough to read, short enough to not linger. */
 const COPIED_MS = 1400
 

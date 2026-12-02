@@ -44,6 +44,8 @@ import { computed, nextTick, ref, useId, watch, useAttrs } from "vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useInputFilter } from "../composables/useInputFilter"
 import { useTextHistory } from "../composables/useTextHistory"
+import { FieldMenu, useFieldMenuHost } from "../composables/fieldMenuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { CLOSE_ICON, OPTION_ITEM, optionStagger, COMBOBOX_FIT, COMBOBOX_PANEL, POPOVER_PANEL } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
@@ -99,8 +101,16 @@ const props = withDefaults(
     labels?: Partial<AutocompleteLabels>
     /** Classes for the parts: panel (`w-96` unpins it from the field's width), list, option, empty. */
     ui?: UiOverrides<AutocompletePart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut,
+     * Copy, Paste, Select all, Clear. False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the field's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   { palette: undefined,
+    menu: true,
     size: "md",
     clearable: false,
     filter: true,
@@ -176,7 +186,9 @@ const draft = ref<string | null>(null)
 const showImage = computed(() => !!props.selected?.image && (!focused.value || draft.value !== null))
 const inputEl = ref<HTMLInputElement | null>(null)
 // Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
-useTextHistory(inputEl, { value: () => draft.value ?? text.value, enabled: () => !field.value.disabled })
+const history = useTextHistory(inputEl, { value: () => draft.value ?? text.value, enabled: () => !field.value.disabled })
+// The right-click menu edits the input itself, so the search, the filter and the history follow as with typing.
+const menuHost = useFieldMenuHost(inputEl, { enabled: () => props.menu, history, extra: () => props.menuItems })
 // The pick can change under an untouched, focused field (the name resolves, a
 // parent swaps the value): the box follows it instead of keeping the old name.
 watch(
@@ -346,7 +358,7 @@ const ui = useUi<AutocompletePart>(
         keystroke lag by one char. Reading event.target.value here is synchronous
         so `text` (and the reactive `open`) track the field exactly.
       -->
-      <div class="relative flex min-w-0 flex-1 self-stretch">
+      <div class="relative flex min-w-0 flex-1 self-stretch" @contextmenu="menuHost.onContextMenu">
         <ComboboxInput
           :ref="(c) => (inputEl = (c as { $el?: HTMLInputElement } | null)?.$el ?? null)"
           v-bind="inputAttrs"
@@ -441,5 +453,6 @@ const ui = useUi<AutocompletePart>(
       </ComboboxContent>
     </ComboboxPortal>
   </ComboboxRoot>
+  <FieldMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </FieldWrapper>
 </template>

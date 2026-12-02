@@ -7,16 +7,17 @@ import { useMenuPalette, type PaletteControlOptions } from "../composables/usePa
  * trigger is whatever you put in the default slot — right-clicking it (or
  * long-press on touch) opens the menu at the pointer. Shares the floating-panel
  * surface + option-row look with the rest of the kit via dropdown.ts.
+ * Shift+right-click skips it and shows the browser's own menu (spell-check
+ * suggestions in a field, "Inspect"); Shift+F10 and the menu key open it.
  */
-import { ContextMenuContent, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui"
-import { computed, ref } from "vue"
+import { ContextMenuRoot, ContextMenuTrigger } from "reka-ui"
+import { computed, defineAsyncComponent, onMounted, ref } from "vue"
 import { hints } from "../composables/useHints"
 import { HINT_SIGNALS, noteContextTarget } from "../composables/hintSignals"
-import ContextMenuItems from "./ContextMenuItems.vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import MenuTitle from "./MenuTitle.vue"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
-import { useOutsideGuard, usePortalTarget, useView, viewDocument } from "../composables/useView"
+import { usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
+import { fromTouch, wantsNativeMenu, watchPresses } from "../composables/menuRoot"
 
 /** The menu's parts, for its `ui` prop, `lpConfig({ ui: { contextMenu } })` and `[data-part]` CSS. */
 export type ContextMenuPart = "panel" | "item"
@@ -89,7 +90,13 @@ const props = withDefaults(defineProps<{
    * menus that only hold generic items (a whole table without row actions).
    */
   noHint?: boolean
-}>(), { palette: undefined })
+  /**
+   * Open on a long press of a finger or a pen. Off for a text field, where a
+   * long press is how text is selected and the browser's own menu (paste,
+   * look up, spell-check) is what a phone should show.
+   */
+  touch?: boolean
+}>(), { palette: undefined, touch: true })
 
 // Whether the menu is open, for a caller that has to react to it: a hover
 // card on the same element closes while its menu is up.
@@ -118,6 +125,35 @@ type SelectionDirection = TextField["selectionDirection"]
 const SELECTABLE = new Set(["text", "search", "url", "tel", "password"])
 const view = useView()
 let field: { el: TextField; value: string; start: number; end: number; direction: SelectionDirection } | null = null
+
+/*
+ * Shift+right-click is the browser's own menu, kit-wide: a text field's
+ * spell-check suggestions and the page's "Inspect" stay one gesture away.
+ * So is a long press on a menu that opts out of touch. Stopped here, at the
+ * trigger, so neither reka nor an app that silences the native menu on its
+ * window hears of it.
+ */
+function passToBrowser(event: MouseEvent): boolean {
+  return wantsNativeMenu(event) || (!props.touch && fromTouch(event))
+}
+
+/*
+ * The panel (floating content, focus trap, items) is loaded the first time a
+ * menu is asked for, and fetching starts on the right-click itself, a tick
+ * before reka opens the menu: a closed menu costs a page only its trigger.
+ */
+const loadPanel = () => import("./ContextMenuPanel.vue")
+const ContextMenuPanel = defineAsyncComponent(loadPanel)
+
+function onContextCapture(event: MouseEvent) {
+  if (enabled.value) void loadPanel()
+  if (enabled.value && passToBrowser(event)) {
+    event.stopImmediatePropagation()
+    field = null
+    return
+  }
+  rememberField()
+}
 
 function rememberField() {
   // No menu will open, so nothing would ever hand this reference back.
@@ -196,11 +232,13 @@ function returnFocus(event: Event) {
 
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
-// What happens in another document (the page around a frame, or a frame in
-// the page) is not "outside" for this layer.
-const guardOutside = useOutsideGuard()
 
 useMenuPalette(props)
+onMounted(() => watchPresses(viewWindow(view.value)))
+// reka opens on a long press by its own timer; a menu off for touch never lets it run out.
+const NEVER_MS = 2 ** 31 - 1
+// reka turns off the long-press callout on its trigger, and the style is inherited: a field inside would lose the phone's copy and paste.
+const TOUCH_DEFAULT = { WebkitTouchCallout: "default" }
 
 // Several roots (trigger and portal), so Vue cannot hand attributes on by
 // itself and dropped them: a trigger wrapped around this one from outside (an
@@ -214,36 +252,34 @@ defineOptions({ inheritAttrs: false })
        the reka trigger remounted the wrapped content whenever items arrived
        late, losing its state and focus. A disabled trigger leaves the browser's
        own menu in place. -->
-  <ContextMenuRoot @update:open="opened">
+  <ContextMenuRoot :press-open-delay="touch ? undefined : NEVER_MS" @update:open="opened">
     <ContextMenuTrigger
       as-child
       v-bind="$attrs"
+      :style="touch ? undefined : TOUCH_DEFAULT"
       :disabled="!enabled"
       :data-lp-context-menu="hinted ? '' : undefined"
       @click.capture="leftClick"
-      @contextmenu.capture="rememberField"
+      @contextmenu.capture="onContextCapture"
       @contextmenu="keepContextMenu"
     >
       <slot />
     </ContextMenuTrigger>
-    <ContextMenuPortal :to="portalTo" v-if="everOpened && items.length">
-      <ContextMenuContent
-        @interact-outside="guardOutside"
-        @escape-key-down="guardOutside"
-        :collision-padding="8"
-        :class="PANEL"
-        data-lp-context-menu-panel
-        data-part="panel"
-        :aria-label="title"
-        @close-auto-focus="returnFocus"
-      >
-        <MenuTitle v-if="title" :title="title" :subtitle="subtitle" :icon="titleIcon" :image="titleImage" />
-        <slot name="header" />
-        <ContextMenuItems :items="items" :panel="PANEL" :item-class="ui.item || undefined">
-          <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
-        </ContextMenuItems>
-        <slot name="footer" />
-      </ContextMenuContent>
-    </ContextMenuPortal>
+    <ContextMenuPanel
+      v-if="everOpened && items.length"
+      :to="portalTo"
+      :items="items"
+      :panel="PANEL"
+      :item-class="ui.item || undefined"
+      :title="title"
+      :subtitle="subtitle"
+      :title-icon="titleIcon"
+      :title-image="titleImage"
+      @close-auto-focus="returnFocus"
+    >
+      <template v-if="$slots.header" #header><slot name="header" /></template>
+      <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
+      <template v-if="$slots.footer" #footer><slot name="footer" /></template>
+    </ContextMenuPanel>
   </ContextMenuRoot>
 </template>

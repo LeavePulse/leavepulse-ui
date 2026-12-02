@@ -12,6 +12,14 @@ export function joinCells(cells: OtpCells): string {
   return Array.from(cells, (c) => (c === undefined ? "" : String(c))).join("")
 }
 
+/**
+ * The code in pasted text: its digits (or, `alphanumeric`, its letters and
+ * digits) in order, up to `length`. "Your code: 123 456." gives "123456".
+ */
+export function codeFromText(text: string, length: number, alphanumeric = false): string {
+  return (text.match(alphanumeric ? /[A-Za-z0-9]/g : /\d/g) ?? []).slice(0, length).join("")
+}
+
 /** Cells for a code given from outside, one character each. */
 export function splitCode(code: string | undefined, length: number): string[] {
   return (code ?? "").split("").slice(0, length)

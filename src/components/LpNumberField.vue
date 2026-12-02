@@ -26,6 +26,8 @@ import LpIcon from "./LpIcon.vue"
 import { focusLeft, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
+import { FieldMenu, useFieldMenuHost } from "../composables/fieldMenuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useMergedClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
@@ -88,7 +90,17 @@ const props = withDefaults(defineProps<{
    * slot), stepper (the − and + buttons), stepperIcon (their glyphs), input, unit.
    */
   ui?: UiOverrides<NumberFieldPart>
-}>(), { palette: undefined, size: "md", stepSnapping: true, steppers: true, focusOnChange: true, ui: undefined })
+  /**
+   * The right-click menu (also Shift+F10 / the menu key): the field's editing
+   * items, Set to minimum / maximum (with `min` / `max`), Clear, and Reset
+   * to default with `defaultValue`. False leaves the browser's own menu.
+   */
+  menu?: boolean
+  /** The app's own items, below the field's. */
+  menuItems?: ContextMenuItemDef[]
+  /** The number the menu's "Reset to default" puts back. */
+  defaultValue?: number
+}>(), { palette: undefined, size: "md", stepSnapping: true, steppers: true, focusOnChange: true, ui: undefined, menu: true })
 
 // The value is committed when the field loses focus or Enter is pressed, and on
 // every step, not on each keystroke: "1." or "-" is not a number yet, and a
@@ -134,9 +146,33 @@ const inputEl = ref<HTMLInputElement | null>(null)
 const numberLocale = useLocale(toRef(props, "locale"))
 const formatter = computed(() => new Intl.NumberFormat(numberLocale.value, props.formatOptions))
 // Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
-useTextHistory(inputEl, {
+const history = useTextHistory(inputEl, {
   value: () => (props.modelValue == null || Number.isNaN(props.modelValue) ? "" : formatter.value.format(props.modelValue)),
   enabled: () => !field.value.disabled && !props.readonly,
+})
+
+/*
+ * The right-click menu. Text edits (cut, paste) go through the input as
+ * typing does and are committed as typing is; the number items (min, max,
+ * reset, clear) set the value itself, as the steppers do.
+ */
+const editable = () => !field.value.disabled && !props.readonly
+const menuHost = useFieldMenuHost(inputEl, {
+  enabled: () => props.menu,
+  history,
+  editable,
+  defaultValue: () => (props.defaultValue == null ? undefined : formatter.value.format(props.defaultValue)),
+  reset: () => emit("update:modelValue", props.defaultValue ?? null),
+  clear: () => emit("update:modelValue", null),
+  own: (menu) => {
+    const l = menu.labels.value
+    const bound = (key: "setMin" | "setMax", value: number | undefined, icon: string): ContextMenuItemDef[] =>
+      value == null || !Number.isFinite(value)
+        ? []
+        : [{ label: l[key].replace("{value}", formatter.value.format(value)), icon, disabled: !editable() || props.modelValue === value, onSelect: () => emit("update:modelValue", value) }]
+    return [...bound("setMin", props.min, "lucide:arrow-down-to-line"), ...bound("setMax", props.max, "lucide:arrow-up-to-line")]
+  },
+  extra: () => props.menuItems,
 })
 
 function onFocusOut(event: FocusEvent) {
@@ -218,6 +254,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
       :aria-invalid="field.invalid || undefined"
       data-part="input"
       :class="[ui.input, steppers ? 'text-center @max-[8.5rem]:px-3 @max-[8.5rem]:text-left' : icon || $slots.leading ? 'pl-2 pr-3' : 'px-3']"
+      @contextmenu="menuHost.onContextMenu"
     />
     <!-- The unit sits between the value and the increment button, so a long one
          narrows the field rather than covering the digits. Not focusable and
@@ -237,5 +274,6 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
       />
     </NumberFieldIncrement>
   </NumberFieldRoot>
+  <FieldMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </FieldWrapper>
 </template>

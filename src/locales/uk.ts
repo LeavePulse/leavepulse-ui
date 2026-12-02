@@ -66,6 +66,7 @@ import type { LoaderLabels } from "../components/LpLoader.vue"
 import type { LogInspectorLabels } from "../components/LpLogInspector.vue"
 import type { LogViewerLabels } from "../components/LpLogViewer.vue"
 import type { MapPickerLabels } from "../components/LpMapPicker.vue"
+import type { MenuLabels } from "../components/menuItems"
 import type { MediaGalleryLabels } from "../components/LpMediaGallery.vue"
 import type { ModalLabels } from "../components/LpModal.vue"
 import type { ModalNavLabels } from "../components/LpModalNav.vue"
@@ -193,6 +194,7 @@ export type KitLabels = {
   logInspector: FullLabels<LogInspectorLabels>
   logViewer: FullLabels<LogViewerLabels>
   mapPicker: FullLabels<MapPickerLabels>
+  menu: FullLabels<MenuLabels>
   mediaGallery: FullLabels<MediaGalleryLabels>
   modal: FullLabels<ModalLabels>
   modalNav: FullLabels<ModalNavLabels>
@@ -533,6 +535,36 @@ export const uk: KitLabels = {
     locate: "Моє місцезнаходження",
     recentre: "Назад до мітки",
     map: "Мапа: стрілки зсувають, +/− масштабують, Enter ставить мітку в центрі",
+  },
+  menu: {
+    copy: "Копіювати",
+    cut: "Вирізати",
+    paste: "Вставити",
+    selectAll: "Виділити все",
+    clear: "Очистити",
+    reset: "Скинути до типового",
+    undo: "Скасувати",
+    redo: "Повторити",
+    open: "Відкрити",
+    openNewTab: "Відкрити в новій вкладці",
+    copyLink: "Копіювати посилання",
+    download: "Завантажити",
+    pasteKeys: "Натисніть {keys}, щоб вставити: браузер не дає сторінці читати буфер обміну",
+    show: "Показати",
+    hide: "Сховати",
+    attachFile: "Прикріпити файл…",
+    acceptSuggestion: "Прийняти підказку",
+    edit: "Редагувати",
+    remove: "Видалити",
+    copyAll: "Копіювати все",
+    clearAll: "Очистити все",
+    setMin: "Мінімум ({value})",
+    setMax: "Максимум ({value})",
+    pasteCode: "Вставити код",
+    copyE164: "Копіювати в міжнародному форматі",
+    copyShown: "Копіювати як показано",
+    copyOneLine: "Копіювати одним рядком",
+    copyDraft: "Копіювати чернетку",
   },
   mediaGallery: {
     gallery: "Медіа",

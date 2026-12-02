@@ -16,11 +16,13 @@ import { suppressPaletteDiscovery } from "../composables/usePaletteCommands"
 // No duplicated field styling — the shell lives in LpInput.
 // LpSecretField's input form is this same field: it drives `visible` (to hide
 // again on a timer) and puts its copy button in `actions`.
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { useFieldControl } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import LpInput from "./LpInput.vue"
 import RevealToggle from "./RevealToggle.vue"
+import { joinMenus } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(defineProps<{
@@ -41,6 +43,14 @@ const props = withDefaults(defineProps<{
   labels?: Partial<PasswordInputLabels>
   /** Class overrides per part: toggle (the show/hide button). The box, input and slots are LpInput's, styled through `class`. */
   ui?: UiOverrides<PasswordInputPart>
+  /**
+   * Offer Cut and Copy in the right-click menu. Off by default, as the
+   * browser's own menu has them off for a password: the menu offers Show /
+   * Hide instead. The rest of the menu is LpInput's (`menu`, `defaultValue`).
+   */
+  copyable?: boolean
+  /** The app's own items in the right-click menu, below the field's. */
+  menuItems?: ContextMenuItemDef[]
 }>(), { revealable: true, ui: undefined })
 defineEmits<{ (e: "update:modelValue", value: string): void }>()
 /** Whether the text shows; bind it to reveal or hide from outside. */
@@ -51,6 +61,15 @@ const text = useLabels<PasswordInputLabels>(
   "passwordInput",
   { show: "Show password", hide: "Hide password" },
   () => props.labels,
+)
+// Show / Hide in the right-click menu, as the eye button does.
+const menuList = computed(() =>
+  joinMenus(
+    props.revealable
+      ? [{ label: visible.value ? text.value.hide : text.value.show, icon: visible.value ? "lucide:eye-off" : "lucide:eye", disabled: field.value.disabled, onSelect: () => (visible.value = !visible.value) }]
+      : [],
+    props.menuItems,
+  ),
 )
 const inner = ref<InstanceType<typeof LpInput> | null>(null)
 defineExpose({
@@ -78,6 +97,8 @@ suppressPaletteDiscovery()
     :error="error"
     :required="required"
     :size="size"
+    :menu-copy="copyable"
+    :menu-items="menuList"
     @update:model-value="(v) => $emit('update:modelValue', v)"
   >
     <template v-if="$slots.leading" #leading><slot name="leading" /></template>

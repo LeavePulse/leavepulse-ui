@@ -57,6 +57,9 @@ import { useField, useOwnField, mergeDescribedBy } from "../composables/useField
 import { useFieldNotice, type FieldNoticeOptions } from "../composables/useFieldNotice"
 import { useInputFilter } from "../composables/useInputFilter"
 import { useTextHistory } from "../composables/useTextHistory"
+import { FieldMenu, useFieldMenuHost } from "../composables/fieldMenuHost"
+import { blurIntoMenu } from "../composables/menuRoot"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { type Country, filterCountries, flagEmoji, loadCountries, matchCountryByValue } from "./countries"
 import { OPTION_ITEM, optionStagger, COMBOBOX_FIT, COMBOBOX_PANEL, POPOVER_PANEL } from "./dropdown"
@@ -121,9 +124,18 @@ const props = withDefaults(
      * code), input (the number).
      */
     ui?: UiOverrides<PhoneInputPart>
+    /**
+     * The right-click menu on the number (also Shift+F10 / the menu key):
+     * Copy in international format (E.164), Copy as shown, Paste, Select all,
+     * Clear. False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the field's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   {
     ui: undefined,
+    menu: true,
     placeholder: undefined,
     size: "md",
   },
@@ -182,6 +194,25 @@ function parse(value: string): PhoneDetail {
   if (country) return { ...base, country, dialCode: country.dial, number: digits.slice(country.dial.length) }
   return { ...base, country: undefined, dialCode: "", number: digits }
 }
+
+/*
+ * The number's right-click menu. Copy comes in the two forms a number is
+ * pasted elsewhere in: E.164 for a system, as shown for a person.
+ */
+const numberEl = ref<HTMLInputElement | null>(null)
+const menuHost = useFieldMenuHost(numberEl, {
+  enabled: () => props.menu,
+  copyable: () => false,
+  own: (menu) => {
+    const value = props.modelValue ?? ""
+    const e164 = value ? parse(value).e164 : ""
+    return [
+      menu.copyItem(e164, menu.labels.value.copyE164),
+      menu.copyItem(value, menu.labels.value.copyShown),
+    ]
+  },
+  extra: () => props.menuItems,
+})
 
 function setValue(value: string) {
   emit("update:modelValue", value)
@@ -318,7 +349,8 @@ const seeded = computed(() => (fallback.value ? `+${fallback.value.dial} ` : "")
 function onFocus() {
   if (!props.modelValue && seeded.value) setValue(seeded.value)
 }
-function onBlur() {
+function onBlur(event: FocusEvent) {
+  if (blurIntoMenu(event)) return
   if (seeded.value && props.modelValue?.trim() === seeded.value.trim()) {
     setValue("")
     return
@@ -486,6 +518,7 @@ const guardOutside = useOutsideGuard()
     </ComboboxRoot>
 
     <input
+      ref="numberEl"
       type="tel"
       inputmode="tel"
       autocomplete="tel"
@@ -505,7 +538,9 @@ const guardOutside = useOutsideGuard()
       @input="onInput"
       @focus="onFocus"
       @blur="onBlur"
+      @contextmenu="menuHost.onContextMenu"
     />
+    <FieldMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
     <LpFieldNotice v-if="ownNotice" :notice="notice" :id="noticeId" />
   </div>
   </FieldWrapper>

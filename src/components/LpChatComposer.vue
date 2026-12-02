@@ -85,6 +85,8 @@ import { useSound } from "../sound/useSound"
 import LpIcon from "./LpIcon.vue"
 import LpTextarea from "./LpTextarea.vue"
 import LpTooltip from "./LpTooltip.vue"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -126,8 +128,17 @@ const props = withDefaults(
      * (one refused file's chip).
      */
     ui?: UiOverrides<ChatComposerPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): on the text, its
+     * editing items; anywhere in the box, Attach file… (with `attachments`),
+     * Copy draft and Clear all (the text and the files). False leaves the
+     * browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the composer's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { submit: "enter", attachments: true, maxFiles: 10, maxRows: 10 },
+  { submit: "enter", attachments: true, maxFiles: 10, maxRows: 10, menu: true },
 )
 
 const text = defineModel<string>({ default: "" })
@@ -216,6 +227,30 @@ function remove(file: File) {
   void nextTick(focus)
 }
 
+// The composer's own items: on the box, and below the text's editing items on the text.
+const shared = useMenuItems()
+const draftMenu = computed<ContextMenuItemDef[]>(() => {
+  if (!props.menu) return []
+  const l = shared.labels.value
+  const empty = !text.value && !files.value.length
+  return joinMenus(
+    [
+      ...(props.attachments ? [{ label: l.attachFile, icon: "lucide:paperclip", disabled: props.disabled || full.value, onSelect: () => picker.value?.click() }] : []),
+      shared.copyItem(text.value, l.copyDraft),
+      shared.clearItem(
+        () => {
+          text.value = ""
+          files.value = []
+          void nextTick(focus)
+        },
+        props.disabled || empty,
+        l.clearAll,
+      ),
+    ],
+    props.menuItems,
+  )
+})
+
 defineExpose({ focus, send })
 
 const ui = useUi<ChatComposerPart>(
@@ -242,6 +277,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-chat-composer data-part="root">
+    <LpContextMenu :items="draftMenu" :touch="false" no-hint>
     <div
       data-part="box"
       :class="[ui.box, over ? 'border-danger' : 'border-line', disabled ? 'opacity-60' : '']"
@@ -272,6 +308,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :placeholder="placeholder ?? labels.placeholder"
         :aria-label="labels.field"
         :class="ui.field"
+        :menu="menu"
+        :menu-items="draftMenu"
         @keydown="onKeydown"
         @paste="attach.onPaste"
       />
@@ -349,6 +387,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </Transition>
       <FileRefusals ref="refusals" :ui="ui" :labels="refusalLabels" :max-bytes="maxBytes" :max-files="attach.limit.value" />
     </div>
+    </LpContextMenu>
     <slot name="footer" />
   </div>
 </template>

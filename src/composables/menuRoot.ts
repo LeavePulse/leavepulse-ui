@@ -13,7 +13,7 @@ import { nodeWindow } from "./realm"
  *   </div>
  */
 export function forwardContextMenu(event: MouseEvent): void {
-  if (event.target !== event.currentTarget) return
+  if (event.target !== event.currentTarget || wantsNativeMenu(event)) return
   const root = event.currentTarget as HTMLElement
   const trigger =
     root.querySelector<HTMLElement>(":scope > .contents, :scope > [data-lp-context-menu]") ?? (root.firstElementChild as HTMLElement | null)
@@ -34,14 +34,99 @@ export function forwardContextMenu(event: MouseEvent): void {
  * so the trigger's own pointer handling does not take its drag.
  */
 export function relayContextMenu(event: MouseEvent, trigger: Element | null | undefined): void {
-  if (!trigger) return
+  if (!trigger || wantsNativeMenu(event)) return
   event.preventDefault()
   event.stopPropagation()
-  const from = event.currentTarget as HTMLElement
-  const keyboard = event.clientX === 0 && event.clientY === 0
-  const box = from.getBoundingClientRect()
-  const view = nodeWindow(from)
-  trigger.dispatchEvent(
-    new view.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: keyboard ? box.left + box.width / 2 : event.clientX, clientY: keyboard ? box.bottom : event.clientY, button: 2 }),
+  openMenuAt(trigger, menuPoint(event))
+}
+
+/**
+ * Where a menu asked for by `event` opens: at the pointer, or for the
+ * keyboard (Shift+F10, the menu key: no pointer) under the element it was
+ * asked on. Read while the event is being handled, for a menu opened later.
+ */
+export function menuPoint(event: MouseEvent): { x: number; y: number } {
+  if (event.clientX !== 0 || event.clientY !== 0) return { x: event.clientX, y: event.clientY }
+  const box = (event.currentTarget as Element).getBoundingClientRect()
+  return { x: box.left + box.width / 2, y: box.bottom }
+}
+
+/** Opens the menu of `trigger` (an LpContextMenu's) at a point, as a right-click there would. */
+export function openMenuAt(trigger: Element, point: { x: number; y: number }): void {
+  const view = nodeWindow(trigger)
+  trigger.dispatchEvent(new view.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: point.x, clientY: point.y, button: 2 }))
+}
+
+/*
+ * The browser's own menu stays one gesture away: Shift+right-click passes a
+ * kit menu by, so a text field's spell-check suggestions, "Inspect" and the
+ * rest are still there. Only a real right button counts: Shift+F10 is the
+ * keyboard's way to the kit's menu and comes with no pointer at all, so the
+ * press before the event is what is read, not the event's own keys.
+ *
+ * One watcher per window, installed by the first menu that mounts in it.
+ */
+export interface LastPress {
+  type: string
+  right: boolean
+  shift: boolean
+  /** Still held: a long press opens its menu before the finger lifts. */
+  down: boolean
+  at: number
+}
+
+const presses = new WeakMap<Window, LastPress>()
+/* A context menu this long after its press is not that press's (a key, a script). */
+const PRESS_MS = 4000
+
+function pressFor(event: Event): LastPress | undefined {
+  const node = event.target as Node | null
+  return node && typeof node.nodeType === "number" ? presses.get(nodeWindow(node)) : undefined
+}
+
+/** Starts watching pointer presses in `view`, once per window. */
+export function watchPresses(view: Window | null | undefined): void {
+  if (!view || presses.has(view)) return
+  const last: LastPress = { type: "", right: false, shift: false, down: false, at: 0 }
+  presses.set(view, last)
+  view.addEventListener(
+    "pointerdown",
+    (event: PointerEvent) => Object.assign(last, { type: event.pointerType, right: event.button === 2, shift: event.shiftKey, down: true, at: Date.now() }),
+    true,
   )
+  const up = () => (last.down = false)
+  view.addEventListener("pointerup", up, true)
+  view.addEventListener("pointercancel", up, true)
+}
+
+/** Whether a context menu event is a Shift+right-click, given the press before it. */
+export function isNativeRequest(press: LastPress | undefined, event: { isTrusted: boolean; shiftKey: boolean }, now = Date.now()): boolean {
+  return event.isTrusted && event.shiftKey && !!press && press.right && press.shift && now - press.at < PRESS_MS
+}
+
+/** Whether a context menu event came from a finger or a pen (a long press), given the press before it. */
+export function isTouchRequest(press: LastPress | undefined, event: { isTrusted: boolean; pointerType?: string }, now = Date.now()): boolean {
+  if (!event.isTrusted) return false
+  const type = event.pointerType || (press && now - press.at < PRESS_MS ? press.type : "")
+  return type === "touch" || type === "pen"
+}
+
+/**
+ * A blur that only went to a right-click menu: the field is not being left,
+ * and the menu gives focus back as it closes. A field that commits or checks
+ * itself on blur skips those.
+ */
+export function blurIntoMenu(event: FocusEvent): boolean {
+  const to = event.relatedTarget as Element | null
+  return !!to?.closest?.("[data-lp-context-menu-panel]")
+}
+
+/** A Shift+right-click: the user asked for the browser's own menu. */
+export function wantsNativeMenu(event: MouseEvent): boolean {
+  return isNativeRequest(pressFor(event), event)
+}
+
+/** A context menu raised by a long press of a finger or a pen. */
+export function fromTouch(event: Event): boolean {
+  return isTouchRequest(pressFor(event), event as PointerEvent)
 }

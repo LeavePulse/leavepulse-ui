@@ -184,3 +184,5 @@ export function useTextHistory(target: MaybeRefOrGetter<Field | null | undefined
     canRedo: () => redo.length > 0,
   }
 }
+
+export type TextHistory = ReturnType<typeof useTextHistory>

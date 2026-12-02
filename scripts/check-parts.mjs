@@ -13,8 +13,9 @@ import { partsOf } from "./uiParts.mjs"
 const DIR = "src/components"
 
 function internalChildren(source, seen) {
-  for (const m of source.matchAll(/import\s+\w+(?:,\s*\{[^}]*\})?\s+from\s+"\.\/([A-Z]\w+)\.vue"/g)) {
-    const path = `${DIR}/${m[1]}.vue`
+  // A child loaded lazily (`import("./X.vue")`) draws the parts all the same.
+  for (const m of source.matchAll(/import\s+\w+(?:,\s*\{[^}]*\})?\s+from\s+"\.\/([A-Z]\w+)\.vue"|import\("\.\/([A-Z]\w+)\.vue"\)/g)) {
+    const path = `${DIR}/${m[1] ?? m[2]}.vue`
     if (seen.has(path) || /\/Lp/.test(path) || !existsSync(path)) continue
     seen.add(path)
     internalChildren(readFileSync(path, "utf8"), seen)

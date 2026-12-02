@@ -38,6 +38,8 @@ import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
 import CharCounter from "./CharCounter.vue"
 import { useTextHistory } from "../composables/useTextHistory"
+import { FieldMenu, useFieldMenuHost } from "../composables/fieldMenuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useFieldDraft } from "../composables/useFormDraft"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useAttachments } from "../composables/useAttachments"
@@ -123,7 +125,18 @@ const props = withDefaults(defineProps<{
    * refused file's chip). The label and messages are LpFormField's.
    */
   ui?: UiOverrides<TextareaPart>
-}>(), { palette: undefined, maxRows: 8, maxFiles: 10, attachmentsPlace: "below", ui: undefined })
+  /**
+   * The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut,
+   * Copy, Paste, Select all, Clear, Reset to default with `defaultValue`, and
+   * "Attach file…" with `attachments`. False leaves the browser's own menu;
+   * Shift+right-click shows the browser's one either way (spell-check).
+   */
+  menu?: boolean
+  /** The app's own items, below the field's. */
+  menuItems?: ContextMenuItemDef[]
+  /** The text the menu's "Reset to default" puts back. */
+  defaultValue?: string
+}>(), { palette: undefined, maxRows: 8, maxFiles: 10, attachmentsPlace: "below", ui: undefined, menu: true })
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void
@@ -162,7 +175,7 @@ const counterId = `${useId()}-counter`
 
 const box = ref<HTMLTextAreaElement | null>(null)
 // Ctrl+Z that always works, a value set from outside included (see useTextHistory).
-useTextHistory(box, { value: () => props.modelValue ?? "", enabled: () => !field.value.disabled && attrs.readonly === undefined })
+const history = useTextHistory(box, { value: () => props.modelValue ?? "", enabled: () => !field.value.disabled && attrs.readonly === undefined })
 // A draft kept across a reload, with `draftKey`.
 useFieldDraft({ key: () => props.draftKey, value: () => props.modelValue, restore: (text) => emit("update:modelValue", text) })
 
@@ -206,6 +219,17 @@ const attach = useAttachments(files, {
   onOverLimit: (n, limit) => refusals.value?.overLimit(n, limit),
 })
 const { dragging, full } = attach
+// The right-click menu acts on the textarea itself, so the history and v-model see its edits as typing.
+const menuHost = useFieldMenuHost(box, {
+  enabled: () => props.menu,
+  history,
+  defaultValue: () => props.defaultValue,
+  own: (menu) =>
+    props.attachments
+      ? [{ label: menu.labels.value.attachFile, icon: "lucide:paperclip", disabled: field.value.disabled || full.value, onSelect: () => attach.pick(box.value) }]
+      : [],
+  extra: () => props.menuItems,
+})
 // The paperclip stays a stop (aria-disabled, not disabled) once full, so its tip can say why.
 const attachTip = computed(() => (full.value ? limits.value.full.replace("{limit}", String(attach.limit.value)) : labels.value.attach))
 function removeFile(file: File) {
@@ -284,6 +308,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       ref="box"
       v-bind="boxBinds"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value); fit()"
+      @contextmenu="menuHost.onContextMenu"
     />
     <!-- Out of scroll anchoring: switching attachmentsPlace grows the frame's
          top row while the row under it shrinks, and a browser anchoring the
@@ -296,9 +321,11 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :style="hasField ? undefined : (attrs.style as never)"
       data-lp-textarea-attachments
     >
+      <!-- The menu on the whole frame: its chips, paperclip and padding too. -->
       <div
         :class="ui.frame"
         data-part="frame"
+        @contextmenu="menuHost.onContextMenu"
         @dragenter="attach.onDragOver"
         @dragover="attach.onDragOver"
         @dragleave="attach.onDragLeave"
@@ -382,5 +409,6 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
       </div>
     </LpCollapse>
+    <FieldMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </FieldWrapper>
 </template>

@@ -62,6 +62,8 @@ import { splitText } from "./textSplit"
 import { useLabels } from "../composables/useLpConfig"
 import { nodeWindow } from "../composables/useView"
 import LpInput, { type InputPart } from "./LpInput.vue"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = withDefaults(
@@ -99,6 +101,8 @@ const props = withDefaults(
      * (root, input, prefix, …) are handed to the field inside.
      */
     ui?: UiOverrides<GhostInputPart>
+    /** The app's own items in the right-click menu, below the field's (LpInput's, with "Accept suggestion" while one shows). */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   { debounce: 500, stream: 45, arrow: "word", minChars: 1 },
 )
@@ -307,6 +311,15 @@ defineExpose({
   showing: computed(() => !!rest.value),
 })
 
+// "Accept suggestion" in the right-click menu, as Tab.
+const shared = useMenuItems()
+const menuList = computed(() =>
+  joinMenus(
+    rest.value ? [{ label: shared.labels.value.acceptSuggestion, icon: "lucide:sparkles", shortcut: "Tab", disabled: props.disabled, onSelect: () => take(rest.value) }] : [],
+    props.menuItems,
+  ),
+)
+
 const announced = computed(() => (rest.value ? labels.value.suggestion.replace("{text}", model.value + rest.value) : ""))
 </script>
 
@@ -327,6 +340,7 @@ const announced = computed(() => (rest.value ? labels.value.suggestion.replace("
       :disabled="disabled"
       :required="required"
       autocomplete="off"
+      :menu-items="menuList"
       @keydown="onKeydown"
     >
       <template v-for="(_, name) in $slots" #[name]="scope"><slot :name="name" v-bind="scope ?? {}" /></template>

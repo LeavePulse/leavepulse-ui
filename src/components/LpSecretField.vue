@@ -53,6 +53,8 @@ import LpPasswordInput from "./LpPasswordInput.vue"
 import LpShift from "./LpShift.vue"
 import LpTooltip from "./LpTooltip.vue"
 import RevealToggle from "./RevealToggle.vue"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -96,8 +98,16 @@ const props = withDefaults(
      * form's box is LpPasswordInput's, styled through `class`.
      */
     ui?: UiOverrides<SecretFieldPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Show / Hide and
+     * Copy, as the buttons; in the input form, the field's editing items too.
+     * False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items in the right-click menu, below the field's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { ui: undefined, size: "md", copyable: true, revealable: true, maskLength: 24 },
+  { ui: undefined, size: "md", copyable: true, revealable: true, maskLength: 24, menu: true },
 )
 
 const emit = defineEmits<{
@@ -179,6 +189,26 @@ watch(revealed, () => {
   })
 })
 
+/*
+ * The menu: in the input form LpPasswordInput builds it (Show / Hide, and
+ * Copy with `copyable`), so this adds nothing there but the app's items. The
+ * display form has no field: Show / Hide and Copy, as its buttons.
+ */
+const shared = useMenuItems()
+function copySecret() {
+  shared.copyText(secret.value)
+  emit("copied", secret.value)
+}
+const displayMenu = computed<ContextMenuItemDef[]>(() => {
+  if (!props.menu) return []
+  const own: ContextMenuItemDef[] = []
+  if (props.revealable && secret.value) {
+    own.push({ label: revealed.value ? text.value.hide : text.value.show, icon: revealed.value ? "lucide:eye-off" : "lucide:eye", disabled: control.value.disabled, onSelect: () => (revealed.value = !revealed.value) })
+  }
+  if (props.copyable && secret.value) own.push({ ...shared.copyItem(secret.value), disabled: control.value.disabled, onSelect: copySecret })
+  return joinMenus(own, props.menuItems)
+})
+
 const id = useId()
 const iconSize = computed(() => (props.size === "sm" ? 14 : 16))
 const copySize = computed(() => (props.size === "lg" ? "sm" : "xs"))
@@ -226,6 +256,9 @@ suppressPaletteDiscovery()
     :error="error"
     :size="size"
     :labels="{ show: text.show, hide: text.hide }"
+    :copyable="copyable"
+    :menu="menu"
+    :menu-items="menuItems"
     @update:model-value="(v: string) => emit('update:modelValue', v)"
   >
     <template v-if="$slots.leading" #leading><slot name="leading" /></template>
@@ -268,6 +301,7 @@ suppressPaletteDiscovery()
     :class="$attrs.class"
     :style="$attrs.style"
   >
+    <LpContextMenu :items="displayMenu">
     <div :class="mergeClass(ui.root, label || hint || error ? '' : ($attrs.class as string))" data-lp-secret data-lp-secret-field data-part="root">
       <LpShift axis="height" class="min-w-0 flex-1">
         <!-- `aria-labelledby` would need the label's id; the field context
@@ -351,6 +385,7 @@ suppressPaletteDiscovery()
         />
       </Transition>
     </div>
+    </LpContextMenu>
   </FieldWrapper>
 </template>
 

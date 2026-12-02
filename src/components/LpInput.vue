@@ -25,6 +25,8 @@ import FieldWrapper from "./FieldWrapper.vue"
 import FieldLeading from "./FieldLeading.vue"
 import CharCounter from "./CharCounter.vue"
 import { useTextHistory } from "../composables/useTextHistory"
+import { FieldMenu, useFieldMenuHost } from "../composables/fieldMenuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useFieldDraft } from "../composables/useFormDraft"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
@@ -122,8 +124,21 @@ const props = withDefaults(
      * clear button), counter, suffix.
      */
     ui?: UiOverrides<InputPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut,
+     * Copy, Paste, Select all, Clear, and Reset to default with
+     * `defaultValue`. False leaves the browser's own menu; Shift+right-click
+     * shows the browser's one either way (spell-check). Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the field's. */
+    menuItems?: ContextMenuItemDef[]
+    /** The value the menu's "Reset to default" puts back. */
+    defaultValue?: string
+    /** Offer Cut and Copy in the menu. Default: on, but for a masked password. */
+    menuCopy?: boolean
   }>(),
-  { palette: undefined, type: "text", size: "md" },
+  { palette: undefined, type: "text", size: "md", menu: true, menuCopy: undefined },
 )
 
 const emit = defineEmits<{
@@ -222,7 +237,15 @@ const hasSuffix = computed(() => !!props.suffix || !!slots.suffix)
 
 const inputEl = ref<HTMLInputElement | null>(null)
 // Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
-useTextHistory(inputEl, { value: () => shown.value ?? "", enabled: () => !field.value.disabled && !isAttrOn(attrs.readonly) })
+const history = useTextHistory(inputEl, { value: () => shown.value ?? "", enabled: () => !field.value.disabled && !isAttrOn(attrs.readonly) })
+// The right-click menu, acting on the input itself so the mask, `restrict` and the history above see its edits.
+const menuHost = useFieldMenuHost(inputEl, {
+  enabled: () => props.menu,
+  history,
+  copyable: () => props.menuCopy ?? props.type !== "password",
+  defaultValue: () => props.defaultValue,
+  extra: () => props.menuItems,
+})
 // A draft kept across a reload, with `draftKey`.
 useFieldDraft({ key: () => props.draftKey, value: () => props.modelValue, restore: (text) => emit("update:modelValue", text) })
 function clear() {
@@ -245,12 +268,14 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
   <FieldWrapper
     v-bind="fieldWrapperBinds(hasField, field, $props, attrs)"
   >
+    <!-- The menu on the whole shell, so a right-click on its icon or padding opens it too. -->
     <div
       data-lp-ring-owner
       data-lp-input
       data-part="root"
       :class="mergeClass(ui.root, hasLeading && !hasPrefix ? 'pl-2.5' : '', (hasTrailing || counter) && !hasSuffix ? 'pr-1.5' : '', hasField ? '' : (attrs.class as string))"
       :style="hasField ? undefined : attrs.style"
+      @contextmenu="menuHost.onContextMenu"
     >
       <div
         v-if="hasPrefix"
@@ -301,5 +326,6 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         <slot name="suffix">{{ suffix }}</slot>
       </div>
     </div>
+    <FieldMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </FieldWrapper>
 </template>

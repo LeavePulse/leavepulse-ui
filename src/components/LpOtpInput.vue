@@ -56,7 +56,9 @@ import { useSound } from "../sound/useSound"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { groupBreaks, joinCells, splitCode, upperCells, type OtpCells } from "./otp"
+import { codeFromText, groupBreaks, joinCells, splitCode, upperCells, type OtpCells } from "./otp"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -93,8 +95,16 @@ const props = withDefaults(
      * groups), capsule (the pill the cells fuse into), verified (the words on it).
      */
     ui?: UiOverrides<OtpInputPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Paste code (the
+     * code is picked out of the clipboard's text: "Your code: 123 456"),
+     * Copy (not with `mask`), Clear. False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the field's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { ui: undefined, length: 6, size: "md", alphanumeric: false, uppercase: undefined },
+  { ui: undefined, length: 6, size: "md", alphanumeric: false, uppercase: undefined, menu: true },
 )
 
 const emit = defineEmits<{
@@ -159,6 +169,29 @@ function onComplete(arr: OtpCells) {
 }
 
 const breaks = computed(() => groupBreaks(props.length, props.group))
+
+// The right-click menu: Paste code, Copy, Clear.
+const shared = useMenuItems()
+function pasteCode(text: string) {
+  const code = codeFromText(text, props.length, props.alphanumeric)
+  if (!code) return
+  cells.value = splitCode(code, props.length)
+  if (code.length === props.length) onComplete(local.value)
+  void nextTick(() => root.value?.$el.querySelectorAll("input")[Math.min(code.length, props.length - 1)]?.focus())
+}
+const menuList = computed<ContextMenuItemDef[]>(() => {
+  if (!props.menu) return []
+  const code = joinCells(local.value)
+  const editable = !field.value.disabled && !tinted.value
+  return joinMenus(
+    [
+      shared.pasteItem(pasteCode, shared.labels.value.pasteCode, !editable),
+      ...(props.mask ? [] : [shared.copyItem(code)]),
+      shared.clearItem(() => (cells.value = []), !editable || !code),
+    ],
+    props.menuItems,
+  )
+})
 
 /*
  * Backspace, as a phone's keyboard sends it.
@@ -358,6 +391,7 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
 
 <template>
   <FieldWrapper v-bind="wrapper">
+  <LpContextMenu :items="menuList" :touch="false" no-hint>
   <PinInputRoot
     ref="root"
     v-model="cells"
@@ -478,6 +512,7 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
       </span>
     </template>
   </PinInputRoot>
+  </LpContextMenu>
   <LpLiveRegion :text="live.text" />
   </FieldWrapper>
 </template>

@@ -48,6 +48,10 @@ import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 import LpRollingText from "./LpRollingText.vue"
 import LpShift from "./LpShift.vue"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
+import { useFieldMenu } from "../composables/useFieldMenu"
+import { blurIntoMenu } from "../composables/menuRoot"
 
 const sound = useSound()
 const props = withDefaults(
@@ -86,8 +90,16 @@ const props = withDefaults(
      * box (the frame while editing), input, notice (where an error shows under it).
      */
     ui?: UiOverrides<EditablePart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Edit and Copy on
+     * the text; while editing, the field's own (Cut, Copy, Paste, Select all,
+     * Clear). False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the component's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { ui: undefined, modelValue: "", trim: true, size: "md" },
+  { ui: undefined, modelValue: "", trim: true, size: "md", menu: true },
 )
 
 const view = useView()
@@ -188,6 +200,30 @@ async function commit(refocus: boolean) {
   }
 }
 
+/*
+ * The right-click menu: Edit and Copy on the text, the field's own while it is
+ * open. Opening it takes focus from the field, which must not count as
+ * leaving it: the menu gives focus back as it closes.
+ */
+const fieldMenu = useFieldMenu(field, { enabled: () => props.menu && editing.value, extra: () => props.menuItems })
+const menuList = computed<ContextMenuItemDef[]>(() => {
+  if (!props.menu) return []
+  if (editing.value) return fieldMenu.items.value
+  const shared = fieldMenu.menu
+  return joinMenus(
+    [
+      ...(interactive.value ? [{ label: text.value.edit, icon: "lucide:pencil", shortcut: "F2", disabled: pending.value !== null, onSelect: () => void open() }] : []),
+      ...(shown.value ? [shared.copyItem(shown.value)] : []),
+    ],
+    props.menuItems,
+  )
+})
+const menuOpen = ref(false)
+function onFieldBlur(event: FocusEvent) {
+  if (menuOpen.value || blurIntoMenu(event)) return
+  void commit(false)
+}
+
 function onIdleKey(event: KeyboardEvent) {
   if (event.key === "Enter" || event.key === "F2" || event.key === " ") {
     event.preventDefault()
@@ -243,6 +279,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <span :class="rootClass" data-lp-editable data-part="root">
+    <LpContextMenu :items="menuList" :touch="!editing" no-hint @update:open="menuOpen = $event">
     <LpShift axis="both" class="max-w-full">
       <!-- Reading: the text itself, a button to assistive tech. -->
       <span
@@ -321,12 +358,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           data-part="input"
           @input="draft = ($event.target as HTMLInputElement).value"
           @keydown="onFieldKey"
-          @blur="commit(false)"
+          @blur="onFieldBlur"
         />
       </span>
       <span v-if="interactive" aria-hidden="true" class="shrink-0" :style="{ width: `${spinnerSize}px` }" />
       </span>
     </LpShift>
+    </LpContextMenu>
     <!-- The note may be wider than a short text: it gets its own room under
          the text rather than being clipped to the text's width. -->
     <span :class="ui.notice" data-part="notice">

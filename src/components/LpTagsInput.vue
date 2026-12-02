@@ -44,13 +44,15 @@ import {
   TagsInputItemText,
   TagsInputRoot,
 } from "reka-ui"
-import { computed, ref, useAttrs, useId, watch } from "vue"
+import { computed, nextTick, ref, useAttrs, useId, watch } from "vue"
 import { wrapsItself, fieldWrapperBinds, fieldMessageId, useField, useFieldControl, mergeDescribedBy } from "../composables/useField"
 import { prefersReducedMotion } from "../composables/easing"
 import { useFieldNotice, type FieldNoticeOptions } from "../composables/useFieldNotice"
 import { useShift } from "../composables/useShift"
 import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
+import { editField, useFieldMenu } from "../composables/useFieldMenu"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpFieldNotice from "./LpFieldNotice.vue"
@@ -118,8 +120,17 @@ const props = withDefaults(
      * line shown while they load), option (one suggestion).
      */
     ui?: UiOverrides<TagsInputPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key). On a tag: Copy,
+     * Edit (back into the field as text), Remove. On the field: its editing
+     * items, Copy all, Clear all. False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the field's (on the field, not on a tag). */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   { palette: undefined, ui: undefined,
+    menu: true,
     modelValue: () => [],
     delimiter: () => [",", "\n", "\t"],
     duplicates: "reject",
@@ -313,7 +324,7 @@ const dismissed = ref(false)
 const activeIndex = ref(-1)
 const listId = `${useId()}-suggestions`
 // Ctrl+Z that always works, a cleared or reformatted value included (see useTextHistory).
-useTextHistory(inputEl, { value: () => draft.value, enabled: () => !field.value.disabled })
+const history = useTextHistory(inputEl, { value: () => draft.value, enabled: () => !field.value.disabled })
 
 function sync(el: HTMLInputElement): void {
   if (draft.value === el.value) return
@@ -441,6 +452,71 @@ function onModel(value: (string | Record<string, unknown>)[] | null): void {
   emit("update:modelValue", next)
 }
 
+/*
+ * The right-click menu: a tag's own (Copy, Edit, Remove, under its name) when
+ * the click lands on one, else the field's. Which one is read on the
+ * right-click, before the menu opens.
+ */
+const menuTag = ref<number | null>(null)
+function aimMenu(event: MouseEvent) {
+  const chip = (event.target as Element | null)?.closest?.("[data-tag-key]")
+  const key = chip?.getAttribute("data-tag-key")
+  const index = key == null ? -1 : keyed.value.findIndex((k) => k.key === key)
+  menuTag.value = index < 0 ? null : index
+}
+function removeAt(index: number) {
+  onModel(props.modelValue.filter((_, i) => i !== index))
+}
+// Edit: the tag goes back into the field as text, to change and commit again.
+function editAt(index: number) {
+  const tag = props.modelValue[index]
+  if (tag == null) return
+  removeAt(index)
+  void nextTick(() => {
+    const el = inputEl.value
+    if (!el) return
+    el.focus()
+    const typed = el.value
+    editField(el, 0, typed.length, typed ? `${tag}${joiner.value}${typed}` : tag, "insertReplacementText", false)
+  })
+}
+const fieldMenu = useFieldMenu(inputEl, {
+  enabled: () => props.menu,
+  history,
+  editable: () => !field.value.disabled,
+  // A pasted list becomes tags, as with Ctrl+V.
+  paste: (pasted, at) => {
+    const el = inputEl.value
+    if (!el || splitTags(pasted, props.delimiter).length < 2) return false
+    el.value = add(el.value.slice(0, at.start) + pasted + el.value.slice(at.end))
+    sync(el)
+    return true
+  },
+  own: (menu) => [
+    menu.copyItem(props.modelValue.join(joiner.value), menu.labels.value.copyAll),
+    menu.clearItem(() => onModel([]), field.value.disabled || !props.modelValue.length, menu.labels.value.clearAll),
+  ],
+  extra: () => props.menuItems,
+})
+const menuList = computed<ContextMenuItemDef[]>(() => {
+  if (!props.menu) return []
+  const at = menuTag.value
+  const tag = at == null ? undefined : props.modelValue[at]
+  if (at == null || tag == null) return fieldMenu.items.value
+  const shared = fieldMenu.menu
+  const l = shared.labels.value
+  const off = field.value.disabled
+  return [
+    shared.copyItem(tag),
+    { label: l.edit, icon: "lucide:pencil", disabled: off, onSelect: () => editAt(at) },
+    { label: l.remove, icon: "lucide:x", danger: true, shortcut: "Backspace", disabled: off, onSelect: () => removeAt(at) },
+  ]
+})
+const menuTitle = computed(() => {
+  const at = menuTag.value
+  return at == null ? undefined : (keyed.value[at]?.shown?.label ?? props.modelValue[at])
+})
+
 defineExpose({ focus: () => inputEl.value?.focus(), add: (value: string) => add(value) })
 
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
@@ -478,7 +554,8 @@ const ui = useUi<TagsInputPart>(
     v-bind="fieldWrapperBinds(hasField, field, $props, attrs)"
     :ref="bindField"
   >
-    <div class="relative">
+    <LpContextMenu :items="menuList" :title="menuTitle" :touch="false" no-hint>
+    <div class="relative" @contextmenu.capture="aimMenu">
       <TagsInputRoot
         v-bind="rootAttrs"
         :model-value="modelValue"
@@ -612,6 +689,7 @@ const ui = useUi<TagsInputPart>(
         </PopoverPortal>
       </PopoverRoot>
     </div>
+    </LpContextMenu>
     <LpLiveRegion :text="announcement.text" />
   </FieldWrapper>
 </template>

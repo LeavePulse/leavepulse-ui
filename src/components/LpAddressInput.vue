@@ -50,6 +50,8 @@ import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
 
 const LpMapPicker = defineAsyncComponent(() => import("./LpMapPicker.vue"))
 
@@ -87,8 +89,17 @@ const props = withDefaults(
      * picked point), preview (the address read back in the map dialog).
      */
     ui?: UiOverrides<AddressInputPart>
+    /**
+     * The right-click menus: each part's own field menu, and on all of them
+     * (and on the group) Copy as one line and Pick on map. False leaves the
+     * browser's own menus.
+     */
+    menu?: boolean
+    /** The app's own items, below the address's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   {
+    menu: true,
     tiles: () => OSM_TILES,
     minChars: 3,
     debounce: 350,
@@ -238,6 +249,26 @@ const countryName = computed(
   () => countries.value.find((c) => c.iso2 === value.value.country)?.name,
 )
 
+/*
+ * The address's own items, in every part's right-click menu and the group's:
+ * the whole address as one line (the second line in it too), and the map.
+ */
+const shared = useMenuItems()
+const oneLine = computed(() =>
+  formatAddress({ ...value.value, line: [value.value.line, value.value.line2].filter(Boolean).join(", ") }, countryName.value),
+)
+const groupMenu = computed<ContextMenuItemDef[]>(() =>
+  props.menu
+    ? joinMenus(
+        [
+          shared.copyItem(oneLine.value, shared.labels.value.copyOneLine),
+          ...(props.hideMap ? [] : [{ label: text.value.pickOnMap, icon: "lucide:map", disabled: field.value.disabled, onSelect: () => (mapOpen.value = true) }]),
+        ],
+        props.menuItems,
+      )
+    : [],
+)
+
 const preview = computed(() => {
   if (resolving.value) return text.value.searching
   if (!point.value) return text.value.mapHint
@@ -326,6 +357,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
 
 <template>
   <FieldWrapper v-bind="wrapper">
+  <LpContextMenu :items="groupMenu" :touch="false">
   <div
     role="group"
     :aria-labelledby="field.labelId"
@@ -354,6 +386,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
           :empty-text="text.noSuggestions"
           :loading-text="text.searching"
           icon="lucide:map-pin"
+          :menu="menu"
+          :menu-items="groupMenu"
           @update:model-value="(next: string) => { edit({ line: next }); lineSuggestions.query(next) }"
           @select="onLineSelect"
         />
@@ -388,6 +422,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
       :invalid="field.invalid"
       :size="size"
       autocomplete="address-line2"
+      :menu="menu"
+      :menu-items="groupMenu"
       @update:model-value="(next: string) => patch({ line2: next })"
     />
 
@@ -405,6 +441,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
           :placeholder="text.cityPlaceholder"
           :empty-text="text.noSuggestions"
           :loading-text="text.searching"
+          :menu="menu"
+          :menu-items="groupMenu"
           @update:model-value="(next: string) => { edit({ city: next }); citySuggestions.query(next) }"
           @select="onCitySelect"
         />
@@ -418,6 +456,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
         :invalid="field.invalid"
         :size="size"
         autocomplete="postal-code"
+        :menu="menu"
+        :menu-items="groupMenu"
         @update:model-value="(next: string) => edit({ postalCode: next })"
       />
     </div>
@@ -471,5 +511,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
       </template>
     </LpModal>
   </div>
+  </LpContextMenu>
   </FieldWrapper>
 </template>
