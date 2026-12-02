@@ -68,3 +68,23 @@ for (const scroll of ["document", "region"] as const) {
     })
   })
 }
+
+/* LpBanner's place in the shell: right under the header, across the whole content region, in view however far the page scrolls. */
+for (const scroll of ["document", "region"] as const) {
+  test(`the banner slot spans the content region and stays under the header (${scroll} scrolls)`, async ({ page }) => {
+    await page.goto(`/tests/browser/?scenario=shell-scroll&scroll=${scroll}&page=a&banner`)
+    const banner = page.locator("[data-part=banner]")
+    await expect(banner.getByText("No connection")).toBeVisible()
+    const place = () =>
+      page.evaluate(() => {
+        const b = document.querySelector("[data-part=banner]")!.getBoundingClientRect()
+        const h = document.querySelector("header")!.getBoundingClientRect()
+        const m = document.querySelector("main")!.getBoundingClientRect()
+        return { gap: Math.round(b.top - h.bottom), left: Math.round(b.left - m.left), right: Math.round(m.right - b.right) }
+      })
+    expect(await place()).toEqual({ gap: 0, left: 0, right: 0 })
+    await page.mouse.move(800, 500)
+    await page.mouse.wheel(0, 3000)
+    await expect.poll(async () => (await place()).gap).toBe(0)
+  })
+}

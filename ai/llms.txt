@@ -16,7 +16,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpAvatarGroup: A few faces standing for a crowd: the first `max` overlap, the rest fold into "+N" (with one too many the last face shows instead). Each face names itself in a tooltip and the chip's tooltip lists who
 - LpBadge: Status pills in tonal variants.
 - LpBentoGrid: Feature cards in different sizes: a landing page's "what you get", a launcher's "what's new". LpBentoGrid sets `columns` and the row height; each LpBentoCard spans `cols` and `rows`, with a visual (th
-- LpButton: Variants, sizes (xs–lg), block, square (icon-only), glow, and `as` (render as a link). `action` runs the work the click starts: the button shows its spinner until it settles and a failure becomes an e
+- LpButton: Variants, sizes (xs–lg), block, square (icon-only), `iconEnd` (an icon after the label: Next →, a link out), glow, and `as` (render as a link). `action` runs the work the click starts: the button show
 - LpButtonGroup: Buttons joined into one control. Inner corners square off, neighbours share one border line, and the hovered or focused one rises so its ring is whole. `orientation="vertical"` stacks them; it is a gr
 - LpCard: Surface container in raised, flat or ghost.
 - LpChecklist: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps.

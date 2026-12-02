@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue"
-import { LpAppShell, type SidebarSection } from "../../src"
+import { LpAppShell, LpBanner, type SidebarSection } from "../../src"
 
 const LATE_MS = 300
 
@@ -24,6 +24,7 @@ function show(page: string, next: string) {
   timer = setTimeout(() => (late.value = true), LATE_MS)
 }
 
+const banner = new URLSearchParams(location.search).has("banner")
 const scroll = new URLSearchParams(location.search).get("scroll") === "region" ? "region" : "document"
 
 function go(page: string, next = "") {
@@ -43,6 +44,9 @@ Object.assign(window, { shellGo: go })
 
 <template>
   <LpAppShell :sections="sections" :path="path" :hash="hash" :scroll="scroll" @select="(item) => go(item.id)">
+    <template v-if="banner" #banner>
+      <LpBanner tone="warning" title="No connection" description="Showing the last known state." />
+    </template>
     <div v-if="path === 'a'" data-page="a">
       <p v-for="n in 60" :key="n" class="py-4">Paragraph A{{ n }}</p>
       <h2 id="a-deep" class="scroll-mt-6">Deep in A</h2>

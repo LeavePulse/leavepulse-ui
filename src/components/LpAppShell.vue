@@ -5,7 +5,7 @@
 export default { inheritAttrs: false }
 
 /** The shell's parts, for its `ui` prop, `lpConfig({ ui: { appShell } })` and `[data-part]` CSS. */
-export type AppShellPart = "root" | "rail" | "header" | "title" | "actions" | "nav" | "page" | "aside"
+export type AppShellPart = "root" | "rail" | "header" | "title" | "actions" | "nav" | "page" | "aside" | "banner"
 
 /** Wording of the shell's own controls and landmarks. */
 export type AppShellLabels = {
@@ -555,6 +555,8 @@ const ui = useUi<AppShellPart>(
     nav: `${NAV_VISIBLE[props.mobileBreakpoint]} lp-strip-fade lp-scrollbar-none min-w-0 flex-1 items-center gap-1 overflow-x-auto`,
     page: pageClass.value,
     aside: asideClasses.value,
+    // When the window scrolls it holds under the header, as the context nav does.
+    banner: mergeClass("flex shrink-0 flex-col", windowScrolls.value && "sticky z-(--z-sticky) top-(--lp-shell-header)"),
   }),
   () => props.ui,
 )
@@ -972,6 +974,10 @@ const backToTopClass = computed(() =>
         </slot>
       </template>
       <main ref="mainEl" :id="mainId" tabindex="-1" :data-lp-density="density" :class="['flex min-h-0 min-w-0 flex-col outline-none', backToTop && 'relative', inset?.main]" style="grid-area: main">
+        <!-- LpBanner's place: across the whole content region under the header,
+             outside the page's scroll, so it stays in view and the page
+             slides down under it as it folds open. -->
+        <div v-if="$slots.banner" :class="ui.banner" data-part="banner"><slot name="banner" /></div>
         <div ref="bleedEl" v-show="bleeding" :id="bleedId" class="min-h-0 flex-1 overflow-hidden" />
         <div v-if="documentScroll" v-show="!bleeding" ref="pageEl" :class="['flex-1', ui.page]" data-part="page">
           <Teleport :to="`#${bleedId}`" :disabled="!bleeding" defer>

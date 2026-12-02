@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
+import { LpButton, LpCheckbox, LpFormField, LpLink, LpRadioGroup, LpStepper, LpSwitch, type RadioOption } from "../../src"
 
 const loaders: RadioOption[] = [
   { value: "paper", label: "Paper", badge: "Recommended" },
@@ -63,5 +63,8 @@ const eula = ref(false)
         <LpCheckbox v-model="inner" label="I agree" required />
       </LpFormField>
     </div>
+    <section data-testid="icon-end">
+      <LpButton icon-end="lucide:arrow-right">Next</LpButton>
+    </section>
   </main>
 </template>

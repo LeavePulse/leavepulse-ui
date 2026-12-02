@@ -189,3 +189,18 @@ test.describe("LpCheckbox description slot and error line", () => {
     expect(Math.abs((await textStart(error)) - words.x)).toBeLessThan(2)
   })
 })
+
+test("LpButton iconEnd draws its icon after the label, centred on its line", async ({ page }) => {
+  const button = page.getByTestId("icon-end").getByRole("button", { name: "Next" })
+  // Where the label's words end: a range over the button's own text node.
+  const wordsEnd = await button.evaluate((el) => {
+    const text = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const r = range.getBoundingClientRect()
+    return { right: r.right, mid: r.top + r.height / 2 }
+  })
+  const icon = await boxOf(button.locator("[data-part=icon]"))
+  expect(icon.x).toBeGreaterThan(wordsEnd.right - 1)
+  expect(Math.abs(centreY(icon) - wordsEnd.mid)).toBeLessThan(2)
+})

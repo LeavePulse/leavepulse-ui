@@ -1177,6 +1177,10 @@
     "type": "{ items: SidebarItem[]; mode: NavMode; }"
    },
    {
+    "name": "banner",
+    "type": "{}"
+   },
+   {
     "name": "default",
     "type": "{}"
    },
@@ -1199,7 +1203,8 @@
     "actions",
     "nav",
     "page",
-    "aside"
+    "aside",
+    "banner"
    ]
   }
  },
@@ -2150,6 +2155,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "An Iconify name drawn before the label. With no label (no slot) the\nbutton is icon-only and square; give it an `aria-label`."
+   },
+   {
+    "name": "iconEnd",
+    "type": "string | undefined",
+    "required": false,
+    "description": "An Iconify name drawn after the label: the way a step goes (\"Next →\") or that a link leaves the page."
    },
    {
     "name": "block",

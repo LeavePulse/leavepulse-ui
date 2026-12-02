@@ -123,6 +123,8 @@ const props = withDefaults(
      * button is icon-only and square; give it an `aria-label`.
      */
     icon?: string
+    /** An Iconify name drawn after the label: the way a step goes ("Next →") or that a link leaves the page. */
+    iconEnd?: string
     block?: boolean
     square?: boolean
     glow?: boolean
@@ -488,6 +490,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
     />
     <LpIcon v-if="icon" :name="icon" :size="ICON_SIZE[size ?? 'md']" class="shrink-0" data-part="icon" />
     <slot />
+    <LpIcon v-if="iconEnd" :name="iconEnd" :size="ICON_SIZE[size ?? 'md']" class="shrink-0" data-part="icon" />
     <template v-if="armed && !busy">
       <span
         class="pointer-events-none absolute inset-0 flex items-center justify-center px-2 animate-[rise-in_var(--duration-fast)_var(--ease-emphasized)] [--rise:3px] motion-reduce:animate-none"

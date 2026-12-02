@@ -14,6 +14,9 @@ export type BannerPart = "root" | "icon" | "title" | "body" | "controls" | "clos
  * A strip across the top of the app for something everyone on it should
  * know: maintenance tonight, a new version ready, a payment that failed.
  * LpAlert is for a message inside a page; a toast goes away by itself.
+ * Its place is LpAppShell's `#banner` slot: across the whole content region
+ * under the header, outside the page's scroll. Inside a page column it reads
+ * as a square-cornered alert; use LpAlert there.
  *
  *   <LpBanner id="maint-2026-12-01" tone="warning" title="Maintenance tonight 02:00–03:00" dismissible>
  *     <template #actions><LpButton size="xs" variant="soft">Details</LpButton></template>

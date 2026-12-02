@@ -588,9 +588,9 @@ Props:
 
 Events: update:modelValue [id: string]; update:open [value: boolean]; select [item: SidebarItem]; update:collapsed [keys: string[]]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:context [id: string]; nav-mode [mode: NavMode]
 
-Slots: #sidebar { open: boolean; setOpen: (v: boolean) => boolean; compact: boolean | undefined; isActive: (item: SidebarItem) => boolean; }; #logo { compact: boolean | undefined; context: AppContext; }; #sidebar-actions; #sidebar-footer { compact: boolean | undefined; }; #sidebar-item { item: SidebarItem; active: boolean; }; #header { openMenu: () => boolean; title: string; }; #header-start; #header-title; #header-actions; #header-center; #context-nav { items: SidebarItem[]; mode: NavMode; }; #default; #aside; #overlays
+Slots: #sidebar { open: boolean; setOpen: (v: boolean) => boolean; compact: boolean | undefined; isActive: (item: SidebarItem) => boolean; }; #logo { compact: boolean | undefined; context: AppContext; }; #sidebar-actions; #sidebar-footer { compact: boolean | undefined; }; #sidebar-item { item: SidebarItem; active: boolean; }; #header { openMenu: () => boolean; title: string; }; #header-start; #header-title; #header-actions; #header-center; #context-nav { items: SidebarItem[]; mode: NavMode; }; #banner; #default; #aside; #overlays
 
-Parts (`ui` prop, lpConfig({ ui: { appShell } }), [data-part]): root, rail, header, title, actions, nav, page, aside
+Parts (`ui` prop, lpConfig({ ui: { appShell } }), [data-part]): root, rail, header, title, actions, nav, page, aside, banner
 
 ## LpAutocomplete
 
@@ -775,6 +775,9 @@ Section: Overlays and feedback
 A strip across the top of the app for something everyone on it should
 know: maintenance tonight, a new version ready, a payment that failed.
 LpAlert is for a message inside a page; a toast goes away by itself.
+Its place is LpAppShell's `#banner` slot: across the whole content region
+under the header, outside the page's scroll. Inside a page column it reads
+as a square-cornered alert; use LpAlert there.
 
   <LpBanner id="maint-2026-12-01" tone="warning" title="Maintenance tonight 02:00–03:00" dismissible>
     <template #actions><LpButton size="xs" variant="soft">Details</LpButton></template>
@@ -1046,6 +1049,7 @@ Props:
 - variant?: "danger" | "action" | "soft" | "muted" | "outline" | "solid" | "light" | "ghost"
 - size?: "md" | "sm" | "lg" | "xs"
 - icon?: string — An Iconify name drawn before the label. With no label (no slot) the button is icon-only and square; give it an `aria-label`.
+- iconEnd?: string — An Iconify name drawn after the label: the way a step goes ("Next →") or that a link leaves the page.
 - block?: boolean
 - square?: boolean
 - glow?: boolean
@@ -1099,6 +1103,9 @@ Example (Button):
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <LpButton as="a" href="#" variant="outline">As link (a)</LpButton>
+    <LpButton variant="ghost" icon="lucide:arrow-left">Back</LpButton>
+    <LpButton icon-end="lucide:arrow-right">Next</LpButton>
+    <LpButton as="a" href="#" variant="outline" icon-end="lucide:external-link">Docs</LpButton>
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <LpButton :action="save" hotkey="Ctrl+S" @done="saved++">Save</LpButton>
