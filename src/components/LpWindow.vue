@@ -62,6 +62,9 @@ import {
 } from "../composables/windowing"
 import { CLOSE_ICON } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
 
 const DEFAULT_SIZE = { width: 420, height: 320 }
 const KEY_STEP = 16
@@ -106,6 +109,15 @@ const props = withDefaults(
     labels?: Partial<WindowLabels>
     /** Classes for the parts: titlebar, title, body (`overflow-hidden` for content that scrolls itself). */
     ui?: UiOverrides<WindowPart>
+    /**
+     * The title bar's right-click menu (also Shift+F10 / the menu key on it),
+     * headed by the title: Maximize or Restore (with `dockable`), Reset size
+     * and position, Close (with `closable`). False leaves the browser's own
+     * menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, above Close. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   {
     minWidth: 240,
@@ -116,7 +128,41 @@ const props = withDefaults(
     snap: true,
     closable: true,
     glass: undefined,
+    menu: true,
   },
+)
+
+/* The title bar's menu, loaded on the first right-click there. */
+const barMenu = useMenuHost(
+  () => true,
+  (items) => {
+    const l = items.labels.value
+    const { rect, dock } = placement.value
+    return {
+      title: props.title ?? props.ariaLabel,
+      items: joinMenus(
+        [
+          ...(props.dockable
+            ? [dock === "full"
+                ? { label: l.restore, icon: "lucide:minimize", onSelect: toggleFull }
+                : { label: l.maximize, icon: "lucide:maximize", onSelect: toggleFull }]
+            : []),
+          {
+            label: l.resetPlacement,
+            icon: "lucide:rotate-ccw",
+            disabled: !rect && !dock,
+            onSelect: () => {
+              placement.value = { rect: null, dock: null }
+              commit()
+            },
+          },
+        ],
+        props.menuItems,
+        props.closable ? [{ label: l.close, icon: "lucide:x", onSelect: () => void close() }] : [],
+      ),
+    }
+  },
+  { enabled: () => props.menu },
 )
 
 const open = defineModel<boolean>("open", { default: false })
@@ -369,6 +415,7 @@ const px = (rect: WindowRect) => ({
         @pointerdown="onTitlePointerDown"
         @dblclick="toggleFull"
         @keydown="onTitleKeydown"
+        @contextmenu="barMenu.onContextMenu"
       >
         <!-- #titlebar is the bar's content, the app's own; the bar still moves the window and holds the close button. -->
         <slot name="titlebar" :close="close" :title-id="titleId">
@@ -378,6 +425,7 @@ const px = (rect: WindowRect) => ({
         <slot name="actions" />
         </slot>
         <IconCloseButton v-if="closable" :label="text.close" @click="close" />
+        <LazyMenu v-if="barMenu.wanted.value" v-bind="barMenu.props" />
       </header>
       <div :class="ui.body" data-part="body">
         <slot :close="close" />

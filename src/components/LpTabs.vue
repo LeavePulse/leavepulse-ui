@@ -21,6 +21,8 @@ import { usePillTransition } from "../composables/usePillTransition"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import { useStepHistory } from "../composables/useOverlayHistory"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { useLabels } from "../composables/useLpConfig"
+import { joinMenus, MENU_LABELS, type MenuLabels } from "./menuItems"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpTabFace from "./LpTabFace.vue"
 import LpScrollStrip from "./LpScrollStrip.vue"
@@ -42,6 +44,8 @@ export interface TabItem {
   disabled?: boolean
   /** Right-click menu for this tab, headed by its label. */
   menu?: ContextMenuItemDef[]
+  /** This tab can be closed from its menu (over the tabs' own `closable`). */
+  closable?: boolean
 }
 
 const props = withDefaults(
@@ -100,12 +104,40 @@ const props = withDefaults(
     history?: boolean
     /** Classes for the parts: list (the strip's frame), trigger, indicator (the sliding marker), panel. */
     ui?: UiOverrides<TabsPart>
+    /**
+     * Every tab can be closed (or set `closable` on a tab): its right-click
+     * menu (also Shift+F10 / the menu key) gains Close, Close others and
+     * Close to the right, beside the tab's own `menu`, and each emits `close`
+     * once per tab, which the app removes. Words: scope "menu".
+     */
+    closable?: boolean
   }>(),
-  { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined, pill: undefined },
+  { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined, pill: undefined, closable: false },
 )
 
 const bottom = computed(() => props.variant === "bottom")
-const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>()
+const emit = defineEmits<{
+  (e: "update:modelValue", value: string): void
+  /** A tab was closed from its menu (Close, Close others, Close to the right: once per tab). */
+  (e: "close", value: string): void
+}>()
+
+const menuWords = useLabels<MenuLabels>("menu", MENU_LABELS)
+const canClose = (item: TabItem) => item.closable ?? props.closable
+
+/** A tab's right-click menu: its own `menu`, then closing it, the others, or those after it. */
+function tabMenu(item: TabItem, index: number): ContextMenuItemDef[] {
+  if (!canClose(item)) return item.menu ?? []
+  const l = menuWords.value
+  const others = props.items.filter((tab, i) => i !== index && canClose(tab))
+  const right = props.items.slice(index + 1).filter(canClose)
+  const close = (tabs: TabItem[]) => tabs.forEach((tab) => emit("close", tab.value))
+  return joinMenus(item.menu, [
+    { label: l.close, icon: "lucide:x", onSelect: () => close([item]) },
+    { label: l.closeOthers, icon: "lucide:circle-x", disabled: !others.length, onSelect: () => close(others) },
+    { label: l.closeRight, icon: "lucide:arrow-right-to-line", disabled: !right.length, onSelect: () => close(right) },
+  ])
+}
 
 // Held here rather than left to reka, so the active marker follows the active
 // tab in uncontrolled use too: reading the prop alone left it unmarked.
@@ -306,9 +338,9 @@ usePaletteCommands(() => props.items.map(item => ({
       </span>
       <!-- Passthrough when the tab has no menu, so it keeps the native one. -->
       <LpContextMenu
-        v-for="item in items"
+        v-for="(item, index) in items"
         :key="item.value"
-        :items="item.menu ?? []"
+        :items="tabMenu(item, index)"
         :title="item.label"
         :title-icon="item.icon"
       >

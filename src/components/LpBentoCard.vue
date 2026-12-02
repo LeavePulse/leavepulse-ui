@@ -18,6 +18,9 @@ import { resolveLink } from "./link"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -33,8 +36,23 @@ const props = withDefaults(
      * description.
      */
     ui?: UiOverrides<BentoCardPart>
+    /**
+     * The right-click menu of a card with `href` (also Shift+F10 / the menu
+     * key), headed by the title: Open, Open in new tab, Copy link. False
+     * leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the card's (a card without `href` shows only these). */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { cols: 1, rows: 1 },
+  { cols: 1, rows: 1, menu: true },
+)
+
+/* Loaded on the first right-click. */
+const cardMenu = useMenuHost(
+  (event) => (props.href || props.menuItems?.length ? (event.currentTarget as Element) : null),
+  (items, el) => ({ title: props.title, icon: props.icon, items: joinMenus(items.anchorItems(el), props.menuItems) }),
+  { enabled: () => props.menu },
 )
 // Through the app's router when it has one (lpConfig linkComponent), as LpLink does: an internal href does not reload the page.
 const linkComponent = useLinkComponent()
@@ -63,6 +81,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     :class="rootClass"
     :style="{ gridColumn: `span ${props.cols} / span ${props.cols}`, gridRow: `span ${props.rows} / span ${props.rows}` }"
     data-lp-bento-card
+    @contextmenu="cardMenu.onContextMenu"
   >
     <div :class="ui.visual" data-part="visual"><slot /></div>
     <div :class="ui.body" data-part="body">
@@ -73,5 +92,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </h3>
       <p v-if="description" :class="ui.description" data-part="description">{{ description }}</p>
     </div>
+    <LazyMenu v-if="cardMenu.wanted.value" v-bind="cardMenu.props" />
   </component>
 </template>

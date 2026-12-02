@@ -22,6 +22,8 @@ import { atScrollEnd, scrollMarginTop, scrollParent, scrollToElement } from "../
 import { usePillTransition } from "../composables/usePillTransition"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { labelCaseVars, type LabelCase } from "./labelCase"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { extrasFor, joinMenus, type MenuExtras } from "./menuItems"
 
 export interface TocLink {
   id: string
@@ -66,8 +68,39 @@ const props = withDefaults(
      * the lit link).
      */
     ui?: UiOverrides<TableOfContentsPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key on a link), headed
+     * by the section: Scroll to, Copy link to section. False leaves the
+     * browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the section's: a list, or a function of the section. */
+    menuItems?: MenuExtras<TocLink>
   }>(),
-  { offset: 96, hoverFollow: true },
+  { offset: 96, hoverFollow: true, menu: true },
+)
+
+/* Loaded on the first right-click; the section is the link carrying the click. */
+const sectionMenu = useMenuHost(
+  (event) => {
+    const el = (event.target as Element).closest?.<HTMLAnchorElement>("a[data-lp-toc-link]")
+    const link = el && rows.value.find((row) => row.link.id === el.dataset.lpTocLink)?.link
+    return link && el ? { link, el } : null
+  },
+  (items, { link, el }) => {
+    const l = items.labels.value
+    return {
+      title: link.text,
+      items: joinMenus(
+        [
+          { label: l.scrollTo, icon: "lucide:arrow-down", onSelect: () => el.click() },
+          { label: l.copySectionLink, icon: "lucide:hash", onSelect: () => items.copyText(el.href) },
+        ],
+        extrasFor(props.menuItems, link),
+      ),
+    }
+  },
+  { enabled: () => props.menu },
 )
 
 const text = useLabels<TableOfContentsLabels>("toc", { title: "On this page" }, () => props.labels)
@@ -232,7 +265,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <nav :aria-label="heading" :class="ui.root" data-lp-table-of-contents data-part="root">
+  <nav :aria-label="heading" :class="ui.root" data-lp-table-of-contents data-part="root" @contextmenu="sectionMenu.onContextMenu">
     <p
       :class="ui.title"
       data-part="title"
@@ -245,6 +278,7 @@ onBeforeUnmount(() => {
         <a
           :href="`#${link.id}`"
           data-part="link"
+          :data-lp-toc-link="link.id"
           :class="[
             ui.link,
             depth > 0 ? 'text-[13px]' : '',
@@ -266,5 +300,6 @@ onBeforeUnmount(() => {
         </a>
       </li>
     </ul>
+    <LazyMenu v-if="sectionMenu.wanted.value" v-bind="sectionMenu.props" />
   </nav>
 </template>

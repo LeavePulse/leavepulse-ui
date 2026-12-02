@@ -17,7 +17,10 @@ import LpRollingText from "./LpRollingText.vue"
 import LpShift from "./LpShift.vue"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
 import { resolveLink } from "./link"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { extrasFor, joinMenus, type MenuExtras } from "./menuItems"
 
 export interface Crumb {
   label: string
@@ -39,19 +42,56 @@ export type BreadcrumbsLabels = {
   nav: string
 }
 
-const props = defineProps<{
-  items: Crumb[]
-  /**
-   * Component for linked crumbs. By default `to` and internal `href` use the
-   * link component from provideLpConfig and other hrefs a plain <a>.
-   */
-  as?: string | Component
-  labels?: Partial<BreadcrumbsLabels>
-  /** The mark between crumbs, an icon name (a slash: "lucide:slash"). The #separator slot takes anything. */
-  separator?: string
-  /** Classes for the parts: list, item, link, current, separator. */
-  ui?: UiOverrides<BreadcrumbsPart>
-}>()
+const props = withDefaults(
+  defineProps<{
+    items: Crumb[]
+    /**
+     * Component for linked crumbs. By default `to` and internal `href` use the
+     * link component from provideLpConfig and other hrefs a plain <a>.
+     */
+    as?: string | Component
+    labels?: Partial<BreadcrumbsLabels>
+    /** The mark between crumbs, an icon name (a slash: "lucide:slash"). The #separator slot takes anything. */
+    separator?: string
+    /** Classes for the parts: list, item, link, current, separator. */
+    ui?: UiOverrides<BreadcrumbsPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key on a crumb), headed
+     * by the crumb: Open, Open in new tab and Copy link for a linked one, and
+     * Copy path (the labels joined by " / "). False leaves the browser's own
+     * menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the trail's: a list, or a function of the crumb (null off a crumb). */
+    menuItems?: MenuExtras<{ item: Crumb; index: number } | null>
+  }>(),
+  { menu: true },
+)
+
+/* Loaded on the first right-click; the crumb is the `<li>` the click landed in. */
+const crumbMenu = useMenuHost(
+  (event) => {
+    const li = (event.target as Element).closest?.("[data-lp-crumb]")
+    const index = li ? Number(li.getAttribute("data-lp-crumb")) : -1
+    return { index, el: li }
+  },
+  (items, { index, el }) => {
+    const item = props.items[index]
+    const own: ContextMenuItemDef[] = []
+    if (item && index < props.items.length - 1) {
+      const button = item.onSelect && item.to == null && item.href == null
+      if (button) own.push({ label: items.labels.value.open, icon: "lucide:arrow-right", onSelect: item.onSelect })
+      else own.push(...items.anchorItems(el?.querySelector("a[href]")))
+    }
+    const path = props.items.map((crumb) => crumb.label).join(" / ")
+    return {
+      title: item?.label,
+      icon: item?.icon,
+      items: joinMenus(own, [items.copyItem(path, items.labels.value.copyPath)], extrasFor(props.menuItems, item ? { item, index } : null)),
+    }
+  },
+  { enabled: () => props.menu && props.items.length > 0 },
+)
 
 const ui = useUi<BreadcrumbsPart>(
   "breadcrumbs",
@@ -151,7 +191,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
        the end, and there is no move class: a FLIP offset measured against
        the row's new width fought LpShift holding it at the old one, and the
        trail lurched sideways for a frame before gliding back. -->
-  <nav :aria-label="text.nav" class="flex min-w-0" v-bind="rest">
+  <nav :aria-label="text.nav" class="flex min-w-0" v-bind="rest" @contextmenu="crumbMenu.onContextMenu">
     <LpShift axis="width" class="min-w-0">
       <TransitionGroup
         ref="list"
@@ -169,6 +209,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
           :key="i"
           :class="[ui.item, last ? 'shrink' : 'shrink-0']"
           data-part="item"
+          :data-lp-crumb="i"
         >
           <span v-if="i > 0" :class="ui.separator" data-part="separator" aria-hidden="true">
             <slot name="separator"><LpIcon :name="separator ?? 'lucide:chevron-right'" :size="14" /></slot>
@@ -200,5 +241,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         </li>
       </TransitionGroup>
     </LpShift>
+    <LazyMenu v-if="crumbMenu.wanted.value" v-bind="crumbMenu.props" />
   </nav>
 </template>

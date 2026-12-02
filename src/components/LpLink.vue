@@ -10,11 +10,14 @@ export type LinkPart = "root"
 
 <script setup lang="ts">
 import { computed, type Component } from "vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
 import { useLinkComponent } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { resolveLink, type LinkTarget } from "./link"
 import { GROW_LINE } from "./growLine"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, linkOf } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -58,8 +61,22 @@ const props = withDefaults(
     revealOn?: "self" | "group"
     /** Classes for the parts: root (the link; its content is the slot). */
     ui?: UiOverrides<LinkPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Open, Open in new
+     * tab, Copy link. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the link's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { variant: "default", revealOn: "self" },
+  { variant: "default", revealOn: "self", menu: true },
+)
+
+// Loaded on the first right-click: a page of links pays for none of it until then.
+const linkMenu = useMenuHost(
+  (event) => linkOf(event.currentTarget as Element),
+  (items, link) => joinMenus(items.anchorItems(link.el), props.menuItems),
+  { enabled: () => props.menu },
 )
 
 const linkComponent = useLinkComponent()
@@ -147,7 +164,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     :target="target"
     :rel="rel"
     :class="rootClass"
+    @contextmenu="linkMenu.onContextMenu"
   >
     <slot />
+    <LazyMenu v-if="linkMenu.wanted.value" v-bind="linkMenu.props" />
   </component>
 </template>

@@ -38,7 +38,8 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import IconCloseButton from "./IconCloseButton.vue"
 import LpAlert from "./LpAlert.vue"
 import LpCollapse from "./LpCollapse.vue"
-import LpContextMenu from "./LpContextMenu.vue"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, textOfParts, useMenuItems } from "./menuItems"
 import { toneLook, toneOf } from "./tone"
 
 const props = withDefaults(
@@ -57,12 +58,33 @@ const props = withDefaults(
      * close (the dismiss button, added to its own classes).
      */
     ui?: UiOverrides<BannerPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key inside it), headed
+     * by the title: Copy text, and Dismiss when `dismissible`. False leaves
+     * the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the banner's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { tone: "brand", dismissible: false },
+  { tone: "brand", dismissible: false, menu: true },
 )
 const open = defineModel<boolean>("open", { default: true })
 const emit = defineEmits<{ (e: "dismiss"): void }>()
 const labels = useLabels<BannerLabels>("banner", { dismiss: "Dismiss" }, () => props.labels)
+
+const shared = useMenuItems()
+const menu = computed<ContextMenuItemDef[]>(() =>
+  props.menu
+    ? joinMenus(
+        [
+          shared.copyItem(() => textOfParts(alertRef.value?.$el, ["title", "body"]), shared.labels.value.copyText),
+          ...(props.dismissible ? [{ label: labels.value.dismiss, icon: "lucide:x", onSelect: dismiss }] : []),
+        ],
+        props.menuItems,
+      )
+    : [],
+)
 
 const dismissed = usePersisted<boolean>(() => (props.id ? `lp-banner:${props.id}` : false), false)
 const shown = computed(() => open.value && !dismissed.value)
@@ -117,9 +139,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <LpCollapse :open="shown" fade>
-    <LpContextMenu :items="dismissible ? [{ label: labels.dismiss, icon: 'lucide:x', onSelect: dismiss }] : []" :title="title">
+    <LpContextMenu :items="menu" :title="title">
+      <!-- The banner's own menu holds the alert's Copy and Dismiss, so the alert keeps none of its own. -->
       <LpAlert
         ref="alertRef"
+        :menu="false"
         v-bind="rest"
         :class="rootClass"
         :variant="variant"

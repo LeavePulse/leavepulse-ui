@@ -49,6 +49,8 @@ import { springSettled, springStep, type SpringState } from "../composables/useP
 import { useRovingFocus } from "../composables/useRovingFocus"
 import { isHTMLElement } from "../composables/useView"
 import { dockSize } from "./dock"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { extrasFor, joinMenus, type MenuExtras } from "./menuItems"
 import LpIcon from "./LpIcon.vue"
 import LpTooltip from "./LpTooltip.vue"
 
@@ -75,11 +77,34 @@ const props = withDefaults(
     focusAt?: number | null
     /** Classes for the parts: root (the bar), item (one icon's slot), button (the icon's tile), icon, dot (the active marker). */
     ui?: UiOverrides<DockPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key on an icon), headed
+     * by the item: Open, Open in new tab and Copy link for an `href`, Open for
+     * the rest. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the icon's: a list, or a function of the item. */
+    menuItems?: MenuExtras<DockItem>
   }>(),
-  { orientation: "horizontal", size: 44, magnify: 72, reach: 150, focusAt: null },
+  { orientation: "horizontal", size: 44, magnify: 72, reach: 150, focusAt: null, menu: true },
 )
 
 const emit = defineEmits<{ select: [id: string, item: DockItem] }>()
+
+/* Loaded on the first right-click; the item is the icon carrying the click. */
+const itemMenu = useMenuHost(
+  (event) => {
+    const el = (event.target as Element).closest?.<HTMLElement>("[data-lp-dock-item]")
+    const item = el && props.items.find((entry) => entry.id === el.dataset.lpDockItem)
+    return item ? { item, el } : null
+  },
+  (items, { item, el }) => ({
+    title: item.label,
+    icon: item.icon,
+    items: joinMenus(items.entryItems(el), extrasFor(props.menuItems, item)),
+  }),
+  { enabled: () => props.menu },
+)
 
 defineSlots<{
   icon?(props: { item: DockItem; active: boolean }): unknown
@@ -245,6 +270,7 @@ const tipSide = computed(() => props.tooltipSide ?? (vertical.value ? "right" : 
     @pointerleave="onPointerLeave"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
+    @contextmenu="itemMenu.onContextMenu"
   >
     <div
       v-for="item in items"
@@ -265,6 +291,7 @@ const tipSide = computed(() => props.tooltipSide ?? (vertical.value ? "right" : 
           class="lp-dock-item"
           :class="ui.button"
           data-part="button"
+          :data-lp-dock-item="item.id"
           @click="select(item.id)"
         >
           <slot name="icon" :item="item" :active="activeIds.has(item.id)">
@@ -282,6 +309,7 @@ const tipSide = computed(() => props.tooltipSide ?? (vertical.value ? "right" : 
         ]"
       />
     </div>
+    <LazyMenu v-if="itemMenu.wanted.value" v-bind="itemMenu.props" />
   </div>
 </template>
 

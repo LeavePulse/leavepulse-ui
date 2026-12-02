@@ -27,6 +27,8 @@ import { toastUrgency, useToast, type ToastItem } from "../composables/useToast"
 import { useSound } from "../sound/useSound"
 import { CLOSE_ICON } from "./dropdown"
 import LpCopyButton from "./LpCopyButton.vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { extrasFor, joinMenus, type MenuExtras } from "./menuItems"
 import LpIcon from "./LpIcon.vue"
 import { toneLook } from "./tone"
 import { nodeWindow, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
@@ -66,8 +68,16 @@ const props = withDefaults(
      * within the same urgency. `newest`: strictly the latest in front.
      */
     stackOrder?: "urgent" | "newest"
+    /**
+     * A toast's right-click menu (also Shift+F10 / the menu key on a focused
+     * toast), headed by its title: Copy message, Keep open (stops its timer),
+     * Dismiss, Dismiss all. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the toast's: a list, or a function of the toast. */
+    menuItems?: MenuExtras<ToastItem>
   }>(),
-  { position: "bottom-right", layout: undefined },
+  { position: "bottom-right", layout: undefined, menu: true },
 )
 const text = useLabels<ToasterLabels>("toast", { dismiss: "Dismiss", copy: "Copy message", copied: "Copied" }, () => props.labels)
 
@@ -364,6 +374,7 @@ watch(
     const live = (at: string) => queue.some((t) => tag(t) === at)
     for (const at of startOffsets.keys()) if (!live(at)) startOffsets.delete(at)
     if ([...paused.value].some((at) => !live(at))) paused.value = new Set([...paused.value].filter(live))
+    if ([...held.value].some((at) => !live(at))) held.value = new Set([...held.value].filter(live))
     if (closing.value.size) {
       const next = new Set([...closing.value].filter(live))
       if (next.size !== closing.value.size) closing.value = next
@@ -379,6 +390,56 @@ function onResume(t: ToastItem) {
   next.delete(tag(t))
   paused.value = next
 }
+
+/*
+ * "Keep open" from a toast's menu: its timer stops for good and its bar halts.
+ * reka has no call for that, only the duration it watches, and a new duration
+ * does not stop a timer already running: so the toasts are paused (reka's
+ * own viewport event, which stops each timer and keeps what was left), this
+ * one's duration becomes endless, and the rest resume where they were unless
+ * the pointer or focus is still holding them.
+ */
+const held = ref<Set<string>>(new Set())
+const PAUSE = "toast.viewportPause"
+const RESUME = "toast.viewportResume"
+function keepOpen(t: ToastItem) {
+  const at = tag(t)
+  const viewport = viewportRef.value?.$el
+  const running = !paused.value.has(at)
+  if (running) viewport?.dispatchEvent(new CustomEvent(PAUSE))
+  held.value = new Set(held.value).add(at)
+  if (!running || !viewport) return
+  void nextTick(() => {
+    if (!viewport.matches(":hover") && !viewport.contains(viewport.ownerDocument.activeElement)) viewport.dispatchEvent(new CustomEvent(RESUME))
+  })
+}
+
+/* A toast's right-click menu, loaded on the first right-click (also Shift+F10 / the menu key on a focused toast). */
+const toastMenu = useMenuHost(
+  (event) => {
+    const at = (event.target as Element).closest?.<HTMLElement>("[data-lp-toast]")?.dataset.lpToast
+    return queue.find((t) => tag(t) === at) ?? null
+  },
+  (items, t) => {
+    const l = items.labels.value
+    return {
+      title: t.title,
+      items: joinMenus(
+        [
+          items.copyItem(toastText(t), l.copyMessage),
+          ...(t.dismissAt && !held.value.has(tag(t)) ? [{ label: l.keepOpen, icon: "lucide:pin", onSelect: () => keepOpen(t) }] : []),
+        ],
+        [
+          { label: l.dismiss, icon: "lucide:x", onSelect: () => beginClose(t) },
+          { label: l.dismissAll, icon: "lucide:circle-x", disabled: queue.length < 2, onSelect: () => [...queue].forEach(beginClose) },
+        ],
+        extrasFor(props.menuItems, t),
+      ),
+    }
+  },
+  // Above the toasts, which stand over every other layer.
+  { enabled: () => props.menu, ui: { panel: "z-(--z-tooltip)" } },
+)
 
 /*
  * reka cancels the click that ends a swipe by adding a listener after ours, so
@@ -449,13 +510,15 @@ const viewportAttrs = computed(() => {
       v-for="t in queue"
       :key="tag(t)"
       :open="!closing.has(tag(t))"
-      :duration="t.duration"
+      :duration="held.has(tag(t)) ? Infinity : t.duration"
       :type="t.variant === 'error' || t.variant === 'warning' ? 'foreground' : 'background'"
       :ref="(el) => measure(tag(t), (el as { $el?: Element } | null)?.$el ?? null)"
       :class="mergeClass(ui.toast, t.onClick && 'cursor-pointer', stacked && STACK_TOAST, stacked && (bottomUp ? 'bottom-4' : 'top-4'), stacked && !fanned && order.indexOf(tag(t)) > 0 && '[&>*]:opacity-0')"
       :style="stackStyle(t)"
       data-part="toast"
+      :data-lp-toast="tag(t)"
       :data-variant="t.variant"
+      @contextmenu="toastMenu.onContextMenu"
       @update:open="(open) => !open && beginClose(t)"
       @animationend="(e: AnimationEvent) => onAnimEnd(e, t)"
       @swipe-end="onSwipeDone(t)"
@@ -543,7 +606,7 @@ const viewportAttrs = computed(() => {
         :class="[ui.progress, toneLook(t.variant).bg]"
         data-part="progress"
         :style="drainStyle(t)"
-        :data-paused="paused.has(tag(t)) || undefined"
+        :data-paused="paused.has(tag(t)) || held.has(tag(t)) || undefined"
       />
     </ToastRoot>
 
@@ -566,5 +629,6 @@ const viewportAttrs = computed(() => {
         :data-position="position"
       />
     </Teleport>
+    <LazyMenu v-if="toastMenu.wanted.value" v-bind="toastMenu.props" />
   </ToastProvider>
 </template>

@@ -27,6 +27,10 @@ import { durationToken, easingToken, prefersReducedMotion } from "../composables
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpModal from "./LpModal.vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { afterMenuCloses } from "../composables/menuRoot"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -35,10 +39,33 @@ const props = withDefaults(
     size?: InstanceType<typeof LpModal>["$props"]["size"]
     /** Class overrides per part: root (the card button). */
     ui?: UiOverrides<MorphCardPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key), headed by the
+     * title: Open and Copy name. False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the card's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { size: "lg" },
+  { size: "lg", menu: true },
 )
 const open = defineModel<boolean>("open", { default: false })
+
+/* Loaded on the first right-click. The card opens a dialog rather than a page, so there is no link to copy. */
+const cardMenu = useMenuHost(
+  () => true,
+  (items) => ({
+    title: props.title,
+    items: joinMenus(
+      [
+        { label: items.labels.value.open, icon: "lucide:maximize-2", onSelect: () => afterMenuCloses(() => (open.value = true), card.value) },
+        items.copyItem(props.title, items.labels.value.copyName),
+      ],
+      props.menuItems,
+    ),
+  }),
+  { enabled: () => props.menu },
+)
 const card = ref<HTMLElement | null>(null)
 const uid = useId()
 
@@ -106,8 +133,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <button ref="card" v-bind="rest" type="button" :class="rootClass" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" data-lp-morph-card data-part="root" :style="{ visibility: cardHidden ? 'hidden' : undefined }" @click="open = true">
+  <button ref="card" v-bind="rest" type="button" :class="rootClass" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" data-lp-morph-card data-part="root" :style="{ visibility: cardHidden ? 'hidden' : undefined }" @click="open = true" @contextmenu="cardMenu.onContextMenu">
     <slot name="card" />
+    <LazyMenu v-if="cardMenu.wanted.value" v-bind="cardMenu.props" />
   </button>
   <LpModal :open="shown" :title="title" :description="description" :size="size" :data-lp-morph-open="uid" @update:open="(v) => (v ? (open = true) : close())">
     <slot />

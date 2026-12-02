@@ -23,9 +23,13 @@ import { nodeWindow } from "../composables/realm"
  */
 import { clamp } from "../composables/clamp"
 import { Motion } from "motion-v"
-import { computed, ref, useId } from "vue"
+import { computed, defineAsyncComponent, nextTick, ref, useId } from "vue"
 import { usePillTransition } from "../composables/usePillTransition"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { afterMenuCloses } from "../composables/menuRoot"
 import LpIcon from "./LpIcon.vue"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
@@ -53,8 +57,21 @@ const props = withDefaults(
     labels?: Partial<PaginationLabels>
     /** Classes for the parts: root, arrow, page, current (the page you are on), gap (the "…"), pill. */
     ui?: UiOverrides<PaginationPart>
+    /**
+     * Page sizes to offer in the right-click menu's "Page size" (v-model:pageSize
+     * picks one). Without them the menu has no such entry.
+     */
+    pageSizes?: number[]
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): First page, Last
+     * page, Go to page… (a small field over the pager) and Page size with
+     * `pageSizes`. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the pager's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { page: 1, pageSize: 10, siblings: 1 },
+  { page: 1, pageSize: 10, siblings: 1, menu: true },
 )
 
 const text = useLabels<PaginationLabels>(
@@ -66,7 +83,45 @@ const text = useLabels<PaginationLabels>(
 const emit = defineEmits<{
   (e: "update:page", value: number): void
   (e: "change", value: number): void
+  (e: "update:pageSize", value: number): void
 }>()
+
+/*
+ * The right-click menu, loaded on the first right-click: the ends of the
+ * range, a jump to any page, and the page size when the app offers sizes.
+ */
+const pagerMenu = useMenuHost(
+  () => !props.disabled,
+  (items) => {
+    const l = items.labels.value
+    const sizes = props.pageSizes ?? []
+    return joinMenus(
+      [
+        { label: l.firstPage, icon: "lucide:chevron-left", disabled: current.value === 1, onSelect: () => go(1) },
+        { label: l.lastPage, icon: "lucide:chevron-right", disabled: current.value === count.value, onSelect: () => go(count.value) },
+        { label: l.goToPage, icon: "lucide:hash", disabled: count.value < 2, onSelect: () => openJump(l.pageNumber, l.go) },
+      ],
+      sizes.length
+        ? [{ label: l.pageSize, icon: "lucide:rows-3", children: sizes.map((n) => ({ label: l.perPage.replace("{n}", String(n)), selected: n === props.pageSize, onSelect: () => emit("update:pageSize", n) })) }]
+        : [],
+      props.menuItems,
+    )
+  },
+  { enabled: () => props.menu },
+)
+
+/* "Go to page…": a number field in a popover over the pager, loaded when first asked for. */
+const PageJump = defineAsyncComponent(() => import("./PageJump.vue"))
+const jump = ref<{ label: string; go: string } | null>(null)
+const jumpOpen = ref(false)
+function openJump(label: string, go: string) {
+  jump.value = { label, go }
+  // After the menu has let go of focus, so the field's own focus is the one that stays.
+  afterMenuCloses(() => (jumpOpen.value = true), root.value)
+}
+function focusCurrent() {
+  void nextTick(() => root.value?.querySelector<HTMLElement>("[aria-current='page']")?.focus({ preventScroll: true }))
+}
 
 const count = computed(() => {
   // Guarded so a zero page size or a total still loading never yields an
@@ -99,11 +154,12 @@ const slotWidth = ref(32)
 const gap = ref(6)
 function measure() {
   const nav = root.value
-  if (!nav || !nav.children.length) return
+  // The menu's hidden anchor and the page jump's overlay are not slots.
+  const slotEls = nav ? [...nav.children].filter((el) => !el.matches("[data-lp-menu-anchor], [data-lp-page-jump]")) : []
+  if (!nav || !slotEls.length) return
   gap.value = parseFloat(nodeWindow(nav).getComputedStyle(nav).columnGap) || 0
-  const items = nav.children.length
-  const used = [...nav.children].reduce((sum, el) => sum + (el as HTMLElement).offsetWidth, 0)
-  slotWidth.value = used / items
+  const used = slotEls.reduce((sum, el) => sum + (el as HTMLElement).offsetWidth, 0)
+  slotWidth.value = used / slotEls.length
 }
 useResizeObserver(
   () => root.value?.parentElement,
@@ -181,7 +237,7 @@ const pillTransition = usePillTransition()
 const ui = useUi<PaginationPart>(
   "pagination",
   () => ({
-    root: "flex items-center gap-1.5",
+    root: "relative flex items-center gap-1.5",
     arrow: `${navBase} ${navArrow}`,
     page: `${navBase} min-w-(--size-control-sm) px-2 border border-line text-muted hover:border-line-strong hover:text-ink`,
     current: `${navBase} min-w-(--size-control-sm) px-2 text-ink-inverse`,
@@ -197,7 +253,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   <nav
     ref="root"
     :class="rootClass"
-    v-bind="rest" :aria-label="text.nav">
+    v-bind="rest" :aria-label="text.nav"
+    @contextmenu="pagerMenu.onContextMenu">
     <button
       type="button"
       :class="ui.arrow"
@@ -250,5 +307,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     >
       <LpIcon name="lucide:chevron-right" :size="16" />
     </button>
+    <LazyMenu v-if="pagerMenu.wanted.value" v-bind="pagerMenu.props" />
+    <PageJump
+      v-if="jump"
+      v-model:open="jumpOpen"
+      :page="current"
+      :count="count"
+      :label="jump.label"
+      :go="jump.go"
+      @go="go"
+      @restore="focusCurrent"
+    />
   </nav>
 </template>

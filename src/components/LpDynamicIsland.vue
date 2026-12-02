@@ -47,6 +47,9 @@ import { useSpring } from "../composables/useSpring"
 import { prefersReducedMotion } from "../composables/easing"
 import { clamp } from "../composables/clamp"
 import { nodeWindow } from "../composables/realm"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -61,8 +64,57 @@ const props = withDefaults(
     tone?: "black" | "white"
     /** Class overrides per part: root (the pill), content (the box around the shown view). */
     ui?: UiOverrides<DynamicIslandPart>
+    /** Whether the island shows its larger view (v-model:expanded): the right-click menu then offers Expand or Collapse, and the app picks the view. */
+    expanded?: boolean
+    /**
+     * The right-click menu (also Shift+F10 / the menu key inside it): Expand
+     * or Collapse with `v-model:expanded`, and Dismiss while a view shows
+     * (back to the bare pill: `update:view` with null, and `dismiss`). False
+     * leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the island's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { view: null, idleWidth: 120, idleHeight: 34, bounce: 40, tone: "black" },
+  { view: null, idleWidth: 120, idleHeight: 34, bounce: 40, tone: "black", expanded: undefined, menu: true },
+)
+
+const emit = defineEmits<{
+  (e: "update:expanded", expanded: boolean): void
+  (e: "update:view", view: string | null): void
+  /** Dismissed from the menu. */
+  (e: "dismiss"): void
+}>()
+
+/* Loaded on the first right-click; an island with nothing to offer keeps the browser's menu. */
+const islandMenu = useMenuHost(
+  () => props.expanded !== undefined || !!current.value || !!props.menuItems?.length,
+  (items) => {
+    const l = items.labels.value
+    return joinMenus(
+      props.expanded === undefined
+        ? []
+        : [
+            props.expanded
+              ? { label: l.collapse, icon: "lucide:chevrons-down-up", onSelect: () => emit("update:expanded", false) }
+              : { label: l.expand, icon: "lucide:chevrons-up-down", onSelect: () => emit("update:expanded", true) },
+          ],
+      current.value
+        ? [
+            {
+              label: l.dismiss,
+              icon: "lucide:x",
+              onSelect: () => {
+                emit("update:view", null)
+                emit("dismiss")
+              },
+            },
+          ]
+        : [],
+      props.menuItems,
+    )
+  },
+  { enabled: () => props.menu },
 )
 
 const slots = useSlots()
@@ -199,6 +251,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     data-part="root"
     :data-view="current ?? 'idle'"
     :data-tone="tone"
+    @contextmenu="islandMenu.onContextMenu"
   >
     <!-- Measured at its natural size, laid over the top-left so the pill can grow toward it. -->
     <Transition
@@ -219,5 +272,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </div>
     </Transition>
     <LpLiveRegion :text="said.text" />
+    <LazyMenu v-if="islandMenu.wanted.value" v-bind="islandMenu.props" />
   </div>
 </template>

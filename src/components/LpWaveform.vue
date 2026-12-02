@@ -39,6 +39,9 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import LpSkeleton from "./LpSkeleton.vue"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
 import { formatTime } from "./timeSpan"
 import { toneColor } from "./tone"
 
@@ -69,11 +72,44 @@ const props = withDefaults(
      * `data-part="hover-time"`).
      */
     ui?: UiOverrides<WaveformPart>
+    /** The audio's address, for the right-click menu's Download and Copy link. */
+    src?: string
+    /** Whether the audio is playing (v-model:playing): the right-click menu then offers Play or Pause. */
+    playing?: boolean
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Play or Pause with
+     * `v-model:playing`, Download and Copy link with `src`. False leaves the
+     * browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the waveform's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { stepMs: 100, offset: 0, tone: "brand", muted: false, loading: false, interactive: true, barWidth: 3, barGap: 2, height: 32 },
+  { stepMs: 100, offset: 0, tone: "brand", muted: false, loading: false, interactive: true, barWidth: 3, barGap: 2, height: 32, playing: undefined, menu: true },
 )
 const progress = defineModel<number>("progress", { default: 0 })
-const emit = defineEmits<{ (e: "seek", seconds: number): void }>()
+const emit = defineEmits<{ (e: "seek", seconds: number): void; (e: "update:playing", playing: boolean): void }>()
+
+/* Loaded on the first right-click; a waveform with nothing to offer keeps the browser's menu. */
+const trackMenu = useMenuHost(
+  () => props.playing !== undefined || !!props.src || !!props.menuItems?.length,
+  (items) => {
+    const l = items.labels.value
+    const src = props.src
+    return joinMenus(
+      props.playing === undefined
+        ? []
+        : [
+            props.playing
+              ? { label: l.pause, icon: "lucide:pause", onSelect: () => emit("update:playing", false) }
+              : { label: l.play, icon: "lucide:play", onSelect: () => emit("update:playing", true) },
+          ],
+      src ? [items.downloadItem(src), { label: l.copyLink, icon: "lucide:link", onSelect: () => items.copyText(new URL(src, document.baseURI).href) }] : [],
+      props.menuItems,
+    )
+  },
+  { enabled: () => props.menu && !props.loading },
+)
 const labels = useLabels<WaveformLabels>("waveform", { position: "{time} of {total}", seek: "Position" }, () => props.labels)
 
 const bytes = computed<ArrayLike<number>>(() => (typeof props.levels === "string" ? decodeLevels(props.levels) : (props.levels ?? [])))
@@ -194,7 +230,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     @pointermove="onPointermove"
     @pointerleave="hoverX = null"
     @keydown="onKeydown"
+    @contextmenu="trackMenu.onContextMenu"
   >
+    <LazyMenu v-if="trackMenu.wanted.value" v-bind="trackMenu.props" />
     <LpSkeleton v-if="loading" immediate :class="ui.skeleton" rounded="control" data-part="skeleton" />
     <svg v-else :class="ui.bars" aria-hidden="true" data-part="bars">
       <template v-for="(bar, i) in bars" :key="i">

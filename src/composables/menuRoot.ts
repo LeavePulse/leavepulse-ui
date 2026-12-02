@@ -51,6 +51,22 @@ export function menuPoint(event: MouseEvent): { x: number; y: number } {
   return { x: box.left + box.width / 2, y: box.bottom }
 }
 
+/**
+ * Runs `fn` once the right-click menu has closed and handed focus back: for an
+ * item that opens something taking focus itself (a popover with a field), which
+ * the menu's focus return would otherwise pull focus out of, and close.
+ */
+export function afterMenuCloses(fn: () => void, node?: Node | null): void {
+  const view = node ? nodeWindow(node) : typeof window === "undefined" ? null : window
+  if (!view) return fn()
+  let frames = 60
+  const tick = () => {
+    if (--frames > 0 && view.document.querySelector("[data-lp-context-menu-panel], [data-focus-scope-unmounting]")) view.requestAnimationFrame(tick)
+    else view.setTimeout(fn, 0)
+  }
+  view.requestAnimationFrame(tick)
+}
+
 /** Opens the menu of `trigger` (an LpContextMenu's) at a point, as a right-click there would. */
 export function openMenuAt(trigger: Element, point: { x: number; y: number }): void {
   const view = nodeWindow(trigger)

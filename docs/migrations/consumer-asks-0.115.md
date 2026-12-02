@@ -155,3 +155,30 @@ of the three takes `refusalLabels` and the `refusals` / `refused` parts).
 - LpDiff with no `toggle` and no gap button focuses its body (named by `title`, else the +/− summary) for the menu.
 - LpTerminal with no command (so no copy button) is a Tab stop of its own, named by `title` or the new `terminal.name` label.
 - LpCommandPalette: Shift+F10 / the menu key in the filter box open the highlighted row's actions, as Tab and the footer's actions button do.
+Each also opens with Shift+F10 or the menu key on the focused element; Shift+right-click keeps the browser's
+own menu. Most load on the first right-click (`useMenuHost`, `LazyMenu`). `menu: false` turns one off,
+`menuItems` adds the app's items (per-item components also take a function of the item hit). Words: scope "menu".
+- LpLink: Open, Open in new tab, Copy link (Open clicks the link, so a router link routes).
+- LpBreadcrumbs: per crumb, headed by it: Open, Open in new tab, Copy link (Open for an `onSelect` crumb); Copy path.
+- LpBottomNav: per entry, headed by it: Open, Open in new tab, Copy link for a link page, Open for a button and "More".
+- LpDock: per icon, headed by it: Open, Open in new tab, Copy link for an `href`, Open for the rest.
+- LpPagination: First page, Last page, Go to page… (a number field in a popover over the pager; Enter goes, focus
+  returns to the current page), Page size submenu with the new `pageSizes` prop (`v-model:pageSize`). The root is
+  now `relative`.
+- LpTableOfContents: per section, headed by it: Scroll to, Copy link to section.
+- LpStepper: with `v-model:current` (new): Go to step (submenu, current ticked), Start over.
+- LpContextSwitcher, LpWorkspaceSwitcher: the same menu on right-click (`rightClickToo`), plus Copy name; `menuItems`.
+- LpMorphCard: Open (the dialog), Copy name. It opens a dialog, not a page, so there is no link to copy.
+- LpBentoCard: with `href`: Open, Open in new tab, Copy link; without, only the app's `menuItems`.
+- LpTabs: new `closable` (all tabs) and `TabItem.closable`: Close, Close others, Close to the right beside the tab's
+  `menu`; each emits `close` once per tab.
+- LpLightbox: Copy image, Copy link, Download, Open original, Close; a covered spoiler only Close.
+- LpMediaGallery: Open, Copy link, Download (cross-origin files are fetched first) above `itemMenu`; new `menu`.
+- LpWaveform: Play or Pause with the new `v-model:playing`, Download and Copy link with the new `src`.
+- LpToaster: per toast: Copy message, Keep open (stops its timer and bar), Dismiss, Dismiss all; the panel stands
+  above the toasts.
+- LpAlert: Copy message; new `dismissible` (a close button and Dismiss, emitting `dismiss`).
+- LpBanner: Copy text beside Dismiss; `menu`, `menuItems`.
+- LpWindow: on the title bar: Maximize or Restore (with `dockable`), Reset size and position, Close. No minimize
+  or keep-on-top: the window has neither.
+- LpDynamicIsland: Expand or Collapse with the new `v-model:expanded`, Dismiss (`update:view` null and `dismiss`).

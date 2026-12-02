@@ -56,6 +56,37 @@ export const MENU_LABELS = {
   copyShown: "Copy as shown",
   copyOneLine: "Copy as one line",
   copyDraft: "Copy draft",
+  // Navigation, media and surfaces: links, pagers, tabs, toasts, windows.
+  copyPath: "Copy path",
+  copyName: "Copy name",
+  copyText: "Copy text",
+  copyMessage: "Copy message",
+  copyImage: "Copy image",
+  copySectionLink: "Copy link to section",
+  openOriginal: "Open original",
+  scrollTo: "Scroll to",
+  firstPage: "First page",
+  lastPage: "Last page",
+  goToPage: "Go to page…",
+  pageNumber: "Page",
+  go: "Go",
+  pageSize: "Page size",
+  perPage: "{n} per page",
+  goToStep: "Go to step",
+  startOver: "Start over",
+  close: "Close",
+  closeOthers: "Close others",
+  closeRight: "Close to the right",
+  play: "Play",
+  pause: "Pause",
+  dismiss: "Dismiss",
+  dismissAll: "Dismiss all",
+  keepOpen: "Keep open",
+  maximize: "Maximize",
+  restore: "Restore",
+  resetPlacement: "Reset size and position",
+  expand: "Expand",
+  collapse: "Collapse",
 }
 
 export type MenuLabels = typeof MENU_LABELS
@@ -64,6 +95,8 @@ export type MenuLabels = typeof MENU_LABELS
 export interface MenuItemContext {
   labels: () => MenuLabels
   copy: (text: string) => unknown
+  /** Writes a picture (a PNG blob) to the clipboard; left out where the clipboard takes none. */
+  copyBlob?: (blob: Blob) => Promise<boolean>
   /** The clipboard's text, or null when it cannot be read. */
   readText: () => Promise<string | null>
   /** Called when the clipboard could not be read. */
@@ -74,6 +107,34 @@ export interface MenuItemContext {
 
 type Text = string | (() => string)
 const textOf = (text: Text) => (typeof text === "function" ? text() : text)
+
+/**
+ * The app's extra items for a component whose menu is per item (a crumb, a
+ * tab, a toast): the same list for every one, or a function of the one hit.
+ */
+export type MenuExtras<T> = readonly ContextMenuItemDef[] | ((hit: T) => readonly ContextMenuItemDef[] | null | undefined)
+
+/** `MenuExtras` for the item hit. */
+export function extrasFor<T>(extras: MenuExtras<T> | null | undefined, hit: T): readonly ContextMenuItemDef[] {
+  if (!extras) return []
+  return (typeof extras === "function" ? extras(hit) : extras) ?? []
+}
+
+/** The text of a component's parts as they stand (`[data-part]`, in document order), one per line: what a Copy message copies. */
+export function textOfParts(root: Element | null | undefined, parts: readonly string[]): string {
+  if (!root) return ""
+  const selector = parts.map((part) => `[data-part='${part}']`).join(", ")
+  return [...root.querySelectorAll<HTMLElement>(selector)]
+    .map((el) => (el.innerText ?? el.textContent ?? "").trim())
+    .filter(Boolean)
+    .join("\n")
+}
+
+/** The link element at or around `el` and where it leads (resolved, as the browser follows it), or null. */
+export function linkOf(el: Element | null | undefined): { href: string; el: HTMLElement } | null {
+  const a = el?.closest?.("a[href]") as HTMLAnchorElement | null | undefined
+  return a?.href ? { href: a.href, el: a } : null
+}
 
 /** The builders over a context; `useMenuItems` is this with the kit's own. */
 export function menuItemBuilders(ctx: MenuItemContext) {
@@ -89,6 +150,22 @@ export function menuItemBuilders(ctx: MenuItemContext) {
       if (text == null) ctx.pasteRefused?.()
       else if (text) onText(text)
     })
+  }
+  /**
+   * Open, Open in new tab, Copy link. `open` replaces how Open follows it:
+   * clicking the link element itself, so the app's router takes it.
+   */
+  function linkItems(href: string, open?: () => void): ContextMenuItemDef[] {
+    return [
+      { label: l().open, icon: "lucide:arrow-right", onSelect: open ?? (() => ctx.openLink(href, false)) },
+      { label: l().openNewTab, icon: "lucide:external-link", onSelect: () => ctx.openLink(href, true) },
+      { label: l().copyLink, icon: "lucide:link", onSelect: () => void ctx.copy(href) },
+    ]
+  }
+  /** linkItems for the link element at or around `el`, Open clicking it (so a router link routes); [] for anything else. */
+  function anchorItems(el: Element | null | undefined): ContextMenuItemDef[] {
+    const link = linkOf(el)
+    return link ? linkItems(link.href, () => link.el.click()) : []
   }
   return {
     copyText,
@@ -122,13 +199,32 @@ export function menuItemBuilders(ctx: MenuItemContext) {
     selectAllItem(fn: () => void, disabled?: boolean): ContextMenuItemDef {
       return { label: l().selectAll, icon: "lucide:check-check", shortcut: "Ctrl+A", disabled, onSelect: fn }
     },
-    /** Open, Open in new tab, Copy link. */
-    linkItems(href: string): ContextMenuItemDef[] {
-      return [
-        { label: l().open, icon: "lucide:arrow-right", onSelect: () => ctx.openLink(href, false) },
-        { label: l().openNewTab, icon: "lucide:external-link", onSelect: () => ctx.openLink(href, true) },
-        { label: l().copyLink, icon: "lucide:link", onSelect: () => void ctx.copy(href) },
-      ]
+    linkItems,
+    anchorItems,
+    /**
+     * For a nav entry that is a link or a button: anchorItems for a link, Open
+     * (a click on it) for a button that is not disabled, else nothing.
+     */
+    entryItems(el: Element | null | undefined): ContextMenuItemDef[] {
+      if (linkOf(el)) return anchorItems(el)
+      const button = el?.closest?.("button") as HTMLButtonElement | null | undefined
+      if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return []
+      return [{ label: l().open, icon: "lucide:arrow-right", onSelect: () => button.click() }]
+    },
+    /** Copies a picture, fetched when picked (inside the click); disabled where the clipboard takes no pictures. */
+    copyImageItem(image: () => Promise<Blob>, done?: (ok: boolean) => void): ContextMenuItemDef {
+      const write = ctx.copyBlob
+      return {
+        label: l().copyImage,
+        icon: "lucide:image",
+        disabled: !write,
+        onSelect: () => {
+          if (!write) return
+          void image()
+            .then(write, () => false)
+            .then((ok) => done?.(ok))
+        },
+      }
     },
     downloadItem(url: string, name?: string): ContextMenuItemDef {
       return { label: l().download, icon: "lucide:download", onSelect: () => ctx.download(url, name) }
@@ -164,8 +260,7 @@ function openLink(href: string, newTab: boolean) {
   else window.location.assign(href)
 }
 
-function download(url: string, name?: string) {
-  if (typeof document === "undefined") return
+function saveAs(url: string, name?: string) {
   const a = document.createElement("a")
   a.href = url
   a.download = name ?? ""
@@ -174,6 +269,37 @@ function download(url: string, name?: string) {
   document.body.appendChild(a)
   a.click()
   a.remove()
+}
+
+/** Whether a link's `download` is honoured for `url`: same origin, a blob or a data URL. */
+export function savesInPlace(url: string, base: string): boolean {
+  try {
+    const target = new URL(url, base)
+    return target.protocol === "blob:" || target.protocol === "data:" || target.origin === new URL(base).origin
+  } catch {
+    return false
+  }
+}
+
+/*
+ * A cross-origin `download` attribute is ignored and the link just navigates,
+ * which would unload the app in favour of the file. Such a file is fetched into
+ * a blob first; one that refuses CORS opens in a new tab instead.
+ */
+function download(url: string, name?: string) {
+  if (typeof document === "undefined") return
+  if (savesInPlace(url, document.baseURI)) return saveAs(url, name)
+  void fetch(new URL(url, document.baseURI).href, { mode: "cors" })
+    .then((response) => {
+      if (!response.ok) throw new Error(String(response.status))
+      return response.blob()
+    })
+    .then((blob) => {
+      const local = URL.createObjectURL(blob)
+      saveAs(local, name)
+      setTimeout(() => URL.revokeObjectURL(local), 0)
+    })
+    .catch(() => openLink(url, true))
 }
 
 export interface UseMenuItems extends MenuItemBuilders {
@@ -193,6 +319,7 @@ export function useMenuItems(own?: () => Partial<MenuLabels> | undefined): UseMe
   const builders = menuItemBuilders({
     labels: () => labels.value,
     copy: (text) => copy(text, { toast: true, errorToast: true }),
+    copyBlob: typeof ClipboardItem === "undefined" ? undefined : (blob) => copy(blob, { toast: true, errorToast: true }),
     readText: readClipboardText,
     pasteRefused: () => info(labels.value.pasteKeys.replace("{keys}", pasteKeys())),
     openLink,

@@ -21,6 +21,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
 import type { AppContext } from "./sidebar"
 
 /** Wording of the context switcher. `{label}` is the current context. */
@@ -39,6 +40,8 @@ const props = withDefaults(
     labels?: Partial<ContextSwitcherLabels>
     /** Classes for the switcher's parts: trigger (the button it is), icon (the context's icon), label, chevron. */
     ui?: UiOverrides<ContextSwitcherPart>
+    /** The app's own items, at the end of the switcher's menu. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   { compact: false },
 )
@@ -61,20 +64,26 @@ const ui = useUi<ContextSwitcherPart>(
 const current = computed(() => props.contexts.find((c) => c.id === props.modelValue) ?? props.contexts[0])
 const initial = computed(() => [...(current.value?.label ?? "")][0] ?? "")
 
+// The same menu opens on a click and on a right-click (Shift+F10, the menu key): the contexts, then Copy name.
+const shared = useMenuItems()
 const items = computed<ContextMenuItemDef[]>(() =>
-  props.contexts.map((c) => ({
-    label: c.label,
-    icon: c.icon,
-    checked: c.id === current.value?.id ? true : undefined,
-    onSelect: () => {
-      if (c.id !== current.value?.id) emit("update:modelValue", c.id)
-    },
-  })),
+  joinMenus(
+    props.contexts.map((c) => ({
+      label: c.label,
+      icon: c.icon,
+      checked: c.id === current.value?.id ? true : undefined,
+      onSelect: () => {
+        if (c.id !== current.value?.id) emit("update:modelValue", c.id)
+      },
+    })),
+    current.value ? [shared.copyItem(current.value.label, shared.labels.value.copyName)] : [],
+    props.menuItems,
+  ),
 )
 </script>
 
 <template>
-  <LpDropdownMenu :items="items" :title="text.title" :palette="false">
+  <LpDropdownMenu :items="items" :title="text.title" :palette="false" right-click-too>
     <template #trigger>
       <button
         type="button"

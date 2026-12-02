@@ -23,6 +23,8 @@ import LpButton from "./LpButton.vue"
 import LpDropdownMenu, { type MenuItem } from "./LpDropdownMenu.vue"
 import LpInput from "./LpInput.vue"
 import LpModal from "./LpModal.vue"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus, useMenuItems } from "./menuItems"
 
 /** Wording of the workspace switcher. */
 export type WorkspaceSwitcherLabels = {
@@ -42,7 +44,11 @@ const props = defineProps<{
   labels?: Partial<WorkspaceSwitcherLabels>
   /** Classes for the switcher's parts: trigger (the default button), dialog (the naming dialog's panel), form (the name form inside it). */
   ui?: UiOverrides<WorkspaceSwitcherPart>
+  /** The app's own items, at the end of the switcher's menu. */
+  menuItems?: ContextMenuItemDef[]
 }>()
+
+const shared = useMenuItems()
 
 const ui = useUi<WorkspaceSwitcherPart>("workspaceSwitcher", () => ({ trigger: "", dialog: "", form: "" }), () => props.ui)
 
@@ -89,9 +95,10 @@ function confirm() {
   naming.value = null
 }
 
+// The same menu opens on a click and on a right-click (Shift+F10, the menu key).
 const items = computed<MenuItem[]>(() => {
   const spaces = props.workspaces
-  return [
+  return joinMenus([
     ...spaces.workspaces.value.map((space) => ({
       label: space.name,
       icon: space.id === spaces.activeId.value ? "lucide:check" : undefined,
@@ -107,12 +114,12 @@ const items = computed<MenuItem[]>(() => {
       disabled: spaces.workspaces.value.length <= 1,
       onSelect: () => spaces.remove(spaces.activeId.value),
     },
-  ]
+  ], [shared.copyItem(activeName.value, shared.labels.value.copyName)], props.menuItems)
 })
 </script>
 
 <template>
-  <LpDropdownMenu :items="items" :palette="false">
+  <LpDropdownMenu :items="items" :palette="false" right-click-too>
     <template #trigger>
       <!-- #trigger is the app's own button (a pill, an avatar); it must be one element that takes the menu's trigger props. -->
       <slot name="trigger" :workspace="activeName" :label="`${text.menu}: ${activeName}`">

@@ -30,7 +30,9 @@ export type MediaGalleryPart = "root" | "tile" | "image" | "cover" | "coverLabel
  * usually mixed — one marked screenshot among plain ones.
  */
 import { computed, ref, watch } from "vue"
-import { isVideoItem, type LightboxItem } from "./lightbox"
+import { fileNameOf, isVideoItem, type LightboxItem } from "./lightbox"
+import { joinMenus, useMenuItems } from "./menuItems"
+import { afterMenuCloses } from "../composables/menuRoot"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
@@ -95,6 +97,13 @@ const props = withDefaults(
      * image without one; it keeps the browser's own menu.
      */
     itemMenu?: (item: LightboxItem, index: number) => ContextMenuItemDef[]
+    /**
+     * The kit's own items in a thumbnail's right-click menu (also Shift+F10 /
+     * the menu key), above `itemMenu`'s: Open (with `openable`), Copy link and
+     * Download (with `downloadable`). A covered spoiler has none. False keeps
+     * only `itemMenu`. Words: scope "menu".
+     */
+    menu?: boolean
     labels?: Partial<MediaGalleryLabels>
     /**
      * Classes per part: root (the grid), tile (a thumbnail's button), image,
@@ -110,8 +119,23 @@ const props = withDefaults(
     openable: true,
     downloadable: true,
     rotatable: true,
+    menu: true,
   },
 )
+
+const shared = useMenuItems()
+
+/** A thumbnail's menu: the kit's Open, Copy link and Download, then the app's `itemMenu`. */
+function tileMenu(item: LightboxItem, i: number): ContextMenuItemDef[] {
+  const own: ContextMenuItemDef[] = []
+  if (props.menu && !isHidden(item)) {
+    const l = shared.labels.value
+    if (props.openable) own.push({ label: l.open, icon: "lucide:maximize-2", onSelect: () => afterMenuCloses(() => activate(i)) })
+    own.push({ label: l.copyLink, icon: "lucide:link", onSelect: () => shared.copyText(new URL(item.src, document.baseURI).href) })
+    if (props.downloadable) own.push(shared.downloadItem(item.src, fileNameOf(item)))
+  }
+  return joinMenus(own, props.itemMenu?.(item, i))
+}
 
 const text = useLabels<MediaGalleryLabels>("mediaGallery", DEFAULT_LABELS, () => props.labels)
 
@@ -370,7 +394,7 @@ defineExpose({
     <LpContextMenu
       v-for="(item, i) in visible"
       :key="item.src + i"
-      :items="itemMenu?.(item, i) ?? []"
+      :items="tileMenu(item, i)"
       :title="menuTitle(item, i)"
       :title-image="isHidden(item) ? undefined : isVideoItem(item) ? item.poster ?? item.thumb : thumbOf(item)"
       :subtitle="isHidden(item) ? undefined : item.description"

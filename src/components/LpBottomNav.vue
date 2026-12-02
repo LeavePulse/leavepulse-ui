@@ -35,6 +35,8 @@ import type { SidebarItem } from "./sidebar"
 import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER } from "./tabs"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { extrasFor, joinMenus, type MenuExtras } from "./menuItems"
 
 /** Wording of the bottom navigation. */
 export type BottomNavLabels = {
@@ -67,8 +69,31 @@ const props = withDefaults(
     pill?: PillMode
     /** Classes for the parts: bar, item, marker (the sliding bar over the current page). */
     ui?: UiOverrides<BottomNavPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key on an entry), headed
+     * by the entry: Open, Open in new tab and Copy link for a page that is a
+     * link, Open for one that is a button. False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the entry's: a list, or a function of the entry (null for "More"). */
+    menuItems?: MenuExtras<SidebarItem | null>
   }>(),
-  { more: false, moreActive: false, moreExpanded: false, pill: undefined },
+  { more: false, moreActive: false, moreExpanded: false, pill: undefined, menu: true },
+)
+
+/* Loaded on the first right-click; the entry is the one carrying the click. */
+const entryMenu = useMenuHost(
+  (event) => (event.target as Element).closest?.<HTMLElement>("[data-pill-key]"),
+  (items, el) => {
+    const key = el.dataset.pillKey
+    const item = props.items.find((entry) => entry.id === key) ?? null
+    return {
+      title: item?.label ?? text.value.more,
+      icon: item ? item.icon : "lucide:menu",
+      items: joinMenus(items.entryItems(el), extrasFor(props.menuItems, item)),
+    }
+  },
+  { enabled: () => props.menu },
 )
 
 const emit = defineEmits<{
@@ -122,7 +147,7 @@ const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jelly
 </script>
 
 <template>
-  <nav ref="navRef" v-bind="rest" :aria-label="label ?? text.nav" :class="barClass" data-lp-bottom-nav data-part="bar">
+  <nav ref="navRef" v-bind="rest" :aria-label="label ?? text.nav" :class="barClass" data-lp-bottom-nav data-part="bar" @contextmenu="entryMenu.onContextMenu">
     <span
       v-if="jelly && jellyPill.shown.value"
       class="pointer-events-none absolute z-0"
@@ -164,5 +189,6 @@ const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jelly
       <Motion v-if="!jelly && moreActive" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
       <LpTabFace :item="{ label: text.more, icon: 'lucide:menu' }" bottom :expand="jelly" :active="moreActive" />
     </button>
+    <LazyMenu v-if="entryMenu.wanted.value" v-bind="entryMenu.props" />
   </nav>
 </template>

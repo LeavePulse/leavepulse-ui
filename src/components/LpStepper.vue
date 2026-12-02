@@ -14,6 +14,9 @@ import LpStepMark from "./LpStepMark.vue"
 import StepConnector from "./StepConnector.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { joinMenus } from "./menuItems"
 
 export interface Step {
   label: string
@@ -23,7 +26,7 @@ export interface Step {
   icon?: string
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   steps: Step[]
   /**
    * The active step: an index, or a step `key` for keyed flows.
@@ -38,7 +41,39 @@ const props = defineProps<{
   completed?: Array<string | number>
   /** Classes for the parts: root (the list), step (one step), mark (its number or tick), label (its name), connector (the line to the next). */
   ui?: UiOverrides<StepperPart>
-}>()
+  /**
+   * The right-click menu, for a stepper bound with `v-model:current`: Go to
+   * step (each step, the current one ticked) and Start over. False leaves the
+   * browser's own menu. Words: scope "menu".
+   */
+  menu?: boolean
+  /** The app's own items, below the stepper's. */
+  menuItems?: ContextMenuItemDef[]
+  /** `v-model:current`: the menu moves to the step picked (its key when `current` is one, else its index). */
+  "onUpdate:current"?: (value: number | string) => void
+}>(), { menu: true })
+
+/* Loaded on the first right-click; only a stepper the app lets the menu move has one. */
+const stepMenu = useMenuHost(
+  () => !!props["onUpdate:current"] && props.steps.length > 0,
+  (items) => {
+    const l = items.labels.value
+    const valueOf = (i: number) => (typeof props.current === "string" ? (props.steps[i]?.key ?? i) : i)
+    const move = (i: number) => props["onUpdate:current"]?.(valueOf(i))
+    return joinMenus(
+      [
+        {
+          label: l.goToStep,
+          icon: "lucide:list",
+          children: props.steps.map((step, i) => ({ label: `${i + 1}. ${step.label}`, selected: isCurrent(i), onSelect: () => move(i) })),
+        },
+        { label: l.startOver, icon: "lucide:rotate-ccw", disabled: currentIndex.value === 0, onSelect: () => move(0) },
+      ],
+      props.menuItems,
+    )
+  },
+  { enabled: () => props.menu },
+)
 
 const ui = useUi<StepperPart>(
   "stepper",
@@ -75,7 +110,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     :class="rootClass"
     data-lp-stepper
     data-part="root"
-    v-bind="rest">
+    v-bind="rest"
+    @contextmenu="stepMenu.onContextMenu">
+    <!-- First, so the last step stays the list's last child (its `last:` style). -->
+    <li v-if="stepMenu.wanted.value" hidden><LazyMenu v-bind="stepMenu.props" /></li>
     <li
       v-for="(step, i) in steps"
       :key="step.key ?? i"

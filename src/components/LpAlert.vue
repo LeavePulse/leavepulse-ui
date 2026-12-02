@@ -13,8 +13,13 @@ import { tv, type VariantProps } from "tailwind-variants"
 import { computed, ref, useSlots, watch } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useLabels } from "../composables/useLpConfig"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import IconCloseButton from "./IconCloseButton.vue"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
+import { joinMenus, MENU_LABELS, textOfParts, type MenuLabels } from "./menuItems"
 import LpSwap from "./LpSwap.vue"
 import { slotText } from "./slotText"
 import { TONES, toneLook } from "./tone"
@@ -69,8 +74,36 @@ const props = withDefaults(
     busy?: boolean
     /** Classes for the parts: root, icon, title, body, actions. */
     ui?: UiOverrides<AlertPart>
+    /** A close button at the end (and Dismiss in the menu), which emits `dismiss`: the app removes the alert. */
+    dismissible?: boolean
+    /**
+     * The right-click menu (also Shift+F10 / the menu key inside it): Copy
+     * message, and Dismiss when `dismissible`. False leaves the browser's own
+     * menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the alert's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { variant: "info", live: undefined, busy: false },
+  { variant: "info", live: undefined, busy: false, dismissible: false, menu: true },
+)
+
+const emit = defineEmits<{ (e: "dismiss"): void }>()
+const words = useLabels<MenuLabels>("menu", MENU_LABELS)
+
+/* Loaded on the first right-click. The message is read off the alert as it stands, whatever the slots drew. */
+const alertMenu = useMenuHost(
+  (event) => event.currentTarget as HTMLElement,
+  (items, root) => {
+    return joinMenus(
+      [
+        items.copyItem(() => textOfParts(root, ["title", "body"]), items.labels.value.copyMessage),
+        ...(props.dismissible ? [{ label: items.labels.value.dismiss, icon: "lucide:x", onSelect: () => emit("dismiss") }] : []),
+      ],
+      props.menuItems,
+    )
+  },
+  { enabled: () => props.menu },
 )
 
 // A region that was busy stays a polite region after the work ends: dropping
@@ -110,7 +143,7 @@ const messageKey = () => [props.variant, props.title ?? "", slotText(slots.defau
 </script>
 
 <template>
-  <div :class="rootClass" :role="role" :aria-busy="busy || undefined" :data-variant="variant" data-lp-alert data-part="root" v-bind="rest">
+  <div :class="rootClass" :role="role" :aria-busy="busy || undefined" :data-variant="variant" data-lp-alert data-part="root" v-bind="rest" @contextmenu="alertMenu.onContextMenu">
     <!-- The busy loader shows at once, since it replaces the icon, and stays
          silent: the alert's own role and aria-busy already announce the work. -->
     <span :class="ui.icon" data-part="icon" aria-hidden="true">
@@ -147,6 +180,10 @@ const messageKey = () => [props.variant, props.title ?? "", slotText(slots.defau
       </div>
     </LpSwap>
     <!-- What to do about it, at the end of the line: retry, dismiss, open the log. -->
-    <div v-if="$slots.actions" :class="ui.actions" data-part="actions"><slot name="actions" /></div>
+    <div v-if="$slots.actions || dismissible" :class="ui.actions" data-part="actions">
+      <slot name="actions" />
+      <IconCloseButton v-if="dismissible" :label="words.dismiss" @click="emit('dismiss')" />
+    </div>
+    <LazyMenu v-if="alertMenu.wanted.value" v-bind="alertMenu.props" />
   </div>
 </template>

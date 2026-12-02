@@ -41,6 +41,8 @@ import LpCollapse from "./LpCollapse.vue"
 import { createDragSession, slopFor, type DragSession } from "../composables/gesture"
 import { clickLink } from "./exportData"
 import { fileNameOf, isVideoItem, type LightboxItem } from "./lightbox"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
+import { extrasFor, joinMenus, type MenuExtras } from "./menuItems"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
@@ -103,6 +105,15 @@ const props = withDefaults(
      * filmstrip's row), thumb (a thumbnail button), thumbImage.
      */
     ui?: UiOverrides<LightboxPart>
+    /**
+     * The right-click menu over the viewer (also Shift+F10 / the menu key),
+     * headed by the image: Copy image, Copy link, Download (with
+     * `downloadable`), Open original, Close. A covered spoiler offers only
+     * Close. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the viewer's: a list, or a function of the image shown. */
+    menuItems?: MenuExtras<LightboxItem>
   }>(),
   {
     history: undefined,
@@ -113,6 +124,7 @@ const props = withDefaults(
     copyable: false,
     loop: true,
     maxZoom: 8,
+    menu: true,
   },
 )
 
@@ -531,6 +543,32 @@ async function reencodeToPng(bitmap: ImageBitmap): Promise<Blob> {
   )
 }
 
+/* The right-click menu, loaded on the first right-click: the image shown, or only Close over a covered one. */
+const viewerMenu = useMenuHost(
+  () => item.value ?? null,
+  (items, shown) => {
+    const l = items.labels.value
+    const closeItem = { label: l.close, icon: "lucide:x", onSelect: close }
+    if (covered(current.value)) return { title: text.value.spoiler, items: joinMenus([closeItem], extrasFor(props.menuItems, shown)) }
+    const href = resolved(shown.src).href
+    return {
+      title: shown.title ?? position(current.value),
+      subtitle: shown.description,
+      items: joinMenus(
+        [
+          items.copyImageItem(imageToCopy, copyDone),
+          { label: l.copyLink, icon: "lucide:link", onSelect: () => items.copyText(href) },
+          ...(props.downloadable ? [{ label: l.download, icon: "lucide:download", onSelect: () => void download() }] : []),
+          { label: l.openOriginal, icon: "lucide:external-link", onSelect: () => save(href, fileNameOf(shown), true) },
+        ],
+        [closeItem],
+        extrasFor(props.menuItems, shown),
+      ),
+    }
+  },
+  { enabled: () => props.menu },
+)
+
 const imageStyle = computed(() => ({
   ...zoom.style.value,
   rotate: `${rotation.value}deg`,
@@ -610,7 +648,9 @@ const guardOutside = useOutsideGuard()
         data-part="panel"
         :style="{ zIndex: layer.panel }"
         @keydown="onKeydown"
+        @contextmenu="viewerMenu.onContextMenu"
       >
+        <LazyMenu v-if="viewerMenu.wanted.value" v-bind="viewerMenu.props" />
         <!-- reka wants both for a labelled dialog; the caption is the title. -->
         <DialogTitle class="sr-only">{{ item?.title ?? text.viewer }}</DialogTitle>
         <DialogDescription class="sr-only">
