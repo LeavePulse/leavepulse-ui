@@ -41,11 +41,12 @@ test("catalog item: Enter opens, Space toggles, the toggle reads Added", async (
 })
 
 test("catalog item: unavailable keeps Add a Tab stop that says why, and adds nothing", async ({ page }) => {
-  const live = items(page).filter({ hasText: "Live Share" }).first()
-  const add = live.locator("[data-lp-catalog-toggle]")
+  const live = list(page).locator("[data-lp-catalog-item][data-unavailable]").first()
+  const add = live.getByRole("button", { name: "Add" })
+  await expect(add).toHaveAttribute("aria-disabled", "true")
   await add.focus()
-  await expect(page.getByRole("tooltip")).toContainText("Needs a signed-in account")
-  await add.click()
+  await expect(page.locator("[data-lp-tooltip]", { hasText: "Needs a signed-in account" })).toBeVisible()
+  await add.click({ force: true })
   await expect(page.getByTestId("log")).toHaveText("")
 })
 

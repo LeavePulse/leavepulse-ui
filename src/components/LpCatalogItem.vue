@@ -203,7 +203,7 @@ const ui = useUi<CatalogItemPart>(
       "group/item relative flex min-w-0 cursor-pointer gap-3 rounded-control border border-transparent p-2.5 text-left outline-none",
       "transition-[background-color,border-color,box-shadow] duration-fast ease-(--ease-emphasized) motion-reduce:transition-none",
       "hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring",
-      props.variant === "card" ? "flex-col border-line bg-surface-raised p-3" : "items-start",
+      props.variant === "card" ? "h-full flex-col border-line bg-surface-raised p-3" : "items-start",
       props.selected ? "border-brand/40 bg-brand-soft/40 hover:bg-brand-soft/60" : "",
     ].join(" "),
     image: props.variant === "card" ? "size-12" : "size-11",
@@ -211,7 +211,7 @@ const ui = useUi<CatalogItemPart>(
     summary: "mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-strong",
     meta: "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted",
     tags: "flex flex-wrap items-center gap-1",
-    actions: props.variant === "card" ? "flex items-center gap-1.5 pt-1" : "flex shrink-0 items-center gap-1.5 self-center",
+    actions: props.variant === "card" ? "mt-auto flex items-center gap-1.5 pt-1" : "flex shrink-0 items-center gap-1.5 self-center",
   }),
   () => props.ui,
 )
