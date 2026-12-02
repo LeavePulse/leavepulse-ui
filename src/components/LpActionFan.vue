@@ -65,6 +65,7 @@ import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { useSpring, type Spring } from "../composables/useSpring"
 import { useSound } from "../sound/useSound"
 import LpIcon from "./LpIcon.vue"
+import LpTooltip from "./LpTooltip.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -103,7 +104,7 @@ const props = withDefaults(
     /**
      * Classes for the parts: root (the zero-size anchor in the corner), slot
      * (what carries a button along the arc), action (a round button), icon,
-     * tip (the pointed button's name).
+     * tip (the button's name: an LpTooltip, this lays classes over its panel).
      */
     ui?: UiOverrides<ActionFanPart>
   }>(),
@@ -197,13 +198,16 @@ function place(i: number) {
   }
 }
 
-/* The pointed or focused button's name, just outside it. */
-function tipPlace(i: number) {
-  const { hx, vy } = signs.value
-  const r = cornerRadius.value
+/*
+ * The side of a button its name goes on: away from the card, along the
+ * button's own direction on the arc. The name is an LpTooltip, the kit's one
+ * tip (its delay, its travel between neighbours, its flip at the screen edge).
+ */
+function tipSide(i: number): "top" | "right" | "bottom" | "left" {
   const a = angles.value[i] ?? 0
-  const d = arc.value + props.size / 2 + 14
-  return { transform: `translate(${-hx * r + Math.cos(a) * d}px, ${-vy * r + Math.sin(a) * d}px) translate(-50%, -50%)` }
+  const dx = Math.cos(a)
+  const dy = Math.sin(a)
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top"
 }
 
 let timers: ReturnType<typeof setTimeout>[] = []
@@ -326,7 +330,6 @@ watch(() => props.disabled, sync)
 /* ---- the buttons: one Tab stop, arrows inside ---- */
 
 const active = ref(-1)
-const pointed = ref(-1)
 const tabStop = computed(() => {
   if (active.value >= 0 && !props.actions[active.value]?.disabled) return active.value
   return props.actions.findIndex((a) => !a.disabled)
@@ -368,7 +371,6 @@ function run(i: number) {
 }
 
 const keyOf = (item: ActionFanItem, i: number) => item.id ?? `${item.label}-${i}`
-const named = computed(() => (pointed.value >= 0 ? pointed.value : -1))
 
 const ui = useUi<ActionFanPart>(
   "actionFan",
@@ -378,7 +380,8 @@ const ui = useUi<ActionFanPart>(
     action:
       "nodrag nopan lp-press grid size-full place-items-center rounded-full border shadow-panel outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90",
     icon: "",
-    tip: "pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-control bg-ink px-2 py-0.5 text-xs font-medium text-ink-inverse shadow-panel",
+    // The name is an LpTooltip; this is laid over its panel.
+    tip: "",
   }),
   () => props.ui,
 )
@@ -413,6 +416,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       :style="place(i)"
       data-part="slot"
     >
+      <LpTooltip :content="item.label" :side="tipSide(i)" :ui="{ panel: ui.tip }" label>
       <button
         type="button"
         :tabindex="!disabled && i === tabStop ? 0 : -1"
@@ -429,21 +433,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
               : 'border-line bg-surface-raised text-ink hover:border-brand/40 hover:bg-brand-soft hover:text-brand focus-visible:text-brand',
         ]"
         @click="run(i)"
-        @focus="active = i; pointed = i"
-        @blur="pointed === i && (pointed = -1)"
-        @pointerenter="pointed = i"
-        @pointerleave="pointed === i && (pointed = -1)"
+        @focus="active = i"
       >
         <LpIcon :name="item.icon" :size="Math.round(size * 0.44)" :class="ui.icon || undefined" data-part="icon" />
       </button>
+      </LpTooltip>
     </span>
-    <!-- The pointed or focused button's name, outside the arc. -->
-    <span
-      v-if="open && named >= 0 && actions[named]"
-      :class="ui.tip"
-      :style="tipPlace(named)"
-      aria-hidden="true"
-      data-part="tip"
-    >{{ actions[named]!.label }}</span>
   </div>
 </template>
