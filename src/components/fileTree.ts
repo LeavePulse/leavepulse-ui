@@ -559,3 +559,166 @@ export function renameSelectionEnd(node: FileNode): number {
   const dot = node.name.lastIndexOf(".")
   return node.kind === "file" && dot > 0 ? dot : node.name.length
 }
+
+/*
+ * Live listings (inotify, a watcher, a socket): a change arrives as a delta,
+ * not a new tree. Rebuilding every node for it hands every row a new object,
+ * and every row then renders again; patching keeps each untouched node the
+ * same object, so only the rows that changed (and the folders above them)
+ * do. Expansion, selection, ticks and focus are kept by id either way.
+ */
+
+/** One change to a listing. `added` lands under `parent` (null: the top level). */
+export interface FileTreeDelta {
+  /**
+   * New entries. One whose parent is not loaded (no `children`) or not in the
+   * tree is skipped: the folder reads it when it is opened. An id already
+   * there replaces that entry, keeping its loaded `children` when the new one
+   * has none.
+   */
+  added?: readonly { parent: string | null; node: FileNode }[]
+  /** Ids to drop, with whatever is under them. */
+  removed?: readonly string[]
+  /**
+   * Fields to merge into an entry, by id. `children` given here replace the
+   * entry's own. The id itself cannot change: a rename is a removal and an add.
+   */
+  changed?: readonly (Partial<FileNode> & { id: string })[]
+}
+
+/**
+ * The tree with `delta` applied, sharing every node it did not touch: an
+ * entry that changed is a new object, as is each folder above it; the rest
+ * are the same objects as before, so their rows do not render again. Nothing
+ * to do returns `nodes` itself. New entries go last among their siblings
+ * (the tree sorts them unless `sort` is off).
+ *
+ *   nodes.value = applyFileTreeDelta(nodes.value, { added, removed, changed })
+ */
+export function applyFileTreeDelta(nodes: FileNode[], delta: FileTreeDelta): FileNode[] {
+  const removed = new Set(delta.removed ?? [])
+  const changes = new Map<string, Partial<FileNode>>()
+  for (const change of delta.changed ?? []) changes.set(change.id, { ...changes.get(change.id), ...change })
+  const adds = new Map<string | null, FileNode[]>()
+  for (const { parent, node } of delta.added ?? []) {
+    const list = adds.get(parent)
+    if (list) list.push(node)
+    else adds.set(parent, [node])
+  }
+  if (!removed.size && !changes.size && !adds.size) return nodes
+
+  function patch(list: FileNode[], parent: string | null): FileNode[] {
+    const incoming = adds.get(parent)
+    // Entries added again under an id already there replace it in place.
+    const replacing = incoming ? new Map(incoming.map((node) => [node.id, node])) : undefined
+    let out: FileNode[] | null = null
+    for (let i = 0; i < list.length; i++) {
+      const node = list[i]
+      if (removed.has(node.id)) {
+        out ??= list.slice(0, i)
+        continue
+      }
+      let next = node
+      const again = replacing?.get(node.id)
+      if (again) {
+        replacing!.delete(node.id)
+        next = again.children === undefined && node.children !== undefined ? { ...again, children: node.children } : again
+      }
+      const change = changes.get(node.id)
+      if (change) next = { ...next, ...change, id: node.id }
+      if (next.children) {
+        const children = patch(next.children, node.id)
+        if (children !== next.children) next = { ...next, children }
+      }
+      if (out) out.push(next)
+      else if (next !== node) {
+        out = list.slice(0, i)
+        out.push(next)
+      }
+    }
+    const fresh = replacing && [...replacing.values()].filter((node) => !removed.has(node.id))
+    if (fresh?.length) (out ??= list.slice()).push(...fresh)
+    return out ?? list
+  }
+
+  return patch(nodes, null)
+}
+
+/** The parts of a tree index `fileTreeArrivals` compares. */
+export interface FileTreeIndex {
+  byId: ReadonlyMap<string, FileNode>
+  parentOfId: ReadonlyMap<string, string>
+}
+
+/**
+ * What came and went between two listings, for the rows to move in and out.
+ * Only entries of folders that were already loaded and still are: a first
+ * listing, a folder read for the first time or a folder dropped from the tree
+ * are a fold, not a stream of arrivals. Of a removed subtree only its top
+ * counts, since its row takes the rest with it.
+ */
+export function fileTreeArrivals(before: FileTreeIndex, after: FileTreeIndex): { added: string[]; removed: string[] } {
+  const added: string[] = []
+  const removed: string[] = []
+  if (!before.byId.size) return { added, removed }
+  const loaded = (index: FileTreeIndex, parent: string | undefined) =>
+    parent === undefined || index.byId.get(parent)?.children !== undefined
+  for (const id of after.byId.keys()) {
+    if (before.byId.has(id)) continue
+    const parent = after.parentOfId.get(id)
+    if ((parent === undefined || before.byId.has(parent)) && loaded(before, parent)) added.push(id)
+  }
+  for (const id of before.byId.keys()) {
+    if (after.byId.has(id)) continue
+    const parent = before.parentOfId.get(id)
+    if ((parent === undefined || after.byId.has(parent)) && loaded(after, parent)) removed.push(id)
+  }
+  return { added, removed }
+}
+
+/**
+ * Where focus goes when its row leaves: the nearest row still there on the
+ * `prefer` side (an entry deleted hands it on to the next, as a file manager
+ * does; a row hidden by its folder closing, back to the folder), else the
+ * nearest on the other side, else the first row left.
+ */
+export function nearestSurvivor(
+  before: readonly string[],
+  after: ReadonlySet<string>,
+  id: string | undefined,
+  prefer: "next" | "previous" = "next",
+): string | undefined {
+  const at = id === undefined ? -1 : before.indexOf(id)
+  if (at >= 0) {
+    const next = () => {
+      for (let i = at + 1; i < before.length; i++) if (after.has(before[i])) return before[i]
+    }
+    const previous = () => {
+      for (let i = at - 1; i >= 0; i--) if (after.has(before[i])) return before[i]
+    }
+    const found = prefer === "next" ? (next() ?? previous()) : (previous() ?? next())
+    if (found !== undefined) return found
+  }
+  return after.values().next().value
+}
+
+/**
+ * Which folder files dropped on a row land in: `undefined` when they cannot
+ * land there, `null` for the top level. Without `decide`, a folder takes them
+ * and a file hands them to its folder; a disabled folder takes nothing.
+ * `decide` replaces that rule (its null: not here).
+ */
+export function fileDropTarget(
+  node: FileNode | null,
+  byId: ReadonlyMap<string, FileNode>,
+  parentOfId: ReadonlyMap<string, string>,
+  decide?: (node: FileNode) => FileNode | null,
+): FileNode | null | undefined {
+  if (!node) return null
+  if (decide) return decide(node) ?? undefined
+  if (node.kind === "dir") return node.disabled ? undefined : node
+  const parent = parentOfId.get(node.id)
+  if (parent === undefined) return null
+  const folder = byId.get(parent)
+  return !folder || folder.disabled ? undefined : folder
+}

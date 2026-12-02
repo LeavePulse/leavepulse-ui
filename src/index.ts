@@ -142,11 +142,12 @@ export type { DropzoneLabels } from "./components/LpDropzone.vue"
 export { default as LpEmptyState } from "./components/LpEmptyState.vue"
 export type { EmptyStatePart } from "./components/LpEmptyState.vue"
 export { default as LpFileTree } from "./components/LpFileTree.vue"
-export type { FileTreeMove, FileTreeSummary, FileTreePart } from "./components/LpFileTree.vue"
+export type { FileTreeDropFiles, FileTreeMove, FileTreeSummary, FileTreePart } from "./components/LpFileTree.vue"
 export type { FileTreeLabels } from "./components/LpFileTree.vue"
-export type { CheckState, FileNode, FileTreeFilter, NodeStats } from "./components/fileTree"
+export type { CheckState, FileNode, FileTreeDelta, FileTreeFilter, NodeStats } from "./components/fileTree"
 export {
   ancestorIds,
+  applyFileTreeDelta,
   checkedCount,
   checkStateOf,
   computeStats,
@@ -533,6 +534,7 @@ export type { Gesture, GestureEnd, GestureOptions, GesturePinch, GestureState, G
 export {
   createDragSession,
   createVelocityTracker,
+  DRAG_HOVER_OPEN_MS,
   FLICK_VELOCITY,
   HOLD_TO_DRAG_MS,
   LONG_PRESS_MS,

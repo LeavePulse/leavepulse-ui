@@ -28,6 +28,8 @@ export const FLICK_VELOCITY = 0.45
 export const HOLD_TO_DRAG_MS = 320
 /** How long a press must stay for a long press, in ms. */
 export const LONG_PRESS_MS = 500
+/** How long a drag rests on a closed folder before it springs open, as a file manager's does. */
+export const DRAG_HOVER_OPEN_MS = 700
 /** Only movement this recent says how fast the pointer was going at release. */
 const VELOCITY_WINDOW_MS = 100
 /** A pointer that rested this long before letting go was not flung. */

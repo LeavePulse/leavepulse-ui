@@ -1,12 +1,12 @@
 import { reactive } from "vue"
-import { LpFileTree, type FileNode, LpSlider, LpSwitch } from "../../../../src"
+import { applyFileTreeDelta, LpButton, LpFileTree, type FileNode, type FileTreeDelta, type FileTreeDropFiles, LpSlider, LpSwitch } from "../../../../src"
 import type { EntryDef } from "../shared"
 
 export default {
   name: "FileTree",
   description:
-    "File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `expand` once). `checkable` turns it into a picker — tri-state folders, cascading ticks, and a rolled-up summary of what's selected. Arrows navigate, →/← expand, Space ticks.\n\n- Folders slide open beneath themselves: the branch grows while its rows fade and rise in, 18ms apart.\n- A hairline guide runs down every open branch under its folder's chevron; the branch holding the selection (or the pointer) brightens.\n- The selection is one highlight that glides between rows on a spring (bounce 30) and follows its row when folders above it fold.\n- `indent` (default 22px, 18..32) is how far each level steps in. Reduced motion lands everything at once.\n- Press a tick and sweep over rows to tick (or clear) the run; in `multiple`, hold a row and sweep to pick. Open \"resourcepacks\" (222 files): a big folder fills in a batch a frame instead of stalling.",
-  components: { LpFileTree, LpSlider, LpSwitch },
+    "File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `expand` once). `checkable` turns it into a picker — tri-state folders, cascading ticks, and a rolled-up summary of what's selected. Arrows navigate, →/← expand, Space ticks.\n\n- Folders slide open beneath themselves: the branch grows while its rows fade and rise in, 18ms apart.\n- A hairline guide runs down every open branch under its folder's chevron; the branch holding the selection (or the pointer) brightens.\n- The selection is one highlight that glides between rows on a spring (bounce 30) and follows its row when folders above it fold.\n- `indent` (default 22px, 18..32) is how far each level steps in. Reduced motion lands everything at once.\n- Press a tick and sweep over rows to tick (or clear) the run; in `multiple`, hold a row and sweep to pick. Open \"resourcepacks\" (222 files): a big folder fills in a batch a frame instead of stalling.\n- Drag files from the desktop onto a row (`@drop-files`): the folder they land in is marked (a file's row marks its folder), empty space is the top level, and a closed folder held under the drag springs open. Here the dropped files are added to the tree.\n- Live listings patch `nodes` with `applyFileTreeDelta({ added, removed, changed })`: only the rows that changed render, an entry that appears grows in and one that goes shrinks out, and open folders, selection, focus and scroll stay. Try the buttons under the tree.",
+  components: { LpButton, LpFileTree, LpSlider, LpSwitch },
   state: () => {
     const s = reactive({
       nodes: [
@@ -50,19 +50,56 @@ export default {
                 modified: Date.now() - 86_400_000 * (i % 30),
               })),
             },
-            { id: "/instance/logs", name: "logs", kind: "dir", children: [] },
+            {
+              id: "/instance/logs",
+              name: "logs",
+              kind: "dir",
+              children: [
+                { id: "/instance/logs/latest.log", name: "latest.log", kind: "file", size: 18_200, modified: Date.now() - 60_000 },
+                { id: "/instance/logs/debug.log", name: "debug.log", kind: "file", size: 92_000, modified: Date.now() - 60_000 },
+              ],
+            },
             { id: "/instance/options.txt", name: "options.txt", kind: "file", size: 2_400, modified: Date.now() - 1800_000 },
             { id: "/instance/launcher.lock", name: "launcher.lock", kind: "file", size: 0, disabled: true, meta: "in use" },
           ],
         },
       ] as FileNode[],
-      expanded: ["/instance"] as string[],
+      expanded: ["/instance", "/instance/logs"] as string[],
       checked: ["/instance/config"] as string[],
       loadingIds: [] as string[],
       selected: "",
       checkable: true,
       stats: "",
       indent: 22,
+      dropped: "",
+      rotated: 0,
+      // What a watcher (inotify, a socket) would send: patched in, not rebuilt.
+      patch(delta: FileTreeDelta) {
+        s.nodes = applyFileTreeDelta(s.nodes, delta)
+      },
+      onDropFiles({ node, files }: FileTreeDropFiles) {
+        const added = Array.from(files, (file) => {
+          const entry: FileNode = { id: `${node?.id ?? ""}/${file.name}`, name: file.name, kind: "file", size: file.size, modified: file.lastModified }
+          decorate([entry])
+          return { parent: node?.id ?? null, node: entry }
+        })
+        s.patch({ added })
+        s.dropped = `${files.length} ${files.length === 1 ? "file" : "files"} into ${node?.name ?? "the top level"}`
+      },
+      addLog() {
+        s.rotated++
+        const entry: FileNode = { id: `/instance/logs/${s.rotated}.log.gz`, name: `2026-12-0${(s.rotated % 9) + 1}-${s.rotated}.log.gz`, kind: "file", size: 4_000 + s.rotated * 911, modified: Date.now() }
+        decorate([entry])
+        s.patch({ added: [{ parent: "/instance/logs", node: entry }] })
+      },
+      removeLog() {
+        const logs = s.nodes[0]?.children?.find((n) => n.id === "/instance/logs")?.children ?? []
+        const last = logs.at(-1)
+        if (last) s.patch({ removed: [last.id] })
+      },
+      touchOptions() {
+        s.patch({ changed: [{ id: "/instance/options.txt", size: 2_000 + Math.round(Math.random() * 2_000), modified: Date.now() }] })
+      },
       onExpand(node: FileNode) {
         if (node.id !== "/instance/mods") return
         // Pretend to fetch the directory listing.
@@ -122,12 +159,19 @@ export default {
       v-model:expanded="expanded"
       v-model:checked="checked"
       @expand="onExpand"
+      @drop-files="onDropFiles"
       @summary="(s) => (stats = s.files + ' files / ' + s.dirs + ' folders / ' + s.sizeLabel)"
     />
   </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton size="sm" variant="soft" icon="lucide:file-plus" @click="addLog">Log appears</LpButton>
+    <LpButton size="sm" variant="soft" icon="lucide:file-minus" @click="removeLog">Log goes</LpButton>
+    <LpButton size="sm" variant="soft" icon="lucide:file-pen" @click="touchOptions">options.txt changes</LpButton>
+  </div>
   <p class="text-xs text-muted">
-    "mods" loads lazily · tick a folder to take its whole subtree · right-click a row
+    "mods" loads lazily · tick a folder to take its whole subtree · right-click a row · drop files from the desktop onto a row
   </p>
+  <p class="text-xs text-muted">drop-files event → {{ dropped || '—' }}</p>
   <p class="text-xs text-muted">summary event → {{ stats || '—' }}</p>
 </div>`,
   thumb: `<div class="w-64 rounded-card border border-line bg-surface-raised p-1.5">

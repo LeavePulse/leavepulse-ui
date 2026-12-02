@@ -210,9 +210,19 @@ function grow() {
     if (limit.value < children.value.length && !growFrame) growFrame = view.requestAnimationFrame(grow)
   })
 }
+/*
+ * The rows that rise in with the fold, by id, picked when the branch opens and
+ * kept: a row's class never changes after it mounts, so a row shifted into
+ * the first ANIMATED_ROWS by an entry added or removed above it does not play
+ * the rise again, and one added later (a live listing) is the tree's to move in.
+ */
+/* One style object per place, kept: a new one each render would re-render the row it goes on. */
+const ROW_STYLES = Array.from({ length: ANIMATED_ROWS }, (_, i) => ({ "--row-delay": rowDelay(i) }))
+let staggered = new Map<string, (typeof ROW_STYLES)[number]>()
 watch(
   () => isOpen.value && hasChildren.value,
   (open) => {
+    staggered = new Map(open ? children.value.slice(0, ANIMATED_ROWS).map((child, i) => [child.id, ROW_STYLES[i]!]) : [])
     stopGrowing()
     growWindow = typeof window === "undefined" ? null : window
     if (!open || children.value.length <= FIRST_ROWS || !growWindow) {
@@ -274,8 +284,6 @@ const modifiedLabel = computed(() =>
 function rowDelay(index: number): string {
   return `${staggerDelay(index, 0, 18, 10)}ms`
 }
-/* One style object per place, kept: a new one each render would re-render the row it goes on. */
-const ROW_STYLES = Array.from({ length: ANIMATED_ROWS }, (_, i) => ({ "--row-delay": rowDelay(i) }))
 
 function onActivate(event: MouseEvent) {
   if (props.node.disabled) return
@@ -395,6 +403,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                 ? 'text-ink'
                 : 'text-muted hover:bg-surface-soft hover:text-ink',
           dropTargetId === node.id ? 'ring-2 ring-inset ring-brand' : '',
+          // Files from the desktop: the tree marks the folder they would land
+          // in by this attribute, set on the element itself, so the mark moving
+          // from row to row renders no row again.
+          'data-[file-drop]:bg-brand-soft data-[file-drop]:text-ink data-[file-drop]:ring-2 data-[file-drop]:ring-inset data-[file-drop]:ring-brand',
         ]"
         :style="{ paddingLeft: `${depth * indent + ROW_INSET}px` }"
         @click.stop="onActivate"
@@ -539,10 +551,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           :style="{ left: `${guideX(depth)}px` }"
         />
         <LpFileTreeNode
-          v-for="(child, i) in shownChildren"
+          v-for="child in shownChildren"
           :key="child.id"
-          :style="ROW_STYLES[i]"
-          :class="i < ANIMATED_ROWS ? 'animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none' : ''"
+          :style="staggered.get(child.id)"
+          :class="staggered.has(child.id) ? 'animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none' : ''"
           :node="child"
           :depth="depth + 1"
           :indent="indent"

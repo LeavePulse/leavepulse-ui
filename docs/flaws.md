@@ -117,11 +117,3 @@ entry is deleted, not ticked: the commit says what changed.
   component with fixed row height, a `total`, a slot per row and an
   "unloaded row" slot would cover it. LpSelect also renders every option (1000
   account options open fine, but there is no windowing either).
-
-- **LeavePanel asks (2026-12-02, panel-web).** Shapes come from their code; read it before building.
-  - `LpFileTree` takes files dragged from the desktop onto a row: the target row is marked on dragover only
-    when `dataTransfer.types` has "Files" (node drags untouched); a file row targets its folder, or a
-    `dropTarget(node) => node | null` prop decides; a drop on empty tree space targets the root. Event
-    `drop-files { node, files: FileList, items?: DataTransferItemList }` (items for folders via
-    `webkitGetAsEntry` later). Their bridge: `app/pages/r/[kind]/[id]/files.vue:129-150`.
-  - `LpFileTree` applies deltas `{ added, removed, changed }` without rebuilding its nodes (inotify listing).

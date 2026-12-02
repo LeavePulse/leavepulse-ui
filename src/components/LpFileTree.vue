@@ -51,6 +51,17 @@ const OVERSCAN_ROWS = 8
  * - `multiple`: Ctrl/Cmd and Shift pick rows into `selection`, by id, so a pick
  *   outlives its folder being closed or filtered away.
  * - `movable`: drag rows onto a folder (mouse only, HTML drag and drop).
+ * - `@drop-files`: files dragged in from the desktop. Listening is what turns
+ *   it on. The folder they would land in is marked while they hover (a file's
+ *   row marks its folder; `dropTarget` can decide otherwise), the empty space
+ *   around the rows is the top level, and a closed folder held under the drag
+ *   for a moment (DRAG_HOVER_OPEN_MS) springs open. Rows' own moves are left
+ *   alone: only a drag carrying files is taken.
+ * - Live listings: patch `nodes` with `applyFileTreeDelta` instead of building
+ *   them again, and only the rows that changed render. Either way an entry
+ *   that appears in a loaded folder grows in and one that goes shrinks out
+ *   (in `virtual`, it fades in and goes at once); a row with focus that goes
+ *   hands it to the next. A burst of many at once just lands.
  * - `virtual`: renders only the rows in view, for directories of thousands. The
  *   DOM is flat, so rows state aria-level, aria-setsize and aria-posinset instead
  *   of nesting in role="group"; aria-setsize stays true for rows not rendered.
@@ -79,19 +90,26 @@ const OVERSCAN_ROWS = 8
  */
 import { useSound } from "../sound/useSound"
 import { clamp } from "../composables/clamp"
-import { computed, h, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch, type FunctionalComponent } from "vue"
+import { computed, getCurrentInstance, h, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch, type FunctionalComponent } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { isElement } from "../composables/useView"
+import { dragCarriesFiles, useFileDrop } from "../composables/useFileDrop"
+import { DRAG_HOVER_OPEN_MS } from "../composables/gesture"
+import { rowIn, rowOut } from "../composables/listMotion"
+import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import {
   FILE_TREE_RENDER_ALL,
   FILE_TREE_VIEW_ROWS,
   ancestorIds,
   canDrop,
   computeStats,
+  fileDropTarget,
+  fileTreeArrivals,
   filterTree,
   flattenVisible,
   formatSize,
   isFilterEmpty,
+  nearestSurvivor,
   nodeTrail,
   rangeIds,
   renameProblem,
@@ -119,7 +137,19 @@ import { isHTMLElement, nodeWindow } from "../composables/realm"
 import { usePaintSelect } from "../composables/usePaintSelect"
 import { suppressPaletteDiscovery } from "../composables/usePaletteCommands"
 
-export type { FileNode, FileTreeFilter } from "./fileTree"
+export type { FileNode, FileTreeDelta, FileTreeFilter } from "./fileTree"
+
+/**
+ * `drop-files`: files dropped from the desktop and the folder they land in
+ * (null: the top level). `items` is there for folders: read them with
+ * `webkitGetAsEntry()` inside the handler, before any await, as the browser
+ * empties it once the drop event is over. `files` stays readable.
+ */
+export interface FileTreeDropFiles {
+  node: FileNode | null
+  files: FileList
+  items?: DataTransferItemList
+}
 
 /** Rolled-up stats for the ticked entries — what a backup picker summarises. */
 export interface FileTreeLabels {
@@ -232,6 +262,13 @@ const props = withDefaults(
     selection?: string[]
     /** Drag rows onto a folder. Emits `move`; the app changes `nodes`. Mouse only. */
     movable?: boolean
+    /**
+     * Where files dragged from the desktop onto a row land (`drop-files`):
+     * the folder to mark and hand over, or null when they cannot land there
+     * (no mark, no drop). Without it a folder takes them and a file hands
+     * them to its folder. The empty space around the rows is the top level.
+     */
+    dropTarget?: (node: FileNode) => FileNode | null
     /** F2 renames the focused row in place. Emits `rename`; the app changes `nodes`. */
     renamable?: boolean
     /** Render only the rows in view. See the note above on what it changes. */
@@ -282,6 +319,8 @@ const emit = defineEmits<{
   /** A row given a new, valid name. Nothing changes until the app changes `nodes`. */
   (e: "rename", node: FileNode, name: string): void
   (e: "load-error", node: FileNode, error: unknown): void
+  /** Files dropped from the desktop. Listening turns the drop on. */
+  (e: "drop-files", drop: FileTreeDropFiles): void
 }>()
 
 defineSlots<{
@@ -536,18 +575,27 @@ watch(
 )
 watch(
   visible,
-  (rows) => {
+  (rows, before) => {
     if (!rows.length) {
       focusedId.value = undefined
     } else if (!rows.some((n) => n.id === focusedId.value)) {
-      // The focused row scrolled out of existence (parent collapsed, data
-      // changed) — fall back to the first visible row. Runs before the DOM
-      // update, so it can still see whether that row held the keyboard, which
-      // would otherwise drop to the page with the row.
+      // The focused row went (its folder closed, its entry was deleted): the
+      // row nearest it takes the tab stop, the folder for a row it hid, the
+      // next row for an entry gone. Runs before the DOM update, so it can
+      // still see whether that row held the keyboard, which would otherwise
+      // drop to the page with the row.
       const active = root.value?.ownerDocument.activeElement
       const hadFocus = isElement(active) && active.getAttribute("data-node-id") === focusedId.value
-      focusedId.value = rows[0].id
-      if (hadFocus) void nextTick(() => focusRow(rows[0].id))
+      const gone = focusedId.value === undefined || !byId.value.has(focusedId.value)
+      const heir =
+        nearestSurvivor(
+          (before ?? []).map((n) => n.id),
+          new Set(rows.map((n) => n.id)),
+          focusedId.value,
+          gone ? "next" : "previous",
+        ) ?? rows[0].id
+      focusedId.value = heir
+      if (hadFocus) void nextTick(() => focusRow(heir))
     }
   },
   { immediate: true },
@@ -811,6 +859,144 @@ function onMoveDrop(node: FileNode) {
   }
   onMoveEnd()
 }
+
+/*
+ * Files from the desktop (`drop-files`). Only a drag that carries files is
+ * taken, so a row being moved never reaches this. The mark goes on the
+ * element itself (data-file-drop) rather than through the rows' props: the
+ * pointer crossing a thousand rows renders none of them.
+ */
+const instance = getCurrentInstance()
+const takesFiles = () => !!instance?.vnode.props?.onDropFiles
+const fileDrop = useFileDrop({ filesOnly: true, disabled: () => !takesFiles(), onFiles: () => {} })
+let fileMarked: HTMLElement | null = null
+let springId: string | undefined
+let springTimer: ReturnType<typeof setTimeout> | undefined
+
+const rowElement = (id: string) => root.value?.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(id)}"]`) ?? null
+
+function rowUnder(event: DragEvent): FileNode | null {
+  const target = event.target
+  const row = isElement(target) ? target.closest("[data-node-id]") : null
+  return (row && root.value?.contains(row) && byId.value.get(row.getAttribute("data-node-id") ?? "")) || null
+}
+
+function markFileDrop(el: HTMLElement | null) {
+  if (el === fileMarked) return
+  fileMarked?.removeAttribute("data-file-drop")
+  el?.setAttribute("data-file-drop", "")
+  fileMarked = el
+}
+
+function stopSpring() {
+  clearTimeout(springTimer)
+  springTimer = undefined
+  springId = undefined
+}
+
+// A closed folder held under the drag opens, so a drop can reach inside it.
+function springOpen(node: FileNode | null) {
+  const id = node?.kind === "dir" && !node.disabled && !shownOpen.value.has(node.id) ? node.id : undefined
+  if (id === springId) return
+  stopSpring()
+  if (id === undefined) return
+  springId = id
+  springTimer = setTimeout(() => {
+    springTimer = springId = undefined
+    const folder = byId.value.get(id)
+    if (folder) expand(folder)
+  }, DRAG_HOVER_OPEN_MS)
+}
+
+function endFileDrag() {
+  markFileDrop(null)
+  stopSpring()
+}
+
+function onFileDragOver(event: DragEvent) {
+  if (!takesFiles() || !dragCarriesFiles(event)) return
+  // Taken even where it cannot land: a refused drop must not fall through to
+  // the page, which would open the file in its place.
+  fileDrop.onDragOver(event)
+  const node = rowUnder(event)
+  const target = fileDropTarget(node, byId.value, index.value.parentOfId, props.dropTarget)
+  if (target === undefined && event.dataTransfer) event.dataTransfer.dropEffect = "none"
+  markFileDrop(target === undefined ? null : target === null ? (event.currentTarget as HTMLElement) : rowElement(target.id))
+  springOpen(node)
+}
+
+function onFileDragLeave(event: DragEvent) {
+  if (!takesFiles()) return
+  fileDrop.onDragLeave(event)
+  if (!fileDrop.over.value) endFileDrag()
+}
+
+function onFileDrop(event: DragEvent) {
+  if (!takesFiles() || !dragCarriesFiles(event)) return
+  const data = fileDrop.onDrop(event)
+  const target = fileDropTarget(rowUnder(event), byId.value, index.value.parentOfId, props.dropTarget)
+  endFileDrag()
+  if (!data || target === undefined || !data.files.length) return
+  treeSound.play("drop")
+  emit("drop-files", { node: target, files: data.files, items: data.items })
+}
+
+const fileDropEvents = { dragenter: onFileDragOver, dragover: onFileDragOver, dragleave: onFileDragLeave, drop: onFileDrop }
+const FILE_DROP_ROOT = "data-[file-drop]:rounded-control data-[file-drop]:bg-brand-soft/40 data-[file-drop]:ring-2 data-[file-drop]:ring-inset data-[file-drop]:ring-brand"
+
+onBeforeUnmount(stopSpring)
+
+/*
+ * Entries that come and go in a loaded folder move: a new row grows in and a
+ * gone one shrinks out (listMotion's rowIn and rowOut), whether the app
+ * patched `nodes` or built them again. A gone row's element is already on
+ * its way out of the DOM, so a copy of it, inert, shrinks in its place. Not
+ * in `virtual`, where every row sits at a fixed offset: there a new row fades
+ * in and a gone one goes at once. A burst of more than MOVING_ROWS lands as is.
+ */
+const MOVING_ROWS = 40
+
+function itemOf(id: string): HTMLElement | null {
+  return rowElement(id)?.closest<HTMLElement>("[data-lp-file-tree-node]") ?? null
+}
+
+function leave(id: string) {
+  const item = itemOf(id)
+  if (!item) return
+  const ghost = item.cloneNode(true) as HTMLElement
+  ghost.inert = true
+  ghost.setAttribute("aria-hidden", "true")
+  ghost.style.pointerEvents = "none"
+  // A copy answers no query for a row, and plays no rise of its own.
+  for (const el of [ghost, ...ghost.querySelectorAll<HTMLElement>("[data-node-id],[data-paint-key],[data-lp-file-tree-node],[data-file-drop]")]) {
+    el.removeAttribute("data-node-id")
+    el.removeAttribute("data-paint-key")
+    el.removeAttribute("data-file-drop")
+    el.style.animation = "none"
+  }
+  item.after(ghost)
+  rowOut(ghost, () => ghost.remove())
+}
+
+function arrive(id: string) {
+  const item = itemOf(id)
+  if (!item) return
+  if (!props.virtual) return rowIn(item, () => {})
+  item.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: durationToken("duration-medium", 220, item),
+    easing: easingToken("ease-emphasized", undefined, item),
+  })
+}
+
+// Before the rows render, so the gone ones can still be found and copied.
+watch(index, (after, before) => {
+  if (!before || !root.value) return
+  const { added, removed } = fileTreeArrivals(before, after)
+  if (!added.length && !removed.length) return
+  if (added.length + removed.length > MOVING_ROWS || prefersReducedMotion(nodeWindow(root.value))) return
+  if (!props.virtual) for (const id of removed) leave(id)
+  if (added.length) void nextTick(() => added.forEach(arrive))
+})
 
 // `renamable`. The tree holds only the text being typed.
 const renaming = ref<{ node: FileNode; value: string } | null>(null)
@@ -1248,16 +1434,17 @@ const { class: emptyClass } = useMergedAttrs(() => ui.value.empty)
     icon="lucide:folder-search"
     :title="emptyLabel ?? text.empty"
     :description="emptyDescription ?? text.emptyDescription"
-    :class="emptyClass"
+    :class="[emptyClass, FILE_DROP_ROOT]"
     v-bind="rest"
     data-part="empty"
+    v-on="fileDropEvents"
   />
 
   <!-- h-full so the tree fills whatever box the caller gave it and the scroll
        area below gets a bounded height; without it the rows just grow past the
        container and nothing ever scrolls. min-w-0/w-full for the same reason
        sideways: a long path must truncate inside the box rather than widen it. -->
-  <div v-else :class="mainClass" v-bind="rest" data-lp-file-tree data-part="root">
+  <div v-else :class="[mainClass, FILE_DROP_ROOT]" v-bind="rest" data-lp-file-tree data-part="root" v-on="fileDropEvents">
     <LpInput
       v-if="searchable"
       type="search"
