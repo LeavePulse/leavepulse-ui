@@ -65,6 +65,7 @@ import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, ref, watch } from "vue"
 import { useAsyncTask } from "../composables/useAsyncTask"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -206,7 +207,7 @@ function choose(i: number) {
 /* ── keys: Tab, → and Escape on the ghost are LpGhostInput's own ── */
 function onKeydown(event: KeyboardEvent) {
   if (event.isComposing) return
-  if (props.complete && event.ctrlKey && !event.altKey && !event.metaKey && (event.code === "Space" || event.key.toLowerCase() === "i")) {
+  if (props.complete && matchesCombo(event, ["Ctrl+Space", "Ctrl+I"])) {
     event.preventDefault()
     closedFor.value = null
     ask(line.value, true)
