@@ -65,6 +65,16 @@ export function isAttrOn(value: unknown): boolean {
   return !!value || value === ""
 }
 
+/**
+ * Whether a control that prints its own label (a checkbox, a switch) draws the
+ * required mark after it. Not when an LpFormField around it is required and
+ * labelled: that label already carries the mark for the group, and a second
+ * one on every box inside would read as several separate requirements.
+ */
+export function ownRequiredMark(required: boolean, labelled: boolean, outer: FieldContext | null | undefined): boolean {
+  return required && labelled && !(outer?.required && outer.label)
+}
+
 export interface FieldControlState {
   /** The control wraps itself in its own LpFormField (it has a label, hint or error prop). */
   wrapped: boolean

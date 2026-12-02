@@ -11,6 +11,12 @@ defineProps<{
   hint?: string
   error?: string
   required?: boolean
+  /**
+   * Classes that move the message line in from the left: a control that
+   * prints its own label after a box (a checkbox) lines its error up with
+   * those words rather than with the box.
+   */
+  messageInset?: string
 }>()
 
 const attrs = useAttrs()
@@ -30,6 +36,7 @@ defineExpose({
     :hint="wrapped ? hint : undefined"
     :error="wrapped ? error : undefined"
     :required="wrapped ? required : undefined"
+    :ui="wrapped && messageInset ? { hint: messageInset, error: messageInset } : undefined"
     :class="wrapped ? attrs.class : 'contents'"
     :style="wrapped ? attrs.style : undefined"
   >

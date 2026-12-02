@@ -17,6 +17,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { LazyMenu, useMenuHost } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { joinMenus } from "./menuItems"
+import { stepIsNavigable, stepValue, type StepperNavigable } from "./stepper"
 
 export interface Step {
   label: string
@@ -49,17 +50,22 @@ const props = withDefaults(defineProps<{
   menu?: boolean
   /** The app's own items, below the stepper's. */
   menuItems?: ContextMenuItemDef[]
+  /**
+   * Steps a click (or Enter / Space) goes back to, with `v-model:current`:
+   * `true` or `"completed"` the finished ones, `"all"` any step but the current.
+   */
+  navigable?: StepperNavigable
   /** `v-model:current`: the menu moves to the step picked (its key when `current` is one, else its index). */
   "onUpdate:current"?: (value: number | string) => void
-}>(), { menu: true })
+}>(), { menu: true, navigable: false })
+
+const move = (i: number) => props["onUpdate:current"]?.(stepValue(props.current, props.steps, i))
 
 /* Loaded on the first right-click; only a stepper the app lets the menu move has one. */
 const stepMenu = useMenuHost(
   () => !!props["onUpdate:current"] && props.steps.length > 0,
   (items) => {
     const l = items.labels.value
-    const valueOf = (i: number) => (typeof props.current === "string" ? (props.steps[i]?.key ?? i) : i)
-    const move = (i: number) => props["onUpdate:current"]?.(valueOf(i))
     return joinMenus(
       [
         {
@@ -101,6 +107,16 @@ function isCurrent(i: number): boolean {
   return i === currentIndex.value
 }
 
+function canGo(step: Step, i: number): boolean {
+  const state = isCurrent(i) ? "current" : isCompleted(step, i) ? "completed" : "pending"
+  return stepIsNavigable(props.navigable, state, !!props["onUpdate:current"])
+}
+
+// A step to go back to: its name takes the brand colour on hover, and keyboard
+// focus draws the ring every kit button has.
+const NAV =
+  "group/step-nav cursor-pointer rounded-control text-start outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring"
+
 // The stepper spaces its steps evenly; a compact wizard header needs that spacing under the consumer's control.
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
@@ -121,7 +137,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       data-part="step"
       :aria-current="isCurrent(i) ? 'step' : undefined"
     >
-      <div class="flex min-w-0 items-center">
+      <!-- A step the app lets a click go back to is a real button around the
+           mark and the name, so Tab reaches it and Enter / Space press it; the
+           others keep the plain box, the same layout either way. -->
+      <component
+        :is="canGo(step, i) ? 'button' : 'div'"
+        :type="canGo(step, i) ? 'button' : undefined"
+        :class="['flex min-w-0 items-center', canGo(step, i) && NAV]"
+        :data-lp-step-nav="canGo(step, i) || undefined"
+        @click="canGo(step, i) && move(i)"
+      >
         <!-- The kit's step mark, as a wizard draws it: the number turns into the
              tick rather than swapping for it. -->
         <LpStepMark
@@ -141,7 +166,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         >
           <span class="min-w-0 overflow-hidden">
             <span
-              :class="[ui.label, isCompleted(step, i) || isCurrent(i) ? 'text-ink' : 'text-muted']"
+              :class="[ui.label, isCompleted(step, i) || isCurrent(i) ? 'text-ink' : 'text-muted', canGo(step, i) && 'group-hover/step-nav:text-brand']"
               data-part="label"
             >
               {{ step.label }}
@@ -156,7 +181,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             </span>
           </span>
         </span>
-      </div>
+      </component>
       <!-- The connector fills from the step it leaves towards the next one,
            so finishing a step reads as moving forward. -->
       <StepConnector v-if="i < steps.length - 1" :filled="isCompleted(step, i)" :class="ui.connector" data-part="connector" />

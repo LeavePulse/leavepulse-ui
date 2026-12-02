@@ -1,3 +1,5 @@
+import type { ToneName } from "./tone"
+
 /*
  * The shape every option-taking control shares. LpSelect, LpAutocomplete,
  * LpRadioGroup and LpSegmented each grew their own option type, and the same
@@ -22,6 +24,20 @@ export interface LpOptionBase<V = string> {
   disabled?: boolean
   /** A colour dot before the label (a role's colour, a status): a tone name or any CSS colour. */
   color?: string
+}
+
+/** A short tag beside an option's label ("Recommended", "Beta"): its words, or its words and an LpBadge tone. */
+export type OptionBadge = string | { text: string; tone?: ToneName | "outline" }
+
+/** An option's badge as LpBadge takes it, or null for none. */
+export function badgeOf(badge: OptionBadge | undefined): { text: string; tone: ToneName | "outline" } | null {
+  if (!badge) return null
+  return typeof badge === "string" ? { text: badge, tone: "neutral" } : { text: badge.text, tone: badge.tone ?? "neutral" }
+}
+
+/** The muted line under an option: its description, else why a disabled one cannot be picked. */
+export function descriptionOf(option: { description?: string; disabled?: boolean; disabledReason?: string }): string | undefined {
+  return option.description || (option.disabled && option.disabledReason) || undefined
 }
 
 /** What a picked value stands for: a name for an id, with an optional muted hint and picture. */

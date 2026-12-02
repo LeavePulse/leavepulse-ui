@@ -24,10 +24,10 @@ export type CheckboxPart = "root" | "control" | "ink" | "mark" | "loader" | "tex
 import FieldWrapper from "./FieldWrapper.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { CheckboxRoot } from "reka-ui"
-import { computed, ref, useId } from "vue"
+import { computed, ref, useId, useSlots } from "vue"
 import DrawnMark from "./DrawnMark.vue"
 import LpLoader from "./LpLoader.vue"
-import { isAttrOn, mergeDescribedBy, useOwnField } from "../composables/useField"
+import { isAttrOn, mergeDescribedBy, ownRequiredMark, useField, useOwnField } from "../composables/useField"
 import { useOptimisticToggle } from "../composables/useOptimisticToggle"
 import { useMergedAttrs, mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -48,7 +48,7 @@ const props = withDefaults(defineProps<{
   /** Marks it invalid without a message of its own (what `form.field()` hands it beside `error`). */
   invalid?: boolean
   label?: string
-  /** Secondary line under the label, as on LpSwitch. */
+  /** Secondary line under the label, as on LpSwitch. The `description` slot replaces it (a line with a link). */
   description?: string
   id?: string
   name?: string
@@ -85,6 +85,10 @@ const emit = defineEmits<{
   /** The `action` failed and the box went back. Listening turns the kit's own toast off. */
   (e: "error", error: unknown): void
 }>()
+
+// The muted line can be markup (a link to the terms), so the slot counts as one too.
+const slots = useSlots()
+const hasDescription = computed(() => !!(props.description || slots.description))
 
 // The box was mixed when this save began: a boolean rollback cannot say so.
 let wasMixed = false
@@ -124,7 +128,7 @@ const ui = useUi<CheckboxPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
-  mergeClass(ui.value.root, props.description ? "items-start" : "items-center"), () => ownAttrs())
+  mergeClass(ui.value.root, hasDescription.value ? "items-start" : "items-center"), () => ownAttrs())
 
 /*
  * The box is the control, so what describes it (aria-*, name, title) goes to
@@ -151,8 +155,14 @@ const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, in
 }))
 const descriptionId = `${useId()}-description`
 const describedBy = computed(() =>
-  mergeDescribedBy(rest.value["aria-describedby"], props.description ? descriptionId : undefined, field.value.describedBy),
+  mergeDescribedBy(rest.value["aria-describedby"], hasDescription.value ? descriptionId : undefined, field.value.describedBy),
 )
+// `required` marks the label as LpFormField marks its own; the box says aria-required.
+const outerField = useField()
+const labelled = computed(() => !!(props.label || slots.default))
+const requiredMark = computed(() => ownRequiredMark(isAttrOn(rest.value.required), labelled.value, outerField?.value))
+// The error under a labelled box starts where the words do (box 18px + gap-2), not under the box.
+const MESSAGE_INSET = "ps-[calc(18px+0.5rem)]"
 
 function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
   return [
@@ -172,7 +182,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
 </script>
 
 <template>
-  <FieldWrapper v-bind="wrapper">
+  <FieldWrapper v-bind="wrapper" :message-inset="labelled || hasDescription ? MESSAGE_INSET : undefined">
   <label
     :class="rootClass"
     data-lp-checkbox
@@ -189,7 +199,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :aria-describedby="describedBy"
       :aria-invalid="field.invalid || undefined"
       :aria-busy="pending || undefined"
-      :class="[ui.control, description ? 'mt-px' : '']"
+      :class="[ui.control, hasDescription ? 'mt-px' : '']"
       data-part="control"
       :data-swell="swell || undefined"
       @update:model-value="onUpdate"
@@ -215,10 +225,15 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         data-part="loader"
       />
     </CheckboxRoot>
-    <span v-if="description" :class="ui.text" data-part="text">
-      <slot>{{ label }}</slot>
-      <span :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
+    <!-- The required mark keeps to the label's line, so it and the words share one box. -->
+    <span v-if="hasDescription" :class="ui.text" data-part="text">
+      <span v-if="requiredMark"><slot>{{ label }}</slot><span class="text-danger" aria-hidden="true">*</span></span>
+      <slot v-else>{{ label }}</slot>
+      <!-- A link inside follows itself: a click on interactive content in a
+           <label> does not reach the box. -->
+      <span :id="descriptionId" :class="ui.description" data-part="description"><slot name="description">{{ description }}</slot></span>
     </span>
+    <span v-else-if="requiredMark"><slot>{{ label }}</slot><span class="text-danger" aria-hidden="true">*</span></span>
     <slot v-else>{{ label }}</slot>
     <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </label>

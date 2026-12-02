@@ -1,13 +1,13 @@
 import { reactive } from "vue"
-import { LpCheckbox, LpRadio, LpRadioGroup, LpSwitch } from "../../../../src"
+import { LpCheckbox, LpLink, LpRadio, LpRadioGroup, LpSwitch } from "../../../../src"
 import { radioOpts } from "../shared"
 import type { EntryDef } from "../shared"
 
 export default {
   name: "Switch · Checkbox · Radio",
   description:
-    "Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.\n\n- LpSwitch and LpCheckbox take a `label` and a `description` (a secondary line the control is described by); LpSwitch also takes `label-position=\"start\"` for a settings row with the switch at the right edge.\n- Ticking a checkbox is a short sequence: the ink fills the box from its centre on a springy curve, the box swells once (about 1.08), then the tick draws itself in. Unticking runs it backwards; `indeterminate` draws a dash the same way, and the dash turns into the tick. Under reduced motion each state is simply there.\n- LpRadioGroup takes `:options` (each may carry a `description` line, an `icon`, or be `disabled`), or LpRadio children when a row needs custom content. `variant=\"cards\"` lays the options out as selectable cards.\n- Saving: a switch with `action` saves its own state. It flips at once, spins in its thumb while the work runs, and flips back with an error toast if it fails (the last row fails every other time).",
-  components: { LpSwitch, LpCheckbox, LpRadioGroup, LpRadio },
+    "Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.\n\n- LpSwitch and LpCheckbox take a `label` and a `description` (a secondary line the control is described by); LpSwitch also takes `label-position=\"start\"` for a settings row with the switch at the right edge.\n- Ticking a checkbox is a short sequence: the ink fills the box from its centre on a springy curve, the box swells once (about 1.08), then the tick draws itself in. Unticking runs it backwards; `indeterminate` draws a dash the same way, and the dash turns into the tick. Under reduced motion each state is simply there.\n- LpRadioGroup takes `:options` (each may carry a `description` line, an `icon`, or be `disabled`), or LpRadio children when a row needs custom content. `variant=\"cards\"` lays the options out as selectable cards.\n- An option's `badge` (words, or `{ text, tone }`) sits on its label's line: beside the label in a list, at the end of the header line in cards. A disabled option's `disabledReason` is its description when it has none, and a tooltip on it.\n- `required` on LpCheckbox and LpSwitch marks the label with the kit's red asterisk (not again inside a required LpFormField, whose label already has it). LpCheckbox also takes a `#description` slot, for a muted line with a link in it.\n- Saving: a switch with `action` saves its own state. It flips at once, spins in its thumb while the work runs, and flips back with an error toast if it fails (the last row fails every other time).",
+  components: { LpSwitch, LpCheckbox, LpRadioGroup, LpRadio, LpLink },
   state: () => {
     let saves = 0
     const sync = () => {
@@ -31,6 +31,14 @@ export default {
       { value: "yearly", label: "Yearly", description: "Two months free." },
       { value: "lifetime", label: "Lifetime", description: "Sold out.", disabled: true },
     ],
+    loader: "paper",
+    loaderOpts: [
+      { value: "paper", label: "Paper", description: "Fast, plugins", badge: "Recommended" },
+      { value: "fabric", label: "Fabric", description: "Light mods", badge: { text: "Beta", tone: "warning" } },
+      { value: "forge", label: "Forge", disabled: true, disabledReason: "Needs a paid plan" },
+    ],
+    rules: false,
+    autostart: false,
   })
   },
   template: `<div class="flex flex-col gap-6">
@@ -43,6 +51,19 @@ export default {
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
+  </div>
+
+  <!-- Badges and a disabled option's reason, as a list and as cards; required marks. -->
+  <div class="flex flex-wrap items-start gap-8">
+    <LpRadioGroup v-model="loader" :options="loaderOpts" class="max-w-64" />
+    <LpRadioGroup v-model="loader" :options="loaderOpts" variant="cards" class="w-[40rem] max-w-full" />
+    <div class="flex flex-col gap-3">
+      <LpCheckbox v-model="rules" label="Accept the rules" required />
+      <LpSwitch v-model="autostart" label="Start on boot" required />
+      <LpCheckbox v-model="rules" label="I accept the EULA" required :error="rules ? undefined : 'Accept the EULA to go on'" class="max-w-72">
+        <template #description>You accept it yourself; the platform never accepts it for you. <LpLink href="#eula">Read the EULA</LpLink></template>
+      </LpCheckbox>
+    </div>
   </div>
 
   <!-- Settings row: text on the left, switch at the right edge. -->

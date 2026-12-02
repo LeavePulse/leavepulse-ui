@@ -13,7 +13,7 @@ import FieldWrapper from "./FieldWrapper.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { computed, useId, useSlots } from "vue"
 import { SwitchRoot, SwitchThumb } from "reka-ui"
-import { mergeDescribedBy, useOwnField } from "../composables/useField"
+import { isAttrOn, mergeDescribedBy, ownRequiredMark, useField, useOwnField } from "../composables/useField"
 import { useOptimisticToggle } from "../composables/useOptimisticToggle"
 import LpLoader from "./LpLoader.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -112,9 +112,18 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => (labelled.value ?
 
 // Whatever is not class (name, aria-*, @focus…) belongs to the switch itself,
 // labelled or not: on the label row it would land on the <label>.
+// `required` arrives as an attribute, as on LpCheckbox: read here, or the
+// field's own flag bound after `rest` would overwrite it with false.
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, id: typeof rest.value.id === "string" ? rest.value.id : undefined,
+  required: isAttrOn(rest.value.required),
   disabled: props.disabled,
 }))
+// The label takes the mark LpFormField gives its own; the switch says aria-required.
+const outerField = useField()
+const requiredMark = computed(() => ownRequiredMark(isAttrOn(rest.value.required), !!(props.label || slots.default), outerField?.value))
+// With the words after the track, an error under them starts where they do
+// (track w-9 + gap-2), as on LpCheckbox; text first already lines up.
+const messageInset = computed(() => (labelled.value && props.labelPosition === "end" ? "ps-[calc(2.25rem+0.5rem)]" : undefined))
 const descriptionId = `${useId()}-description`
 const describedBy = computed(() =>
   mergeDescribedBy(rest.value["aria-describedby"], props.description && labelled.value ? descriptionId : undefined, field.value.describedBy),
@@ -142,7 +151,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
 </script>
 
 <template>
-  <FieldWrapper v-bind="wrapper">
+  <FieldWrapper v-bind="wrapper" :message-inset="messageInset">
   <component
     :is="labelled ? 'label' : 'span'"
     :class="labelled ? [rootClass, field.disabled && 'cursor-not-allowed'] : 'contents'"
@@ -151,7 +160,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
     @contextmenu="menuHost.onContextMenu"
   >
     <span v-if="labelled && labelPosition === 'start'" :class="ui.label" data-part="label">
-      <slot>{{ label }}</slot>
+      <span v-if="requiredMark"><slot>{{ label }}</slot><span class="text-danger" aria-hidden="true">*</span></span>
+      <slot v-else>{{ label }}</slot>
       <span v-if="description" :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
     </span>
     <SwitchRoot
@@ -181,7 +191,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       </SwitchThumb>
     </SwitchRoot>
     <span v-if="labelled && labelPosition === 'end'" :class="ui.label" data-part="label">
-      <slot>{{ label }}</slot>
+      <span v-if="requiredMark"><slot>{{ label }}</slot><span class="text-danger" aria-hidden="true">*</span></span>
+      <slot v-else>{{ label }}</slot>
       <span v-if="description" :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
     </span>
     <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />

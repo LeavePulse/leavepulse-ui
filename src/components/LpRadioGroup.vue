@@ -5,15 +5,17 @@
 export default { inheritAttrs: false }
 
 /** The radio group's parts, for its `ui` prop, `lpConfig({ ui: { radioGroup } })` and `[data-part]` CSS. */
-export type RadioGroupPart = "root" | "option" | "control" | "indicator" | "dot" | "icon" | "text" | "description" | "end"
+export type RadioGroupPart = "root" | "option" | "control" | "indicator" | "dot" | "icon" | "text" | "description" | "badge" | "end"
 </script>
 
 <script setup lang="ts">
-import { CHOICE_CARD, CHOICE_GRID } from "./options"
+import { CHOICE_CARD, CHOICE_GRID, badgeOf, descriptionOf } from "./options"
 import FieldWrapper from "./FieldWrapper.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from "reka-ui"
-import { useId } from "vue"
+import { useId, type FunctionalComponent } from "vue"
+import LpBadge from "./LpBadge.vue"
+import LpTooltip from "./LpTooltip.vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -22,15 +24,24 @@ import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
 import { joinMenus } from "./menuText"
 import type { UseMenuItems } from "./menuItems"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
-import type { LpOptionBase } from "./options"
+import type { LpOptionBase, OptionBadge } from "./options"
 
 export interface RadioOption extends LpOptionBase<string> {
   label: string
+  /** A small LpBadge beside the label ("Recommended", "Beta"): its words, or `{ text, tone }`. */
+  badge?: OptionBadge
+  /** Why a disabled option cannot be picked: its description when it has none, and a tooltip on it. */
+  disabledReason?: string
 }
 
-// `options` renders rows of label, optional icon and a muted description line;
-// a disabled option stays visible but cannot be picked. For anything richer
-// (badges, custom layout) pass <LpRadio> children in the default slot instead —
+// Most options have no reason to explain, so they render bare rather than each
+// standing up a tooltip that never opens.
+const Bare: FunctionalComponent = (_, { slots }) => slots.default?.()
+const reasonOf = (opt: RadioOption) => (opt.disabled && opt.disabledReason) || undefined
+
+// `options` renders rows of label, optional icon, badge and a muted description
+// line; a disabled option stays visible but cannot be picked. For anything richer
+// (custom layout) pass <LpRadio> children in the default slot instead —
 // they share the same RadioGroupRoot, so selection still flows through v-model.
 const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelValue?: string; options?: RadioOption[]; disabled?: boolean
   /** A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
@@ -45,7 +56,8 @@ const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelV
   /**
    * Class overrides per part: root (the group), option (one option's row or card),
    * control (the round box), indicator (what holds the dot), dot (the filled centre),
-   * icon, text (the label and description column), description, end (the `option-end` slot).
+   * icon, text (the label and description column), description, badge (an option's
+   * LpBadge), end (the `option-end` slot).
    */
   ui?: UiOverrides<RadioGroupPart>
   /**
@@ -92,6 +104,7 @@ const ui = useUi<RadioGroupPart>(
     icon: "shrink-0 text-muted",
     text: "flex min-w-0 flex-col",
     description: "text-xs text-muted",
+    badge: "",
     end: "ms-auto flex shrink-0 items-center self-center",
   }),
   () => props.ui,
@@ -138,39 +151,52 @@ function followFocus(event: KeyboardEvent) {
     <slot>
       <!-- With a description the radio lines up with the label's first line,
            not with the middle of the two. -->
-      <label
+      <!-- A disabled option with a reason says it on hover and focus too, not
+           only in its description line. -->
+      <component
+        :is="reasonOf(opt) ? LpTooltip : Bare"
         v-for="(opt, i) in options"
         :key="opt.value"
+        :content="reasonOf(opt)"
+      >
+      <label
         data-part="option"
         :class="[
           ui.option,
           variant === 'cards'
             ? CHOICE_CARD
             : '',
-          opt.description || variant === 'cards' ? 'items-start' : 'items-center',
+          descriptionOf(opt) || variant === 'cards' ? 'items-start' : 'items-center',
           opt.disabled ? 'cursor-not-allowed text-muted' : field.disabled ? 'cursor-not-allowed' : 'cursor-pointer',
         ]"
       >
         <RadioGroupItem
           :value="opt.value"
           :disabled="opt.disabled"
-          :aria-describedby="opt.description ? `${uid}-${i}-desc` : undefined"
-          :class="[ui.control, opt.description ? 'mt-px' : '']"
+          :aria-describedby="descriptionOf(opt) ? `${uid}-${i}-desc` : undefined"
+          :class="[ui.control, descriptionOf(opt) ? 'mt-px' : '']"
           data-part="control"
         >
           <RadioGroupIndicator :class="ui.indicator" data-part="indicator">
             <span :class="ui.dot" data-part="dot" />
           </RadioGroupIndicator>
         </RadioGroupItem>
-        <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="[ui.icon, opt.description ? 'mt-0.5' : '']" data-part="icon" />
-        <span v-if="opt.description" :class="ui.text" data-part="text">
-          <span>{{ opt.label }}</span>
-          <span :id="`${uid}-${i}-desc`" :class="ui.description" data-part="description">{{ opt.description }}</span>
+        <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="[ui.icon, descriptionOf(opt) ? 'mt-0.5' : '']" data-part="icon" />
+        <span v-if="descriptionOf(opt) || opt.badge" :class="[ui.text, variant === 'cards' && 'flex-1']" data-part="text">
+          <!-- The badge rides the label's line: beside it in a list, at the
+               end of the card's header line in cards. -->
+          <span v-if="opt.badge" :class="['flex min-w-0 items-center gap-2', variant === 'cards' && 'justify-between']">
+            <span class="min-w-0">{{ opt.label }}</span>
+            <LpBadge size="sm" :tone="badgeOf(opt.badge)!.tone" :class="ui.badge" data-part="badge">{{ badgeOf(opt.badge)!.text }}</LpBadge>
+          </span>
+          <span v-else>{{ opt.label }}</span>
+          <span v-if="descriptionOf(opt)" :id="`${uid}-${i}-desc`" :class="ui.description" data-part="description">{{ descriptionOf(opt) }}</span>
         </span>
         <template v-else>{{ opt.label }}</template>
         <!-- Something of the option's own at the end of its row: a preview, a price. -->
         <span v-if="$slots['option-end']" :class="ui.end" data-part="end"><slot name="option-end" :option="opt" /></span>
       </label>
+      </component>
     </slot>
     <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </RadioGroupRoot>

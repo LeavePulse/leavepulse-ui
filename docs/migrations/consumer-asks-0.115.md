@@ -249,3 +249,14 @@ Pickers, toggles, sliders and editors: each takes `menu` and `menuItems`; `defau
 - LpRepeater: on a row, Duplicate (new `duplicateItem`; with an `itemKey` only when it is given), Move up / down, Remove; Add. `move(from, to)` is exposed.
 - LpThemeStudio: on a row, Reset to default and Copy; Reset all, Copy as JSON.
 - LpThemeStudioSection: new `value`, `reset`, `atDefault` give an app's own row a menu of its own.
+
+## 0.116 asks
+
+- LpRadioGroup: an option's new `badge` (words, or `{ text, tone }` with an LpBadge tone) draws a small LpBadge on its label's line, beside the label in a list and at the end of the header line in cards; new `badge` part.
+- LpRadioGroup: an option's new `disabledReason` is, on a disabled option, its description when it has none, and an LpTooltip on the option.
+- LpStepper: new `navigable` (`true` / `"completed"` / `"all"`), with `v-model:current`, turns finished steps (or every step but the current, under `"all"`) into buttons that move to them on click, Enter or Space.
+- LpCheckbox: `required` now also marks the label with the kit's red asterisk, as LpFormField does; the box stays aria-required.
+- LpSwitch: `required` now reaches the switch (it was overwritten before) and marks its label the same way.
+- LpCheckbox, LpSwitch: inside a required LpFormField with a label, the field's mark is the only one.
+- LpCheckbox, LpSwitch (label after the track): the error line under a labelled control now starts where the label's words do, not under the box. LpRadio has no message line of its own, so it is unchanged.
+- LpCheckbox: new `description` slot, in place of the prop, for a muted line with markup (a link to the terms); it keeps the description's id, so the box is still described by it.
