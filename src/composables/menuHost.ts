@@ -1,4 +1,4 @@
-import { computed, defineAsyncComponent, getCurrentInstance, onMounted, ref, shallowRef, triggerRef, type ComputedRef, type Ref, type ShallowRef } from "vue"
+import { computed, defineAsyncComponent, getCurrentInstance, nextTick, onMounted, ref, shallowRef, triggerRef, type ComputedRef, type Ref, type ShallowRef } from "vue"
 import type { ContextMenuItemDef } from "../components/LpContextMenu.vue"
 import type { UseMenuItems } from "../components/menuItems"
 import { joinMenus } from "../components/menuText"
@@ -52,20 +52,46 @@ export interface MenuOpener {
 }
 
 /** What a right-click does before the lazy menu exists, and after: shared by every lazily loaded menu. */
+/* How long a lazy menu may take to arrive before it counts as lost. */
+const STUCK_MS = 2000
+
 export function menuOpener(options: MenuOpenerOptions = {}): MenuOpener {
   const wanted = ref(false)
   let anchor: Element | null = null
   let pending: { x: number; y: number } | null = null
 
+  let askedAt = 0
+
   function onContextMenu(event: MouseEvent) {
     if (event.target === anchor || event.defaultPrevented) return
     if (wantsNativeMenu(event) || (options.touch === false && fromTouch(event))) return
     if (options.enabled && !options.enabled(event)) return
+    const point = menuPoint(event)
+    if (anchor?.isConnected) {
+      event.preventDefault()
+      event.stopPropagation()
+      return openMenuAt(anchor, point)
+    }
+    /*
+     * Asked for a while and still no menu: its chunk never came (the dev server
+     * was down, a new deploy replaced it, the network dropped), and the lazy
+     * part sits in its error state for good. Swallowing the click again left
+     * the field with no menu at all, not even the browser's. From now on, until
+     * it arrives, a right-click gets the browser's own, and mounts the part
+     * afresh to fetch it again (a browser that remembers the failed import
+     * keeps refusing it until the page reloads; the browser's menu is still there).
+     */
+    if (wanted.value && Date.now() - askedAt > STUCK_MS) {
+      anchor = null
+      pending = null
+      wanted.value = false
+      void nextTick(() => (wanted.value = true))
+      return
+    }
     event.preventDefault()
     event.stopPropagation()
-    const point = menuPoint(event)
-    if (anchor?.isConnected) return openMenuAt(anchor, point)
     pending = point
+    if (!wanted.value) askedAt = Date.now()
     wanted.value = true
   }
 

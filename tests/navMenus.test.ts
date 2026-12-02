@@ -173,6 +173,45 @@ describe("menuOpener", () => {
     expect(calls).toEqual([])
   })
 
+  test("a menu whose chunk never arrived gives this click to the browser and is fetched again", async () => {
+    const opener = menuOpener()
+    const realNow = Date.now
+    try {
+      let now = 1_000
+      Date.now = () => now
+      opener.onContextMenu(event().e)
+      // Still loading: the next click waits for it, the browser's menu stays away.
+      now += 500
+      const waiting = event()
+      opener.onContextMenu(waiting.e)
+      expect(waiting.calls).toEqual(["prevent", "stop"])
+      // Long gone: this click is the browser's, and the part is mounted afresh.
+      now += 5_000
+      const lost = event()
+      opener.onContextMenu(lost.e)
+      expect(lost.calls).toEqual([])
+      expect(opener.wanted.value).toBe(false)
+      await Promise.resolve()
+      await new Promise((r) => setTimeout(r, 0))
+      expect(opener.wanted.value).toBe(true)
+      // Still not there a moment later: the browser's menu again, not a swallowed click.
+      now += 100
+      const stillLost = event()
+      opener.onContextMenu(stillLost.e)
+      expect(stillLost.calls).toEqual([])
+      await new Promise((r) => setTimeout(r, 0))
+      // Arrived this time: the next right-click opens it.
+      const opened: string[] = []
+      const anchor = { isConnected: true, ownerDocument: { defaultView: { MouseEvent: class { constructor(public type: string) {} } } }, dispatchEvent: (ev: { type: string }) => opened.push(ev.type) }
+      opener.onReady(anchor as unknown as Element)
+      const next = event()
+      opener.onContextMenu(next.e)
+      expect(next.calls).toEqual(["prevent", "stop"])
+    } finally {
+      Date.now = realNow
+    }
+  })
+
   test("an event another menu already took is left alone", () => {
     const opener = menuOpener()
     const { e, calls } = event({ defaultPrevented: true })
