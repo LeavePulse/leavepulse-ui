@@ -177,11 +177,25 @@ Notes in `docs/migrations/`: `ui-parts-and-shell-layouts.md` (0.111), `lpshift-r
 - Rich editor field: pasting a picture no longer throws when the plugins sit in reactive state (`storage.host` is a function now); the browser fixture covers it.
 - `docs/migrations/consumer-asks-0.115.md` now covers every 0.115 change.
 
+- **Right-click menus everywhere** (with Shift+F10 / the menu key): every text field (`useFieldMenu`), then
+  links and navigation, media and notifications, tables, code and charts, pickers, toggles, sliders and editors
+  (about 75 components). Most load on the first right-click through one host (`useMenuHost` + `LazyMenu` in
+  `src/composables/menuHost.ts`); shared builders in `menuItems.ts`, pure text helpers in `menuText.ts`. New props
+  along the way: `pageSizes` (LpPagination), `closable` (LpTabs), `dismissible` (LpAlert), `v-model:current`
+  (LpStepper), `v-model:playing` (LpWaveform), `defaultValue` (Reset on pickers), `jobMenu` (LpPipeline).
+  Fix inside it: Vue skips a listener for an event stamped in the millisecond the listener was attached, so a
+  lazily mounted menu opened on one first click in two; the host now hands the click over a frame later.
+- Keyboard reach for menus on things with nothing to focus (avatar, card, short diff, terminal, bar list rows).
+- `LpTextarea attachmentsPlace="inline"`: pictures in the text like words; a small lazily loaded editor field
+  (~133 KB gzip, TipTap core only), the textarea's menu included.
+- A comment at a template's root made six components fragments in dev (LpButton, LpTerminal, LpSplitButton,
+  LpFileTreeNode, LpModal, LpScrollStrip), so `$el` missed the element; fixed.
+
 ### In progress
 
-Nothing is being built on a side branch: every change made so far is on `main` above. Still open from the
-0.115 review: the review rounds for the second pass (status, gauge, pie, disabled fades, attachments limits,
-skeleton swap, video pause, tooltip hand-over, LeavePanel's asks) have not been looked at in a browser by a person yet.
+Nothing: every change is on `main`. The full browser suite passes on the dev server (963 passed, 3 skipped,
+one known flaw: `v-hint` on an avatar or card with a menu, see `docs/flaws.md`). Not yet looked at by a person:
+the review rounds for 0.115, including the menus.
 
 ## 4. Released versions (newest first)
 
@@ -765,4 +779,9 @@ Notable non-`use` exports:
 12. **LpTooltip lazy mount and travel:** reka internals reached through the root context, and `data-tooltip-state`. File: `src/components/LpTooltip.vue`; also LpHoverCard.
 13. **LpLogViewer parsing:** stack trace folding heuristics (Java, Node, Python), ANSI runs, gaps and `seq` dedup. Files: `src/components/logFormat.ts`, `logTools.ts`, `ansi.ts`, `logTail.ts`, `LpLogViewer.vue`.
 14. **Overlay history and page guard:** history.go steps racing pushState, and the router mute. Files: `src/composables/overlayHistory.ts`, `useOverlayHistory.ts`, `usePageGuard.ts`, `src/components/overlay.ts` (global stack).
+0. **Right-click menu host (new, touches ~75 components):** the lazy host and its first-click hand-over
+   (`menuOpener.onReady`), `yields` / `MENU_AROUND` (an inner component leaving the click to a row's menu), focus
+   return after Shift+F10, Toaster's "Keep open" (it pokes reka's viewport pause events), cross-origin Download
+   (fetch to a blob). Files: `src/composables/menuHost.ts`, `menuRoot.ts`, `fieldMenuHost.ts`, `useFieldMenu.ts`,
+   `src/components/LazyMenu.vue`, `menuItems.ts`, `menuText.ts`, `LpToaster.vue`, `LpTable.vue` (row menus).
 15. **Video and in-browser transcode:** WebCodecs, abort handling and memory. Files: `src/composables/videoTranscode.ts`, `useVideoMedia.ts`, `LpVideoPlayer.vue`, `LpVideoTrim.vue`, `LpVideoCompress.vue`. Also the sound engine (`src/sound/`, Web Audio context lifecycle).
