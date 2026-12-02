@@ -152,3 +152,13 @@ describe("log viewer tools", () => {
     expect(rowSpan(2, 2)).toEqual([2, 2])
   })
 })
+
+test("parseLogLine moves colour runs with the prefixes it takes off", async () => {
+  const { parseLogLine } = await import("../src/components/logFormat")
+  const { parseAnsi } = await import("../src/components/ansi")
+  const { text, runs } = parseAnsi("ERROR \x1b[31mdisk\x1b[0m full")
+  const out = parseLogLine({ message: text, runs })
+  expect(out.level).toBe("error")
+  expect(out.message).toBe("disk full")
+  expect(out.runs).toEqual([{ start: 0, end: 4, color: runs[0]!.color }])
+})

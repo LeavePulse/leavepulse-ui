@@ -5284,6 +5284,14 @@ Example (Log Viewer):
   <p class="text-xs text-muted">Right-click a line → copy / filter by source·level / Open trace.</p>
   <p class="text-xs text-muted">With <code>toolbar</code> and <code>max-lines="12"</code>: search (Enter / Shift+Enter / F3), level chips, newest 12 lines.</p>
   <LpLogViewer :lines="lines" toolbar persist="preview-logs" :max-lines="12" line-numbers height="14rem" />
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <p class="text-sm font-medium text-ink">Stack traces and colour</p>
+    <label class="flex items-center gap-2 text-xs text-muted"><LpSwitch v-model="joined" /> Fold traces</label>
+    <LpButton size="sm" variant="soft" @click="pushJava">Push Java trace</LpButton>
+    <LpButton size="sm" variant="soft" @click="pushPython">Push Python trace</LpButton>
+  </div>
+  <p class="text-xs text-muted">The game server's lines come in raw, ANSI codes and all, and show in colour (named colours follow the theme, 256-colour and true-colour keep theirs). Each trace arrives one line at a time and folds into one entry: press <b>+N lines</b> to open it. Search for <code>socket</code> and the trace opens on its own; the level chips count one error per trace.</p>
+  <LpLogViewer :lines="traced" toolbar :join-traces="joined" :show-time="false" height="20rem" />
 </div>
 ```
 

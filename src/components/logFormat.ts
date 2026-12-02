@@ -110,9 +110,13 @@ export function parseLogLine(line: LogLine): LogLine {
     }
   }
 
-  return msg === line.message && time === line.time && level === line.level && source === line.source
-    ? line
-    : { ...line, message: msg, time, level, source }
+  if (msg === line.message && time === line.time && level === line.level && source === line.source) return line
+  // The prefixes came off the front: colour runs over the message move back by as much, and those over a prefix go.
+  const cut = line.message.length - msg.length
+  const runs = line.runs
+    ?.filter((run) => run.end > cut)
+    .map((run) => ({ ...run, start: Math.max(0, run.start - cut), end: run.end - cut }))
+  return { ...line, message: msg, time, level, source, ...(runs ? { runs } : {}) }
 }
 
 /** The time column: epoch ms as a local time with milliseconds, anything else as given. */

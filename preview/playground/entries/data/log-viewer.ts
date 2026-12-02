@@ -5,9 +5,56 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Log Viewer",
   description:
-    "Terminal-flavoured log stream with a tonal level rail, timestamps, source chips and search highlighting.\n\n- Tail: a sticky tail glides to the bottom as lines arrive, with a jump-to-latest pill when you scroll up; new rows fade in.\n- Search: the filter button (shown only while searching) collapses the view to matching lines.\n- `compact` folds consecutive identical lines into one, badged ×N.\n- Right-click a line for copy actions (message, line, timestamp), \"filter by\" source or level (emits @filter), and your own extraRowItems.",
+    "Terminal-flavoured log stream with a tonal level rail, timestamps, source chips and search highlighting.\n\n- Tail: a sticky tail glides to the bottom as lines arrive, with a jump-to-latest pill when you scroll up; new rows fade in.\n- Search: the filter button (shown only while searching) collapses the view to matching lines.\n- `compact` folds consecutive identical lines into one, badged ×N.\n- Stack traces fold (`joinTraces`, on by default): Java `at` frames and `Caused by:`, Node frames, and Python tracebacks whole, chains included, are one entry with a +N lines toggle, one search hit and one error in the counts. A Python traceback on its own shows its exception line while shut.\n- Colour: a raw line with ANSI codes shows in colour, the codes taken out of the text (search and copy see plain text); a line with its own `runs` keeps them.\n- Right-click a line for copy actions (message, line, timestamp), \"filter by\" source or level (emits @filter), and your own extraRowItems.",
   components: { LpLogViewer, LpInput, LpButton, LpSwitch, LpIcon },
   state: () => {
+    // A stream the way docker logs hand it over: one line per row, traces and all.
+    const javaTrace = [
+      "12:04:11 ERROR [billing] charge failed for order 9921",
+      "java.lang.IllegalStateException: no open session for tenant 42",
+      "\tat com.leave.billing.Session.require(Session.java:88)",
+      "\tat com.leave.billing.Charges.run(Charges.java:141)",
+      "\tat com.leave.billing.Worker.lambda$loop$0(Worker.java:57)",
+      "Caused by: java.net.SocketTimeoutException: Read timed out",
+      "\tat java.base/java.net.SocketInputStream.read(SocketInputStream.java:183)",
+      "\t... 9 more",
+    ]
+    const pythonTrace = [
+      '{"event": "nats_bus_ready", "level": "info"}',
+      "Traceback (most recent call last):",
+      '  File "/app/resolver.py", line 47, in resolve',
+      "    infos = await self._loop.getaddrinfo(",
+      "            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "    ...<5 lines>...",
+      "    )",
+      '  File "/usr/lib/python3.14/socket.py", line 989, in getaddrinfo',
+      "    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):",
+      "               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "socket.gaierror: [Errno -2] Name or service not known",
+      "",
+      "The above exception was the direct cause of the following exception:",
+      "",
+      "Traceback (most recent call last):",
+      '  File "/app/bot.py", line 19, in run',
+      "    await run_bot(SERVICE_NAME, COGS)",
+      "aiohttp.client_exceptions.ClientConnectorDNSError: Cannot connect to host discord.com:443",
+    ]
+    // A game server's console as it prints, ANSI codes and all: the viewer reads them itself.
+    const E = "\x1b"
+    // A true-colour gradient across the hues, as plugins print a server name.
+    const hue = (h: number) => [0, 8, 4].map((k) => Math.round(255 * (0.5 - 0.5 * Math.max(-1, Math.min((k + h / 30) % 12 - 3, 9 - ((k + h / 30) % 12), 1)))))
+    const rainbow = (text: string) =>
+      [...text].map((ch, i) => `${E}[38;2;${hue((i * 300) / text.length).join(";")}m${ch}`).join("") + `${E}[0m`
+    const colourful = [
+      `${E}[32m[12:03:58 INFO]${E}[0m: Starting minecraft server version 1.21.4`,
+      `${E}[32m[12:03:59 INFO]${E}[0m: Loading properties`,
+      `${E}[33m[12:04:00 WARN]${E}[0m: ${E}[33mUsing ${E}[1mlegacy${E}[22m world format for ${E}[4mworld_nether${E}[24m${E}[0m`,
+      `${E}[32m[12:04:02 INFO]${E}[0m: Preparing spawn area: ${E}[36m83%${E}[0m`,
+      `${E}[32m[12:04:03 INFO]${E}[0m: ${rainbow("Welcome to Survival!")}`,
+      `${E}[32m[12:04:03 INFO]${E}[0m: ${E}[1m${E}[92mDone${E}[0m (4.812s)! For help, type ${E}[96m"help"${E}[0m`,
+      `${E}[32m[12:04:07 INFO]${E}[0m: ${E}[93mSteve${E}[0m joined the game`,
+      `${E}[31m[12:04:08 ERROR]${E}[0m: ${E}[91mCould not pass event PlayerJoinEvent to ${E}[1mEssentials${E}[0m`,
+    ]
     const samples: { level: string; source: string; message: string }[] = [
       { level: "info", source: "api", message: "GET /v1/servers 200 in 14ms" },
       { level: "debug", source: "auth", message: "token verified for user 4821 (scope: read)" },
@@ -29,6 +76,25 @@ export default {
         const x = samples[i % samples.length]
         return { ...x, time: base }
       }) as { level: string; source: string; message: string; time: number }[],
+      traced: [
+        ...colourful,
+        "12:04:09 INFO  [api] server listening on :8080",
+        ...javaTrace,
+        "12:04:12 INFO  [api] GET /v1/servers 200 in 14ms",
+        ...pythonTrace,
+        "logging in using static token",
+      ].map((message) => ({ message })) as { message: string }[],
+      joined: true,
+      // Feeds a trace in line by line, as a live stream does.
+      feed(lines: string[]) {
+        lines.forEach((message, i) => setTimeout(() => s.traced.push({ message }), i * 60))
+      },
+      pushJava() {
+        s.feed(javaTrace)
+      },
+      pushPython() {
+        s.feed(pythonTrace)
+      },
       push() {
         const x = samples[s.n++ % samples.length]
         s.lines.push({ ...x, time: Date.now() })
@@ -86,6 +152,14 @@ export default {
   <p class="text-xs text-muted">Right-click a line → copy / filter by source·level / Open trace.</p>
   <p class="text-xs text-muted">With <code>toolbar</code> and <code>max-lines="12"</code>: search (Enter / Shift+Enter / F3), level chips, newest 12 lines.</p>
   <LpLogViewer :lines="lines" toolbar persist="preview-logs" :max-lines="12" line-numbers height="14rem" />
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <p class="text-sm font-medium text-ink">Stack traces and colour</p>
+    <label class="flex items-center gap-2 text-xs text-muted"><LpSwitch v-model="joined" /> Fold traces</label>
+    <LpButton size="sm" variant="soft" @click="pushJava">Push Java trace</LpButton>
+    <LpButton size="sm" variant="soft" @click="pushPython">Push Python trace</LpButton>
+  </div>
+  <p class="text-xs text-muted">The game server's lines come in raw, ANSI codes and all, and show in colour (named colours follow the theme, 256-colour and true-colour keep theirs). Each trace arrives one line at a time and folds into one entry: press <b>+N lines</b> to open it. Search for <code>socket</code> and the trace opens on its own; the level chips count one error per trace.</p>
+  <LpLogViewer :lines="traced" toolbar :join-traces="joined" :show-time="false" height="20rem" />
 </div>`,
   thumb: `<div class="w-72">
   <LpLogViewer :lines="lines.slice(tStart, tStart + 6)" height="8.5rem" :row-menu="false" />

@@ -9,6 +9,8 @@
  * true-colour codes keep their exact colour.
  */
 
+import { toneLook } from "./tone"
+
 export interface LogColorRun {
   /** Offsets into the plain text, end exclusive. */
   start: number
@@ -20,15 +22,22 @@ export interface LogColorRun {
   underline?: boolean
 }
 
-/** The sixteen named colours, normal then bright, as theme tokens. */
+/*
+ * The sixteen named colours, normal then bright, as the theme's tones
+ * (tone.ts), so green and yellow land on whatever the theme calls success and
+ * warning. They named `--color-success` and `--color-warning`, which no theme
+ * defines, and the two most common console colours came out as plain text.
+ */
+const SUCCESS = toneLook("success").color
+const WARNING = toneLook("warning").color
 const NAMED: readonly string[] = [
   "var(--color-muted)",
-  "var(--color-danger)",
-  "var(--color-success)",
-  "var(--color-warning)",
-  "var(--color-brand)",
-  "color-mix(in srgb, var(--color-danger) 55%, var(--color-brand))",
-  "color-mix(in srgb, var(--color-brand) 60%, var(--color-success))",
+  toneLook("danger").color,
+  SUCCESS,
+  WARNING,
+  toneLook("brand").color,
+  `color-mix(in srgb, ${toneLook("danger").color} 55%, ${toneLook("brand").color})`,
+  `color-mix(in srgb, ${toneLook("brand").color} 60%, ${SUCCESS})`,
   "var(--color-ink)",
 ]
 

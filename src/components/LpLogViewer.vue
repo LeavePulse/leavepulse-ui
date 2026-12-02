@@ -65,7 +65,7 @@ import {
   type LogTimeRange,
   type MessagePart,
 } from "./logTools"
-import { colorPieces } from "./ansi"
+import { colorPieces, parseAnsi } from "./ansi"
 import { formatBytes, formatNumber } from "./format"
 import { formatLogTime as fmtTime, LOG_LEVEL_ORDER, logLevelLook as metaFor, logLineText as lineText, parseLogLine } from "./logFormat"
 import { useLogFreeze } from "./logFreeze"
@@ -297,8 +297,18 @@ const { frozen, sourceLines, lineOffset, hovered, lookedAt } = useLogFreeze({
   maxLines: () => props.maxLines,
 })
 
+/*
+ * A console's colour codes, when the app hands the line over raw: taken out of
+ * the text into colour runs (parseAnsi), so the row shows colour and not
+ * `[33m`. A line that brings its own `runs` is left as it is.
+ */
+const decode = (line: LogLine): LogLine => {
+  if (line.runs || !line.message.includes("\x1b")) return line
+  const { text, runs } = parseAnsi(line.message)
+  return { ...line, message: text, runs }
+}
 const parsedLines = computed<LogLine[]>(() =>
-  props.parse ? sourceLines.value.map(parseLogLine) : sourceLines.value,
+  props.parse ? sourceLines.value.map((line) => parseLogLine(decode(line))) : sourceLines.value.map(decode),
 )
 
 // Rows actually rendered, each carrying its ORIGINAL index so line numbers stay
@@ -744,6 +754,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
   <div
     ref="root"
     tabindex="-1"
+    data-lp-log-viewer
     :class="rootClass"
     v-bind="rest"
     @pointerenter="hovered = true"
@@ -953,6 +964,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
                 :class="ui.traceToggle"
                 :aria-expanded="traceOpen(n, line) ? 'true' : 'false'"
                 data-part="trace-toggle"
+                @mousedown.prevent
                 @click="toggleTrace(n, line)"
               >{{ traceOpen(n, line) ? text.hideTrace : text.traceLines.replace("{n}", String(traceHead(line.message).more)) }}</button>
             </template>

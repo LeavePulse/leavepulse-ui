@@ -53,6 +53,9 @@ test("jumping by time selects the closest line, and a download carries what is s
 
 test("a line coloured with ANSI codes shows the colour and keeps plain text", async ({ page }) => {
   const word = page.locator("[data-log-row] span[style]", { hasText: /^connected$/ })
-  await expect(word).toHaveAttribute("style", /--color-success/)
+  // Green is the theme's success tone (--color-action), and it really paints: not the text's own colour.
+  await expect(word).toHaveAttribute("style", /--color-action/)
+  const [own, text] = await word.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el.closest("[data-part=message]")!).color])
+  expect(own).not.toBe(text)
   await expect(page.locator("[data-log-row]").nth(1)).not.toContainText("\x1b")
 })
