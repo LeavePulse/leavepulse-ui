@@ -386,7 +386,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-223 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+220 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (46)</summary>
@@ -493,16 +493,12 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (44)</summary>
+<summary><b>Data</b> (41)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
-- `LpAddonBrowser`: A catalogue of add-ons to search and pick from: the search field, the filters, the results as LpAddonHit rows or cards, and more of them on demand.
-- `LpAddonHit`: One add-on in a catalogue's results: its logo (or two letters of its name), title and author, a summary clamped to two lines, downloads and when it was last updated, the side it runs on and a few c…
-- `LpAddonList`: The add-ons in place, on LpTable: each with its switch, its version, an Update when the catalogue has a newer one, and Remove (asked first through the kit's confirm, so mount LpConfirmHost or LpApp).
-- `LpAddonPlan`: The install plan, a basket: what was picked, what comes with it as dependencies, how big it all is, and what stands in the way (a conflict, a dependency no catalogue has, a file its author blocks)…
-- `LpAddonProfile`: One add-on's profile: the header (logo, title, author, downloads, the side it runs on, licence and links), then tabs for the description, the gallery (LpMediaGallery, which opens LpLightbox), the v…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
 - `LpCarousel`: A row of slides seen a few at a time: screenshots of a release, plans side by side, a gallery of servers, onboarding cards.
+- `LpCatalogItem`: One entry of a catalogue a user picks from: an app store, a plugin or theme marketplace, a template gallery, a list of mods or game servers.
 - `LpCategoryBar`: A straight bar cut into bands, with a marker at the current value: TPS against red / amber / green, RAM headroom, ping bands.
 - `LpChart`: Token-driven SVG chart: line, area and bar off one data shape.
 - `LpConsoleInput`: The line under a server console where commands are typed: RCON, a bot's shell, an admin prompt.
@@ -527,6 +523,7 @@ from the comment that opens the component.
 - `LpProgress`: One determinate value, drawn as a bar or as a ring.
 - `LpPullToRefresh`: Pull a list down from its top to load what is new: a feed, an inbox, a list of servers, on a phone above all.
 - `LpQuota`: "Used of limit": storage, seats, API calls.
+- `LpResultList`: Search results to browse and pick from: a search field, the app's filters, a count, the results as a list or a grid, and more of them on demand.
 - `LpRevealActions`: A picture (or any block) with its quick actions underneath: pointed at, the content moves aside inside its own frame and the actions are there in the strip it uncovered, on the side the pointer cam…
 - `LpRollingText`: Text that CHANGES rather than being replaced.
 - `LpShareBar`: Where the whole went: one bar of parts adding up to 100% (time by activity, players by version, disk by world), with a legend that names each part, its amount and its share.

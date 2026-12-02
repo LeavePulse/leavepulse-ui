@@ -98,13 +98,9 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 ## Data
 
 - LpActivityLine: A hairline over the edge of a card, table or page saying "something is happening here": a sweep while the length of the work is unknown, a fill once `value` is known, and on `active` going false a run
-- LpAddonBrowser: A catalogue of add-ons to search and pick from, for a launcher's mod browser or a game panel's plugin page. Provider-neutral: the app searches (Modrinth, Hangar, CurseForge, its own backend) and hands
-- LpAddonHit: One add-on in a catalogue's results: logo (or two letters of its name), title and author, a two-line summary, downloads, followers and when it was updated, the side it runs on and a few categories, an
-- LpAddonList: The add-ons in place, on LpTable: a switch per add-on, its version with an Update when the catalogue has a newer one, and Remove, asked first through the kit's confirm.
-- LpAddonPlan: The install plan as a basket: what was picked, what it brings in as dependencies, the sizes and the total, and what stands in the way.
-- LpAddonProfile: One add-on's profile: logo, title, author, downloads, the side it runs on, licence and links, then tabs for the description, the gallery (LpMediaGallery into LpLightbox), the versions and the dependen
 - LpBarList: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk. Each bar is its share of the largest value, the name on the bar, the figure at the end.
 - LpCarousel: Slides seen a few at a time: screenshots of a release, plans side by side, onboarding cards.
+- LpCatalogItem: One entry of a catalogue to pick from (an app store, a plugin or theme marketplace, a template gallery): picture or two letters of the title, the title and who made it, a two-line summary, figures and
 - LpCategoryBar: A straight bar cut into bands with a marker at the value: TPS against red, amber and green, RAM headroom, ping. Fits a table cell or a KPI card where a dial would be too big.
 - LpChart: Line, area and bar charts off one data shape.
 - LpConsoleInput: The line under a server console where commands are typed: RCON, a bot's shell. Sits under LpLogViewer.
@@ -129,6 +125,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpProgress: One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant="ring"` for KPI dials, where a percentage should read at a glance; `variant="ascii"` for terminal-styled pages, fi
 - LpPullToRefresh: Pull a list down from its top to load what is new, on a phone above all. Switch the preview to a phone width (or open it on one) to pull.
 - LpQuota: "Used of limit": a label, a reading in its unit, a bar, and what is left.
+- LpResultList: Search results to browse and pick from: a search field, the app's filters (`#filters`), a count, the results as a list or a grid, and more on demand. What a result looks like is the app's (`#item`; Lp
 - LpRevealActions: A picture (or any block) with its quick actions underneath: point at it and the content moves aside inside its own frame, the actions filling the strip it uncovered, tiles sharing it out evenly, each 
 - LpShareBar: Where the whole went: one bar of parts adding up to 100% (time by activity, players by version, disk by world), with a legend naming each part, its amount and its share. LpQuota stacks against a limit
 - LpSortableList: A list put in order by dragging: pipeline steps, rules by priority, favourites, columns of a view.

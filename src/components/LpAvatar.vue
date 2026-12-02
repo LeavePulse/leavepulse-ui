@@ -101,11 +101,16 @@ const sizeStyle = computed(() =>
     : undefined,
 )
 
-/* "John Doe" → "JD", "Ada" → "AD". Split by code point, so a name starting
-   with an emoji or an astral letter is not cut in half. */
+/* "John Doe" → "JD", "Ada" → "AD"; a name written as one word reads its
+   parts too: "WorldEdit" → "WE", "server-utils" → "SU". Split by code point,
+   so a name starting with an emoji or an astral letter is not cut in half. */
 const initials = computed(() => {
   if (props.fallback) return props.fallback
-  const words = (props.alt ?? "").trim().split(/\s+/).filter(Boolean)
+  const words = (props.alt ?? "")
+    .trim()
+    .replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
+    .split(/[\s\-_.:/]+/)
+    .filter(Boolean)
   if (!words.length) return "?"
   const first = Array.from(words[0])
   const letters =
