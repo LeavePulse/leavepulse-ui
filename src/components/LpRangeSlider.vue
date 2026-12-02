@@ -38,6 +38,10 @@ import { useLocale } from "../composables/useLocale"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { PILL, PILL_ANCHOR, SLIDER_GLIDE, stretchShift, stretchTrack, useSliderDrag, useSliderWheel, useValuePill } from "./slider"
+import { keepRightPress, LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -70,8 +74,18 @@ const props = withDefaults(
      * (the `valuePill` reading).
      */
     ui?: UiOverrides<RangeSliderPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Copy the range,
+     * Reset to default, Full range. False leaves the browser's own menu.
+     * Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the slider's. */
+    menuItems?: ContextMenuItemDef[]
+    /** What the menu's "Reset to default" puts back. */
+    defaultValue?: [number, number]
   }>(),
-  { palette: undefined, ui: undefined, modelValue: () => [0, 100], min: 0, max: 100, step: 1, minGap: 0, valuePill: false, lag: 50, rubber: false },
+  { palette: undefined, ui: undefined, modelValue: () => [0, 100], min: 0, max: 100, step: 1, minGap: 0, valuePill: false, lag: 50, rubber: false, menu: true, defaultValue: undefined },
 )
 
 const emit = defineEmits<{
@@ -149,6 +163,30 @@ const thumbClass =
 const labelClass =
   "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 translate-y-0.5 rounded-control bg-surface-raised px-1.5 py-0.5 text-[11px] whitespace-nowrap text-ink tabular-nums opacity-0 shadow-sm transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-hover/thumb:translate-y-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:translate-y-0 group-focus-visible/thumb:opacity-100 group-active/thumb:translate-y-0 group-active/thumb:opacity-100 motion-reduce:transition-none"
 
+// A range the menu sets lands as a finished move: `change` follows, as after a drag.
+function setFromMenu(value: [number, number]) {
+  onUpdate(value)
+  onCommit(value)
+}
+const same = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1]
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const [low, high] = props.modelValue
+  const reset = props.defaultValue
+  const full: [number, number] = [props.min, props.max]
+  return [
+    m.copyItem(`${reading(low)} – ${reading(high)}`),
+    ...(reset ? [m.resetItem(() => setFromMenu([reset[0], reset[1]]), same(props.modelValue, reset))] : []),
+    { label: m.labels.value.fullRange, icon: "lucide:chevrons-left-right", disabled: same(props.modelValue, full), onSelect: () => setFromMenu(full) },
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
+
 usePaletteControl({ disabled: () => field.value.disabled })
 </script>
 
@@ -167,6 +205,8 @@ usePaletteControl({ disabled: () => field.value.disabled })
     data-part="root"
     v-bind="rest"
     :data-dragging="dragging || wheel.wheeling.value || undefined"
+    @pointerdown.capture="menu && keepRightPress($event)"
+    @contextmenu="menuHost.onContextMenu"
     @pointerdown="onPointerDown"
     @wheel="wheel.onWheel"
     @update:model-value="onUpdate"
@@ -198,6 +238,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         <span :class="ui.pill" data-part="pill">{{ reading(props.modelValue[index]) }}</span>
       </span>
     </template>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </SliderRoot>
   </FieldWrapper>
 </template>

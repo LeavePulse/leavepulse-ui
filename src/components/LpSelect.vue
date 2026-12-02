@@ -63,6 +63,10 @@ import type { LpOptionBase, OptionSelection } from "./options"
 import { evictOldest, fitChips, toggledValues } from "./select"
 import { nodeWindow, useOutsideGuard, usePortalTarget } from "../composables/useView"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 export type SelectValue = string | number
 
@@ -139,8 +143,21 @@ const props = withDefaults(
      * the option (and sets the value, usually to the new one).
      */
     creatable?: boolean
+    /**
+     * The right-click menu on the field (also Shift+F10 / the menu key): Copy
+     * label, Copy value, Select all and Select none (with `multiple`), Clear
+     * (with `clearable`), Reset to default. False leaves the browser's own
+     * menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the select's. */
+    menuItems?: ContextMenuItemDef[]
+    /** What the menu's "Reset to default" puts back. */
+    defaultValue?: Model
   }>(),
   { palette: undefined,
+    menu: true,
+    defaultValue: undefined,
     searchable: false,
     multiple: false,
     clearable: false,
@@ -574,6 +591,35 @@ function clear() {
   emit("update:modelValue", (props.multiple ? [] : undefined) as Model)
 }
 
+const sameModel = (a: Model, b: Model) =>
+  Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v) => b.includes(v)) : a === b
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const picked = modelList.value
+  const reset = props.defaultValue
+  const out: ContextMenuItemDef[] = [
+    m.copyItem(props.multiple ? chipNames.value : (current.value?.label ?? ""), l.copyName),
+    m.copyItem(picked.map(String).join(", "), l.copyValue),
+  ]
+  if (props.multiple) {
+    // Every option that can be picked, the disabled ones already picked kept.
+    const all = allOptions.value.filter((o) => !o.disabled || picked.includes(o.value)).map((o) => o.value)
+    out.push(
+      { ...m.selectAllItem(() => onUpdate(all), all.every((v) => picked.includes(v))), shortcut: undefined, separatorBefore: true },
+      { label: l.selectNone, icon: "lucide:circle-slash", disabled: !picked.length, onSelect: clear },
+    )
+  } else if (props.clearable) out.push({ ...m.clearItem(clear, !picked.length), separatorBefore: true })
+  if (reset !== undefined) out.push(m.resetItem(() => onUpdate(reset), sameModel(props.modelValue, reset)))
+  return out
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
+
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
@@ -608,6 +654,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
     <ComboboxAnchor
       :data-lp-field-part="partId"
       @focusout="onFocusOut"
+      @contextmenu="menuHost.onContextMenu"
       data-part="trigger"
       :class="[
         anchorHeight,
@@ -739,6 +786,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
         />
       </ComboboxTrigger>
     </ComboboxAnchor>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
 
     <ComboboxPortal :to="portalTo">
       <ComboboxContent

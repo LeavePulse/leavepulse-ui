@@ -73,6 +73,10 @@ import { PANEL_SURFACE } from "./dropdown"
 import LpInput from "./LpInput.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpSegmented from "./LpSegmented.vue"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -92,12 +96,28 @@ const props = withDefaults(
      * inside it), tip (the name shown over the pointed one).
      */
     ui?: UiOverrides<EmojiPickerPart>
+    /**
+     * The right-click menu on an emoji (also Shift+F10 / the menu key): Copy
+     * emoji, Add to / Remove from favourites (with `favourites`), Clear recent
+     * (with `recentSet`). False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the picker's. */
+    menuItems?: ContextMenuItemDef[]
+    /** The ids the app keeps as favourites: the menu offers to add or remove one (the `favourite` event). */
+    favourites?: string[]
+    /** The id of the set that holds recent picks: the menu offers to clear it (the `clearRecent` event). */
+    recentSet?: string
   }>(),
-  { pressed: () => [], searchable: true, columns: 8, limit: 300 },
+  { pressed: () => [], searchable: true, columns: 8, limit: 300, menu: true },
 )
 const emit = defineEmits<{
   /** An emoji was picked: `keep` with Shift (stay open for more), `from` its button in the grid. */
   (e: "pick", item: EmojiItem, how: { keep: boolean; from?: HTMLElement }): void
+  /** The menu's Add to / Remove from favourites: the app keeps the list (`favourites`). */
+  (e: "favourite", item: EmojiItem, on: boolean): void
+  /** The menu's Clear recent: the app empties its `recentSet`. */
+  (e: "clearRecent"): void
 }>()
 const set = defineModel<string>("set")
 const labels = useLabels<EmojiPickerLabels>(
@@ -188,6 +208,36 @@ function onSearchKeydown(event: KeyboardEvent) {
     pick(item, event)
   }
 }
+
+// The emoji a right-click (or Shift+F10 on a focused one) landed on.
+function emojiAt(target: Element | null): EmojiItem | undefined {
+  const id = target?.closest<HTMLElement>("[data-part='emoji']")?.dataset.id
+  return id ? shown.value?.find((i) => i.id === id) : undefined
+}
+  // Off the emoji, with no recent set or items of the app's, there is nothing to offer.
+function menuFor(m: UseMenuItems, target: Element): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const item = emojiAt(target)
+  const recent = props.recentSet ? props.sets.find((s) => s.id === props.recentSet) : undefined
+  const out: ContextMenuItemDef[] = []
+  if (item) {
+    out.push(m.copyItem(item.char ?? item.label))
+    if (props.favourites) {
+      const on = props.favourites.includes(item.id)
+      out.push({ label: on ? l.removeFavourite : l.addFavourite, icon: "lucide:star", onSelect: () => emit("favourite", item, !on) })
+    }
+  }
+  if (recent) out.push({ label: l.clearRecent, icon: "lucide:eraser", separatorBefore: out.length > 0, disabled: !recent.items?.length, onSelect: () => emit("clearRecent") })
+  return out
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && (!!emojiAt(target) || !!props.recentSet || !!props.menuItems?.length)) ? target : null
+  },
+  (m, target) => ({ title: emojiAt(target)?.label, items: joinMenus(menuFor(m, target), props.menuItems) }),
+)
+
 // A new set or a search starts at the top.
 const scroller = ref<InstanceType<typeof LpScrollArea> | null>(null)
 watch([set, query], () => void nextTick(() => (scroller.value?.viewportEl as HTMLElement | null | undefined)?.scrollTo({ top: 0 })))
@@ -214,7 +264,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="rootEl" data-part="root" v-bind="rest" :class="rootClass" data-lp-emoji-picker>
+  <div ref="rootEl" data-part="root" v-bind="rest" :class="rootClass" data-lp-emoji-picker @contextmenu="menuHost.onContextMenu">
     <LpInput
       v-if="searchable"
       ref="searchField"
@@ -286,5 +336,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         data-part="tip"
       >{{ tip.label }}</span>
     </Transition>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>

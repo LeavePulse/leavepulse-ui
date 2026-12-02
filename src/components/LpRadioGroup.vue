@@ -18,6 +18,10 @@ import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import type { LpOptionBase } from "./options"
 
 export interface RadioOption extends LpOptionBase<string> {
@@ -43,8 +47,35 @@ const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelV
    * control (the round box), indicator (what holds the dot), dot (the filled centre),
    * icon, text (the label and description column), description, end (the `option-end` slot).
    */
-  ui?: UiOverrides<RadioGroupPart> }>(), { palette: undefined, variant: "list", ui: undefined })
-defineEmits<{ (e: "update:modelValue", value: string): void }>()
+  ui?: UiOverrides<RadioGroupPart>
+  /**
+   * The right-click menu (also Shift+F10 / the menu key): the options as
+   * one-of items, Copy (the picked option's name), Reset to default. False
+   * leaves the browser's own menu. Words: scope "menu".
+   */
+  menu?: boolean
+  /** The app's own items, below the group's. */
+  menuItems?: ContextMenuItemDef[]
+  /** What the menu's "Reset to default" puts back. */
+  defaultValue?: string }>(), { palette: undefined, variant: "list", ui: undefined, menu: true })
+const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>()
+
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const picked = props.options?.find((o) => o.value === props.modelValue)
+  const reset = props.defaultValue
+  return [
+    ...m.choiceItems(props.options ?? [], (v) => v === props.modelValue, (v) => emit("update:modelValue", v)),
+    { ...m.copyItem(picked?.label ?? props.modelValue ?? ""), separatorBefore: !!props.options?.length },
+    ...(reset === undefined ? [] : [m.resetItem(() => emit("update:modelValue", reset), props.modelValue === reset)]),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 const uid = useId()
@@ -102,6 +133,7 @@ function followFocus(event: KeyboardEvent) {
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     @update:model-value="(v) => $emit('update:modelValue', v as string)"
     @keydown="followFocus"
+    @contextmenu="menuHost.onContextMenu"
   >
     <slot>
       <!-- With a description the radio lines up with the label's first line,
@@ -140,6 +172,7 @@ function followFocus(event: KeyboardEvent) {
         <span v-if="$slots['option-end']" :class="ui.end" data-part="end"><slot name="option-end" :option="opt" /></span>
       </label>
     </slot>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </RadioGroupRoot>
   </FieldWrapper>
 </template>

@@ -10,6 +10,7 @@ import { onScopeDispose, watch, type Ref } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLook } from "../looks/look"
 import { CONTROL_SIZE } from "./controlSize"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 export interface CalendarLabels extends Record<string, string> {
   previous: string
@@ -60,6 +61,14 @@ export interface PickerFieldProps {
   size?: "sm" | "md" | "lg"
   /** Locale of the shown date and the calendar; defaults to reka's ConfigProvider, then the browser. */
   locale?: string
+  /**
+   * The right-click menu on the field (also Shift+F10 / the menu key): the
+   * picker's shortcuts, Copy, Paste, Clear. False leaves the browser's own
+   * menu. Words: scope "menu".
+   */
+  menu?: boolean
+  /** The app's own items, below the picker's. */
+  menuItems?: ContextMenuItemDef[]
 }
 
 /** The parts of the field the two pickers share (PickerField), in their `ui` tables. */

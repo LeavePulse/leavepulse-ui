@@ -83,6 +83,26 @@ export function menuOpener(options: MenuOpenerOptions = {}): MenuOpener {
 }
 
 /**
+ * The element a right-click landed on, for a `pick` that wants it: a day, an
+ * option, a row. With `defer`, nothing when it sits inside another menu's
+ * target (a checkbox in a checkbox group, a switch in a table row), which
+ * keeps the right-click for that menu.
+ */
+export function menuTarget(event: MouseEvent, defer = false): Element | null {
+  const el = isNode(event.target) && event.target.nodeType === 1 ? (event.target as Element) : null
+  if (defer && el?.parentElement?.closest("[data-lp-context-menu], [data-lp-context-row]")) return null
+  return el
+}
+
+/**
+ * For `@pointerdown.capture` on a control a press drags (a slider's track, an
+ * image editor's canvas): the right button opens the menu instead of moving it.
+ */
+export function keepRightPress(event: PointerEvent): void {
+  if (event.button === 2) event.stopPropagation()
+}
+
+/**
  * The marks of a menu around an element: an LpContextMenu trigger, a table
  * row with a menu, a component with its own lazy menu (`data-lp-menu-host`).
  */

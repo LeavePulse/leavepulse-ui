@@ -1,4 +1,5 @@
 import { computed, toRaw } from "vue"
+import { cloneRaw } from "./clone"
 
 export type RepeaterItemKey<T> = keyof T | ((item: T) => string | number)
 
@@ -40,5 +41,35 @@ export function useRepeater<T extends object>(options: {
     options.set(options.value().map((value, i) => i === index ? item : value))
   }
 
-  return { rows, add, remove, update }
+  /** Moves the item at `from` to `to`, keeping its key (and so its row and focus). */
+  function move(from: number, to: number) {
+    const items = options.value()
+    if (options.disabled() || from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return
+    const next = [...items]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item!)
+    options.set(next)
+  }
+
+  /** Puts `copy` (a copy of the item at `index`, made by the caller) right after it, under a key of its own. */
+  function duplicate(index: number, copy: T) {
+    const items = options.value()
+    if (options.disabled() || index < 0 || index >= items.length) return
+    options.set([...items.slice(0, index + 1), copy, ...items.slice(index + 1)])
+  }
+
+  return { rows, add, remove, update, move, duplicate }
+}
+
+/**
+ * A copy of a row's item for "Duplicate": a deep copy where the item allows
+ * one (plain data), else a shallow one. Never the same object, which would
+ * share its row key with the original.
+ */
+export function copyItem<T extends object>(item: T): T {
+  try {
+    return cloneRaw(item)
+  } catch {
+    return { ...toRaw(item) }
+  }
 }

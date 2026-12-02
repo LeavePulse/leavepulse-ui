@@ -1,7 +1,7 @@
 import type { ComputedRef } from "vue"
 import { isAppleKeyboard } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
-import { readClipboardText, useClipboard } from "../composables/useClipboard"
+import { readClipboardFiles, readClipboardText, useClipboard } from "../composables/useClipboard"
 import { useToast } from "../composables/useToast"
 import { downloadFile } from "./exportData"
 import { fillLabel, jsonText } from "./menuText"
@@ -126,6 +126,37 @@ export const MENU_LABELS = {
   pin: "Pin",
   unpin: "Unpin",
   focus: "Focus",
+  // Pickers, toggles, sliders and editors.
+  selectNone: "Select none",
+  today: "Today",
+  now: "Now",
+  pasteDate: "Paste date",
+  presets: "Presets",
+  thisWeek: "This week",
+  thisMonth: "This month",
+  toggle: "Toggle",
+  fullRange: "Full range",
+  first: "First",
+  last: "Last",
+  addFavourite: "Add to favourites",
+  removeFavourite: "Remove from favourites",
+  clearRecent: "Clear recent",
+  copyCoordinates: "Copy coordinates",
+  pickHere: "Pick this place",
+  resetView: "Reset view",
+  browse: "Browse files…",
+  pasteFiles: "Paste from clipboard",
+  clearRefused: "Clear refused files",
+  addReaction: "Add reaction",
+  removeMine: "Remove my reaction",
+  aspect: "Aspect ratio",
+  resetTrim: "Reset trim",
+  duplicate: "Duplicate",
+  moveUp: "Move up",
+  moveDown: "Move down",
+  resetAll: "Reset all",
+  aspectFree: "Free",
+  aspectSquare: "Square",
 }
 
 export type MenuLabels = typeof MENU_LABELS
@@ -138,6 +169,8 @@ export interface MenuItemContext {
   copyBlob?: (blob: Blob) => Promise<boolean>
   /** The clipboard's text, or null when it cannot be read. */
   readText: () => Promise<string | null>
+  /** The clipboard's files, or null when it cannot be read. */
+  readFiles?: () => Promise<File[] | null>
   /** Called when the clipboard could not be read. */
   pasteRefused?: () => void
   openLink: (href: string, newTab: boolean) => void
@@ -209,7 +242,7 @@ export function menuItemBuilders(ctx: MenuItemContext) {
     const link = linkOf(el)
     return link ? linkItems(link.href, () => link.el.click()) : []
   }
-  return {
+  const builders = {
     copyText,
     pasteText,
     /** Copies `text` (read when picked, so a getter copies the latest), with the kit's "Copied" toast. Disabled while it is empty. */
@@ -287,7 +320,89 @@ export function menuItemBuilders(ctx: MenuItemContext) {
         },
       }
     },
+    /** Flips a two-state control (a checkbox, a switch). */
+    toggleItem(fn: () => void, disabled?: boolean): ContextMenuItemDef {
+      return { label: l().toggle, icon: "lucide:chevrons-left-right", disabled, onSelect: fn }
+    },
+    /**
+     * One item per option, the one in force ticked, as the control itself
+     * picks: radio items for one choice, tick-boxes (the menu stays open) for
+     * several.
+     */
+    choiceItems<T>(
+      options: readonly MenuChoice<T>[],
+      isOn: (value: T) => boolean,
+      pick: (value: T) => void,
+      multiple = false,
+    ): ContextMenuItemDef[] {
+      return options.map((o) => ({
+        label: o.label ?? String(o.value),
+        icon: o.icon,
+        disabled: o.disabled,
+        ...(multiple ? { checked: isOn(o.value) } : { selected: isOn(o.value) }),
+        onSelect: () => pick(o.value),
+      }))
+    },
+    /** "Set to minimum (0)", "Set to maximum (100)": each off while the value is there. */
+    boundItems(min: number, max: number, value: number, format: (n: number) => string, set: (n: number) => void): ContextMenuItemDef[] {
+      return [
+        { label: l().setMin.replace("{value}", format(min)), icon: "lucide:arrow-down-to-line", disabled: value === min, onSelect: () => set(min) },
+        { label: l().setMax.replace("{value}", format(max)), icon: "lucide:arrow-up-to-line", disabled: value === max, onSelect: () => set(max) },
+      ]
+    },
+    /**
+     * A picked day's menu: Today; Copy as shown and Copy as ISO 8601; Paste
+     * date; Clear. Each part only when its action is given.
+     */
+    dayItems(day: DayMenu): ContextMenuItemDef[] {
+      const out: ContextMenuItemDef[] = []
+      if (day.today) out.push({ label: l().today, icon: "lucide:calendar", disabled: day.todayDisabled, onSelect: day.today })
+      const copies: ContextMenuItemDef[] = [{ ...builders.copyItem(day.shown ?? "", l().copy), disabled: !day.shown }]
+      if (day.iso) copies.push(builders.copyItem(day.iso, l().copyIso))
+      if (out.length) copies[0] = { ...copies[0]!, separatorBefore: true }
+      out.push(...copies)
+      if (day.paste) out.push(builders.pasteItem(day.paste, l().pasteDate))
+      if (day.clear) out.push(builders.clearItem(day.clear, !day.shown))
+      return out
+    },
+    /** Reads the clipboard's files inside the click and hands them on; where the browser refuses, says which keys paste instead. */
+    pasteFilesItem(onFiles: (files: File[]) => void, disabled?: boolean): ContextMenuItemDef {
+      return {
+        label: l().pasteFiles,
+        icon: "lucide:clipboard",
+        shortcut: "Ctrl+V",
+        disabled,
+        onSelect: () =>
+          void (ctx.readFiles?.() ?? Promise.resolve(null)).then((files) => {
+            if (files == null) ctx.pasteRefused?.()
+            else if (files.length) onFiles(files)
+          }),
+      }
+    },
   }
+  return builders
+}
+
+/** An option a menu offers as one of a set (choiceItems). */
+export interface MenuChoice<T> {
+  value: T
+  label?: string
+  icon?: string
+  disabled?: boolean
+}
+
+/** What a day's menu acts on (dayItems): the day as shown, and the actions the control allows. */
+export interface DayMenu {
+  /** The value as the control shows it; empty or undefined when nothing is picked. */
+  shown?: string
+  /** The value as ISO 8601, offered as a second copy. */
+  iso?: string
+  today?: () => void
+  /** Today cannot be picked (outside min/max, disabled). */
+  todayDisabled?: boolean
+  /** Takes pasted text; the control reads a date from it. */
+  paste?: (text: string) => void
+  clear?: () => void
 }
 
 export type MenuItemBuilders = ReturnType<typeof menuItemBuilders>
@@ -365,6 +480,7 @@ export function useMenuItems(own?: () => Partial<MenuLabels> | undefined): UseMe
     copy: (text) => copy(text, { toast: true, errorToast: true }),
     copyBlob: typeof ClipboardItem === "undefined" ? undefined : (blob) => copy(blob, { toast: true, errorToast: true }),
     readText: readClipboardText,
+    readFiles: readClipboardFiles,
     pasteRefused: () => info(labels.value.pasteKeys.replace("{keys}", pasteKeys())),
     openLink,
     download,

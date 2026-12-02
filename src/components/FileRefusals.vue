@@ -48,7 +48,7 @@ export const FILE_REFUSALS_UI: Record<FileRefusalsPart, string> = {
  * full but do not bury the place. Reduced motion: the chip stands still for
  * the same time, then goes.
  */
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useAnnounce } from "../composables/useAnnounce"
@@ -103,7 +103,12 @@ function overLimit(n: number, limit: number) {
   said.say(text.value.overLimit.replace("{n}", String(n)).replace("{limit}", String(limit)))
 }
 
-defineExpose({ show, overLimit })
+/** Takes every chip away now (a menu's "Clear refused files"). */
+function clear() {
+  items.value = []
+}
+
+defineExpose({ show, overLimit, clear, count: computed(() => items.value.length) })
 </script>
 
 <template>

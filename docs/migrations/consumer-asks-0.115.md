@@ -225,3 +225,26 @@ it is a Tab stop only when it has `menuItems` (or a handled action), so Shift+F1
   keeps drawing its own and gets no second menu.
 - New in `menuItems.ts`: `copyJsonItem`, `saveTextItem`; `plainText`, `tsvLine`, `jsonText`, `fillLabel`
   (also in the side-effect-free `menuText.ts`). New `menu` label keys (copyCell … focus) in every locale pack.
+
+Pickers, toggles, sliders and editors: each takes `menu` and `menuItems`; `defaultValue` where Reset needs one.
+- LpSelect: Copy name, Copy value, Select all / Select none (multiple), Clear (clearable), Reset (new `defaultValue`).
+- LpDatePicker: Today, Copy, Copy as ISO 8601, Paste date, Clear (clearable).
+- LpDateRangePicker: Presets submenu, Copy, Clear (clearable).
+- LpCalendar: Today, Copy, Copy as ISO 8601, Paste date, Clear.
+- LpRangeCalendar: This week, This month, Copy, Clear; the hold-to-pick right-press block stays. Its change can now be `undefined`, via `"menu"`.
+- LpTimeField: Now, Copy, Paste, Clear.
+- LpSegmented: the options as radio items (tick-boxes when multiple), Reset (new `defaultValue`).
+- LpRadioGroup: the options as radio items, Copy, Reset (new `defaultValue`).
+- LpSlider: Copy, Reset (new `defaultValue`), Set to minimum / maximum; a right press no longer moves the thumb.
+- LpRangeSlider: Copy, Reset (new `defaultValue`), Full range.
+- LpWheelPicker: Copy, Reset (new `defaultValue`), First, Last.
+- LpEmojiPicker: on an emoji, Copy and Add to / Remove from favourites (new `favourites`, `favourite` event); Clear recent (new `recentSet`, `clearRecent` event).
+- LpCheckbox, LpSwitch, LpLiquidToggle: Toggle, Reset (new `defaultValue`); inside another menu's target they leave the right-click to it.
+- LpMapPicker: Pick this place, Copy coordinates, Zoom in / out, Reset view.
+- LpDropzone: Browse files, Paste from clipboard, Remove refused files.
+- LpReactions: on a pill, Remove my reaction or add it, Copy; Add reaction submenu.
+- LpImageEditor: Rotate left / right, Zoom in / out, Aspect ratio submenu, Reset; now emits `update:aspect`.
+- LpVideoCompress: Reset trim, Quality submenu; Cancel while encoding.
+- LpRepeater: on a row, Duplicate (new `duplicateItem`; with an `itemKey` only when it is given), Move up / down, Remove; Add. `move(from, to)` is exposed.
+- LpThemeStudio: on a row, Reset to default and Copy; Reset all, Copy as JSON.
+- LpThemeStudioSection: new `value`, `reset`, `atDefault` give an app's own row a menu of its own.

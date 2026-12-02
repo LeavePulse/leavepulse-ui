@@ -40,6 +40,10 @@ import { pickerFieldUi, useCloseAfterPick, type CalendarLabels, type PickerField
 import { useUi, type UiOverrides } from "../composables/useUi"
 import PickerField from "./PickerField.vue"
 import LpRangeCalendar, { type RangeChange } from "./LpRangeCalendar.vue"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 export interface DateRangePickerLabels extends Record<string, string> {
   placeholder: string
@@ -85,7 +89,7 @@ const props = withDefaults(
      */
     ui?: UiOverrides<DateRangePickerPart>
   }>(),
-  { size: "md", time: false },
+  { size: "md", time: false, menu: true },
 )
 
 const emit = defineEmits<{
@@ -157,10 +161,10 @@ const presetList = computed<DateRangePreset[]>(() => {
  * Closing on the second click left no moment to adjust. A preset is a whole
  * answer, so it closes.
  */
-function pick(range: DateRange, change?: RangeChange) {
-  emit("update:modelValue", withTimes(range))
-  // With time, the popover stays for the time row; a preset is still a whole answer.
-  if (!change && !props.time) closeAfterPick()
+function pick(range: DateRange | undefined, change?: RangeChange) {
+  emit("update:modelValue", range && withTimes(range))
+  // With time, the popover stays for the time row; a preset (or the calendar menu's week or month) is still a whole answer.
+  if ((!change || change.via === "menu") && !props.time) closeAfterPick()
 }
 function onTime(which: "start" | "end", at: string | undefined) {
   if (!value.value) return
@@ -206,6 +210,25 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
   selected: sameRange(value.value, preset.range()),
   select: () => pickPreset(preset),
 })))
+
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const presets = presetOptions.value
+  return [
+    ...(presets.length
+      ? [{ label: l.presets, icon: "lucide:calendar-range", children: presets.map((p) => ({ label: p.label, disabled: p.disabled, selected: p.selected, onSelect: p.select })) }]
+      : []),
+    { ...m.copyItem(display.value), disabled: !display.value },
+    ...(props.clearable ? [m.clearItem(() => emit("update:modelValue", undefined), !value.value)] : []),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
 </script>
 
 <template>
@@ -225,7 +248,9 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
     :presets="presetOptions"
     @clear="emit('update:modelValue', undefined)"
     @blur="emit('blur', $event)"
+    @menu="menuHost.onContextMenu"
   >
+    <template #menu><LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" /></template>
     <LpRangeCalendar
       :model-value="value"
       :min="min"

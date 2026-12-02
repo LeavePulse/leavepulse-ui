@@ -31,6 +31,10 @@ import { isAttrOn, mergeDescribedBy, useOwnField } from "../composables/useField
 import { useOptimisticToggle } from "../composables/useOptimisticToggle"
 import { useMergedAttrs, mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(defineProps<{
     /** Contextual palette metadata; false excludes this control. */
@@ -61,7 +65,17 @@ const props = withDefaults(defineProps<{
    * while `action` runs), text (the label and description column), description.
    */
   ui?: UiOverrides<CheckboxPart>
-}>(), { palette: undefined, ui: undefined })
+  /**
+   * The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to
+   * default. False leaves the browser's own menu. Inside something with a menu
+   * of its own (a checkbox group, a table row) the box leaves it to that one.
+   */
+  menu?: boolean
+  /** The app's own items, below the box's. */
+  menuItems?: ContextMenuItemDef[]
+  /** What the menu's "Reset to default" puts back. Default: unticked. */
+  defaultValue?: boolean
+}>(), { palette: undefined, ui: undefined, menu: true })
 const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void
   (e: "update:indeterminate", value: boolean): void
@@ -140,6 +154,20 @@ const describedBy = computed(() =>
   mergeDescribedBy(rest.value["aria-describedby"], props.description ? descriptionId : undefined, field.value.describedBy),
 )
 
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  return [
+    m.toggleItem(() => onUpdate(!props.modelValue)),
+    m.resetItem(() => onUpdate(!!props.defaultValue), !props.indeterminate && !!props.modelValue === !!props.defaultValue),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event, true)
+    return target && (props.menu && !field.value.disabled && !pending.value) ? target : null
+  },
+  (m) => ({ title: props.label, items: joinMenus(menuFor(m), props.menuItems) }),
+)
+
 usePaletteControl({ label: () => props.label, disabled: () => field.value.disabled || pending.value, editorProps: () => ({ action: undefined, 'onUpdate:modelValue': onUpdate, onChange: undefined }) })
 </script>
 
@@ -149,7 +177,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
     :class="rootClass"
     data-lp-checkbox
     data-part="root"
-    v-bind="parts.label">
+    v-bind="parts.label"
+    @contextmenu="menuHost.onContextMenu">
     <CheckboxRoot
       v-bind="parts.control"
       :id="field.id"
@@ -191,6 +220,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       <span :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
     </span>
     <slot v-else>{{ label }}</slot>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </label>
   </FieldWrapper>
 </template>

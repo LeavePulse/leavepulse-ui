@@ -9,8 +9,8 @@ export type RangeCalendarPart = "root" | "header" | "nav" | "heading" | "months"
 /** The month buttons' names; the same shape as LpCalendar's. */
 export type RangeCalendarLabels = CalendarLabels
 
-/** How a range changed: picked by two clicks, or an end reshaped. */
-export type RangeChange = { via: "pick" | "drag" | "keyboard" }
+/** How a range changed: picked by two clicks, an end reshaped, or set from the right-click menu. */
+export type RangeChange = { via: "pick" | "drag" | "keyboard" | "menu" }
 </script>
 
 <script setup lang="ts">
@@ -49,8 +49,13 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { CALENDAR_FRAME, CALENDAR_LABELS, CALENDAR_NAV } from "./calendar"
-import { type DateRange, normalizeRange, parseIsoDay, reshapeRange } from "./dateRange"
+import { allowedRange, type DateRange, formatRange, monthOf, normalizeRange, parseIsoDay, reshapeRange, sameRange, todayIso, weekOf } from "./dateRange"
 import LpIcon from "./LpIcon.vue"
+import { useLocale } from "../composables/useLocale"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -76,12 +81,21 @@ const props = withDefaults(
      * weekday name), week (one row of days), cell (a day's cell), day (the day button).
      */
     ui?: UiOverrides<RangeCalendarPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): This week, This
+     * month, Copy the range, Clear. False leaves the browser's own menu.
+     * Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the calendar's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { months: 1, weekdayFormat: "short", ui: undefined },
+  { months: 1, weekdayFormat: "short", ui: undefined, menu: true },
 )
 
 const emit = defineEmits<{
-  (e: "update:modelValue", value: DateRange, change: RangeChange): void
+  /** The range picked; undefined when the menu's Clear empties it. */
+  (e: "update:modelValue", value: DateRange | undefined, change: RangeChange): void
 }>()
 
 const text = useLabels<RangeCalendarLabels>("rangeCalendar", CALENDAR_LABELS, () => props.labels)
@@ -249,9 +263,38 @@ function onClickCapture(e: MouseEvent) {
 function onTouchMove(e: TouchEvent) {
   if (armed && anchor !== null) e.preventDefault()
 }
-function onContextMenu(e: Event) {
-  if (held || dragging.value) e.preventDefault()
+function onContextMenu(e: MouseEvent) {
+  // A finger held to start a drag: the long press is the drag's, not a menu's.
+  if (held || dragging.value) return e.preventDefault()
+  menuHost.onContextMenu(e)
 }
+
+const locale = useLocale(() => props.locale)
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const rules = { min: props.min, max: props.max, isDisabled: props.isDisabled, isDateUnavailable: props.isDateUnavailable, maximumDays: props.maximumDays }
+  const set = (range: DateRange | undefined) => range && emit("update:modelValue", range, { via: "menu" })
+  // Today's week or month, under the same rules as a range picked by hand.
+  const around = (label: string, icon: string, of: (iso: string) => DateRange | undefined): ContextMenuItemDef => {
+    const range = of(todayIso())
+    const allowed = range && allowedRange(range, rules)
+    return { label, icon, disabled: !allowed || sameRange(allowed, committed.value), onSelect: () => set(allowed) }
+  }
+  const shown = committed.value ? formatRange(committed.value, locale.value) : ""
+  return [
+    around(l.thisWeek, "lucide:calendar-range", weekOf),
+    around(l.thisMonth, "lucide:calendar", monthOf),
+    { ...m.copyItem(shown), disabled: !shown, separatorBefore: true },
+    m.clearItem(() => emit("update:modelValue", undefined, { via: "menu" }), !committed.value),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
 onMounted(() => root.value?.addEventListener("touchmove", onTouchMove, { passive: false }))
 onBeforeUnmount(() => {
   root.value?.removeEventListener("touchmove", onTouchMove)
@@ -384,5 +427,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         </RangeCalendarGridBody>
       </RangeCalendarGrid>
     </div>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </RangeCalendarRoot>
 </template>

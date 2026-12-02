@@ -105,6 +105,28 @@ export async function readClipboardText(): Promise<string | null> {
   }
 }
 
+/**
+ * The clipboard's files (a copied picture, as browsers hand it over), or null
+ * where it cannot be read, as readClipboardText. Never rejects; an empty list
+ * when the clipboard holds only text.
+ */
+export async function readClipboardFiles(): Promise<File[] | null> {
+  if (typeof navigator === "undefined" || !navigator.clipboard?.read) return null
+  try {
+    const items = await navigator.clipboard.read()
+    const files: File[] = []
+    for (const item of items) {
+      const type = item.types.find((t) => !t.startsWith("text/"))
+      if (!type) continue
+      const blob = await item.getType(type)
+      files.push(new File([blob], `pasted.${type.split("/")[1]?.split("+")[0] ?? "bin"}`, { type }))
+    }
+    return files
+  } catch {
+    return null
+  }
+}
+
 /** How long `copied` stays true — long enough to read, short enough to not linger. */
 const COPIED_MS = 1400
 

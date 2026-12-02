@@ -77,6 +77,10 @@ import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import LpPopover from "./LpPopover.vue"
 import LpTooltip from "./LpTooltip.vue"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -94,8 +98,16 @@ const props = withDefaults(
      * add (the add button), picker (the add button's floating panel).
      */
     ui?: UiOverrides<ReactionsPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): on a reaction,
+     * Remove my reaction (or add it) and Copy emoji; everywhere, Add reaction
+     * with the choices. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the reactions'. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { choices: () => ["👍", "❤️", "😂", "🎉", "😮", "😢", "🔥", "👀"], max: 20, size: "md" },
+  { choices: () => ["👍", "❤️", "😂", "🎉", "😮", "😢", "🔥", "👀"], max: 20, size: "md", menu: true },
 )
 
 const emit = defineEmits<{
@@ -303,6 +315,37 @@ function float(emoji: string, origin: HTMLElement) {
     .finished.finally(() => ghost.remove())
 }
 
+// The reaction a right-click (or Shift+F10 on a focused pill) landed on.
+const pillAt = (target: Element | null) => target?.closest<HTMLElement>("[data-emoji]") ?? null
+function menuFor(m: UseMenuItems, target: Element): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const pill = pillAt(target)
+  const r = pill && props.items.find((x) => x.emoji === pill.dataset.emoji)
+  const out: ContextMenuItemDef[] = []
+  if (r) {
+    out.push(
+      { label: r.mine ? l.removeMine : `${l.addReaction} ${r.emoji}`, icon: r.mine ? "lucide:x" : "lucide:smile-plus", onSelect: () => toggle(r.emoji, pill) },
+      m.copyItem(r.emoji),
+    )
+  }
+  if (canAdd.value) {
+    out.push({
+      label: l.addReaction,
+      icon: "lucide:smile-plus",
+      separatorBefore: out.length > 0,
+      children: palette.value.map((c) => ({ label: `${c.char}  ${c.label}`, selected: !!props.items.find((x) => x.emoji === c.char)?.mine, onSelect: () => pick(c.char) })),
+    })
+  }
+  return out
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !props.disabled && (!!pillAt(target) || canAdd.value || !!props.menuItems?.length)) ? target : null
+  },
+  (m, target) => joinMenus(menuFor(m, target), props.menuItems),
+)
+
 function pillName(r: Reaction) {
   const base = labels.value.count.replace("{emoji}", r.emoji).replace("{count}", String(r.count))
   return r.mine ? `${base}, ${labels.value.mine}` : base
@@ -331,7 +374,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" data-part="root" v-bind="rest" :class="rootClass" role="group" :aria-label="labels.group" data-lp-reactions>
+  <div ref="root" data-part="root" v-bind="rest" :class="rootClass" role="group" :aria-label="labels.group" data-lp-reactions @contextmenu="menuHost.onContextMenu">
     <TransitionGroup
       enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
       enter-from-class="scale-50 opacity-0"
@@ -388,5 +431,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         @pick="(item, how) => pick(item.char ?? item.id, how.keep, how.from)"
       />
     </LpPopover>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>

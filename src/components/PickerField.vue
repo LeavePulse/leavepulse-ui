@@ -22,13 +22,14 @@ defineProps<{
   marker: string
 }>()
 const open = defineModel<boolean>("open")
-const emit = defineEmits<{ clear: []; blur: [event: FocusEvent] }>()
+// `menu`: a right-click (or Shift+F10) on the field, for the picker's own menu, which it mounts in the `menu` slot.
+const emit = defineEmits<{ clear: []; blur: [event: FocusEvent]; menu: [event: MouseEvent] }>()
 const { partId, onFocusOut } = useFieldBlur((event) => emit("blur", event))
 const attrs = useAttrs()
 </script>
 
 <template>
-  <div v-bind="{ [`data-lp-${marker}`]: '' }" data-part="root" :data-lp-field-part="partId" @focusout="onFocusOut" :class="mergeClass(ui.root, attrs.class as string)" :style="attrs.style as never">
+  <div v-bind="{ [`data-lp-${marker}`]: '' }" data-part="root" :data-lp-field-part="partId" @focusout="onFocusOut" :class="mergeClass(ui.root, attrs.class as string)" :style="attrs.style as never" @contextmenu="emit('menu', $event)">
     <LpPopover v-model:open="open" :data-lp-field-part="partId" @focusout="onFocusOut" align="start" :panel-class="ui.panel">
       <template #trigger>
         <button
@@ -57,5 +58,6 @@ const attrs = useAttrs()
     <button v-if="clearable" type="button" :aria-label="clearLabel" :class="ui.clear" data-part="clear" @click="$emit('clear')">
       <LpIcon name="lucide:x" :size="15" />
     </button>
+    <slot name="menu" />
   </div>
 </template>

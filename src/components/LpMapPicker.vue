@@ -36,6 +36,10 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 /** Wording of the map picker's controls. */
 export type MapPickerLabels = {
@@ -74,9 +78,18 @@ const props = withDefaults(
      * button), loader (the tiles-loading spinner), attribution.
      */
     ui?: UiOverrides<MapPickerPart>
+    /**
+     * The right-click menu on the map (also Shift+F10 / the menu key): Pick
+     * this place, Copy coordinates, Zoom in, Zoom out, Reset view. False
+     * leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the map's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   {
     ui: undefined,
+    menu: true,
     tiles: () => OSM_TILES,
     zoom: 13,
     center: () => ({ lat: 50.11, lon: 14.44 }),
@@ -489,6 +502,48 @@ function locate() {
   )
 }
 
+/** Back where the map started: on the pin (or `center`) at the first zoom. */
+function resetView() {
+  if (props.disabled) return
+  stopGlide()
+  mapCenter.value = props.modelValue ?? props.center
+  const target = clampZoom(props.zoom)
+  if (target !== level.value) {
+    level.value = target
+    pushLayer()
+    return
+  }
+  reanchor()
+  refreshTiles()
+}
+
+// Where on the map the menu was asked for: the pointer, or the middle from the keyboard.
+let menuAt = { x: 0, y: 0 }
+function onMapMenu(event: MouseEvent) {
+  const keyboard = event.clientX === 0 && event.clientY === 0
+  menuAt = keyboard ? { x: viewWidth.value / 2, y: viewHeight.value / 2 } : viewportPoint(event)
+  menuHost.onContextMenu(event)
+}
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const at = menuAt
+  const pinned = props.modelValue
+  return [
+    { label: l.pickHere, icon: "lucide:map-pin", onSelect: () => emit("update:modelValue", toLatLon(at)) },
+    { ...m.copyItem(pinned ? `${pinned.lat.toFixed(6)}, ${pinned.lon.toFixed(6)}` : "", l.copyCoordinates), icon: "lucide:crosshair" },
+    { label: text.value.zoomIn, icon: "lucide:zoom-in", separatorBefore: true, disabled: level.value >= maxZoom.value, onSelect: () => zoomBy(1, at) },
+    { label: text.value.zoomOut, icon: "lucide:zoom-out", disabled: level.value <= minZoom.value, onSelect: () => zoomBy(-1, at) },
+    { label: l.resetView, icon: "lucide:locate-fixed", onSelect: resetView },
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !props.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
+
 // A point set from outside (a suggestion picked in the form, say) recentres the
 // map; panning afterwards must not yank it back, so only the value is watched.
 watch(
@@ -579,6 +634,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       @wheel="onWheel"
       @dblclick="onDoubleClick"
       @keydown="onKeydown"
+      @contextmenu="onMapMenu"
     >
       <!-- Oldest level first, so an arriving one paints over the one it
            replaces and the swap has no gap to show through. -->
@@ -687,5 +743,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     >
       {{ props.tiles.attribution }}
     </p>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>

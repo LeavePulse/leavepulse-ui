@@ -18,6 +18,10 @@ import { useOptimisticToggle } from "../composables/useOptimisticToggle"
 import LpLoader from "./LpLoader.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -52,8 +56,18 @@ const props = withDefaults(
      * description.
      */
     ui?: UiOverrides<SwitchPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to
+     * default. False leaves the browser's own menu. Inside something with a
+     * menu of its own (a table row) the switch leaves it to that one.
+     */
+    menu?: boolean
+    /** The app's own items, below the switch's. */
+    menuItems?: ContextMenuItemDef[]
+    /** What the menu's "Reset to default" puts back. Default: off. */
+    defaultValue?: boolean
   }>(),
-  { palette: undefined, labelPosition: "end" },
+  { palette: undefined, labelPosition: "end", menu: true },
 )
 const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void
@@ -110,6 +124,20 @@ function onUpdate(value: boolean) {
   void set(value)
 }
 
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  return [
+    m.toggleItem(() => onUpdate(!props.modelValue)),
+    m.resetItem(() => onUpdate(!!props.defaultValue), !!props.modelValue === !!props.defaultValue),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event, true)
+    return target && (props.menu && !field.value.disabled && !pending.value) ? target : null
+  },
+  (m) => ({ title: props.label, items: joinMenus(menuFor(m), props.menuItems) }),
+)
+
 usePaletteControl({ label: () => props.label, disabled: () => field.value.disabled || pending.value, editorProps: () => ({ action: undefined, 'onUpdate:modelValue': onUpdate }) })
 </script>
 
@@ -120,6 +148,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
     :class="labelled ? [rootClass, field.disabled && 'cursor-not-allowed'] : 'contents'"
     :data-lp-switch="labelled ? '' : undefined"
     :data-part="labelled ? 'root' : undefined"
+    @contextmenu="menuHost.onContextMenu"
   >
     <span v-if="labelled && labelPosition === 'start'" :class="ui.label" data-part="label">
       <slot>{{ label }}</slot>
@@ -155,6 +184,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       <slot>{{ label }}</slot>
       <span v-if="description" :id="descriptionId" :class="ui.description" data-part="description">{{ description }}</span>
     </span>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </component>
   </FieldWrapper>
 </template>

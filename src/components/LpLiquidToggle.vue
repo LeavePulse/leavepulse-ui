@@ -26,6 +26,10 @@ import { computed, ref, useId, useSlots } from "vue"
 import { durationToken, prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useSound } from "../sound/useSound"
 
 const props = withDefaults(
@@ -34,8 +38,17 @@ const props = withDefaults(
     disabled?: boolean
     /** Class overrides per part: root, track (the switch itself), fill (the colour that pours in), thumb (the knob), label. */
     ui?: UiOverrides<LiquidTogglePart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to
+     * default. False leaves the browser's own menu.
+     */
+    menu?: boolean
+    /** The app's own items, below the toggle's. */
+    menuItems?: ContextMenuItemDef[]
+    /** What the menu's "Reset to default" puts back. Default: off. */
+    defaultValue?: boolean
   }>(),
-  { disabled: false, ui: undefined },
+  { disabled: false, ui: undefined, menu: true },
 )
 const on = defineModel<boolean>({ default: false })
 const sound = useSound()
@@ -65,6 +78,20 @@ function flip() {
   )
 }
 
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  return [
+    m.toggleItem(flip),
+    m.resetItem(() => on.value !== !!props.defaultValue && flip(), on.value === !!props.defaultValue),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event, true)
+    return target && (props.menu && !props.disabled) ? target : null
+  },
+  (m) => ({ title: props.label, items: joinMenus(menuFor(m), props.menuItems) }),
+)
+
 const ui = useUi<LiquidTogglePart>(
   "liquidToggle",
   () => ({
@@ -83,7 +110,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span :class="rootClass" data-lp-liquid-toggle data-part="root" :data-state="on ? 'on' : 'off'">
+  <span :class="rootClass" data-lp-liquid-toggle data-part="root" :data-state="on ? 'on' : 'off'" @contextmenu="menuHost.onContextMenu">
     <button
       v-bind="rest"
       type="button"
@@ -114,5 +141,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <span v-if="labelled" :id="labelId" :class="ui.label" data-part="label" @click="flip">
       <slot>{{ label }}</slot>
     </span>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </span>
 </template>

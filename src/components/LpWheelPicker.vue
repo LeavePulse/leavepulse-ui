@@ -34,6 +34,10 @@ import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -47,8 +51,22 @@ const props = withDefaults(
     disabled?: boolean
     /** Class overrides per part: root, window (the frame the chosen row sits in), list (the turning drum), option (one row). */
     ui?: UiOverrides<WheelPickerPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Copy the chosen
+     * row, Reset to default, First, Last. False leaves the browser's own menu.
+     * Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the drum's. */
+    menuItems?: ContextMenuItemDef[]
+    /**
+     * What the menu's "Reset to default" puts back: one of the options' values.
+     * Typed wide, not as the options' own type: a generic prop here confused the
+     * template's types.
+     */
+    defaultValue?: string | number
   }>(),
-  { rows: 5, rowHeight: 36, ui: undefined },
+  { rows: 5, rowHeight: 36, ui: undefined, menu: true },
 )
 
 const model = defineModel<T>()
@@ -153,6 +171,28 @@ function pickRow(index: number) {
   model.value = rows.value[index]!.value
 }
 
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const list = rows.value
+  const first = list.findIndex((r) => !r.disabled)
+  let last = list.length - 1
+  while (last >= 0 && list[last]!.disabled) last--
+  const reset = props.defaultValue as T | undefined
+  return [
+    m.copyItem(list[selectedIndex.value]?.label ?? ""),
+    ...(reset === undefined ? [] : [m.resetItem(() => (model.value = reset), model.value === reset)]),
+    { label: l.first, icon: "lucide:arrow-up-to-line", separatorBefore: true, disabled: first < 0 || selectedIndex.value === first, onSelect: () => step(-list.length) },
+    { label: l.last, icon: "lucide:arrow-down-to-line", disabled: last < 0 || selectedIndex.value === last, onSelect: () => step(list.length) },
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !props.disabled) ? target : null
+  },
+  (m) => ({ title: props.label, items: joinMenus(menuFor(m), props.menuItems) }),
+)
+
 // The model moved (a key, a press, the app): turn the drum to it.
 watch(selectedIndex, async (index) => {
   await nextTick()
@@ -206,7 +246,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" :style="{ height: `${visible * rowHeight}px` }" data-lp-wheel-picker data-part="root">
+  <div v-bind="rest" :class="rootClass" :style="{ height: `${visible * rowHeight}px` }" data-lp-wheel-picker data-part="root" @contextmenu="menuHost.onContextMenu">
     <!-- The window the chosen row sits in. -->
     <div
       :class="ui.window"
@@ -246,5 +286,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         {{ row.label }}
       </div>
     </div>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>

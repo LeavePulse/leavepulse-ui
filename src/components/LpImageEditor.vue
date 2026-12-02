@@ -48,7 +48,10 @@ import { useHotkeys } from "../composables/useHotkeys"
 import { useReveal } from "../composables/useReveal"
 import { useZoomPan } from "../composables/useZoomPan"
 import LpButton from "./LpButton.vue"
-import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import { keepRightPress, LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
 import LpIcon from "./LpIcon.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -112,14 +115,32 @@ const props = withDefaults(
      * reading), reset (the reset button).
      */
     ui?: UiOverrides<ImageEditorPart>
+    /**
+     * The right-click menu on the picture (also Shift+F10 / the menu key):
+     * Rotate left, Rotate right, Zoom in, Zoom out, the crop's Aspect ratio,
+     * Reset. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the editor's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { ui: undefined, aspect: "free", maxEdge: 2400, type: "image/jpeg", quality: 0.9, labels: () => ({}), animate: true },
+  { ui: undefined, aspect: "free", maxEdge: 2400, type: "image/jpeg", quality: 0.9, labels: () => ({}), animate: true, menu: true },
 )
 
 const emit = defineEmits<{
   /** The picture could not be opened, or (cause "cors") its crop cannot be exported. */
   (e: "error", error: ImageEditorError): void
+  /** The menu changed the crop's shape: bind `v-model:aspect` to keep it. */
+  (e: "update:aspect", aspect: ImageEditorAspect): void
 }>()
+
+type ImageEditorAspect = "free" | "square" | "4:3" | "3:4" | "16:9" | number
+// The shape in force: the prop's, until the menu picks another (`update:aspect` says so).
+const aspect = ref<ImageEditorAspect>(props.aspect)
+watch(
+  () => props.aspect,
+  (value) => (aspect.value = value),
+)
 
 // Same rule as the rest of the kit: the entrance belongs to arrival, not to
 // mount. An editor inside a dialog that opens a minute later still draws.
@@ -356,8 +377,8 @@ function reset() {
  */
 /** Shape of the frame, after the rotation has been applied. */
 const boxRatio = computed(() => {
-  if (typeof props.aspect === "number" && props.aspect > 0) return props.aspect
-  const ratio = ASPECTS[props.aspect as string]
+  if (typeof aspect.value === "number" && aspect.value > 0) return aspect.value
+  const ratio = ASPECTS[aspect.value as string]
   if (ratio) return ratio
   const size = sourceSize.value
   if (!size) return 1
@@ -421,7 +442,7 @@ async function exportImage(): Promise<Blob | null> {
   const size = sourceSize.value
   const frame = viewport.value
   if (!picture || !size || !frame) return null
-  if (!edited.value && props.aspect === "free") return null
+  if (!edited.value && aspect.value === "free") return null
   if (tainted.value) {
     fail("cors")
     return null
@@ -547,6 +568,42 @@ const SHORTCUTS = [
   { keys: ["0"], label: "Reset" },
 ] as const
 
+// The menu says what the toolbar says, in the editor's own words (scope "imageEditor").
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const named: Record<string, string> = { free: l.aspectFree, square: l.aspectSquare }
+  const shapes: ImageEditorAspect[] = ["free", "square", "4:3", "3:4", "16:9"]
+  if (typeof aspect.value === "number") shapes.push(aspect.value)
+  const setAspect = (value: ImageEditorAspect) => {
+    aspect.value = value
+    emit("update:aspect", value)
+  }
+  return [
+    { label: text.value.rotateLeft, icon: "lucide:rotate-ccw", onSelect: () => rotate(-90) },
+    { label: text.value.rotateRight, icon: "lucide:rotate-cw", onSelect: () => rotate(90) },
+    { label: text.value.zoomIn, icon: "lucide:zoom-in", separatorBefore: true, onSelect: () => zoom.zoomBy(1.2) },
+    { label: text.value.zoomOut, icon: "lucide:zoom-out", disabled: zoom.scale.value <= 1, onSelect: () => zoom.zoomBy(1 / 1.2) },
+    {
+      label: l.aspect,
+      icon: "lucide:crop",
+      separatorBefore: true,
+      children: m.choiceItems(
+        shapes.map((value) => ({ value, label: typeof value === "number" ? value.toFixed(2) : (named[value] ?? value) })),
+        (value) => value === aspect.value,
+        setAspect,
+      ),
+    },
+    m.resetItem(reset, !edited.value, text.value.reset),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !!source.value) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
+
 defineExpose({ export: exportImage, reset, edited, shortcuts: SHORTCUTS })
 
 // The editor lays out canvas and controls on a fixed gap, which a narrow panel has to tighten.
@@ -592,6 +649,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       @pointermove="zoom.onPointerMove"
       @pointerup="zoom.onPointerUp"
       @pointercancel="zoom.onPointerUp"
+      @pointerdown.capture="menu && keepRightPress($event)"
+      @contextmenu="menuHost.onContextMenu"
     >
       <img
         v-if="objectUrl"
@@ -711,6 +770,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         {{ text.reset }}
       </LpButton>
     </div>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>
 

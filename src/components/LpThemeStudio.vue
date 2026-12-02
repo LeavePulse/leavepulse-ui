@@ -33,6 +33,10 @@ import LpSegmented from "./LpSegmented.vue"
 import LpDisclosure from "./LpDisclosure.vue"
 import LpThemeProvider from "./LpThemeProvider.vue"
 import LpThemeStudioSection from "./LpThemeStudioSection.vue"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { withBrand } from "../theme/define"
 
 export type ThemeStudioPart = "themes" | "brand" | "corners" | "size" | "motion" | "export"
@@ -58,7 +62,7 @@ export interface ThemeStudioLabels extends Record<string, string> {
   export: string
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** A studio from useThemeStudio; by default the shared one for `storageKey`. */
   studio?: ThemeStudio
   /** Base themes, when the panel makes its own studio. */
@@ -77,7 +81,15 @@ const props = defineProps<{
    * fold's heading), exportBody (inside the fold), code (the exported code).
    */
   ui?: UiOverrides<ThemeStudioUiPart>
-}>()
+  /**
+   * The right-click menu (also Shift+F10 / the menu key): on a row, Reset to
+   * default and Copy its setting; everywhere, Reset all and Copy as JSON.
+   * False leaves the browser's own menu. Words: scope "menu".
+   */
+  menu?: boolean
+  /** The app's own items, below the studio's. */
+  menuItems?: ContextMenuItemDef[]
+}>(), { menu: true })
 
 const studio = props.studio ?? useThemeStudio({ themes: props.themes, storageKey: props.storageKey })
 const { state, brand, changed, exported } = studio
@@ -165,10 +177,48 @@ const Miniature: FunctionalComponent<{ theme: TokenSet }> = (p) =>
 const tuneTo = <K extends keyof Omit<StudioState, "theme">>(key: K, value: string) => studio.tune({ [key]: value } as Partial<StudioState>)
 
 usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
+
+/*
+ * One menu for the whole panel. A right-click on one of the studio's own rows
+ * (marked data-studio-row) also offers that row's Reset and Copy; the rows'
+ * segmented switches have menus of their own. A row the app adds answers
+ * itself when it is given `reset` or `value` (LpThemeStudioSection).
+ */
+const TUNING_DEFAULTS = { corners: "default", size: "default", motion: "normal" } as const
+type StudioRow = "themes" | "brand" | keyof typeof TUNING_DEFAULTS
+function rowMenu(row: StudioRow | undefined): { value: string; reset?: () => void; atDefault?: boolean } | null {
+  const s = state.value
+  if (row === "themes") return { value: s.theme === STUDIO_SYSTEM ? text.value.system : s.theme }
+  if (row === "brand") return { value: brand.value, reset: () => studio.tune({ brand: null }), atDefault: !s.brand }
+  if (row && row in TUNING_DEFAULTS) {
+    const fallback = TUNING_DEFAULTS[row]
+    return { value: text.value[s[row]] ?? s[row], reset: () => tuneTo(row, fallback), atDefault: s[row] === fallback }
+  }
+  return null
+}
+function menuFor(m: UseMenuItems, target: Element): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const row = rowMenu(target?.closest<HTMLElement>("[data-studio-row]")?.dataset.studioRow as StudioRow | undefined)
+  const own: ContextMenuItemDef[] = row
+    ? [...(row.reset ? [m.resetItem(row.reset, row.atDefault)] : []), m.copyItem(row.value)]
+    : []
+  return [
+    ...own,
+    { ...m.resetItem(() => studio.reset(), !changed.value, l.resetAll), separatorBefore: own.length > 0 },
+    { ...m.copyItem(exported.value.json, l.copyJson), icon: "lucide:file-json" },
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu) ? target : null
+  },
+  (m, target) => joinMenus(menuFor(m, target), props.menuItems),
+)
 </script>
 
 <template>
-  <div :class="ui.root" data-lp-theme-studio data-part="root">
+  <div :class="ui.root" data-lp-theme-studio data-part="root" @contextmenu="menuHost.onContextMenu">
     <!-- An app that titles the studio itself (a settings section) passes an
          empty title; the row then shows only while Reset has something to undo. -->
     <div v-if="text.title || changed" :class="ui.header" data-part="header">
@@ -180,7 +230,7 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
 
     <slot name="start" :studio="studio" />
 
-    <LpThemeStudioSection v-if="shows('themes')" :label="text.themes">
+    <LpThemeStudioSection v-if="shows('themes')" :label="text.themes" data-studio-row="themes">
       <div :class="ui.themes" data-part="themes">
         <!-- Follows the OS between its pair: both halves, split corner to corner. -->
         <button
@@ -214,7 +264,7 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
       </div>
     </LpThemeStudioSection>
 
-    <LpThemeStudioSection v-if="shows('brand')" :label="text.brand">
+    <LpThemeStudioSection v-if="shows('brand')" :label="text.brand" data-studio-row="brand">
       <div :class="ui.swatches" data-part="swatches">
         <button
           v-for="color in swatches"
@@ -240,25 +290,28 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
     </LpThemeStudioSection>
 
     <div v-if="shows('corners') || shows('size') || shows('motion')" :class="ui.tuning" data-part="tuning">
-      <LpThemeStudioSection v-if="shows('corners')" inline :label="text.corners">
+      <LpThemeStudioSection v-if="shows('corners')" inline :label="text.corners" data-studio-row="corners">
         <LpSegmented
           :model-value="state.corners"
+          :default-value="TUNING_DEFAULTS.corners"
           size="sm"
           :options="[{ value: 'sharp', label: text.sharp }, { value: 'default', label: text.default }, { value: 'round', label: text.round }]"
           @update:model-value="tuneTo('corners', $event)"
         />
       </LpThemeStudioSection>
-      <LpThemeStudioSection v-if="shows('size')" inline :label="text.size">
+      <LpThemeStudioSection v-if="shows('size')" inline :label="text.size" data-studio-row="size">
         <LpSegmented
           :model-value="state.size"
+          :default-value="TUNING_DEFAULTS.size"
           size="sm"
           :options="[{ value: 'compact', label: text.compact }, { value: 'default', label: text.default }, { value: 'comfortable', label: text.comfortable }]"
           @update:model-value="tuneTo('size', $event)"
         />
       </LpThemeStudioSection>
-      <LpThemeStudioSection v-if="shows('motion')" inline :label="text.motion">
+      <LpThemeStudioSection v-if="shows('motion')" inline :label="text.motion" data-studio-row="motion">
         <LpSegmented
           :model-value="state.motion"
+          :default-value="TUNING_DEFAULTS.motion"
           size="sm"
           :options="[{ value: 'fast', label: text.fast }, { value: 'normal', label: text.normal }, { value: 'slow', label: text.slow }]"
           @update:model-value="tuneTo('motion', $event)"
@@ -291,5 +344,6 @@ usePaletteTheme(() => studio ?? undefined, { hide: props.hide })
         />
       </div>
     </LpDisclosure>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>

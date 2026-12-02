@@ -37,7 +37,11 @@ import { focusLeft, useOwnField, mergeDescribedBy } from "../composables/useFiel
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useWheelValue } from "../composables/useWheelValue"
 import LpIcon from "./LpIcon.vue"
-import { parseTimeOfDay, timeOfDay } from "./timeOfDay"
+import { formatTimeOfDay, parseTimeOfDay, timeOfDay } from "./timeOfDay"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -62,8 +66,15 @@ const props = withDefaults(
     invertWheelChange?: boolean
     /** Class overrides per part: root (the field box), icon (the clock), segment (an hour, minute or AM/PM), literal (the ":" between). */
     ui?: UiOverrides<TimeFieldPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Now, Copy, Paste,
+     * Clear. False leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the field's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { palette: undefined, size: "md", hourCycle: 24, icon: true, ui: undefined },
+  { palette: undefined, size: "md", hourCycle: 24, icon: true, ui: undefined, menu: true },
 )
 
 const emit = defineEmits<{
@@ -91,6 +102,28 @@ function onUpdate(next: unknown) {
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid,
   disabled: props.disabled,
 }))
+
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const now = new Date()
+  const current = timeOfDay(now.getHours(), now.getMinutes())
+  const set = (text: string) => {
+    const minutes = parseTimeOfDay(text.trim())
+    if (minutes !== undefined) emit("update:modelValue", formatTimeOfDay(minutes))
+  }
+  return [
+    { label: m.labels.value.now, icon: "lucide:clock", disabled: props.modelValue === current, onSelect: () => emit("update:modelValue", current) },
+    { ...m.copyItem(props.modelValue ?? ""), separatorBefore: true },
+    m.pasteItem(set),
+    m.clearItem(() => emit("update:modelValue", undefined), !props.modelValue),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
 
 const shellSize = CONTROL_SIZE
 
@@ -183,6 +216,7 @@ function passEscape(event: KeyboardEvent) {
     @update:model-value="onUpdate"
     @focusout="onFocusOut"
     @wheel="onWheel"
+    @contextmenu="menuHost.onContextMenu"
   >
     <LpIcon v-if="icon" name="lucide:clock" :size="15" :class="ui.icon" data-part="icon" />
     <!-- Indexed keys: in 12-hour mode the segments hold two "literal" parts
@@ -200,6 +234,7 @@ function passEscape(event: KeyboardEvent) {
         {{ item.value }}
       </TimeFieldInput>
     </template>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </TimeFieldRoot>
   </FieldWrapper>
 </template>

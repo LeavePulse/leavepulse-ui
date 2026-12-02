@@ -33,6 +33,10 @@ import LpProgress from "./LpProgress.vue"
 import LpSegmented from "./LpSegmented.vue"
 import LpVideoTrim from "./LpVideoTrim.vue"
 import type { TimeRange } from "./videoTrim"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 /** The compressor's parts, for its `ui` prop, `lpConfig({ ui: { videoCompress } })` and `[data-part]` CSS. */
@@ -81,8 +85,16 @@ const props = withDefaults(
      * (the encoding bar's block), progressLabel, actions (the button row).
      */
     ui?: UiOverrides<VideoCompressPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Reset trim, the
+     * Quality presets, Cancel while encoding. False leaves the browser's own
+     * menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the compressor's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
-  { ui: undefined, presets: undefined, maxClip: undefined, labels: () => ({}) },
+  { ui: undefined, presets: undefined, maxClip: undefined, labels: () => ({}), menu: true },
 )
 
 const preset = defineModel<string>("preset", { default: "p720" })
@@ -213,6 +225,30 @@ function cancel(): void {
   controller?.abort()
 }
 
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const l = m.labels.value
+  if (busy.value) return [{ label: text.value.cancel, icon: "lucide:circle-x", onSelect: cancel }]
+  const locked = !!props.disabled
+  return [
+    { label: l.resetTrim, icon: "lucide:scissors", disabled: locked || !trimmed.value, onSelect: () => (range.value = null) },
+    ...(supported.value === false
+      ? []
+      : [{
+          label: text.value.quality,
+          icon: "lucide:gauge",
+          disabled: locked,
+          children: m.choiceItems(choices.value.map((p) => ({ value: p.key, label: p.label })), (key) => key === preset.value, (key) => (preset.value = key)),
+        }]),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
+
 const percent = computed(() => Math.round((progress.value ?? 0) * 100))
 
 const ui = useUi<VideoCompressPart>(
@@ -235,7 +271,7 @@ const ui = useUi<VideoCompressPart>(
 </script>
 
 <template>
-  <div :class="ui.root" data-lp-video-compress data-part="root">
+  <div :class="ui.root" data-lp-video-compress data-part="root" @contextmenu="menuHost.onContextMenu">
     <LpVideoTrim v-model:range="range" :src="url" :max-clip="maxClip" :disabled="disabled || busy" :class="ui.trim || undefined" data-part="trim" />
     <div v-if="supported !== false" :class="ui.quality" data-part="quality">
       <span :class="ui.label" data-part="label">{{ text.quality }}</span>
@@ -266,5 +302,6 @@ const ui = useUi<VideoCompressPart>(
         <LpButton v-if="supported !== false" :disabled="disabled || !info || !worthIt" @click="shrink">{{ text.shrink }}</LpButton>
       </template>
     </div>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>

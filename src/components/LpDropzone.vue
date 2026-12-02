@@ -48,6 +48,10 @@ import { HINT_SIGNALS, noteDropzone } from "../composables/hintSignals"
 import { hints } from "../composables/useHints"
 import { useLabels } from "../composables/useLpConfig"
 import FileRefusals, { FILE_REFUSALS_UI } from "./FileRefusals.vue"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
@@ -130,8 +134,17 @@ const props = withDefaults(
      * refused files), refused (each refused file's chip).
      */
     ui?: UiOverrides<DropzonePart>
+    /**
+     * The right-click menu on the zone (also Shift+F10 / the menu key):
+     * Browse files, Paste from clipboard, Clear refused files. False leaves
+     * the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the zone's. */
+    menuItems?: ContextMenuItemDef[]
   }>(),
   {
+    menu: true,
     accept: "",
     multiple: false,
     icon: "lucide:upload",
@@ -429,6 +442,24 @@ onBeforeUnmount(() => {
   listen(false)
 })
 
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  return [
+    { label: m.labels.value.browse, icon: "lucide:folder-open", onSelect: () => input.value?.click() },
+    m.pasteFilesItem((files) => {
+      direct()
+      take(files)
+    }),
+    ...(props.refusals ? [{ ...m.clearItem(() => refusals.value?.clear(), !refusals.value?.count, m.labels.value.clearRefused), separatorBefore: true }] : []),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !props.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
+
 defineExpose({ browse: () => input.value?.click(), link: startLink })
 
 // The zone is a full-width block with generous padding by default, which is
@@ -498,6 +529,7 @@ const guardOutside = useOutsideGuard()
     @dragover.prevent="onDragOver"
     @dragleave="onDragLeave"
     @drop.prevent="onDrop"
+    @contextmenu="menuHost.onContextMenu"
   >
     <button
       ref="pressTarget"
@@ -617,6 +649,7 @@ const guardOutside = useOutsideGuard()
       @change="onPicked"
       @click.stop
     >
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
 </template>
 

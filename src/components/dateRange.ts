@@ -209,3 +209,54 @@ export function allowedRange(range: DateRange, rules: RangeRules = {}): DateRang
     }) ?? undefined
   )
 }
+
+/** Today in the local zone, as the calendars write a day. */
+export function todayIso(): string {
+  return today(getLocalTimeZone()).toString()
+}
+
+function isoDay(year: number, month: number, day: number): string | null {
+  if (month < 1 || month > 12 || day < 1 || year < 1) return null
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (date.getUTCMonth() !== month - 1) return null
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+}
+
+/**
+ * The day in a pasted text, as "YYYY-MM-DD", or null. Reads ISO (a time after
+ * it is ignored), day-first with dots ("02.12.2026", as most of Europe writes
+ * it), and what the browser's own date parser takes with a month name or
+ * slashes ("Dec 2, 2026", "12/2/2026"). A bare number is not a date.
+ */
+export function dayFromText(text: string): string | null {
+  const t = text.trim()
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/.exec(t)
+  if (iso) return isoDay(Number(iso[1]), Number(iso[2]), Number(iso[3]))
+  const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t)
+  if (dotted) return isoDay(Number(dotted[3]), Number(dotted[2]), Number(dotted[1]))
+  if (!/[a-z]|\//i.test(t)) return null
+  const parsed = Date.parse(t)
+  if (Number.isNaN(parsed)) return null
+  const d = new Date(parsed)
+  return isoDay(d.getFullYear(), d.getMonth() + 1, d.getDate())
+}
+
+/** A day written out in full for the reader ("2 December 2026"), for copying. */
+export function formatDay(iso: string, locale?: string): string {
+  const day = parseIsoDay(iso)
+  return day ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(day.toDate("UTC")) : ""
+}
+
+/** The week around a day, Monday to Sunday: a range calendar menu's "This week". */
+export function weekOf(iso: string): DateRange | undefined {
+  const day = parseIsoDay(iso)
+  if (!day) return undefined
+  const monday = day.subtract({ days: (day.toDate("UTC").getUTCDay() + 6) % 7 })
+  return span(monday, monday.add({ days: 6 }))
+}
+
+/** The month around a day, first to last: "This month". */
+export function monthOf(iso: string): DateRange | undefined {
+  const day = parseIsoDay(iso)
+  return day ? span(startOfMonth(day), endOfMonth(day)) : undefined
+}

@@ -43,7 +43,11 @@ import { useLocale } from "../composables/useLocale"
 import { useLabels } from "../composables/useLpConfig"
 import { pickerFieldUi, useCloseAfterPick, type CalendarLabels, type PickerFieldProps } from "./calendar"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { type DatePreset, dayAllowed, defaultDatePresets } from "./dateRange"
+import { type DatePreset, dayAllowed, dayFromText, defaultDatePresets, todayIso } from "./dateRange"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpCalendar from "./LpCalendar.vue"
 import LpIcon from "./LpIcon.vue"
 import PickerField from "./PickerField.vue"
@@ -89,6 +93,7 @@ const props = withDefaults(
     size: "md",
     format: () => ({ year: "numeric", month: "short", day: "numeric" }),
     defaultTime: "00:00",
+    menu: true,
   },
 )
 
@@ -197,6 +202,26 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
   selected: !!day.value && day.value === preset.date(),
   select: () => pickPreset(preset),
 })))
+
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const now = todayIso()
+  const pick = (iso: string | null) => iso && dayAllowed(iso, props) && onPick(iso)
+  return m.dayItems({
+    shown: display.value,
+    iso: props.modelValue,
+    today: () => pick(now),
+    todayDisabled: day.value === now || !dayAllowed(now, props),
+    paste: (text) => pick(dayFromText(text)),
+    clear: props.clearable ? clear : undefined,
+  })
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
 </script>
 
 <template>
@@ -216,7 +241,9 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
     :presets="presetOptions"
     @clear="clear"
     @blur="emit('blur', $event)"
+    @menu="menuHost.onContextMenu"
   >
+    <template #menu><LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" /></template>
     <div class="flex flex-col">
       <LpCalendar
         :model-value="day"

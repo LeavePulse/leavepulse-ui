@@ -17,14 +17,18 @@ import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { useRepeater, type RepeaterItemKey } from "../composables/useRepeater"
+import { copyItem, useRepeater, type RepeaterItemKey } from "../composables/useRepeater"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpShift from "./LpShift.vue"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** Return a fresh item when Add is pressed. Data and validation remain the caller's. */
   createItem: () => T
   /** Stable business key for immutable reloads; omitted, object identity keeps unsaved rows stable. */
@@ -42,7 +46,20 @@ const props = defineProps<{
    * (an item's remove button), empty (the line shown with no items).
    */
   ui?: UiOverrides<RepeaterPart>
-}>()
+  /**
+   * The right-click menu (also Shift+F10 / the menu key): on a row,
+   * Duplicate, Move up, Move down, Remove; everywhere, Add. False leaves the
+   * browser's own menu. Words: scope "menu", and the repeater's own.
+   */
+  menu?: boolean
+  /** The app's own items, below the repeater's. */
+  menuItems?: ContextMenuItemDef[]
+  /**
+   * The copy "Duplicate" inserts. By default a deep copy of plain data; with
+   * an `itemKey` there is no Duplicate unless this gives the copy a key of its own.
+   */
+  duplicateItem?: (item: T) => T
+}>(), { menu: true })
 const model = defineModel<T[]>({ default: () => [] })
 defineSlots<{
   default?(props: { item: T; index: number; disabled: boolean; update: (item: T) => void; remove: () => void }): unknown
@@ -101,7 +118,46 @@ async function remove(index: number) {
   if (model.value.length) focusRow(Math.min(index, model.value.length - 1))
   else (addButton.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true })
 }
-defineExpose({ add, remove, update: list.update })
+// The row a right-click (or Shift+F10 inside one) landed on, by its place among the rows still there.
+function rowIndexOf(target: Element | null): number {
+  const row = target?.closest<HTMLElement>("[data-lp-repeater-row]")
+  if (!row) return -1
+  for (let i = 0; ; i++) {
+    const at = rowAt(i)
+    if (!at) return -1
+    if (at === row) return i
+  }
+}
+async function moveRow(from: number, to: number) {
+  list.move(from, to)
+  await nextTick()
+  focusRow(to)
+}
+function menuFor(m: UseMenuItems, target: Element): ContextMenuItemDef[] {
+  const l = m.labels.value
+  const index = rowIndexOf(target)
+  const count = model.value.length
+  const item = model.value[index]
+  const copy = props.duplicateItem ?? (props.itemKey === undefined ? copyItem : undefined)
+  const own: ContextMenuItemDef[] = item === undefined
+    ? []
+    : [
+        ...(copy ? [{ label: l.duplicate, icon: "lucide:copy", onSelect: () => list.duplicate(index, copy(item)) }] : []),
+        { label: l.moveUp, icon: "lucide:arrow-up", disabled: index === 0, onSelect: () => void moveRow(index, index - 1) },
+        { label: l.moveDown, icon: "lucide:arrow-down", disabled: index === count - 1, onSelect: () => void moveRow(index, index + 1) },
+        { label: l.remove, icon: "lucide:trash-2", danger: true, onSelect: () => void remove(index) },
+      ]
+  return [...own, { label: text.value.add, icon: "lucide:plus", separatorBefore: own.length > 0, onSelect: () => void add() }]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m, target) => joinMenus(menuFor(m, target), props.menuItems),
+)
+
+defineExpose({ add, remove, update: list.update, move: list.move })
 const ui = useUi<RepeaterPart>(
   "repeater",
   () => ({
@@ -131,6 +187,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
     :class="rootClass"
     data-lp-repeater
     data-part="root"
+    @contextmenu="menuHost.onContextMenu"
   >
     <div :class="ui.header" data-part="header">
       <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
@@ -153,6 +210,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
         </TransitionGroup>
       </div>
     </LpShift>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>
   </FieldWrapper>
 </template>

@@ -45,6 +45,10 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { nodeWindow } from "../composables/realm"
 import { PILL, PILL_ANCHOR, SLIDER_GLIDE, WAKE_BARS, WAKE_RISE, stretchShift, stretchTrack, useSliderDrag, useSliderWheel, useValuePill, useWake } from "./slider"
+import { keepRightPress, LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -86,8 +90,18 @@ const props = withDefaults(
      * wake's bars), pill (the value tag over the knob).
      */
     ui?: UiOverrides<SliderPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): Copy the reading,
+     * Reset to default, Set to minimum, Set to maximum. False leaves the
+     * browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the slider's. */
+    menuItems?: ContextMenuItemDef[]
+    /** What the menu's "Reset to default" puts back. */
+    defaultValue?: number
   }>(),
-  { palette: undefined, modelValue: 0, min: 0, max: 100, step: 1, variant: "rail", valuePill: false, lag: 50, rubber: false },
+  { palette: undefined, modelValue: 0, min: 0, max: 100, step: 1, variant: "rail", valuePill: false, lag: 50, rubber: false, menu: true },
 )
 
 const emit = defineEmits<{
@@ -235,6 +249,30 @@ const bars = computed(() => {
   return wake.energy.value.map((e, i) => ({ lit: (i + 0.5) / WAKE_BARS <= f, rise: 1 + WAKE_RISE * e }))
 })
 
+// A value the menu sets lands as a finished move: `change` follows, as after a drag.
+function setFromMenu(value: number) {
+  onUpdate([value])
+  onCommit([value])
+}
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  const read = (n: number) => (props.format ? props.format(n) : formatNumber(n, locale.value))
+  const reset = props.defaultValue
+  const [low, high] = m.boundItems(props.min, props.max, props.modelValue, read, setFromMenu)
+  return [
+    m.copyItem(reading.value),
+    ...(reset === undefined ? [] : [m.resetItem(() => setFromMenu(reset), props.modelValue === reset)]),
+    { ...low!, separatorBefore: true },
+    high!,
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => ({ title: props.label || props.ariaLabel, items: joinMenus(menuFor(m), props.menuItems) }),
+)
+
 usePaletteControl({ disabled: () => field.value.disabled })
 </script>
 
@@ -253,6 +291,8 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :data-dragging="dragging || wheel.wheeling.value || undefined"
     :data-variant="variant"
     data-lp-slider
+    @pointerdown.capture="menu && keepRightPress($event)"
+    @contextmenu="menuHost.onContextMenu"
     @pointerdown="onPointerDown"
     @wheel="wheel.onWheel"
     @update:model-value="onUpdate"
@@ -316,6 +356,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     <span v-if="valuePill && variant !== 'field'" :class="PILL_ANCHOR" :style="pillStyle" aria-hidden="true">
       <span :class="ui.pill" data-part="pill">{{ reading }}</span>
     </span>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </SliderRoot>
   </FieldWrapper>
 </template>

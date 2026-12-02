@@ -41,6 +41,10 @@ import { useJellyPill, usePillMode, type PillMode } from "../composables/useJell
 import AttentionDot from "./AttentionDot.vue"
 import LpIcon from "./LpIcon.vue"
 import type { LpOptionBase } from "./options"
+import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
+import { joinMenus } from "./menuText"
+import type { UseMenuItems } from "./menuItems"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 
 /** `icon` shows before the label, or alone for an icon-only segment. */
 export interface SegmentedOption extends LpOptionBase<string> {
@@ -85,8 +89,18 @@ const props = withDefaults(
     pill?: PillMode
     /** Classes for the parts: root, item, pill, icon, label. */
     ui?: UiOverrides<SegmentedPart>
+    /**
+     * The right-click menu (also Shift+F10 / the menu key): the options as
+     * one-of items (tick-boxes with `multiple`), Reset to default. False
+     * leaves the browser's own menu. Words: scope "menu".
+     */
+    menu?: boolean
+    /** The app's own items, below the bar's. */
+    menuItems?: ContextMenuItemDef[]
+    /** What the menu's "Reset to default" puts back. */
+    defaultValue?: Multiple extends true ? string[] : string
   }>(),
-  { palette: undefined, size: "md", block: false, hoverFollow: true, multiple: undefined, pill: undefined },
+  { palette: undefined, size: "md", block: false, hoverFollow: true, multiple: undefined, pill: undefined, menu: true, defaultValue: undefined },
 )
 
 const emit = defineEmits<{
@@ -179,6 +193,32 @@ function releaseFocusAfterPointer(event: PointerEvent) {
   if (isHTMLElement(target)) target.blur()
 }
 
+type Value = Multiple extends true ? string[] : string
+const sameValue = (a: unknown, b: unknown) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v) => b.includes(v)) : a === b)
+function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
+  return [
+    ...m.choiceItems(
+      props.options.map((o) => ({ value: o.value, label: o.label ?? o.ariaLabel, icon: o.icon, disabled: o.disabled })),
+      isOn,
+      (value) =>
+        isMultiple.value
+          ? emit("update:modelValue", (isOn(value) ? (props.modelValue as string[]).filter((v) => v !== value) : props.options.map((o) => o.value).filter((v) => v === value || isOn(v))) as Value)
+          : onChange(value),
+      isMultiple.value,
+    ),
+    ...(props.defaultValue === undefined
+      ? []
+      : [{ ...m.resetItem(() => emit("update:modelValue", props.defaultValue as Value), sameValue(props.modelValue, props.defaultValue)), separatorBefore: true }]),
+  ]
+}
+const menuHost = useMenuHost(
+  (event) => {
+    const target = menuTarget(event)
+    return target && (props.menu && !field.value.disabled) ? target : null
+  },
+  (m) => joinMenus(menuFor(m), props.menuItems),
+)
+
 usePaletteControl({ disabled: () => field.value.disabled })
 </script>
 
@@ -197,6 +237,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :aria-invalid="field.invalid || undefined"
     @update:model-value="onChange"
     @pointerleave="hovered = null"
+    @contextmenu="menuHost.onContextMenu"
   >
     <!-- The jelly pill: one box for the bar, its edges on two springs. -->
     <span
@@ -242,6 +283,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       <span v-if="opt.label" :class="ui.label" data-part="label">{{ opt.label }}</span>
       <AttentionDot v-if="opt.dot && opt.label" class="mt-1.5" />
     </ToggleGroupItem>
+    <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </ToggleGroupRoot>
   </FieldWrapper>
 </template>
