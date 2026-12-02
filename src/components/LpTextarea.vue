@@ -2,7 +2,28 @@
 export default { inheritAttrs: false }
 
 /** The textarea's parts, for its `ui` prop, `lpConfig({ ui: { textarea } })` and `[data-part]` CSS. */
-export type TextareaPart = "control" | "counter"
+export type TextareaPart =
+  | "control"
+  | "counter"
+  | "files"
+  | "file"
+  | "thumb"
+  | "fileIcon"
+  | "fileName"
+  | "fileSize"
+  | "remove"
+  | "attach"
+  | "drop"
+
+/** Wording of LpTextarea's attachments. */
+export type TextareaLabels = {
+  /** The paperclip. */
+  attach: string
+  /** A file chip's remove button: "Remove {name}". */
+  remove: string
+  /** Shown over the box while files are dragged onto it. */
+  drop: string
+}
 </script>
 
 <script setup lang="ts">
@@ -15,6 +36,14 @@ import FieldWrapper from "./FieldWrapper.vue"
 import CharCounter from "./CharCounter.vue"
 import { useTextHistory } from "../composables/useTextHistory"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useAttachments } from "../composables/useAttachments"
+import type { FileRejection } from "../composables/useFileDrop"
+import { useLabels } from "../composables/useLpConfig"
+import FileChips from "./FileChips.vue"
+import { FILE_CHIPS_UI } from "./FileChips.vue"
+import LpButton from "./LpButton.vue"
+import LpIcon from "./LpIcon.vue"
+import LpTooltip from "./LpTooltip.vue"
 
 const props = withDefaults(defineProps<{
     /** Contextual palette metadata; false excludes this control. */
@@ -41,11 +70,34 @@ const props = withDefaults(defineProps<{
   maxRows?: number
   /** Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box. */
   counter?: boolean
-  /** Class overrides per part: control (the <textarea>), counter (the row holding the character count). The label and messages are LpFormField's. */
+  /**
+   * Files can be attached: pasted, dropped on the box or picked with the
+   * paperclip in its corner, and listed under it as chips (`v-model:files`).
+   */
+  attachments?: boolean
+  /** Same syntax as a file input's: "image/*", ".pdf,.txt". Checked on a paste and a drop too. */
+  accept?: string
+  /** Largest file attached, in bytes; bigger ones are `rejected`. */
+  maxBytes?: number
+  maxFiles?: number
+  labels?: Partial<TextareaLabels>
+  /**
+   * Class overrides per part: control (the <textarea>), counter (the row
+   * holding the character count). With `attachments`: files (the row of
+   * chips), file (one chip), thumb (an image's preview), fileIcon (the icon of
+   * a file that is not an image), fileName, fileSize, remove (a chip's remove
+   * button), attach (the paperclip), drop (the overlay while files are dragged
+   * over). The label and messages are LpFormField's.
+   */
   ui?: UiOverrides<TextareaPart>
-}>(), { palette: undefined, maxRows: 8, ui: undefined })
+}>(), { palette: undefined, maxRows: 8, maxFiles: 10, ui: undefined })
 
-defineEmits<{ (e: "update:modelValue", value: string): void }>()
+const emit = defineEmits<{
+  (e: "update:modelValue", value: string): void
+  /** Files refused by `accept` or `maxBytes`, and why (as LpDropzone's). */
+  (e: "rejected", reason: FileRejection[]): void
+}>()
+const files = defineModel<File[]>("files", { default: () => [] })
 
 const outerFieldOf = useField()
 const hasField = computed(() => wrapsItself(props, outerFieldOf))
@@ -98,6 +150,33 @@ onMounted(fit)
 
 defineExpose({ el: box, fit })
 
+/* Attachments, the same as LpChatComposer's (useAttachments, FileChips). */
+const labels = useLabels<TextareaLabels>(
+  "textarea",
+  { attach: "Attach files", remove: "Remove {name}", drop: "Drop files to attach" },
+  () => props.labels,
+)
+const attach = useAttachments(files, {
+  accept: () => props.accept,
+  maxBytes: () => props.maxBytes,
+  maxFiles: () => props.maxFiles,
+  enabled: () => !!props.attachments && !field.value.disabled && attrs.readonly === undefined,
+  onRejected: (refused) => emit("rejected", refused),
+})
+const { dragging, full } = attach
+function removeFile(file: File) {
+  attach.remove(file)
+  // The chip that held focus is gone; the text is where writing goes on.
+  void nextTick(() => box.value?.focus())
+}
+// Backspace in an empty box takes the last file back, as a tag input does with its last tag.
+function onKeydown(event: KeyboardEvent) {
+  if (!props.attachments || event.key !== "Backspace" || event.ctrlKey || event.metaKey || event.altKey) return
+  if ((props.modelValue ?? "") !== "" || !files.value.length || field.value.disabled) return
+  event.preventDefault()
+  attach.remove(files.value[files.value.length - 1]!)
+}
+
 const ui = useUi<TextareaPart>(
   "textarea",
   () => ({
@@ -107,11 +186,35 @@ const ui = useUi<TextareaPart>(
       field.value.invalid ? "border-danger focus:border-danger focus:ring-danger-soft" : "border-line",
     ),
     counter: "mt-1 flex justify-end",
+    ...FILE_CHIPS_UI,
+    attach: "absolute bottom-1 end-1 size-7 text-muted hover:text-ink",
+    drop: "pointer-events-none absolute inset-0 grid place-items-center rounded-control border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]",
   }),
   () => props.ui,
 )
 
-const textareaClass = computed(() => mergeClass(ui.value.control, hasField.value ? "" : (attrs.class as string)))
+// With attachments the box, its paperclip and its chips go together, and a
+// standalone textarea's class and style lay out that whole group instead.
+const textareaClass = computed(() =>
+  props.attachments
+    ? mergeClass(ui.value.control, "pe-10")
+    : mergeClass(ui.value.control, hasField.value ? "" : (attrs.class as string)),
+)
+const boxBinds = computed(() => ({
+  ...textareaAttrs.value,
+  id: field.value.id,
+  value: props.modelValue,
+  placeholder: props.placeholder,
+  rows: props.rows ?? 4,
+  disabled: field.value.disabled,
+  required: field.value.required || undefined,
+  "aria-invalid": field.value.invalid || undefined,
+  "aria-describedby": mergeDescribedBy(attrs["aria-describedby"], field.value.describedBy, props.counter ? counterId : undefined),
+  class: textareaClass.value,
+  "data-lp-textarea": "",
+  "data-part": "control",
+  style: hasField.value || props.attachments ? undefined : (attrs.style as never),
+}))
 
 usePaletteControl({ label: () => props.label, disabled: () => field.value.disabled, invalid: () => field.value.invalid, editorProps: () => ({ label: undefined, hint: undefined, error: undefined }) })
 </script>
@@ -121,22 +224,66 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
     v-bind="fieldWrapperBinds(hasField, field, $props, attrs)"
   >
     <textarea
+      v-if="!attachments"
       ref="box"
-      v-bind="textareaAttrs"
-      :id="field.id"
-      :value="modelValue"
-      :placeholder="placeholder"
-      :rows="rows ?? 4"
-      :disabled="field.disabled"
-      :required="field.required || undefined"
-      :aria-invalid="field.invalid || undefined"
-      :aria-describedby="mergeDescribedBy(attrs['aria-describedby'], field.describedBy, counter ? counterId : undefined)"
-      :class="textareaClass"
-      data-lp-textarea
-      data-part="control"
-      :style="hasField ? undefined : (attrs.style as never)"
+      v-bind="boxBinds"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value); fit()"
     />
+    <div
+      v-else
+      class="flex w-full flex-col"
+      :class="hasField ? undefined : (attrs.class as string)"
+      :style="hasField ? undefined : (attrs.style as never)"
+      data-lp-textarea-attachments
+    >
+      <div
+        class="relative flex"
+        @dragenter="attach.onDragOver"
+        @dragover="attach.onDragOver"
+        @dragleave="attach.onDragLeave"
+        @drop="attach.onDrop"
+      >
+        <textarea
+          ref="box"
+          v-bind="boxBinds"
+          @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value); fit()"
+          @paste="attach.onPaste"
+          @keydown="onKeydown"
+        />
+        <LpTooltip :content="labels.attach" label>
+          <LpButton
+            variant="ghost" size="xs" square
+            :class="ui.attach"
+            data-part="attach"
+            :aria-label="labels.attach"
+            :disabled="field.disabled || full"
+            data-lp-textarea-attach
+            @click="attach.pick(box)"
+          >
+            <LpIcon name="lucide:paperclip" :size="16" />
+          </LpButton>
+        </LpTooltip>
+        <Transition
+          enter-active-class="transition-opacity duration-[var(--duration-fast)]"
+          enter-from-class="opacity-0"
+          leave-active-class="transition-opacity duration-[var(--duration-fast)]"
+          leave-to-class="opacity-0"
+        >
+          <div v-if="dragging" data-part="drop" :class="ui.drop" data-lp-textarea-drop>
+            <span class="flex items-center gap-2"><LpIcon name="lucide:upload" :size="16" /> {{ labels.drop }}</span>
+          </div>
+        </Transition>
+      </div>
+      <FileChips
+        :files="files"
+        :ui="ui"
+        :preview="attach.preview"
+        :remove-label="labels.remove"
+        :class="files.length ? 'pt-1.5' : 'pt-0'"
+        data-lp-textarea-files
+        @remove="removeFile"
+      />
+    </div>
     <div v-if="counter" :class="ui.counter" data-part="counter">
       <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
     </div>

@@ -459,6 +459,11 @@ export const ru: KitLabels = {
     field: "Сообщение",
     tooLong: "Слишком длинное сообщение: лишних символов {n}",
   },
+  textarea: {
+    attach: "Прикрепить файлы",
+    remove: "Убрать {name}",
+    drop: "Отпустите, чтобы прикрепить файлы",
+  },
   carousel: {
     carousel: "Карусель",
     slide: "{n} из {total}",

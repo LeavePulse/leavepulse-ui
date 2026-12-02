@@ -455,6 +455,11 @@ export const es: KitLabels = {
     field: "Mensaje",
     tooLong: "Mensaje demasiado largo: sobran {n} caracteres",
   },
+  textarea: {
+    attach: "Adjuntar archivos",
+    remove: "Quitar {name}",
+    drop: "Suelta para adjuntar archivos",
+  },
   carousel: {
     carousel: "Carrusel",
     slide: "{n} de {total}",

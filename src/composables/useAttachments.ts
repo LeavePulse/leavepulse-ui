@@ -1,0 +1,143 @@
+import { computed, onBeforeUnmount, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
+import { pastedFiles, useFileDrop, type FileRejection } from "./useFileDrop"
+
+/*
+ * Files attached to something being written: a message, a comment, a note.
+ * LpChatComposer and LpTextarea's `attachments` are both built on it, so the
+ * clip, a paste and a drop agree on what is taken and what is turned away.
+ *
+ *   const files = defineModel<File[]>("files", { default: () => [] })
+ *   const att = useAttachments(files, { accept: () => props.accept, onRejected: (r) => emit("rejected", r) })
+ *   <div @dragenter="att.onDragOver" @dragover="att.onDragOver" @dragleave="att.onDragLeave" @drop="att.onDrop">
+ *     <textarea @paste="att.onPaste" />
+ *     <button @click="att.pick()">Attach</button>
+ *   </div>
+ *
+ * Every route goes through useFileDrop's check: a file outside `accept` or over
+ * `maxBytes` is reported to `onRejected` and not attached. A file already
+ * attached (same name, size and modification time) is not attached twice.
+ */
+
+export interface AttachmentsOptions {
+  /** Same syntax as an input's: "image/*", ".pdf,.txt". Empty takes anything. */
+  accept?: MaybeRefOrGetter<string | undefined>
+  /** Largest file attached, in bytes; bigger ones are rejected. */
+  maxBytes?: MaybeRefOrGetter<number | undefined>
+  /** How many files may be attached at once. Default 10. */
+  maxFiles?: MaybeRefOrGetter<number | undefined>
+  /** Whether attaching is possible now (off while the host is disabled). Default true. */
+  enabled?: () => boolean
+  onRejected?: (rejected: FileRejection[]) => void
+}
+
+const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
+
+export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions = {}) {
+  const enabled = () => options.enabled?.() ?? true
+  const maxFiles = () => toValue(options.maxFiles) ?? 10
+  const full = computed(() => files.value.length >= maxFiles())
+
+  /** Attaches files that passed the check, up to `maxFiles`, skipping ones already there. */
+  function add(list: Iterable<File>) {
+    if (!enabled()) return
+    const room = maxFiles() - files.value.length
+    const fresh = [...list].filter((f) => !files.value.some((g) => sameFile(f, g)))
+    if (room > 0 && fresh.length) files.value = [...files.value, ...fresh.slice(0, room)]
+  }
+
+  function remove(file: File) {
+    files.value = files.value.filter((f) => f !== file)
+  }
+
+  const drop = useFileDrop({
+    accept: options.accept,
+    maxBytes: options.maxBytes,
+    disabled: () => !enabled(),
+    // Text dragged over is the field's to take, not an attachment.
+    filesOnly: true,
+    onFiles: add,
+    onRejected: options.onRejected,
+  })
+
+  /** For the change event of a file input the host draws itself. */
+  function onPick(event: Event) {
+    const input = event.target as HTMLInputElement
+    drop.take(input.files)
+    input.value = ""
+  }
+
+  /*
+   * Opens the file picker. The input is made on the spot and never placed in
+   * the page, so a host needs nothing in its template for it; `near` picks the
+   * window to make it in when the host lives in another one (an LpFrame).
+   */
+  function pick(near?: Node | null) {
+    if (!enabled() || full.value) return
+    const doc = (near && (near.nodeType === 9 ? (near as Document) : near.ownerDocument)) || (typeof document === "undefined" ? null : document)
+    if (!doc) return
+    const input = doc.createElement("input")
+    input.type = "file"
+    input.multiple = maxFiles() > 1
+    const accept = toValue(options.accept)
+    if (accept) input.accept = accept
+    input.addEventListener("change", onPick)
+    input.click()
+  }
+
+  function onPaste(event: ClipboardEvent) {
+    const pasted = pastedFiles(event)
+    if (!pasted.length || !enabled()) return
+    drop.take(pasted)
+    // A cell copied from a spreadsheet comes as text and a picture of it: the
+    // text still pastes; only a paste that is nothing but files is taken whole.
+    if (!event.clipboardData?.getData("text/plain")) event.preventDefault()
+  }
+
+  function onDrop(event: DragEvent) {
+    drop.take(drop.onDrop(event)?.files)
+  }
+
+  /* Thumbnails for images, released when their file goes and when the host does. */
+  const previews = new Map<File, string>()
+  function preview(file: File): string | undefined {
+    if (!file.type.startsWith("image/") || typeof URL === "undefined" || !URL.createObjectURL) return undefined
+    let url = previews.get(file)
+    if (!url) {
+      url = URL.createObjectURL(file)
+      previews.set(file, url)
+    }
+    return url
+  }
+  watch(files, (now) => {
+    for (const [file, url] of previews) {
+      if (!now.includes(file)) {
+        URL.revokeObjectURL(url)
+        previews.delete(file)
+      }
+    }
+  })
+  onBeforeUnmount(() => {
+    previews.forEach((url) => URL.revokeObjectURL(url))
+    previews.clear()
+  })
+
+  return {
+    add,
+    remove,
+    pick,
+    onPick,
+    onPaste,
+    onDragOver: drop.onDragOver,
+    onDragLeave: drop.onDragLeave,
+    onDrop,
+    /** Files are being dragged over the place. */
+    dragging: drop.over,
+    /** No room for another file. */
+    full,
+    preview,
+    /** Runs files through the check by hand, as a drop would. */
+    take: drop.take,
+  }
+}
+
+export type UseAttachments = ReturnType<typeof useAttachments>

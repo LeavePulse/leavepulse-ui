@@ -49,7 +49,9 @@ import { toneColor } from "./tone"
 import type { SharePart } from "./LpShareBar.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
+import LpCollapse from "./LpCollapse.vue"
 import StackedBar from "./StackedBar.vue"
+import { mergeClass } from "../composables/useMergedClass"
 
 type Part = "root" | "header" | "value" | "caption" | "field" | "dot" | "legend"
 
@@ -101,6 +103,9 @@ const segments = computed(
  * the running total, so a kind that shrinks pulls every later band back
  * along the field. Any kind with tokens keeps at least one dot.
  */
+/* Over the window: the content no longer fits the field, so it is spread over all of it, every kind still in its share. */
+const over = computed(() => used.value > limit.value)
+const fill = computed(() => (over.value ? used.value / dots.value : per.value))
 const kinds = computed(() => {
   const out = new Array<number>(dots.value).fill(-1)
   let end = 0
@@ -108,7 +113,7 @@ const kinds = computed(() => {
   segments.value.forEach((seg, i) => {
     total += Math.max(0, seg.value)
     const start = end
-    end = Math.min(dots.value, Math.max(start + (seg.value > 0 ? 1 : 0), Math.round(total / per.value)))
+    end = Math.min(dots.value, Math.max(start + (seg.value > 0 ? 1 : 0), Math.round(total / fill.value)))
     for (let d = start; d < end; d++) out[d] = i
   })
   return out
@@ -175,7 +180,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex w-full min-
     <div v-bind="rest" :class="rootClass" role="group" :aria-label="label ?? text.title" data-lp-context-meter>
       <div :class="ui.header" data-part="header">
         <LpNumberFlow :value="used" grouped motion="pop" :format="format" :animate-on-mount="false" :class="ui.value" aria-hidden="true" data-part="value" />
-        <span :class="ui.caption" aria-hidden="true" data-part="caption">{{ text.of.replace("{limit}", fmt(limit)) }} · {{ percent }}</span>
+        <span :class="over ? mergeClass(ui.caption, 'font-medium text-danger') : ui.caption" :data-over="over || undefined" aria-hidden="true" data-part="caption">{{ text.of.replace("{limit}", fmt(limit)) }} · {{ percent }}</span>
       </div>
       <!-- The meter itself. Its children are presentational to a screen
            reader, so the legend stays outside it. -->
@@ -192,6 +197,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex w-full min-
           v-if="variant === 'dots'"
           :class="ui.field"
           :style="{ gridTemplateColumns: `repeat(${Math.max(1, Math.round(cols))}, 11px)` }"
+          :data-over="over || undefined"
           data-part="field"
         >
           <span
@@ -206,9 +212,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex w-full min-
         </div>
         <StackedBar v-else v-model:lit="lit" :segments="segments" :format="fmt" :legend="false" tall />
       </div>
-      <div v-if="!hideLegend" :class="ui.legend">
-        <StackedBar v-model:lit="lit" :segments="segments" :format="fmt" :bar="false" keys />
-      </div>
+      <!-- Folds away rather than vanishing when hideLegend flips; its margin is inside the fold, so nothing jumps at the end. -->
+      <LpCollapse :open="!hideLegend">
+        <div :class="ui.legend" data-part="legend">
+          <StackedBar v-model:lit="lit" :segments="segments" :format="fmt" :bar="false" keys />
+        </div>
+      </LpCollapse>
     </div>
   </LpContextMenu>
 </template>

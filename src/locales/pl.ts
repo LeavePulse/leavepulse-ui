@@ -458,6 +458,11 @@ export const pl: KitLabels = {
     field: "Wiadomość",
     tooLong: "Wiadomość za długa o {n} znaków",
   },
+  textarea: {
+    attach: "Dodaj pliki",
+    remove: "Usuń {name}",
+    drop: "Upuść, aby dodać pliki",
+  },
   carousel: {
     carousel: "Karuzela",
     slide: "{n} z {total}",

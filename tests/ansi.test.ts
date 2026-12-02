@@ -5,7 +5,7 @@ test("codes leave the text and become runs over it", () => {
   const { text, runs } = parseAnsi("\x1b[33mWARN\x1b[0m plain \x1b[1;31mbad\x1b[m")
   expect(text).toBe("WARN plain bad")
   expect(runs).toEqual([
-    { start: 0, end: 4, color: "var(--color-warning)" },
+    { start: 0, end: 4, color: "var(--color-accent)" },
     { start: 11, end: 14, color: "var(--color-danger)", bold: true },
   ])
 })
@@ -24,7 +24,7 @@ test("a stretch of the message is cut where its colour changes", () => {
   const { text, runs } = parseAnsi("ab\x1b[32mcd\x1b[0mef")
   expect(colorPieces(text.slice(1, 5), 1, runs)).toEqual([
     { text: "b" },
-    { text: "cd", style: { color: "var(--color-success)" } },
+    { text: "cd", style: { color: "var(--color-action)" } },
     { text: "e" },
   ])
 })

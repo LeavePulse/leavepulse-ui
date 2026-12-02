@@ -455,6 +455,11 @@ export const de: KitLabels = {
     field: "Nachricht",
     tooLong: "Nachricht {n} Zeichen zu lang",
   },
+  textarea: {
+    attach: "Dateien anhängen",
+    remove: "{name} entfernen",
+    drop: "Loslassen, um Dateien anzuhängen",
+  },
   carousel: {
     carousel: "Karussell",
     slide: "{n} von {total}",

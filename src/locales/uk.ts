@@ -91,6 +91,7 @@ import type { SplitPaneLabels } from "../components/LpSplitPane.vue"
 import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
 import type { ThinkingTraceLabels } from "../components/LpThinkingTrace.vue"
 import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
+import type { TextareaLabels } from "../components/LpTextarea.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
 import type { SelectionActionsLabels } from "../components/LpSelectionActions.vue"
 import type { SoundToggleLabels } from "../components/LpSoundToggle.vue"
@@ -221,6 +222,7 @@ export type KitLabels = {
   agentStatus: FullLabels<AgentStatusLabels>
   thinkingTrace: FullLabels<ThinkingTraceLabels>
   chatComposer: FullLabels<ChatComposerLabels>
+  textarea: FullLabels<TextareaLabels>
   ghostInput: FullLabels<GhostInputLabels>
   selectionActions: FullLabels<SelectionActionsLabels>
   soundToggle: FullLabels<SoundToggleLabels>
@@ -717,6 +719,11 @@ export const uk: KitLabels = {
     drop: "Відпустіть, щоб додати файли",
     field: "Повідомлення",
     tooLong: "Задовге повідомлення: зайвих символів {n}",
+  },
+  textarea: {
+    attach: "Додати файли",
+    remove: "Прибрати {name}",
+    drop: "Відпустіть, щоб додати файли",
   },
   carousel: {
     carousel: "Карусель",

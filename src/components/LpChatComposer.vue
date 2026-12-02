@@ -67,16 +67,17 @@ export interface ChatMessageDraft {
  * - `#toolbar` sits by the clip (a model picker, a mode switch); `#footer`
  *   goes under the box (a disclaimer).
  */
-import IconCloseButton from "./IconCloseButton.vue"
+import FileChips from "./FileChips.vue"
+import { FILE_CHIPS_UI } from "./FileChips.vue"
 import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { pastedFiles, useFileDrop, type FileRejection } from "../composables/useFileDrop"
+import { useAttachments } from "../composables/useAttachments"
+import type { FileRejection } from "../composables/useFileDrop"
 import { useSound } from "../sound/useSound"
-import { formatBytes } from "./format"
 import LpIcon from "./LpIcon.vue"
 import LpTextarea from "./LpTextarea.vue"
 import LpTooltip from "./LpTooltip.vue"
@@ -172,65 +173,20 @@ function onKeydown(event: KeyboardEvent) {
   send()
 }
 
-/* Attachments. */
+/* Attachments: the clip, a paste and a drop (useAttachments). */
 const picker = ref<HTMLInputElement | null>(null)
-function add(list: Iterable<File>) {
-  if (!props.attachments || props.disabled) return
-  const room = props.maxFiles - files.value.length
-  const fresh = [...list].filter((f) => !files.value.some((g) => g.name === f.name && g.size === f.size && g.lastModified === f.lastModified))
-  if (room > 0 && fresh.length) files.value = [...files.value, ...fresh.slice(0, room)]
-}
-function remove(file: File) {
-  files.value = files.value.filter((f) => f !== file)
-  void nextTick(focus)
-}
-const fileDrop = useFileDrop({
+const attach = useAttachments(files, {
   accept: () => props.accept,
   maxBytes: () => props.maxBytes,
-  disabled: () => !props.attachments || props.disabled,
-  // Text dragged over is the field's to take, not an attachment.
-  filesOnly: true,
-  onFiles: add,
+  maxFiles: () => props.maxFiles,
+  enabled: () => props.attachments && !props.disabled,
   onRejected: (refused) => emit("rejected", refused),
 })
-const dragging = fileDrop.over
-function onPick(event: Event) {
-  const input = event.target as HTMLInputElement
-  fileDrop.take(input.files)
-  input.value = ""
+const { dragging, full } = attach
+function remove(file: File) {
+  attach.remove(file)
+  void nextTick(focus)
 }
-function onPaste(event: ClipboardEvent) {
-  const pasted = pastedFiles(event)
-  if (!pasted.length || !props.attachments) return
-  fileDrop.take(pasted)
-  // A cell copied from a spreadsheet comes as text and a picture of it: the
-  // text still pastes; only a paste that is nothing but files is taken whole.
-  if (!event.clipboardData?.getData("text/plain")) event.preventDefault()
-}
-function onDrop(event: DragEvent) {
-  fileDrop.take(fileDrop.onDrop(event)?.files)
-}
-
-/* Thumbnails for images, released when their file goes. */
-const previews = new Map<File, string>()
-function preview(file: File): string | undefined {
-  if (!file.type.startsWith("image/") || typeof URL === "undefined" || !URL.createObjectURL) return undefined
-  let url = previews.get(file)
-  if (!url) {
-    url = URL.createObjectURL(file)
-    previews.set(file, url)
-  }
-  return url
-}
-watch(files, (now) => {
-  for (const [file, url] of previews) {
-    if (!now.includes(file)) {
-      URL.revokeObjectURL(url)
-      previews.delete(file)
-    }
-  }
-})
-onBeforeUnmount(() => previews.forEach((url) => URL.revokeObjectURL(url)))
 
 defineExpose({ focus, send })
 
@@ -239,13 +195,8 @@ const ui = useUi<ChatComposerPart>(
   () => ({
     root: "flex w-full flex-col gap-1.5",
     box: "relative flex flex-col rounded-card border bg-surface-soft transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
-    files: "flex flex-wrap gap-1.5 px-2.5 transition-[padding] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]",
-    file: "group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs",
-    thumb: "size-8 shrink-0 rounded-inner object-cover",
-    fileIcon: "grid size-8 shrink-0 place-items-center rounded-inner bg-ink/[0.06] text-muted",
-    fileName: "truncate font-medium text-ink",
-    fileSize: "text-muted",
-    remove: "absolute end-1 top-1/2 -translate-y-1/2",
+    ...FILE_CHIPS_UI,
+    files: `${FILE_CHIPS_UI.files} px-2.5`,
     field: "!rounded-none !border-0 !bg-transparent px-3.5 pb-1 pt-3 !shadow-none !ring-0",
     toolbar: "flex items-center gap-1 px-2 pb-2",
     attach: "rounded-full text-muted hover:text-ink",
@@ -263,44 +214,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <div
       data-part="box"
       :class="[ui.box, over ? 'border-danger' : 'border-line', disabled ? 'opacity-60' : '']"
-      @dragenter="fileDrop.onDragOver"
-      @dragover="fileDrop.onDragOver"
-      @dragleave="fileDrop.onDragLeave"
-      @drop="onDrop"
+      @dragenter="attach.onDragOver"
+      @dragover="attach.onDragOver"
+      @dragleave="attach.onDragLeave"
+      @drop="attach.onDrop"
     >
-      <TransitionGroup
-        tag="ul"
-        :class="[ui.files, files.length ? 'pt-2.5' : 'pt-0']"
-        data-part="files"
-        enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none"
-        enter-from-class="scale-90 opacity-0"
-        leave-active-class="transition-[opacity,scale] duration-[var(--duration-fast)] motion-reduce:transition-none"
-        leave-to-class="scale-90 opacity-0"
-        move-class="transition-transform duration-[var(--duration-medium)]"
+      <FileChips
+        :files="files"
+        :ui="ui"
+        :preview="attach.preview"
+        :remove-label="labels.remove"
+        :class="files.length ? 'pt-2.5' : 'pt-0'"
         data-lp-chat-files
-      >
-        <li
-          v-for="file in files"
-          :key="`${file.name}:${file.size}:${file.lastModified}`"
-          :class="ui.file"
-          data-part="file"
-        >
-          <img v-if="preview(file)" :src="preview(file)" alt="" :class="ui.thumb" data-part="thumb" />
-          <span v-else :class="ui.fileIcon" data-part="fileIcon" aria-hidden="true">
-            <LpIcon name="lucide:file" :size="14" />
-          </span>
-          <span class="flex min-w-0 flex-col">
-            <span :class="ui.fileName" data-part="fileName">{{ file.name }}</span>
-            <span :class="ui.fileSize" data-part="fileSize">{{ formatBytes(file.size) }}</span>
-          </span>
-          <IconCloseButton
-            :class="ui.remove"
-            data-part="remove"
-            :label="labels.remove.replace('{name}', file.name)"
-            @click="remove(file)"
-          />
-        </li>
-      </TransitionGroup>
+        @remove="remove"
+      />
 
       <LpTextarea
         ref="area"
@@ -313,19 +240,19 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :aria-label="labels.field"
         :class="ui.field"
         @keydown="onKeydown"
-        @paste="onPaste"
+        @paste="attach.onPaste"
       />
 
       <div :class="ui.toolbar" data-part="toolbar">
         <template v-if="attachments">
-          <input ref="picker" type="file" class="hidden" multiple :accept="accept" tabindex="-1" aria-hidden="true" @change="onPick" />
+          <input ref="picker" type="file" class="hidden" multiple :accept="accept" tabindex="-1" aria-hidden="true" @change="attach.onPick" />
           <LpTooltip :content="labels.attach" label>
             <LpButton
               variant="ghost" size="xs" square
               :class="ui.attach"
               data-part="attach"
               :aria-label="labels.attach"
-              :disabled="disabled || files.length >= maxFiles"
+              :disabled="disabled || full"
               data-lp-chat-attach
               @click="picker?.click()"
             >
