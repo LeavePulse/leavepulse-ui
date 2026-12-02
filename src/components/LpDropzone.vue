@@ -47,11 +47,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import { HINT_SIGNALS, noteDropzone } from "../composables/hintSignals"
 import { hints } from "../composables/useHints"
 import { useLabels } from "../composables/useLpConfig"
-import { useLocale } from "../composables/useLocale"
-import { useAnnounce } from "../composables/useAnnounce"
-import LpLiveRegion from "./LpLiveRegion.vue"
-import { formatBytes } from "./format"
-import { durationToken } from "../composables/easing"
+import FileRefusals, { FILE_REFUSALS_UI } from "./FileRefusals.vue"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useReveal } from "../composables/useReveal"
@@ -196,41 +192,14 @@ const {
   dragOver: () => props.dragOver,
   onFiles: (files) => emit("files", files),
   onRejected: (refused) => {
-    showRefused(refused)
+    if (props.refusals) refusals.value?.show(refused)
     emit("rejected", refused)
   },
 })
 
-/*
- * Refused files, shown for the length of their chip's animation (it removes
- * itself when it ends). A few at most: a folder of thirty wrong files is
- * said in full but does not bury the zone in chips.
- */
-const locale = useLocale()
-const refused = ref<{ id: number; name: string; reason: string }[]>([])
-const refusedSaid = useAnnounce()
-let refusalId = 0
-function showRefused(list: FileRejection[]) {
-  if (!props.refusals) return
-  const items = list.map(({ file, cause }) => ({
-    id: refusalId++,
-    name: file.name,
-    reason: (cause === "size" ? labels.value.tooBig : labels.value.wrongType)
-      .replace("{name}", file.name)
-      .replace("{size}", formatBytes(file.size, locale.value))
-      .replace("{limit}", formatBytes(props.maxBytes ?? 0, locale.value)),
-  }))
-  refused.value = [...refused.value, ...items].slice(-3)
-  refusedSaid.say(items.map((item) => item.reason).join(". "))
-  // The animation's end removes a chip; this covers reduced motion, where the
-  // chip stands still for the same time instead.
-  const zone = revealAnchor.value as HTMLElement | null
-  const life = durationToken("duration-slow", 320, zone ?? undefined) * 8 + 100
-  for (const item of items) setTimeout(() => refusalGone(item.id), life)
-}
-function refusalGone(id: number) {
-  refused.value = refused.value.filter((item) => item.id !== id)
-}
+/* Refused files, shown and said in the zone (FileRefusals, shared with every place files are attached to). */
+const refusals = ref<InstanceType<typeof FileRefusals> | null>(null)
+const refusalLabels = computed(() => ({ tooBig: labels.value.tooBig, wrongType: labels.value.wrongType }))
 
 /** The address in a string, if the whole of it is one http(s) address. */
 function addressIn(text: string | undefined | null): string | null {
@@ -481,8 +450,7 @@ const ui = useUi<DropzonePart>(
     hint: "text-xs text-muted",
     link: "pointer-events-auto rounded-inner font-medium text-brand underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none",
     panel: [POPOVER_PANEL, PANEL_FIT, "z-(--z-popover) w-80 rounded-card p-3 outline-none"].join(" "),
-    refusals: "pointer-events-none absolute inset-x-3 bottom-2 z-10 m-0 flex list-none flex-wrap justify-center gap-1.5 p-0",
-    refused: "lp-dropzone__refused inline-flex max-w-full items-center gap-1 rounded-full border border-danger/30 bg-danger-soft px-2 py-0.5 text-xs text-danger",
+    ...FILE_REFUSALS_UI,
   }),
   () => props.ui,
 )
@@ -636,25 +604,8 @@ const guardOutside = useOutsideGuard()
       </PopoverPortal>
     </PopoverRoot>
 
-    <!-- Refused files: seen here, heard through the live region below. -->
-    <ul
-      v-if="refused.length"
-      aria-hidden="true"
-      :class="ui.refusals"
-      data-part="refusals"
-    >
-      <li
-        v-for="item in refused"
-        :key="item.id"
-        data-part="refused"
-        :class="ui.refused"
-        @animationend="refusalGone(item.id)"
-      >
-        <LpIcon name="lucide:circle-alert" :size="13" class="shrink-0" />
-        <span class="truncate">{{ item.reason }}</span>
-      </li>
-    </ul>
-    <LpLiveRegion :text="refusedSaid.text" />
+    <!-- Refused files: seen here, heard through its live region. -->
+    <FileRefusals ref="refusals" :ui="ui" :labels="refusalLabels" :max-bytes="maxBytes" />
 
     <input
       ref="input"
@@ -706,45 +657,7 @@ const guardOutside = useOutsideGuard()
   animation: none;
 }
 
-/* A refused file: it drops in, shakes its head, waits to be read, and falls
-   out of the zone. Long enough to read the reason (about 2.5s at the default
-   tokens); its end is what removes it. */
-.lp-dropzone__refused {
-  animation: lp-dropzone-refuse calc(var(--duration-slow) * 8) linear both;
-}
-@keyframes lp-dropzone-refuse {
-  0% {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.9);
-    animation-timing-function: var(--ease-spring);
-  }
-  8% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: var(--ease-emphasized);
-  }
-  12% { transform: translateX(-6px); }
-  16% { transform: translateX(5px); }
-  20% { transform: translateX(-4px); }
-  24% { transform: translateX(2px); }
-  28% { transform: none; }
-  84% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: ease-in;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(22px) rotate(7deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  /* Still there long enough to read, then gone: no shake, no fall. */
-  .lp-dropzone__refused {
-    animation: none;
-  }
-
   .lp-dropzone,
   .lp-dropzone--waiting {
     opacity: 1;

@@ -15,6 +15,8 @@ export type TextareaPart =
   | "remove"
   | "attach"
   | "drop"
+  | "refusals"
+  | "refused"
 
 /** Wording of LpTextarea's attachments. */
 export type TextareaLabels = {
@@ -43,6 +45,7 @@ import type { FileRejection } from "../composables/useFileDrop"
 import { useLabels } from "../composables/useLpConfig"
 import FileChips from "./FileChips.vue"
 import { FILE_CHIPS_UI } from "./FileChips.vue"
+import FileRefusals, { FILE_REFUSALS_LABELS, FILE_REFUSALS_UI, type FileRefusalsLabels } from "./FileRefusals.vue"
 import LpButton from "./LpButton.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
@@ -71,7 +74,11 @@ const props = withDefaults(defineProps<{
    */
   autosize?: boolean
   maxRows?: number
-  /** Count characters as they are typed, "n/max" with the `maxlength` attribute, under the box. */
+  /**
+   * Count characters as they are typed, "n/max" with the `maxlength`
+   * attribute: under the box, or with `attachments` inside its frame, at the
+   * bottom end beside the paperclip, on a line of its own under the text.
+   */
   counter?: boolean
   /**
    * Keep what is typed across a reload under this key (the kit's storage):
@@ -94,22 +101,33 @@ const props = withDefaults(defineProps<{
   accept?: string
   /** Largest file attached, in bytes; bigger ones are `rejected`. */
   maxBytes?: number
+  /**
+   * How many files may be attached. A file past it is refused (shown and said
+   * as any refusal, `rejected` with cause "count") and the paperclip says the
+   * limit is reached. Live: raised, more fit; lowered under the files already
+   * attached, none is dropped: the last ones past it are marked over the limit
+   * (and it is said) until enough are removed.
+   */
   maxFiles?: number
   labels?: Partial<TextareaLabels>
+  /** Wording of refused files and of the limit (the kit's `fileRefusals` labels, here for this field). */
+  refusalLabels?: Partial<FileRefusalsLabels>
   /**
    * Class overrides per part: control (the <textarea>), counter (the row
    * holding the character count). With `attachments`: files (the row of
    * chips), file (one chip), thumb (an image's preview), fileIcon (the icon of
    * a file that is not an image), fileName, fileSize, remove (a chip's remove
    * button), attach (the paperclip), drop (the overlay while files are dragged
-   * over), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace="inside"`). The label and messages are LpFormField's.
+   * over), frame (with `attachments`, the frame around the text, and the chips too when `attachmentsPlace="inside"`),
+   * refusals (the row of refused files on the frame's bottom edge), refused (one
+   * refused file's chip). The label and messages are LpFormField's.
    */
   ui?: UiOverrides<TextareaPart>
 }>(), { palette: undefined, maxRows: 8, maxFiles: 10, attachmentsPlace: "below", ui: undefined })
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void
-  /** Files refused by `accept` or `maxBytes`, and why (as LpDropzone's). */
+  /** Files refused by `accept`, `maxBytes` or `maxFiles`, and why (as LpDropzone's). */
   (e: "rejected", reason: FileRejection[]): void
 }>()
 const files = defineModel<File[]>("files", { default: () => [] })
@@ -173,14 +191,23 @@ const labels = useLabels<TextareaLabels>(
   { attach: "Attach files", remove: "Remove {name}", drop: "Drop files to attach" },
   () => props.labels,
 )
+const limits = useLabels<FileRefusalsLabels>("fileRefusals", FILE_REFUSALS_LABELS, () => props.refusalLabels)
+// A refused file is shown and said in the frame (FileRefusals, as LpDropzone's), not dropped in silence.
+const refusals = ref<InstanceType<typeof FileRefusals> | null>(null)
 const attach = useAttachments(files, {
   accept: () => props.accept,
   maxBytes: () => props.maxBytes,
   maxFiles: () => props.maxFiles,
   enabled: () => !!props.attachments && !field.value.disabled && attrs.readonly === undefined,
-  onRejected: (refused) => emit("rejected", refused),
+  onRejected: (refused) => {
+    refusals.value?.show(refused)
+    emit("rejected", refused)
+  },
+  onOverLimit: (n, limit) => refusals.value?.overLimit(n, limit),
 })
 const { dragging, full } = attach
+// The paperclip stays a stop (aria-disabled, not disabled) once full, so its tip can say why.
+const attachTip = computed(() => (full.value ? limits.value.full.replace("{limit}", String(attach.limit.value)) : labels.value.attach))
 function removeFile(file: File) {
   attach.remove(file)
   // The chip that held focus is gone; the text is where writing goes on.
@@ -202,7 +229,9 @@ const ui = useUi<TextareaPart>(
       "lp-entry rounded-control border bg-surface-soft px-3 py-2 text-sm text-ink outline-none lp-state placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
       field.value.invalid ? "border-danger focus:border-danger focus:ring-danger-soft" : "border-line",
     ),
-    counter: "mt-1 flex justify-end",
+    // Under the box; with attachments, a line of its own at the frame's bottom,
+    // as tall as the paperclip and ending just before it, so the two sit side by side.
+    counter: props.attachments ? "mb-1 flex h-7 items-center justify-end ps-3 pe-9" : "mt-1 flex justify-end",
     // With attachments: the frame around the text (and, `inside`, the chips), wearing the box's border, fill and focus ring.
     frame: mergeClass(
       "relative flex flex-col rounded-control border bg-surface-soft transition-[border-color,background-color,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
@@ -211,6 +240,9 @@ const ui = useUi<TextareaPart>(
     ...FILE_CHIPS_UI,
     attach: "absolute bottom-1 end-1 size-7 text-muted hover:text-ink",
     drop: "pointer-events-none absolute inset-0 grid place-items-center rounded-control border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]",
+    ...FILE_REFUSALS_UI,
+    // On the frame's bottom edge, clear of the paperclip.
+    refusals: mergeClass(FILE_REFUSALS_UI.refusals, "inset-x-2 bottom-1.5 pe-9"),
   }),
   () => props.ui,
 )
@@ -253,9 +285,13 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       v-bind="boxBinds"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value); fit()"
     />
+    <!-- Out of scroll anchoring: switching attachmentsPlace grows the frame's
+         top row while the row under it shrinks, and a browser anchoring the
+         scroll to the text would scroll the page by the growth on every frame
+         of the fold, so the field jumped one way and not the other. -->
     <div
       v-else
-      class="flex w-full flex-col"
+      class="flex w-full flex-col [overflow-anchor:none]"
       :class="hasField ? undefined : (attrs.class as string)"
       :style="hasField ? undefined : (attrs.style as never)"
       data-lp-textarea-attachments
@@ -269,14 +305,16 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         @drop="attach.onDrop"
       >
         <!-- Both rows stay mounted: switching attachmentsPlace folds one shut
-             as the other opens, so the chips leave one place and arrive in the
-             other and the field's height eases between the two. -->
+             as the other opens, on the same tokens and with the same padding,
+             so the chips leave one place and arrive in the other while the
+             field's total height holds (only the text slides). -->
         <FileChips
           :shown="inside"
           :files="files"
           :ui="ui"
           :preview="attach.preview"
           :remove-label="labels.remove"
+          :limit="attach.limit.value"
           class="px-2 pt-2"
           data-lp-textarea-files
           :data-place="inside ? 'inside' : undefined"
@@ -290,19 +328,28 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
           @paste="attach.onPaste"
           @keydown="onKeydown"
         />
-        <LpTooltip :content="labels.attach" label>
+        <!-- With attachments the counter is in the frame, on the paperclip's line. -->
+        <LpCollapse :open="counter" class="flow-root">
+          <div :class="ui.counter" data-part="counter">
+            <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
+          </div>
+        </LpCollapse>
+        <LpTooltip :content="attachTip" label>
           <LpButton
             variant="ghost" size="xs" square
             :class="ui.attach"
             data-part="attach"
-            :aria-label="labels.attach"
-            :disabled="field.disabled || full"
+            :aria-label="attachTip"
+            :disabled="field.disabled"
+            :aria-disabled="full && !field.disabled ? 'true' : undefined"
+            :data-full="full ? '' : undefined"
             data-lp-textarea-attach
             @click="attach.pick(box)"
           >
             <LpIcon name="lucide:paperclip" :size="16" />
           </LpButton>
         </LpTooltip>
+        <FileRefusals ref="refusals" :ui="ui" :labels="refusalLabels" :max-bytes="maxBytes" :max-files="attach.limit.value" />
         <Transition
           enter-active-class="transition-opacity duration-[var(--duration-fast)]"
           enter-from-class="opacity-0"
@@ -320,7 +367,8 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         :ui="ui"
         :preview="attach.preview"
         :remove-label="labels.remove"
-        class="pt-1.5"
+        :limit="attach.limit.value"
+        class="pt-2"
         data-lp-textarea-files
         :data-place="inside ? undefined : 'below'"
         @remove="removeFile"
@@ -329,7 +377,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
     </div>
     <!-- Folds away and back when `counter` is switched; flow-root keeps the
          counter's top margin inside the fold, so nothing jumps when it ends. -->
-    <LpCollapse :open="counter" class="flow-root">
+    <LpCollapse v-if="!attachments" :open="counter" class="flow-root">
       <div :class="ui.counter" data-part="counter">
         <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
       </div>

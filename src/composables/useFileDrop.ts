@@ -16,10 +16,13 @@ import { useSound } from "../sound/useSound"
  * is what lets the drop happen at all.
  */
 
-/** A file that was refused, and why. */
+/**
+ * A file that was refused, and why: not of an `accept`ed kind, over
+ * `maxBytes`, or (attachments) no room left under `maxFiles`.
+ */
 export interface FileRejection {
   file: File
-  cause: "type" | "size"
+  cause: "type" | "size" | "count"
 }
 
 export interface FileDropOptions {

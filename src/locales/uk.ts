@@ -92,6 +92,7 @@ import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
 import type { ThinkingTraceLabels } from "../components/LpThinkingTrace.vue"
 import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
 import type { FileChipsLabels } from "../components/FileChips.vue"
+import type { FileRefusalsLabels } from "../components/FileRefusals.vue"
 import type { TextareaLabels } from "../components/LpTextarea.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
 import type { SelectionActionsLabels } from "../components/LpSelectionActions.vue"
@@ -224,6 +225,7 @@ export type KitLabels = {
   thinkingTrace: FullLabels<ThinkingTraceLabels>
   chatComposer: FullLabels<ChatComposerLabels>
   fileChips: FullLabels<FileChipsLabels>
+  fileRefusals: FullLabels<FileRefusalsLabels>
   textarea: FullLabels<TextareaLabels>
   ghostInput: FullLabels<GhostInputLabels>
   selectionActions: FullLabels<SelectionActionsLabels>
@@ -712,7 +714,14 @@ export const uk: KitLabels = {
     hide: "Сховати кроки",
     copy: "Копіювати кроки",
   },
-  fileChips: { open: "Відкрити", download: "Завантажити", edit: "Редагувати", copy: "Копіювати зображення", save: "Зберегти", cancel: "Скасувати" },
+  fileChips: { open: "Відкрити", download: "Завантажити", edit: "Редагувати", copy: "Копіювати зображення", save: "Зберегти", cancel: "Скасувати", over: "Понад ліміт" },
+  fileRefusals: {
+    tooBig: "{name} завеликий: {size}, можна до {limit}",
+    wrongType: "{name}: такі файли сюди не приймаються",
+    tooMany: "{name}: місця немає, ліміт файлів — {limit}",
+    full: "Досягнуто ліміту файлів: {limit}",
+    overLimit: "Ліміт файлів — {limit}, зайвих: {n}",
+  },
   chatComposer: {
     placeholder: "Повідомлення…",
     send: "Надіслати",

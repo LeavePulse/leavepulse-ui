@@ -36,10 +36,12 @@ const props = withDefaults(
     /** The remove button's label, "{name}" standing for the file's name. */
     removeLabel: string
     labels?: Partial<FileChipsLabels>
+    /** The host's `maxFiles`: chips from this index on are marked over the limit. */
+    limit?: number
     /** The row is in place; off, it folds away though files stay attached. */
     shown?: boolean
   }>(),
-  { labels: undefined, shown: true },
+  { labels: undefined, limit: Infinity, shown: true },
 )
 const emit = defineEmits<{ (e: "remove", file: File): void; (e: "replace", file: File, next: File): void }>()
 
@@ -59,7 +61,7 @@ const open = computed(() => props.shown && props.files.length > 0)
       move-class="transition-transform duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
     >
       <FileChip
-        v-for="file in files"
+        v-for="(file, i) in files"
         :key="attachmentKey(file)"
         :file="file"
         :ui="ui"
@@ -67,6 +69,7 @@ const open = computed(() => props.shown && props.files.length > 0)
         :remove-label="removeLabel"
         :labels="labels"
         :gallery="files"
+        :over="i >= limit"
         @remove="emit('remove', $event)"
         @replace="(a: File, b: File) => emit('replace', a, b)"
       />

@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
 import { pastedFiles, useFileDrop, type FileRejection } from "./useFileDrop"
+import { useSound } from "../sound/useSound"
 
 /*
  * Files attached to something being written: a message, a comment, a note.
@@ -14,8 +15,16 @@ import { pastedFiles, useFileDrop, type FileRejection } from "./useFileDrop"
  *   </div>
  *
  * Every route goes through useFileDrop's check: a file outside `accept` or over
- * `maxBytes` is reported to `onRejected` and not attached. A file already
+ * `maxBytes` is reported to `onRejected` and not attached, and so is a file
+ * that finds no room left under `maxFiles` (cause "count"). A file already
  * attached (same name, size and modification time) is not attached twice.
+ *
+ * `maxFiles` is live. Raised, more fit at once. Lowered under the files
+ * already attached, none of them is dropped behind the writer's back: they
+ * stay, the ones past the limit (the last attached) are `over` (a host marks
+ * their chips), `onOverLimit` says so, and nothing more is taken until enough
+ * are removed. Whether a message with them may go is the host's call (the
+ * chat composer holds its send button).
  */
 
 export interface AttachmentsOptions {
@@ -29,6 +38,11 @@ export interface AttachmentsOptions {
   enabled?: () => boolean
   onRejected?: (rejected: FileRejection[]) => void
   /**
+   * More files are attached than `maxFiles` allows now (it was lowered, or the
+   * files were set from outside): `n` over `limit`. Called when that number grows.
+   */
+  onOverLimit?: (n: number, limit: number) => void
+  /**
    * The files just attached, by any route, after the check. A host that
    * places each file somewhere (the editor sets a chip at the caret) does it here.
    */
@@ -40,19 +54,37 @@ export const attachmentKey = (file: File) => `${file.name}:${file.size}:${file.l
 const sameFile = (a: File, b: File) => attachmentKey(a) === attachmentKey(b)
 
 export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions = {}) {
+  const sound = useSound()
   const enabled = () => options.enabled?.() ?? true
-  const maxFiles = () => toValue(options.maxFiles) ?? 10
-  const full = computed(() => files.value.length >= maxFiles())
+  const maxFiles = () => Math.max(0, toValue(options.maxFiles) ?? 10)
+  const limit = computed(maxFiles)
+  const full = computed(() => files.value.length >= limit.value)
+  /** The files past `maxFiles` (it was lowered under them): the last attached. */
+  const over = computed(() => files.value.slice(limit.value))
 
-  /** Attaches files that passed the check, up to `maxFiles`, skipping ones already there. */
+  watch(
+    () => over.value.length,
+    (n, was) => {
+      if (n > was) options.onOverLimit?.(n, limit.value)
+    },
+  )
+
+  /** Attaches files that passed the check, up to `maxFiles`, skipping ones already there; the rest are refused. */
   function add(list: Iterable<File>) {
     if (!enabled()) return
-    const room = maxFiles() - files.value.length
+    const room = Math.max(0, maxFiles() - files.value.length)
     const fresh = [...list].filter((f) => !files.value.some((g) => sameFile(f, g)))
-    if (room <= 0 || !fresh.length) return
+    if (!fresh.length) return
     const added = fresh.slice(0, room)
-    files.value = [...files.value, ...added]
-    options.onAdd?.(added)
+    const refused = fresh.slice(room)
+    if (added.length) {
+      files.value = [...files.value, ...added]
+      options.onAdd?.(added)
+    }
+    if (refused.length) {
+      sound.play(added.length ? "warning" : "error")
+      options.onRejected?.(refused.map((file) => ({ file, cause: "count" as const })))
+    }
   }
 
   function remove(file: File) {
@@ -152,6 +184,10 @@ export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions =
     dragging: drop.over,
     /** No room for another file. */
     full,
+    /** `maxFiles` as it is now. */
+    limit,
+    /** The files past `maxFiles`, kept but marked (see above). */
+    over,
     preview,
     /** Runs files through the check by hand, as a drop would. */
     take: drop.take,

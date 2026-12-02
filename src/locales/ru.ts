@@ -449,7 +449,14 @@ export const ru: KitLabels = {
     hide: "Скрыть шаги",
     copy: "Копировать шаги",
   },
-  fileChips: { open: "Открыть", download: "Скачать", edit: "Редактировать", copy: "Копировать изображение", save: "Сохранить", cancel: "Отмена" },
+  fileChips: { open: "Открыть", download: "Скачать", edit: "Редактировать", copy: "Копировать изображение", save: "Сохранить", cancel: "Отмена", over: "Сверх лимита" },
+  fileRefusals: {
+    tooBig: "{name} слишком большой: {size}, можно до {limit}",
+    wrongType: "{name}: такие файлы сюда не принимаются",
+    tooMany: "{name}: места нет, лимит файлов — {limit}",
+    full: "Достигнут лимит файлов: {limit}",
+    overLimit: "Лимит файлов — {limit}, лишних: {n}",
+  },
   chatComposer: {
     placeholder: "Сообщение…",
     send: "Отправить",

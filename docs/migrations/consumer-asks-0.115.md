@@ -54,3 +54,24 @@ around it. A stream with no times at all draws no time column.
 A pick that closes the picker waits ~180ms first, so the chosen day lights
 before the panel leaves (at once under reduced motion or a stepped look). A
 test that checked the popover closed straight after a click should wait for it.
+
+## Attachments: refusals and `maxFiles`
+
+LpTextarea (`attachments`), LpChatComposer and LpRichEditor's field with
+`attachmentsPlugin` treat a refused file as LpDropzone does: a chip with the
+reason drops into the field, shakes and falls out, and the reason is read
+out (the shared `FileRefusals`; `labels.fileRefusals` is a new scope, and each
+of the three takes `refusalLabels` and the `refusals` / `refused` parts).
+
+- **`FileRejection.cause` has a third value, `"count"`**: a file with no room
+  left under `maxFiles` is now refused and reported through `rejected`
+  instead of being skipped in silence. A `switch` over `cause` needs the case.
+- Full, the paperclip stays focusable with `aria-disabled="true"` (it was
+  `disabled`), and its tip and name say the limit ("File limit reached: 10").
+  A test that expected the button `disabled` should check `aria-disabled`.
+- `maxFiles` is live. Lowered under the files already attached, none is
+  dropped: the last ones get `data-over` on their chip ("Over the limit" in
+  place of the size), it is announced, nothing more is taken, and
+  LpChatComposer holds its send until enough are removed.
+- LpTextarea with `attachments` and `counter`: the counter is inside the
+  frame, on the paperclip's line at the bottom end, instead of under the field.

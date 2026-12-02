@@ -44,6 +44,7 @@ watch(
       :remove-label="host.removeLabel()"
       :gallery="host.files()"
       :readonly="!editor.isEditable"
+      :over="host.over(id)"
       @remove="host.remove(id)"
       @replace="(_: File, next: File) => host?.replace(id, next)"
     />

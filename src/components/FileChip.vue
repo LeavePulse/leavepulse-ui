@@ -15,17 +15,19 @@ export type FileChipsLabels = {
   /** The editor's buttons. */
   save: string
   cancel: string
+  /** A file past the host's `maxFiles` (lowered under the files attached): shown in place of its size. */
+  over: string
 }
 
 /* The chips' own classes, shared by every host so they look the same wherever
    files are attached; a host adds to them (its padding) in its useUi. */
 export const FILE_CHIPS_UI: Record<FileChipPart, string> = {
   files: "flex flex-wrap gap-1.5",
-  file: "group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs outline-none transition-colors duration-[var(--duration-fast)] hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring data-[openable]:cursor-zoom-in",
+  file: "group/file relative flex max-w-56 items-center gap-2 rounded-control border border-line bg-surface-raised py-1 pe-7 ps-1 text-xs outline-none transition-colors duration-[var(--duration-fast)] hover:border-line-strong focus-visible:ring-2 focus-visible:ring-ring data-[openable]:cursor-zoom-in data-[over]:border-danger data-[over]:bg-danger-soft data-[over]:hover:border-danger",
   thumb: "size-8 shrink-0 rounded-inner object-cover",
   fileIcon: "grid size-8 shrink-0 place-items-center rounded-inner bg-ink/[0.06] text-muted",
   fileName: "truncate font-medium text-ink",
-  fileSize: "text-muted",
+  fileSize: "text-muted transition-colors duration-[var(--duration-fast)] group-data-[over]/file:text-danger",
   remove: "absolute end-1 top-1/2 -translate-y-1/2",
 }
 
@@ -33,7 +35,7 @@ export const FILE_CHIPS_UI: Record<FileChipPart, string> = {
    small thumbnail, the name, a small x; the size is left to its label. */
 export const FILE_CHIP_INLINE_UI: Record<FileChipPart, string> = {
   files: "",
-  file: "relative inline-flex max-w-48 items-center gap-1 rounded-md border border-line bg-surface-raised py-px pe-0.5 ps-px align-[-0.3em] text-[0.85em] leading-[1.35] outline-none transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] hover:border-line-strong data-[openable]:cursor-zoom-in",
+  file: "relative inline-flex max-w-48 items-center gap-1 rounded-md border border-line bg-surface-raised py-px pe-0.5 ps-px align-[-0.3em] text-[0.85em] leading-[1.35] outline-none transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] hover:border-line-strong data-[openable]:cursor-zoom-in data-[over]:border-danger data-[over]:bg-danger-soft data-[over]:hover:border-danger",
   thumb: "size-[1.35em] shrink-0 rounded-[3px] object-cover",
   fileIcon: "grid size-[1.35em] shrink-0 place-items-center rounded-[3px] bg-ink/[0.06] text-muted",
   fileName: "truncate font-medium text-ink",
@@ -90,13 +92,15 @@ const props = defineProps<{
   gallery?: File[]
   /** No remove button or action (a read-only document). */
   readonly?: boolean
+  /** Past the host's `maxFiles`: marked in the danger tone, "over the limit" in place of its size. */
+  over?: boolean
   labels?: Partial<FileChipsLabels>
 }>()
 const emit = defineEmits<{ (e: "remove", file: File): void; (e: "replace", file: File, next: File): void }>()
 
 const text = useLabels<FileChipsLabels>(
   "fileChips",
-  { open: "Open", download: "Download", edit: "Edit", copy: "Copy image", save: "Save", cancel: "Cancel" },
+  { open: "Open", download: "Download", edit: "Edit", copy: "Copy image", save: "Save", cancel: "Cancel", over: "Over the limit" },
   () => props.labels,
 )
 const cls = computed(() => ({ ...(props.inline ? FILE_CHIP_INLINE_UI : FILE_CHIPS_UI), ...props.ui }))
@@ -172,7 +176,8 @@ defineExpose({ open, openMenu, el: chip })
         data-part="file"
         :tabindex="inline ? undefined : 0"
         :role="inline ? 'img' : undefined"
-        :aria-label="`${file.name}, ${formatBytes(file.size)}`"
+        :aria-label="`${file.name}, ${formatBytes(file.size)}${over ? `, ${text.over}` : ''}`"
+        :data-over="over ? '' : undefined"
         :data-openable="url ? '' : undefined"
         :data-inline="inline ? '' : undefined"
         @click="open"
@@ -185,7 +190,16 @@ defineExpose({ open, openMenu, el: chip })
         <span v-if="inline" :class="cls.fileName" data-part="fileName">{{ file.name }}</span>
         <span v-else class="flex min-w-0 flex-col">
           <span :class="cls.fileName" data-part="fileName">{{ file.name }}</span>
-          <span :class="cls.fileSize" data-part="fileSize">{{ formatBytes(file.size) }}</span>
+          <!-- Its size gives way to "over the limit" (and back) with a fade, not a blink. -->
+          <Transition
+            mode="out-in"
+            enter-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+            enter-from-class="opacity-0"
+            leave-active-class="transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
+            leave-to-class="opacity-0"
+          >
+            <span :key="over ? 'over' : 'size'" :class="cls.fileSize" data-part="fileSize">{{ over ? text.over : formatBytes(file.size) }}</span>
+          </Transition>
         </span>
         <span v-if="inline" :class="cls.fileSize" data-part="fileSize">{{ formatBytes(file.size) }}</span>
         <IconCloseButton v-if="!readonly" :class="cls.remove" data-part="remove" :label="removeText" :tabindex="inline ? -1 : undefined" @click.stop="remove" />

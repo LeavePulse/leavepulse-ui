@@ -854,6 +854,7 @@ export { focusAfter, useFocusKeeper, type FocusKeeperOptions } from "./composabl
 export { dragCarriesFiles, fileMatches, pastedFiles, useFileDrop } from "./composables/useFileDrop"
 export type { FileDropOptions, FileRejection, UseFileDrop } from "./composables/useFileDrop"
 export type { FileChipsLabels } from "./components/FileChips.vue"
+export type { FileRefusalsLabels } from "./components/FileRefusals.vue"
 export { attachmentKey, useAttachments, type AttachmentsOptions, type UseAttachments } from "./composables/useAttachments"
 export { default as LpLiveRegion } from "./components/LpLiveRegion.vue"
 export { useAnnounce, type Announcer } from "./composables/useAnnounce"

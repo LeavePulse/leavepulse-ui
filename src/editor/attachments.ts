@@ -13,7 +13,11 @@
  *   edited copy (LpImageEditor, from the chip's menu) takes the original's
  *   place in both. A file taken out of `files` from outside leaves the text too.
  * - Every route goes through useAttachments: `accept`, `maxBytes`, `maxFiles`,
- *   duplicates and rejections behave as in LpTextarea and LpChatComposer.
+ *   duplicates and rejections behave as in LpTextarea and LpChatComposer: a
+ *   refused file (one past `maxFiles` too) is shown and said in the field
+ *   (FileRefusals) and the paperclip's tip says the limit once it is reached.
+ *   Files set from outside past `maxFiles` stay in the text, their chips
+ *   marked over the limit.
  * - The node view is FileChip in its inline look. With the chip selected
  *   (arrow onto it, or click beside it) Enter opens it and Shift+F10 its menu.
  * - A chip deleted from the text fades and closes up its gap instead of
@@ -58,6 +62,8 @@ export interface AttachmentHost {
   remove: (id: string) => void
   replace: (id: string, next: File) => void
   removeLabel: () => string
+  /** Past `maxFiles` (the files set from outside outnumber it): its chip is marked. */
+  over: (id: string) => boolean
   /** Takes the files of a paste at the caret; true when the paste was nothing else. */
   paste: (event: ClipboardEvent) => boolean
 }
@@ -243,7 +249,10 @@ export function useEditorAttachments(
     options: () => AttachmentsPluginOptions | null
     enabled: () => boolean
     removeLabel: () => string
+    /** Every refusal: `accept`, `maxBytes`, and a file with no room left under `maxFiles`. */
     onRejected: (rejected: FileRejection[]) => void
+    /** More files in the text than `maxFiles` (set from outside): `n` over `limit`. */
+    onOverLimit?: (n: number, limit: number) => void
   },
 ) {
   // Every file the text has held, so an undo that brings a chip back has its file.
@@ -258,6 +267,7 @@ export function useEditorAttachments(
     maxFiles: () => setup.options()?.maxFiles,
     enabled: () => !!setup.options() && setup.enabled(),
     onRejected: setup.onRejected,
+    onOverLimit: setup.onOverLimit,
     onAdd: (added) => {
       remember(added)
       const target = editor.value
@@ -320,6 +330,7 @@ export function useEditorAttachments(
       target.view.dispatch(tr)
     },
     removeLabel: setup.removeLabel,
+    over: (id) => attach.over.value.some((file) => attachmentKey(file) === id),
     paste: (event) => onPaste(event),
   }
 
@@ -367,6 +378,8 @@ export function useEditorAttachments(
     active: computed(() => !!setup.options()),
     dragging: attach.dragging,
     full: attach.full,
+    limit: attach.limit,
+    maxBytes: () => setup.options()?.maxBytes,
     onDragOver: attach.onDragOver,
     onDragLeave: attach.onDragLeave,
     onPaste,

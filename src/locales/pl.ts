@@ -448,7 +448,14 @@ export const pl: KitLabels = {
     hide: "Ukryj kroki",
     copy: "Kopiuj kroki",
   },
-  fileChips: { open: "Otwórz", download: "Pobierz", edit: "Edytuj", copy: "Kopiuj obraz", save: "Zapisz", cancel: "Anuluj" },
+  fileChips: { open: "Otwórz", download: "Pobierz", edit: "Edytuj", copy: "Kopiuj obraz", save: "Zapisz", cancel: "Anuluj", over: "Ponad limit" },
+  fileRefusals: {
+    tooBig: "{name} jest za duży: {size}, limit to {limit}",
+    wrongType: "{name}: takie pliki nie są tu przyjmowane",
+    tooMany: "{name}: brak miejsca, limit plików to {limit}",
+    full: "Osiągnięto limit plików: {limit}",
+    overLimit: "Limit plików to {limit}, nadmiarowych: {n}",
+  },
   chatComposer: {
     placeholder: "Wiadomość…",
     send: "Wyślij",

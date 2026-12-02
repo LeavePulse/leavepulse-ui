@@ -35,6 +35,8 @@ export type ChatComposerPart =
   | "counter"
   | "send"
   | "drop"
+  | "refusals"
+  | "refused"
 
 /** What a send hands the app. */
 export interface ChatMessageDraft {
@@ -68,12 +70,13 @@ export interface ChatMessageDraft {
  *   goes under the box (a disclaimer).
  */
 import FileChips from "./FileChips.vue"
+import FileRefusals, { FILE_REFUSALS_LABELS, FILE_REFUSALS_UI, type FileRefusalsLabels } from "./FileRefusals.vue"
 import { FILE_CHIPS_UI } from "./FileChips.vue"
 import LpButton from "./LpButton.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useAttachments } from "../composables/useAttachments"
 import { matchesCombo } from "../composables/useHotkeys"
@@ -97,11 +100,20 @@ const props = withDefaults(
     accept?: string
     /** Largest file attached, in bytes; bigger ones are `rejected`. */
     maxBytes?: number
+    /**
+     * How many files may be attached. One past it is refused (shown and said
+     * in the box, `rejected` with cause "count") and the clip's tip says the
+     * limit. Live: lowered under the files attached, none is dropped; the
+     * last ones are marked over the limit, it is said, and send waits until
+     * enough are removed.
+     */
     maxFiles?: number
     maxLength?: number
     /** Rows the box grows to before it scrolls. */
     maxRows?: number
     labels?: Partial<ChatComposerLabels>
+    /** Wording of refused files and of the limit (the kit's `fileRefusals` labels, here for this composer). */
+    refusalLabels?: Partial<FileRefusalsLabels>
     /**
      * Class overrides per part: root, box (the framed field), files (the row
      * of attached files), file (one file chip), thumb (an image's preview),
@@ -109,7 +121,9 @@ const props = withDefaults(
      * remove (a chip's remove button), field (the LpTextarea, whose own
      * `data-part="control"` it keeps), toolbar (the row
      * under it), attach (the paperclip), counter (characters left), send (the
-     * send or stop button), drop (the overlay while files are dragged over).
+     * send or stop button), drop (the overlay while files are dragged over),
+     * refusals (the row of refused files on the box's bottom edge), refused
+     * (one refused file's chip).
      */
     ui?: UiOverrides<ChatComposerPart>
   }>(),
@@ -121,7 +135,7 @@ const files = defineModel<File[]>("files", { default: () => [] })
 const emit = defineEmits<{
   (e: "send", draft: ChatMessageDraft): void
   (e: "stop"): void
-  /** Files refused by `accept` or `maxBytes`, and why (as LpDropzone's). */
+  /** Files refused by `accept`, `maxBytes` or `maxFiles`, and why (as LpDropzone's). */
   (e: "rejected", reason: FileRejection[]): void
 }>()
 
@@ -147,7 +161,13 @@ const left = computed(() => (props.maxLength ? props.maxLength - text.value.leng
 const overNote = ref("")
 watch(over, (now) => (overNote.value = now ? labels.value.tooLong.replace("{n}", String(-left.value)) : ""))
 const canSend = computed(
-  () => !props.disabled && !props.busy && !over.value && (text.value.trim().length > 0 || files.value.length > 0),
+  () =>
+    !props.disabled &&
+    !props.busy &&
+    !over.value &&
+    // Files past a lowered maxFiles hold the send: they are not sent behind the writer's back, nor dropped.
+    !attach.over.value.length &&
+    (text.value.trim().length > 0 || files.value.length > 0),
 )
 
 const sound = useSound()
@@ -179,9 +199,18 @@ const attach = useAttachments(files, {
   maxBytes: () => props.maxBytes,
   maxFiles: () => props.maxFiles,
   enabled: () => props.attachments && !props.disabled,
-  onRejected: (refused) => emit("rejected", refused),
+  onRejected: (refused) => {
+    refusals.value?.show(refused)
+    emit("rejected", refused)
+  },
+  onOverLimit: (n, limit) => refusals.value?.overLimit(n, limit),
 })
 const { dragging, full } = attach
+// A refused file is shown and said in the box (FileRefusals, as LpDropzone's), not dropped in silence.
+const refusals = ref<InstanceType<typeof FileRefusals> | null>(null)
+const limits = useLabels<FileRefusalsLabels>("fileRefusals", FILE_REFUSALS_LABELS, () => props.refusalLabels)
+// The clip stays a stop (aria-disabled, not disabled) once full, so its tip can say why.
+const attachTip = computed(() => (full.value ? limits.value.full.replace("{limit}", String(attach.limit.value)) : labels.value.attach))
 function remove(file: File) {
   attach.remove(file)
   void nextTick(focus)
@@ -202,6 +231,9 @@ const ui = useUi<ChatComposerPart>(
     counter: "ms-auto text-xs tabular-nums",
     send: "relative grid size-8 place-items-center overflow-hidden rounded-full outline-none lp-press focus-visible:ring-2 focus-visible:ring-ring active:scale-90 motion-reduce:active:scale-100",
     drop: "pointer-events-none absolute inset-0 grid place-items-center rounded-card border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]",
+    ...FILE_REFUSALS_UI,
+    // Over the toolbar's middle, clear of the clip and the send button.
+    refusals: mergeClass(FILE_REFUSALS_UI.refusals, "inset-x-12 bottom-3"),
   }),
   () => props.ui,
 )
@@ -223,6 +255,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :ui="ui"
         :preview="attach.preview"
         :remove-label="labels.remove"
+        :limit="attach.limit.value"
         class="pt-2.5"
         data-lp-chat-files
         @remove="remove"
@@ -246,15 +279,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <div :class="ui.toolbar" data-part="toolbar">
         <template v-if="attachments">
           <input ref="picker" type="file" class="hidden" multiple :accept="accept" tabindex="-1" aria-hidden="true" @change="attach.onPick" />
-          <LpTooltip :content="labels.attach" label>
+          <LpTooltip :content="attachTip" label>
             <LpButton
               variant="ghost" size="xs" square
               :class="ui.attach"
               data-part="attach"
-              :aria-label="labels.attach"
-              :disabled="disabled || full"
+              :aria-label="attachTip"
+              :disabled="disabled"
+              :aria-disabled="full && !disabled ? 'true' : undefined"
+              :data-full="full ? '' : undefined"
               data-lp-chat-attach
-              @click="picker?.click()"
+              @click="!full && picker?.click()"
             >
               <LpIcon name="lucide:paperclip" :size="16" />
             </LpButton>
@@ -312,6 +347,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <span class="flex items-center gap-2"><LpIcon name="lucide:upload" :size="16" /> {{ labels.drop }}</span>
         </div>
       </Transition>
+      <FileRefusals ref="refusals" :ui="ui" :labels="refusalLabels" :max-bytes="maxBytes" :max-files="attach.limit.value" />
     </div>
     <slot name="footer" />
   </div>

@@ -33,6 +33,7 @@ import LpRollingText from "../components/LpRollingText.vue"
 import LpSkeleton from "../components/LpSkeleton.vue"
 import LpTooltip from "../components/LpTooltip.vue"
 import LpButton from "../components/LpButton.vue"
+import FileRefusals, { FILE_REFUSALS_LABELS, FILE_REFUSALS_UI, type FileRefusalsLabels } from "../components/FileRefusals.vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import type { FileRejection } from "../composables/useFileDrop"
@@ -83,7 +84,7 @@ export type RichEditorLabels = {
 }
 
 /** The field's parts (`variant="field"`), for its `ui` prop, `lpConfig({ ui: { richEditor } })` and `[data-part]` CSS. */
-export type RichEditorPart = "field" | "attach"
+export type RichEditorPart = "field" | "attach" | "refusals" | "refused"
 
 const props = withDefaults(
   defineProps<{
@@ -117,7 +118,13 @@ const props = withDefaults(
      */
     draftKey?: string
     labels?: Partial<RichEditorLabels>
-    /** Class overrides per part, with `variant="field"`: field (the framed box), attach (the paperclip). */
+    /** Wording of refused files and of the file limit (the kit's `fileRefusals` labels, here for this editor). */
+    refusalLabels?: Partial<FileRefusalsLabels>
+    /**
+     * Class overrides per part, with `variant="field"`: field (the framed box),
+     * attach (the paperclip), refusals (the row of refused files on the
+     * field's bottom edge), refused (one refused file's chip).
+     */
     ui?: UiOverrides<RichEditorPart>
   }>(),
   { plugins: undefined, modelValue: null, collaboration: undefined, editable: true, toolbar: true, variant: "document", placeholder: undefined, draftKey: undefined, rows: 1, maxRows: 8, labels: undefined, ui: undefined },
@@ -127,7 +134,7 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: JSONContent): void
   (e: "outline", headings: OutlineHeading[]): void
   (e: "ready", editor: Editor): void
-  /** Files the attachments plugin refused (`accept`, `maxBytes`), and why. */
+  /** Files the attachments plugin refused (`accept`, `maxBytes`, `maxFiles`), and why. */
   (e: "rejected", reason: FileRejection[]): void
 }>()
 /** With the attachments plugin: the files in the text, in the order they appear (see attachments.ts). */
@@ -303,8 +310,19 @@ const attachments = useEditorAttachments(editor, files, {
   options: () => attachmentOptions(resolved.extensions as { name: string; options?: unknown }[]),
   enabled: () => props.editable,
   removeLabel: () => text.value.removeFile,
-  onRejected: (refused) => emit("rejected", refused),
+  onRejected: (refused) => {
+    refusals.value?.show(refused)
+    emit("rejected", refused)
+  },
+  onOverLimit: (n, limit) => refusals.value?.overLimit(n, limit),
 })
+// A refused file is shown and said in the field (FileRefusals, as LpDropzone's), not dropped in silence.
+const refusals = ref<InstanceType<typeof FileRefusals> | null>(null)
+const limits = useLabels<FileRefusalsLabels>("fileRefusals", FILE_REFUSALS_LABELS, () => props.refusalLabels)
+// The paperclip stays a stop (aria-disabled, not disabled) once full, so its tip can say why.
+const attachTip = computed(() =>
+  attachments.full.value ? limits.value.full.replace("{limit}", String(attachments.limit.value)) : text.value.attach,
+)
 
 const ui = useUi<RichEditorPart>(
   "richEditor",
@@ -314,6 +332,9 @@ const ui = useUi<RichEditorPart>(
       props.invalid ? "border-danger focus-within:border-danger focus-within:ring-danger-soft" : "border-line",
     ),
     attach: "absolute bottom-1 end-1 size-7 text-muted hover:text-ink",
+    ...FILE_REFUSALS_UI,
+    // On the field's bottom edge, clear of the paperclip.
+    refusals: mergeClass(FILE_REFUSALS_UI.refusals, "inset-x-2 bottom-1.5 pe-9"),
   }),
   () => props.ui,
 )
@@ -789,20 +810,22 @@ defineExpose({ editor, plainText })
       </div>
     </div>
 
-    <LpTooltip v-if="field && attachments.active.value && editable" :content="text.attach" label>
+    <LpTooltip v-if="field && attachments.active.value && editable" :content="attachTip" label>
       <LpButton
         variant="ghost"
         size="xs"
         square
         :class="ui.attach"
         data-part="attach"
-        :aria-label="text.attach"
-        :disabled="attachments.full.value"
+        :aria-label="attachTip"
+        :aria-disabled="attachments.full.value ? 'true' : undefined"
+        :data-full="attachments.full.value ? '' : undefined"
         @click="attachments.pick(editor?.view.dom)"
       >
         <LpIcon name="lucide:paperclip" :size="16" />
       </LpButton>
     </LpTooltip>
+    <FileRefusals v-if="field && attachments.active.value" ref="refusals" :ui="ui" :labels="refusalLabels" :max-bytes="attachments.maxBytes()" :max-files="attachments.limit.value" />
 
     <EditorPickMenu
       ref="menu"

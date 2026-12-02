@@ -152,23 +152,41 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/tests/browser/?scenario=textarea-files&moving")
 })
 
-test("switching attachmentsPlace moves the chips and eases the field's height instead of jumping", async ({ page }) => {
-  const moving = page.getByTestId("moving")
-  await expect(moving.locator("[data-place=below] [data-part=file]")).toHaveCount(1)
-  const after = "[data-testid=after-moving]"
-  await page.waitForTimeout(400)
-  const before = (await page.locator(after).boundingBox())!.y
-  const [tops] = await Promise.all([sample(page, after, "top", 800), page.getByTestId("flip").click()])
-  await expect(moving.locator("[data-place=inside] [data-part=file]")).toHaveCount(1)
-  await expect(moving.locator("[data-place=below] [data-part=file]")).toHaveCount(0)
-  const end = (await page.locator(after).boundingBox())!.y
-  const ys = tops.map(([y]) => y!)
-  // Somewhere on the way, neither where it started nor where it ends.
-  expect(ys.some((y) => Math.abs(y - before) > 1 && Math.abs(y - end) > 1)).toBe(true)
-  // The chip is inside the frame, above the text.
-  const [chipBox, fieldBox] = [(await moving.locator("[data-part=file]").boundingBox())!, (await moving.getByRole("textbox").boundingBox())!]
-  expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(fieldBox.y + 1)
-})
+/*
+ * One row folds shut as the other opens, on the same tokens and with the same
+ * padding: the field's total height holds (what follows it never moves) and
+ * only the text slides, through the way and not in a jump, both ways round.
+ */
+for (const [from, to] of [["below", "inside"], ["inside", "below"]] as const) {
+  test(`${from} to ${to}: the text slides, nothing after the field jumps`, async ({ page }) => {
+    const moving = page.getByTestId("moving")
+    if (from === "inside") {
+      await page.getByTestId("flip").click()
+      await expect(moving.locator("[data-place=below] [data-part=file]")).toHaveCount(0)
+    }
+    await expect(moving.locator(`[data-place=${from}] [data-part=file]`)).toHaveCount(1)
+    await page.waitForTimeout(500)
+    const box = "textarea[aria-label=Moving]"
+    const after = "[data-testid=after-moving]"
+    const [boxStart, afterStart] = [(await page.locator(box).boundingBox())!.y, (await page.locator(after).boundingBox())!.y]
+    const [[texts, afters]] = await Promise.all([
+      Promise.all([sample(page, box, "top", 800), sample(page, after, "top", 800)]),
+      page.getByTestId("flip").click(),
+    ])
+    await expect(moving.locator(`[data-place=${to}] [data-part=file]`)).toHaveCount(1)
+    await expect(moving.locator(`[data-place=${from}] [data-part=file]`)).toHaveCount(0)
+    const boxEnd = (await page.locator(box).boundingBox())!.y
+    expect(Math.abs(boxEnd - boxStart)).toBeGreaterThan(10)
+    // Somewhere on the way, neither where it started nor where it ends.
+    expect(texts.some(([y]) => Math.abs(y! - boxStart) > 1 && Math.abs(y! - boxEnd) > 1)).toBe(true)
+    expect(afters.every(([y]) => Math.abs(y! - afterStart) <= 1.5)).toBe(true)
+    if (to === "inside") {
+      // The chip is inside the frame, above the text.
+      const [chipBox, fieldBox] = [(await moving.locator("[data-part=file]").boundingBox())!, (await moving.getByRole("textbox").boundingBox())!]
+      expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(fieldBox.y + 1)
+    }
+  })
+}
 
 test("under reduced motion switching attachmentsPlace is instant", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
@@ -176,5 +194,75 @@ test("under reduced motion switching attachmentsPlace is instant", async ({ page
   await page.getByTestId("flip").click()
   expect(await moving.locator("[data-place=inside] [data-part=file]").count()).toBe(1)
   expect(await moving.locator("[data-place=below] [data-part=file]").count()).toBe(0)
+})
+})
+
+test.describe("maxFiles", () => {
+test.beforeEach(async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=textarea-files&limited")
+})
+
+const LIMITED = "textarea[aria-label=Limited]"
+async function dropOn(page: Page, names: string[]) {
+  await page.evaluate(([selector, names]) => {
+    const data = new DataTransfer()
+    for (const name of names) data.items.add(new File([name], name, { type: "text/plain", lastModified: 1 }))
+    document.querySelector(selector)!.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }))
+  }, [LIMITED, names] as const)
+}
+
+test("a file past the limit is refused out loud: a chip that shakes and drops out, the reason said", async ({ page }) => {
+  const field = page.getByTestId("limited")
+  await dropOn(page, ["1.txt", "2.txt", "3.txt"])
+  await expect(field.locator("[data-part=file]")).toHaveCount(2)
+  await expect(page.getByTestId("limited-rejected")).toHaveText("3.txt:count")
+  const refused = field.locator("[data-part=refused]")
+  await expect(refused).toHaveCount(1)
+  await expect(refused).toContainText("3.txt")
+  expect(await refused.evaluate((el) => el.getAnimations().length)).toBe(1)
+  await expect(field.getByRole("status").filter({ hasText: "3.txt" })).toHaveCount(1)
+  await expect(refused).toHaveCount(0, { timeout: 5000 })
+})
+
+test("full, the paperclip is marked disabled and its tip names the limit", async ({ page }) => {
+  const field = page.getByTestId("limited")
+  await dropOn(page, ["1.txt", "2.txt"])
+  const clip = field.locator("[data-part=attach]")
+  await expect(clip).toHaveAttribute("aria-disabled", "true")
+  await expect(clip).toHaveAccessibleName(/2/)
+})
+
+test("raising the limit lets more in; lowering it under the files marks the extra ones and says so", async ({ page }) => {
+  const field = page.getByTestId("limited")
+  await dropOn(page, ["1.txt", "2.txt"])
+  await page.getByTestId("limit-up").click()
+  await expect(field.locator("[data-part=attach]")).not.toHaveAttribute("aria-disabled", "true")
+  await dropOn(page, ["3.txt"])
+  await expect(field.locator("[data-part=file]")).toHaveCount(3)
+  await page.getByTestId("limit-down").click()
+  await page.getByTestId("limit-down").click()
+  // Kept, not dropped behind the writer's back: the last two are over the limit.
+  await expect(field.locator("[data-part=file]")).toHaveCount(3)
+  await expect(field.locator("[data-part=file][data-over]")).toHaveCount(2)
+  await expect(field.locator("[data-part=file]").first()).not.toHaveAttribute("data-over", "")
+  await expect(field.getByRole("status").filter({ hasText: "over it" })).toHaveCount(1)
+  await page.getByRole("button", { name: "Remove 3.txt" }).click()
+  await expect(field.locator("[data-part=file][data-over]")).toHaveCount(1)
+})
+
+test("with attachments the counter sits in the frame, on the paperclip's line, beside it", async ({ page }) => {
+  const field = page.getByTestId("limited")
+  const frame = field.locator("[data-part=frame]")
+  const counter = field.locator("[data-lp-counter]")
+  const clip = field.locator("[data-part=attach]")
+  await expect(counter).toBeVisible()
+  await page.waitForTimeout(400)
+  const [f, c, p, t] = [(await frame.boundingBox())!, (await counter.boundingBox())!, (await clip.boundingBox())!, (await field.getByRole("textbox").boundingBox())!]
+  // In the frame, under the text, centred on the paperclip's line and ending just before it.
+  expect(c.y).toBeGreaterThanOrEqual(t.y + t.height - 1)
+  expect(c.y + c.height).toBeLessThanOrEqual(f.y + f.height)
+  expect(Math.abs(c.y + c.height / 2 - (p.y + p.height / 2))).toBeLessThanOrEqual(1.5)
+  expect(c.x + c.width).toBeLessThanOrEqual(p.x)
+  expect(p.x - (c.x + c.width)).toBeLessThan(12)
 })
 })

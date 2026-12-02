@@ -10,6 +10,12 @@ const movingFiles = ref<File[]>([new File(["x"], "moving.txt", { type: "text/pla
 // The moving field only where its tests ask for it, so the others count their own chips.
 const moving = new URLSearchParams(location.search).has("moving")
 const place = ref<"below" | "inside">("below")
+// A field with a live maxFiles and a counter, where its tests ask for it.
+const limited = new URLSearchParams(location.search).has("limited")
+const limit = ref(2)
+const limitedText = ref("hello")
+const limitedFiles = ref<File[]>([])
+const limitedRejected = ref<string[]>([])
 </script>
 
 <template>
@@ -28,6 +34,23 @@ const place = ref<"below" | "inside">("below")
     <button type="button" data-testid="flip" @click="place = place === 'below' ? 'inside' : 'below'">Flip</button>
     <div data-testid="moving"><LpTextarea v-model:files="movingFiles" attachments :attachments-place="place" aria-label="Moving" /></div>
     <p data-testid="after-moving">After</p>
+    </template>
+    <template v-if="limited">
+    <button type="button" data-testid="limit-up" @click="limit++">More</button>
+    <button type="button" data-testid="limit-down" @click="limit--">Fewer</button>
+    <div data-testid="limited">
+      <LpTextarea
+        v-model="limitedText"
+        v-model:files="limitedFiles"
+        attachments
+        counter
+        maxlength="100"
+        :max-files="limit"
+        aria-label="Limited"
+        @rejected="(r) => limitedRejected.push(...r.map((x) => `${x.file.name}:${x.cause}`))"
+      />
+    </div>
+    <p data-testid="limited-rejected">{{ limitedRejected.join(",") }}</p>
     </template>
     <p data-testid="files">{{ files.map((f) => f.name).join(",") }}</p>
     <p data-testid="rejected">{{ rejected.join(",") }}</p>
