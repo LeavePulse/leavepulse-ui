@@ -2392,6 +2392,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the card), header (the month row), nav (the\nprevious and next buttons), heading (the month name), months (the row of\nmonth grids), grid (one month), weekdays (the weekday row), weekday (one\nweekday name), week (one row of days), cell (a day's cell), day (the day button)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Today, Copy the\nday (written out, and as ISO 8601), Paste date, Clear. False leaves the\nbrowser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the calendar's."
    }
   ],
   "events": [
@@ -3257,6 +3270,25 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the label row), control (the box), ink (the\nfill that grows from the centre), mark (the tick or dash), loader (the spinner\nwhile `action` runs), text (the label and description column), description."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to\ndefault. False leaves the browser's own menu. Inside something with a menu\nof its own (a checkbox group, a table row) the box leaves it to that one."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the box's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "What the menu's \"Reset to default\" puts back. Default: unticked."
    }
   ],
   "events": [
@@ -5159,6 +5191,19 @@
     "description": "Locale of the shown date and the calendar; defaults to reka's ConfigProvider, then the browser."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on the field (also Shift+F10 / the menu key): the\npicker's shortcuts, Copy, Paste, Clear. False leaves the browser's own\nmenu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the picker's."
+   },
+   {
     "name": "modelValue",
     "type": "string | undefined",
     "required": false,
@@ -5307,6 +5352,19 @@
     "type": "string | undefined",
     "required": false,
     "description": "Locale of the shown date and the calendar; defaults to reka's ConfigProvider, then the browser."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on the field (also Shift+F10 / the menu key): the\npicker's shortcuts, Copy, Paste, Clear. False leaves the browser's own\nmenu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the picker's."
    },
    {
     "name": "modelValue",
@@ -6297,6 +6355,19 @@
     "description": "Classes for the parts: root (the zone, under the drag-over state), frame\n(the dashed outline's svg), content (the default content's column), icon,\ntitle, hint (the small line under it), link (the \"or a link\" button),\npanel (the floating link field of a narrow zone), refusals (the row of\nrefused files), refused (each refused file's chip)."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on the zone (also Shift+F10 / the menu key):\nBrowse files, Paste from clipboard, Clear refused files. False leaves\nthe browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the zone's."
+   },
+   {
     "name": "linking",
     "type": "boolean | undefined",
     "required": false,
@@ -6623,6 +6694,31 @@
     "description": "Classes for the parts: root, search (the search field), sets (the set\nswitcher's row), scroller (the scrolling area), message (loading, empty\nor no results), grid, emoji (one emoji's button), glyph (the emoji\ninside it), tip (the name shown over the pointed one)."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on an emoji (also Shift+F10 / the menu key): Copy\nemoji, Add to / Remove from favourites (with `favourites`), Clear recent\n(with `recentSet`). False leaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the picker's."
+   },
+   {
+    "name": "favourites",
+    "type": "string[] | undefined",
+    "required": false,
+    "description": "The ids the app keeps as favourites: the menu offers to add or remove one (the `favourite` event)."
+   },
+   {
+    "name": "recentSet",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The id of the set that holds recent picks: the menu offers to clear it (the `clearRecent` event)."
+   },
+   {
     "name": "set",
     "type": "string | undefined",
     "required": false
@@ -6634,8 +6730,16 @@
     "type": "[item: EmojiItem, how: { keep: boolean; from?: HTMLElement | undefined; }]"
    },
    {
+    "name": "clearRecent",
+    "type": "[]"
+   },
+   {
     "name": "update:set",
     "type": "[value: string | undefined]"
+   },
+   {
+    "name": "favourite",
+    "type": "[item: EmojiItem, on: boolean]"
    }
   ],
   "slots": [],
@@ -8532,12 +8636,29 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root, viewport (the crop frame), image, failure (the\ncan't-load notice), grid (the thirds while moving), cell (one of its nine),\ntoolbar, group (the rotate and the zoom button pairs), zoom (the zoom\nreading), reset (the reset button)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on the picture (also Shift+F10 / the menu key):\nRotate left, Rotate right, Zoom in, Zoom out, the crop's Aspect ratio,\nReset. False leaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the editor's."
    }
   ],
   "events": [
    {
     "name": "error",
     "type": "[error: ImageEditorError]"
+   },
+   {
+    "name": "update:aspect",
+    "type": "[aspect: ImageEditorAspect]"
    }
   ],
   "slots": [],
@@ -9793,6 +9914,25 @@
     "description": "Class overrides per part: root, track (the switch itself), fill (the colour that pours in), thumb (the knob), label."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to\ndefault. False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the toggle's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "What the menu's \"Reset to default\" puts back. Default: off."
+   },
+   {
     "name": "modelValue",
     "type": "boolean | undefined",
     "required": false,
@@ -10438,6 +10578,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the box), viewport (the draggable map), layer\n(one zoom level's tiles), tile, pin (the marker's anchor), marker (the pin\nglyph), controls (the button column), control (each zoom, recentre and locate\nbutton), loader (the tiles-loading spinner), attribution."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on the map (also Shift+F10 / the menu key): Pick\nthis place, Copy coordinates, Zoom in, Zoom out, Reset view. False\nleaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the map's."
    }
   ],
   "events": [
@@ -13704,6 +13857,25 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the group), option (one option's row or card),\ncontrol (the round box), indicator (what holds the dot), dot (the filled centre),\nicon, text (the label and description column), description, end (the `option-end` slot)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): the options as\none-of items, Copy (the picked option's name), Reset to default. False\nleaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the group's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string | undefined",
+    "required": false,
+    "description": "What the menu's \"Reset to default\" puts back."
    }
   ],
   "events": [
@@ -13807,12 +13979,25 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the card), header (the month row), nav (the\nprevious and next buttons), heading (the month name), months (the row of\nmonth grids), grid (one month), weekdays (the weekday row), weekday (one\nweekday name), week (one row of days), cell (a day's cell), day (the day button)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): This week, This\nmonth, Copy the range, Clear. False leaves the browser's own menu.\nWords: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the calendar's."
    }
   ],
   "events": [
    {
     "name": "update:modelValue",
-    "type": "[value: DateRange, change: RangeChange]"
+    "type": "[value: DateRange | undefined, change: RangeChange]"
    }
   ],
   "slots": [],
@@ -13929,6 +14114,26 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root, track (the rail), fill (the stretch between\nthe ends), thumb (each knob), label (the `format` reading over a thumb), pill\n(the `valuePill` reading)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Copy the range,\nReset to default, Full range. False leaves the browser's own menu.\nWords: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the slider's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "[number, number] | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What the menu's \"Reset to default\" puts back."
    }
   ],
   "events": [
@@ -14108,6 +14313,19 @@
     "type": "Partial<Record<ReactionsPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the row), item (each reaction's pill, under\nits own and mine colours), glyph (the emoji in it), count (its number),\nadd (the add button), picker (the add button's floating panel)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): on a reaction,\nRemove my reaction (or add it) and Copy emoji; everywhere, Add reaction\nwith the choices. False leaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the reactions'."
    }
   ],
   "events": [
@@ -14244,6 +14462,25 @@
     "type": "Partial<Record<RepeaterPart, string>> | undefined",
     "required": false,
     "description": "Class overrides per part: root, header (the label and Add row), label, add (the\nAdd button), rows (the list), row (one item), content (an item's slot), remove\n(an item's remove button), empty (the line shown with no items)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): on a row,\nDuplicate, Move up, Move down, Remove; everywhere, Add. False leaves the\nbrowser's own menu. Words: scope \"menu\", and the repeater's own."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the repeater's."
+   },
+   {
+    "name": "duplicateItem",
+    "type": "((item: T) => T) | undefined",
+    "required": false,
+    "description": "The copy \"Duplicate\" inserts. By default a deep copy of plain data; with\nan `itemKey` there is no Duplicate unless this gives the copy a key of its own."
    },
    {
     "name": "modelValue",
@@ -15285,6 +15522,26 @@
     "type": "Partial<Record<SegmentedPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root, item, pill, icon, label."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): the options as\none-of items (tick-boxes with `multiple`), Reset to default. False\nleaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the bar's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "(Multiple extends true ? string[] : string) | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What the menu's \"Reset to default\" puts back."
    }
   ],
   "events": [
@@ -15445,6 +15702,26 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "With a search box, offer what was typed as a new option when nothing\nmatches it exactly: picking it emits `create` with the text. The app adds\nthe option (and sets the value, usually to the new one)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu on the field (also Shift+F10 / the menu key): Copy\nlabel, Copy value, Select all and Select none (with `multiple`), Clear\n(with `clearable`), Reset to default. False leaves the browser's own\nmenu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the select's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "Model",
+    "required": false,
+    "default": "undefined",
+    "description": "What the menu's \"Reset to default\" puts back."
    }
   ],
   "events": [
@@ -17175,6 +17452,25 @@
     "type": "Partial<Record<SliderPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts, per variant: root (the row: under `field` its\nheight, radius and background are the whole control), track (the rail,\nor the field's full-row track), fill (the filled run, the field's value\nwash), thumb (the knob, the field's thin line, the wake's hidden one),\nlabel (the field's name), reading (the field's value), bar (each of the\nwake's bars), pill (the value tag over the knob)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Copy the reading,\nReset to default, Set to minimum, Set to maximum. False leaves the\nbrowser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the slider's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "number | undefined",
+    "required": false,
+    "description": "What the menu's \"Reset to default\" puts back."
    }
   ],
   "events": [
@@ -18364,6 +18660,25 @@
     "type": "Partial<Record<SwitchPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root (the label row, when there is text; bare,\nthe track is the root), track (the rail), thumb (the knob), loader (the\nspinner in the thumb while `action` runs), label (the text column),\ndescription."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to\ndefault. False leaves the browser's own menu. Inside something with a\nmenu of its own (a table row) the switch leaves it to that one."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the switch's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "What the menu's \"Reset to default\" puts back. Default: off."
    }
   ],
   "events": [
@@ -19814,6 +20129,19 @@
     "type": "Partial<Record<ThemeStudioUiPart, string>> | undefined",
     "required": false,
     "description": "Classes for the parts: root, header (the title and Reset row), title,\nthemes (the grid of base themes), tile (one theme), frame (its miniature),\nname (its name), swatches (the brand row), swatch (one brand colour),\ntuning (the corners, size and motion rows), exportLabel (the export\nfold's heading), exportBody (inside the fold), code (the exported code)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): on a row, Reset to\ndefault and Copy its setting; everywhere, Reset all and Copy as JSON.\nFalse leaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the studio's."
    }
   ],
   "events": [],
@@ -19863,6 +20191,37 @@
     "type": "Partial<Record<ThemeStudioSectionPart, string>> | undefined",
     "required": false,
     "description": "Classes for the row's parts: root (the row), label (its caption)."
+   },
+   {
+    "name": "value",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The row's setting as text, for the menu's Copy."
+   },
+   {
+    "name": "reset",
+    "type": "(() => void) | undefined",
+    "required": false,
+    "description": "Puts the row's setting back: the menu's \"Reset to default\"."
+   },
+   {
+    "name": "atDefault",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The setting is at its default: the menu's Reset is off."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key). False leaves the browser's own menu."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the row's."
    }
   ],
   "events": [],
@@ -20238,6 +20597,19 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root (the field box), icon (the clock), segment (an hour, minute or AM/PM), literal (the \":\" between)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Now, Copy, Paste,\nClear. False leaves the browser's own menu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the field's."
    }
   ],
   "events": [
@@ -21607,6 +21979,19 @@
     "description": "Class overrides per part: root, trim (the LpVideoTrim), quality (the preset\nsection), label (its heading), presets (the preset switch), estimate (the size\nline), note (the line shown when the browser cannot encode), error, progress\n(the encoding bar's block), progressLabel, actions (the button row)."
    },
    {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Reset trim, the\nQuality presets, Cancel while encoding. False leaves the browser's own\nmenu. Words: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the compressor's."
+   },
+   {
     "name": "preset",
     "type": "string | undefined",
     "required": false,
@@ -22183,6 +22568,25 @@
     "required": false,
     "default": "undefined",
     "description": "Class overrides per part: root, window (the frame the chosen row sits in), list (the turning drum), option (one row)."
+   },
+   {
+    "name": "menu",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The right-click menu (also Shift+F10 / the menu key): Copy the chosen\nrow, Reset to default, First, Last. False leaves the browser's own menu.\nWords: scope \"menu\"."
+   },
+   {
+    "name": "menuItems",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, below the drum's."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "What the menu's \"Reset to default\" puts back: one of the options' values.\nTyped wide, not as the options' own type: a generic prop here confused the\ntemplate's types."
    },
    {
     "name": "modelValue",

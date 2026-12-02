@@ -1187,6 +1187,8 @@ Props:
 - weekdayFormat?: "short" | "narrow" | "long" = "short"
 - labels?: Partial<CalendarLabels>
 - ui?: Partial<Record<CalendarPart, string>> = undefined — Class overrides per part: root (the card), header (the month row), nav (the previous and next buttons), heading (the month name), months (the row of month grids), grid (one month), weekdays (the weekday row), weekday (one weekday name), week (one row of days), cell (a day's cell), day (the day button).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Today, Copy the day (written out, and as ISO 8601), Paste date, Clear. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the calendar's.
 
 Events: update:modelValue [value: string | undefined]
 
@@ -1632,6 +1634,9 @@ Props:
 - name?: string
 - action?: ((value: boolean) => unknown) — Saves the new state, as LpSwitch's `action`: the box ticks at once and spins while this runs; a failure unticks it and becomes an error toast (or the `error` event, when the app listens). From the mixed state, `v-model:indeterminate` gets it back as well.
 - ui?: Partial<Record<CheckboxPart, string>> = undefined — Class overrides per part: root (the label row), control (the box), ink (the fill that grows from the centre), mark (the tick or dash), loader (the spinner while `action` runs), text (the label and description column), description.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to default. False leaves the browser's own menu. Inside something with a menu of its own (a checkbox group, a table row) the box leaves it to that one.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the box's.
+- defaultValue?: boolean — What the menu's "Reset to default" puts back. Default: unticked.
 
 Events: done [value: boolean]; update:modelValue [value: boolean]; error [error: unknown]; update:indeterminate [value: boolean]; change [value: boolean]
 
@@ -2586,6 +2591,8 @@ Props:
 - error?: string — A message under the picker, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - size?: "md" | "sm" | "lg" = "md"
 - locale?: string — Locale of the shown date and the calendar; defaults to reka's ConfigProvider, then the browser.
+- menu?: boolean = true — The right-click menu on the field (also Shift+F10 / the menu key): the picker's shortcuts, Copy, Paste, Clear. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the picker's.
 - modelValue?: string — Selected date "YYYY-MM-DD" (v-model).
 - placeholder?: string
 - min?: string
@@ -2644,6 +2651,8 @@ Props:
 - error?: string — A message under the picker, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - size?: "md" | "sm" | "lg" = "md"
 - locale?: string — Locale of the shown date and the calendar; defaults to reka's ConfigProvider, then the browser.
+- menu?: boolean = true — The right-click menu on the field (also Shift+F10 / the menu key): the picker's shortcuts, Copy, Paste, Clear. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the picker's.
 - modelValue?: DateRange — Selected range (v-model).
 - placeholder?: string
 - min?: string
@@ -3096,6 +3105,8 @@ Props:
 - refusals?: boolean = true — Show what was refused in the zone: each file as a chip with its reason that shakes and drops out, read out as well. On by default; off when the app says it its own way (the `rejected` event fires either way).
 - labels?: Partial<DropzoneLabels>
 - ui?: Partial<Record<DropzonePart, string>> — Classes for the parts: root (the zone, under the drag-over state), frame (the dashed outline's svg), content (the default content's column), icon, title, hint (the small line under it), link (the "or a link" button), panel (the floating link field of a narrow zone), refusals (the row of refused files), refused (each refused file's chip).
+- menu?: boolean = true — The right-click menu on the zone (also Shift+F10 / the menu key): Browse files, Paste from clipboard, Clear refused files. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the zone's.
 - linking?: boolean = false
 
 Events: link [url: string]; files [files: File[]]; rejected [reason: FileRejection[]]; update:linking [value: boolean]
@@ -3324,9 +3335,13 @@ Props:
 - limit?: number = 300 — Most results a search lists.
 - labels?: Partial<EmojiPickerLabels>
 - ui?: Partial<Record<EmojiPickerPart, string>> — Classes for the parts: root, search (the search field), sets (the set switcher's row), scroller (the scrolling area), message (loading, empty or no results), grid, emoji (one emoji's button), glyph (the emoji inside it), tip (the name shown over the pointed one).
+- menu?: boolean = true — The right-click menu on an emoji (also Shift+F10 / the menu key): Copy emoji, Add to / Remove from favourites (with `favourites`), Clear recent (with `recentSet`). False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the picker's.
+- favourites?: string[] — The ids the app keeps as favourites: the menu offers to add or remove one (the `favourite` event).
+- recentSet?: string — The id of the set that holds recent picks: the menu offers to clear it (the `clearRecent` event).
 - set?: string
 
-Events: pick [item: EmojiItem, how: { keep: boolean; from?: HTMLElement | undefined; }]; update:set [value: string | undefined]
+Events: pick [item: EmojiItem, how: { keep: boolean; from?: HTMLElement | undefined; }]; clearRecent []; update:set [value: string | undefined]; favourite [item: EmojiItem, on: boolean]
 
 Parts (`ui` prop, lpConfig({ ui: { emojiPicker } }), [data-part]): root, search, sets, scroller, message, grid, emoji, glyph, tip
 
@@ -4497,8 +4512,10 @@ Props:
 - labels?: Partial<ImageEditorLabels> = {} — Labels for the toolbar. Defaulted in English rather than left blank: an icon button with no accessible name is announced as "button", and the kit cannot reach the consumer's translations. Apps with i18n pass their own strings.
 - animate?: boolean = true — Fade the picture in when the editor first comes into view.
 - ui?: Partial<Record<ImageEditorPart, string>> = undefined — Class overrides per part: root, viewport (the crop frame), image, failure (the can't-load notice), grid (the thirds while moving), cell (one of its nine), toolbar, group (the rotate and the zoom button pairs), zoom (the zoom reading), reset (the reset button).
+- menu?: boolean = true — The right-click menu on the picture (also Shift+F10 / the menu key): Rotate left, Rotate right, Zoom in, Zoom out, the crop's Aspect ratio, Reset. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the editor's.
 
-Events: error [error: ImageEditorError]
+Events: error [error: ImageEditorError]; update:aspect [aspect: ImageEditorAspect]
 
 Parts (`ui` prop, lpConfig({ ui: { imageEditor } }), [data-part]): root, viewport, image, failure, grid, cell, toolbar, group, zoom, reset
 
@@ -5095,6 +5112,9 @@ Props:
 - label?: string
 - disabled?: boolean = false
 - ui?: Partial<Record<LiquidTogglePart, string>> = undefined — Class overrides per part: root, track (the switch itself), fill (the colour that pours in), thumb (the knob), label.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to default. False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the toggle's.
+- defaultValue?: boolean — What the menu's "Reset to default" puts back. Default: off.
 - modelValue?: boolean = false
 
 Events: update:modelValue [value: boolean]
@@ -5456,6 +5476,8 @@ Props:
 - recentreLabel?: string
 - mapLabel?: string — Accessible name of the map itself.
 - ui?: Partial<Record<MapPickerPart, string>> = undefined — Class overrides per part: root (the box), viewport (the draggable map), layer (one zoom level's tiles), tile, pin (the marker's anchor), marker (the pin glyph), controls (the button column), control (each zoom, recentre and locate button), loader (the tiles-loading spinner), attribution.
+- menu?: boolean = true — The right-click menu on the map (also Shift+F10 / the menu key): Pick this place, Copy coordinates, Zoom in, Zoom out, Reset view. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the map's.
 
 Events: update:modelValue [value: LatLon]
 
@@ -7434,6 +7456,9 @@ Props:
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - variant?: "list" | "cards" = "list" — `cards` lays the options out as selectable cards (icon, title, description), for a choice that deserves a look at each: a server type, a plan, a runtime.
 - ui?: Partial<Record<RadioGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one option's row or card), control (the round box), indicator (what holds the dot), dot (the filled centre), icon, text (the label and description column), description, end (the `option-end` slot).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): the options as one-of items, Copy (the picked option's name), Reset to default. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the group's.
+- defaultValue?: string — What the menu's "Reset to default" puts back.
 
 Events: update:modelValue [value: string]
 
@@ -7515,8 +7540,10 @@ Props:
 - weekdayFormat?: "short" | "narrow" | "long" = "short"
 - labels?: Partial<CalendarLabels>
 - ui?: Partial<Record<RangeCalendarPart, string>> = undefined — Class overrides per part: root (the card), header (the month row), nav (the previous and next buttons), heading (the month name), months (the row of month grids), grid (one month), weekdays (the weekday row), weekday (one weekday name), week (one row of days), cell (a day's cell), day (the day button).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): This week, This month, Copy the range, Clear. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the calendar's.
 
-Events: update:modelValue [value: DateRange, change: RangeChange]
+Events: update:modelValue [value: DateRange | undefined, change: RangeChange]
 
 Parts (`ui` prop, lpConfig({ ui: { rangeCalendar } }), [data-part]): root, header, nav, heading, months, grid, weekdays, weekday, week, cell, day
 
@@ -7555,6 +7582,9 @@ Props:
 - lag?: number = 50 — 0..100: how far the value pills hang back behind their thumbs (0 keeps up, 100 trails well behind).
 - rubber?: boolean = false — Dragging past either end stretches the track with diminishing returns and springs back when let go.
 - ui?: Partial<Record<RangeSliderPart, string>> = undefined — Class overrides per part: root, track (the rail), fill (the stretch between the ends), thumb (each knob), label (the `format` reading over a thumb), pill (the `valuePill` reading).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Copy the range, Reset to default, Full range. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the slider's.
+- defaultValue?: [number, number] = undefined — What the menu's "Reset to default" puts back.
 
 Events: update:modelValue [value: [number, number]]; change [value: [number, number]]
 
@@ -7665,6 +7695,8 @@ Props:
 - size?: "md" | "sm" = "md"
 - labels?: Partial<ReactionsLabels>
 - ui?: Partial<Record<ReactionsPart, string>> — Classes for the parts: root (the row), item (each reaction's pill, under its own and mine colours), glyph (the emoji in it), count (its number), add (the add button), picker (the add button's floating panel).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): on a reaction, Remove my reaction (or add it) and Copy emoji; everywhere, Add reaction with the choices. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the reactions'.
 
 Events: toggle [emoji: string, on: boolean]
 
@@ -7722,6 +7754,9 @@ Props:
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - labels?: Partial<RepeaterLabels>
 - ui?: Partial<Record<RepeaterPart, string>> — Class overrides per part: root, header (the label and Add row), label, add (the Add button), rows (the list), row (one item), content (an item's slot), remove (an item's remove button), empty (the line shown with no items).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): on a row, Duplicate, Move up, Move down, Remove; everywhere, Add. False leaves the browser's own menu. Words: scope "menu", and the repeater's own.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the repeater's.
+- duplicateItem?: ((item: T) => T) — The copy "Duplicate" inserts. By default a deep copy of plain data; with an `itemKey` there is no Duplicate unless this gives the copy a key of its own.
 - modelValue?: T[] = []
 
 Events: update:modelValue [value: T[]]
@@ -8361,6 +8396,9 @@ Props:
 - hoverFollow?: boolean = true — The pill glides under the hovered segment and springs back on leave (the default, as in LpTabs). False pins it to the selected segment and hover only tints the label.
 - pill?: PillMode = undefined — How the single-choice pill moves: "slide" flies it to the new segment, "jelly" stretches it over both and lands with a wobble. Unset follows the look (`Look.pill`; jelly under the soft look), else "slide".
 - ui?: Partial<Record<SegmentedPart, string>> — Classes for the parts: root, item, pill, icon, label.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): the options as one-of items (tick-boxes with `multiple`), Reset to default. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the bar's.
+- defaultValue?: (Multiple extends true ? string[] : string) = undefined — What the menu's "Reset to default" puts back.
 
 Events: update:modelValue [Multiple extends true ? string[] : string]
 
@@ -8411,6 +8449,9 @@ Props:
 - loadDelay?: number = 250 — Wait after the last key before `load` runs, ms.
 - virtual?: number | boolean = 300 — Render only the options in view, for lists of thousands (players, items, versions). `true` always; a number turns it on above that many options (the default, 300). Groups are flattened while virtual.
 - creatable?: boolean — With a search box, offer what was typed as a new option when nothing matches it exactly: picking it emits `create` with the text. The app adds the option (and sets the value, usually to the new one).
+- menu?: boolean = true — The right-click menu on the field (also Shift+F10 / the menu key): Copy label, Copy value, Select all and Select none (with `multiple`), Clear (with `clearable`), Reset to default. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the select's.
+- defaultValue?: Model = undefined — What the menu's "Reset to default" puts back.
 
 Events: update:modelValue [Model]; change [V]; update:searchTerm [string]; blur [FocusEvent]; create [string]
 
@@ -9593,6 +9634,9 @@ Props:
 - lag?: number = 50 — 0..100: how far the value pill hangs back behind the knob (0 keeps up, 100 trails well behind).
 - rubber?: boolean = false — Dragging past either end stretches the track with diminishing returns and springs back when let go.
 - ui?: Partial<Record<SliderPart, string>> — Classes for the parts, per variant: root (the row: under `field` its height, radius and background are the whole control), track (the rail, or the field's full-row track), fill (the filled run, the field's value wash), thumb (the knob, the field's thin line, the wake's hidden one), label (the field's name), reading (the field's value), bar (each of the wake's bars), pill (the value tag over the knob).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Copy the reading, Reset to default, Set to minimum, Set to maximum. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the slider's.
+- defaultValue?: number — What the menu's "Reset to default" puts back.
 
 Events: update:modelValue [value: number]; change [value: number]
 
@@ -10368,6 +10412,9 @@ Props:
 - labelPosition?: "end" | "start" = "end" — Where the text sits. `end` (default) reads like LpCheckbox: switch, then text. `start` is the settings-row shape: text on the left, the switch pushed to the right edge of the row.
 - action?: ((value: boolean) => unknown) — Saves the new state. The switch flips at once and shows a spinner in its thumb while this runs; if it fails, the switch flips back and the error becomes a toast (or the `error` event, when the app listens). A setting stored on a server needs no busy flag or rollback of its own.
 - ui?: Partial<Record<SwitchPart, string>> — Classes for the parts: root (the label row, when there is text; bare, the track is the root), track (the rail), thumb (the knob), loader (the spinner in the thumb while `action` runs), label (the text column), description.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to default. False leaves the browser's own menu. Inside something with a menu of its own (a table row) the switch leaves it to that one.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the switch's.
+- defaultValue?: boolean — What the menu's "Reset to default" puts back. Default: off.
 
 Events: done [value: boolean]; update:modelValue [value: boolean]; error [error: unknown]
 
@@ -11010,6 +11057,8 @@ Props:
 - hide?: ThemeStudioPart[] — Built-in rows to leave out.
 - labels?: Partial<ThemeStudioLabels>
 - ui?: Partial<Record<ThemeStudioUiPart, string>> — Classes for the parts: root, header (the title and Reset row), title, themes (the grid of base themes), tile (one theme), frame (its miniature), name (its name), swatches (the brand row), swatch (one brand colour), tuning (the corners, size and motion rows), exportLabel (the export fold's heading), exportBody (inside the fold), code (the exported code).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): on a row, Reset to default and Copy its setting; everywhere, Reset all and Copy as JSON. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the studio's.
 
 Slots: #start { studio: ThemeStudio; }; #end { studio: ThemeStudio; }
 
@@ -11059,10 +11108,19 @@ reads as part of the panel.
 three-way switch under a label of its own read as three loose rows of
 buttons, and on a wide page it sat in the corner of an empty stripe.
 
+A row the app adds can have a right-click menu of its own: `reset` gives it
+"Reset to default", `value` a Copy. With neither (nor `menuItems`) the
+right-click goes on to the studio around it, whose menu knows its own rows.
+
 Props:
 - label: string
 - inline?: boolean
 - ui?: Partial<Record<ThemeStudioSectionPart, string>> — Classes for the row's parts: root (the row), label (its caption).
+- value?: string — The row's setting as text, for the menu's Copy.
+- reset?: (() => void) — Puts the row's setting back: the menu's "Reset to default".
+- atDefault?: boolean — The setting is at its default: the menu's Reset is off.
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key). False leaves the browser's own menu.
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the row's.
 
 Slots: #default
 
@@ -11249,6 +11307,8 @@ Props:
 - disableWheelChange?: boolean — The wheel over a focused segment steps it unless this is set.
 - invertWheelChange?: boolean — Rolling the wheel down steps the segment earlier instead of later.
 - ui?: Partial<Record<TimeFieldPart, string>> = undefined — Class overrides per part: root (the field box), icon (the clock), segment (an hour, minute or AM/PM), literal (the ":" between).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Now, Copy, Paste, Clear. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
 
 Events: update:modelValue [value: string | undefined]; blur [event: FocusEvent]
 
@@ -12023,6 +12083,8 @@ Props:
 - disabled?: boolean
 - labels?: Partial<VideoCompressLabels> = {}
 - ui?: Partial<Record<VideoCompressPart, string>> = undefined — Class overrides per part: root, trim (the LpVideoTrim), quality (the preset section), label (its heading), presets (the preset switch), estimate (the size line), note (the line shown when the browser cannot encode), error, progress (the encoding bar's block), progressLabel, actions (the button row).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Reset trim, the Quality presets, Cancel while encoding. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the compressor's.
 - preset?: string = "p720"
 
 Events: done [file: File, info: { range: TimeRange; preset: string; }]; busy [value: boolean]; skip []; update:preset [value: string]
@@ -12300,6 +12362,9 @@ Props:
 - rowHeight?: number = 36 — Row height in px.
 - disabled?: boolean
 - ui?: Partial<Record<WheelPickerPart, string>> = undefined — Class overrides per part: root, window (the frame the chosen row sits in), list (the turning drum), option (one row).
+- menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Copy the chosen row, Reset to default, First, Last. False leaves the browser's own menu. Words: scope "menu".
+- menuItems?: ContextMenuItemDef[] — The app's own items, below the drum's.
+- defaultValue?: string | number — What the menu's "Reset to default" puts back: one of the options' values. Typed wide, not as the options' own type: a generic prop here confused the template's types.
 - modelValue?: T
 
 Events: update:modelValue [value: T | undefined]
