@@ -263,3 +263,13 @@
     }
   }
 }
+
+/*
+ * A field with no label sits in a `display: contents` wrapper (FieldWrapper),
+ * and a box that is not drawn takes no margin: in a parent's space-y-* stack
+ * (margins on its children) such fields touched. There the wrapper is a plain
+ * block instead, which in a vertical stack lays out just the same.
+ */
+:where([class*="space-y-"]) > [data-lp-field-contents] {
+  display: block;
+}

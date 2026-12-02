@@ -39,6 +39,7 @@ defineExpose({
     :ui="wrapped && messageInset ? { hint: messageInset, error: messageInset } : undefined"
     :class="wrapped ? attrs.class : 'contents'"
     :style="wrapped ? attrs.style : undefined"
+    :data-lp-field-contents="wrapped ? undefined : ''"
   >
     <slot />
   </component>
