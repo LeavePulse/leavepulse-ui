@@ -53,6 +53,7 @@ function onOpen(value: boolean) {
     :cancel-label="current.cancelLabel"
     :loading-label="current.loadingLabel"
     :action="current.action"
+    :require-text="current.requireText"
     @confirm="answer(true)"
     @cancel="answer(false)"
     @update:open="onOpen"

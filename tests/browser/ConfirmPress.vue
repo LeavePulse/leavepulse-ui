@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpButton, LpSlideConfirm } from "../../src"
+import { LpButton, LpConfirmHost, LpSlideConfirm, confirm } from "../../src"
 
 const log = ref<string[]>([])
 const fails = new URLSearchParams(location.search).has("fail")
 const wipe = () =>
   new Promise((resolve, reject) => setTimeout(() => (fails ? reject(new Error("no")) : resolve("ok")), 150))
+const destroy = async () => {
+  if (await confirm({ title: "Destroy prod-db?", danger: true, confirmLabel: "Destroy", requireText: "prod-db", action: () => log.value.push("typed") })) log.value.push("destroyed")
+}
 </script>
 
 <template>
@@ -17,6 +20,8 @@ const wipe = () =>
         Slide to wipe
       </LpSlideConfirm>
     </div>
+    <LpButton variant="danger" @click="destroy">Destroy database</LpButton>
+    <LpConfirmHost />
     <p data-testid="log">{{ log.join(",") }}</p>
   </div>
 </template>

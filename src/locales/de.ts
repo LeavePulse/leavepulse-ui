@@ -128,7 +128,7 @@ export const de: KitLabels = {
     saturationValueText: "Sättigung {s} %, Helligkeit {v} %",
     copyToast: "{value} kopiert",
   },
-  confirm: { confirm: "Bestätigen", cancel: "Abbrechen", loading: "Wird ausgeführt …", failed: "Etwas ist schiefgelaufen." },
+  confirm: { confirm: "Bestätigen", cancel: "Abbrechen", loading: "Wird ausgeführt …", failed: "Etwas ist schiefgelaufen.", typeToConfirm: "Zum Bestätigen {text} eingeben" },
   contextSwitcher: { switch: "{label}, wechseln", title: "Wechseln zu" },
   copyButton: { copy: "Kopieren", copied: "Kopiert", failed: "Kopieren fehlgeschlagen" },
   countdown: { left: "Noch {time}", done: "Zeit abgelaufen" },

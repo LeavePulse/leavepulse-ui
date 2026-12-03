@@ -131,7 +131,7 @@ export const ru: KitLabels = {
     saturationValueText: "насыщенность {s}%, яркость {v}%",
     copyToast: "Скопировано: {value}",
   },
-  confirm: { confirm: "Подтвердить", cancel: "Отмена", loading: "Выполняется…", failed: "Что-то пошло не так." },
+  confirm: { confirm: "Подтвердить", cancel: "Отмена", loading: "Выполняется…", failed: "Что-то пошло не так.", typeToConfirm: "Введите {text} для подтверждения" },
   contextSwitcher: { switch: "{label}, сменить", title: "Перейти к" },
   copyButton: { copy: "Копировать", copied: "Скопировано", failed: "Не удалось скопировать" },
   countdown: { left: "Осталось {time}", done: "Время вышло" },

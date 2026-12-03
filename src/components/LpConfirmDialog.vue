@@ -5,7 +5,7 @@ import type { ModalPart } from "./LpModal.vue"
  * The confirm dialog's parts, for its `ui` prop, `lpConfig({ ui: { confirmDialog } })` and `[data-part]` CSS:
  * the modal's own (panel, header, title, description, body, footer...) and its own pieces.
  */
-export type ConfirmDialogPart = ModalPart | "heading" | "marker" | "error" | "cancel" | "confirm"
+export type ConfirmDialogPart = ModalPart | "heading" | "marker" | "error" | "cancel" | "confirm" | "require" | "requireLabel" | "requireInput"
 </script>
 
 <script setup lang="ts">
@@ -15,6 +15,7 @@ import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
+import LpInput from "./LpInput.vue"
 import LpModal from "./LpModal.vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import type { OverlayHistoryMode } from "../composables/useOverlayHistory"
@@ -24,6 +25,8 @@ export type ConfirmLabels = {
   cancel: string
   loading: string
   failed: string
+  /** Above the field `requireText` asks for; `{text}` is the text to type. */
+  typeToConfirm: string
 }
 
 const props = withDefaults(
@@ -65,6 +68,12 @@ const props = withDefaults(
      * with the error's message when it rejects.
      */
     action?: () => unknown
+    /**
+     * Text the person must type, exactly, before the confirm button works:
+     * the name of what is destroyed. Enter in the field confirms once it
+     * matches. For what cannot be undone only.
+     */
+    requireText?: string
     /** Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset. */
     glass?: boolean
     /** Browser history for the dialog, passed to LpModal. Follows `provideOverlayHistory` when unset. */
@@ -102,6 +111,9 @@ const ui = useUi<ConfirmDialogPart>(
     heading: "inline-flex items-center gap-2.5",
     marker: "flex size-9 shrink-0 items-center justify-center rounded-full",
     error: "mt-3 text-sm text-danger",
+    require: "mt-3 flex flex-col gap-1.5",
+    requireLabel: "text-sm text-muted-strong",
+    requireInput: "",
     cancel: "",
     confirm: "",
   }),
@@ -115,7 +127,7 @@ const modalUi = computed(() => {
 
 const text = useLabels<ConfirmLabels>(
   "confirm",
-  { confirm: "Confirm", cancel: "Cancel", loading: "Working…", failed: "Something went wrong." },
+  { confirm: "Confirm", cancel: "Cancel", loading: "Working…", failed: "Something went wrong.", typeToConfirm: "Type {text} to confirm" },
   () => props.labels,
 )
 
@@ -133,10 +145,22 @@ const running = ref(false)
 const error = ref("")
 const busy = computed(() => props.loading || running.value)
 
+// The typed text must match exactly; surrounding spaces from a paste do not count.
+const typed = ref("")
+const matches = computed(() => !props.requireText || typed.value.trim() === props.requireText)
+// The label around the text to type, split where the translation puts it.
+const labelParts = computed(() => {
+  const [before = "", ...after] = text.value.typeToConfirm.split("{text}")
+  return { before, after: after.join("{text}") }
+})
+
 watch(
   () => props.open,
   (open) => {
-    if (open) error.value = ""
+    if (open) {
+      error.value = ""
+      typed.value = ""
+    }
   },
 )
 
@@ -145,7 +169,7 @@ const sound = useSound()
 const confirmedSound = () => sound.play(props.danger ? "remove" : "confirm")
 
 async function confirm() {
-  if (busy.value) return
+  if (busy.value || !matches.value) return
   error.value = ""
   emit("confirm")
   if (props.action) {
@@ -210,6 +234,19 @@ function dismiss(open: boolean) {
       </span>
     </template>
     <slot />
+    <label v-if="requireText" :class="ui.require" data-part="require">
+      <span :class="ui.requireLabel" data-part="requireLabel">{{ labelParts.before }}<strong class="font-mono font-semibold text-ink select-all">{{ requireText }}</strong>{{ labelParts.after }}</span>
+      <LpInput
+        v-model="typed"
+        :class="ui.requireInput || undefined"
+        data-part="requireInput"
+        autocomplete="off"
+        spellcheck="false"
+        :disabled="busy"
+        :ui="{ input: 'font-mono' }"
+        @keydown.enter.prevent="confirm"
+      />
+    </label>
     <p v-if="error" role="alert" :class="ui.error" data-part="error">{{ error }}</p>
     <template #footer>
       <LpButton variant="ghost" :disabled="busy" :class="ui.cancel || undefined" data-part="cancel" @click="dismiss(false)">
@@ -217,7 +254,7 @@ function dismiss(open: boolean) {
       </LpButton>
       <LpButton
         :variant="danger ? 'danger' : 'solid'"
-        :disabled="busy"
+        :disabled="busy || !matches"
         :class="ui.confirm || undefined"
         data-part="confirm"
         @click="confirm"

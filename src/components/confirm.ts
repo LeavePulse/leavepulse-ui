@@ -16,6 +16,13 @@ export interface ConfirmOptions {
   cancelLabel?: string
   loadingLabel?: string
   /**
+   * Text the person must type before confirming, exactly: the name of the
+   * thing being destroyed, as when deleting a repository. Kept for what
+   * cannot be undone; a routine confirmation that asks for typing teaches
+   * people to type without reading.
+   */
+  requireText?: string
+  /**
    * Work to run on confirm. The dialog stays open with a loading state while it
    * runs and shows the error's message if it rejects; the promise from
    * `confirm()` resolves true only once it succeeded.

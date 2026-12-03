@@ -128,7 +128,7 @@ export const es: KitLabels = {
     saturationValueText: "saturación {s} %, brillo {v} %",
     copyToast: "{value} copiado",
   },
-  confirm: { confirm: "Confirmar", cancel: "Cancelar", loading: "En curso…", failed: "Algo salió mal." },
+  confirm: { confirm: "Confirmar", cancel: "Cancelar", loading: "En curso…", failed: "Algo salió mal.", typeToConfirm: "Escribe {text} para confirmar" },
   contextSwitcher: { switch: "{label}, cambiar", title: "Cambiar a" },
   copyButton: { copy: "Copiar", copied: "Copiado", failed: "No se pudo copiar" },
   countdown: { left: "Quedan {time}", done: "Se acabó el tiempo" },

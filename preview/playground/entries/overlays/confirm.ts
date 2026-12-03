@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "ConfirmDialog",
   description:
-    "Confirm/cancel dialog over Modal. Pass `action` and the dialog runs it: the button shows a loading state, a rejection keeps the dialog open with the error's message, and it closes only on success. For a one-off question there is `confirm()`: `if (await confirm({ title }))` with one LpConfirmHost mounted next to LpToaster.",
+    "Confirm/cancel dialog over Modal. Pass `action` and the dialog runs it: the button shows a loading state, a rejection keeps the dialog open with the error's message, and it closes only on success. `require-text` asks the person to type a name before confirming, for what cannot be undone: the button stays off until it matches, and Enter in the field confirms. For a one-off question there is `confirm()`: `if (await confirm({ title }))` with one LpConfirmHost mounted next to LpToaster.",
   components: { LpConfirmDialog, LpButton },
   state: () => {
     const s = reactive({
@@ -46,7 +46,7 @@ export default {
     <LpButton variant="outline" @click="askWithAction">confirm() with action</LpButton>
   </div>
   <p class="text-xs text-muted">Answer: {{ answer }} · the first run of an action fails, the next one succeeds</p>
-  <LpConfirmDialog v-model:open="open" danger title="Delete server?" description="This cannot be undone." confirmLabel="Delete">
+  <LpConfirmDialog v-model:open="open" danger title="Delete server?" description="This cannot be undone." confirmLabel="Delete" require-text="web-01">
     The server and its data will be permanently removed.
   </LpConfirmDialog>
   <LpConfirmDialog v-model:open="withAction" title="Restart ger-01-p?" confirmLabel="Restart" :action="restart">

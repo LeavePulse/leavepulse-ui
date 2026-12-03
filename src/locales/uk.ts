@@ -406,7 +406,7 @@ export const uk: KitLabels = {
     saturationValueText: "насиченість {s}%, яскравість {v}%",
     copyToast: "Скопійовано {value}",
   },
-  confirm: { confirm: "Підтвердити", cancel: "Скасувати", loading: "Виконується…", failed: "Щось пішло не так." },
+  confirm: { confirm: "Підтвердити", cancel: "Скасувати", loading: "Виконується…", failed: "Щось пішло не так.", typeToConfirm: "Введіть {text} для підтвердження" },
   contextSwitcher: { switch: "{label}, змінити", title: "Перейти до" },
   copyButton: { copy: "Копіювати", copied: "Скопійовано", failed: "Не вдалося скопіювати" },
   countdown: { left: "Залишилось {time}", done: "Час вийшов" },
