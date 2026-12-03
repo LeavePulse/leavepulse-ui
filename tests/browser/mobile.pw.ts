@@ -454,4 +454,11 @@ test("an alert's actions wrap under its message on a phone instead of folding th
   const actions = await alert.locator('[data-part="actions"]').boundingBox()
   expect(title!.width).toBeGreaterThan(200)
   expect(actions!.y).toBeGreaterThan(title!.y + title!.height - 1)
+  // More buttons than one line holds wrap among themselves, inside the alert.
+  const box = await alert.boundingBox()
+  expect(actions!.x + actions!.width).toBeLessThanOrEqual(box!.x + box!.width)
+  for (const b of await alert.locator('[data-part="actions"] button').all()) {
+    const r = await b.boundingBox()
+    expect(r!.x + r!.width).toBeLessThanOrEqual(box!.x + box!.width)
+  }
 })

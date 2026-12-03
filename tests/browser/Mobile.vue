@@ -61,6 +61,7 @@ const layout = makeLayout(["left", "right"])
         Give it more memory, or run fewer add-ons.
         <template #actions>
           <LpButton size="xs" variant="ghost">Why we think so</LpButton>
+          <LpButton size="xs" variant="ghost">Open the log</LpButton>
           <LpButton size="xs" variant="ghost">Change memory</LpButton>
         </template>
       </LpAlert>

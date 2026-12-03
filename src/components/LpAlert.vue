@@ -127,7 +127,7 @@ const ui = useUi<AlertPart>(
     icon: "relative mt-0.5 grid size-[18px] shrink-0 place-items-center",
     title: "font-semibold text-ink",
     body: "text-muted-strong",
-    actions: "ms-auto flex shrink-0 flex-wrap items-start justify-end gap-2",
+    actions: "ms-auto flex max-w-full shrink-0 flex-wrap items-start justify-end gap-2",
   }),
   () => props.ui,
 )
