@@ -43,6 +43,11 @@ export interface ChartOverlayOptions {
   rightScale: Ref<AxisRange | null>
 }
 
+/** Room between a marker's line and its label, and between two labels. */
+const MARK_GAP = 4
+/** A marker label's width at the 10px label size, near enough to keep two apart. */
+const labelWidth = (label: string): number => label.length * 5.6
+
 export function useChartOverlays(options: ChartOverlayOptions) {
   const { view, fullLabels, fullCount, fullSeries, hidden, width, box, count, banded, scale, rightScale } = options
 
@@ -66,20 +71,32 @@ export function useChartOverlays(options: ChartOverlayOptions) {
     }),
   )
 
-  const markerMarks = computed(() =>
-    options.markers().flatMap((m, i) => {
+  /*
+   * Markers close together would print their labels over each other. Each
+   * label takes its room in the order the markers are given, so the first
+   * keeps its words and a later one that would overlap keeps only its line
+   * (its label stays as the line's hover title). A label that would run
+   * past the plot's end is drawn to the left of its line instead.
+   */
+  const markerMarks = computed(() => {
+    const taken: [number, number][] = []
+    const end = box.value.width - box.value.right
+    return options.markers().flatMap((m, i) => {
       const index = slotOf(view.value, markerIndex(m.at, fullLabels.value, fullCount.value))
       if (index < 0 || width.value <= 0) return []
-      return [
-        {
-          key: i,
-          x: xAt(index, count.value, box.value, banded.value),
-          label: m.label,
-          color: m.color ?? "var(--color-line-strong)",
-        },
-      ]
-    }),
-  )
+      const x = xAt(index, count.value, box.value, banded.value)
+      let shown = false
+      let flip = false
+      if (m.label) {
+        const w = labelWidth(m.label)
+        flip = x + MARK_GAP + w > end
+        const span: [number, number] = flip ? [x - MARK_GAP - w, x - MARK_GAP] : [x + MARK_GAP, x + MARK_GAP + w]
+        shown = !taken.some(([a, b]) => span[0] < b + MARK_GAP && span[1] > a - MARK_GAP)
+        if (shown) taken.push(span)
+      }
+      return [{ key: i, x, label: m.label, shown, flip, color: m.color ?? "var(--color-line-strong)" }]
+    })
+  })
 
   /* A source point's x, held to the plot when the window has left it behind. */
   const xOfSource = (source: number): number => {

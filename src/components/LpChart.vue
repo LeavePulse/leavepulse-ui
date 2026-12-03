@@ -163,7 +163,12 @@ const props = withDefaults(
     loading?: boolean
     /** Reference lines and bands (SLOs, budgets, alert levels). */
     thresholds?: ChartThreshold[]
-    /** Vertical markers at x positions (deploys, incidents). */
+    /**
+     * Vertical markers at x positions (deploys, incidents). Where two labels
+     * would overlap, the one earlier in the array keeps its words and the
+     * later shows its line, with the label on hover: put the ones that matter
+     * most first.
+     */
     markers?: ChartMarker[]
     /** Stretches of the x axis, drawn under the data (maintenance, incidents). */
     bands?: ChartBand[]
@@ -993,7 +998,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               {{ t.label }}
             </text>
           </g>
-          <g v-for="m in markerMarks" :key="`m-${m.key}`">
+          <g v-for="m in markerMarks" :key="`m-${m.key}`" data-part-marker>
+            <title v-if="m.label">{{ m.label }}</title>
             <line
               :x1="m.x"
               :x2="m.x"
@@ -1004,9 +1010,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               stroke-dasharray="2 3"
             />
             <text
-              v-if="m.label"
-              :x="m.x + 4"
+              v-if="m.label && m.shown"
+              :x="m.flip ? m.x - 4 : m.x + 4"
               :y="box.top + 9"
+              :text-anchor="m.flip ? 'end' : 'start'"
               :class="ui.markLabel"
               data-part="markLabel"
               :fill="m.color"

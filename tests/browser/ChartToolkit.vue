@@ -42,5 +42,17 @@ const csvLines = ref(0)
 
     <section data-test="first"><LpChart :series="short" :labels="shortLabels" :animate="false" sync-group="g" /></section>
     <section data-test="second"><LpChart :series="short" :labels="shortLabels" :animate="false" sync-group="g" /></section>
+    <section data-test="crowded" class="w-[480px]">
+      <LpChart
+        :series="short"
+        :labels="shortLabels"
+        :animate="false"
+        :markers="[
+          { at: 1, label: 'Crashed' },
+          { at: 1, label: 'Stopped by someone' },
+          { at: shortLabels.length - 1, label: 'Restarted at the end' },
+        ]"
+      />
+    </section>
   </main>
 </template>

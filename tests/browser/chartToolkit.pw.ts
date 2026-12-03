@@ -85,3 +85,16 @@ test("hovering one chart marks the same label in the other of its group", async 
   await page.mouse.move(0, 0)
   await expect(second.locator("circle")).toHaveCount(0)
 })
+
+test("marker labels that would overlap keep the first's words; the rest keep their line and a hover title", async ({ page }) => {
+  await page.goto(visit)
+  const chart = page.locator("[data-test=crowded]")
+  const marks = chart.locator("[data-part-marker]")
+  await expect(marks).toHaveCount(3)
+  await expect(chart.locator('[data-part="markLabel"]')).toHaveText(["Crashed", "Restarted at the end"])
+  await expect(marks.nth(1).locator("title")).toHaveText("Stopped by someone")
+  // The last label is drawn to the left of its line, so it stays on the plot.
+  const svg = await chart.locator("svg").first().boundingBox()
+  const last = await chart.locator('[data-part="markLabel"]').last().boundingBox()
+  expect(last!.x + last!.width).toBeLessThanOrEqual(svg!.x + svg!.width + 1)
+})
