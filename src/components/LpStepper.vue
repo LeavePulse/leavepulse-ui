@@ -164,7 +164,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           class="grid min-w-0 grid-cols-[1fr] transition-[grid-template-columns,opacity] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
           :class="!isCurrent(i) && '@max-md:grid-cols-[0fr] @max-md:opacity-0'"
         >
-          <span class="min-w-0 overflow-hidden">
+          <!-- relative: the label's screen-reader text is absolutely placed,
+               and only a positioned box clips it; without it a folded step's
+               text sat past the row's end and widened a phone's page. -->
+          <span class="relative min-w-0 overflow-hidden">
             <span
               :class="[ui.label, isCompleted(step, i) || isCurrent(i) ? 'text-ink' : 'text-muted', canGo(step, i) && 'group-hover/step-nav:text-brand']"
               data-part="label"

@@ -92,3 +92,11 @@ test("Shift+right-click still shows the browser's own menu", async ({ page }) =>
   await page.getByTestId("link").click({ button: "right", modifiers: ["Shift"] })
   await expect(page.getByRole("menu")).toHaveCount(0)
 })
+
+test("a stepper on a phone does not widen the page with its folded steps' screen-reader text", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto("/tests/browser/?scenario=nav-menus")
+  const stepper = page.getByTestId("stepper")
+  await expect(stepper).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
