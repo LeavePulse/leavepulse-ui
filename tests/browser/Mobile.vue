@@ -57,6 +57,13 @@ const layout = makeLayout(["left", "right"])
     </section>
     <section aria-label="Words" class="flex flex-col gap-3">
       <LpAlert :title="long">{{ long }}</LpAlert>
+      <LpAlert variant="danger" title="Stopped: out of memory" data-testid="alert-actions">
+        Give it more memory, or run fewer add-ons.
+        <template #actions>
+          <LpButton size="xs" variant="ghost">Why we think so</LpButton>
+          <LpButton size="xs" variant="ghost">Change memory</LpButton>
+        </template>
+      </LpAlert>
       <LpSection :title="long" :description="long"><p>Body</p></LpSection>
       <LpDataList :items="[{ label: long, value: long, copyable: true }]" />
       <LpStat :label="long" :value="long" />

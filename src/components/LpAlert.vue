@@ -30,7 +30,7 @@ const alert = tv({
    * shows as one: the tint eases between variants, the icon turns over, and
    * the message is swapped by LpSwap, its box easing to the new height.
    */
-  base: "flex gap-3 rounded-card border p-4 text-sm transition-[background-color,border-color,color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+  base: "flex flex-wrap gap-3 rounded-card border p-4 text-sm transition-[background-color,border-color,color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
   variants: {
     // The tint is the tone's quiet panel (tone.ts); an info alert is a plain
     // neutral panel whose meaning is carried by its brand-coloured icon alone.
@@ -127,7 +127,7 @@ const ui = useUi<AlertPart>(
     icon: "relative mt-0.5 grid size-[18px] shrink-0 place-items-center",
     title: "font-semibold text-ink",
     body: "text-muted-strong",
-    actions: "flex shrink-0 items-start gap-2",
+    actions: "ms-auto flex shrink-0 flex-wrap items-start justify-end gap-2",
   }),
   () => props.ui,
 )
@@ -180,7 +180,10 @@ const messageKey = () => [props.variant, props.title ?? "", slotText(slots.defau
       </Transition>
       </slot>
     </span>
-    <LpSwap :swap-key="messageKey()" class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+    <!-- The message keeps room for a line of words; when the actions would
+         squeeze it below that (a phone, two buttons), they wrap under it to
+         the end edge instead of folding the text one letter per line. -->
+    <LpSwap :swap-key="messageKey()" class="min-w-[min(100%_-_2.5rem,14rem)] flex-1 basis-0 [overflow-wrap:anywhere]">
       <p v-if="title || $slots.title" :class="ui.title" data-part="title"><slot name="title">{{ title }}</slot></p>
       <div :class="[ui.body, title || $slots.title ? 'mt-0.5' : '']" data-part="body">
         <slot />

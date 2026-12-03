@@ -445,3 +445,13 @@ test.describe("touch tablet", () => {
     expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("button"), [label.x + 4, label.y + label.height / 2])).toBe(true)
   })
 })
+
+test("an alert's actions wrap under its message on a phone instead of folding the words", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=mobile")
+  const alert = page.getByTestId("alert-actions")
+  await alert.scrollIntoViewIfNeeded()
+  const title = await alert.locator('[data-part="title"]').boundingBox()
+  const actions = await alert.locator('[data-part="actions"]').boundingBox()
+  expect(title!.width).toBeGreaterThan(200)
+  expect(actions!.y).toBeGreaterThan(title!.y + title!.height - 1)
+})
