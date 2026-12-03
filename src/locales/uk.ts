@@ -832,6 +832,7 @@ export const uk: KitLabels = {
     managedSettings: "Задано в Налаштуваннях",
     managedSystem: "Задано системою",
     managedOperator: "Задано оператором",
+    secretValue: "Приховано",
     openManaged: "Відкрити, де це задано",
     machine: "Машинний переклад",
     original: "Оригінал: {text}",

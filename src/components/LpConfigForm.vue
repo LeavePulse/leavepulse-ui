@@ -268,7 +268,7 @@ const rowMenu = useMenuHost<{ field: ConfigField; row: Element }>(
     const value = shownValue(field)
     const list: ContextMenuItemDef[] = [
       items.copyItem(configKey(field.path), text.value.copyKey),
-      items.copyItem(() => formatConfigValue(shownValue(field)), text.value.copyValue),
+      { ...items.copyItem(() => formatConfigValue(shownValue(field)), text.value.copyValue), disabled: !!field.managed?.secret },
       items.resetItem(() => resetToDefault(field), field.default === undefined || !!field.managed || props.disabled || !isModified(field, value)),
     ]
     if (field.managed?.href) {

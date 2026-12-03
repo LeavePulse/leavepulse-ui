@@ -553,6 +553,7 @@ export const de: KitLabels = {
     managedSettings: "In den Einstellungen festgelegt",
     managedSystem: "Vom System festgelegt",
     managedOperator: "Vom Betreiber festgelegt",
+    secretValue: "Verborgen",
     openManaged: "Öffnen, wo es festgelegt ist",
     machine: "Maschinelle Übersetzung",
     original: "Original: {text}",

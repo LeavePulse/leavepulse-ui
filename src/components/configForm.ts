@@ -52,6 +52,8 @@ export interface ConfigManaged {
   reason?: string
   /** Where it can be changed: the badge links there, and the row's menu opens it. */
   href?: string
+  /** The value is a secret: the form shows it masked and never copies it. */
+  secret?: boolean
 }
 
 export interface ConfigField {
@@ -121,6 +123,8 @@ export type ConfigFormLabels = {
   managedSettings: string
   managedSystem: string
   managedOperator: string
+  /** What a secret's masked value is read as. */
+  secretValue: string
   /** The row menu's item for a managed field with a link. */
   openManaged: string
   machine: string
@@ -168,6 +172,7 @@ export const CONFIG_FORM_LABELS: ConfigFormLabels = {
   managedSettings: "Set in Settings",
   managedSystem: "Set by the system",
   managedOperator: "Set by the operator",
+  secretValue: "Hidden",
   openManaged: "Open where it is set",
   machine: "Machine translation",
   original: "Original: {text}",

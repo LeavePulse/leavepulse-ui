@@ -153,6 +153,17 @@ test("a managed field is read-only, says where it is set, links there, and its m
   await expect(page).toHaveURL(/#settings$/)
 })
 
+test("a secret is masked, read-only, never in the page, and its menu does not copy it", async ({ page }) => {
+  await open(page)
+  const secret = row(page, "forwarding-secret")
+  const input = secret.getByRole("textbox", { name: "Hidden" })
+  await expect(input).toBeDisabled()
+  await expect(input).toHaveValue("••••••••")
+  expect(await page.content()).not.toContain("s3cr3t-value")
+  await secret.locator('[data-part="key"]').click({ button: "right" })
+  await expect(page.getByRole("menu").getByRole("menuitem", { name: "Copy value" })).toBeDisabled()
+})
+
 test("a row says when the value in force differs, when it applies, and where the description is from", async ({ page }) => {
   await open(page)
   const view = row(page, "view-distance")

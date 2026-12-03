@@ -207,8 +207,10 @@ const FADE = "animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] mo
         </span>
       </template>
 
+      <!-- A secret: masked, read-only; its value never reaches the page. -->
+      <LpInput v-if="field.managed?.secret" model-value="••••••••" :aria-label="text.secretValue" disabled :ui="{ input: 'font-mono' }" data-config-secret />
       <LpSwitch
-        v-if="control === 'switch'"
+        v-else-if="control === 'switch'"
         :model-value="boolValue"
         :disabled="readOnly"
         :default-value="defaultBool"

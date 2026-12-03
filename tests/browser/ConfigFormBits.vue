@@ -11,6 +11,7 @@ const fields = ref<ConfigField[]>([
   { path: ["pvp"], type: "bool", value: true, default: true, label: "PvP", apply: "live" },
   { path: ["difficulty"], type: "enum", value: "normal", default: "easy", options: [{ value: "peaceful" }, { value: "easy" }, { value: "normal" }, { value: "hard" }] },
   { path: ["server-port"], type: "int", value: 25565, managed: { by: "settings", reason: "Assigned by the panel.", href: "#settings" } },
+  { path: ["forwarding-secret"], type: "string", value: "s3cr3t-value", managed: { by: "system", secret: true } },
   {
     path: ["view-distance"],
     type: "int",
