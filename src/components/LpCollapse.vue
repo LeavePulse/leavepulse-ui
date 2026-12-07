@@ -88,6 +88,8 @@ function natural(el: HTMLElement): Size {
   return { height: el.scrollHeight, width: el.scrollWidth, opacity: 1 }
 }
 
+const LATE_FRAME_MS = 50
+
 const ZERO: Size = { height: 0, width: 0, opacity: 0 }
 
 function frame(size: Size): Keyframe {
@@ -115,26 +117,25 @@ function fold(el: Element, opening: boolean, done: () => void) {
     duration: props.duration ?? durationToken("duration-medium", undefined, box),
     easing: easingToken("ease-emphasized", undefined, box),
     // Closing holds the folded frame until Vue hides the element, so it never flashes back open.
-    fill: opening ? "none" : "forwards",
+    fill: opening ? "backwards" : "forwards",
   })
   running.set(box, animation)
   /*
    * An open usually mounts its content in the same task, and a heavy body (a
-   * list of rows with chips and menus) makes the first frame after it long.
-   * The fold's clock runs through that frame, so it surfaced already most of
-   * the way open and finished in one jump, while the close, which mounts
-   * nothing, played in full. The open waits on its first keyframe until two
-   * frames have passed, the second one after the costly layout, and only then
-   * starts the clock.
+   * list of rows with chips and menus) makes that task long. The frame that
+   * follows still carries the clock from before it, and the next one catches
+   * up all at once: the fold surfaced most of the way open in one jump, while
+   * the close, which mounts nothing, played in full. When the first frame
+   * comes that late, the fold starts from now instead, holding its first
+   * keyframe until then. A light open is left alone, so a row opening beside
+   * one that closes stays in step with it.
    */
   if (opening) {
-    animation.pause()
     const win = nodeWindow(box)
-    win.requestAnimationFrame(() =>
-      win.requestAnimationFrame(() => {
-        if (running.get(box) === animation && animation.playState === "paused") animation.play()
-      }),
-    )
+    win.requestAnimationFrame((frameTime) => {
+      const now = win.performance.now()
+      if (now - frameTime > LATE_FRAME_MS && running.get(box) === animation) animation.startTime = now
+    })
   }
   animation.onfinish = () => {
     if (running.get(box) !== animation) return
