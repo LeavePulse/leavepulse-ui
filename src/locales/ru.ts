@@ -457,6 +457,8 @@ export const ru: KitLabels = {
     viewAll: "Все уведомления",
     loadMore: "Загрузить ещё",
     actions: "Действия",
+    showMore: "Показать полностью",
+    showLess: "Свернуть",
   },
   numberField: { increase: "Увеличить", decrease: "Уменьшить" },
   pagination: { nav: "Страницы", previous: "Предыдущая страница", next: "Следующая страница" },

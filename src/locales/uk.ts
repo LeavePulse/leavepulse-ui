@@ -732,6 +732,8 @@ export const uk: KitLabels = {
     viewAll: "Усі сповіщення",
     loadMore: "Завантажити ще",
     actions: "Дії",
+    showMore: "Показати повністю",
+    showLess: "Згорнути",
   },
   numberField: { increase: "Збільшити", decrease: "Зменшити" },
   pagination: { nav: "Сторінки", previous: "Попередня сторінка", next: "Наступна сторінка" },

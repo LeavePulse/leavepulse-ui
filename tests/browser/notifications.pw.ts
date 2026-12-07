@@ -66,3 +66,28 @@ test("picking a row marks it read, selects it and closes the bell's feed", async
   await expect(log(page)).toContainText("markRead:cert select:cert")
   await expect(dialog).toHaveCount(0)
 })
+
+test("a cut body opens in place with Show more, eased, without opening the notification", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=notifications")
+  const feed = page.getByTestId("page")
+  const notes = feed.locator('[data-lp-notification="notes"]')
+  const body = notes.locator('[data-part="body"]')
+  const more = notes.getByRole("button", { name: "Show more" })
+  await expect(more).toHaveAttribute("aria-expanded", "false")
+  await expect(more).toHaveAttribute("aria-controls", (await body.getAttribute("id"))!)
+  // Only a body that was actually cut gets the toggle.
+  await expect(feed.locator('[data-lp-notification="cert"]').locator('[data-part="more"]')).toHaveCount(0)
+
+  const cut = (await body.boundingBox())!.height
+  await more.click()
+  const less = notes.getByRole("button", { name: "Show less" })
+  await expect(less).toHaveAttribute("aria-expanded", "true")
+  await expect.poll(async () => (await body.boundingBox())!.height).toBeGreaterThan(cut * 1.5)
+  await expect(log(page)).not.toContainText("select:notes")
+
+  // From the keyboard as well: the toggle is a button in the tab order.
+  await less.focus()
+  await page.keyboard.press("Enter")
+  await expect(more).toHaveAttribute("aria-expanded", "false")
+  await expect.poll(async () => Math.round((await body.boundingBox())!.height)).toBe(Math.round(cut))
+})

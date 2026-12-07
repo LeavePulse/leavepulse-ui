@@ -453,6 +453,8 @@ export const es: KitLabels = {
     viewAll: "Ver todas las notificaciones",
     loadMore: "Cargar más",
     actions: "Acciones",
+    showMore: "Ver más",
+    showLess: "Ver menos",
   },
   numberField: { increase: "Aumentar", decrease: "Disminuir" },
   pagination: { nav: "Páginas", previous: "Página anterior", next: "Página siguiente" },

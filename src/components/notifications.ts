@@ -142,6 +142,8 @@ export const NOTIFICATION_LABELS = {
   viewAll: "View all notifications",
   loadMore: "Load more",
   actions: "Actions",
+  showMore: "Show more",
+  showLess: "Show less",
 }
 
 /** Extra right-click entries for a row, after the built-in ones. */

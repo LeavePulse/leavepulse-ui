@@ -1,6 +1,6 @@
 <script lang="ts">
 /** The feed's parts, for its `ui` prop, `lpConfig({ ui: { notificationFeed } })` and `[data-part]` CSS. */
-export type NotificationFeedPart = "item" | "day"
+export type NotificationFeedPart = "item" | "day" | "body" | "more"
 </script>
 
 <script setup lang="ts">
@@ -22,6 +22,11 @@ import { useUi, type UiOverrides } from "../composables/useUi"
  *     (read / unread, dismiss) so the right-click menu is a shortcut, not the
  *     only way;
  *   - a footer: Load more while `hasMore`, and a link to the whole feed.
+ *
+ * A long body is cut to `bodyLines` lines; where something was actually cut,
+ * a Show more toggle opens the rest in place (eased, not a jump), so a
+ * release note can be read without leaving the list. `expandable: false`
+ * keeps the plain cut.
  *
  * Keyboard: ↑ ↓ move between rows, Home / End to the ends, Delete dismisses
  * the focused one; Tab reaches each row's buttons.
@@ -45,6 +50,7 @@ import LpShift from "./LpShift.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpTabs, { type TabItem } from "./LpTabs.vue"
 import LpTooltip from "./LpTooltip.vue"
+import NotificationBody from "./NotificationBody.vue"
 import {
   groupByDay as groupRuns,
   NOTIFICATION_LABELS,
@@ -90,10 +96,20 @@ const props = withDefaults(
      * in the app's locale ("now", "5m ago", "3h ago").
      */
     formatTime?: (iso: string) => string
-    /** Classes for the parts: item (a row), day (a day's heading). */
+    /** Lines of a row's body shown before it is cut. 0 shows every body whole. Default 2. */
+    bodyLines?: number
+    /**
+     * A cut body gets a Show more / Show less toggle that opens it in place.
+     * Default true; false only cuts.
+     */
+    expandable?: boolean
+    /**
+     * Classes for the parts: item (a row), day (a day's heading), body (a
+     * row's text), more (its Show more / Show less toggle).
+     */
     ui?: UiOverrides<NotificationFeedPart>
   }>(),
-  { items: () => [], groupByDay: true, maxHeight: "min(28rem, 70dvh)" },
+  { items: () => [], groupByDay: true, maxHeight: "min(28rem, 70dvh)", bodyLines: 2, expandable: true },
 )
 
 const filter = defineModel<string>("filter", { default: "all" })
@@ -239,6 +255,8 @@ const ui = useUi<NotificationFeedPart>(
   () => ({
     item: "group/notif relative flex gap-3 rounded-control px-2.5 py-2.5 transition-colors hover:bg-surface-soft focus-within:bg-surface-soft",
     day: "px-4 pb-1 pt-2.5 text-[11px] font-medium uppercase tracking-wide text-muted",
+    body: "mt-0.5 whitespace-pre-line break-words text-xs leading-relaxed text-muted",
+    more: "relative z-1 -mx-1 mt-0.5 inline-flex items-center gap-0.5 rounded-inner px-1 py-0.5 text-xs font-medium text-brand outline-none transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring",
   }),
   () => props.ui,
 )
@@ -365,7 +383,18 @@ const ui = useUi<NotificationFeedPart>(
                       </span>
                       <span v-if="!item.read" aria-hidden="true" class="size-2 shrink-0 self-center rounded-full bg-brand" />
                     </div>
-                    <p v-if="item.body" class="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{{ item.body }}</p>
+                    <!-- The toggle rises above the title's stretched link, so it opens
+                         the text, not the notification. -->
+                    <NotificationBody
+                      v-if="item.body"
+                      :text="item.body"
+                      :lines="bodyLines"
+                      :expandable="expandable"
+                      :show-more="l.showMore"
+                      :show-less="l.showLess"
+                      :body-class="ui.body"
+                      :more-class="ui.more"
+                    />
 
                     <p v-if="item.outcome" class="mt-1.5 flex items-center gap-1 text-xs font-medium text-muted-strong">
                       <LpIcon name="lucide:check" :size="13" />{{ item.outcome }}

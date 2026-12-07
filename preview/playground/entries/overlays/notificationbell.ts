@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "NotificationBell",
   description:
-    "Icon button with an unread badge that opens the notification feed (LpNotificationFeed) in a popover; right-click the bell for quick actions.\n\n- Feed: All / Unread tabs (plus your own `categories`), rows grouped by day, and per-row quick actions on hover or focus (read / unread, dismiss; ↑ ↓ move between rows, Delete dismisses).\n- Rows: a row can lead with its sender (`actor`), carry its own buttons (`actions`: Approve / Decline done in place, an async `onSelect` shows the button busy) and, once handled, say what became of it (`outcome`).\n- `itemMenu` adds right-click entries per row; `hasMore` + `@load-more` page the feed; `allLink` and `@settings` add a footer link and a gear.\n- Data in, events out: no fetching inside. Tabs filter `items` locally, or bind `v-model:filter` to fetch per tab.",
+    "Icon button with an unread badge that opens the notification feed (LpNotificationFeed) in a popover; right-click the bell for quick actions.\n\n- Feed: All / Unread tabs (plus your own `categories`), rows grouped by day, and per-row quick actions on hover or focus (read / unread, dismiss; ↑ ↓ move between rows, Delete dismisses).\n- Rows: a row can lead with its sender (`actor`), carry its own buttons (`actions`: Approve / Decline done in place, an async `onSelect` shows the button busy) and, once handled, say what became of it (`outcome`).\n- Long bodies: cut to `bodyLines` (2) lines; where text was actually cut, a Show more / Show less toggle opens it in place with an eased height (`expandable: false` only cuts).\n- `itemMenu` adds right-click entries per row; `hasMore` + `@load-more` page the feed; `allLink` and `@settings` add a footer link and a gear.\n- Data in, events out: no fetching inside. Tabs filter `items` locally, or bind `v-model:filter` to fetch per tab.",
   components: { LpNotificationBell, LpIcon, LpBadge },
   state: () => {
     const toast = useToast()
@@ -36,6 +36,14 @@ export default {
           createdAt: ago(3 * 3_600_000),
           read: false,
           actions: [{ label: "Renew now", variant: "primary", icon: "lucide:refresh-cw", onSelect: () => toast.success("Renewal started") }],
+        },
+        {
+          id: "notes",
+          title: "What changed in 2.4",
+          body: "What changed: exports keep the table's filters and column order; the search box remembers the last query per page; dark mode follows the system on every page; large uploads resume after a dropped connection; and the activity log can be filtered by person.",
+          icon: "lucide:gift",
+          createdAt: ago(5 * 3_600_000),
+          read: true,
         },
         {
           id: "3",

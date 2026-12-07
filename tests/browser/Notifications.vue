@@ -8,6 +8,15 @@ let release: (() => void) | undefined
 
 const items = reactive<NotificationItem[]>([
   {
+    id: "notes",
+    title: "What changed in 2.4",
+    body:
+      "What changed: exports keep the table's filters and column order; the search box remembers the last query per page; dark mode follows the system on every page; large uploads resume after a dropped connection; and the activity log can be filtered by person.",
+    icon: "lucide:gift",
+    createdAt: ago(30_000),
+    read: true,
+  },
+  {
     id: "req",
     title: "Anna requested access",
     body: "Read-only access to ger-01-p.",
@@ -24,7 +33,7 @@ const items = reactive<NotificationItem[]>([
         onSelect: () =>
           new Promise<void>((done) => {
             release = () => {
-              items[0]!.outcome = "Approved"
+              items.find((x) => x.id === "req")!.outcome = "Approved"
               done()
             }
           }),
@@ -74,6 +83,7 @@ function dismiss(id: string) {
         :items="items"
         :max-height="false"
         has-more
+        @select="on('select')($event)"
         @mark-read="markRead"
         @mark-unread="markUnread"
         @dismiss="dismiss"

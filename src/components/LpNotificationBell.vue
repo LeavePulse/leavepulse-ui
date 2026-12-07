@@ -71,6 +71,10 @@ const props = withDefaults(
     labels?: NotificationLabels
     /** Formats `item.createdAt`; defaults to a narrow relative time in the app's locale. */
     formatTime?: (iso: string) => string
+    /** Lines of a row's body shown before it is cut; 0 shows every body whole. Default 2. */
+    bodyLines?: number
+    /** A cut body gets a Show more / Show less toggle that opens it in place. Default true. */
+    expandable?: boolean
     /**
      * Chime (`notify`) when the unread count goes up while the feed is shut.
      * Off for an app that already toasts each notification as it arrives.
@@ -79,7 +83,7 @@ const props = withDefaults(
     /** Classes for the parts: trigger (the bell button), icon, badge (the unread count), panel (the popover the feed sits in). */
     ui?: UiOverrides<NotificationBellPart>
   }>(),
-  { items: () => [], maxBadge: 9, groupByDay: true, chime: true },
+  { items: () => [], maxBadge: 9, groupByDay: true, chime: true, bodyLines: 2, expandable: true },
 )
 
 // A defineModel (not a plain prop) gives a local fallback, so the bell still
@@ -229,6 +233,8 @@ function onSelect(item: NotificationItem) {
       :item-menu="itemMenu"
       :labels="labels"
       :format-time="formatTime"
+      :body-lines="bodyLines"
+      :expandable="expandable"
       v-on="optional"
       @mark-read="emit('markRead', $event)"
       @mark-unread="emit('markUnread', $event)"
