@@ -58,6 +58,9 @@ export interface TourStep {
  * the whole layer out instead of dropping it. The card is a reka
  * popover anchored to the hole, so flipping and sliding to stay on screen is
  * floating-ui's job; on a phone it becomes a sheet at the bottom instead.
+ * Both are capped at the room the screen has and scroll inside: in a low
+ * window (the panel as a Discord activity, a phone in landscape) a long text
+ * grew the card past the top edge, title and all.
  *
  * Whatever a step opens through `enter` it undoes through `onLeave` (gone when
  * the step is) or `onEnd` (shared by the steps after it), and the tour runs
@@ -170,7 +173,10 @@ const mask = computed(() => holeMask(hole.value, viewport.value, radius.value))
 // A target taller than the screen leaves no room for the card above or below
 // it, and floating-ui only slides the card along the edge, never back onto the
 // screen: it would sit off-screen with its buttons. Such a card rests on the
-// target's visible bottom edge instead.
+// target's visible bottom edge instead, never higher than the card's own room
+// from the top of the screen, and the card is kept on screen ("sticky always")
+// even when the target runs past an edge: with the default "partial" it was
+// pushed off the top whenever the lit section started above the screen.
 const tall = computed(() => {
   const h = hole.value
   return !!h && h.y < CARD_ROOM && viewport.value.height - (h.y + h.height) < CARD_ROOM
@@ -180,7 +186,9 @@ const reference = {
   getBoundingClientRect: () => {
     const h = hole.value
     if (!h) return new DOMRect(viewport.value.width / 2, viewport.value.height / 2, 0, 0)
-    return tall.value ? new DOMRect(h.x, h.y + h.height - 12, h.width, 0) : new DOMRect(h.x, h.y, h.width, h.height)
+    if (!tall.value) return new DOMRect(h.x, h.y, h.width, h.height)
+    const bottom = Math.min(h.y + h.height, viewport.value.height) - 12
+    return new DOMRect(h.x, Math.max(bottom, CARD_ROOM), h.width, 0)
   },
 }
 const last = computed(() => index.value >= props.steps.length - 1)
@@ -520,9 +528,10 @@ const portalTo = usePortalTarget()
           :side="side"
           :side-offset="12"
           :collision-padding="12"
+          sticky="always"
           update-position-strategy="always"
           :trap-focus="false"
-          :class="[ui.card, 'z-[calc(var(--z-tour)+1)] data-[state=open]:animate-[popover-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[popover-out_var(--duration-fast)_ease-out] motion-reduce:animate-none']"
+          :class="[ui.card, 'z-[calc(var(--z-tour)+1)] max-h-[var(--reka-popover-content-available-height)] overflow-y-auto overscroll-contain data-[state=open]:animate-[popover-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[popover-out_var(--duration-fast)_ease-out] motion-reduce:animate-none']"
           :data-lp-glide-position="gliding || undefined"
           data-lp-tour-card
           data-part="card"
@@ -543,7 +552,7 @@ const portalTo = usePortalTarget()
     <Transition leave-active-class="lp-tour-gone animate-[rise-out_var(--duration-fast)_ease-out] motion-reduce:animate-none">
     <div
       v-if="open && !wide && ready"
-      :class="[ui.card, 'pointer-events-auto fixed inset-x-3 bottom-3 z-[calc(var(--z-tour)+1)] w-auto animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none']"
+      :class="[ui.card, 'pointer-events-auto fixed inset-x-3 bottom-3 z-[calc(var(--z-tour)+1)] max-h-[calc(100dvh-1.5rem)] w-auto overflow-y-auto overscroll-contain animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none']"
       role="dialog"
       :aria-label="step?.title"
       data-lp-tour-card
