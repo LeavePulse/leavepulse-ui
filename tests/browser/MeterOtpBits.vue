@@ -10,6 +10,7 @@ const parts = ref([
 ])
 const compact = () => (parts.value = parts.value.map((p) => (p.label === "Messages" ? { ...p, value: 9000 } : p)))
 const n = ref(1234)
+const rolled = ref(4213)
 
 const code = ref("")
 const status = ref<"idle" | "success" | "error">("idle")
@@ -28,6 +29,8 @@ function onComplete(value: string) {
     <button type="button" data-testid="compact" @click="compact">compact</button>
     <LpNumberFlow :value="n" motion="pop" :animate-on-mount="false" data-testid="pop" />
     <button type="button" data-testid="bump" @click="n = 1284">bump</button>
+    <LpNumberFlow :value="rolled" grouped data-testid="roll" />
+    <button type="button" data-testid="roll-bump" @click="rolled = 98765">roll bump</button>
 
     <LpOtpInput v-model="code" v-model:status="status" aria-label="Code" @complete="onComplete" />
     <p data-testid="code">{{ code }}</p>

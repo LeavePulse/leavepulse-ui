@@ -177,8 +177,13 @@ const travel = (to: number) => {
     return
   }
 
+  // No travel: land at once, and settle, or the row stays dressed for a roll
+  // (padding, the strip mid-way) that will never come.
   if (prefersReducedMotion() || props.duration <= 0) {
     displayed.value = to
+    lastTarget = to
+    settled.value = true
+    padTo.value = 0
     return
   }
 
@@ -260,7 +265,12 @@ const { el: revealAnchor, target } = useRevealedValue(() => props.value, {
   holdChanges: false,
 })
 
-watch(target, travel)
+/*
+ * Immediate: under reduced motion the value is released while this component
+ * is still being set up, before a plain watcher exists to see the change, and
+ * a figure animating on mount stayed at 0 for good.
+ */
+watch(target, travel, { immediate: true })
 onBeforeUnmount(stop)
 
 /*

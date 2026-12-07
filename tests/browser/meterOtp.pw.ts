@@ -77,6 +77,29 @@ test("number flow pop: only the changed digits are replaced, popping in from bel
   await expect(flow.locator(".lp-nf__cell")).toHaveText(["1", "2", "8", "4"])
 })
 
+test("number flow under reduced motion lands on its value at mount and on every change", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.reload()
+  const flow = page.getByTestId("roll")
+  // What is drawn: each digit's strip is a window onto the digit it is moved to.
+  const drawn = () =>
+    flow.locator("[data-part=digit]").evaluateAll((cells) =>
+      cells
+        .map((cell) => {
+          const strip = cell.querySelector<HTMLElement>(".lp-nf__strip")
+          if (!strip) return cell.textContent ?? ""
+          const shift = Number(/translateY\((-?[\d.]+)%\)/.exec(strip.style.transform)?.[1] ?? 0)
+          return String(Math.round(-shift / 5) % 10)
+        })
+        .join(""),
+    )
+  await expect(flow.locator(".sr-only")).toHaveText("4,213")
+  await expect.poll(drawn).toBe("4,213")
+  await page.getByTestId("roll-bump").click()
+  await expect.poll(drawn).toBe("98,765")
+  await expect(flow.locator(".lp-nf__cell--pad")).toHaveCount(0)
+})
+
 test("otp: typing still advances and pastes; characters are drawn over the cells", async ({ page }) => {
   const first = page.getByRole("textbox").first()
   await first.click()
