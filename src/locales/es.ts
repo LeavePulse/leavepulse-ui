@@ -187,6 +187,7 @@ export const es: KitLabels = {
     assignedTitle: "Te han pedido que revises «{page}»",
     assignedText: "Un breve recorrido por la página, de un minuto aproximadamente.",
     newsTitle: "Novedades: {page}",
+    newsStep: "Novedades",
     show: "Mostrar",
     notNow: "Ahora no",
     never: "No volver a sugerir",

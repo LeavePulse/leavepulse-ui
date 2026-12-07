@@ -190,6 +190,7 @@ export const pl: KitLabels = {
     assignedTitle: "Poproszono Cię o przejrzenie strony „{page}”",
     assignedText: "Krótki przegląd strony, około minuty.",
     newsTitle: "Co się zmieniło: {page}",
+    newsStep: "Co nowego",
     show: "Pokaż",
     notNow: "Nie teraz",
     never: "Nie proponuj ponownie",

@@ -344,6 +344,7 @@ export type {
   HintFeature,
   HintLevel,
   HintNews,
+  HintNewsShown,
   HintNudge,
   HintOffer,
   HintPage,

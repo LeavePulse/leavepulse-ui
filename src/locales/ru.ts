@@ -191,6 +191,7 @@ export const ru: KitLabels = {
     assignedTitle: "Вас попросили посмотреть «{page}»",
     assignedText: "Краткий обзор страницы, около минуты.",
     newsTitle: "Что изменилось: {page}",
+    newsStep: "Что нового",
     show: "Показать",
     notNow: "Не сейчас",
     never: "Больше не предлагать",

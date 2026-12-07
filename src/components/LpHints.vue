@@ -24,6 +24,8 @@ export type HintsLabels = {
   assignedTitle: string
   assignedText: string
   newsTitle: string
+  /** The title of a tour step that shows a news item on its feature. */
+  newsStep: string
   show: string
   notNow: string
   never: string
@@ -42,6 +44,7 @@ const DEFAULT_LABELS: HintsLabels = {
   assignedTitle: "You were asked to look at {page}",
   assignedText: "A short tour of this page, about a minute.",
   newsTitle: "What changed: {page}",
+  newsStep: "What's new",
   show: "Show me",
   notNow: "Not now",
   never: "Don't offer again",
@@ -74,6 +77,8 @@ onBeforeUnmount(() => props.system.stop())
 const state = props.system.state
 const fresh = computed(() => unref(props.system.fresh))
 const notes = computed(() => unref(props.system.notes))
+// A step that tells a news item reads as news, not as the feature's own hint.
+const steps = computed(() => state.tour.steps.map((step, i) => (state.tour.news[i] ? { ...step, title: labels.value.newsStep } : step)))
 watch(() => [state.tour.open, state.tour.step] as const, ([open, step]) => open && props.system.tourShown(step))
 
 const offer = computed(() => state.offer)
@@ -128,7 +133,7 @@ const actions = computed<ActionBarAction[]>(() => {
     <LpTour
       v-model:open="state.tour.open"
       v-model:step="state.tour.step"
-      :steps="state.tour.steps"
+      :steps="steps"
       @finish="system.tourEnded(true)"
       @dismiss="system.tourEnded(false)"
     />

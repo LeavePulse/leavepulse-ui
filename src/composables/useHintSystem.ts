@@ -110,6 +110,19 @@ export interface HintSystemOptions {
   timing?: Partial<HintTiming>
 }
 
+/**
+ * What `showNews` did with an item, once it is settled:
+ *   tour     — its feature is lit with the news text (on its page, now);
+ *   text     — it names no feature: nothing was shown, the app shows the
+ *              text itself (a notification whose body opens in place);
+ *   timeout  — its feature never appeared within `timing.newsWait`;
+ *   replaced — another `showNews` took over before this one could show;
+ *   unknown  — no news item has this id.
+ * Every outcome but `unknown` marks the item read. For anything but `tour`,
+ * the text was not shown, and the app can show `item.text` where it is.
+ */
+export type HintNewsShown = "tour" | "text" | "timeout" | "replaced" | "unknown"
+
 export type HintOffer =
   | { kind: "tour" | "assigned"; page: string }
   | { kind: "news"; page: string; items: HintNews[] }
@@ -146,7 +159,11 @@ export function createHintSystem(options: HintSystemOptions) {
     loaded: false,
     page: "",
     overlay: null as string | null,
-    tour: { open: false, step: 0, steps: [] as TourStep[], ids: [] as string[], page: "" },
+    /**
+     * `news`, beside `steps`: the news item a step announces, or null for a
+     * feature's own hint. LpHints titles such a step "What's new".
+     */
+    tour: { open: false, step: 0, steps: [] as TourStep[], ids: [] as string[], news: [] as (HintNews | null)[], page: "" },
     offer: null as HintOffer | null,
     candidate: null as (HintNudge & { page: string }) | null,
     settledAt: 0,
@@ -255,7 +272,12 @@ export function createHintSystem(options: HintSystemOptions) {
       .sort(([, a], [, b]) => (a.order ?? 0) - (b.order ?? 0))
   const hasTour = (page = state.page) => tourable(page).length > 0
 
-  function startTour(page = state.page, only?: string[]): void {
+  /*
+   * `told` gives a feature's step the news about it instead of its own hint:
+   * the same target, side, keys and `enter`, the news text as the body. A
+   * step that announces a change is not a "try it" step.
+   */
+  function openTour(page: string, only: string[] | undefined, told?: Map<string, HintNews>): void {
     const entries = tourable(page, only)
     if (!entries.length) return
     state.offer = null
@@ -264,17 +286,30 @@ export function createHintSystem(options: HintSystemOptions) {
       step: 0,
       page,
       ids: entries.map(([id]) => id),
-      steps: entries.map(([id, f]) => ({
-        target: f.target ?? id,
-        hint: id,
-        title: f.title,
-        text: f.text,
-        keys: f.keys,
-        try: f.try,
-        side: f.side,
-        enter: f.enter,
-      })),
+      news: entries.map(([id]) => told?.get(id) ?? null),
+      steps: entries.map(([id, f]) => {
+        const item = told?.get(id)
+        return {
+          target: f.target ?? id,
+          hint: id,
+          title: f.title,
+          text: item ? item.text : f.text,
+          keys: f.keys,
+          try: item ? undefined : f.try,
+          side: f.side,
+          enter: f.enter,
+        }
+      }),
     })
+  }
+
+  function startTour(page = state.page, only?: string[]): void {
+    openTour(page, only)
+  }
+
+  function tellNews(page: string, items: HintNews[]): void {
+    const told = new Map(items.filter((n) => n.feature).map((n) => [n.feature!, n]))
+    if (told.size) openTour(page, [...told.keys()], told)
   }
 
   const unread = (page?: string) =>
@@ -286,37 +321,42 @@ export function createHintSystem(options: HintSystemOptions) {
 
   // A news item opened from a feed elsewhere (a notification bell): the app
   // navigates, and the change is shown as soon as its page is up and the thing
-  // (or its sample) is there to point at. Waiting is bounded: an item whose
-  // feature never appears is only marked read.
-  let pendingNews: (() => void) | null = null
+  // (or its sample) is there to point at, lit with the news text. Waiting is
+  // bounded: an item whose feature never appears is only marked read, and the
+  // returned outcome says so, so the app can show the text where it is.
+  let pendingNews: ((outcome: HintNewsShown) => void) | null = null
 
-  function showNews(id: string): void {
+  function showNews(id: string): Promise<HintNewsShown> {
     const item = news.find((n) => n.id === id)
-    if (!item) return
+    if (!item) return Promise.resolve("unknown")
     record(newsKey(item.id), { state: "explained" })
     const feature = item.feature
-    if (!feature) return
-    pendingNews?.()
-    let done = false
-    let stopWatch: WatchStopHandle | undefined
-    const finish = () => {
-      done = true
-      clearTimeout(timer)
-      stopWatch?.()
-      if (pendingNews === finish) pendingNews = null
-    }
-    const timer = setTimeout(finish, timing.newsWait)
-    pendingNews = finish
-    stopWatch = watch(
-      () => state.page === item.page && showable(feature) && !state.tour.open,
-      (ready) => {
-        if (!ready || done) return
-        finish()
-        startTour(item.page, [feature])
-      },
-      { immediate: true },
-    )
-    if (done) stopWatch()
+    if (!feature) return Promise.resolve("text")
+    pendingNews?.("replaced")
+    return new Promise((resolve) => {
+      let done = false
+      let stopWatch: WatchStopHandle | undefined
+      const finish = (outcome: HintNewsShown) => {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        stopWatch?.()
+        if (pendingNews === finish) pendingNews = null
+        resolve(outcome)
+      }
+      const timer = setTimeout(() => finish("timeout"), timing.newsWait)
+      pendingNews = finish
+      stopWatch = watch(
+        () => state.page === item.page && showable(feature) && !state.tour.open,
+        (ready) => {
+          if (!ready || done) return
+          finish("tour")
+          tellNews(item.page, [item])
+        },
+        { immediate: true },
+      )
+      if (done) stopWatch()
+    })
   }
 
   function considerOffer(): void {
@@ -461,8 +501,16 @@ export function createHintSystem(options: HintSystemOptions) {
     },
     unreadNews: (page?: string) => unread(page),
     readNews,
-    /** Open one news item from a feed: mark it read and show its feature once the app is on its page. */
+    /**
+     * Open one news item from a feed: mark it read and, once the app is on its
+     * page, light its feature with the news text. The promise says what came
+     * of it (`HintNewsShown`); an item with no feature (`"text"`), or one whose
+     * feature never appeared (`"timeout"`), is the app's to show in place, as
+     * LpNotificationFeed does by opening a cut body.
+     */
     showNews,
+    /** A news item by id, to show its text where the app is (a feed row). */
+    newsItem: (id: string): HintNews | undefined => news.find((n) => n.id === id),
     pageTitle: (page: string) => pages[page]?.title ?? page,
     readFresh(id: string): void {
       record(featureKey(id), { state: "explained" })
@@ -481,13 +529,12 @@ export function createHintSystem(options: HintSystemOptions) {
       state.offer = null
       if (!offer) return
       if (offer.kind === "news") {
-        const ids = offer.items.map((n) => n.feature).filter((id): id is string => !!id)
         readNews(offer.page)
-        if (choice === "show" && ids.length) startTour(offer.page, ids)
+        if (choice === "show") tellNews(offer.page, offer.items)
       } else if (offer.kind === "tip") {
         if (choice === "never") record(tipKey(offer.tip.id), { dismissed: true })
         if (choice === "show" && offer.step) {
-          Object.assign(state.tour, { open: true, step: 0, page: offer.page, ids: [], steps: [offer.step] })
+          Object.assign(state.tour, { open: true, step: 0, page: offer.page, ids: [], news: [null], steps: [offer.step] })
         }
       } else if (offer.kind === "nudge") {
         if (choice === "show") startTour(features[offer.nudge.feature]!.page, [offer.nudge.feature])

@@ -466,6 +466,7 @@ export const uk: KitLabels = {
     assignedTitle: "Вас попросили переглянути «{page}»",
     assignedText: "Короткий огляд сторінки, близько хвилини.",
     newsTitle: "Що змінилося: {page}",
+    newsStep: "Що нового",
     show: "Показати",
     notNow: "Не зараз",
     never: "Більше не пропонувати",
