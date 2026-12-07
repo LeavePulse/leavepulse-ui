@@ -33,7 +33,10 @@ export type EditablePart = "root" | "display" | "placeholder" | "text" | "loader
  * invisible copy of what is typed, so switching between reading and editing
  * moves nothing around it. The pencil beside the text keeps its room while
  * editing too (an empty spacer of its width), so the row stays where it was. What does change size (a longer name) eases
- * through LpShift.
+ * through LpShift, but only while reading: while typing the box follows the
+ * twin at once. Eased per keystroke, the box lagged behind each letter, the
+ * input scrolled its text sideways to keep the caret in view and snapped
+ * back as the box caught up, so the text jumped on every key.
  */
 import { useSound } from "../sound/useSound"
 import { computed, nextTick, ref, watch } from "vue"
@@ -280,7 +283,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 <template>
   <span :class="rootClass" data-lp-editable data-part="root">
     <LpContextMenu :items="menuList" :touch="!editing" no-hint @update:open="menuOpen = $event">
-    <LpShift axis="both" class="max-w-full">
+    <LpShift axis="both" :disabled="editing" class="max-w-full">
       <!-- Reading: the text itself, a button to assistive tech. -->
       <span
         v-if="!editing"

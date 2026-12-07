@@ -74,6 +74,35 @@ for (const mode of ["disabled", "readonly"]) {
   })
 }
 
+test("typing in an editable grows it at once, so nothing beside it jerks", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=editable&mode=readonly")
+  await page.getByRole("button", { name: "Edit Name: Old" }).click()
+  const field = page.getByRole("textbox", { name: "Name", exact: true })
+  await field.press("End")
+  const drift = await field.evaluate(async (input: HTMLInputElement) => {
+    const root = input.closest("[data-lp-editable]") as HTMLElement
+    const row = root.parentElement as HTMLElement
+    row.style.display = "flex"
+    row.style.alignItems = "center"
+    const box = input.closest("[data-part=box]") as HTMLElement
+    const outer = root.firstElementChild as HTMLElement
+    const gap = () => outer.getBoundingClientRect().width - box.getBoundingClientRect().width
+    await new Promise((done) => requestAnimationFrame(() => done(null)))
+    const rest = gap()
+    let worst = 0
+    for (let i = 0; i < 6; i++) {
+      input.value += "Wm"
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+      for (let frame = 0; frame < 4; frame++) {
+        await new Promise((done) => requestAnimationFrame(() => done(null)))
+        worst = Math.max(worst, Math.abs(gap() - rest), input.scrollLeft)
+      }
+    }
+    return worst
+  })
+  expect(drift).toBeLessThanOrEqual(1)
+})
+
 for (const mode of ["date", "range", "time"]) {
   test(`${mode} picker blurs only after leaving its portal and trigger`, async ({ page }) => {
     await page.goto(`/tests/browser/?scenario=picker&mode=${mode}`)
