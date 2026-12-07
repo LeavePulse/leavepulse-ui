@@ -36,3 +36,14 @@ export const ICON_SWAP = {
  * (a bin that takes the video back out of a dropzone) looks like theirs.
  */
 export const OVERLAY_BUTTON = "text-white/85 hover:bg-white/15 hover:text-white"
+
+/**
+ * A slider over a picture (the volume): white on a faint white rail, like
+ * the seek bar beside it, not the theme's brand, which over a video reads
+ * as a stray colour and changes with the theme while the picture does not.
+ */
+export const OVERLAY_SLIDER = {
+  track: "h-1 bg-white/25",
+  fill: "bg-white",
+  thumb: "size-3 border-0 bg-white shadow-[0_1px_4px_rgb(0_0_0/0.4)] focus-visible:ring-2 focus-visible:ring-white/70",
+}

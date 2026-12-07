@@ -9,7 +9,7 @@
  * Its length comes along with the metadata when the item did not say it.
  */
 import { computed, ref } from "vue"
-import LpIcon from "./LpIcon.vue"
+import PlayGlyph from "./PlayGlyph.vue"
 import type { LightboxItem } from "./lightbox"
 import { formatClipTime } from "./videoBackdrop"
 
@@ -52,10 +52,10 @@ const still = computed(() => props.item.poster ?? props.item.thumb)
   />
   <span class="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
     <span
-      class="flex items-center justify-center rounded-full bg-black/50 text-white ring-1 ring-white/25 transition-transform duration-(--duration-fast) ease-(--ease-emphasized) group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+      class="flex items-center justify-center rounded-full bg-white/90 text-neutral-950 shadow-[0_4px_16px_rgb(0_0_0/0.3)] backdrop-blur-sm transition-transform duration-(--duration-fast) ease-(--ease-emphasized) group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       :class="compact ? 'size-6' : 'size-10'"
     >
-      <LpIcon name="lucide:play" :size="compact ? 12 : 18" class="translate-x-px" />
+      <PlayGlyph :size="compact ? 12 : 18" />
     </span>
   </span>
   <span

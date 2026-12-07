@@ -6,11 +6,11 @@
  * otherwise has only the motion itself to confirm it, and a pause on a still
  * scene shows nothing at all. Each new `flash` replays it; reduced motion has none.
  */
-import LpIcon from "./LpIcon.vue"
+import PlayGlyph from "./PlayGlyph.vue"
 
 defineProps<{
   /** What happened, and a count that changes on every press so the same icon twice still plays twice. */
-  flash: { icon: string; n: number } | null
+  flash: { shows: "play" | "pause"; n: number } | null
 }>()
 </script>
 
@@ -19,9 +19,9 @@ defineProps<{
     <span
       v-if="flash"
       :key="flash.n"
-      class="lp-video-flash flex size-16 items-center justify-center rounded-full bg-black/50 text-white opacity-0"
+      class="lp-video-flash flex size-16 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm"
     >
-      <LpIcon :name="flash.icon" :size="28" :class="flash.icon === 'lucide:play' ? 'translate-x-0.5' : ''" />
+      <PlayGlyph :playing="flash.shows === 'pause'" :size="26" />
     </span>
   </div>
 </template>

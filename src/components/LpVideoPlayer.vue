@@ -66,8 +66,10 @@ import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
 import SteadyText from "./SteadyText.vue"
 import VideoFlash from "./VideoFlash.vue"
+import PlayGlyph from "./PlayGlyph.vue"
+import SkipGlyph from "./SkipGlyph.vue"
 import VideoVolume from "./VideoVolume.vue"
-import { formatClipTime, widestClipTime } from "./videoBackdrop"
+import { formatClipTime } from "./videoBackdrop"
 import { FrameSampler } from "./videoFrames"
 import { FADE, FADE_SCALE, ICON_SWAP, OVERLAY_BUTTON } from "./videoMotion"
 
@@ -211,7 +213,7 @@ const media = useVideoMedia(videoEl, {
 const { duration, time, playing, wantsPlay, waiting, ended, muted, rate, buffered, failure, size } = media
 const ready = computed(() => duration.value > 0 && !failure.value)
 const started = ref(false)
-const widest = computed(() => widestClipTime(duration.value))
+const widest = computed(() => formatClipTime(duration.value).replace(/\d/g, "0"))
 
 let prepared = ""
 watch(ready, (ok) => {
@@ -263,11 +265,11 @@ function say(message: string) {
 /* ---------- actions ---------- */
 
 /* A press that plays or pauses is answered in the middle of the picture too (VideoFlash). */
-const flash = ref<{ icon: string; n: number } | null>(null)
+const flash = ref<{ shows: "play" | "pause"; n: number } | null>(null)
 function togglePlayback() {
   if (!ready.value) return
   media.toggle()
-  flash.value = { icon: wantsPlay.value ? "lucide:play" : "lucide:pause", n: (flash.value?.n ?? 0) + 1 }
+  flash.value = { shows: wantsPlay.value ? "play" : "pause", n: (flash.value?.n ?? 0) + 1 }
 }
 
 /**
@@ -650,7 +652,7 @@ const ui = useUi<VideoPlayerPart>(
     frame: "@container",
     stage: "relative w-full",
     video: "absolute inset-0 size-full object-contain",
-    bigPlay: "absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/20 outline-none lp-press hover:scale-105 hover:bg-black/60 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
+    bigPlay: "absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-950 shadow-[0_8px_32px_rgb(0_0_0/0.35)] backdrop-blur-sm outline-none transition-[scale,background-color] duration-(--duration-fast) ease-(--ease-emphasized) hover:scale-105 hover:bg-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black/40 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
     spinner: "pointer-events-none absolute inset-0 flex items-center justify-center",
     osd: "pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 rounded-pill bg-black/55 px-3 py-1 text-sm font-medium tabular-nums text-white",
     failure: "absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white/80",
@@ -746,7 +748,8 @@ const frameStyle = computed(() => {
           tabindex="-1"
           @click.stop="togglePlayback"
         >
-          <LpIcon :name="ended ? 'lucide:rotate-ccw' : 'lucide:play'" :size="28" :class="ended ? '' : 'translate-x-0.5'" />
+          <LpIcon v-if="ended" name="lucide:rotate-ccw" :size="26" />
+          <PlayGlyph v-else :size="26" />
         </button>
       </Transition>
 
@@ -850,20 +853,23 @@ const frameStyle = computed(() => {
 
         <div :class="ui.toolbar" data-part="toolbar">
           <LpButton size="sm" variant="ghost" square :class="ui.button" data-part="button" :disabled="!ready" :aria-label="wantsPlay ? text.pause : ended ? text.replay : text.play" :title="wantsPlay ? text.pause : text.play" @click="media.toggle()">
+            <!-- Play and pause turn into each other; replay, a different act, swaps in. -->
             <Transition v-bind="ICON_SWAP">
-              <LpIcon :key="wantsPlay ? 'pause' : ended ? 'replay' : 'play'" :name="wantsPlay ? 'lucide:pause' : ended ? 'lucide:rotate-ccw' : 'lucide:play'" :size="16" />
+              <LpIcon v-if="ended && !wantsPlay" key="replay" name="lucide:rotate-ccw" :size="17" />
+              <PlayGlyph v-else key="glyph" :playing="wantsPlay" :size="17" />
             </Transition>
           </LpButton>
           <!-- On a narrow player the bar sheds, in this order, what the right-click menu and the keys also give: skips, picture in picture, speed. -->
           <LpButton size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.rewind.replace('{n}', String(SKIP))" :title="text.rewind.replace('{n}', String(SKIP))" @click="skip(-SKIP)">
-            <LpIcon name="lucide:rewind" :size="16" />
+            <SkipGlyph :seconds="SKIP" direction="back" :size="19" />
           </LpButton>
           <LpButton size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.fastForward.replace('{n}', String(SKIP))" :title="text.fastForward.replace('{n}', String(SKIP))" @click="skip(SKIP)">
-            <LpIcon name="lucide:fast-forward" :size="16" />
+            <SkipGlyph :seconds="SKIP" direction="forward" :size="19" />
           </LpButton>
           <VideoVolume :media="media" :labels="text" :disabled="!ready" overlay />
           <span :class="ui.clock" data-part="clock">
-            <SteadyText class="text-white" :text="formatClipTime(time, 'fixed')" :widest="widest" /> / {{ formatClipTime(duration, "fixed") }}
+            <!-- Whole seconds, as a player reads: tenths ran too fast to read and shook the eye. The seek bar's hover keeps them, for aiming. -->
+            <SteadyText class="text-white" :text="formatClipTime(time)" :widest="widest" /> / {{ formatClipTime(duration) }}
           </span>
           <span class="flex-1" />
           <Transition v-bind="FADE_SCALE">

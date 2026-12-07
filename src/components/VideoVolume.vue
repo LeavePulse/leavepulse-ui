@@ -10,7 +10,7 @@ import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpSlider from "./LpSlider.vue"
 import type { VideoMedia } from "../composables/useVideoMedia"
-import { ICON_SWAP, OVERLAY_BUTTON } from "./videoMotion"
+import { ICON_SWAP, OVERLAY_BUTTON, OVERLAY_SLIDER } from "./videoMotion"
 
 const props = defineProps<{
   media: VideoMedia
@@ -56,6 +56,7 @@ const icon = () => {
         :step="5"
         :disabled="disabled"
         :aria-label="labels.volume"
+        :ui="overlay ? OVERLAY_SLIDER : undefined"
         @update:model-value="(v: number) => media.setVolume(v / 100)"
       />
     </div>

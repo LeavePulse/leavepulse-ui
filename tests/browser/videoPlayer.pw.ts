@@ -74,7 +74,7 @@ test("the right-click menu holds speed, copy time and copy frame", async ({ page
 
 test("the clock keeps its width as the time runs", async ({ page }) => {
   await open(page)
-  const clock = player(page).getByText("/ 0:06.0").locator("..")
+  const clock = player(page).getByText("/ 0:06").locator("..")
   const widths = new Set<number>()
   for (const key of ["0", "3", "6", "9"]) {
     await player(page).focus()
@@ -186,4 +186,22 @@ test("a pause leaves the bar where it was drawn while the picture slows to rest"
   expect(moved.before).toBeGreaterThan(20)
   expect(moved.paused).toBe(true)
   expect(moved.drift).toBeLessThanOrEqual(1)
+})
+
+test("the transport's play glyph turns into pause and back, and the skips say how far they go", async ({ page }) => {
+  await open(page)
+  const bar = player(page).locator('[data-part="toolbar"]')
+  const glyph = bar.locator(".lp-play-glyph").first()
+  await expect(glyph).not.toHaveAttribute("data-playing")
+  await player(page).focus()
+  await page.keyboard.press("k")
+  await expect(glyph).toHaveAttribute("data-playing", "true")
+  // One shape that changes, not an icon swapped for another: the same element stays.
+  const before = await glyph.elementHandle()
+  await page.keyboard.press("k")
+  await expect(glyph).not.toHaveAttribute("data-playing")
+  expect(await before!.evaluate((el) => el.isConnected)).toBe(true)
+  // A six-second clip skips two seconds; the buttons show the 2.
+  await expect(bar.getByRole("button", { name: /back 2/i })).toHaveText("2")
+  await expect(bar.getByRole("button", { name: /forward 2/i })).toHaveText("2")
 })

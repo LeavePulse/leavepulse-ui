@@ -47,6 +47,7 @@ import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpInput from "./LpInput.vue"
 import SteadyText from "./SteadyText.vue"
 import VideoFlash from "./VideoFlash.vue"
+import PlayGlyph from "./PlayGlyph.vue"
 import VideoVolume from "./VideoVolume.vue"
 import { FADE, FADE_SCALE, ICON_SWAP, OVERLAY_BUTTON } from "./videoMotion"
 import { useClipboard } from "../composables/useClipboard"
@@ -300,10 +301,10 @@ function followPlayback() {
 }
 
 /* A press that plays or pauses is answered in the middle of the picture too (VideoFlash). */
-const flash = ref<{ icon: string; n: number } | null>(null)
+const flash = ref<{ shows: "play" | "pause"; n: number } | null>(null)
 function togglePlay() {
   if (!videoEl.value || off.value) return
-  flash.value = { icon: wantsPlay.value ? "lucide:pause" : "lucide:play", n: (flash.value?.n ?? 0) + 1 }
+  flash.value = { shows: wantsPlay.value ? "pause" : "play", n: (flash.value?.n ?? 0) + 1 }
   if (wantsPlay.value) {
     media.pause()
     return
@@ -937,9 +938,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
     <!-- Transport, sound and zoom. One line at every width: a row that wraps re-wraps as its numbers change. -->
     <div :class="ui.toolbar" data-part="toolbar">
       <LpButton size="sm" variant="ghost" square :disabled="off" :aria-label="wantsPlay ? text.pause : text.play" :title="wantsPlay ? text.pause : text.play" @click="togglePlay">
-        <Transition v-bind="ICON_SWAP">
-          <LpIcon :key="wantsPlay ? 'pause' : 'play'" :name="wantsPlay ? 'lucide:pause' : 'lucide:play'" :size="16" />
-        </Transition>
+        <PlayGlyph :playing="wantsPlay" :size="17" />
       </LpButton>
       <LpButton size="sm" variant="ghost" square :disabled="off" :aria-label="text.stepBack" :title="text.stepBack" @click="step(-frameStep)">
         <LpIcon name="lucide:step-back" :size="16" />

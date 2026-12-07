@@ -59,6 +59,7 @@ import { nodeWindow } from "../composables/useView"
 import { forwardContextMenu } from "../composables/menuRoot"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
+import PlayGlyph from "./PlayGlyph.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -374,7 +375,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :aria-label="stopped ? labels.play : labels.pause"
         @click="stopped = !stopped"
       >
-        <LpIcon :name="stopped ? 'lucide:play' : 'lucide:pause'" :size="12" />
+        <PlayGlyph :playing="!stopped" :size="12" />
       </LpButton>
     </div>
     </div>
