@@ -118,6 +118,24 @@ function fold(el: Element, opening: boolean, done: () => void) {
     fill: opening ? "none" : "forwards",
   })
   running.set(box, animation)
+  /*
+   * An open usually mounts its content in the same task, and a heavy body (a
+   * list of rows with chips and menus) makes the first frame after it long.
+   * The fold's clock runs through that frame, so it surfaced already most of
+   * the way open and finished in one jump, while the close, which mounts
+   * nothing, played in full. The open waits on its first keyframe until two
+   * frames have passed, the second one after the costly layout, and only then
+   * starts the clock.
+   */
+  if (opening) {
+    animation.pause()
+    const win = nodeWindow(box)
+    win.requestAnimationFrame(() =>
+      win.requestAnimationFrame(() => {
+        if (running.get(box) === animation && animation.playState === "paused") animation.play()
+      }),
+    )
+  }
   animation.onfinish = () => {
     if (running.get(box) !== animation) return
     running.delete(box)
