@@ -262,7 +262,7 @@ const bodyPad = computed(() =>
 const ui = useUi<ModalPart>(
   "modal",
   () => ({
-    panel: "relative flex min-h-0 flex-col overflow-hidden rounded-card border border-line shadow-panel",
+    panel: "relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card border border-line shadow-panel",
     header: "flex shrink-0 items-start justify-between gap-4 p-5 pb-3",
     title: "text-base font-semibold text-ink",
     description: "text-sm text-muted",
@@ -270,7 +270,7 @@ const ui = useUi<ModalPart>(
     close: "group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
     body: `text-sm text-ink/90 ${bodyPad.value}`,
     footer: "flex shrink-0 justify-end gap-2 p-5 pt-4",
-    aside: "flex min-h-0 flex-col",
+    aside: "flex min-h-0 shrink-0 flex-col",
   }),
   () => props.ui,
 )
@@ -477,7 +477,7 @@ const guardOutside = useOutsideGuard()
            ABSENT `aria-describedby`; a caller that passes a description keeps
            the link to DialogDescription. -->
       <DialogContent
-        class="pointer-events-auto flex min-h-0 items-start outline-none data-[state=open]:animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[rise-out_120ms_cubic-bezier(0.4,0,1,1)]"
+        class="pointer-events-auto flex min-h-0 max-w-[calc(100vw-1rem)] items-start outline-none data-[state=open]:animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[rise-out_120ms_cubic-bezier(0.4,0,1,1)]"
         :style="{ maxHeight: MODAL_MAX_HEIGHT }"
         v-bind="describedByAttrs"
         @open-auto-focus="onOpenAutoFocus"
