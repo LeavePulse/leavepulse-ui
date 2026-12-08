@@ -273,3 +273,13 @@
 :where([class*="space-y-"]) > [data-lp-field-contents] {
   display: block;
 }
+
+/*
+ * A context menu that opens on a finger hold turns text selection off on its
+ * element (LpContextMenu); a field inside it must still take a caret and
+ * selection, or iOS would not let it be typed into.
+ */
+[data-lp-hold-menu] :is(input, textarea, [contenteditable="true"], [contenteditable=""]) {
+  -webkit-user-select: text;
+  user-select: text;
+}

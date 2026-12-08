@@ -241,7 +241,17 @@ function returnFocus(event: Event) {
 const portalTo = usePortalTarget()
 
 useMenuPalette(props)
-onMounted(() => watchPresses(viewWindow(view.value)))
+// A finger held on text starts the system's selection before reka's long-press
+// timer runs out, so on a touch screen the held element did either thing at
+// random. Where the menu opens on a hold, the element gives up selection.
+const coarse = ref(false)
+onMounted(() => {
+  const win = viewWindow(view.value)
+  watchPresses(win)
+  coarse.value = win.matchMedia("(any-pointer: coarse)").matches
+})
+const HOLD_STYLE = { WebkitUserSelect: "none", userSelect: "none" } as const
+const triggerStyle = computed(() => (!props.touch ? TOUCH_DEFAULT : coarse.value && enabled.value ? HOLD_STYLE : undefined))
 // reka opens on a long press by its own timer; a menu off for touch never lets it run out.
 const NEVER_MS = 2 ** 31 - 1
 // reka turns off the long-press callout on its trigger, and the style is inherited: a field inside would lose the phone's copy and paste.
@@ -263,7 +273,8 @@ defineOptions({ inheritAttrs: false })
     <ContextMenuTrigger
       as-child
       v-bind="$attrs"
-      :style="touch ? undefined : TOUCH_DEFAULT"
+      :style="triggerStyle"
+      :data-lp-hold-menu="coarse && touch && enabled ? '' : undefined"
       :disabled="!enabled"
       :data-lp-context-menu="hinted ? '' : undefined"
       @click.capture="leftClick"
