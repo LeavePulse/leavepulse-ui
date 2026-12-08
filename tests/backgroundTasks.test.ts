@@ -55,4 +55,17 @@ describe("task store", () => {
     expect(store.items[0]!.status).toBe("failed")
     expect(store.items[0]!.phase).toBeUndefined()
   })
+
+  test("an own id returns the running task instead of a second one, and replaces a finished one", () => {
+    const store = createTaskStore()
+    const first = store.begin("Import", { id: "instance:a" })
+    const again = store.begin("Import", { id: "instance:a" })
+    expect(again.id).toBe(first.id)
+    expect(store.items.length).toBe(1)
+    expect(store.get("instance:a")?.status).toBe("running")
+    first.fail("no")
+    store.begin("Import", { id: "instance:a" })
+    expect(store.items.length).toBe(1)
+    expect(store.get("instance:a")?.status).toBe("running")
+  })
 })

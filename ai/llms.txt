@@ -81,6 +81,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpSlider: Single-value slider, min/max/step. Arrows, Page keys, Home and End move it.
 - LpSwitch: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
 - LpTagsInput: Free-form list of short values.
+- LpTaskList: Background work that is not a byte count: a folder import, a backup, a job a server runs. `createTaskStore()` (or the shared `backgroundTasks`) keeps the tasks at module level, so closing the dialog t
 - LpTextarea: Multi-line input. Optional `label`/`hint`/`error` wrap it in a form field. `attachments` lets files be pasted, dropped or picked with the paperclip and lists them as chips under the box (`v-model:file
 - LpTimeField: Time of day as hour and minute segments (reka TimeField): type or step with the arrow keys or the wheel over the focused segment (rolling down is later; `invertWheelChange` flips it, `disableWheelChan
 - LpTimeScrubber: A time of day picked by scrubbing a ruler under a fixed mark; the model is the same "HH:mm" as LpTimeField.
@@ -259,7 +260,6 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpTabFace: What a tab shows: its icon with a dot or a count on the corner, its label, and a trailing dot or count where there is no icon to carry them. Shared by LpTabs and LpBottomNav, so a section tab and a pa
 - LpTableFilter: The value filter of one LpTable column, opened from the funnel in its header. Built for columns with many values: a search narrows the LIST without touching what is ticked, "Only" next to a value show
 - LpTaskBadge: Background work, from anywhere in the app: a small button in the header with a spinner and how many tasks are going, and the tasks themselves in a popover (LpTaskList). It reads a task store (the shar
-- LpTaskList: Work in progress that is not a byte count: an import, a backup, a job on a server. LpUploadList's sibling for things with phases instead of sizes, so a folder import does not read "0 B of 0 B".
 - LpThemeProvider: Applies a theme to a subtree instead of the whole page: a dark sidebar in a light app, a live preview of a theme being edited, an embedded widget that keeps its own look. Every token is declared on th
 - LpThemeStudio: Theme picker wired to the token engine, with swatch, icon and pill triggers, a circular-reveal transition on change, and the choice persisted across reloads.
 - LpThemeStudioSection: One row of LpThemeStudio: a label and its controls. The studio builds its own rows with it, and an app adding its own (a font, a density of its own, a layout switch) through the studio's slots uses it

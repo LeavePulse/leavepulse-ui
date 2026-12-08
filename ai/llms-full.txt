@@ -11229,9 +11229,23 @@ Props:
 - labels?: Partial<TaskBadgeLabels>
 - listLabels?: Partial<TaskListLabels>
 
+Example (Task list):
+```vue
+<div class="flex w-[28rem] max-w-full flex-col gap-3">
+  <div class="flex items-center gap-2">
+    <button type="button" class="text-sm text-brand underline-offset-2 hover:underline" @click="demo">Start three tasks</button>
+    <span class="flex-1" />
+    <LpTaskBadge :store="store" />
+  </div>
+  <LpTaskList :items="store.items" @cancel="store.cancel" @retry="store.retry" @remove="store.remove" />
+</div>
+```
+
 ## LpTaskList
 
 import { LpTaskList } from "@leavepulse/ui"
+
+Section: Forms
 
 Work in progress that is not a byte count: an import, a backup, a job on a
 server. LpUploadList's sibling for things with phases instead of sizes, so
@@ -11257,6 +11271,18 @@ Props:
 Events: cancel [id: string]; remove [id: string]; retry [id: string]
 
 Parts (`ui` prop, lpConfig({ ui: { taskList } }), [data-part]): root, row, chip, fill, icon, body, line, name, status, phase, error, action, empty
+
+Example (Task list):
+```vue
+<div class="flex w-[28rem] max-w-full flex-col gap-3">
+  <div class="flex items-center gap-2">
+    <button type="button" class="text-sm text-brand underline-offset-2 hover:underline" @click="demo">Start three tasks</button>
+    <span class="flex-1" />
+    <LpTaskBadge :store="store" />
+  </div>
+  <LpTaskList :items="store.items" @cancel="store.cancel" @retry="store.retry" @remove="store.remove" />
+</div>
+```
 
 ## LpTerminal
 

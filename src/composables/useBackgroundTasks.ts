@@ -43,6 +43,13 @@ export interface TaskItem {
 }
 
 export interface TaskOptions {
+  /**
+   * The app's own id, tying the task to an object of its own (a row, a file,
+   * an instance). A begin with an id that is still queued or running returns
+   * that task's handle instead of starting a second one; a finished one with
+   * the id is replaced.
+   */
+  id?: string
   phase?: string
   detail?: string
   /** Starts waiting rather than running. */
@@ -71,6 +78,8 @@ export interface TaskHandle {
 
 export interface TaskStore {
   items: DeepReadonly<TaskItem[]>
+  /** One task by id, reactive (read it in a computed or template). */
+  get(id: string): DeepReadonly<TaskItem> | undefined
   /** How many are queued or running. */
   active: ComputedRef<number>
   begin(name: string, options?: TaskOptions): TaskHandle
@@ -142,7 +151,12 @@ export function createTaskStore(options: TaskStoreOptions = {}): TaskStore {
   }
 
   function begin(name: string, opts: TaskOptions = {}): TaskHandle {
-    const id = `task-${++seq}`
+    if (opts.id !== undefined) {
+      const existing = find(opts.id)
+      if (existing && going(existing.status)) return handle(existing.id)
+      if (existing) remove(existing.id)
+    }
+    const id = opts.id ?? `task-${++seq}`
     hooks.set(id, { cancel: opts.cancel, retry: opts.retry })
     items.unshift({
       id,
@@ -195,6 +209,7 @@ export function createTaskStore(options: TaskStoreOptions = {}): TaskStore {
 
   return {
     items: readonly(items) as DeepReadonly<TaskItem[]>,
+    get: (id) => find(id) as DeepReadonly<TaskItem> | undefined,
     active: computed(() => items.filter((item) => going(item.status)).length),
     begin,
     run,
