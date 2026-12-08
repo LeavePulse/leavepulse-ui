@@ -1,4 +1,4 @@
-import { defineComponent, h, type PropType } from "vue"
+import { defineComponent, getCurrentInstance, h, withDirectives, type DirectiveArguments, type PropType, type VNode } from "vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 
 /*
@@ -11,6 +11,11 @@ import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
  * slot's element is the root itself, and only a card that really has a menu
  * pays for the wrapper. Items arriving after the first render do remount the
  * content once; that is the lesser loss.
+ *
+ * With a menu the component's root is the menu's fragment, and Vue drops the
+ * directives put on the component. They are read off the owning component's
+ * vnode and put on the wrapped element instead, so `v-hint` on a card with a
+ * menu still marks the card.
  */
 export const MenuWhen = defineComponent({
   name: "MenuWhen",
@@ -23,12 +28,22 @@ export const MenuWhen = defineComponent({
     titleIcon: { type: String, default: undefined },
   },
   setup(props, { slots }) {
+    const owner = getCurrentInstance()?.parent
+    const forwarded = (): DirectiveArguments =>
+      (owner?.vnode.dirs ?? []).map((d) => [d.dir, d.value, d.arg, d.modifiers])
     return () => {
       if (props.items?.length) {
+        const dirs = forwarded()
+        const content = dirs.length
+          ? {
+              ...slots,
+              default: () => (slots.default?.() ?? []).map((node: VNode, i: number) => (i === 0 ? withDirectives(node, dirs) : node)),
+            }
+          : slots
         return h(
           LpContextMenu,
           { items: props.items, title: props.title, subtitle: props.subtitle, titleImage: props.titleImage, titleIcon: props.titleIcon },
-          slots,
+          content,
         )
       }
       return slots.default?.()[0]

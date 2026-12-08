@@ -29,9 +29,8 @@ test("an avatar with a menu is a named Tab stop; one without is not", async ({ p
   await expect(page.getByTestId("avatar-plain")).not.toHaveAttribute("tabindex", /.*/)
 })
 
-// Vue does not run a directive on a component whose root is a fragment (the menu's), so v-hint never reaches
-// the element: see docs/flaws.md.
-test.fixme("v-hint lands on the avatar and the card even when they carry a menu", async ({ page }) => {
+// With a menu the root is the menu's fragment; MenuWhen carries the component's directives onto the element.
+test("v-hint lands on the avatar and the card even when they carry a menu", async ({ page }) => {
   await expect(page.getByTestId("avatar")).toHaveAttribute("data-hint", "people.ada")
   await expect(page.getByTestId("card")).toHaveAttribute("data-hint", "cards.server")
 })
