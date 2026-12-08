@@ -62,6 +62,7 @@ import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import { inTextField } from "../composables/textEntry"
 import { pastedFiles, useFileDrop, type FileRejection } from "../composables/useFileDrop"
+import { splitDrop, type DroppedFolder } from "../composables/droppedFolders"
 import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../composables/useView"
 
 
@@ -120,6 +121,14 @@ const props = withDefaults(
      */
     links?: boolean
     /**
+     * Also take whole folders dropped from the desktop. Each arrives in the
+     * `folders` event with its files and their paths inside it, read through,
+     * not filtered by `accept` or `maxBytes`: a folder is the app's to sort.
+     * Loose files dropped with it go to `files` as usual. Off, a folder in a
+     * drop is passed on as the browser gives it.
+     */
+    folders?: boolean
+    /**
      * Show what was refused in the zone: each file as a chip with its reason
      * that shakes and drops out, read out as well. On by default; off when
      * the app says it its own way (the `rejected` event fires either way).
@@ -172,6 +181,8 @@ const emit = defineEmits<{
   (e: "rejected", reason: FileRejection[]): void
   /** An http(s) address, when `links` is on. */
   (e: "link", url: string): void
+  /** Folders dropped from the desktop, when `folders` is on. */
+  (e: "folders", folders: DroppedFolder[]): void
 }>()
 
 const labels = useLabels<DropzoneLabels>(
@@ -259,6 +270,15 @@ async function onDrop(event: DragEvent) {
   const data = endDrop(event)
   if (!data) return
   direct()
+  if (props.folders) {
+    const split = splitDrop(data)
+    if (split.hasFolders) {
+      if (split.files.length) take(split.files)
+      const folders = await split.folders
+      if (folders.length) emit("folders", folders)
+      return
+    }
+  }
   if (data.files.length) return take(data.files)
   if (!props.links) return
   const url = droppedAddress(data)
