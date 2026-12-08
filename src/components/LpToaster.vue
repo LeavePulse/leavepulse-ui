@@ -101,8 +101,10 @@ const SHOWN = 3
 const fanned = ref(false)
 const heights = ref(new Map<string, number>())
 let sizer: ResizeObserver | undefined
-function measure(at: string, el: Element | null) {
-  if (!stacked.value || !el) return
+const ELEMENT_NODE = 1
+function measure(at: string, el: Node | null) {
+  // A toast whose root is a fragment hands over its text or comment anchor, which has no dataset to key it by.
+  if (!stacked.value || !el || el.nodeType !== ELEMENT_NODE) return
   const li = el as HTMLElement
   if (!sizer) {
     sizer = new (nodeWindow(li).ResizeObserver)((entries) => {
@@ -512,7 +514,7 @@ const viewportAttrs = computed(() => {
       :open="!closing.has(tag(t))"
       :duration="held.has(tag(t)) ? Infinity : t.duration"
       :type="t.variant === 'error' || t.variant === 'warning' ? 'foreground' : 'background'"
-      :ref="(el) => measure(tag(t), (el as { $el?: Element } | null)?.$el ?? null)"
+      :ref="(el) => measure(tag(t), (el as { $el?: Node } | null)?.$el ?? null)"
       :class="mergeClass(ui.toast, t.onClick && 'cursor-pointer', stacked && STACK_TOAST, stacked && (bottomUp ? 'bottom-4' : 'top-4'), stacked && !fanned && order.indexOf(tag(t)) > 0 && '[&>*]:opacity-0')"
       :style="stackStyle(t)"
       data-part="toast"
