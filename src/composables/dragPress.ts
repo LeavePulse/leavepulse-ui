@@ -34,6 +34,10 @@ import { nodeWindow } from "./useView"
 
 /** Dispatched (bubbling) from the pressed element when its press becomes the gesture. */
 export const GESTURE_CLAIM_EVENT = "lp-gesture-claim"
+/** Dispatched (bubbling) by a context menu that opened on a press: a drag armed by the same press stands down. */
+export const MENU_CLAIM_EVENT = "lp-menu-claim"
+/** How far an armed finger moves before the drag starts: a still finger leaves the long press to the context menu. */
+const ARMED_SLOP = 6
 export interface DragPressOptions {
   root: Ref<HTMLElement | null>
   /** The pointer moved, or the box scrolled under it, while the gesture runs. */
@@ -63,6 +67,8 @@ interface Pending {
   begin: (x: number, y: number) => boolean
   slop: number
   timer: ReturnType<typeof setTimeout> | null
+  armed: { x: number; y: number } | null
+  last: { x: number; y: number }
 }
 
 export function useDragPress(options: DragPressOptions) {
@@ -108,14 +114,21 @@ export function useDragPress(options: DragPressOptions) {
       go(begin, at, event.target)
       return
     }
-    pending = { pointerId: event.pointerId, pointerType: event.pointerType, origin: event.target, ...at, begin, slop: holds ? 0 : how.slop ?? 0, timer: null }
+    pending = { pointerId: event.pointerId, pointerType: event.pointerType, origin: event.target, ...at, begin, slop: holds ? 0 : how.slop ?? 0, timer: null, armed: null, last: at }
     if (!holds) return
+    const finger = event.pointerType !== "mouse"
     pending.timer = setTimeout(() => {
       const held = pending
-      pending = null
       if (!held) return
-      go(held.begin, held, held.origin)
+      held.timer = null
       navigator.vibrate?.(8)
+      if (finger) {
+        // A finger that keeps still after the hold is asking for the context menu; the drag waits for it to move.
+        held.armed = held.last
+        return
+      }
+      pending = null
+      go(held.begin, held, held.origin)
     }, how.hold ?? HOLD_TO_DRAG_MS)
   }
 
@@ -152,19 +165,27 @@ export function useDragPress(options: DragPressOptions) {
 
   function onMove(event: PointerEvent) {
     if (pending && event.pointerId === pending.pointerId) {
+      pending.last = { x: event.clientX, y: event.clientY }
       const moved = Math.hypot(event.clientX - pending.x, event.clientY - pending.y)
-      if (pending.timer) {
+      if (pending.armed) {
+        if (Math.hypot(event.clientX - pending.armed.x, event.clientY - pending.armed.y) <= ARMED_SLOP) return
+        const { begin, origin } = pending
+        const at = { x: pending.x, y: pending.y }
+        pending = null
+        go(begin, at, origin)
+      } else if (pending.timer) {
         // A mouse that moves before the hold is over is scrolling or
         // selecting, the way a finger is: it lets the press go.
         if (moved > slopFor(pending.pointerType)) cancelPending()
         return
+      } else {
+        if (moved <= pending.slop) return
+        const { begin } = pending
+        const at = { x: pending.x, y: pending.y }
+        const { origin } = pending
+        pending = null
+        go(begin, at, origin)
       }
-      if (moved <= pending.slop) return
-      const { begin } = pending
-      const at = { x: pending.x, y: pending.y }
-      const { origin } = pending
-      pending = null
-      go(begin, at, origin)
     }
     if (!active.value) return
     x = event.clientX
@@ -199,7 +220,11 @@ export function useDragPress(options: DragPressOptions) {
 
   // A finger that has started the gesture must not scroll the page under it.
   function onTouchMove(event: TouchEvent) {
-    if (active.value) event.preventDefault()
+    if (active.value || pending?.armed) event.preventDefault()
+  }
+
+  function onMenuClaim() {
+    if (pending?.armed || pending?.timer) cancelPending()
   }
 
   // The browser's own drag of a link or an image would take the pointer away.
@@ -213,9 +238,11 @@ export function useDragPress(options: DragPressOptions) {
       if (!el) return
       el.addEventListener("touchmove", onTouchMove, { passive: false })
       el.addEventListener("dragstart", onNativeDrag)
+      el.addEventListener(MENU_CLAIM_EVENT, onMenuClaim)
       onCleanup(() => {
         el.removeEventListener("touchmove", onTouchMove)
         el.removeEventListener("dragstart", onNativeDrag)
+        el.removeEventListener(MENU_CLAIM_EVENT, onMenuClaim)
       })
     },
     { immediate: true, flush: "post" },

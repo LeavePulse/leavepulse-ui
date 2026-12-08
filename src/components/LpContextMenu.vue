@@ -18,6 +18,8 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import { usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
 import { fromTouch, wantsNativeMenu, watchPresses } from "../composables/menuRoot"
+import { MENU_CLAIM_EVENT } from "../composables/dragPress"
+import { isNode } from "../composables/realm"
 
 /** The menu's parts, for its `ui` prop, `lpConfig({ ui: { contextMenu } })` and `[data-part]` CSS. */
 export type ContextMenuPart = "panel" | "item"
@@ -201,7 +203,10 @@ function keepContextMenu(event: Event) {
  */
 const everOpened = ref(false)
 
+const trigger = ref<{ $el?: unknown } | null>(null)
 function opened(open: boolean) {
+  const host = trigger.value?.$el
+  if (open && isNode(host)) host.dispatchEvent(new CustomEvent(MENU_CLAIM_EVENT, { bubbles: true }))
   if (open) everOpened.value = true
   if (open && !synthetic) hints.use(HINT_SIGNALS.contextMenu)
   synthetic = false
@@ -271,6 +276,7 @@ defineOptions({ inheritAttrs: false })
        own menu in place. -->
   <ContextMenuRoot :press-open-delay="touch ? undefined : NEVER_MS" @update:open="opened">
     <ContextMenuTrigger
+      ref="trigger"
       as-child
       v-bind="$attrs"
       :style="triggerStyle"
