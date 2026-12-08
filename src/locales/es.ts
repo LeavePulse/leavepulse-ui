@@ -586,6 +586,8 @@ export const es: KitLabels = {
     hidesIn: "Se ocultará automáticamente",
   },
   uploadList: { list: "Subidas", queued: "En espera", progress: "{loaded} de {total}", chunks: "{done} de {total} fragmentos", resumed: "Reanudada", retrying: "Reconectando…", done: "Subido", failed: "Error", canceled: "Cancelado", cancel: "Cancelar la subida de {name}", retry: "Reintentar {name}", remove: "Quitar {name}" },
+  taskList: { list: "Tareas", queued: "En espera", running: "En curso…", done: "Hecho", failed: "Falló", canceled: "Cancelada", cancel: "Cancelar {name}", retry: "Reintentar {name}", remove: "Quitar {name}", empty: "No hay nada en curso" },
+  taskBadge: { title: "Tareas en segundo plano", running: "{count} en curso", idle: "No hay nada en curso", clear: "Quitar terminadas" },
   consoleInput: { input: "Comando", placeholder: "Escribe un comando…", send: "Enviar", completions: "Sugerencias: {n}", copy: "Copiar", paste: "Pegar", clear: "Borrar", recent: "Comandos recientes", clearHistory: "Borrar historial" },
   diff: { summary: "Añadidas: {added}, eliminadas: {removed}", expand: "Líneas sin cambios: {n}", unified: "Unificado", split: "En paralelo", noChanges: "Sin cambios", added: "Añadida", removed: "Eliminada", copyBefore: "Copiar «antes»", copyAfter: "Copiar «después»", showAll: "Mostrar todas las líneas", before: "Antes", after: "Después" },
   jsonView: { items: "Elementos: {n}", keys: "Claves: {n}", copyPath: "Copiar ruta", copied: "Copiado {path}", invalid: "No es JSON válido: {error}", copyValue: "Copiar valor", expandAll: "Expandir todo", collapseAll: "Contraer todo" },

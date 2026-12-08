@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.118.1
+# @leavepulse/ui 0.120.11
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -166,7 +166,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 ## Overlays and feedback
 
 - LpBanner: A strip across the top of the app for what everyone on it should know: maintenance tonight, a new version ready, a failed payment. LpAlert is a message inside a page; a toast leaves by itself.
-- LpConfirmDialog: Confirm/cancel dialog over Modal. Pass `action` and the dialog runs it: the button shows a loading state, a rejection keeps the dialog open with the error's message, and it closes only on success. For
+- LpConfirmDialog: Confirm/cancel dialog over Modal. Pass `action` and the dialog runs it: the button shows a loading state, a rejection keeps the dialog open with the error's message, and it closes only on success. `re
 - LpDrawer: Drag-driven panel on vaul-vue: drag to dismiss with inertia, snap points, a grab handle and an optional scaled background.
 - LpHoverCard: A preview that opens when the pointer rests on a name or a link: a profile, a server's status, where a link goes.
 - LpModal: Dialog with an overlay, a title and a footer; long content scrolls inside.
@@ -258,6 +258,8 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpStepMark: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.
 - LpTabFace: What a tab shows: its icon with a dot or a count on the corner, its label, and a trailing dot or count where there is no icon to carry them. Shared by LpTabs and LpBottomNav, so a section tab and a pa
 - LpTableFilter: The value filter of one LpTable column, opened from the funnel in its header. Built for columns with many values: a search narrows the LIST without touching what is ticked, "Only" next to a value show
+- LpTaskBadge: Background work, from anywhere in the app: a small button in the header with a spinner and how many tasks are going, and the tasks themselves in a popover (LpTaskList). It reads a task store (the shar
+- LpTaskList: Work in progress that is not a byte count: an import, a backup, a job on a server. LpUploadList's sibling for things with phases instead of sizes, so a folder import does not read "0 B of 0 B".
 - LpThemeProvider: Applies a theme to a subtree instead of the whole page: a dark sidebar in a light app, a live preview of a theme being edited, an embedded widget that keeps its own look. Every token is declared on th
 - LpThemeStudio: Theme picker wired to the token engine, with swatch, icon and pill triggers, a circular-reveal transition on change, and the choice persisted across reloads.
 - LpThemeStudioSection: One row of LpThemeStudio: a label and its controls. The studio builds its own rows with it, and an app adding its own (a font, a density of its own, a layout switch) through the studio's slots uses it

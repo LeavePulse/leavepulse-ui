@@ -193,6 +193,8 @@ export const COMPONENT_NAMES = [
   "LpTableOfContents",
   "LpTabs",
   "LpTagsInput",
+  "LpTaskBadge",
+  "LpTaskList",
   "LpTerminal",
   "LpTextReveal",
   "LpTextarea",

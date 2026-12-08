@@ -3067,7 +3067,7 @@
     "type": "ChartMarker[] | undefined",
     "required": false,
     "default": "[]",
-    "description": "Vertical markers at x positions (deploys, incidents)."
+    "description": "Vertical markers at x positions (deploys, incidents). Where two labels\nwould overlap, the one earlier in the array keeps its words and the\nlater shows its line, with the label on hover: put the ones that matter\nmost first."
    },
    {
     "name": "bands",
@@ -4722,6 +4722,12 @@
     "description": "The work behind the confirm button. When given, the dialog runs it,\nshows the loading state itself, closes once it resolves and stays open\nwith the error's message when it rejects."
    },
    {
+    "name": "requireText",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Text the person must type, exactly, before the confirm button works:\nthe name of what is destroyed. Enter in the field confirms once it\nmatches. For what cannot be undone only."
+   },
+   {
     "name": "glass",
     "type": "boolean | undefined",
     "required": false,
@@ -4774,7 +4780,10 @@
     "marker",
     "error",
     "cancel",
-    "confirm"
+    "confirm",
+    "require",
+    "requireLabel",
+    "requireInput"
    ]
   }
  },
@@ -6638,6 +6647,12 @@
     "description": "Also take an address: dropped from another page, pasted, or typed after\n\"or a link\". Arrives as the `link` event."
    },
    {
+    "name": "folders",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Also take whole folders dropped from the desktop. Each arrives in the\n`folders` event with its files and their paths inside it, read through,\nnot filtered by `accept` or `maxBytes`: a folder is the app's to sort.\nLoose files dropped with it go to `files` as usual. Off, a folder in a\ndrop is passed on as the browser gives it."
+   },
+   {
     "name": "refusals",
     "type": "boolean | undefined",
     "required": false,
@@ -6681,12 +6696,20 @@
     "type": "[url: string]"
    },
    {
+    "name": "browse",
+    "type": "[event: Event]"
+   },
+   {
     "name": "files",
     "type": "[files: File[]]"
    },
    {
     "name": "rejected",
     "type": "[reason: FileRejection[]]"
+   },
+   {
+    "name": "folders",
+    "type": "[folders: DroppedFolder[]]"
    },
    {
     "name": "update:linking",
@@ -8503,7 +8526,7 @@
   "props": [
    {
     "name": "system",
-    "type": "{ state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; page: string; }; offer: { kind: \"tour\" | \"assigned\"; page: string; } | { kind: \"news\"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: \"nudge\"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: \"tip\"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => void; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: \"show\" | \"later\" | \"never\"): void; }",
+    "type": "{ state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; news: ({ id: string; date: string; page: string; text: string; feature?: string | undefined; } | null)[]; page: string; }; offer: { kind: \"tour\" | \"assigned\"; page: string; } | { kind: \"news\"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: \"nudge\"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: \"tip\"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => Promise<HintNewsShown>; newsItem: (id: string) => HintNews | undefined; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: \"show\" | \"later\" | \"never\"): void; }",
     "required": true
    },
    {
@@ -11831,6 +11854,20 @@
     "description": "Formats `item.createdAt`; defaults to a narrow relative time in the app's locale."
    },
    {
+    "name": "bodyLines",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2",
+    "description": "Lines of a row's body shown before it is cut; 0 shows every body whole. Default 2."
+   },
+   {
+    "name": "expandable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "A cut body gets a Show more / Show less toggle that opens it in place. Default true."
+   },
+   {
     "name": "chime",
     "type": "boolean | undefined",
     "required": false,
@@ -12004,10 +12041,24 @@
     "description": "Formats `item.createdAt` for display. Defaults to a narrow relative time\nin the app's locale (\"now\", \"5m ago\", \"3h ago\")."
    },
    {
+    "name": "bodyLines",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2",
+    "description": "Lines of a row's body shown before it is cut. 0 shows every body whole. Default 2."
+   },
+   {
+    "name": "expandable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "A cut body gets a Show more / Show less toggle that opens it in place.\nDefault true; false only cuts."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<NotificationFeedPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: item (a row), day (a day's heading)."
+    "description": "Classes for the parts: item (a row), day (a day's heading), body (a\nrow's text), more (its Show more / Show less toggle)."
    },
    {
     "name": "filter",
@@ -12076,7 +12127,9 @@
    "key": "notificationFeed",
    "parts": [
     "item",
-    "day"
+    "day",
+    "body",
+    "more"
    ]
   }
  },
@@ -20324,6 +20377,81 @@
     "panel",
     "loading",
     "option"
+   ]
+  }
+ },
+ "LpTaskBadge": {
+  "props": [
+   {
+    "name": "store",
+    "type": "TaskStore | undefined",
+    "required": false,
+    "description": "The store to show; the shared `backgroundTasks` by default."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TaskBadgeLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "listLabels",
+    "type": "Partial<TaskListLabels> | undefined",
+    "required": false
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
+ "LpTaskList": {
+  "props": [
+   {
+    "name": "items",
+    "type": "TaskItem[] | readonly { readonly id: string; readonly name: string; readonly status: TaskStatus; readonly phase?: string | undefined; readonly detail?: string | undefined; readonly progress?: number | null | undefined; readonly error?: string | undefined; readonly cancelable: boolean; readonly retryable: boolean; readonly startedAt: number; readonly endedAt?: number | undefined; }[]",
+    "required": true
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TaskListLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TaskListPart, string>> | undefined",
+    "required": false,
+    "description": "Class overrides per part: root (the list), row (one task's item), chip (its\nbox), fill (the progress or shimmer behind it), icon (the status glyph),\nbody, line (the name and status row), name, status (the outcome word),\nphase (what it is doing now), error (the failure line), action (cancel,\nretry and remove), empty (the line shown when there is nothing)."
+   }
+  ],
+  "events": [
+   {
+    "name": "cancel",
+    "type": "[id: string]"
+   },
+   {
+    "name": "remove",
+    "type": "[id: string]"
+   },
+   {
+    "name": "retry",
+    "type": "[id: string]"
+   }
+  ],
+  "slots": [],
+  "ui": {
+   "key": "taskList",
+   "parts": [
+    "root",
+    "row",
+    "chip",
+    "fill",
+    "icon",
+    "body",
+    "line",
+    "name",
+    "status",
+    "phase",
+    "error",
+    "action",
+    "empty"
    ]
   }
  },

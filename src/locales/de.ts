@@ -586,6 +586,8 @@ export const de: KitLabels = {
     hidesIn: "Wird automatisch ausgeblendet",
   },
   uploadList: { list: "Uploads", queued: "Wartet", progress: "{loaded} von {total}", chunks: "{done} von {total} Teilen", resumed: "Fortgesetzt", retrying: "Verbinde neu…", done: "Hochgeladen", failed: "Fehlgeschlagen", canceled: "Abgebrochen", cancel: "Upload von {name} abbrechen", retry: "{name} erneut versuchen", remove: "{name} entfernen" },
+  taskList: { list: "Aufgaben", queued: "Wartet", running: "Läuft…", done: "Fertig", failed: "Fehlgeschlagen", canceled: "Abgebrochen", cancel: "{name} abbrechen", retry: "{name} wiederholen", remove: "{name} entfernen", empty: "Nichts läuft" },
+  taskBadge: { title: "Hintergrundaufgaben", running: "{count} laufen", idle: "Nichts läuft", clear: "Erledigte entfernen" },
   consoleInput: { input: "Befehl", placeholder: "Befehl eingeben …", send: "Senden", completions: "Vorschläge: {n}", copy: "Kopieren", paste: "Einfügen", clear: "Leeren", recent: "Letzte Befehle", clearHistory: "Verlauf löschen" },
   diff: { summary: "{added} hinzugefügt, {removed} entfernt", expand: "{n} unveränderte Zeilen", unified: "Vereint", split: "Nebeneinander", noChanges: "Keine Änderungen", added: "Hinzugefügt", removed: "Entfernt", copyBefore: "„Vorher“ kopieren", copyAfter: "„Nachher“ kopieren", showAll: "Alle Zeilen zeigen", before: "Vorher", after: "Nachher" },
   jsonView: { items: "{n} Einträge", keys: "{n} Schlüssel", copyPath: "Pfad kopieren", copied: "{path} kopiert", invalid: "Kein gültiges JSON: {error}", copyValue: "Wert kopieren", expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },

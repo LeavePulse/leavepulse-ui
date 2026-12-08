@@ -114,6 +114,8 @@ import type { ConfigFormLabels } from "../components/configForm"
 import type { BannerLabels } from "../components/LpBanner.vue"
 import type { SplitButtonLabels } from "../components/LpSplitButton.vue"
 import type { UploadListLabels } from "../components/LpUploadList.vue"
+import type { TaskListLabels } from "../components/LpTaskList.vue"
+import type { TaskBadgeLabels } from "../components/LpTaskBadge.vue"
 import type { ConsoleInputLabels } from "../components/LpConsoleInput.vue"
 import type { DiffLabels } from "../components/LpDiff.vue"
 import type { JsonViewLabels } from "../components/LpJsonView.vue"
@@ -251,6 +253,8 @@ export type KitLabels = {
   banner: FullLabels<BannerLabels>
   splitButton: FullLabels<SplitButtonLabels>
   uploadList: FullLabels<UploadListLabels>
+  taskList: FullLabels<TaskListLabels>
+  taskBadge: FullLabels<TaskBadgeLabels>
   consoleInput: FullLabels<ConsoleInputLabels>
   diff: FullLabels<DiffLabels>
   jsonView: FullLabels<JsonViewLabels>
@@ -865,6 +869,8 @@ export const uk: KitLabels = {
     hidesIn: "Сховається автоматично",
   },
   uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", chunks: "{done} з {total} частин", resumed: "Продовжено", retrying: "Перепідключення…", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
+  taskList: { list: "Завдання", queued: "Очікує", running: "Виконується…", done: "Готово", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати {name}", retry: "Повторити {name}", remove: "Прибрати {name}", empty: "Нічого не виконується" },
+  taskBadge: { title: "Фонові завдання", running: "Виконується: {count}", idle: "Нічого не виконується", clear: "Прибрати завершені" },
   consoleInput: { input: "Команда", placeholder: "Введіть команду…", send: "Надіслати", completions: "Варіантів: {n}", copy: "Копіювати", paste: "Вставити", clear: "Очистити", recent: "Недавні команди", clearHistory: "Очистити історію" },
   diff: { summary: "Додано: {added}, вилучено: {removed}", expand: "Незмінених рядків: {n}", unified: "Разом", split: "Поруч", noChanges: "Без змін", added: "Додано", removed: "Вилучено", copyBefore: "Копіювати «до»", copyAfter: "Копіювати «після»", showAll: "Показати всі рядки", before: "До", after: "Після" },
   jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}", copyValue: "Копіювати значення", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },

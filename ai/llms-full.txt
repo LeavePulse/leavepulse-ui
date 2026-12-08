@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.118.1
+# @leavepulse/ui 0.120.11
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -1488,7 +1488,7 @@ Props:
 - sample?: boolean = true — Inside a `v-hint` element with nothing to draw, a tour step on that hint draws made-up data here instead of the empty state, tagged "Example". Off: the empty state shows on the tour too.
 - loading?: boolean — The series are on their way. The plot keeps its `height` and draws a pulsing stand-in of the chart's own type in the area the marks will take (bars for `bar`, a line for line/area, tick stubs where the axes are), so a dashboard does not jump from an empty box to a filled one.
 - thresholds?: ChartThreshold[] = [] — Reference lines and bands (SLOs, budgets, alert levels).
-- markers?: ChartMarker[] = [] — Vertical markers at x positions (deploys, incidents).
+- markers?: ChartMarker[] = [] — Vertical markers at x positions (deploys, incidents). Where two labels would overlap, the one earlier in the array keeps its words and the later shows its line, with the label on hover: put the ones that matter most first.
 - bands?: ChartBand[] = [] — Stretches of the x axis, drawn under the data (maintenance, incidents).
 - annotations?: ChartAnnotation[] = [] — Notes pinned to single readings.
 - range?: ChartRange | null = undefined — The window of the data on show, by point index (`v-model:range`). Unset and null are the whole series. Exports and `dataTable` always hold all of it.
@@ -2329,6 +2329,7 @@ Props:
 - loading?: boolean — The confirm action is in flight: the button disables and swaps to `loadingLabel`, and confirming no longer closes the dialog — the owner closes it once the work settles, so a failure can stay on screen. Setting it from the `confirm` handler is enough; the dialog waits a tick for it before deciding to close.
 - loadingLabel?: string
 - action?: (() => unknown) — The work behind the confirm button. When given, the dialog runs it, shows the loading state itself, closes once it resolves and stays open with the error's message when it rejects.
+- requireText?: string — Text the person must type, exactly, before the confirm button works: the name of what is destroyed. Enter in the field confirms once it matches. For what cannot be undone only.
 - glass?: boolean = undefined — Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset.
 - history?: OverlayHistoryMode = undefined — Browser history for the dialog, passed to LpModal. Follows `provideOverlayHistory` when unset.
 - labels?: Partial<ConfirmLabels>
@@ -2338,7 +2339,7 @@ Events: update:open [value: boolean]; cancel []; confirm []
 
 Slots: #default
 
-Parts (`ui` prop, lpConfig({ ui: { confirmDialog } }), [data-part]): heading, marker, error, cancel, confirm
+Parts (`ui` prop, lpConfig({ ui: { confirmDialog } }), [data-part]): heading, marker, error, cancel, confirm, require, requireLabel, requireInput
 
 Example (ConfirmDialog):
 ```vue
@@ -2350,7 +2351,7 @@ Example (ConfirmDialog):
     <LpButton variant="outline" @click="askWithAction">confirm() with action</LpButton>
   </div>
   <p class="text-xs text-muted">Answer: {{ answer }} · the first run of an action fails, the next one succeeds</p>
-  <LpConfirmDialog v-model:open="open" danger title="Delete server?" description="This cannot be undone." confirmLabel="Delete">
+  <LpConfirmDialog v-model:open="open" danger title="Delete server?" description="This cannot be undone." confirmLabel="Delete" require-text="web-01">
     The server and its data will be permanently removed.
   </LpConfirmDialog>
   <LpConfirmDialog v-model:open="withAction" title="Restart ger-01-p?" confirmLabel="Restart" :action="restart">
@@ -3286,6 +3287,7 @@ Props:
 - tone?: "soft" | "sunken" | "flush" = "sunken" — How the well sits against what holds it. A drop target reads as a hole in the surface, not a tile on top of it, so the default is darker than the card — which is what a dashed border is already suggesting. `flush` for a zone that fills a panel of its own, `soft` when it sits directly on the page background and needs to lift off it instead.
 - animate?: boolean = true — Draw the entrance when the zone first comes into view.
 - links?: boolean — Also take an address: dropped from another page, pasted, or typed after "or a link". Arrives as the `link` event.
+- folders?: boolean — Also take whole folders dropped from the desktop. Each arrives in the `folders` event with its files and their paths inside it, read through, not filtered by `accept` or `maxBytes`: a folder is the app's to sort. Loose files dropped with it go to `files` as usual. Off, a folder in a drop is passed on as the browser gives it.
 - refusals?: boolean = true — Show what was refused in the zone: each file as a chip with its reason that shakes and drops out, read out as well. On by default; off when the app says it its own way (the `rejected` event fires either way).
 - labels?: Partial<DropzoneLabels>
 - ui?: Partial<Record<DropzonePart, string>> — Classes for the parts: root (the zone, under the drag-over state), frame (the dashed outline's svg), content (the default content's column), icon, title, hint (the small line under it), link (the "or a link" button), panel (the floating link field of a narrow zone), refusals (the row of refused files), refused (each refused file's chip).
@@ -3293,7 +3295,7 @@ Props:
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the zone's.
 - linking?: boolean = false
 
-Events: link [url: string]; files [files: File[]]; rejected [reason: FileRejection[]]; update:linking [value: boolean]
+Events: link [url: string]; browse [event: Event]; files [files: File[]]; rejected [reason: FileRejection[]]; folders [folders: DroppedFolder[]]; update:linking [value: boolean]
 
 Slots: #default { over: boolean; startLink: () => void; }
 
@@ -3447,7 +3449,10 @@ The field is the text's twin: same font, same padding, sized by an
 invisible copy of what is typed, so switching between reading and editing
 moves nothing around it. The pencil beside the text keeps its room while
 editing too (an empty spacer of its width), so the row stays where it was. What does change size (a longer name) eases
-through LpShift.
+through LpShift, but only while reading: while typing the box follows the
+twin at once. Eased per keystroke, the box lagged behind each letter, the
+input scrolled its text sideways to keep the caret in view and snapped
+back as the box caught up, so the text jumped on every key.
 
 Props:
 - modelValue?: string = ""
@@ -4319,7 +4324,7 @@ It must never cost the page itself. Any error thrown inside (a tour step's
 off for the session and is logged once; the page under it keeps working.
 
 Props:
-- system: { state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; page: string; }; offer: { kind: "tour" | "assigned"; page: string; } | { kind: "news"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: "nudge"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: "tip"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => void; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: "show" | "later" | "never"): void; }
+- system: { state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; news: ({ id: string; date: string; page: string; text: string; feature?: string | undefined; } | null)[]; page: string; }; offer: { kind: "tour" | "assigned"; page: string; } | { kind: "news"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: "nudge"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: "tip"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => Promise<HintNewsShown>; newsItem: (id: string) => HintNews | undefined; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: "show" | "later" | "never"): void; }
 - labels?: Partial<HintsLabels>
 
 Example (Hints):
@@ -6199,6 +6204,8 @@ Props:
 - allLink?: string — The feed's footer link to the whole list ("View all notifications").
 - labels?: NotificationLabels — Translations for the strings the bell and its feed render themselves.
 - formatTime?: ((iso: string) => string) — Formats `item.createdAt`; defaults to a narrow relative time in the app's locale.
+- bodyLines?: number = 2 — Lines of a row's body shown before it is cut; 0 shows every body whole. Default 2.
+- expandable?: boolean = true — A cut body gets a Show more / Show less toggle that opens it in place. Default true.
 - chime?: boolean = true — Chime (`notify`) when the unread count goes up while the feed is shut. Off for an app that already toasts each notification as it arrives.
 - ui?: Partial<Record<NotificationBellPart, string>> — Classes for the parts: trigger (the bell button), icon, badge (the unread count), panel (the popover the feed sits in).
 - open?: boolean = false
@@ -6250,14 +6257,16 @@ Props:
 - itemMenu?: NotificationMenu — Extra right-click entries for a row, after mark read / open / dismiss.
 - labels?: NotificationLabels
 - formatTime?: ((iso: string) => string) — Formats `item.createdAt` for display. Defaults to a narrow relative time in the app's locale ("now", "5m ago", "3h ago").
-- ui?: Partial<Record<NotificationFeedPart, string>> — Classes for the parts: item (a row), day (a day's heading).
+- bodyLines?: number = 2 — Lines of a row's body shown before it is cut. 0 shows every body whole. Default 2.
+- expandable?: boolean = true — A cut body gets a Show more / Show less toggle that opens it in place. Default true; false only cuts.
+- ui?: Partial<Record<NotificationFeedPart, string>> — Classes for the parts: item (a row), day (a day's heading), body (a row's text), more (its Show more / Show less toggle).
 - filter?: string = "all"
 
 Events: dismiss [id: string]; action [item: NotificationItem, action: NotificationAction]; select [item: NotificationItem]; clear []; update:filter [value: string]; markRead [id: string]; markUnread [id: string]; markAllRead []; settings []; loadMore []
 
 Slots: #empty { filter: string; }; #item { item: NotificationItem; markRead: () => void; dismiss: () => void; }; #footer
 
-Parts (`ui` prop, lpConfig({ ui: { notificationFeed } }), [data-part]): item, day
+Parts (`ui` prop, lpConfig({ ui: { notificationFeed } }), [data-part]): item, day, body, more
 
 ## LpNumberField
 
@@ -11197,6 +11206,58 @@ Example (TagsInput):
 </div>
 ```
 
+## LpTaskBadge
+
+import { LpTaskBadge } from "@leavepulse/ui"
+
+Background work, from anywhere in the app: a small button in the header
+with a spinner and how many tasks are going, and the tasks themselves in a
+popover (LpTaskList). It reads a task store (the shared `backgroundTasks`
+unless given another), so work started in a dialog stays here after the
+dialog closes.
+
+  <LpAppShell>
+    <template #header-actions><LpTaskBadge /></template>
+  </LpAppShell>
+
+Nothing in the store, no button: an app without background work shows
+nothing. When the last task finishes the spinner turns into a check (or a
+warning, if one failed) until the list is empty again.
+
+Props:
+- store?: TaskStore — The store to show; the shared `backgroundTasks` by default.
+- labels?: Partial<TaskBadgeLabels>
+- listLabels?: Partial<TaskListLabels>
+
+## LpTaskList
+
+import { LpTaskList } from "@leavepulse/ui"
+
+Work in progress that is not a byte count: an import, a backup, a job on a
+server. LpUploadList's sibling for things with phases instead of sizes, so
+a folder import does not read "0 B of 0 B".
+
+  <LpTaskList :items="backgroundTasks.items" @cancel="backgroundTasks.cancel" @retry="backgroundTasks.retry" @remove="backgroundTasks.remove" />
+
+- A row per task: its name, what it is doing now under it ("Copying files ·
+  142 of 380"), then done, failed with the reason, or canceled.
+- Without `progress` the chip shimmers while it runs (it is going, how far is
+  unknown); with it the chip fills from its start edge like an upload.
+- Cancel while queued or running (when the task can be), Retry after a
+  failure or a cancel (when it can be), Remove once it is finished. Each is
+  a named button and is in the row's right-click menu too.
+- A list to a screen reader; a status line says when a task finishes or fails,
+  and they are heard the way uploads are.
+
+Props:
+- items: TaskItem[] | readonly { readonly id: string; readonly name: string; readonly status: TaskStatus; readonly phase?: string | undefined; readonly detail?: string | undefined; readonly progress?: number | null | undefined; readonly error?: string | undefined; readonly cancelable: boolean; readonly retryable: boolean; readonly startedAt: number; readonly endedAt?: number | undefined; }[]
+- labels?: Partial<TaskListLabels>
+- ui?: Partial<Record<TaskListPart, string>> — Class overrides per part: root (the list), row (one task's item), chip (its box), fill (the progress or shimmer behind it), icon (the status glyph), body, line (the name and status row), name, status (the outcome word), phase (what it is doing now), error (the failure line), action (cancel, retry and remove), empty (the line shown when there is nothing).
+
+Events: cancel [id: string]; remove [id: string]; retry [id: string]
+
+Parts (`ui` prop, lpConfig({ ui: { taskList } }), [data-part]): root, row, chip, fill, icon, body, line, name, status, phase, error, action, empty
+
 ## LpTerminal
 
 import { LpTerminal } from "@leavepulse/ui"
@@ -12028,6 +12089,9 @@ Both glide between targets on any engine, WebKitGTK included. Closing fades
 the whole layer out instead of dropping it. The card is a reka
 popover anchored to the hole, so flipping and sliding to stay on screen is
 floating-ui's job; on a phone it becomes a sheet at the bottom instead.
+Both are capped at the room the screen has and scroll inside: in a low
+window (the panel as a Discord activity, a phone in landscape) a long text
+grew the card past the top edge, title and all.
 
 Whatever a step opens through `enter` it undoes through `onLeave` (gone when
 the step is) or `onEnd` (shared by the steps after it), and the tour runs

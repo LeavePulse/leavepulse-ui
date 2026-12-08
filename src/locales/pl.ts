@@ -589,6 +589,8 @@ export const pl: KitLabels = {
     hidesIn: "Ukryje się automatycznie",
   },
   uploadList: { list: "Przesyłane pliki", queued: "Oczekuje", progress: "{loaded} z {total}", chunks: "{done} z {total} części", resumed: "Wznowiono", retrying: "Ponowne łączenie…", done: "Przesłano", failed: "Niepowodzenie", canceled: "Anulowano", cancel: "Anuluj przesyłanie {name}", retry: "Ponów {name}", remove: "Usuń {name}" },
+  taskList: { list: "Zadania", queued: "Oczekuje", running: "W toku…", done: "Gotowe", failed: "Nie udało się", canceled: "Anulowano", cancel: "Anuluj {name}", retry: "Ponów {name}", remove: "Usuń {name}", empty: "Nic nie trwa" },
+  taskBadge: { title: "Zadania w tle", running: "W toku: {count}", idle: "Nic nie trwa", clear: "Usuń zakończone" },
   consoleInput: { input: "Polecenie", placeholder: "Wpisz polecenie…", send: "Wyślij", completions: "Podpowiedzi: {n}", copy: "Kopiuj", paste: "Wklej", clear: "Wyczyść", recent: "Ostatnie polecenia", clearHistory: "Wyczyść historię" },
   diff: { summary: "Dodano: {added}, usunięto: {removed}", expand: "Niezmienione wiersze: {n}", unified: "Razem", split: "Obok siebie", noChanges: "Bez zmian", added: "Dodano", removed: "Usunięto", copyBefore: "Kopiuj „przed”", copyAfter: "Kopiuj „po”", showAll: "Pokaż wszystkie wiersze", before: "Przed", after: "Po" },
   jsonView: { items: "Elementy: {n}", keys: "Klucze: {n}", copyPath: "Kopiuj ścieżkę", copied: "Skopiowano {path}", invalid: "To nie jest poprawny JSON: {error}", copyValue: "Kopiuj wartość", expandAll: "Rozwiń wszystko", collapseAll: "Zwiń wszystko" },

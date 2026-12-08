@@ -181,6 +181,11 @@ const emit = defineEmits<{
   (e: "rejected", reason: FileRejection[]): void
   /** An http(s) address, when `links` is on. */
   (e: "link", url: string): void
+  /**
+   * Before the file picker opens (a click, Enter, the menu, `browse()`).
+   * `event.preventDefault()` keeps it closed, for an app that opens its own.
+   */
+  (e: "browse", event: Event): void
   /** Folders dropped from the desktop, when `folders` is on. */
   (e: "folders", folders: DroppedFolder[]): void
 }>()
@@ -403,9 +408,21 @@ function onLinkLeave(event: FocusEvent) {
 
 watch(draft, () => (invalid.value = false))
 
+/*
+ * Every way of opening the picker goes through here, and `browse` is asked
+ * first: an app with its own picker (a desktop shell's file dialog,
+ * showOpenFilePicker) calls preventDefault and opens that instead, then hands
+ * what it got to the zone the same way a drop does.
+ */
+function browse() {
+  const event = new Event("browse", { cancelable: true })
+  emit("browse", event)
+  if (!event.defaultPrevented) input.value?.click()
+}
+
 function press() {
   if (linking.value) return stopLink()
-  input.value?.click()
+  browse()
 }
 
 const contentId = useId()
@@ -464,7 +481,7 @@ onBeforeUnmount(() => {
 
 function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
   return [
-    { label: m.labels.value.browse, icon: "lucide:folder-open", onSelect: () => input.value?.click() },
+    { label: m.labels.value.browse, icon: "lucide:folder-open", onSelect: browse },
     m.pasteFilesItem((files) => {
       direct()
       take(files)
@@ -480,7 +497,7 @@ const menuHost = useMenuHost(
   (m) => joinMenus(menuFor(m), props.menuItems),
 )
 
-defineExpose({ browse: () => input.value?.click(), link: startLink })
+defineExpose({ browse, link: startLink })
 
 // The zone is a full-width block with generous padding by default, which is
 // the right shape on a page and the wrong one in a sidebar — `class="w-40"`
