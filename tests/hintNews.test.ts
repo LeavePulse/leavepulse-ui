@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { createHintSystem, hintKey, type HintNews } from "../src/composables/useHintSystem"
+import { createHintSystem, earliestDay, hintKey, type HintNews } from "../src/composables/useHintSystem"
 import { hints } from "../src/composables/useHints"
 
 const NEWS: HintNews[] = [
@@ -68,5 +68,31 @@ describe("news shown from a feed", () => {
     const second = s.showNews("n.export")
     expect(await first).toBe("replaced")
     expect(await second).toBe("timeout")
+  })
+})
+
+describe("news and a newcomer", () => {
+  test("news older than the first record is not unread", async () => {
+    const s = createHintSystem({
+      features: {},
+      news: NEWS,
+      page: () => "news-page",
+      storage: { load: () => ({ [hintKey.page("news-page")]: { state: "seen", dismissed: false, count: 0, updatedAt: "2026-12-02T10:00:00Z" } }), save: () => {} },
+    })
+    await s.load()
+    expect(s.unreadNews().map((n) => n.id)).toEqual(["n.plain", "n.gone"])
+  })
+
+  test("someone with no records yet starts today", async () => {
+    const s = createHintSystem({ features: {}, news: NEWS, page: () => "news-page", storage: { load: () => ({}), save: () => {} } })
+    await s.load()
+    expect(s.unreadNews()).toEqual([])
+  })
+
+  test("the earliest day reads the oldest record", () => {
+    expect(earliestDay([
+      { state: "seen", dismissed: false, count: 0, updatedAt: "2026-11-30T23:00:00Z" },
+      { state: "seen", dismissed: false, count: 0, updatedAt: "2026-10-01T08:00:00Z" },
+    ])).toBe("2026-10-01")
   })
 })

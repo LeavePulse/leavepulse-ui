@@ -140,6 +140,13 @@ const DEFAULT_TIMING: HintTiming = {
   newsWait: 8000,
 }
 
+/** The day of the earliest record, as `YYYY-MM-DD`; today when there is none. */
+export function earliestDay(records: Iterable<HintRecord>): string {
+  let first = ""
+  for (const rec of records) if (rec.updatedAt && (!first || rec.updatedAt < first)) first = rec.updatedAt
+  return (first || new Date().toISOString()).slice(0, 10)
+}
+
 function typing(): boolean {
   return isTextEntry(document.activeElement, { inputType: () => true })
 }
@@ -312,8 +319,14 @@ export function createHintSystem(options: HintSystemOptions) {
     if (told.size) openTour(page, [...told.keys()], told)
   }
 
+  // News older than the person's first appearance is history to them, not
+  // news: someone opening the app for the first time would otherwise get every
+  // item ever written. The first appearance is the earliest record; with none
+  // yet it is today. Decided on read, nothing is written.
+  let firstSeen = ""
+
   const unread = (page?: string) =>
-    news.filter((n) => (!page || n.page === page) && !state.records.has(newsKey(n.id)) && (!page || !n.feature || showable(n.feature)))
+    news.filter((n) => (!page || n.page === page) && n.date >= firstSeen && !state.records.has(newsKey(n.id)) && (!page || !n.feature || showable(n.feature)))
 
   function readNews(page: string): void {
     for (const n of unread(page)) record(newsKey(n.id), { state: "explained" })
@@ -476,6 +489,7 @@ export function createHintSystem(options: HintSystemOptions) {
       state.records.clear()
       try {
         for (const [key, rec] of Object.entries(await storage.load())) state.records.set(key, rec)
+        firstSeen = earliestDay(state.records.values())
         state.loaded = true
       } catch {
         state.loaded = false
