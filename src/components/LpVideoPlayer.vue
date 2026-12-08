@@ -706,8 +706,11 @@ const frameStyle = computed(() => {
     <!-- The menu's trigger is a wrapper of its own: reka's as-child puts its ref on the element it wraps. -->
     <LpContextMenu :items="menu" :title="menuTitle" always>
     <!-- A size container, so the bar gives up what does not fit a narrow player (see the controls below). -->
-    <div :class="[ui.frame, fullscreen ? 'w-full' : fit ? FRAME : '']" data-part="frame" :style="frameStyle" data-lp-video-frame>
-    <div :class="[ui.stage, fullscreen ? 'h-dvh' : '']" data-part="stage" :style="fullscreen ? undefined : { aspectRatio: aspect }">
+    <!-- Without fit, a max height the app puts on the player is handed down to
+         the frame and the stage: the stage stops there, the picture letterboxes
+         inside it, and the controls on its bottom edge stay on screen. -->
+    <div :class="[ui.frame, fullscreen ? 'w-full' : fit ? FRAME : '[max-height:inherit]']" data-part="frame" :style="frameStyle" data-lp-video-frame>
+    <div :class="[ui.stage, fullscreen ? 'h-dvh' : fit ? '' : '[max-height:inherit]']" data-part="stage" :style="fullscreen ? undefined : { aspectRatio: aspect }">
       <video
         ref="videoEl"
         :class="ui.video" data-part="video"

@@ -51,11 +51,19 @@ export async function settledBox(target: Locator) {
   return last!
 }
 
+const RESIZE_LOOP = /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/
+
 export { expect }
 export const test = base.extend({
   page: async ({ page }, use) => {
     const errors: string[] = []
-    page.on("pageerror", (error) => errors.push(error.message))
+    // "ResizeObserver loop completed with undelivered notifications" is the
+    // browser telling that it deferred a resize callback to the next frame;
+    // WebKit raises it where Chromium does not, and it is not an error of the
+    // code under test. Counting it kept the nightly WebKit run red on its own.
+    page.on("pageerror", (error) => {
+      if (!RESIZE_LOOP.test(error.message)) errors.push(error.message)
+    })
     // A resource that failed is the test's own business (some provoke it); what
     // is logged as an error by the code under test is a failure.
     page.on("console", (message) => {

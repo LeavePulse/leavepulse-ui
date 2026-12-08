@@ -205,3 +205,16 @@ test("the transport's play glyph turns into pause and back, and the skips say ho
   await expect(bar.getByRole("button", { name: /back 2/i })).toHaveText("2")
   await expect(bar.getByRole("button", { name: /forward 2/i })).toHaveText("2")
 })
+
+test("a max height on the player caps the picture and keeps the controls on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await page.goto("/tests/browser/?scenario=video-player&capped")
+  const region = page.getByRole("region", { name: "Capped clip" })
+  const bar = page.getByRole("slider", { name: "Seek" })
+  await expect(bar).toHaveAttribute("aria-valuemax", "6")
+  await region.hover()
+  const box = await region.boundingBox()
+  const seekBox = await bar.boundingBox()
+  expect(box!.height).toBeLessThanOrEqual(161)
+  expect(seekBox!.y + seekBox!.height).toBeLessThanOrEqual(box!.y + box!.height + 1)
+})

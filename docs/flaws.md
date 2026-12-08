@@ -6,15 +6,6 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
-- **A height cap on `LpVideoPlayer` hides its controls.** Without `fit` the
-  frame takes the full width at the video's own proportions, so a
-  `max-h-96` on the player cuts the
-  frame's bottom off together with the bar: no play, volume or seek, and
-  nothing says why. The consumer switched to `fit` inside a sized box. The
-  kit should either honour a max height in the default mode (cap the frame
-  and letterbox the picture) or say in the docs that a height belongs to
-  `fit`.
-
 - **Forward onto an overlay entry is a router visit.** With overlay history
   on, Back from a kit entry mutes the router, but Forward starts from the
   router's own entry, so vue-router runs its guards and `afterEach` for the
@@ -53,16 +44,12 @@ entry is deleted, not ticked: the commit says what changed.
     are placed without avoiding each other, so where edges bunch their
     labels overprint ("e wireguard e").
 
-- **The nightly Firefox and WebKit run is red on its own.** WebKit fails
-  about 45 tests and Firefox about 12 every night, so a new failure there
-  hides among old ones. Most of the WebKit ones are the page-error fixture
-  catching "ResizeObserver loop completed with undelivered notifications",
-  which WebKit raises where Chromium does not; which table or sidebar tests
-  it hits changes from run to run. The fix is to ignore that one message in
-  `tests/browser/fixtures.ts` (it is not a kit error) and then fix or mark
-  the rest, so the run goes green and a new failure stands out. On the
-  0.88.0 run Firefox also failed "a fitted player in full screen fills the
-  screen instead of going black" once; whether it repeats is unknown.
+- **The nightly Firefox and WebKit run is red on its own.** WebKit failed
+  about 45 tests and Firefox about 12 every night. The biggest group, the
+  page-error fixture catching WebKit's "ResizeObserver loop completed with
+  undelivered notifications", is ignored now (`RESIZE_LOOP` in
+  `tests/browser/fixtures.ts`); what is left needs a fresh nightly run to see
+  and then fixing or marking, so a new failure stands out.
 - **The phone pass left open items.** LpTable's column filter funnel is 20px,
   and a wider hit area would take taps from the header sort button beside it.
   None of the kit has been tried on a real iPhone or Android.
@@ -104,13 +91,6 @@ entry is deleted, not ticked: the commit says what changed.
   video work too) and passes in Chromium. Either headless Firefox does not size the full-screen element
   like a headed one, or the fitted player misreads its box there; check in a headed Firefox before
   deciding which.
-
-- **`v-hint` on LpAvatar or LpCard with a menu does nothing.** With `menuItems` their root is the context
-  menu's (reka's ContextMenuRoot → Popper renders a fragment), and Vue does not run a directive on a
-  component with a non-element root ("Runtime directive used on component with non-element root node").
-  `directiveElement()` in useHints.ts cannot help because the directive is never called. Fix: give these
-  components a single element root with the menu inside it (as FileChip did), or a `hint` prop. The test
-  is `test.fixme` in tests/browser/menuKeys.pw.ts.
 
 ## Ideas
 
