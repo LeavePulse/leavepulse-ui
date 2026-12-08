@@ -172,3 +172,13 @@ test("the row never scrolls vertically, even when its content overhangs by a pix
   await page.mouse.wheel(0, 40)
   expect(await row(page).evaluate((el) => [getComputedStyle(el).overflowY, el.scrollTop])).toEqual(["hidden", 0])
 })
+
+test("an overflow that shrinks by a transition alone hides the next button again", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const settle = page.locator('[data-testid="settle"]')
+  const next = settle.locator('[data-lp-strip-button="next"]')
+  await expect(settle.locator("[data-lp-strip-row]")).toHaveAttribute("data-lp-more-end", "")
+  await page.getByTestId("settle-shrink").click()
+  await expect(settle.locator("[data-lp-strip-row]")).not.toHaveAttribute("data-lp-more-end", "")
+  await expect(next).toHaveClass(/pointer-events-none/)
+})

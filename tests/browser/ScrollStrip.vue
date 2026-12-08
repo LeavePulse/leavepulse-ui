@@ -17,6 +17,7 @@ useDragDrop({
     held.value = [...rest.slice(0, at), item, ...rest.slice(at)]
   },
 })
+const stretched = ref(true)
 const late = new URLSearchParams(location.search).has("late")
 const tabs = ref(late ? [] : allTabs)
 if (late) setTimeout(() => { tabs.value = allTabs }, 600)
@@ -68,6 +69,19 @@ if (late) setTimeout(() => { tabs.value = allTabs }, 600)
       <LpTabs v-model="tab" :items="tabs" />
     </div>
     <p data-testid="tab">{{ tab }}</p>
+    <div data-testid="settle">
+    <LpScrollStrip class="w-80 rounded-control border border-line" content-class="gap-2 p-2" aria-label="Settling">
+      <span class="relative shrink-0 rounded-full border border-line px-3 py-1 text-sm">
+        Only
+        <span
+          class="absolute left-0 top-0 h-1 bg-brand transition-[width] duration-200"
+          :style="{ width: stretched ? '40rem' : '2rem' }"
+          data-testid="settle-bar"
+        />
+      </span>
+    </LpScrollStrip>
+    </div>
+    <button type="button" data-testid="settle-shrink" @click="stretched = false">Shrink</button>
     <button type="button" data-testid="pick-last" @click="tab = 't12'">Pick last</button>
     <div class="h-[150vh]" />
   </div>
