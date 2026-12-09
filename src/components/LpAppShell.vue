@@ -411,7 +411,7 @@ function onWindowScroll() {
 
 const headerHidden = computed(() => headerCollapsed.value && !bleeding.value)
 const HEADER_HEIGHT = "4rem"
-const headerHeight = computed(() => (props.safeArea ? `calc(${HEADER_HEIGHT} + env(safe-area-inset-top))` : HEADER_HEIGHT))
+const headerHeight = computed(() => (props.safeArea ? `calc(${HEADER_HEIGHT} + var(--lp-safe-top))` : HEADER_HEIGHT))
 
 /*
  * A full-bleed page shrinks the document to the viewport, which loses the
@@ -476,14 +476,14 @@ const headerClass = computed(() =>
     props.headerCollapse &&
       (windowScrolls.value ? "transition-transform" : "transition-[margin-top]") + " duration-[var(--duration-medium)] ease-[var(--ease-settle)]",
     props.safeArea &&
-      "h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))]",
+      "h-[calc(4rem+var(--lp-safe-top))] pt-[var(--lp-safe-top)] pl-[max(1rem,var(--lp-safe-left))] pr-[max(1rem,var(--lp-safe-right))] md:pl-[max(1.5rem,var(--lp-safe-left))] md:pr-[max(1.5rem,var(--lp-safe-right))]",
   ),
 )
 const pageClass = computed(() =>
   mergeClass(
     DENSITY_CLASS[props.density ?? "comfortable"],
     "mx-auto w-full max-w-6xl",
-    props.safeArea && !props.bottomNav && "pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+    props.safeArea && !props.bottomNav && "pb-[calc(1.5rem+var(--lp-safe-bottom))]",
   ),
 )
 
@@ -712,16 +712,16 @@ const shellVars = computed(() =>
     : { "--lp-shell-header": "0px", "--lp-shell-top": "0px", "--lp-shell-bottom": "0px" },
 )
 const BACK_TO_TOP_ABOVE_BAR: Record<NavBreakpoint, string> = {
-  sm: "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]",
-  md: "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-[calc(1rem+env(safe-area-inset-bottom))]",
-  lg: "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]",
-  xl: "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-[calc(1rem+env(safe-area-inset-bottom))]",
-  "2xl": "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] 2xl:bottom-[calc(1rem+env(safe-area-inset-bottom))]",
+  sm: "bottom-[calc(4.5rem+var(--lp-safe-bottom))] sm:bottom-[calc(1rem+var(--lp-safe-bottom))]",
+  md: "bottom-[calc(4.5rem+var(--lp-safe-bottom))] md:bottom-[calc(1rem+var(--lp-safe-bottom))]",
+  lg: "bottom-[calc(4.5rem+var(--lp-safe-bottom))] lg:bottom-[calc(1rem+var(--lp-safe-bottom))]",
+  xl: "bottom-[calc(4.5rem+var(--lp-safe-bottom))] xl:bottom-[calc(1rem+var(--lp-safe-bottom))]",
+  "2xl": "bottom-[calc(4.5rem+var(--lp-safe-bottom))] 2xl:bottom-[calc(1rem+var(--lp-safe-bottom))]",
 }
 const backToTopClass = computed(() =>
   windowScrolls.value
-    ? ["fixed right-6 z-(--z-sticky)", props.bottomNav ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+env(safe-area-inset-bottom))]"]
-    : "absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] right-6",
+    ? ["fixed right-6 z-(--z-sticky)", props.bottomNav ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+var(--lp-safe-bottom))]"]
+    : "absolute bottom-[calc(1rem+var(--lp-safe-bottom))] right-6",
 )
 </script>
 

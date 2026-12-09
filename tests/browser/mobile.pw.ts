@@ -140,6 +140,21 @@ test.describe("notched phone", () => {
     await clearOfInsets(page, page.locator("[data-lp-toasts] li").first(), portrait)
   })
 
+  test("an embedding host's insets (Discord's mobile Activity overlay) keep a drawer and toasts clear without env()", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=mobile")
+    const discord = { top: 96, right: 0, bottom: 30, left: 0 }
+    await page.evaluate(({ top, bottom }) => {
+      document.documentElement.style.setProperty("--discord-safe-area-inset-top", `${top}px`)
+      document.documentElement.style.setProperty("--discord-safe-area-inset-bottom", `${bottom}px`)
+    }, discord)
+    await page.getByRole("button", { name: "Open drawer" }).click()
+    await clearOfInsets(page, page.getByRole("dialog").getByRole("button", { name: "Close" }), discord)
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await page.getByRole("button", { name: "Toast", exact: true }).click()
+    await clearOfInsets(page, page.locator("[data-lp-toasts] li").first(), discord)
+  })
+
   test.describe("landscape", () => {
     test.use({ viewport: { width: 844, height: 390 } })
     test("a bottom sheet and a lightbox stay clear of the side notch", async ({ page }) => {

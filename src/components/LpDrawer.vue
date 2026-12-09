@@ -241,10 +241,10 @@ const contentClass = computed(() => {
   // on a phone with a notch or a home indicator its header, close button and
   // last row stay clear of them while its surface still reaches the edge.
   const map: Record<Direction, string> = {
-    left: "inset-y-0 left-0 border-r rounded-r-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]",
-    right: "inset-y-0 right-0 border-l rounded-l-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)]",
-    top: "inset-x-0 top-0 border-b rounded-b-card pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
-    bottom: "inset-x-0 bottom-0 border-t rounded-t-card pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
+    left: "inset-y-0 left-0 border-r rounded-r-card pt-[var(--lp-safe-top)] pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)]",
+    right: "inset-y-0 right-0 border-l rounded-l-card pt-[var(--lp-safe-top)] pb-[var(--lp-safe-bottom)] pr-[var(--lp-safe-right)]",
+    top: "inset-x-0 top-0 border-b rounded-b-card pt-[var(--lp-safe-top)] pl-[var(--lp-safe-left)] pr-[var(--lp-safe-right)]",
+    bottom: "inset-x-0 bottom-0 border-t rounded-t-card pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)] pr-[var(--lp-safe-right)]",
   }
   return [base, map[dir.value], full.value ? "rounded-none border-0" : ""]
 })

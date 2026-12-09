@@ -200,6 +200,17 @@
 
 }
 
+/* ── safe areas ──────────────────────────────────
+   Every inset the kit pads by. A host that draws over the page sets its own
+   inset: Discord's mobile Activity overlay sets --discord-safe-area-inset-*,
+   where env() inside its frame is 0 and the header slid under "Leave". */
+:root {
+  --lp-safe-top: var(--discord-safe-area-inset-top, env(safe-area-inset-top));
+  --lp-safe-right: var(--discord-safe-area-inset-right, env(safe-area-inset-right));
+  --lp-safe-bottom: var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom));
+  --lp-safe-left: var(--discord-safe-area-inset-left, env(safe-area-inset-left));
+}
+
 /* ── overlay enter/exit animations ───────────────
    reka keeps content mounted while data-state=closed as long as a CSS
    animation is declared for that state (via its Presence wrapper). */

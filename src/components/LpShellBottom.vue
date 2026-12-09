@@ -14,7 +14,7 @@ import { useShellContext } from "./shellContext"
 
 const shell = useShellContext("LpShellBottom")
 const own = computed(() =>
-  ["z-(--z-sticky) border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]", shell.windowScrolls.value ? "sticky bottom-0" : ""].join(" "),
+  ["z-(--z-sticky) border-t border-line bg-surface pb-[var(--lp-safe-bottom)]", shell.windowScrolls.value ? "sticky bottom-0" : ""].join(" "),
 )
 const props = defineProps<{
   /** Classes for the parts: root (the shell bottom bar itself). */

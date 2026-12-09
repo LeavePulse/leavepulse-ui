@@ -1490,8 +1490,8 @@ const guardOutside = useOutsideGuard()
     max-height: var(--lp-cmd-vh, 100dvh);
     border-width: 0;
     border-radius: 0;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-top: var(--lp-safe-top);
+    padding-bottom: var(--lp-safe-bottom);
   }
 }
 .lp-cmd-dialog[data-editing] .lp-cmd-pane {
