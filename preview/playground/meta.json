@@ -2140,6 +2140,23 @@
     ]
    },
    {
+    "name": "tone",
+    "type": "\"danger\" | \"neutral\" | undefined",
+    "required": false,
+    "description": "What the button means. `danger` keeps the variant's shape and paints it\nin the danger colour: a quiet delete as `ghost`, `muted` (grey until\nhovered), `outline` or `soft`, without the weight of the solid\n`variant=\"danger\"` (which `solid` with this tone is). `action`, `danger`\nand `light` ignore it. The root carries `data-tone`, so `ui.root` and a\nlook can restyle a tone (`data-[tone=danger]:…`).",
+    "choices": [
+     "danger",
+     "neutral"
+    ]
+   },
+   {
+    "name": "pressed",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "A toggle button: true is on, false is off. Sets `aria-pressed` and draws\nthe on state for the variant (a quiet variant fills with the brand or\ndanger tint, a filled one sinks in), easing between the two. Leave it\nout for a button that is not a toggle. `aria-pressed:` reaches the on\nstate from `ui.root` and a look."
+   },
+   {
     "name": "size",
     "type": "\"md\" | \"sm\" | \"lg\" | \"xs\" | undefined",
     "required": false,
@@ -2268,9 +2285,9 @@
    },
    {
     "name": "ui",
-    "type": "Partial<Record<\"root\", string>> | undefined",
+    "type": "Partial<Record<\"root\" | \"icon\", string>> | undefined",
     "required": false,
-    "description": "Classes for the button's root, over the kit's (and a look's: pill buttons, see `useUi`)."
+    "description": "Classes for the button's root and its `icon` / `iconEnd`, over the kit's\n(and a look's: pill buttons, see `useUi`). The icons take the button's\ntext colour, the tone included, unless `ui.icon` gives them their own."
    },
    {
     "name": "feedback",
@@ -2299,7 +2316,8 @@
   "ui": {
    "key": "button",
    "parts": [
-    "root"
+    "root",
+    "icon"
    ]
   }
  },
@@ -4035,6 +4053,13 @@
     "type": "number | undefined",
     "required": false,
     "description": "Length of the fold in ms. Defaults to the kit's `--duration-medium`."
+   },
+   {
+    "name": "appear",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Fold open on mount too, when it mounts already open: for content that arrives with its own `v-if`, like a banner."
    },
    {
     "name": "open",
@@ -19588,6 +19613,12 @@
     "required": false,
     "default": "true",
     "description": "The table's own row items, under `rowMenu`'s: Copy cell (the one under\nthe pointer), Copy row (\"Name: value\" lines), Copy row as TSV (one line\na spreadsheet pastes as a row), Copy row as JSON (the row's data). Built\nwhen the menu opens, never per row. Default on; false leaves a row\nwithout `rowMenu` items to the browser's own menu, as before."
+   },
+   {
+    "name": "rowCopies",
+    "type": "((items: ContextMenuItemDef[], row: T, column: TableColumn<T> | null) => ContextMenuItemDef[]) | undefined",
+    "required": false,
+    "description": "Edit the table's copy items for the row before they are shown: drop,\nreorder or relabel them, add your own, or return [] to leave them out\nfor this row. `column` is the column under the pointer (null from the\nkeyboard). The result is placed like the defaults: inside the row's own\nCopy submenu when it has one, after its items otherwise."
    },
    {
     "name": "sortAscLabel",

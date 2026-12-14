@@ -21,7 +21,6 @@ export type ButtonLabels = {
 
 <script setup lang="ts">
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { devWarn } from "../composables/devWarn"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useSound } from "../sound/useSound"
 import { isElement, isHTMLElement, usePortalTarget } from "../composables/useView"
@@ -39,6 +38,17 @@ import LpLoader from "./LpLoader.vue"
 import LpIcon from "./LpIcon.vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import { resolveLink, type LinkTarget } from "./link"
+
+/*
+ * The danger tone's text: the colour mixed 60/40 with ink, as a danger chip's
+ * (tone.ts). The bare colour on a light theme's surface reads under 4.5:1.
+ * Spelled out whole, hover forms too: Tailwind finds classes in the source text.
+ */
+const DANGER_TEXT = "text-[color-mix(in_oklab,var(--color-danger)_60%,var(--color-ink))]"
+const DANGER_TEXT_HOVER = "hover:text-[color-mix(in_oklab,var(--color-danger)_60%,var(--color-ink))]"
+const BRAND_TEXT = "text-[color-mix(in_oklab,var(--color-brand)_60%,var(--color-ink))]"
+const BRAND_TEXT_HOVER = "hover:text-[color-mix(in_oklab,var(--color-brand)_60%,var(--color-ink))]"
+const SUNK = "shadow-[inset_0_2px_6px_rgb(0_0_0/0.28)]"
 
 const button = tv({
   base: [
@@ -83,6 +93,10 @@ const button = tv({
     confirm: { true: "relative isolate overflow-hidden touch-manipulation select-none [-webkit-touch-callout:none]" },
     // armed: the label gives way to "Confirm?" in place, like the busy label does.
     armed: { true: "!text-transparent hover:!text-transparent ring-2 ring-ring/60" },
+    // What the button means, on the quiet variants: a delete that need not shout. Painted by the compounds below.
+    tone: { neutral: "", danger: "focus-visible:ring-danger/70" },
+    // A toggle that is on. Painted per variant by the compounds below.
+    pressed: { true: "" },
   },
   compoundVariants: [
     { square: true, size: "xs", class: "size-8" },
@@ -107,8 +121,34 @@ const button = tv({
       class:
         "shadow-[0_8px_18px_color-mix(in_srgb,var(--color-ink)_20%,transparent)] hover:shadow-[0_12px_24px_color-mix(in_srgb,var(--color-ink)_30%,transparent)]",
     },
+    // tone="danger": solid is the danger button itself; the quiet variants keep their shape and take the colour.
+    { tone: "danger", variant: "solid", class: "bg-danger text-ink-inverse hover:bg-danger-hover" },
+    {
+      tone: "danger",
+      variant: "solid",
+      glow: true,
+      class:
+        "shadow-[0_8px_22px_color-mix(in_srgb,var(--color-danger)_28%,transparent)] hover:shadow-[0_12px_28px_color-mix(in_srgb,var(--color-danger)_36%,transparent)]",
+    },
+    { tone: "danger", variant: "ghost", class: [DANGER_TEXT, "hover:bg-danger-soft"] },
+    { tone: "danger", variant: "muted", class: ["text-muted hover:bg-danger-soft", DANGER_TEXT_HOVER] },
+    { tone: "danger", variant: "outline", class: ["border-danger/45 hover:border-danger hover:bg-danger-soft", DANGER_TEXT] },
+    { tone: "danger", variant: "soft", class: ["border-danger/30 bg-danger/10 hover:border-danger/60 hover:bg-danger-soft", DANGER_TEXT] },
+    // pressed: the filled variants sink in; the quiet ones fill with the tone and keep it on hover.
+    { pressed: true, variant: ["solid", "action", "danger", "light"], class: SUNK },
+    { pressed: true, variant: "solid", class: "bg-brand-hover" },
+    { pressed: true, variant: "solid", tone: "danger", class: "bg-danger-hover" },
+    { pressed: true, variant: "action", class: "bg-action-hover" },
+    { pressed: true, variant: "danger", class: "bg-danger-hover" },
+    { pressed: true, variant: "light", class: "bg-white/85" },
+    { pressed: true, tone: "neutral", variant: ["ghost", "muted"], class: ["bg-brand-soft hover:bg-brand/20", BRAND_TEXT, BRAND_TEXT_HOVER] },
+    { pressed: true, tone: "neutral", variant: "outline", class: ["border-brand bg-brand-soft hover:border-brand hover:bg-brand/20", BRAND_TEXT] },
+    { pressed: true, tone: "neutral", variant: "soft", class: ["border-brand/60 bg-brand-soft hover:border-brand hover:bg-brand/20", BRAND_TEXT] },
+    { pressed: true, tone: "danger", variant: ["ghost", "muted"], class: ["bg-danger-soft hover:bg-danger/20", DANGER_TEXT, DANGER_TEXT_HOVER] },
+    { pressed: true, tone: "danger", variant: "outline", class: "border-danger bg-danger-soft hover:bg-danger/20" },
+    { pressed: true, tone: "danger", variant: "soft", class: "border-danger/70 bg-danger-soft hover:border-danger hover:bg-danger/20" },
   ],
-  defaultVariants: { variant: "solid", size: "md" },
+  defaultVariants: { variant: "solid", size: "md", tone: "neutral" },
 })
 
 type ButtonVariants = VariantProps<typeof button>
@@ -117,6 +157,23 @@ const props = withDefaults(
   defineProps<{
     palette?: PaletteControlOptions
     variant?: ButtonVariants["variant"]
+    /**
+     * What the button means. `danger` keeps the variant's shape and paints it
+     * in the danger colour: a quiet delete as `ghost`, `muted` (grey until
+     * hovered), `outline` or `soft`, without the weight of the solid
+     * `variant="danger"` (which `solid` with this tone is). `action`, `danger`
+     * and `light` ignore it. The root carries `data-tone`, so `ui.root` and a
+     * look can restyle a tone (`data-[tone=danger]:…`).
+     */
+    tone?: "neutral" | "danger"
+    /**
+     * A toggle button: true is on, false is off. Sets `aria-pressed` and draws
+     * the on state for the variant (a quiet variant fills with the brand or
+     * danger tint, a filled one sinks in), easing between the two. Leave it
+     * out for a button that is not a toggle. `aria-pressed:` reaches the on
+     * state from `ui.root` and a look.
+     */
+    pressed?: boolean
     size?: ButtonVariants["size"]
     /**
      * An Iconify name drawn before the label. With no label (no slot) the
@@ -187,8 +244,12 @@ const props = withDefaults(
     /** How long an armed `confirm` waits for the second press, ms. */
     confirmTimeout?: number
     labels?: Partial<ButtonLabels>
-    /** Classes for the button's root, over the kit's (and a look's: pill buttons, see `useUi`). */
-    ui?: UiOverrides<"root">
+    /**
+     * Classes for the button's root and its `icon` / `iconEnd`, over the kit's
+     * (and a look's: pill buttons, see `useUi`). The icons take the button's
+     * text colour, the tone included, unless `ui.icon` gives them their own.
+     */
+    ui?: UiOverrides<"root" | "icon">
     /**
      * After an `action`, the button says how it went before going back to its
      * label: a tick when it worked, a cross and a shake when it failed (the
@@ -197,7 +258,7 @@ const props = withDefaults(
      */
     feedback?: boolean
   }>(),
-  { palette: undefined, type: "button", holdMs: 1000, confirmTimeout: 3000, feedback: true },
+  { palette: undefined, pressed: undefined, type: "button", holdMs: 1000, confirmTimeout: 3000, feedback: true },
 )
 
 const emit = defineEmits<{
@@ -418,7 +479,15 @@ const SPINNER_TONE: Record<string, string> = {
   light: "text-[#0b1210]",
   muted: "text-muted",
 }
-const spinnerTone = computed(() => SPINNER_TONE[props.variant ?? "solid"] ?? "text-ink")
+const QUIET = new Set(["ghost", "muted", "outline", "soft"])
+const spinnerTone = computed(() => {
+  const variant = props.variant ?? "solid"
+  if (QUIET.has(variant)) {
+    if (props.tone === "danger") return DANGER_TEXT
+    if (props.pressed) return BRAND_TEXT
+  }
+  return SPINNER_TONE[variant] ?? "text-ink"
+})
 
 const linkProps = computed(() => {
   if (isNativeButton.value) return {}
@@ -430,13 +499,9 @@ const linkProps = computed(() => {
 const ICON_SIZE = { xs: 14, sm: 15, md: 16, lg: 18 } as const
 const ownSlots = useSlots()
 const iconOnly = computed(() => !!props.icon && !ownSlots.default)
-// An icon alone says nothing to a screen reader or a voice user: it needs a name.
-onMounted(() => {
-  if (iconOnly.value && !attrs["aria-label"] && !attrs["aria-labelledby"] && !attrs.title) devWarn(`LpButton icon="${props.icon}" has no label: give it an aria-label.`)
-})
 
 // Through useUi, so a look (or lpConfig({ ui: { button } })) can reshape every button at once.
-const buttonUi = useUi<"root">(
+const buttonUi = useUi<"root" | "icon">(
   "button",
   () => ({
     root: button({
@@ -448,7 +513,10 @@ const buttonUi = useUi<"root">(
       loading: busy.value || !!outcome.value,
       confirm: !!props.confirm,
       armed: armed.value && !busy.value,
+      tone: props.tone,
+      pressed: props.pressed === true,
     }),
+    icon: "shrink-0",
   }),
   () => props.ui,
 )
@@ -477,6 +545,8 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
     :aria-disabled="!isNativeButton && disabled ? 'true' : rest['aria-disabled']"
     :tabindex="!isNativeButton && disabled ? -1 : rest.tabindex"
     :aria-busy="busy ? 'true' : undefined"
+    :aria-pressed="pressed === undefined ? rest['aria-pressed'] : pressed ? 'true' : 'false'"
+    :data-tone="tone && tone !== 'neutral' ? tone : undefined"
     :class="classes"
     @click.capture="guardClick"
     @click="onClick"
@@ -488,9 +558,9 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
       data-lp-hold-fill
       aria-hidden="true"
     />
-    <LpIcon v-if="icon" :name="icon" :size="ICON_SIZE[size ?? 'md']" class="shrink-0" data-part="icon" />
+    <LpIcon v-if="icon" :name="icon" :size="ICON_SIZE[size ?? 'md']" :class="buttonUi.icon" data-part="icon" />
     <slot />
-    <LpIcon v-if="iconEnd" :name="iconEnd" :size="ICON_SIZE[size ?? 'md']" class="shrink-0" data-part="icon" />
+    <LpIcon v-if="iconEnd" :name="iconEnd" :size="ICON_SIZE[size ?? 'md']" :class="buttonUi.icon" data-part="icon" />
     <template v-if="armed && !busy">
       <span
         class="pointer-events-none absolute inset-0 flex items-center justify-center px-2 animate-[rise-in_var(--duration-fast)_var(--ease-emphasized)] [--rise:3px] motion-reduce:animate-none"

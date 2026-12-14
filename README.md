@@ -320,6 +320,9 @@ A prop a component does not declare falls through as an attribute with no
 error, so `<LpTooltip text="...">` renders with no tip. `lpPropCheck` warns in
 development, and knows `data-*`, `aria-*` and anything the rendered element
 takes. The Nuxt module installs it in `nuxt dev` (`propCheck: false` turns it off).
+It also reports an `LpButton` showing only its `icon` with no `aria-label`,
+`aria-labelledby` or `title` (a `hotkey` gives it a title): `names: false` turns
+that part off.
 
 ```ts
 import { lpPropCheck } from "@leavepulse/ui"

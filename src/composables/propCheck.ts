@@ -15,12 +15,18 @@ import { Teleport, type ComponentPublicInstance, type Plugin, type VNode } from 
  *
  * The Nuxt module does that on its own. Attributes of a third-party library
  * that nothing here can know go in `ignore`.
+ *
+ * It also reports a button with nothing to call it by: an LpButton showing
+ * only its `icon`, with no `aria-label`, `aria-labelledby` or `title`. A
+ * screen reader says just "button" there, and a voice user has no word to say.
  */
 export interface PropCheckOptions {
   /** Attributes that are not a mistake: exact names or patterns. */
   ignore?: (string | RegExp)[]
   /** Where a report goes. Defaults to console.warn. */
   warn?: (message: string) => void
+  /** Report an icon-only LpButton without a name. On by default. */
+  names?: boolean
 }
 
 const KIT_COMPONENT = /^Lp[A-Z]/
@@ -79,6 +85,30 @@ function rootElements(vnode: VNode | null | undefined, out: Element[] = []): Ele
   return out
 }
 
+/** The part of the DOM a name check reads: an element's attributes and children. */
+export interface NamedNode {
+  nodeType: number
+  textContent: string | null
+  childNodes: ArrayLike<NamedNode>
+  getAttribute?: (name: string) => string | null
+}
+
+const filled = (value: string | null | undefined) => !!value && value.trim() !== ""
+
+/* The words a screen reader would read out of an element: hidden parts and live regions (a busy spinner's "Loading…") left out. */
+function spokenText(node: NamedNode): string {
+  if (node.nodeType === 3) return node.textContent ?? ""
+  if (node.nodeType !== 1) return ""
+  if (node.getAttribute?.("aria-hidden") === "true" || node.getAttribute?.("role") === "status") return ""
+  if (filled(node.getAttribute?.("aria-label"))) return node.getAttribute?.("aria-label") ?? ""
+  return Array.from(node.childNodes, spokenText).join("")
+}
+
+/** Whether a control has a name: a label attribute, a title, or words inside it. */
+export function hasAccessibleName(el: NamedNode): boolean {
+  return ["aria-label", "aria-labelledby", "title"].some((name) => filled(el.getAttribute?.(name))) || filled(spokenText(el))
+}
+
 function renderedElements(instance: ComponentPublicInstance): Element[] {
   return rootElements(instance.$.subTree).flatMap((el) => [el, ...el.querySelectorAll(FORWARD_TARGETS)])
 }
@@ -91,6 +121,17 @@ export const lpPropCheck: Plugin<[PropCheckOptions?]> = {
       mounted(this: ComponentPublicInstance) {
         const name = this.$options.__name
         if (!name || !KIT_COMPONENT.test(name)) return
+        if (name === "LpButton" && options.names !== false) {
+          const el = rootElements(this.$.subTree)[0]
+          const icon = (this.$props as { icon?: string }).icon
+          if (el && !hasAccessibleName(el)) {
+            const id = `${name}:name:${icon ?? ""}`
+            if (!reported.has(id)) {
+              reported.add(id)
+              warn(`[@leavepulse/ui] <LpButton${icon ? ` icon="${icon}"` : ""}> has no name: give it an aria-label or a title, or a label in its slot.`)
+            }
+          }
+        }
         const attributes = Object.keys(this.$attrs)
         if (!attributes.length) return
         for (const attribute of unknownAttributes(attributes, renderedElements(this), options.ignore)) {

@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.120.11
+# @leavepulse/ui 0.120.14
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -791,8 +791,9 @@ as a square-cornered alert; use LpAlert there.
   hides until reload. `v-model:open` drives it from the app instead.
 - A status region, so a banner that appears while the page is open is read.
 - Tones as everywhere: brand (default), success, warning, danger, neutral.
-- It folds open when it appears and folds shut when dismissed, so the page
-  under it slides instead of jumping; a dismissible one also dismisses from
+- It folds open when it appears (also when it mounts already open, as a
+  banner behind the app's own `v-if` does) and folds shut when dismissed,
+  so the page under it slides instead of jumping; a dismissible one also dismisses from
   its right-click menu.
 
 Props:
@@ -1050,6 +1051,8 @@ Section: Basics
 Props:
 - palette?: PaletteControlOptions = undefined
 - variant?: "danger" | "action" | "soft" | "muted" | "outline" | "solid" | "light" | "ghost"
+- tone?: "danger" | "neutral" — What the button means. `danger` keeps the variant's shape and paints it in the danger colour: a quiet delete as `ghost`, `muted` (grey until hovered), `outline` or `soft`, without the weight of the solid `variant="danger"` (which `solid` with this tone is). `action`, `danger` and `light` ignore it. The root carries `data-tone`, so `ui.root` and a look can restyle a tone (`data-[tone=danger]:…`).
+- pressed?: boolean = undefined — A toggle button: true is on, false is off. Sets `aria-pressed` and draws the on state for the variant (a quiet variant fills with the brand or danger tint, a filled one sinks in), easing between the two. Leave it out for a button that is not a toggle. `aria-pressed:` reaches the on state from `ui.root` and a look.
 - size?: "md" | "sm" | "lg" | "xs"
 - icon?: string — An Iconify name drawn before the label. With no label (no slot) the button is icon-only and square; give it an `aria-label`.
 - iconEnd?: string — An Iconify name drawn after the label: the way a step goes ("Next →") or that a link leaves the page.
@@ -1070,14 +1073,14 @@ Props:
 - holdMs?: number = 1000 — How long `confirm="hold"` takes, ms.
 - confirmTimeout?: number = 3000 — How long an armed `confirm` waits for the second press, ms.
 - labels?: Partial<ButtonLabels>
-- ui?: Partial<Record<"root", string>> — Classes for the button's root, over the kit's (and a look's: pill buttons, see `useUi`).
+- ui?: Partial<Record<"root" | "icon", string>> — Classes for the button's root and its `icon` / `iconEnd`, over the kit's (and a look's: pill buttons, see `useUi`). The icons take the button's text colour, the tone included, unless `ui.icon` gives them their own.
 - feedback?: boolean = true — After an `action`, the button says how it went before going back to its label: a tick when it worked, a cross and a shake when it failed (the error toast still comes). On by default; false for an action whose result shows elsewhere at once (a dialog that closes, a page that changes).
 
 Events: done [value: unknown]; error [error: unknown]
 
 Slots: #default
 
-Parts (`ui` prop, lpConfig({ ui: { button } }), [data-part]): root
+Parts (`ui` prop, lpConfig({ ui: { button } }), [data-part]): root, icon
 
 Example (Button):
 ```vue
@@ -1091,6 +1094,20 @@ Example (Button):
     <LpButton variant="muted">Muted</LpButton>
     <LpButton variant="light">Light</LpButton>
     <LpButton variant="danger">Danger</LpButton>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton variant="ghost" tone="danger" icon="lucide:trash-2">Remove</LpButton>
+    <LpButton variant="muted" tone="danger" icon="lucide:x">Dismiss</LpButton>
+    <LpButton variant="outline" tone="danger">Revoke</LpButton>
+    <LpButton variant="soft" tone="danger" icon="lucide:ban">Ban</LpButton>
+    <LpButton variant="ghost" tone="danger" icon="lucide:trash-2" aria-label="Delete row" />
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton variant="ghost" icon="lucide:calendar" :pressed="meetings" @click="meetings = !meetings">Meetings</LpButton>
+    <LpButton variant="outline" :pressed="bold" @click="bold = !bold">Bold</LpButton>
+    <LpButton variant="soft" icon="lucide:pin" :pressed="pinned" aria-label="Pin" @click="pinned = !pinned" />
+    <LpButton variant="solid" :pressed="live" @click="live = !live">Live</LpButton>
+    <LpButton variant="ghost" tone="danger" icon="lucide:mic-off" :pressed="muted" @click="muted = !muted">Mute</LpButton>
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <LpButton glow variant="solid">Glow</LpButton>
@@ -2034,6 +2051,7 @@ Props:
 - keepMounted?: boolean = false — Keep the content in the DOM while closed (hidden), so its state survives: a half-filled form, a scroll position, a playing preview. Off, it is unmounted once folded away, like `v-if`.
 - lazy?: boolean = false — With `keepMounted`, do not mount the content until it is first opened: an expensive body costs nothing until asked for.
 - duration?: number — Length of the fold in ms. Defaults to the kit's `--duration-medium`.
+- appear?: boolean = false — Fold open on mount too, when it mounts already open: for content that arrives with its own `v-if`, like a banner.
 - open?: boolean = false
 
 Events: update:open [value: boolean]; opened []; closed []
@@ -10890,6 +10908,7 @@ Props:
 - stickyHeader?: boolean — Pin the header while the body scrolls. Pair with a height on the wrapper.
 - rowMenu?: ((row: T) => TableRowMenuResult) — Per-row right-click menu. Return [] (or omit the prop) to disable it for a row; the row then keeps the browser's native context menu. Return `{ title, subtitle?, image?, icon?, items }` to head the menu with the row's name, so it is clear which row the right-click hit.
 - menu?: boolean = true — The table's own row items, under `rowMenu`'s: Copy cell (the one under the pointer), Copy row ("Name: value" lines), Copy row as TSV (one line a spreadsheet pastes as a row), Copy row as JSON (the row's data). Built when the menu opens, never per row. Default on; false leaves a row without `rowMenu` items to the browser's own menu, as before.
+- rowCopies?: ((items: ContextMenuItemDef[], row: T, column: TableColumn<T> | null) => ContextMenuItemDef[]) — Edit the table's copy items for the row before they are shown: drop, reorder or relabel them, add your own, or return [] to leave them out for this row. `column` is the column under the pointer (null from the keyboard). The result is placed like the defaults: inside the row's own Copy submenu when it has one, after its items otherwise.
 - sortAscLabel?: string — Wording for the header's right-click menu. Passed in because the kit carries no translations: an app that leaves these alone gets English.
 - sortDescLabel?: string
 - sortClearLabel?: string

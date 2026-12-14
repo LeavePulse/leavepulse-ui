@@ -5,12 +5,17 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Button",
   description:
-    "Variants, sizes (xs–lg), block, square (icon-only), `iconEnd` (an icon after the label: Next →, a link out), glow, and `as` (render as a link). `action` runs the work the click starts: the button shows its spinner until it settles and a failure becomes an error toast (or the `error` event, if the app listens). `hotkey` binds a key that presses the button: it shows in the tooltip and the key reference (F1), works on non-Latin layouts, and feeds `hotkeyTip()` for people who keep clicking instead. `confirm` asks on the button itself instead of a dialog: `again` turns the label into \"Confirm?\" for a second press (it disarms after `confirmTimeout`, on Escape or when focus leaves), `hold` wants the press held for `holdMs` while a fill crosses the button (Space/Enter held work too, a plain click nudges). Only the confirmed press reaches `@click`, `action`, a link or a form. After an `action` the button says how it went for a moment: a tick when it worked, a cross and a shake when it failed (the error toast still comes); `:feedback=\"false\"` turns it off for an action whose result shows elsewhere at once.",
+    "Variants, sizes (xs–lg), block, square (icon-only), `iconEnd` (an icon after the label: Next →, a link out), glow, and `as` (render as a link). `action` runs the work the click starts: the button shows its spinner until it settles and a failure becomes an error toast (or the `error` event, if the app listens). `hotkey` binds a key that presses the button: it shows in the tooltip and the key reference (F1), works on non-Latin layouts, and feeds `hotkeyTip()` for people who keep clicking instead. `confirm` asks on the button itself instead of a dialog: `again` turns the label into \"Confirm?\" for a second press (it disarms after `confirmTimeout`, on Escape or when focus leaves), `hold` wants the press held for `holdMs` while a fill crosses the button (Space/Enter held work too, a plain click nudges). Only the confirmed press reaches `@click`, `action`, a link or a form. After an `action` the button says how it went for a moment: a tick when it worked, a cross and a shake when it failed (the error toast still comes); `:feedback=\"false\"` turns it off for an action whose result shows elsewhere at once. `tone=\"danger\"` paints a quiet variant (`ghost`, `muted`, `outline`, `soft`) in the danger colour for a delete that need not shout; `solid` with it is the danger button. `pressed` makes a toggle: it sets `aria-pressed` and draws the on state for each variant, easing between the two.",
   components: { LpButton },
   state: () =>
     reactive({
       saved: 0,
       removed: 0,
+      meetings: true,
+      bold: false,
+      pinned: false,
+      live: false,
+      muted: true,
       save: () => new Promise((resolve) => setTimeout(resolve, 1200)),
       fail: () =>
         new Promise((_, reject) =>
@@ -27,6 +32,20 @@ export default {
     <LpButton variant="muted">Muted</LpButton>
     <LpButton variant="light">Light</LpButton>
     <LpButton variant="danger">Danger</LpButton>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton variant="ghost" tone="danger" icon="lucide:trash-2">Remove</LpButton>
+    <LpButton variant="muted" tone="danger" icon="lucide:x">Dismiss</LpButton>
+    <LpButton variant="outline" tone="danger">Revoke</LpButton>
+    <LpButton variant="soft" tone="danger" icon="lucide:ban">Ban</LpButton>
+    <LpButton variant="ghost" tone="danger" icon="lucide:trash-2" aria-label="Delete row" />
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton variant="ghost" icon="lucide:calendar" :pressed="meetings" @click="meetings = !meetings">Meetings</LpButton>
+    <LpButton variant="outline" :pressed="bold" @click="bold = !bold">Bold</LpButton>
+    <LpButton variant="soft" icon="lucide:pin" :pressed="pinned" aria-label="Pin" @click="pinned = !pinned" />
+    <LpButton variant="solid" :pressed="live" @click="live = !live">Live</LpButton>
+    <LpButton variant="ghost" tone="danger" icon="lucide:mic-off" :pressed="muted" @click="muted = !muted">Mute</LpButton>
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <LpButton glow variant="solid">Glow</LpButton>
