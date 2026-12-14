@@ -47,8 +47,10 @@ const props = withDefaults(
     lazy?: boolean
     /** Length of the fold in ms. Defaults to the kit's `--duration-medium`. */
     duration?: number
+    /** Fold open on mount too, when it mounts already open: for content that arrives with its own `v-if`, like a banner. */
+    appear?: boolean
   }>(),
-  { axis: "height", fade: true, keepMounted: false, lazy: false },
+  { axis: "height", fade: true, keepMounted: false, lazy: false, appear: false },
 )
 
 const emit = defineEmits<{
@@ -175,7 +177,7 @@ function onAfterLeave() {
 </script>
 
 <template>
-  <Transition :css="false" @enter="onEnter" @leave="onLeave" @after-enter="emit('opened')" @after-leave="onAfterLeave">
+  <Transition :css="false" :appear="appear" @enter="onEnter" @leave="onLeave" @after-enter="emit('opened')" @after-leave="onAfterLeave">
     <div v-if="present" v-show="open" v-bind="$attrs">
       <slot />
     </div>

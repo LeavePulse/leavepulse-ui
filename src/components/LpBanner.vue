@@ -27,8 +27,9 @@ export type BannerPart = "root" | "icon" | "title" | "body" | "controls" | "clos
  *   hides until reload. `v-model:open` drives it from the app instead.
  * - A status region, so a banner that appears while the page is open is read.
  * - Tones as everywhere: brand (default), success, warning, danger, neutral.
- * - It folds open when it appears and folds shut when dismissed, so the page
- *   under it slides instead of jumping; a dismissible one also dismisses from
+ * - It folds open when it appears (also when it mounts already open, as a
+ *   banner behind the app's own `v-if` does) and folds shut when dismissed,
+ *   so the page under it slides instead of jumping; a dismissible one also dismisses from
  *   its right-click menu.
  */
 import { computed, ref } from "vue"
@@ -141,7 +142,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <LpCollapse :open="shown" fade>
+  <LpCollapse :open="shown" fade appear>
     <LpContextMenu :items="menu" :title="title">
       <!-- The banner's own menu holds the alert's Copy and Dismiss, so the alert keeps none of its own. -->
       <LpAlert
