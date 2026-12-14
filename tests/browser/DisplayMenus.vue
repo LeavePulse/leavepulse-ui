@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpBadge, LpCodeBlock, LpPie, LpPipeline, LpStatus, LpTable, type TableColumn } from "../../src"
+import { LpBadge, LpCodeBlock, LpPie, LpPipeline, LpStatus, LpTable, type ContextMenuItemDef, type TableColumn } from "../../src"
 
 interface Server extends Record<string, unknown> {
   id: string
@@ -19,6 +19,14 @@ const rows: Server[] = [
 ]
 const restarted = ref("")
 const rowMenu = (row: Server) => [{ label: "Restart", icon: "lucide:rotate-ccw", onSelect: () => (restarted.value = row.id) }]
+const ownCopyMenu = (row: Server) => [
+  { label: "Restart", icon: "lucide:rotate-ccw", onSelect: () => (restarted.value = row.id) },
+  { label: "Copy", icon: "lucide:copy", children: [{ label: "Server ID", onSelect: () => (restarted.value = `id:${row.id}`) }] },
+]
+const editCopies = (items: ContextMenuItemDef[], row: Server) => [
+  ...items.filter((item) => item.label !== "Copy row as JSON"),
+  { label: "Copy address", onSelect: () => (restarted.value = `addr:${row.id}`) },
+]
 
 const wrap = ref(false)
 const code = "const a = 1\nconst b = 2\nconsole.log(a + b)"
@@ -40,6 +48,7 @@ const tagged = ref("")
     <LpTable data-testid="table" :columns="columns" :rows="rows" row-key="id" :row-menu="rowMenu">
       <template #cell-state="{ row }"><LpStatus :state="(row as Server).state" /></template>
     </LpTable>
+    <LpTable data-testid="table-copies" :columns="columns" :rows="rows" row-key="id" :row-menu="ownCopyMenu" :row-copies="editCopies" />
     <p data-testid="restarted">{{ restarted }}</p>
 
     <LpCodeBlock v-model:wrap="wrap" data-testid="code" :model-value="code" lang="ts" title="sum.ts" line-numbers />

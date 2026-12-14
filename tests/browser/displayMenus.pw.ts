@@ -20,6 +20,18 @@ test("table: a cell's right-click keeps the app's row items and adds Copy cell a
   await expect(page.getByTestId("restarted")).toHaveText("s2")
 })
 
+test("table: a row with its own Copy submenu gets the table's copies inside it, edited by rowCopies", async ({ page }) => {
+  await page.getByTestId("table-copies").getByRole("cell", { name: "Survival" }).click({ button: "right" })
+  await expect(menu(page).getByRole("menuitem")).toHaveText(["Restart", /Copy/, /Columns/])
+  await menu(page).getByRole("menuitem", { name: "Copy", exact: true }).hover()
+  for (const name of ["Server ID", "Copy cell", "Copy row", "Copy row as TSV", "Copy address"]) {
+    await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole("menuitem", { name: "Copy row as JSON" })).toHaveCount(0)
+  await page.getByRole("menuitem", { name: "Copy address" }).click()
+  await expect(page.getByTestId("restarted")).toHaveText("addr:s2")
+})
+
 test("table: a status in a row leaves the right-click to the row", async ({ page }) => {
   await page.getByTestId("table").locator("[data-lp-status]").first().click({ button: "right" })
   await expect(menu(page).getByRole("menuitem", { name: "Copy cell" })).toBeVisible()

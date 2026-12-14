@@ -390,6 +390,14 @@ const props = withDefaults(
      * without `rowMenu` items to the browser's own menu, as before.
      */
     menu?: boolean
+    /**
+     * Edit the table's copy items for the row before they are shown: drop,
+     * reorder or relabel them, add your own, or return [] to leave them out
+     * for this row. `column` is the column under the pointer (null from the
+     * keyboard). The result is placed like the defaults: inside the row's own
+     * Copy submenu when it has one, after its items otherwise.
+     */
+    rowCopies?: (items: ContextMenuItemDef[], row: T, column: TableColumn<T> | null) => ContextMenuItemDef[]
     /** Wording for the header's right-click menu. Passed in because the kit
      *  carries no translations: an app that leaves these alone gets English. */
     sortAscLabel?: string
@@ -753,8 +761,9 @@ function clearMenuRow() {
  * named columns shown, and as JSON of the row's own data.
  */
 const copies = useMenuItems()
+const COPY_ICON = "lucide:copy"
 const cellValue = (col: TableColumn<T>, row: T) => (col.exportValue ? col.exportValue(row) : row[col.key])
-function rowCopies(row: T, col: TableColumn<T> | null): ContextMenuItemDef[] {
+function tableCopies(row: T, col: TableColumn<T> | null): ContextMenuItemDef[] {
   const t = copies.labels.value
   const named = visibleColumns.value.filter((c) => c.label)
   return [
@@ -763,6 +772,22 @@ function rowCopies(row: T, col: TableColumn<T> | null): ContextMenuItemDef[] {
     { ...copies.copyItem(() => tsvLine(named.map((c) => cellValue(c, row))), t.copyRowTsv), icon: "lucide:table" },
     copies.copyJsonItem(() => row, t.copyRowJson),
   ]
+}
+
+/*
+ * A row that already has a Copy submenu of its own (its label is the menu's
+ * Copy, or it wears the copy icon) gets the table's copies inside it, under a
+ * rule, so the menu does not show "Copy ›" and "Copy cell", "Copy row" side
+ * by side. Without one they follow the row's items as before.
+ */
+function withRowCopies(items: readonly ContextMenuItemDef[], own: ContextMenuItemDef[]): ContextMenuItemDef[] {
+  if (!own.length) return [...items]
+  const label = copies.labels.value.copy
+  const at = items.findIndex((item) => !!item.children?.length && (item.label === label || item.icon === COPY_ICON))
+  if (at < 0) return joinMenus(items, own)
+  const host = items[at]!
+  const merged = { ...host, children: [...host.children!, { ...own[0]!, separatorBefore: true }, ...own.slice(1)] }
+  return items.map((item, i) => (i === at ? merged : item))
 }
 
 /*
@@ -805,7 +830,8 @@ const contextMenu = computed<ContextMenuItemDef[]>(() => {
   // A finger's long press opens this menu too; while it is selecting rows, no.
   if (paint.painting.value) return []
   const table = tableMenu()
-  const row = joinMenus(rowMenuFor.value.items, props.menu && menuRow.value ? rowCopies(menuRow.value, menuColumn.value) : [])
+  const own = props.menu && menuRow.value ? tableCopies(menuRow.value, menuColumn.value) : []
+  const row = withRowCopies(rowMenuFor.value.items, props.rowCopies && menuRow.value ? props.rowCopies(own, menuRow.value, menuColumn.value) : own)
   if (!row.length) return table
   if (!table.length) return row
   return [...row, { ...table[0], separatorBefore: true }, ...table.slice(1)]
