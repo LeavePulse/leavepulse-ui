@@ -6,7 +6,7 @@ export default { inheritAttrs: false }
 
 /** A file tree row's parts, for its `ui` prop, `lpConfig({ ui: { fileTreeNode } })` and `[data-part]` CSS. */
 export type FileTreeNodePart =
-  | "root" | "row" | "guide" | "chevron" | "check" | "icon" | "name" | "rename"
+  | "root" | "row" | "guide" | "chevron" | "check" | "icon" | "name" | "rename" | "renameError"
   | "count" | "meta" | "modified" | "size" | "branch"
 </script>
 
@@ -26,7 +26,7 @@ export type FileTreeNodePart =
  * The selected row draws no background of its own: the tree slides one
  * highlight between rows. Rows picked besides it in `multiple` keep their own.
  */
-import { Comment, computed, inject, isVNode, nextTick, onBeforeUnmount, ref, watch, type FunctionalComponent, type Slot, type VNode } from "vue"
+import { Comment, computed, inject, isVNode, nextTick, onBeforeUnmount, ref, useId, watch, type FunctionalComponent, type Slot, type VNode } from "vue"
 import {
   FILE_TREE_RENDER_ALL,
   FILE_TREE_VIEW_ROWS,
@@ -45,6 +45,7 @@ import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
+import LpRollingText from "./LpRollingText.vue"
 import { staggerDelay } from "./reveal"
 import { useLocale } from "../composables/useLocale"
 import { clamp } from "../composables/clamp"
@@ -91,16 +92,16 @@ const props = defineProps<{
   /** Rows can be dragged; the root decides where they land. */
   movable?: boolean
   dropTargetId?: string
-  /** The row being renamed, the text in its field and whether that text can stand. */
+  /** The row being renamed, the text in its field and why that text cannot stand (empty: it can). */
   renamingId?: string
   renameValue?: string
-  renameInvalid?: boolean
+  renameError?: string
   renameLabel?: string
   /**
    * Classes for the row's parts, handed down to the rows under it: root (the
    * list item), row (the tree item), guide (an indent line), chevron (the
    * expander's box), check (the checkbox), icon, name, rename (the rename
-   * field), count (the ticked-children badge), meta, modified, size, branch
+   * field), renameError (why the typed name cannot stand), count (the ticked-children badge), meta, modified, size, branch
    * (the list of children).
    */
   ui?: UiOverrides<FileTreeNodePart>
@@ -142,6 +143,7 @@ const paintsOwnPick = computed(() => props.selectedId !== props.node.id && !!pro
 const ROW_INSET = 6
 const guideX = (depth: number) => depth * props.indent + ROW_INSET + 8
 const isRenaming = computed(() => props.renamingId === props.node.id)
+const renameErrorId = useId()
 const isFocused = computed(() => props.focusedId === props.node.id)
 // Only the caller's own icon when type icons are off (a tree of things that are not files).
 const icon = computed(() => (props.node.icon || props.typeIcons !== false ? fileIcon(props.node, isOpen.value) : undefined))
@@ -343,6 +345,7 @@ const ui = useUi<FileTreeNodePart>(
     icon: "shrink-0",
     name: "min-w-0 flex-1 shrink-[2] truncate",
     rename: "lp-entry w-full min-w-0 rounded-sm border bg-surface-soft px-1 text-sm text-ink outline-none",
+    renameError: "min-w-0 max-w-[55%] shrink truncate text-xs text-danger",
     count: "tabular-nums",
     meta: "min-w-0 shrink truncate text-xs text-muted",
     modified: "shrink-0 text-xs tabular-nums text-muted/80",
@@ -493,10 +496,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             v-if="isRenaming"
             ref="renameField"
             data-part="rename"
-            :class="[ui.rename, renameInvalid ? 'border-danger' : 'border-line-strong']"
+            :class="[ui.rename, renameError ? 'border-danger' : 'border-line-strong']"
             :value="renameValue"
             :aria-label="renameLabel"
-            :aria-invalid="renameInvalid || undefined"
+            :aria-invalid="!!renameError || undefined"
+            :aria-describedby="renameError ? renameErrorId : undefined"
             @click.stop
             @keydown="onRenameKey"
             @input="emit('rename-input', ($event.target as HTMLInputElement).value)"
@@ -505,6 +509,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <RowLabel v-else-if="rowSlot" :render="rowSlot" :node="node" :depth="depth" :expanded="isOpen" :selected="isSelected" />
           <template v-else>{{ node.name }}</template>
         </span>
+        <Transition
+          enter-active-class="transition-opacity duration-(--duration-fast) motion-reduce:transition-none"
+          leave-active-class="transition-opacity duration-(--duration-fast) motion-reduce:transition-none"
+          enter-from-class="opacity-0"
+          leave-to-class="opacity-0"
+        >
+          <span v-if="isRenaming && renameError" :id="renameErrorId" role="alert" :class="ui.renameError" data-part="renameError" :title="renameError">
+            <LpRollingText :value="renameError" align="start" />
+          </span>
+        </Transition>
 
         <!-- Partial-selection counter: says outright how much of the folder is
              ticked, which a half-state checkbox alone doesn't convey. -->
@@ -581,7 +595,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           :drop-target-id="dropTargetId"
           :renaming-id="renamingId"
           :rename-value="renameValue"
-          :rename-invalid="renameInvalid"
+          :rename-error="renameError"
           :rename-label="renameLabel"
           :ui="props.ui"
           :row-slot="rowSlot"

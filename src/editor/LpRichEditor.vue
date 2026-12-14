@@ -829,7 +829,10 @@ defineExpose({ editor, plainText })
 }
 .lp-rich-doc h1,
 .lp-rich-doc h2,
-.lp-rich-doc h3 {
+.lp-rich-doc h3,
+.lp-rich-doc h4,
+.lp-rich-doc h5,
+.lp-rich-doc h6 {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.25;
@@ -845,6 +848,20 @@ defineExpose({ editor, plainText })
 .lp-rich-doc h3 {
   margin-top: 1.5rem;
   font-size: 1.125rem;
+}
+.lp-rich-doc h4 {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+}
+.lp-rich-doc h5 {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+}
+.lp-rich-doc h6 {
+  margin-top: 1.25rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  color: var(--color-muted-strong);
 }
 .lp-rich-doc > :first-child {
   margin-top: 0;

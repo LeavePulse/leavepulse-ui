@@ -164,6 +164,10 @@ export interface FileTreeLabels {
   noMatches: string
   rename: string
   path: string
+  /** Why a typed name cannot stand: empty, a path separator in it, a sibling's name (`{name}`). */
+  renameEmpty: string
+  renameSeparator: string
+  renameDuplicate: string
 }
 
 /** `move`: what was dropped (a moved folder carries its content) and where. */
@@ -271,6 +275,20 @@ const props = withDefaults(
     dropTarget?: (node: FileNode) => FileNode | null
     /** F2 renames the focused row in place. Emits `rename`; the app changes `nodes`. */
     renamable?: boolean
+    /**
+     * Which rows F2 (and the exposed `rename(id)`) can rename, with
+     * `renamable`: a row the viewer may only read, a group that is not an
+     * entry. Default every row that is not `disabled`.
+     */
+    canRename?: (node: FileNode) => boolean
+    /**
+     * Checks a typed name as it is typed: return a message to refuse it (shown
+     * beside the field; Enter stays), anything else to accept. Default: no
+     * slash or backslash in it and no name a sibling already has, right for files and
+     * wrong for titles. An empty name is refused either way; an unchanged one
+     * is not checked.
+     */
+    validateRename?: (name: string, node: FileNode, siblings: readonly FileNode[]) => string | true | null | undefined | void
     /** Render only the rows in view. See the note above on what it changes. */
     virtual?: boolean
     /** Height of every row in `virtual` mode, in px. */
@@ -280,8 +298,9 @@ const props = withDefaults(
      * search (the field), breadcrumbs, empty (the empty state), scroller (the
      * scroll area), glide (the selection's sliding highlight), tree (the
      * list), summary (the selection line under it); and each row's: item (its
-     * <li>), row, guide, chevron, check, icon, name, rename, count, meta,
-     * modified, size, branch (an open folder's list).
+     * <li>), row, guide, chevron, check, icon, name, rename, renameError
+     * (why a typed name cannot stand), count, meta, modified, size, branch
+     * (an open folder's list).
      */
     ui?: UiOverrides<FileTreePart>
   }>(),
@@ -362,6 +381,9 @@ const text = useLabels<FileTreeLabels>(
     noMatches: "No matching files",
     rename: "Rename",
     path: "Path",
+    renameEmpty: "Enter a name",
+    renameSeparator: "No / or \\ in a name",
+    renameDuplicate: "“{name}” is already here",
   },
   () => props.labels,
 )
@@ -1006,14 +1028,28 @@ const siblingsOf = (node: FileNode) => {
   return (parent === undefined ? source.value : byId.value.get(parent)?.children) ?? []
 }
 
-const renameInvalid = computed(() => {
+/* Why the typed name cannot stand, or "" when it can. */
+const renameError = computed(() => {
   const edit = renaming.value
-  return !!edit && renameProblem(edit.value, edit.node, siblingsOf(edit.node)) !== null
+  if (!edit) return ""
+  const name = edit.value.trim()
+  if (!name) return text.value.renameEmpty
+  if (name === edit.node.name) return ""
+  const siblings = siblingsOf(edit.node)
+  if (props.validateRename) {
+    const verdict = props.validateRename(name, edit.node, siblings)
+    return typeof verdict === "string" ? verdict : ""
+  }
+  const problem = renameProblem(name, edit.node, siblings)
+  return problem === "separator" ? text.value.renameSeparator : problem === "duplicate" ? text.value.renameDuplicate.replace("{name}", name) : problem === "empty" ? text.value.renameEmpty : ""
 })
+const renameInvalid = computed(() => !!renameError.value)
+
+const mayRename = (node: FileNode) => !!props.renamable && !node.disabled && (props.canRename?.(node) ?? true)
 
 function startRename(id: string) {
   const node = byId.value.get(id)
-  if (!props.renamable || !node || node.disabled) return
+  if (!node || !mayRename(node)) return
   focusedId.value = id
   renaming.value = { node, value: node.name }
 }
@@ -1076,7 +1112,7 @@ function onKeydown(e: KeyboardEvent) {
       else move(-1)
       break
     case "F2":
-      if (!node || !props.renamable) return
+      if (!node || !mayRename(node)) return
       e.preventDefault()
       startRename(node.id)
       break
@@ -1223,7 +1259,7 @@ const rowProps = computed(() => ({
   dropTargetId: dropTargetId.value,
   renamingId: renaming.value?.node.id,
   renameValue: renaming.value?.value,
-  renameInvalid: renameInvalid.value,
+  renameError: renameError.value,
   renameLabel: text.value.rename,
   ui: nodeUi.value,
 }))
@@ -1394,6 +1430,7 @@ const ui = useUi<FileTreePart>(
     icon: "",
     name: "",
     rename: "",
+    renameError: "",
     count: "",
     meta: "",
     modified: "",
@@ -1404,8 +1441,8 @@ const ui = useUi<FileTreePart>(
 )
 // Each row draws itself (LpFileTreeNode), so its parts go on to it; the tree's `item` is a row's root.
 const nodeUi = computed<UiOverrides<FileTreeNodePart>>(() => {
-  const { item, row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch } = ui.value
-  return { root: item, row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch }
+  const { item, row, guide, chevron, check, icon, name, rename, renameError, count, meta, modified, size, branch } = ui.value
+  return { root: item, row, guide, chevron, check, icon, name, rename, renameError, count, meta, modified, size, branch }
 })
 // The loading box takes the consumer's class (the tree itself never has).
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.value.root, "gap-1 overflow-hidden"))

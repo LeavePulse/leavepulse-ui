@@ -25,7 +25,7 @@ import LpSelect, { type SelectOption } from "./LpSelect.vue"
 const props = defineProps<{ locales?: SelectOption[] }>()
 const model = defineModel<string>({ default: "en" })
 const options = computed<SelectOption[]>(
-  () => props.locales ?? Object.entries(KIT_LOCALES).map(([value, l]) => ({ value, label: l.name, icon: "lucide:languages" })),
+  () => props.locales ?? Object.entries(KIT_LOCALES).map(([value, l]) => ({ value, label: l.name, icon: "lucide:languages", keywords: [value] })),
 )
 const menu = computed<ContextMenuItemDef[]>(() =>
   options.value.map((o) => ({ label: o.label, selected: model.value === o.value, disabled: o.disabled, onSelect: () => (model.value = String(o.value)) })),

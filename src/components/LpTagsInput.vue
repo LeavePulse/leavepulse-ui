@@ -62,7 +62,7 @@ import LpBadge from "./LpBadge.vue"
 import LpIcon from "./LpIcon.vue"
 import OptionContent from "./OptionContent.vue"
 import { OPTION_ITEM, optionStagger, POPOVER_PANEL } from "./dropdown"
-import type { LpOptionBase, OptionSelection } from "./options"
+import { optionMatches, type LpOptionBase, type OptionSelection } from "./options"
 import { addTags, splitTags, type TagDuplicates, type TagRejection, type TagValidator } from "./tags"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
@@ -336,9 +336,9 @@ function sync(el: HTMLInputElement): void {
 const suggestions = computed(() => {
   if (!props.options) return []
   const fresh = props.options.filter((o) => !props.modelValue.includes(o.value))
-  const q = draft.value.trim().toLowerCase()
+  const q = draft.value.trim()
   if (!props.filter || !q) return fresh
-  return fresh.filter((o) => `${o.label ?? o.value} ${o.description ?? ""}`.toLowerCase().includes(q))
+  return fresh.filter((o) => optionMatches(o, q))
 })
 
 const listOpen = computed(

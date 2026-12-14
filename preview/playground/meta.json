@@ -7508,6 +7508,18 @@
     "description": "F2 renames the focused row in place. Emits `rename`; the app changes `nodes`."
    },
    {
+    "name": "canRename",
+    "type": "((node: FileNode) => boolean) | undefined",
+    "required": false,
+    "description": "Which rows F2 (and the exposed `rename(id)`) can rename, with\n`renamable`: a row the viewer may only read, a group that is not an\nentry. Default every row that is not `disabled`."
+   },
+   {
+    "name": "validateRename",
+    "type": "((name: string, node: FileNode, siblings: readonly FileNode[]) => string | true | void | null | undefined) | undefined",
+    "required": false,
+    "description": "Checks a typed name as it is typed: return a message to refuse it (shown\nbeside the field; Enter stays), anything else to accept. Default: no\nslash or backslash in it and no name a sibling already has, right for files and\nwrong for titles. An empty name is refused either way; an unchanged one\nis not checked."
+   },
+   {
     "name": "virtual",
     "type": "boolean | undefined",
     "required": false,
@@ -7524,7 +7536,7 @@
     "name": "ui",
     "type": "Partial<Record<FileTreePart, string>> | undefined",
     "required": false,
-    "description": "Classes per part: root, skeleton (a placeholder row while loading),\nsearch (the field), breadcrumbs, empty (the empty state), scroller (the\nscroll area), glide (the selection's sliding highlight), tree (the\nlist), summary (the selection line under it); and each row's: item (its\n<li>), row, guide, chevron, check, icon, name, rename, count, meta,\nmodified, size, branch (an open folder's list)."
+    "description": "Classes per part: root, skeleton (a placeholder row while loading),\nsearch (the field), breadcrumbs, empty (the empty state), scroller (the\nscroll area), glide (the selection's sliding highlight), tree (the\nlist), summary (the selection line under it); and each row's: item (its\n<li>), row, guide, chevron, check, icon, name, rename, renameError\n(why a typed name cannot stand), count, meta, modified, size, branch\n(an open folder's list)."
    }
   ],
   "events": [
@@ -7751,7 +7763,7 @@
     "name": "renamingId",
     "type": "string | undefined",
     "required": false,
-    "description": "The row being renamed, the text in its field and whether that text can stand."
+    "description": "The row being renamed, the text in its field and why that text cannot stand (empty: it can)."
    },
    {
     "name": "renameValue",
@@ -7759,8 +7771,8 @@
     "required": false
    },
    {
-    "name": "renameInvalid",
-    "type": "boolean | undefined",
+    "name": "renameError",
+    "type": "string | undefined",
     "required": false
    },
    {
@@ -7772,7 +7784,7 @@
     "name": "ui",
     "type": "Partial<Record<FileTreeNodePart, string>> | undefined",
     "required": false,
-    "description": "Classes for the row's parts, handed down to the rows under it: root (the\nlist item), row (the tree item), guide (an indent line), chevron (the\nexpander's box), check (the checkbox), icon, name, rename (the rename\nfield), count (the ticked-children badge), meta, modified, size, branch\n(the list of children)."
+    "description": "Classes for the row's parts, handed down to the rows under it: root (the\nlist item), row (the tree item), guide (an indent line), chevron (the\nexpander's box), check (the checkbox), icon, name, rename (the rename\nfield), renameError (why the typed name cannot stand), count (the ticked-children badge), meta, modified, size, branch\n(the list of children)."
    },
    {
     "name": "rowSlot",
@@ -7851,6 +7863,7 @@
     "icon",
     "name",
     "rename",
+    "renameError",
     "count",
     "meta",
     "modified",

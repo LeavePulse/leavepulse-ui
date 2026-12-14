@@ -59,7 +59,7 @@ import { COMBOBOX_FIT, OPTION_ITEM, optionStagger, POPOVER_PANEL } from "./dropd
 import LpIcon from "./LpIcon.vue"
 import OptionContent from "./OptionContent.vue"
 import LpRollingText from "./LpRollingText.vue"
-import type { LpOptionBase, OptionSelection } from "./options"
+import { optionMatches, type LpOptionBase, type OptionSelection } from "./options"
 import { evictOldest, fitChips, toggledValues } from "./select"
 import { nodeWindow, useOutsideGuard, usePortalTarget } from "../composables/useView"
 import { useResizeObserver } from "../composables/useResizeObserver"
@@ -416,12 +416,9 @@ const comboModel = computed<SelectValue | SelectValue[] | undefined>(() => {
 const filtered = computed(() => {
   // Server-side mode: the parent already returns the matching options.
   if (serverSide.value) return allOptions.value
-  const q = query.value.trim().toLowerCase()
+  const q = query.value.trim()
   if (!props.searchable || !q) return allOptions.value
-  return allOptions.value.filter(
-    (o) =>
-      o.label.toLowerCase().includes(q) || o.description?.toLowerCase().includes(q),
-  )
+  return allOptions.value.filter((o) => optionMatches(o, q))
 })
 
 /* Options under their headings, groups in the order they first appear; one untitled group when none is named. */

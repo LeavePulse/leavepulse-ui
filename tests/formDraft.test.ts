@@ -303,3 +303,59 @@ describe("useFormDraft session", () => {
     expect(form.value.name).toBe("theirs")
   })
 })
+
+import { discardFormDraft, useDraftPeek } from "../src/composables/useFormDraft"
+
+describe("draft data and discarding without the form", () => {
+  test("data rides in the meta: the local index, the peek, the list and the remote store", async () => {
+    const remote = memoryRemote()
+    const form = ref({ name: "" })
+    const a = session(form, { storage: remote, debounceMs: 5, label: "Ban for @ada", data: () => ({ route: "ban", params: { id: 7 } }) })
+    a.start()
+    await tick()
+    form.value.name = "spam"
+    await tick()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(JSON.parse(store.get("lp.drafts.index")!).s.data).toEqual({ route: "ban", params: { id: 7 } })
+    expect(remote.items.get("s")!.meta.data).toEqual({ route: "ban", params: { id: 7 } })
+    const listed = await listFormDrafts("", { storage: remote })
+    expect(listed.find((d) => d.key === "s")!.meta).toMatchObject({ label: "Ban for @ada", data: { route: "ban", params: { id: 7 } } })
+    const peek = effectScope().run(() => useDraftPeek("s"))!
+    expect(peek.meta.value?.data).toEqual({ route: "ban", params: { id: 7 } })
+  })
+
+  test("empty or non-object data is left out", async () => {
+    for (const data of [{}, [], null]) {
+      store.clear()
+      const form = ref({ name: "" })
+      const a = session(form, { data: () => data })
+      a.start()
+      await tick()
+      form.value.name = "x"
+      await tick()
+      expect("data" in JSON.parse(store.get("s")!)).toBe(false)
+    }
+  })
+
+  test("discardFormDraft forgets a draft here and in the remote store, and a peek sees it go", async () => {
+    const remote = memoryRemote()
+    const form = ref({ name: "" })
+    const a = session(form, { storage: remote, debounceMs: 5 })
+    a.start()
+    await tick()
+    form.value.name = "keep me?"
+    await tick()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(remote.items.has("s")).toBe(true)
+    const peek = effectScope().run(() => useDraftPeek("s"))!
+    expect(peek.exists.value).toBe(true)
+    discardFormDraft("s", { storage: remote })
+    expect(store.has("s")).toBe(false)
+    expect(peek.exists.value).toBe(false)
+    expect(JSON.parse(store.get("lp.drafts.index")!).s).toBeUndefined()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(remote.items.has("s")).toBe(false)
+    discardFormDraft("")
+    discardFormDraft(null)
+  })
+})

@@ -32,6 +32,12 @@ export interface DraftMeta {
   base: string | null
   /** What the form is, in the app's words ("Ban for @ada"), for a list of unfinished work. */
   label?: string
+  /**
+   * The app's own facts about the draft, as plain JSON: where the form lives
+   * (a route name and its params), whose record it edits. Enough for a list
+   * of unfinished work to open the form again without a table of key patterns.
+   */
+  data?: Record<string, unknown>
 }
 
 export interface DraftRecord<T = unknown> {
@@ -73,6 +79,7 @@ export interface DraftEnvelope<T = unknown> {
   /** Present on drafts written by a session (`useFormDraft` with `source`). */
   base?: string | null
   label?: string
+  data?: Record<string, unknown>
   /** `true` written locally and not yet accepted by the remote store, `false` accepted; absent where there is no remote store. */
   pending?: boolean
 }
@@ -190,6 +197,7 @@ export function metaOf(envelope: DraftEnvelope): DraftMeta {
     savedAt: envelope.savedAt,
     base: envelope.base ?? null,
     ...(envelope.label ? { label: envelope.label } : {}),
+    ...(isData(envelope.data) ? { data: envelope.data } : {}),
   }
 }
 
@@ -200,7 +208,13 @@ export function envelopeOf(record: DraftRecord): DraftEnvelope {
     value: record.value,
     base: record.meta.base ?? null,
     ...(record.meta.label ? { label: record.meta.label } : {}),
+    ...(isData(record.meta.data) ? { data: record.meta.data } : {}),
   }
+}
+
+/** A plain object with at least one field: what `data` must be to be kept. */
+export function isData(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0
 }
 
 const stampOf = (savedAt: string | undefined) => (savedAt ? Date.parse(savedAt) || 0 : 0)

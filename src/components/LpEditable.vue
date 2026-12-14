@@ -21,7 +21,8 @@ export type EditablePart = "root" | "display" | "placeholder" | "text" | "loader
  *   <LpEditable v-model="server.name" label="Server name" :save="rename" />
  *
  * Enter (Ctrl/⌘+Enter when `multiline`) or leaving the field commits; Escape
- * puts the old text back. A commit that changes nothing just closes.
+ * puts the old text back. A commit that changes nothing just closes. The app
+ * opens it itself through a ref: `editable.value?.edit()` (a "Rename" item).
  *
  * Saving is optimistic: the new text shows at once, dimmed with a spinner,
  * while `save` runs. If `save` throws, the field opens again holding what was
@@ -54,7 +55,7 @@ import LpShift from "./LpShift.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { joinMenus } from "./menuItems"
 import { useFieldMenu } from "../composables/useFieldMenu"
-import { blurIntoMenu } from "../composables/menuRoot"
+import { afterMenuCloses, blurIntoMenu } from "../composables/menuRoot"
 
 const sound = useSound()
 const props = withDefaults(
@@ -244,6 +245,19 @@ function onFieldKey(event: KeyboardEvent) {
     void commit(true)
   }
 }
+
+/*
+ * For the app: `edit()` opens the field as a click would, from a "Rename"
+ * menu item or a button beside the text. A menu that is closing hands focus
+ * back to its trigger, which would blur the new field and close it again, so
+ * the field opens once that is done. Does nothing while disabled, read-only
+ * or saving. `cancel()` closes an open field and puts the text back.
+ */
+function edit(): void {
+  if (!interactive.value || editing.value) return
+  afterMenuCloses(() => void open(), idle.value)
+}
+defineExpose({ edit, cancel: () => (editing.value ? cancel() : undefined) })
 
 // An outside change while editing (another tab renamed it) is not overwritten
 // by an old draft unnoticed: the draft follows when the person had not typed.

@@ -1,3 +1,4 @@
+import { matchesQuery } from "./tableFilter"
 import type { ToneName } from "./tone"
 
 /*
@@ -24,6 +25,27 @@ export interface LpOptionBase<V = string> {
   disabled?: boolean
   /** A colour dot before the label (a role's colour, a status): a tone name or any CSS colour. */
   color?: string
+  /**
+   * More words the option answers to in a search, never shown: other names,
+   * an id, a translation ("de", "Deutsch" on "German"). Searching controls
+   * match them as they match the label and the description.
+   */
+  keywords?: readonly string[]
+}
+
+/**
+ * Whether an option answers what was typed, as every searching control in the
+ * kit decides it: each word of the query appears somewhere in the label (the
+ * value when there is none), the description or the keywords, in any order,
+ * ignoring case and accents ("e" finds "ё" and "é"). An empty query matches all.
+ * For an app filtering its own list the same way, or on its server.
+ */
+export function optionMatches(
+  option: { value?: unknown; label?: string; description?: string; keywords?: readonly string[] },
+  query: string,
+): boolean {
+  const label = option.label ?? (option.value === undefined || option.value === null ? "" : String(option.value))
+  return matchesQuery([label, option.description ?? "", ...(option.keywords ?? [])].join("\n"), query)
 }
 
 /** A short tag beside an option's label ("Recommended", "Beta"): its words, or its words and an LpBadge tone. */

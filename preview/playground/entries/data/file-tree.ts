@@ -5,10 +5,22 @@ import type { EntryDef } from "../shared"
 export default {
   name: "FileTree",
   description:
-    "File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `expand` once). `checkable` turns it into a picker — tri-state folders, cascading ticks, and a rolled-up summary of what's selected. Arrows navigate, →/← expand, Space ticks.\n\n- Folders slide open beneath themselves: the branch grows while its rows fade and rise in, 18ms apart.\n- A hairline guide runs down every open branch under its folder's chevron; the branch holding the selection (or the pointer) brightens.\n- The selection is one highlight that glides between rows on a spring (bounce 30) and follows its row when folders above it fold.\n- `indent` (default 22px, 18..32) is how far each level steps in. Reduced motion lands everything at once.\n- Press a tick and sweep over rows to tick (or clear) the run; in `multiple`, hold a row and sweep to pick. Open \"resourcepacks\" (222 files): a big folder fills in a batch a frame instead of stalling.\n- Drag files from the desktop onto a row (`@drop-files`): the folder they land in is marked (a file's row marks its folder), empty space is the top level, and a closed folder held under the drag springs open. Here the dropped files are added to the tree.\n- Live listings patch `nodes` with `applyFileTreeDelta({ added, removed, changed })`: only the rows that changed render, an entry that appears grows in and one that goes shrinks out, and open folders, selection, focus and scroll stay. Try the buttons under the tree.",
+    "File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `expand` once). `checkable` turns it into a picker — tri-state folders, cascading ticks, and a rolled-up summary of what's selected. Arrows navigate, →/← expand, Space ticks.\n\n- Folders slide open beneath themselves: the branch grows while its rows fade and rise in, 18ms apart.\n- A hairline guide runs down every open branch under its folder's chevron; the branch holding the selection (or the pointer) brightens.\n- The selection is one highlight that glides between rows on a spring (bounce 30) and follows its row when folders above it fold.\n- `indent` (default 22px, 18..32) is how far each level steps in. Reduced motion lands everything at once.\n- Press a tick and sweep over rows to tick (or clear) the run; in `multiple`, hold a row and sweep to pick. Open \"resourcepacks\" (222 files): a big folder fills in a batch a frame instead of stalling.\n- Drag files from the desktop onto a row (`@drop-files`): the folder they land in is marked (a file's row marks its folder), empty space is the top level, and a closed folder held under the drag springs open. Here the dropped files are added to the tree.\n- Live listings patch `nodes` with `applyFileTreeDelta({ added, removed, changed })`: only the rows that changed render, an entry that appears grows in and one that goes shrinks out, and open folders, selection, focus and scroll stay. Try the buttons under the tree.\n\n**Titles, not files.** `renamable` puts F2 on a row; `canRename(node)` keeps it off rows the app cannot rename (here the read-only page and the group), and `validateRename(name, node, siblings)` replaces the file rules (no slash, no sibling's name) with the app's: these titles may hold a slash and repeat, and are refused only past 32 characters. Why a name is refused shows beside the field. `keywords` on a node are searched, never shown: search \"faq\" or \"onboarding\".",
   components: { LpButton, LpFileTree, LpSlider, LpSwitch },
   state: () => {
     const s = reactive({
+      pages: [
+        { id: "rules", name: "Rules / FAQ", kind: "file", keywords: ["faq", "chat rules"] },
+        { id: "guide", name: "Guides", kind: "dir", children: [
+          { id: "guide/first", name: "First shift", kind: "file", keywords: ["onboarding"] },
+          { id: "guide/first-2", name: "First shift", kind: "file", meta: "draft" },
+        ] },
+        { id: "policy", name: "Privacy policy", kind: "file", meta: "read-only" },
+      ] as FileNode[],
+      pageRenamed: "",
+      pagesOpen: ["guide"],
+      canRenamePage: (node: FileNode) => node.id !== "policy" && node.kind === "file",
+      validateTitle: (name: string) => (name.length > 32 ? "Up to 32 characters" : true),
       nodes: [
         {
           id: "/instance",
@@ -173,6 +185,19 @@ export default {
   </p>
   <p class="text-xs text-muted">drop-files event → {{ dropped || '—' }}</p>
   <p class="text-xs text-muted">summary event → {{ stats || '—' }}</p>
+  <p class="mt-4 text-sm font-medium text-ink">Titles, not files</p>
+  <div class="h-48 rounded-card border border-line bg-surface-raised p-2">
+    <LpFileTree
+      :nodes="pages"
+      searchable
+      renamable
+      :can-rename="canRenamePage"
+      :validate-rename="validateTitle"
+      v-model:expanded="pagesOpen"
+      @rename="(node, name) => ((node.name = name), (pageRenamed = node.id + ' → ' + name))"
+    />
+  </div>
+  <p class="text-xs text-muted">rename event → {{ pageRenamed || 'select a page, press F2' }}</p>
 </div>`,
   thumb: `<div class="w-64 rounded-card border border-line bg-surface-raised p-1.5">
   <LpFileTree

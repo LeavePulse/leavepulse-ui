@@ -50,7 +50,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { CLOSE_ICON, OPTION_ITEM, optionStagger, COMBOBOX_FIT, COMBOBOX_PANEL, POPOVER_PANEL } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
 import OptionContent from "./OptionContent.vue"
-import type { LpOptionBase, OptionSelection } from "./options"
+import { optionMatches, type LpOptionBase, type OptionSelection } from "./options"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
 export type AutocompleteOption = LpOptionBase<string>
@@ -168,12 +168,9 @@ const items = computed<AutocompleteOption[]>(() =>
 const typing = ref(false)
 
 const filtered = computed(() => {
-  const q = text.value.trim().toLowerCase()
+  const q = text.value.trim()
   if (!props.filter || !typing.value || !q) return items.value
-  return items.value.filter((o) => {
-    const hay = `${o.label ?? o.value} ${o.description ?? ""}`.toLowerCase()
-    return hay.includes(q)
-  })
+  return items.value.filter((o) => optionMatches(o, q))
 })
 
 const open = ref(false)

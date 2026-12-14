@@ -9,7 +9,7 @@ JSON token sets), and a composable block-layout canvas.
 - [Install](#install) and [Usage](#usage)
 - [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
-- [Guides](#guides): linked views, workspaces, forms, tables, clipboard, video, gestures and sideways rows, command palette
+- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, clipboard, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
 - [Develop](#develop) and [Releasing](#releasing)
 
@@ -392,6 +392,7 @@ const draft = useFormDraft({
   source: form,                                          // a ref, or { value, apply }
   omit: ["password"],                                    // never written
   label: () => `Ban for ${name.value}`,                  // for a list of unfinished work
+  data: () => ({ route: "ban", params: { id: userId.value } }), // where the form lives
 })
 function onOpen(record) { form.value = toForm(record); draft.start(record.updated_at) }
 async function save() { await api.save(form.value); draft.clear() }
@@ -409,7 +410,9 @@ async function save() { await api.save(form.value); draft.clear() }
   at the top of their body. Wording: the `draftNotice` label scope.
 - `useDraftPeek(key)` (reactive) and `hasFormDraft(key)` (a promise) see a
   waiting draft without mounting the form; `listFormDrafts(prefix)` lists
-  every unfinished form with its meta (time, base version, label).
+  every unfinished form with its meta (time, base version, label, and the
+  app's `data`: a route and its params, plain JSON), and
+  `discardFormDraft(key)` forgets one without its form ("Discard" on a row).
 - `useFormDraft({ key, value, dirty })` is the bare mechanism, as before.
 
 Drafts stay in the kit's storage on this device. To keep them across devices,
@@ -757,7 +760,18 @@ const shared = useCollaboration({ url: "wss://host/docs", room: "doc-42", user: 
   steps aside of a list marker and hides when its line scrolls under the
   sticky toolbar, checklists,
   callouts, toggles, columns, tables and images (resized by their edges,
-  centred, to a side or floated with text around, captioned).
+  centred, to a side or floated with text around, captioned; with no width
+  set a picture keeps its own size, never wider than the column).
+- Headings go from h1 to h6. `textPlugin({ headingLevels: [1, 2, 3] })`
+  narrows the menus; a heading outside the list, pasted, imported or already
+  stored, takes the deepest allowed level above it (`headingLevelFor`)
+  instead of turning into a paragraph. The stored level is never rewritten.
+- `renderDocument(source, { plugins })` writes a document as HTML without an
+  editor, through the editor's own nodes: from TipTap JSON, a `Y.Doc` or the
+  Yjs update bytes a server keeps (`documentJSON` gives the JSON). Headings
+  get the editor's ids, images keep their placement and caption inline; wrap
+  it in `.lp-rich-doc` for the editor's look in a print view. Needs a DOM
+  (pass `document` on a server).
 - Without `collaboration` it is a v-model over TipTap JSON. With it the
   document is a shared Yjs one over the standard y-websocket protocol, with
   carets, presence and unsent edits kept in IndexedDB. Until the shared
@@ -822,6 +836,35 @@ selected. It sits in the layout. On a phone, put it in an `LpDrawer`.
 on a screen edge, snap to other windows, `persist` for its place. It stays out
 of the modal stack and under dropdowns; it is not a window manager (no
 minimising, no taskbar).
+
+### Options and their search
+
+Every option-taking control shares `LpOptionBase` (`value`, `label`,
+`description`, `icon`, `image`, `color`, `disabled`, `keywords`). `keywords`
+are words an option answers to in a search and never shows: other names, an
+id, a translation.
+
+```ts
+const languages = [{ value: "de", label: "Deutsch", description: "German", keywords: ["de", "allemand"] }]
+```
+
+LpSelect (`searchable`, single or `multiple`), LpAutocomplete, LpTagsInput's
+suggestions, LpTreeSelect and LpFileTree's search (`keywords` on a node) find
+an option when every word typed appears in its label, description or
+keywords, in any order, ignoring case and accents ("е" finds "ё", "e" finds
+"é"). `optionMatches(option, query)` is that same test for an app filtering
+its own list.
+
+### Renaming in place
+
+`LpEditable` exposes `edit()` and `cancel()`: a "Rename" item in a menu opens
+the field (`editable.value?.edit()`), and it waits for a closing menu to hand
+focus back first. In `LpFileTree`, `renamable` puts F2 on rows,
+`canRename(node)` keeps it off the rows the app cannot rename, and
+`validateRename(name, node, siblings)` replaces the file rules (no slash, no
+sibling's name) with the app's: return a message to refuse. Why a name is
+refused shows beside the field (labels `renameEmpty`, `renameSeparator`,
+`renameDuplicate`).
 
 ### Forms: repeatable rows and clearable inputs
 

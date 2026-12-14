@@ -8,6 +8,7 @@ import type { InjectionKey, Ref } from "vue"
 import { clamp } from "../composables/clamp"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { formatBytes } from "./format"
+import { foldText } from "./tableFilter"
 
 /** Bumped by LpFileTree when it must reach a row a big branch has not mounted yet: every branch then mounts all its rows. */
 export const FILE_TREE_RENDER_ALL: InjectionKey<Ref<number>> = Symbol("lp-file-tree-render-all")
@@ -39,6 +40,8 @@ export interface FileNode {
   disabled?: boolean
   /** Right-click menu for this entry. */
   menu?: ContextMenuItemDef[]
+  /** More words a search finds this entry by, never shown (a title's other names, a tag). */
+  keywords?: readonly string[]
 }
 
 /** Directory icons are state-driven; files fall back to an extension map. */
@@ -348,7 +351,10 @@ export function ancestorIds(nodes: FileNode[], id: string): string[] {
 
 /** What narrows the tree. Every field is optional; all that are set must hold. */
 export interface FileTreeFilter {
-  /** Case-insensitive, against the entry's name and its path from the root. */
+  /**
+   * Against the entry's name, its path from the root and its `keywords`,
+   * ignoring case and accents ("e" finds "ё" and "é").
+   */
   query?: string
   kind?: FileNode["kind"]
   /** File extensions without the dot. A directory never matches one. */
@@ -392,8 +398,8 @@ export function isFilterEmpty(filter: FileTreeFilter | undefined): boolean {
 
 /** Whether one entry, at this path, passes the filter on its own. */
 export function matchesFilter(node: FileNode, path: string, filter: FileTreeFilter): boolean {
-  const needle = filter.query?.trim().toLowerCase()
-  if (needle && !node.name.toLowerCase().includes(needle) && !path.toLowerCase().includes(needle)) return false
+  const needle = filter.query?.trim() ? foldText(filter.query.trim()) : ""
+  if (needle && ![node.name, path, ...(node.keywords ?? [])].some((text) => foldText(text).includes(needle))) return false
   if (filter.kind && node.kind !== filter.kind) return false
   if (filter.extensions?.length) {
     if (node.kind !== "file") return false

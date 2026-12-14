@@ -4,7 +4,9 @@ import {
   draftRevision,
   draftSync,
   freshEnvelope,
+  isData,
   listDrafts,
+  metaOf,
   normalizeDraftKey,
   onOtherTab,
   readLocal,
@@ -85,6 +87,12 @@ interface StoreOptions {
   debounceMs?: number
   /** What this form is, in the app's words ("Ban for @ada"): kept in the draft's meta for a list of unfinished work. */
   label?: MaybeRefOrGetter<string | undefined>
+  /**
+   * The app's facts about this form, kept in the draft's meta as `data` (plain
+   * JSON): where it lives, so a list of unfinished work can open it again.
+   * `() => ({ route: "ban", params: { id } })`. Read on every write.
+   */
+  data?: MaybeRefOrGetter<Record<string, unknown> | undefined>
 }
 
 export interface UseFormDraftOptions<T> extends StoreOptions {
@@ -198,6 +206,7 @@ function useDraftCore<T>(options: CoreOptions<T>) {
     const key = options.key()
     if (!key) return null
     const label = toValue(options.label)
+    const data = toValue(options.data)
     const savedAt = new Date().toISOString()
     writeLocal(local, key, {
       version: ENVELOPE_VERSION,
@@ -205,6 +214,7 @@ function useDraftCore<T>(options: CoreOptions<T>) {
       value,
       ...(base !== undefined ? { base } : {}),
       ...(label ? { label } : {}),
+      ...(isData(data) ? { data: copy(data) } : {}),
       ...(sync ? { pending: true } : {}),
     })
     sync?.schedule(key)
@@ -604,7 +614,7 @@ export interface DraftPeek {
   /** A draft is waiting under the key: here, or in the remote store. */
   exists: ComputedRef<boolean>
   savedAt: ComputedRef<string | null>
-  /** Its meta (time, base version, label), the fresher copy's. */
+  /** Its meta (time, base version, label, data), the fresher copy's. */
   meta: ComputedRef<DraftMeta | null>
 }
 
@@ -636,7 +646,7 @@ export function useDraftPeek(key: MaybeRefOrGetter<FormDraftKey>, options: Draft
     const now = name()
     if (!now) return null
     const found = readLocal(local, now)
-    const here = found && freshEnvelope(found, maxAge) ? { savedAt: found.savedAt, base: found.base ?? null, ...(found.label ? { label: found.label } : {}) } : null
+    const here = found && freshEnvelope(found, maxAge) ? metaOf(found) : null
     const there = remote.value?.key === now ? remote.value.meta : null
     if (!here || !there) return here ?? there
     return Date.parse(there.savedAt) > Date.parse(here.savedAt) ? there : here
@@ -667,6 +677,20 @@ export async function hasFormDraft(key: FormDraftKey, options: DraftPeekOptions 
 export function listFormDrafts(prefix = "", options: Pick<DraftPeekOptions, "storage"> = {}): Promise<{ key: string; meta: DraftMeta }[]> {
   const { local, sync } = useStores(options)
   return listDrafts(local, sync?.remote, prefix)
+}
+
+/**
+ * Forget a draft without its form: "Discard" on a row of an "Unfinished"
+ * list. Gone from this device at once, from the remote store a moment later
+ * (retried like any write), and a peek on the key sees it go.
+ * Inside a component it sees the configured stores; outside, pass `storage`.
+ */
+export function discardFormDraft(key: FormDraftKey, options: Pick<DraftPeekOptions, "storage"> = {}): void {
+  const name = normalizeDraftKey(key)
+  if (!name) return
+  const { local, sync } = useStores(options)
+  removeLocal(local, name)
+  sync?.schedule(name, true)
 }
 
 

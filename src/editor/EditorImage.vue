@@ -3,6 +3,11 @@
  * An image the writer can place: its width dragged from either edge, where it
  * sits (one row of IMAGE_LAYOUTS: centred, to a side, or floated with the text
  * running around it) and a caption edited where it stands.
+ *
+ * With no width stored it keeps its own size, never wider than the column: an
+ * icon or a small scheme is not stretched and blurred. The caption then takes
+ * the picture's width (`width: 0; min-width: 100%`) rather than widening it,
+ * and no less than 8rem, centred under a picture narrower than that.
  */
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/vue-3"
 import { computed, nextTick, ref, watch } from "vue"
@@ -94,9 +99,9 @@ function resize(event: PointerEvent, side: -1 | 1) {
 </script>
 
 <template>
-  <NodeViewWrapper class="lp-image" :class="[layout.box, draft === null && 'transition-[width] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none']" :style="width ? { width: `${width}%` } : undefined" data-drag-handle>
+  <NodeViewWrapper class="lp-image" :class="[layout.box, !width && 'w-fit max-w-full', draft === null && 'transition-[width] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none']" :style="width ? { width: `${width}%` } : undefined" data-drag-handle>
     <figure ref="figure" class="group/image relative m-0">
-      <img :src="node.attrs.src" :alt="node.attrs.alt ?? ''" class="block w-full" :class="selected && editable && 'lp-image-selected'" draggable="false" />
+      <img :src="node.attrs.src" :alt="node.attrs.alt ?? ''" class="block h-auto" :class="[width ? 'w-full' : 'max-w-full', selected && editable && 'lp-image-selected']" draggable="false" />
       <template v-if="editable">
         <div
           class="absolute top-2 opacity-0 transition-opacity duration-(--duration-fast) group-hover/image:opacity-100"
@@ -118,19 +123,22 @@ function resize(event: PointerEvent, side: -1 | 1) {
       <figcaption
         v-if="editable || node.attrs.caption"
         class="mt-1.5 text-center text-sm text-muted transition-opacity duration-(--duration-fast)"
+        :style="width ? undefined : { width: 0, minWidth: '100%' }"
         :class="editable && !node.attrs.caption && !selected && 'opacity-0 group-hover/image:opacity-100 focus-within:opacity-100'"
         contenteditable="false"
       >
-        <LpEditable
-          v-if="editable"
-          :model-value="node.attrs.caption ?? ''"
-          :placeholder="text.caption"
-          :label="text.caption"
-          size="sm"
-          trim
-          :save="(value: string) => updateAttributes({ caption: value })"
-        />
-        <template v-else>{{ node.attrs.caption }}</template>
+        <div :class="!width && 'relative left-1/2 w-full min-w-32 -translate-x-1/2'">
+          <LpEditable
+            v-if="editable"
+            :model-value="node.attrs.caption ?? ''"
+            :placeholder="text.caption"
+            :label="text.caption"
+            size="sm"
+            trim
+            :save="(value: string) => updateAttributes({ caption: value })"
+          />
+          <template v-else>{{ node.attrs.caption }}</template>
+        </div>
       </figcaption>
     </figure>
   </NodeViewWrapper>

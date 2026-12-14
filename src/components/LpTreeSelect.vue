@@ -9,6 +9,8 @@ export interface TreeSelectNode {
   icon?: string
   children?: TreeSelectNode[]
   disabled?: boolean
+  /** More words the search finds it by, never shown (as on LpSelect's options). */
+  keywords?: readonly string[]
 }
 
 /** Wording of LpTreeSelect. */
@@ -108,6 +110,7 @@ const mapped = computed(() => {
         kind: branch ? "dir" : "file",
         icon: item.icon,
         disabled: item.disabled,
+        keywords: item.keywords,
         children: branch ? map(item.children!) : undefined,
         menu: branch
           ? [

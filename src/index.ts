@@ -49,6 +49,7 @@ export type { ShellLayout, ShellSide } from "./components/shellLayout"
 export type { AdaptiveNav, NavBreakpoint, NavMode, ShellDensity } from "./components/appShell"
 export { default as LpAutocomplete } from "./components/LpAutocomplete.vue"
 export type { AutocompleteLabels, AutocompleteOption, AutocompleteSelection, AutocompletePart } from "./components/LpAutocomplete.vue"
+export { optionMatches } from "./components/options"
 export type { LpOptionBase, OptionBadge, OptionSelection } from "./components/options"
 export { default as LpAvatar, type AvatarPart } from "./components/LpAvatar.vue"
 export { default as LpAvatarGroup, type AvatarGroupPart } from "./components/LpAvatarGroup.vue"
@@ -543,7 +544,7 @@ export type { UseRevealedValue, UseRevealedValueOptions } from "./composables/us
 export { useAsyncTask } from "./composables/useAsyncTask"
 export { useRovingFocus } from "./composables/useRovingFocus"
 export type { RovingItem, UseRovingFocusOptions } from "./composables/useRovingFocus"
-export { hasFormDraft, listFormDrafts, useDraftPeek, useFormDraft } from "./composables/useFormDraft"
+export { discardFormDraft, hasFormDraft, listFormDrafts, useDraftPeek, useFormDraft } from "./composables/useFormDraft"
 export type {
   DraftNoticeModel,
   DraftPeek,

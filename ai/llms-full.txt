@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.121.0
+# @leavepulse/ui 0.122.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -3500,7 +3500,8 @@ as plain text; a click, Enter or F2 turns that same text into a field.
   <LpEditable v-model="server.name" label="Server name" :save="rename" />
 
 Enter (Ctrl/⌘+Enter when `multiline`) or leaving the field commits; Escape
-puts the old text back. A commit that changes nothing just closes.
+puts the old text back. A commit that changes nothing just closes. The app
+opens it itself through a ref: `editable.value?.edit()` (a "Rename" item).
 
 Saving is optimistic: the new text shows at once, dimmed with a spinner,
 while `save` runs. If `save` throws, the field opens again holding what was
@@ -3542,7 +3543,12 @@ Parts (`ui` prop, lpConfig({ ui: { editable } }), [data-part]): root, display, p
 Example (Editable):
 ```vue
 <div class="flex w-96 flex-col gap-4">
-  <h2 class="text-2xl font-semibold tracking-tight"><LpEditable v-model="page" label="Page title" size="inherit" :save="save" /></h2>
+  <div class="flex items-center gap-2">
+    <h2 class="min-w-0 flex-1 text-2xl font-semibold tracking-tight"><LpEditable ref="title" v-model="page" label="Page title" size="inherit" :save="save" /></h2>
+    <LpDropdownMenu :items="[{ label: 'Rename', icon: 'lucide:pencil', onSelect: () => $refs.title.edit() }]">
+      <template #trigger><LpButton size="sm" variant="ghost" icon="lucide:ellipsis" aria-label="Page actions" /></template>
+    </LpDropdownMenu>
+  </div>
   <div class="flex items-center gap-2">
     <LpEditable v-model="name" label="Server name" :save="save" :validate="validate" size="lg" class="font-semibold" required />
     <LpBadge tone="success" size="sm" dot>Online</LpBadge>
@@ -3802,9 +3808,11 @@ Props:
 - movable?: boolean — Drag rows onto a folder. Emits `move`; the app changes `nodes`. Mouse only.
 - dropTarget?: ((node: FileNode) => FileNode | null) — Where files dragged from the desktop onto a row land (`drop-files`): the folder to mark and hand over, or null when they cannot land there (no mark, no drop). Without it a folder takes them and a file hands them to its folder. The empty space around the rows is the top level.
 - renamable?: boolean — F2 renames the focused row in place. Emits `rename`; the app changes `nodes`.
+- canRename?: ((node: FileNode) => boolean) — Which rows F2 (and the exposed `rename(id)`) can rename, with `renamable`: a row the viewer may only read, a group that is not an entry. Default every row that is not `disabled`.
+- validateRename?: ((name: string, node: FileNode, siblings: readonly FileNode[]) => string | true | void | null | undefined) — Checks a typed name as it is typed: return a message to refuse it (shown beside the field; Enter stays), anything else to accept. Default: no slash or backslash in it and no name a sibling already has, right for files and wrong for titles. An empty name is refused either way; an unchanged one is not checked.
 - virtual?: boolean — Render only the rows in view. See the note above on what it changes.
 - rowHeight?: number = DEFAULT_ROW_HEIGHT — Height of every row in `virtual` mode, in px.
-- ui?: Partial<Record<FileTreePart, string>> — Classes per part: root, skeleton (a placeholder row while loading), search (the field), breadcrumbs, empty (the empty state), scroller (the scroll area), glide (the selection's sliding highlight), tree (the list), summary (the selection line under it); and each row's: item (its <li>), row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch (an open folder's list).
+- ui?: Partial<Record<FileTreePart, string>> — Classes per part: root, skeleton (a placeholder row while loading), search (the field), breadcrumbs, empty (the empty state), scroller (the scroll area), glide (the selection's sliding highlight), tree (the list), summary (the selection line under it); and each row's: item (its <li>), row, guide, chevron, check, icon, name, rename, renameError (why a typed name cannot stand), count, meta, modified, size, branch (an open folder's list).
 
 Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; collapse [node: FileNode]; summary [summary: FileTreeSummary]; update:expanded [ids: string[]]; rename [node: FileNode, name: string]; update:selected [id: string]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
 
@@ -3849,6 +3857,19 @@ Example (FileTree):
   </p>
   <p class="text-xs text-muted">drop-files event → {{ dropped || '—' }}</p>
   <p class="text-xs text-muted">summary event → {{ stats || '—' }}</p>
+  <p class="mt-4 text-sm font-medium text-ink">Titles, not files</p>
+  <div class="h-48 rounded-card border border-line bg-surface-raised p-2">
+    <LpFileTree
+      :nodes="pages"
+      searchable
+      renamable
+      :can-rename="canRenamePage"
+      :validate-rename="validateTitle"
+      v-model:expanded="pagesOpen"
+      @rename="(node, name) => ((node.name = name), (pageRenamed = node.id + ' → ' + name))"
+    />
+  </div>
+  <p class="text-xs text-muted">rename event → {{ pageRenamed || 'select a page, press F2' }}</p>
 </div>
 ```
 
@@ -3895,16 +3916,16 @@ Props:
 - posInSet?: number
 - movable?: boolean — Rows can be dragged; the root decides where they land.
 - dropTargetId?: string
-- renamingId?: string — The row being renamed, the text in its field and whether that text can stand.
+- renamingId?: string — The row being renamed, the text in its field and why that text cannot stand (empty: it can).
 - renameValue?: string
-- renameInvalid?: boolean
+- renameError?: string
 - renameLabel?: string
-- ui?: Partial<Record<FileTreeNodePart, string>> — Classes for the row's parts, handed down to the rows under it: root (the list item), row (the tree item), guide (an indent line), chevron (the expander's box), check (the checkbox), icon, name, rename (the rename field), count (the ticked-children badge), meta, modified, size, branch (the list of children).
+- ui?: Partial<Record<FileTreeNodePart, string>> — Classes for the row's parts, handed down to the rows under it: root (the list item), row (the tree item), guide (an indent line), chevron (the expander's box), check (the checkbox), icon, name, rename (the rename field), renameError (why the typed name cannot stand), count (the ticked-children badge), meta, modified, size, branch (the list of children).
 - rowSlot?: Slot<FileTreeRowSlotProps> — The tree's `row` slot, handed down as a prop rather than forwarded as a slot. A forwarded slot is marked dynamic whenever the tree itself was given none, and Vue then re-renders every child of a row each time the row renders: a big folder mounting a batch a frame re-rendered every row it already had, each batch. A prop changes only when the slot does.
 
 Events: toggle [node: FileNode]; select [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []; paint-press [node: FileNode, event: PointerEvent, on: "row" | "tick"]
 
-Parts (`ui` prop, lpConfig({ ui: { fileTreeNode } }), [data-part]): root, row, guide, chevron, check, icon, name, rename, count, meta, modified, size, branch
+Parts (`ui` prop, lpConfig({ ui: { fileTreeNode } }), [data-part]): root, row, guide, chevron, check, icon, name, rename, renameError, count, meta, modified, size, branch
 
 ## LpFormField
 
@@ -8393,6 +8414,13 @@ Example (RichEditor):
     </div>
   </div>
 </div>
+<section class="flex flex-col gap-2">
+  <div class="flex items-center gap-2">
+    <LpButton size="sm" variant="soft" icon="lucide:file-code" @click="exportHtml">Render to HTML</LpButton>
+    <span class="text-xs text-muted">{{ exported ? exported.length + " characters of HTML, drawn below with the editor's look" : "renderDocument, no editor involved" }}</span>
+  </div>
+  <div v-if="exported" class="lp-rich-doc max-h-96 overflow-auto rounded-card border border-line" v-html="exported" />
+</section>
 <section class="flex max-w-lg flex-col gap-2">
   <p class="text-sm font-medium text-ink">Message with pictures</p>
   <LpRichEditor v-model="message" v-model:files="pictures" variant="field" :plugins="messagePlugins" :rows="2" placeholder="Write a message, paste a screenshot in the middle of it…" />
@@ -8877,6 +8905,7 @@ Example (Select):
   <LpSelect v-model="team" :options="people" multiple clearable @change="toggled = $event" />
   <p class="text-xs text-muted">last toggled: {{ toggled || "—" }}</p>
   <LpSelect v-model="value" :options="options" searchable clearable placeholder="Pick a region" />
+  <LpSelect v-model="language" :options="languages" searchable clearable placeholder="Language (try German or allemand)" />
   <LpSelect v-model="pageSize" :options="sizes" />
   <p class="text-xs text-muted">numeric value: {{ pageSize }} ({{ typeof pageSize }})</p>
   <LpSelect
