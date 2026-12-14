@@ -6,6 +6,9 @@ export type TaskBadgeLabels = {
   idle: string
   clear: string
 }
+
+/** The badge's parts, for its `ui` prop, `lpConfig({ ui: { taskBadge } })` and `[data-part]` CSS. */
+export type TaskBadgePart = "root" | "count" | "panel" | "header" | "title" | "clear" | "list"
 </script>
 
 <script setup lang="ts">
@@ -31,6 +34,7 @@ import LpLoader from "./LpLoader.vue"
 import LpPopover from "./LpPopover.vue"
 import LpTaskList, { type TaskListLabels } from "./LpTaskList.vue"
 import { useLabels } from "../composables/useLpConfig"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { backgroundTasks, type TaskStore } from "../composables/useBackgroundTasks"
 
 const props = defineProps<{
@@ -38,7 +42,23 @@ const props = defineProps<{
   store?: TaskStore
   labels?: Partial<TaskBadgeLabels>
   listLabels?: Partial<TaskListLabels>
+  /** Classes per part, over the theme's and lpConfig's (see TaskBadgePart). */
+  ui?: UiOverrides<TaskBadgePart>
 }>()
+
+const ui = useUi<TaskBadgePart>(
+  "taskBadge",
+  () => ({
+    root: "",
+    count: "tabular-nums text-xs",
+    panel: "flex w-80 max-h-[min(24rem,var(--reka-popover-content-available-height,24rem))] flex-col overflow-hidden p-2",
+    header: "flex shrink-0 items-center justify-between gap-2 px-1",
+    title: "text-sm font-medium text-ink",
+    clear: "",
+    list: "min-h-0 flex-1 overflow-y-auto",
+  }),
+  () => props.ui,
+)
 
 const labels = useLabels<TaskBadgeLabels>(
   "taskBadge",
@@ -60,23 +80,24 @@ const name = computed(() => (active.value ? labels.value.running.replace("{count
 </script>
 
 <template>
-  <LpPopover v-if="items.length" align="end" panel-class="flex w-80 max-h-[min(24rem,var(--reka-popover-content-available-height,24rem))] flex-col overflow-hidden p-2" :aria-label="labels.title">
+  <LpPopover v-if="items.length" align="end" :panel-class="ui.panel" :aria-label="labels.title">
     <template #trigger>
-      <LpButton variant="ghost" size="sm" :aria-label="`${labels.title}: ${name}`" :title="name" data-lp-task-badge>
+      <LpButton variant="ghost" size="sm" :class="ui.root || undefined" :aria-label="`${labels.title}: ${name}`" :title="name" data-lp-task-badge>
         <LpLoader v-if="active" size="sm" />
         <LpIcon v-else :name="failed ? 'lucide:circle-alert' : 'lucide:circle-check'" :size="16" :class="failed ? 'text-danger' : 'text-action'" />
-        <span v-if="active" class="tabular-nums text-xs">{{ active }}</span>
+        <span v-if="active" :class="ui.count" data-part="count">{{ active }}</span>
       </LpButton>
     </template>
     <div class="flex min-h-0 flex-1 flex-col gap-2">
-      <div class="flex shrink-0 items-center justify-between gap-2 px-1">
-        <span class="text-sm font-medium text-ink">{{ labels.title }}</span>
-        <LpButton v-if="finished" variant="ghost" size="xs" @click="store.clearFinished()">{{ labels.clear }}</LpButton>
+      <div :class="ui.header" data-part="header">
+        <span :class="ui.title" data-part="title">{{ labels.title }}</span>
+        <LpButton v-if="finished" variant="ghost" size="xs" :class="ui.clear || undefined" data-part="clear" @click="store.clearFinished()">{{ labels.clear }}</LpButton>
       </div>
       <LpTaskList
         :items="items"
         :labels="listLabels"
-        class="min-h-0 flex-1 overflow-y-auto"
+        :class="ui.list"
+        data-part="list"
         @cancel="store.cancel"
         @retry="store.retry"
         @remove="store.remove"
