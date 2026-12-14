@@ -6219,6 +6219,38 @@
    ]
   }
  },
+ "LpDraftNotice": {
+  "props": [
+   {
+    "name": "draft",
+    "type": "DraftNoticeModel | null | undefined",
+    "required": false,
+    "description": "The session from `useFormDraft({ source })`. Nothing is shown without one."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<DraftNoticeLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<DraftNoticePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the folding box), offer (the alert), restored (the quiet line), actions."
+   }
+  ],
+  "events": [],
+  "slots": [],
+  "ui": {
+   "key": "draftNotice",
+   "parts": [
+    "root",
+    "offer",
+    "restored",
+    "actions"
+   ]
+  }
+ },
  "LpDrawer": {
   "props": [
    {
@@ -6422,6 +6454,12 @@
     "name": "labels",
     "type": "Partial<DrawerLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "draft",
+    "type": "DraftNoticeModel | null | undefined",
+    "required": false,
+    "description": "A `useFormDraft` session: its LpDraftNotice is drawn at the top of the\nbody (Restore / Discard for a waiting draft, a quiet line after one was\nput back) and folds away when there is nothing to say."
    },
    {
     "name": "closable",
@@ -11470,6 +11508,12 @@
     "name": "labels",
     "type": "Partial<ModalLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "draft",
+    "type": "DraftNoticeModel | null | undefined",
+    "required": false,
+    "description": "A `useFormDraft` session: its LpDraftNotice is drawn at the top of the\nbody (Restore / Discard for a waiting draft, a quiet line after one was\nput back) and folds away when there is nothing to say."
    },
    {
     "name": "closable",
@@ -20428,10 +20472,28 @@
     "name": "listLabels",
     "type": "Partial<TaskListLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TaskBadgePart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part, over the theme's and lpConfig's (see TaskBadgePart)."
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "taskBadge",
+   "parts": [
+    "root",
+    "count",
+    "panel",
+    "header",
+    "title",
+    "clear",
+    "list"
+   ]
+  }
  },
  "LpTaskList": {
   "props": [

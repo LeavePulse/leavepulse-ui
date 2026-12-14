@@ -7,7 +7,7 @@ JSON token sets), and a composable block-layout canvas.
 ## Contents
 
 - [Install](#install) and [Usage](#usage)
-- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, prop check, WebKitGTK glass, scrollbars
+- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
 - [Guides](#guides): linked views, workspaces, forms, tables, clipboard, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
@@ -381,6 +381,56 @@ palette). Opt into the theme's colour the same way:
 @import "@leavepulse/ui/selection.css"; /* after the tokens — reads --color-brand */
 ```
 
+### Unfinished forms: drafts
+
+`useFormDraft({ key, source })` keeps a form across reloads, closed tabs and
+expired sessions, and runs the session a dialog needs:
+
+```ts
+const draft = useFormDraft({
+  key: () => open.value && `draft:ban:${userId.value}`, // empty: off
+  source: form,                                          // a ref, or { value, apply }
+  omit: ["password"],                                    // never written
+  label: () => `Ban for ${name.value}`,                  // for a list of unfinished work
+})
+function onOpen(record) { form.value = toForm(record); draft.start(record.updated_at) }
+async function save() { await api.save(form.value); draft.clear() }
+```
+```vue
+<LpModal v-model:open="open" title="Ban" :draft="draft">…</LpModal>
+```
+
+- A draft begun from the same version is put back by itself (`state:
+  "restored"`, with "Reset draft"); from another version it is offered
+  (`"offered"`, Restore / Discard), and nothing is written over it until the
+  person answers. `drop()` after a restore goes back to the snapshot taken by
+  `start()`; a form edited back to where it started leaves no draft.
+- `LpDraftNotice :draft` draws that anywhere; `LpModal` and `LpDrawer` draw it
+  at the top of their body. Wording: the `draftNotice` label scope.
+- `useDraftPeek(key)` (reactive) and `hasFormDraft(key)` (a promise) see a
+  waiting draft without mounting the form; `listFormDrafts(prefix)` lists
+  every unfinished form with its meta (time, base version, label).
+- `useFormDraft({ key, value, dirty })` is the bare mechanism, as before.
+
+Drafts stay in the kit's storage on this device. To keep them across devices,
+hand in the app's own store:
+
+```ts
+app.use(lpConfig({ drafts: { storage: {
+  get: (key) => api.drafts.get(key),            // DraftRecord | null
+  set: (key, value, meta) => api.drafts.put(key, { value, meta }),
+  delete: (key) => api.drafts.delete(key),
+  list: (prefix) => api.drafts.list(prefix),    // [{ key, meta }]
+} } }))
+```
+
+Every change still lands locally at once and reaches the store after a pause
+(`debounceMs`, 800 by default). A store that fails keeps the local copy,
+marked unsent, and is retried (backing off, and at once when the browser is
+back online). On opening, the fresher copy wins by `meta.savedAt`; a copy that
+changed on another device or tab while the form is open is offered, never
+merged or overwritten in silence.
+
 ## Components
 
 The list below is generated from the sources (`bun run gen:readme`),
@@ -389,7 +439,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-222 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+223 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (46)</summary>
@@ -444,7 +494,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Forms</b> (48)</summary>
+<summary><b>Forms</b> (49)</summary>
 
 - `LpAddressInput`: Postal address form — street, optional second line, city, postcode and country — with live suggestions on the text fields and a button that opens a map to drop a pin instead of typing.
 - `LpAutocomplete`: Free-text autocomplete — a text field that suggests as you type but never forces a choice.
@@ -456,6 +506,7 @@ from the comment that opens the component.
 - `LpConfigForm`: A structured editor for a configuration file: each key a field of its type (a switch, a number, a choice, a list, a map, or the raw text for what the catalogue does not know), grouped into folding…
 - `LpDatePicker`: Date field + calendar popover.
 - `LpDateRangePicker`: Range field + popover: presets on one side, a range calendar on the other.
+- `LpDraftNotice`: What a `useFormDraft` session is doing, said where the form starts.
 - `LpDropzone`: A place to put files: drop them, click to browse, or paste from the clipboard.
 - `LpEditable`: Text that is edited where it stands: a server's name in its header, a channel's topic, a note on a row.
 - `LpFormField`: Form-control wrapper: label + the control (default slot) + hint/error.

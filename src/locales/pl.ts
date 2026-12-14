@@ -157,6 +157,7 @@ export const pl: KitLabels = {
     endTime: "Godzina końca",
   },
   drawer: { close: "Zamknij" },
+  draftNotice: { found: "Niezapisany szkic", foundHint: "Zapisano {when}. Nowe zmiany nie są zapisywane, dopóki nie wybierzesz.", restored: "Przywrócono szkic zapisany {when}", restore: "Przywróć", discard: "Odrzuć", reset: "Cofnij szkic" },
   dropzone: {
     orLink: "lub link",
     placeholder: "https://…",

@@ -158,6 +158,7 @@ export const ru: KitLabels = {
     endTime: "Время окончания",
   },
   drawer: { close: "Закрыть" },
+  draftNotice: { found: "Несохранённый черновик", foundHint: "Сохранён {when}. Новые правки не сохраняются, пока вы не выберете.", restored: "Восстановлен черновик, сохранённый {when}", restore: "Восстановить", discard: "Выбросить", reset: "Сбросить черновик" },
   dropzone: {
     orLink: "или ссылка",
     placeholder: "https://…",

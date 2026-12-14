@@ -183,6 +183,7 @@ export {
   subtreeSize,
 } from "./components/fileTree"
 export { default as LpFieldNotice, type FieldNoticePart } from "./components/LpFieldNotice.vue"
+export { default as LpDraftNotice, DRAFT_NOTICE_LABELS, type DraftNoticeLabels, type DraftNoticePart } from "./components/LpDraftNotice.vue"
 export { default as LpFormField } from "./components/LpFormField.vue"
 export type { FormFieldPart } from "./components/LpFormField.vue"
 export { default as LpIcon } from "./components/LpIcon.vue"
@@ -542,8 +543,20 @@ export type { UseRevealedValue, UseRevealedValueOptions } from "./composables/us
 export { useAsyncTask } from "./composables/useAsyncTask"
 export { useRovingFocus } from "./composables/useRovingFocus"
 export type { RovingItem, UseRovingFocusOptions } from "./composables/useRovingFocus"
-export { useFormDraft } from "./composables/useFormDraft"
-export type { UseFormDraft, UseFormDraftOptions } from "./composables/useFormDraft"
+export { hasFormDraft, listFormDrafts, useDraftPeek, useFormDraft } from "./composables/useFormDraft"
+export type {
+  DraftNoticeModel,
+  DraftPeek,
+  DraftPeekOptions,
+  DraftSource,
+  DraftState,
+  FormDraftKey,
+  FormDraftSession,
+  FormDraftSessionOptions,
+  UseFormDraft,
+  UseFormDraftOptions,
+} from "./composables/useFormDraft"
+export type { DraftMeta, DraftRecord, DraftStorage, DraftsConfig } from "./composables/draftStorage"
 export { DEFAULT_MASK_TOKENS, applyMask, maskDelete, parseMask, useInputMask } from "./composables/useInputMask"
 export type { MaskOptions, MaskResult, MaskSpec, MaskToken, MaskTokens, UseInputMaskOptions } from "./composables/useInputMask"
 export { deepEqual, schemaErrors, useForm } from "./composables/useForm"

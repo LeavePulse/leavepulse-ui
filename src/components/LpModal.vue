@@ -36,6 +36,8 @@ import { useShift } from "../composables/useShift"
 import { MODAL_MAX_HEIGHT, useModalLayer } from "./modalDepth"
 import { CLOSE_ICON } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
+import LpDraftNotice from "./LpDraftNotice.vue"
+import type { DraftNoticeModel } from "../composables/useFormDraft"
 import LpScrollArea from "./LpScrollArea.vue"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
@@ -127,6 +129,12 @@ const props = withDefaults(
      */
     history?: OverlayHistoryMode
     labels?: Partial<ModalLabels>
+    /**
+     * A `useFormDraft` session: its LpDraftNotice is drawn at the top of the
+     * body (Restore / Discard for a waiting draft, a quiet line after one was
+     * put back) and folds away when there is nothing to say.
+     */
+    draft?: DraftNoticeModel | null
     /** Show the close button in the header (the default). Escape and the scrim still close it unless `dismissible` is false. */
     closable?: boolean
     /** Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside. */
@@ -412,6 +420,7 @@ const guardOutside = useOutsideGuard()
     :history="history"
     :closable="closable"
     :glass="glass"
+    :draft="draft"
     v-bind="$attrs"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
@@ -548,7 +557,7 @@ const guardOutside = useOutsideGuard()
           :class="mergeClass('flex min-h-0 flex-1 flex-col overflow-hidden', ui.body)"
           data-part="body"
         >
-          <slot :close="close" />
+          <LpDraftNotice v-if="draft" :draft="draft" class="shrink-0" /><slot :close="close" />
         </div>
         <!-- While the panel is still growing it is briefly shorter than the body
              it already holds, so the scroll area raises a bar for an overflow
@@ -559,7 +568,7 @@ const guardOutside = useOutsideGuard()
           class="min-h-0 flex-1 text-sm text-ink/90"
           :class="resizing ? '[&_[data-scrollbarimpl]]:invisible' : ''"
         >
-          <div :class="ui.body" data-part="body"><slot :close="close" /></div>
+          <div :class="ui.body" data-part="body"><LpDraftNotice v-if="draft" :draft="draft" class="shrink-0" /><slot :close="close" /></div>
         </LpScrollArea>
 
         <footer v-if="$slots.footer" :class="ui.footer" data-part="footer">

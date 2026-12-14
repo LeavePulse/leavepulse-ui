@@ -88,3 +88,37 @@ for (const scroll of ["document", "region"] as const) {
     await expect.poll(async () => (await place()).gap).toBe(0)
   })
 }
+
+/*
+ * The banner strip the page scrolls under: the shell's surface lies beneath
+ * the banner's translucent tint, so nothing of the page shows through it, and
+ * once the page is under it a line and a shadow mark its edge.
+ */
+const TONES = ["brand", "neutral", "success", "warning", "danger"]
+for (const theme of ["light", "dark", "paper", "paperDark"]) {
+  test(`the sticky banner strip is opaque in every tone (${theme})`, async ({ page }) => {
+    for (const [i, tone] of TONES.entries()) {
+      const look = i % 2 ? "&look=soft" : ""
+      await page.goto(`/tests/browser/?scenario=shell-scroll&scroll=document&page=a&banner&tone=${tone}&theme=${theme}${look}`)
+      const strip = page.locator("[data-part=banner]")
+      await expect(strip.getByText("No connection")).toBeVisible()
+      const alpha = await strip.evaluate((el) => {
+        const c = getComputedStyle(el).backgroundColor
+        const m = /rgba?\(([^)]+)\)|color\(srgb ([^)]+)\)/.exec(c)
+        const parts = (m?.[1] ?? m?.[2] ?? "").split(/[\s,/]+/).filter(Boolean)
+        return parts.length > 3 ? Number(parts[3]) : 1
+      })
+      expect(alpha, `${tone} strip`).toBe(1)
+      expect(await strip.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none")
+      await page.mouse.move(800, 500)
+      await page.mouse.wheel(0, 1500)
+      await expect.poll(() => strip.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none")
+      // What is under the strip's middle is the banner, not the page scrolled beneath it.
+      const top = await page.evaluate(() => {
+        const r = document.querySelector("[data-part=banner]")!.getBoundingClientRect()
+        return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("[data-part=banner]")
+      })
+      expect(top).toBe(true)
+    }
+  })
+}

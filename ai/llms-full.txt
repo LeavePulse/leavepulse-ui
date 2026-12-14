@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.120.14
+# @leavepulse/ui 0.121.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -3143,6 +3143,50 @@ Example (Dock):
 </div>
 ```
 
+## LpDraftNotice
+
+import { LpDraftNotice } from "@leavepulse/ui"
+
+Section: Forms
+
+What a `useFormDraft` session is doing, said where the form starts. A draft
+waiting for an answer gets an alert with Restore and Discard; one that was
+put back by itself gets a quiet line with a way to undo it, because a form
+that silently fills itself in is unsettling unless it says so. Nothing in
+play, nothing shown: the notice folds away, and so does the space it took.
+
+LpModal and LpDrawer draw it themselves with their `draft` prop.
+
+Props:
+- draft?: DraftNoticeModel | null — The session from `useFormDraft({ source })`. Nothing is shown without one.
+- labels?: Partial<DraftNoticeLabels>
+- ui?: Partial<Record<DraftNoticePart, string>> — Classes for the parts: root (the folding box), offer (the alert), restored (the quiet line), actions.
+
+Parts (`ui` prop, lpConfig({ ui: { draftNotice } }), [data-part]): root, offer, restored, actions
+
+Example (DraftNotice):
+```vue
+<div class="flex min-h-[32rem] flex-col items-start justify-center gap-3">
+  <div class="flex items-center gap-2">
+    <LpButton icon="lucide:pencil" @click="edit">Edit profile</LpButton>
+    <LpButton variant="ghost" @click="elsewhere">Someone else saved</LpButton>
+    <LpBadge v-if="peek.exists" tone="info">Draft waiting</LpBadge>
+  </div>
+  <p class="text-xs text-muted">{{ record.name }} · {{ record.role }} · version {{ record.version }}</p>
+  <LpModal v-model:open="open" title="Edit profile" :draft="draft">
+    <div class="flex flex-col gap-3">
+      <LpInput v-model="form.name" label="Name" />
+      <LpInput v-model="form.role" label="Role" />
+      <LpPasswordInput v-model="form.password" label="New password" hint="Never kept in a draft." />
+    </div>
+    <template #footer="{ close }">
+      <LpButton variant="ghost" @click="close">Cancel</LpButton>
+      <LpButton @click="save">Save</LpButton>
+    </template>
+  </LpModal>
+</div>
+```
+
 ## LpDrawer
 
 import { LpDrawer } from "@leavepulse/ui"
@@ -3192,6 +3236,7 @@ Props:
 - fill?: boolean — The body fills the panel's height instead of scrolling as a whole: a flex column the content sizes itself in, for content that scrolls on its own — a log, an editor, a list beside a preview. Off, the body scrolls and its content keeps its natural height.
 - history?: OverlayHistoryMode = undefined — Browser Back closes it, and opening it adds a history entry. Unset follows `provideOverlayHistory` (off without one); `"reopen"` also opens it again on Forward; `false` keeps it out of history, for an overlay the app already drives from its route.
 - labels?: Partial<DrawerLabels>
+- draft?: DraftNoticeModel | null — A `useFormDraft` session: its LpDraftNotice is drawn at the top of the body (Restore / Discard for a waiting draft, a quiet line after one was put back) and folds away when there is nothing to say.
 - closable?: boolean = true — Show the close button in the header (the default).
 - ui?: Partial<Record<DrawerPart, string>> — Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer.
 
@@ -5982,6 +6027,7 @@ Props:
 - guard?: CloseGuard = undefined — Something would be lost by closing: `true` asks "Discard changes?" first (and warns on leaving the page), a function asks the app. Bind it to the form's state, `:guard="form.dirty"`. See `useCloseGuard`.
 - history?: OverlayHistoryMode = undefined — Browser Back closes it, and opening it adds a history entry. Unset follows `provideOverlayHistory` (off without one); `"reopen"` also opens it again on Forward; `false` keeps it out of history, for an overlay the app already drives from its route.
 - labels?: Partial<ModalLabels>
+- draft?: DraftNoticeModel | null — A `useFormDraft` session: its LpDraftNotice is drawn at the top of the body (Restore / Discard for a waiting draft, a quiet line after one was put back) and folds away when there is nothing to say.
 - closable?: boolean = true — Show the close button in the header (the default). Escape and the scrim still close it unless `dismissible` is false.
 - ui?: Partial<Record<ModalPart, string>> — Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside.
 - drawerBelow?: number | "md" | "sm" | "lg" — Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it opens as a bottom LpDrawer instead, with the same title, slots, guard and history: a sheet a thumb can reach and swipe away on a phone.
@@ -11247,6 +11293,9 @@ Props:
 - store?: TaskStore — The store to show; the shared `backgroundTasks` by default.
 - labels?: Partial<TaskBadgeLabels>
 - listLabels?: Partial<TaskListLabels>
+- ui?: Partial<Record<TaskBadgePart, string>> — Classes per part, over the theme's and lpConfig's (see TaskBadgePart).
+
+Parts (`ui` prop, lpConfig({ ui: { taskBadge } }), [data-part]): root, count, panel, header, title, clear, list
 
 Example (Task list):
 ```vue

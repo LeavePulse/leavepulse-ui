@@ -14,6 +14,7 @@ import type { Look } from "../looks/look"
 import type { SoundConfig } from "../sound/useSound"
 import { mergeUiConfig, type UiParts } from "./useUi"
 import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
+import type { DraftsConfig } from "./draftStorage"
 
 /*
  * App-wide kit configuration, said once at the root instead of on every call
@@ -38,6 +39,13 @@ export interface LpConfig {
    * desktop shell can hand in its own store. See `usePersisted`.
    */
   storage?: KitStorage
+  /**
+   * Where unfinished forms are kept (`useFormDraft`, LpInput's `draftKey`).
+   * Unset, drafts stay in `storage` on this device. A `storage` here (an
+   * app's API) keeps them across devices too: every change still lands
+   * locally at once, and goes to it a moment later. See `DraftStorage`.
+   */
+  drafts?: DraftsConfig
   /**
    * Show every kit label pseudo-localised ("Next" → "[Ñééẋţ]"): accented,
    * about a third longer, and bracketed. A development switch for checking a
@@ -114,6 +122,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     ...inner,
     linkComponent: inner.linkComponent ?? outer.linkComponent,
     storage: inner.storage ?? outer.storage,
+    drafts: outer.drafts || inner.drafts ? { ...outer.drafts, ...inner.drafts } : undefined,
     pseudoLocale: inner.pseudoLocale ?? outer.pseudoLocale,
     look: inner.look ?? outer.look,
     sound: outer.sound || inner.sound ? { ...outer.sound, ...inner.sound } : undefined,

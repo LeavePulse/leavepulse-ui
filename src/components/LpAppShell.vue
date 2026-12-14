@@ -391,10 +391,13 @@ useScrollMemory(
 
 const headerCollapsed = ref(false)
 const scrolledFar = ref(false)
+/* The page has scrolled under the banner strip: it draws its bottom edge. */
+const pageUnder = ref(false)
 const backToTopAfter = computed(() => (typeof props.backToTop === "number" ? props.backToTop : BACK_TO_TOP_AFTER_PX))
 let lastTop = 0
 
 function onScrolled(top: number, max: number) {
+  pageUnder.value = top > 0
   if (!props.headerCollapse && !props.backToTop) return
   if (props.headerCollapse) headerCollapsed.value = headerCollapsedAfter(headerCollapsed.value, lastTop, top, max)
   scrolledFar.value = top > backToTopAfter.value
@@ -556,7 +559,19 @@ const ui = useUi<AppShellPart>(
     page: pageClass.value,
     aside: asideClasses.value,
     // When the window scrolls it holds under the header, as the context nav does.
-    banner: mergeClass("flex shrink-0 flex-col", windowScrolls.value && "sticky z-(--z-sticky) top-(--lp-shell-header)"),
+    /*
+     * LpBanner is a translucent tint (the tone's quiet panel), which is right
+     * on a page and wrong on a strip the page scrolls under: the text showed
+     * through it. The strip lays the shell's own surface beneath the tint, as
+     * the header does, so the banner reads the same as at rest and nothing
+     * shows through; once the page is under it, a line and a soft shadow say
+     * where it ends. Empty (every banner folded away) it draws nothing.
+     */
+    banner: mergeClass(
+      "flex shrink-0 flex-col bg-surface transition-shadow duration-(--duration-fast) empty:shadow-none motion-reduce:transition-none",
+      windowScrolls.value && "sticky z-(--z-sticky) top-(--lp-shell-header)",
+      pageUnder.value && "shadow-[0_1px_0_var(--color-line),0_8px_16px_-12px_rgb(0_0_0/0.35)]",
+    ),
   }),
   () => props.ui,
 )

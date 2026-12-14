@@ -155,6 +155,7 @@ export const es: KitLabels = {
     endTime: "Hora de fin",
   },
   drawer: { close: "Cerrar" },
+  draftNotice: { found: "Borrador sin guardar", foundHint: "Guardado {when}. Los cambios nuevos no se guardan hasta que elijas.", restored: "Borrador restaurado, guardado {when}", restore: "Restaurar", discard: "Descartar", reset: "Deshacer borrador" },
   dropzone: {
     orLink: "o un enlace",
     placeholder: "https://…",

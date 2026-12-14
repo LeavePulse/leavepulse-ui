@@ -100,3 +100,206 @@ describe("useFormDraft", () => {
     expect(store.has("k")).toBe(false)
   })
 })
+
+import { nextTick } from "vue"
+import { hasFormDraft, listFormDrafts } from "../src/composables/useFormDraft"
+import type { DraftMeta, DraftRecord, DraftStorage } from "../src/composables/draftStorage"
+
+const tick = async () => {
+  await nextTick()
+  await nextTick()
+  await new Promise((r) => setTimeout(r, 0))
+}
+
+function memoryRemote() {
+  const items = new Map<string, DraftRecord>()
+  const remote = {
+    items,
+    down: false,
+    sets: 0,
+    async get(key: string) {
+      if (remote.down) throw new Error("offline")
+      return items.get(key) ?? null
+    },
+    async set(key: string, value: unknown, meta: DraftMeta) {
+      if (remote.down) throw new Error("offline")
+      remote.sets++
+      items.set(key, { value: JSON.parse(JSON.stringify(value)), meta: { ...meta } })
+    },
+    async delete(key: string) {
+      if (remote.down) throw new Error("offline")
+      items.delete(key)
+    },
+    async list(prefix?: string) {
+      return [...items].filter(([k]) => !prefix || k.startsWith(prefix)).map(([key, r]) => ({ key, meta: r.meta }))
+    },
+  }
+  return remote satisfies DraftStorage
+}
+
+function session<T extends object>(form: ReturnType<typeof ref<T>>, extra: Record<string, unknown> = {}) {
+  return effectScope().run(() => useFormDraft({ key: "s", source: form as never, ...extra }))! as unknown as {
+    state: { value: string }
+    savedAt: { value: string | null }
+    start: (v?: unknown) => void
+    restore: () => void
+    drop: () => void
+    clear: (v?: unknown) => void
+  }
+}
+
+describe("useFormDraft session", () => {
+  test("a draft from the same version is put back by itself; drop returns to the start", async () => {
+    const form = ref({ name: "", note: "" })
+    const a = session(form)
+    a.start(1)
+    await tick()
+    form.value.name = "Ada"
+    await tick()
+    expect(store.has("s")).toBe(true)
+
+    const again = ref({ name: "", note: "" })
+    const b = session(again)
+    b.start(1)
+    await tick()
+    expect(b.state.value).toBe("restored")
+    expect(again.value.name).toBe("Ada")
+    b.drop()
+    await tick()
+    expect(again.value.name).toBe("")
+    expect(store.has("s")).toBe(false)
+  })
+
+  test("a draft from another version is offered and held until answered", async () => {
+    const form = ref({ name: "" })
+    const a = session(form)
+    a.start("v1")
+    await tick()
+    form.value.name = "Old"
+    await tick()
+
+    const again = ref({ name: "Loaded" })
+    const b = session(again)
+    b.start("v2")
+    await tick()
+    expect(b.state.value).toBe("offered")
+    expect(again.value.name).toBe("Loaded")
+    again.value.name = "Typed past it"
+    await tick()
+    expect(JSON.parse(store.get("s")!).value.name).toBe("Old")
+    b.restore()
+    await tick()
+    expect(again.value.name).toBe("Old")
+    expect(b.state.value).toBe("restored")
+  })
+
+  test("omitted fields are never written and survive a restore", async () => {
+    const form = ref({ name: "", password: "" })
+    const a = session(form, { omit: ["password"] })
+    a.start()
+    await tick()
+    form.value = { name: "Ada", password: "secret" }
+    await tick()
+    expect(store.get("s")).not.toContain("secret")
+    const again = ref({ name: "", password: "kept" })
+    session(again, { omit: ["password"] }).start()
+    await tick()
+    expect(again.value).toEqual({ name: "Ada", password: "kept" })
+  })
+
+  test("a form back at its start leaves no draft; clear takes the saved form as the new start", async () => {
+    const form = ref({ name: "" })
+    const a = session(form)
+    a.start()
+    await tick()
+    form.value.name = "x"
+    await tick()
+    expect(store.has("s")).toBe(true)
+    form.value.name = ""
+    await tick()
+    expect(store.has("s")).toBe(false)
+    form.value.name = "saved"
+    await tick()
+    a.clear()
+    await tick()
+    expect(store.has("s")).toBe(false)
+    form.value.name = "saved"
+    await tick()
+    expect(store.has("s")).toBe(false)
+  })
+
+  test("a { value, apply } source and an empty key", async () => {
+    let held = { n: 0 }
+    const source = { value: () => held, apply: (v: { n: number }) => void (held = { ...v }) }
+    const off = effectScope().run(() => useFormDraft({ key: () => false, source }))!
+    off.start()
+    await tick()
+    held = { n: 5 }
+    await tick()
+    expect(store.size).toBe(0)
+  })
+
+  test("the remote store gets the draft after the pause, and a fresher remote copy wins on opening", async () => {
+    const remote = memoryRemote()
+    const form = ref({ name: "" })
+    const a = session(form, { storage: remote, debounceMs: 5 })
+    a.start()
+    await tick()
+    form.value.name = "here"
+    await tick()
+    await new Promise((r) => setTimeout(r, 30))
+    expect((remote.items.get("s")?.value as { name: string }).name).toBe("here")
+    expect(JSON.parse(store.get("s")!).pending).toBe(false)
+
+    remote.items.set("s", { value: { name: "from the phone" }, meta: { savedAt: new Date(Date.now() + 1000).toISOString(), base: null } })
+    const again = ref({ name: "" })
+    const b = session(again, { storage: remote, debounceMs: 5 })
+    b.start()
+    await tick()
+    await tick()
+    expect(again.value.name).toBe("from the phone")
+    expect(b.state.value).toBe("restored")
+    await new Promise((r) => setTimeout(r, 40))
+  })
+
+  test("a remote store that is down keeps the local draft and sends it later", async () => {
+    const remote = memoryRemote()
+    remote.down = true
+    const form = ref({ name: "" })
+    const a = session(form, { storage: remote, debounceMs: 5 })
+    a.start()
+    await tick()
+    form.value.name = "offline"
+    await tick()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(JSON.parse(store.get("s")!).pending).toBe(true)
+    expect(JSON.parse(store.get("lp.drafts.outbox")!)).toContain("s")
+    remote.down = false
+    globalThis.dispatchEvent?.(new Event("online"))
+    const listed = await listFormDrafts("", { storage: remote })
+    expect(listed.map((d) => d.key)).toContain("s")
+    expect(await hasFormDraft("s", { storage: remote })).toBe(true)
+    await new Promise((r) => setTimeout(r, 40))
+  })
+
+  test("a draft changed on another device while the form is open is offered, not overwritten", async () => {
+    const remote = memoryRemote()
+    const form = ref({ name: "" })
+    const a = session(form, { storage: remote, debounceMs: 5 })
+    a.start()
+    await tick()
+    await tick()
+    form.value.name = "mine"
+    await tick()
+    await new Promise((r) => setTimeout(r, 30))
+    remote.items.set("s", { value: { name: "theirs" }, meta: { savedAt: new Date(Date.now() + 5000).toISOString(), base: null } })
+    form.value.name = "mine again"
+    await tick()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(a.state.value).toBe("offered")
+    expect((remote.items.get("s")!.value as { name: string }).name).toBe("theirs")
+    a.restore()
+    await tick()
+    expect(form.value.name).toBe("theirs")
+  })
+})

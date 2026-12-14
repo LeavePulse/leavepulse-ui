@@ -55,6 +55,7 @@ import type { DataListLabels } from "../components/LpDataList.vue"
 import type { DatePickerLabels } from "../components/LpDatePicker.vue"
 import type { DateRangePickerLabels } from "../components/LpDateRangePicker.vue"
 import type { DrawerLabels } from "../components/LpDrawer.vue"
+import type { DraftNoticeLabels } from "../components/LpDraftNotice.vue"
 import type { DropzoneLabels } from "../components/LpDropzone.vue"
 import type { EditableLabels } from "../components/LpEditable.vue"
 import type { FileTreeLabels } from "../components/LpFileTree.vue"
@@ -185,6 +186,7 @@ export type KitLabels = {
   datePicker: FullLabels<DatePickerLabels>
   dateRangePicker: FullLabels<DateRangePickerLabels>
   drawer: FullLabels<DrawerLabels>
+  draftNotice: FullLabels<DraftNoticeLabels>
   dropzone: FullLabels<DropzoneLabels>
   editable: FullLabels<EditableLabels & { required: string }>
   fileTree: FullLabels<FileTreeLabels>
@@ -437,6 +439,7 @@ export const uk: KitLabels = {
     endTime: "Час завершення",
   },
   drawer: { close: "Закрити" },
+  draftNotice: { found: "Незбережена чернетка", foundHint: "Збережено {when}. Нові зміни не зберігаються, доки ви не оберете.", restored: "Відновлено чернетку, збережену {when}", restore: "Відновити", discard: "Відкинути", reset: "Скинути чернетку" },
   dropzone: {
     orLink: "або посилання",
     placeholder: "https://…",

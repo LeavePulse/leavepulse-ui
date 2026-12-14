@@ -59,6 +59,8 @@ import { useLabels } from "../composables/useLpConfig"
 import { usePersisted } from "../composables/usePersisted"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
+import LpDraftNotice from "./LpDraftNotice.vue"
+import type { DraftNoticeModel } from "../composables/useFormDraft"
 import LpScrollArea from "./LpScrollArea.vue"
 import { anyModalOpen, useModalLayer } from "./modalDepth"
 import { startPointerDrag } from "../composables/pointerDrag"
@@ -177,6 +179,12 @@ const props = withDefaults(
      */
     history?: OverlayHistoryMode
     labels?: Partial<DrawerLabels>
+    /**
+     * A `useFormDraft` session: its LpDraftNotice is drawn at the top of the
+     * body (Restore / Discard for a waiting draft, a quiet line after one was
+     * put back) and folds away when there is nothing to say.
+     */
+    draft?: DraftNoticeModel | null
     /** Show the close button in the header (the default). */
     closable?: boolean
     /** Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer. */
@@ -815,10 +823,10 @@ const guardOutside = useOutsideGuard()
                viewer's min-w-max rows with wrap off) scrolls INSIDE itself
                instead of stretching the whole panel into a horizontal scroll. -->
           <div v-if="fill" :class="mergeClass('flex min-h-0 min-w-0 flex-1 flex-col', ui.body)" data-part="body">
-            <slot :close="requestClose" />
+            <LpDraftNotice v-if="draft" :draft="draft" class="shrink-0" /><slot :close="requestClose" />
           </div>
           <LpScrollArea v-else class="min-h-0 min-w-0 flex-1" content-class="min-w-0">
-            <div :class="ui.body" data-part="body"><slot :close="requestClose" /></div>
+            <div :class="ui.body" data-part="body"><LpDraftNotice v-if="draft" :draft="draft" class="shrink-0" /><slot :close="requestClose" /></div>
           </LpScrollArea>
         </div>
 

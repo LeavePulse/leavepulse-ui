@@ -155,6 +155,7 @@ export const de: KitLabels = {
     endTime: "Endzeit",
   },
   drawer: { close: "Schließen" },
+  draftNotice: { found: "Ungespeicherter Entwurf", foundHint: "Gespeichert {when}. Neue Änderungen werden erst gespeichert, wenn Sie sich entscheiden.", restored: "Entwurf wiederhergestellt, gespeichert {when}", restore: "Wiederherstellen", discard: "Verwerfen", reset: "Entwurf zurücksetzen" },
   dropzone: {
     orLink: "oder Link",
     placeholder: "https://…",

@@ -59,6 +59,7 @@ export const COMPONENT_NAMES = [
   "LpDisclosure",
   "LpDivider",
   "LpDock",
+  "LpDraftNotice",
   "LpDrawer",
   "LpDropdownMenu",
   "LpDropzone",
