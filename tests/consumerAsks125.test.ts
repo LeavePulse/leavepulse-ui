@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { headingSection, type UiNode } from "../src/composables/uiTree"
 import { codeLangOf, inline, inlineText, parseMarkdown, safeHref, type MdBlock } from "../src/components/markdown"
 import { chipFileKey, isPictureFile } from "../src/components/chipFile"
 import { isTextField } from "../src/components/fieldSelection"
@@ -177,5 +178,25 @@ describe("markdown tables, both marks and underline", () => {
   })
   test("a line with a pipe but no rule under it stays a paragraph", () => {
     expect(parseMarkdown("a | b")[0]).toMatchObject({ t: "p" })
+  })
+})
+
+describe("headingSection", () => {
+  const n = (id: string, role: string, name = "", children: UiNode[] = []): UiNode => ({ id, role, name, states: [], children })
+  const tree = n("r", "main", "", [
+    n("h1", "heading", "Идут сейчас"),
+    n("b1", "button", "Дота клоз"),
+    n("h2", "heading", "Скоро"),
+    n("b2", "button", "Пазлы"),
+    n("g", "group", "", [n("h3", "heading", "Ещё")]),
+  ])
+  test("takes the siblings after the heading up to the next heading", () => {
+    const section = headingSection(tree, "Идут сейчас")
+    expect(section.children.map((c) => c.id)).toEqual(["h1", "b1"])
+    expect(headingSection(tree, "Скоро").children.map((c) => c.id)).toEqual(["h2", "b2"])
+  })
+  test("a heading alone in its header takes what follows the header", () => {
+    const page = n("r", "document", "", [n("hd", "banner", "", [n("h", "heading", "Ивенты")]), n("m", "main", "", [n("x", "button", "Новый")])])
+    expect(headingSection(page, "Ивенты").children.map((c) => c.id)).toEqual(["h", "m"])
   })
 })

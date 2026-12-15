@@ -1385,7 +1385,7 @@ the shape of Playwright's ARIA snapshot: a few kilobytes where a screenshot is
 a megabyte.
 
 ```ts
-import { actOn, pageSnapshot, pickElement, renderSnapshot } from "@leavepulse/ui"
+import { actOn, headingSection, pageSnapshot, pickElement, renderSnapshot } from "@leavepulse/ui"
 
 const tree = pageSnapshot(document.body, { exclude: "[data-stream-guard]" })
 renderSnapshot(tree)
@@ -1394,6 +1394,7 @@ renderSnapshot(tree)
 //   - textbox "Display name" = "THEROER" [focused] @0.41,0.18 #e3
 //   - button "Save" @0.40,0.31 #e7
 await actOn(pickElement(tree, { role: "button", name: "save" }), "click")
+renderSnapshot(headingSection(tree, "Account"))   // just the part under a heading
 await actOn(pickElement(tree, { id: "e3" }), "fill", "Mira")
 ```
 

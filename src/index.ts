@@ -1004,6 +1004,6 @@ export {
   type SelectionReplaceEvent,
 } from "./components/LpSelectionActions.vue"
 export { useWheelValue, type WheelValueOptions } from "./composables/useWheelValue"
-export { clipText, DEFAULT_UI_LIMITS, isWrapper, pickElement, renderSnapshot, type RenderSnapshotOptions, type UiLimits, type UiNode, type UiPick } from "./composables/uiTree"
+export { clipText, DEFAULT_UI_LIMITS, headingSection, isWrapper, pickElement, renderSnapshot, type RenderSnapshotOptions, type UiLimits, type UiNode, type UiPick } from "./composables/uiTree"
 export { elementId, elementOf, pageSnapshot, type PageSnapshotOptions } from "./composables/pageSnapshot"
 export { actOn, type UiAction } from "./composables/pageActions"

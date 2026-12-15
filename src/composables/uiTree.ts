@@ -112,6 +112,40 @@ export function pickElement(root: UiNode, pick: UiPick): UiNode {
   throw new Error(noMatch(role, pick.name, nth, exact, containing, ofRole))
 }
 
+/**
+ * What a heading titles: a synthetic `region` named after the heading, with the
+ * heading and the siblings after it up to the next one holding a heading. When
+ * the heading stands last in its container (a header with only the title), the
+ * container's own following siblings are taken instead, all of them. Throws like pickElement
+ * when no heading matches.
+ */
+export function headingSection(root: UiNode, name: string, nth = 0): UiNode {
+  const heading = pickElement(root, { role: "heading", name, nth })
+  const parents = new Map<UiNode, UiNode>()
+  const index = (node: UiNode) => {
+    for (const child of node.children) {
+      parents.set(child, node)
+      index(child)
+    }
+  }
+  index(root)
+  let anchor: UiNode = heading
+  for (;;) {
+    const parent = parents.get(anchor)
+    if (!parent) return heading
+    const at = parent.children.indexOf(anchor)
+    const after = parent.children.slice(at + 1)
+    if (!after.length) {
+      anchor = parent
+      continue
+    }
+    const stop = anchor === heading ? after.findIndex((node) => walk(node, []).some((inner) => inner.role === "heading")) : -1
+    const body = stop === -1 ? after : after.slice(0, stop)
+    if (!body.length) return heading
+    return { id: heading.id, role: "region", name: heading.name, states: [], children: [heading, ...body] }
+  }
+}
+
 function names(nodes: UiNode[]): string {
   const seen = [...new Set(nodes.map((n) => JSON.stringify(clipText(n.name, 60))))]
   const shown = seen.slice(0, 15).join(", ")
