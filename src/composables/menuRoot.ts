@@ -137,9 +137,48 @@ export function blurIntoMenu(event: FocusEvent): boolean {
   return !!to?.closest?.("[data-lp-context-menu-panel]")
 }
 
-/** A Shift+right-click: the user asked for the browser's own menu. */
+/**
+ * How far an app lets the browser's own right-click menu through, set for a
+ * window by LpPageMenu (LpAppShell's `nativeMenu`):
+ *
+ * - "allow": kit menus where the kit has them, the browser's everywhere else,
+ *   and Shift+right-click passes any kit menu by. What a page in a tab expects.
+ * - "fallback": the kit's page menu (Back, Forward, Reload, Copy page link,
+ *   the app's items) where nothing else has a menu; Shift+right-click still
+ *   reaches the browser's menu, as an escape.
+ * - "off": the browser's menu never shows. Shift+right-click opens the kit's
+ *   menu like a plain one. What an app embedded in another (a Discord
+ *   activity, a desktop shell) wants: the host's "Inspect" and "Save page"
+ *   only break it.
+ *
+ * Under every policy a long press of a finger inside a text field keeps the
+ * phone's own menu (paste, look up), and an element marked
+ * `data-lp-native-menu` keeps the browser's.
+ */
+export type NativeMenuPolicy = "allow" | "fallback" | "off"
+
+const policies = new WeakMap<Window, NativeMenuPolicy>()
+
+/** Sets the policy for `view`; "allow" (the default) forgets it. */
+export function setNativeMenuPolicy(view: Window | null | undefined, policy: NativeMenuPolicy): void {
+  if (!view) return
+  if (policy === "allow") policies.delete(view)
+  else policies.set(view, policy)
+}
+
+/** The policy in force in `view`. */
+export function nativeMenuPolicy(view: Window | null | undefined): NativeMenuPolicy {
+  return (view && policies.get(view)) || "allow"
+}
+
+function policyFor(event: Event): NativeMenuPolicy {
+  const node = event.target as Node | null
+  return node && typeof node.nodeType === "number" ? nativeMenuPolicy(nodeWindow(node)) : "allow"
+}
+
+/** A Shift+right-click: the user asked for the browser's own menu, and the app's policy lets them have it. */
 export function wantsNativeMenu(event: MouseEvent): boolean {
-  return isNativeRequest(pressFor(event), event)
+  return policyFor(event) !== "off" && isNativeRequest(pressFor(event), event)
 }
 
 /** A context menu raised by a long press of a finger or a pen. */

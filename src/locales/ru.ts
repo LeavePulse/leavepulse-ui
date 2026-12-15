@@ -86,6 +86,15 @@ export const ru: KitLabels = {
     loading: "Загрузка…",
     empty: "Здесь нет эмодзи",
   },
+  pageMenu: {
+    back: "Назад",
+    forward: "Вперёд",
+    reload: "Перезагрузить",
+    copyPageLink: "Копировать ссылку на страницу",
+    openImage: "Открыть изображение в новой вкладке",
+    copyImageAddress: "Копировать адрес изображения",
+    saveImage: "Сохранить изображение",
+  },
   pageGuard: {
     title: "Уйти без сохранения?",
     description: "Изменения на этой странице не сохранены и будут потеряны.",

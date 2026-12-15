@@ -118,6 +118,7 @@ export const COMPONENT_NAMES = [
   "LpNumberFlow",
   "LpOtpInput",
   "LpOverlayHost",
+  "LpPageMenu",
   "LpPageScrollbar",
   "LpPagination",
   "LpPaletteFacts",

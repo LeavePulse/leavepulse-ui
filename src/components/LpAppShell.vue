@@ -83,7 +83,10 @@ import LpContextSwitcher from "./LpContextSwitcher.vue"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpPopover from "./LpPopover.vue"
+import LpPageMenu from "./LpPageMenu.vue"
 import LpPageScrollbar from "./LpPageScrollbar.vue"
+import type { NativeMenuPolicy } from "../composables/menuRoot"
+import type { PageMenuItems } from "../composables/pageMenu"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpShift from "./LpShift.vue"
 import LpSidebar from "./LpSidebar.vue"
@@ -256,6 +259,18 @@ const props = withDefaults(
      * holds until the width crosses into another mode.
      */
     adaptiveNav?: AdaptiveNav
+    /**
+     * How far the browser's own right-click menu gets through; see
+     * `NativeMenuPolicy`. Unset: `lpConfig({ nativeMenu })`, else "allow"
+     * (nothing changes). "fallback" and "off" mount LpPageMenu: Back, Forward,
+     * Reload, Copy page link and `pageMenuItems` where nothing else has a
+     * menu. "off" is for an app embedded in another (a Discord activity).
+     */
+    nativeMenu?: NativeMenuPolicy
+    /** The app's items in the page menu: a list, or a function of what was hit. */
+    pageMenuItems?: PageMenuItems
+    /** What the page menu's Copy page link copies. Default: the address bar. */
+    pageLink?: () => string
   }>(),
   {
     mobileBreakpoint: "lg",
@@ -1045,5 +1060,6 @@ const backToTopClass = computed(() =>
       />
 
     <slot name="overlays" />
+    <LpPageMenu :policy="nativeMenu" :items="pageMenuItems" :link="pageLink" />
   </div>
 </template>

@@ -85,6 +85,15 @@ export const pl: KitLabels = {
     loading: "Wczytywanie…",
     empty: "Brak emoji",
   },
+  pageMenu: {
+    back: "Wstecz",
+    forward: "Dalej",
+    reload: "Odśwież",
+    copyPageLink: "Kopiuj link do strony",
+    openImage: "Otwórz obraz w nowej karcie",
+    copyImageAddress: "Kopiuj adres obrazu",
+    saveImage: "Zapisz obraz",
+  },
   pageGuard: {
     title: "Wyjść bez zapisywania?",
     description: "Zmiany na tej stronie nie zostały zapisane i zostaną utracone.",

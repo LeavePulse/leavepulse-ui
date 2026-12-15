@@ -15,6 +15,7 @@ import type { SoundConfig } from "../sound/useSound"
 import { mergeUiConfig, type UiParts } from "./useUi"
 import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
 import type { DraftsConfig } from "./draftStorage"
+import type { NativeMenuPolicy } from "./menuRoot"
 
 /*
  * App-wide kit configuration, said once at the root instead of on every call
@@ -65,6 +66,14 @@ export interface LpConfig {
    * prop. See `useUi`.
    */
   ui?: UiParts
+  /**
+   * How far the browser's own right-click menu gets through, for LpAppShell
+   * (and an LpPageMenu without a `policy`): "allow" (default), "fallback" or
+   * "off". "off" is the one for an app embedded in another, a Discord
+   * activity or a desktop shell: every right-click gets a kit menu and the
+   * browser's never shows. See `NativeMenuPolicy` and `isEmbedded`.
+   */
+  nativeMenu?: NativeMenuPolicy
 }
 
 /**

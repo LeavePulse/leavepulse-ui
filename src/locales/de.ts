@@ -83,6 +83,15 @@ export const de: KitLabels = {
     loading: "Wird geladen…",
     empty: "Hier gibt es keine Emoji",
   },
+  pageMenu: {
+    back: "Zurück",
+    forward: "Vorwärts",
+    reload: "Neu laden",
+    copyPageLink: "Seitenlink kopieren",
+    openImage: "Bild in neuem Tab öffnen",
+    copyImageAddress: "Bildadresse kopieren",
+    saveImage: "Bild speichern",
+  },
   pageGuard: {
     title: "Ohne Speichern verlassen?",
     description: "Die Änderungen auf dieser Seite sind nicht gespeichert und gehen verloren.",

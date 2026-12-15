@@ -7,7 +7,7 @@ JSON token sets), and a composable block-layout canvas.
 ## Contents
 
 - [Install](#install) and [Usage](#usage)
-- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
+- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, right-click menus and the browser's, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
 - [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, clipboard, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
@@ -314,6 +314,45 @@ again, nothing remounts). A Forward onto a kit entry still reaches it that
 way, because the entry it starts from belongs to the router. Plain
 `pushState` and `popstate` only, so WebKit (Safari, WebKitGTK) works too.
 
+### Right-click menus everywhere: the browser's menu on or off
+
+Most kit components carry a right-click menu of their own (copy, open, the
+app's `menuItems`), and Shift+right-click passes any of them by to the
+browser's. An app decides how far the browser's menu gets through with one
+policy, `NativeMenuPolicy`:
+
+- `"allow"` (default): nothing changes. Kit menus where the kit has them, the
+  browser's everywhere else, Shift+right-click reaches the browser's.
+- `"fallback"`: where nothing has a menu, the kit's page menu answers;
+  Shift+right-click still reaches the browser's, as an escape.
+- `"off"`: the browser's menu never shows, Shift+right-click included: it
+  opens the kit menu like a plain right-click. The one for an app embedded in
+  another (a Discord activity, an iframe, a desktop shell), where the host's
+  "Inspect" and "Save page as" only break it.
+
+```vue
+<LpAppShell :native-menu="isEmbedded() ? 'off' : 'fallback'" :page-menu-items="pageItems">…</LpAppShell>
+```
+
+or app-wide, `app.use(lpConfig({ nativeMenu: "off" }))`, read by LpAppShell
+and by an `LpPageMenu` without a `policy` (an app without the shell mounts
+one `<LpPageMenu />` near its root). `isEmbedded()` says whether the app runs
+in another page's frame.
+
+The page menu answers what nothing else took: a text field without a kit
+menu gets the kit field menu (Cut, Copy, Paste, Select all), a link Open,
+Open in new tab, Copy link, a picture Open, Copy image, Copy image address,
+Save, selected text Copy, and a bare spot Back, Forward, Reload, Copy page
+link (`pageLink` changes what that copies, for an app shown through a proxy).
+The app's items come last on every one: a list, or a function of the
+`PageMenuContext` (`target`, `link`, `image`, `field`, `selection`). Labels:
+scope `pageMenu`, in every label pack.
+
+Under every policy a long press of a finger keeps the phone's own menu on
+text and in fields (selection, paste, look up), and an element marked
+`data-lp-native-menu` keeps the browser's menu (a canvas that wants
+"Save image", an embedded document).
+
 ### Catching a misspelt prop
 
 A prop a component does not declare falls through as an attribute with no
@@ -442,7 +481,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-223 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+224 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (46)</summary>
@@ -701,7 +740,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Shell, layout and other</b> (21)</summary>
+<summary><b>Shell, layout and other</b> (22)</summary>
 
 - `LpApp`: The app's root in one tag: the kit's config, tooltips, toasts, confirm() dialogs and useOverlay() overlays, so none of them is forgotten.
 - `LpAppShell`: Full application shell: the side navigation rail, a top header bar and the page, which is what scrolls.
@@ -716,6 +755,7 @@ from the comment that opens the component.
 - `LpLogInspector`: One log entry read closely: a structured payload as a tree, a stack trace with its frames set apart from the error above them.
 - `LpNotificationFeed`: A notification feed: the list behind LpNotificationBell, usable on its own for a full "All notifications" page.
 - `LpOverlayHost`: Renders the overlays opened through `useOverlay()`.
+- `LpPageMenu`: The app's right-click menu for the page itself, and the switch for the browser's own one (see `NativeMenuPolicy`).
 - `LpPageScrollbar`: The kit's overlay scrollbar for the document itself, for a page that scrolls the window (LpAppShell's default): the same bar as LpScrollArea's, drawn by the kit over the content instead of the brow…
 - `LpPaletteTheme`: The theme editor inside LpCommandPalette's preview.
 - `LpServiceNode`: Custom Vue Flow node for a SERVICE inside a host frame on LpTopologyCanvas.

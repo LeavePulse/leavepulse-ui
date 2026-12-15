@@ -22,6 +22,7 @@ import type { StatusLabels } from "../components/status"
 import type { TimeUnitLabels } from "../components/timeSpan"
 import type { CloseGuardLabels } from "../composables/useCloseGuard"
 import type { PageGuardLabels } from "../composables/usePageGuard"
+import type { PageMenuLabels } from "../composables/pageMenu"
 import type { EmojiPickerLabels } from "../components/LpEmojiPicker.vue"
 import type { WaveformLabels } from "../components/LpWaveform.vue"
 import type { LikeButtonLabels } from "../components/LpLikeButton.vue"
@@ -169,6 +170,7 @@ export type KitLabels = {
   chart: FullLabels<ChartText>
   closeGuard: FullLabels<CloseGuardLabels>
   pageGuard: FullLabels<PageGuardLabels>
+  pageMenu: FullLabels<PageMenuLabels>
   emojiPicker: FullLabels<EmojiPickerLabels>
   waveform: FullLabels<WaveformLabels>
   imageAccordion: FullLabels<ImageAccordionLabels>
@@ -366,6 +368,15 @@ export const uk: KitLabels = {
     noResults: "Нічого не знайдено",
     loading: "Завантаження…",
     empty: "Тут немає емодзі",
+  },
+  pageMenu: {
+    back: "Назад",
+    forward: "Вперед",
+    reload: "Перезавантажити",
+    copyPageLink: "Копіювати посилання на сторінку",
+    openImage: "Відкрити зображення в новій вкладці",
+    copyImageAddress: "Копіювати адресу зображення",
+    saveImage: "Зберегти зображення",
   },
   pageGuard: {
     title: "Піти без збереження?",
