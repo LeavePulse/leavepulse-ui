@@ -4,8 +4,9 @@
  * with Vue (no HTML strings, so nothing in the text can become markup).
  *
  * Blocks: paragraphs, headings, lists (ordered, unordered, nested), quotes,
- * fenced code and rules. Inline: **bold**, *italic*, ~~struck~~, `code`,
- * [links](url), <autolinks>, bare http(s) URLs and mentions.
+ * fenced code, rules and pipe tables. Inline: **bold**, *italic*,
+ * ***both***, ~~struck~~, `code`, [links](url), <autolinks>, bare http(s)
+ * URLs and mentions; with `underline`, __underlined__ as Discord has it.
  *
  * Streaming: text cut off mid-way is read as the writer means it, not as
  * literal marks. With `streaming`, at the very end of the text an unclosed
@@ -19,7 +20,7 @@ import { CODE_EXTENSIONS, type CodeLang } from "./codeHighlight"
 
 export type MdInline =
   | { t: "text"; v: string }
-  | { t: "strong" | "em" | "del"; c: MdInline[] }
+  | { t: "strong" | "em" | "del" | "u"; c: MdInline[] }
   | { t: "code"; v: string }
   | { t: "link"; href: string; c: MdInline[]; auto?: boolean }
   | { t: "mention"; v: string }
@@ -32,6 +33,7 @@ export type MdBlock =
   | { t: "quote"; c: MdBlock[] }
   | { t: "code"; lang: string; v: string; open: boolean }
   | { t: "hr" }
+  | { t: "table"; align: ("left" | "center" | "right" | null)[]; head: MdInline[][]; rows: MdInline[][][] }
 
 export interface MarkdownOptions {
   /** The text may still be growing: read a cut-off end as meant. */
@@ -40,6 +42,8 @@ export interface MarkdownOptions {
   breaks?: boolean
   /** What a mention looks like, matched where a word starts; false for none. Default `@name`. */
   mention?: RegExp | false
+  /** `__words__` is underlined, as Discord writes it, instead of bold. */
+  underline?: boolean
 }
 
 export const DEFAULT_MENTION = /@[\p{L}\p{N}_][\p{L}\p{N}_.-]*/u
@@ -49,6 +53,33 @@ const HEADING = /^ {0,3}(#{1,6})(?:\s+(.*?))?\s*$/
 const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/
 const QUOTE = /^ {0,3}>\s?(.*)$/
 const ITEM = /^( {0,12})([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/
+const TABLE_RULE = /^ {0,3}\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/
+
+function cells(line: string): string[] {
+  let row = line.trim()
+  if (row.startsWith("|")) row = row.slice(1)
+  if (row.endsWith("|") && !row.endsWith("\\|")) row = row.slice(0, -1)
+  const out: string[] = []
+  let cell = ""
+  for (let k = 0; k < row.length; k++) {
+    const c = row[k]!
+    if (c === "\\" && row[k + 1] === "|") {
+      cell += "|"
+      k++
+    } else if (c === "|") {
+      out.push(cell.trim())
+      cell = ""
+    } else cell += c
+  }
+  out.push(cell.trim())
+  return out
+}
+
+function tableStarts(lines: string[], i: number): boolean {
+  const head = lines[i]
+  const rule = lines[i + 1]
+  return !!head && !!rule && head.includes("|") && TABLE_RULE.test(rule) && rule.includes("-") && cells(head).length === cells(rule).length
+}
 
 const isBlank = (line: string) => !line.trim()
 
@@ -114,6 +145,20 @@ function blocks(lines: string[], options: MarkdownOptions, tail: boolean): MdBlo
       out.push({ t: "quote", c: blocks(inner, options, tail && i > end) })
       continue
     }
+    if (tableStarts(lines, i)) {
+      const align = cells(lines[i + 1]!).map((c) => (c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : c.startsWith(":") ? "left" : null))
+      const head = cells(line).map((c) => inline(c, options))
+      const rows: MdInline[][][] = []
+      let j = i + 2
+      while (j < lines.length && !isBlank(lines[j]!) && lines[j]!.includes("|") && !startsBlock(lines[j]!)) {
+        const row = cells(lines[j]!)
+        rows.push(head.map((_, k) => inline(row[k] ?? "", options)))
+        j++
+      }
+      out.push({ t: "table", align, head, rows })
+      i = j
+      continue
+    }
     const item = ITEM.exec(line)
     if (item) {
       const r = list(lines, i, options, tail, end)
@@ -123,7 +168,7 @@ function blocks(lines: string[], options: MarkdownOptions, tail: boolean): MdBlo
     }
     const para: string[] = [line.trim()]
     let j = i + 1
-    while (j < lines.length && !isBlank(lines[j]!) && !startsBlock(lines[j]!)) para.push(lines[j++]!.trim())
+    while (j < lines.length && !isBlank(lines[j]!) && !startsBlock(lines[j]!) && !tableStarts(lines, j)) para.push(lines[j++]!.trim())
     out.push({ t: "p", c: inline(para.join("\n"), options, live(j - 1)) })
     i = j
   }
@@ -292,6 +337,15 @@ export function inline(s: string, options: MarkdownOptions = {}, live = false): 
       i += run.length
       continue
     }
+    if ((ch === "*" || ch === "_") && s[i + 1] === ch && s[i + 2] === ch && s[i + 3] && !SPACE.test(s[i + 3]!) && !(ch === "_" && WORD.test(prev))) {
+      const close = findClose(s, i + 3, ch.repeat(3))
+      if (close !== -1) {
+        const body = inline(s.slice(i + 3, close), options)
+        push(ch === "_" && options.underline ? { t: "u", c: [{ t: "em", c: body }] } : { t: "strong", c: [{ t: "em", c: body }] })
+        i = close + 3
+        continue
+      }
+    }
     if (ch === "*" || ch === "_" || ch === "~") {
       const double = s[i + 1] === ch
       const delim = ch === "~" ? (double ? "~~" : "") : double ? ch + ch : ch
@@ -299,7 +353,7 @@ export function inline(s: string, options: MarkdownOptions = {}, live = false): 
       const intraword = ch === "_" && WORD.test(prev)
       if (delim && after && !SPACE.test(after) && !intraword) {
         const close = findClose(s, i + delim.length, delim)
-        const kind = ch === "~" ? "del" : delim.length === 2 ? "strong" : "em"
+        const kind = ch === "~" ? "del" : delim.length === 2 ? (ch === "_" && options.underline ? "u" : "strong") : "em"
         if (close !== -1) {
           push({ t: kind, c: inline(s.slice(i + delim.length, close), options) })
           i = close + delim.length

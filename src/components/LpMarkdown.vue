@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** LpMarkdown's parts, for its `ui` prop, `lpConfig({ ui: { markdown } })` and `[data-part]` CSS. */
-export type MarkdownPart = "root" | "paragraph" | "heading" | "list" | "item" | "quote" | "code" | "inlineCode" | "link" | "mention" | "rule" | "caret"
+export type MarkdownPart = "root" | "paragraph" | "heading" | "list" | "item" | "quote" | "code" | "inlineCode" | "link" | "mention" | "rule" | "caret" | "table" | "cell"
 
 /** What the `#link` slot gets. */
 export interface MarkdownLinkSlot {
@@ -75,6 +75,8 @@ const props = withDefaults(
     breaks?: boolean
     /** What a mention looks like, matched where a word starts. False: no mentions. Default `@name`. */
     mention?: RegExp | false
+    /** `__words__` underlines, as Discord writes it, instead of bold. */
+    underline?: boolean
     /** Where links open. Default a new tab for addresses with a scheme, the same tab for paths. */
     linkTarget?: "_blank" | "_self"
     /**
@@ -94,7 +96,7 @@ defineSlots<{
 const slots = useSlots()
 
 const blocks = computed(() =>
-  parseMarkdown(props.text, { streaming: props.streaming, breaks: props.breaks, mention: props.mention === undefined ? DEFAULT_MENTION : props.mention }),
+  parseMarkdown(props.text, { streaming: props.streaming, breaks: props.breaks, mention: props.mention === undefined ? DEFAULT_MENTION : props.mention, underline: props.underline }),
 )
 
 const ui = useUi<MarkdownPart>(
@@ -111,6 +113,8 @@ const ui = useUi<MarkdownPart>(
     link: "text-brand underline decoration-brand/40 underline-offset-2 transition-colors duration-(--duration-fast) hover:decoration-brand",
     mention: "rounded-inner bg-brand-soft px-1 font-medium text-brand",
     rule: "my-4 border-line",
+    table: "my-2 block max-w-full overflow-x-auto first:mt-0 last:mb-0 [&_table]:w-full [&_table]:border-collapse",
+    cell: "border border-line px-2.5 py-1.5 align-top",
     caret: "lp-md-caret ms-0.5 inline-block h-[1.1em] w-[0.45em] translate-y-[0.2em] rounded-[1px] bg-current opacity-70",
   }),
   () => props.ui,
@@ -132,6 +136,8 @@ function renderInline(nodes: readonly MdInline[]): VNodeChild[] {
         return h("em", renderInline(n.c))
       case "del":
         return h("del", { class: "text-muted" }, renderInline(n.c))
+      case "u":
+        return h("u", { class: "underline-offset-2" }, renderInline(n.c))
       case "code":
         return h("code", { class: ui.value.inlineCode, "data-part": "inlineCode" }, n.v)
       case "mention":
@@ -171,6 +177,16 @@ function renderBlock(b: MdBlock, last: boolean, key: number): VNodeChild {
     }
     case "hr":
       return h("hr", { key, class: ui.value.rule, "data-part": "rule" })
+    case "table": {
+      const cell = (tag: "th" | "td", content: MdInline[], i: number) =>
+        h(tag, { class: [ui.value.cell, tag === "th" ? "font-semibold text-ink bg-surface-soft" : "", b.align[i] === "center" ? "text-center" : b.align[i] === "right" ? "text-right" : "text-left"], "data-part": "cell" }, renderInline(content))
+      return h("div", { key, class: ui.value.table, "data-part": "table" }, [
+        h("table", [
+          h("thead", [h("tr", b.head.map((c, i) => cell("th", c, i)))]),
+          h("tbody", b.rows.map((row, r) => h("tr", { key: r }, row.map((c, i) => cell("td", c, i))))),
+        ]),
+      ])
+    }
     case "quote":
       return h("blockquote", { key, class: ui.value.quote, "data-part": "quote" }, renderBlocks(b.c, last))
     case "list":

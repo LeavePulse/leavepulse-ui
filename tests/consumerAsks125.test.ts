@@ -158,3 +158,24 @@ describe("event calendar week", () => {
     expect(weekOf(day, 0)[0]).toEqual(new Date(2026, 11, 13))
   })
 })
+
+describe("markdown tables, both marks and underline", () => {
+  test("***both*** is bold and italic", () => {
+    expect(para(parseMarkdown("***both***")[0])).toEqual([{ t: "strong", c: [{ t: "em", c: [{ t: "text", v: "both" }] }] }])
+  })
+  test("__words__ is bold by default and underlined with the option", () => {
+    expect(para(parseMarkdown("__w__")[0])[0]).toMatchObject({ t: "strong" })
+    expect(para(parseMarkdown("__w__", { underline: true })[0])[0]).toMatchObject({ t: "u" })
+  })
+  test("a pipe table with alignment, escaped pipes and short rows", () => {
+    const [table] = parseMarkdown("| A | B | C |\n|:--|:-:|--:|\n| 1 | a\\|b |\n| 2 | 3 | 4 |")
+    expect(table).toMatchObject({ t: "table", align: ["left", "center", "right"] })
+    if (table?.t !== "table") throw new Error("table")
+    expect(table.rows).toHaveLength(2)
+    expect(inlineText(table.rows[0]![1]!)).toBe("a|b")
+    expect(inlineText(table.rows[0]![2]!)).toBe("")
+  })
+  test("a line with a pipe but no rule under it stays a paragraph", () => {
+    expect(parseMarkdown("a | b")[0]).toMatchObject({ t: "p" })
+  })
+})
