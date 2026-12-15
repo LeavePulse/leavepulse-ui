@@ -123,6 +123,10 @@ function hydrateOnce(): void {
  */
 const DERIVED_VARS: readonly (readonly [string, string])[] = [
   ["--color-surface-overlay", "color-mix(in srgb, var(--color-surface-raised) 94%, transparent)"],
+  ["--color-surface-inset", "color-mix(in srgb, var(--color-ink) 4%, var(--color-surface-raised))"],
+  ["--color-selected", "color-mix(in srgb, var(--color-ink) 10%, var(--color-surface-raised))"],
+  ["--color-on-selected", "var(--color-ink)"],
+  ["--radius-tile", "max(4px, calc(var(--radius-card) - 8px))"],
   ["--color-node-compute", "var(--color-action)"],
   ["--color-node-transit", "var(--color-accent)"],
   ["--color-node-edge", "var(--color-brand)"],

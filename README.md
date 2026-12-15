@@ -473,6 +473,65 @@ back online). On opening, the fresher copy wins by `meta.savedAt`; a copy that
 changed on another device or tab while the form is open is offered, never
 merged or overwritten in silence.
 
+### The graphite look
+
+A calm working tool: depth from fill rather than borders, one accent for the
+primary action, large corners and few lines.
+
+```ts
+import { graphiteLook, graphiteTheme, lpConfig, useTheme } from "@leavepulse/ui"
+
+app.use(lpConfig({ look: graphiteLook }))
+useTheme().setTheme(graphiteTheme)        // or graphiteLightTheme; both are in the theme studio
+```
+
+- `Look.selection: "fill"` (new) marks the selected tab, segment and sidebar
+  row with `--color-selected`, a lighter fill of the surface, instead of a
+  raised card or the brand; the brand is left to the primary action.
+- Buttons, tabs and segments are pills; cards stand on their fill, no border
+  or shadow; group headings are in sentence case; motion is `spring` with the
+  sliding pill.
+- New tokens every theme gets, derived from its own colours:
+  `--color-surface-inset` (a tile inside a card, `bg-surface-inset`),
+  `--color-selected` / `--color-on-selected`, `--radius-tile` (12px under a
+  20px card, `rounded-tile`), and the two top steps of the type scale
+  `text-metric` (28px) and `text-page` (32px).
+
+The page structure it was drawn with, usable under any look:
+
+```vue
+<LpPage title="Keycards" width="list" :menu="secondaryActions">
+  <template #actions><LpButton variant="solid" icon="lucide:plus">Request a key</LpButton></template>
+  <template #tabs><LpTabs v-model="tab" :items="tabs" overflow="more" /></template>
+  <template #toolbar><LpFilterBar v-model="filters" v-model:search="q" :filters="filterDefs" /></template>
+  <LpInsight icon="lucide:clock-alert" tone="warning" title="3 keys expire this week" action="Extend all" @action="extend" />
+  <LpStatGroup title="This week" icon="lucide:key-round">
+    <LpStat label="Issued" :value="12" :delta="3" />
+    <LpStat label="Waiting" :value="3" />
+  </LpStatGroup>
+  <LpPersonRow v-for="p in people" :key="p.id" :name="p.name" :handle="p.login" :you="p.id === me" :pinned="p.id === me" />
+</LpPage>
+```
+
+- `LpPage`: widths `read` 760, `list` 1040, `grid` 1240, `full`; one primary
+  action top right, the rest in "…" (`menu`); one strip of tabs, one toolbar,
+  an optional `#aside` column; a fixed rhythm (24 / 16 / 16, blocks 32 apart).
+- `LpSection level="eyebrow"` (capitals, the one place they belong) and `count`.
+- `LpStat variant="tile"` and `LpStatGroup` (eyebrow heading, even grid by the
+  group's own width).
+- `LpTabs overflow="more"`: tabs without room go into "More", which wears the
+  open tab's name.
+- `LpObjectRow` / `LpPersonRow`: rows instead of table lines; `you` and
+  `pinned` keep the reader's own row in view while the list scrolls.
+- `LpFilterBar`: search, up to two inline filters, a "Filters" menu with the
+  rest, chips with a cross and Reset.
+- `LpInsight`: a conclusion with its one action.
+- `LpRatingSummary`: the average, stars and a bar per score.
+- `LpChart bar-style="soft"`: rounded bars without grid or y axis, `future`
+  hatches the slots still to come, a point's own `color` paints one bar.
+- `LpSidebar` / `LpAppShell` `compact-labels`: the folded rail as tiles, icon
+  over label.
+
 ## Components
 
 The list below is generated from the sources (`bun run gen:readme`),
@@ -481,10 +540,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-224 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+231 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (46)</summary>
+<summary><b>Basics</b> (48)</summary>
 
 - `LpAccordion`: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form.
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
@@ -510,6 +569,8 @@ from the comment that opens the component.
 - `LpLink`: A link that renders the app's router link for internal targets and a plain anchor for external ones.
 - `LpLoader`: The kit's loading indicator: a spinner, three dots, an indeterminate bar or a 3×3 grid lit corner to corner (the pixel-styled one).
 - `LpMasonry`: Items of different heights packed into columns without the ragged gaps a grid leaves: memo cards, screenshots, mod tiles.
+- `LpObjectRow`: One object in a list, as a row rather than a table line: what it is on the left (a status icon, an avatar), its name and one line about it, a value on the right (a time, an amount, a countdown), an…
+- `LpPage`: The frame of one page: a header (title, a line under it, one primary action on the right with the rest in a "…" menu), one strip of tabs, one toolbar, then the content, in a column of a fixed width…
 - `LpPattern`: A quiet pattern behind a section: dots, a grid, diagonal lines.
 - `LpPopover`: A floating panel anchored to a trigger, for content that is more than a tip.
 - `LpReactions`: Reactions under a message, a post, a changelog entry: a pill per emoji with its count, the viewer's own ones lit, and a button to add one from a short palette.
@@ -591,7 +652,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (41)</summary>
+<summary><b>Data</b> (46)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -606,21 +667,25 @@ from the comment that opens the component.
 - `LpDiff`: What changed between two texts, line by line: server.properties before and after an edit, a config in the audit log, a migration's preview before Apply.
 - `LpEventCalendar`: A month with what is planned in it: scheduled restarts, backups, wipes, events, maintenance.
 - `LpFileTree`: File/folder tree — the kit convention for browsing a hierarchy of files so apps stop re-implementing indent math, chevron state and tree keyboard rules.
+- `LpFilterBar`: Search, filters and the view in one strip, with no more than about five controls in sight: the search field, a button for each of the one or two filters used every time (`inline`), a "Filters" butt…
 - `LpGauge`: One reading within a range, drawn as a dial: CPU load, disk use, a score.
 - `LpHeatmap`: Values on a grid, as shades: players online by hour × weekday, incidents a day, requests per node per hour.
 - `LpImageAccordion`: Pictures in a row of narrow panels; the one pointed at (or focused) opens wide while its neighbours give way around it, the row keeping its width: a portfolio, a set of maps, the worlds of a server.
 - `LpImageCompare`: Two pictures of the same thing, one over the other, split by a divider that is dragged across: a theme before and after, a compressed image against the original, a map from two dates.
+- `LpInsight`: A conclusion with the action it calls for, where a figure alone would leave the reader to work it out: "2 h 10 min short of this week's norm" over "Best window: today from 20:00", with "Remind in D…
 - `LpJsonView`: A JSON value as a tree to read: an API reply, a player's data, a webhook's body, a config.
 - `LpLightbox`: Full-screen image viewer — the Discord-style lightbox: click a thumbnail, the image fills the screen, arrows step through the set, the wheel zooms toward the cursor over the picture and pages throu…
 - `LpLogViewer`: Terminal-flavoured log stream.
 - `LpMediaGallery`: A grid of thumbnails that opens into the lightbox.
 - `LpNumberFlow`: A number whose DIGITS roll, like an odometer.
 - `LpPagination`: Page navigator.
+- `LpPersonRow`: A person in a list: avatar, name, their handle or a line of chips, and a value on the right (voice time this week, a norm, a rank).
 - `LpPie`: Shares of a whole, as a pie or a donut.
 - `LpPipeline`: A run of jobs and the state each one is in: a deploy, a CI workflow, a server being provisioned.
 - `LpProgress`: One determinate value, drawn as a bar or as a ring.
 - `LpPullToRefresh`: Pull a list down from its top to load what is new: a feed, an inbox, a list of servers, on a phone above all.
 - `LpQuota`: "Used of limit": storage, seats, API calls.
+- `LpRatingSummary`: Ratings at a glance: the average large, the stars under it, how many ratings it is of, and a bar for each score from the top down, so a 4.2 made of fives and ones reads differently from a 4.2 made…
 - `LpResultList`: Search results to browse and pick from: a search field, the app's filters, a count, the results as a list or a grid, and more of them on demand.
 - `LpRevealActions`: A picture (or any block) with its quick actions underneath: pointed at, the content moves aside inside its own frame and the actions are there in the strip it uncovered, on the side the pointer cam…
 - `LpRollingText`: Text that CHANGES rather than being replaced.
@@ -628,6 +693,7 @@ from the comment that opens the component.
 - `LpSortableList`: A list put in order by dragging: steps of a pipeline, rules by priority, favourites, the columns of a view.
 - `LpSparkline`: A trend, inline.
 - `LpStat`: One headline figure with its label, a change against before and an optional sparkline.
+- `LpStatGroup`: A group of metric tiles under one eyebrow heading: "VOICE" over three tiles, "SUPPORT" over two.
 - `LpStepMark`: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.
 - `LpSwipeDeck`: One decision at a time, from a stack of cards: triage alerts, review suggestions, sort an import, onboarding "is this you?".
 - `LpTable`: A data table: sorting, column filters, selection, row menus, a toolbar with the page's controls, export and paging.

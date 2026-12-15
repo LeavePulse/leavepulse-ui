@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The section's parts, for its `ui` prop, `lpConfig({ ui: { section } })` and `[data-part]` CSS. */
-export type SectionPart = "root" | "title" | "description" | "actions"
+export type SectionPart = "root" | "title" | "description" | "actions" | "count"
 </script>
 
 <script setup lang="ts">
@@ -41,6 +41,7 @@ import { tv, type VariantProps } from "tailwind-variants"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
+import LpNumberFlow from "./LpNumberFlow.vue"
 
 const section = tv({
   slots: {
@@ -48,6 +49,7 @@ const section = tv({
     title: "font-semibold text-ink",
     description: "mt-1 text-sm text-muted",
     actions: "flex shrink-0 flex-wrap items-center gap-2",
+    count: "text-xs font-medium tabular-nums text-muted",
   },
   variants: {
     // Where the actions sit against a two-line block. With a description the
@@ -69,6 +71,9 @@ const section = tv({
       md: { title: "text-base" },
       lg: { title: "text-lg tracking-tight" },
       xl: { title: "text-xl tracking-tight" },
+      // The group label over a block of tiles or rows: the one place capitals
+      // with wide tracking belong, so a page's eyebrows all read the same.
+      eyebrow: { title: "text-xs font-semibold uppercase tracking-[0.08em] text-muted", description: "mt-0.5 text-xs" },
     },
   },
   defaultVariants: { level: "md", described: false, tone: "default" },
@@ -85,11 +90,21 @@ const props = withDefaults(
     icon?: string
     /** `muted`: a quiet subheading (a group of fields inside a section). */
     tone?: SectionVariants["tone"]
-    /** Visual size. Independent of `as`, see the note above. */
+    /**
+     * Visual size. Independent of `as`, see the note above. `eyebrow` is the
+     * small capitals label over a group (12px, 0.08em tracking, a 14px icon):
+     * LpStatGroup's heading, a list's group name, a settings group.
+     */
     level?: SectionVariants["level"]
+    /**
+     * A count after the title, muted: how many rows the group holds. Numbers
+     * are grouped in the locale and roll when they change. The `meta` slot
+     * takes anything richer (a badge, a status dot).
+     */
+    count?: number | string
     /** The heading element to render. Pick it for the document outline. */
     as?: "h1" | "h2" | "h3" | "h4" | "p"
-    /** Classes for the parts: root, title, description, actions. */
+    /** Classes for the parts: root, title, description, actions, count. */
     ui?: UiOverrides<SectionPart>
   }>(),
   { level: "md", as: "h2" },
@@ -129,6 +144,7 @@ const ui = useUi<SectionPart>(
     title: classes.value.title(),
     description: classes.value.description(),
     actions: classes.value.actions(),
+    count: classes.value.count(),
   }),
   () => props.ui,
 )
@@ -152,10 +168,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
          in a title widened a phone page until the browser zoomed it out. -->
     <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
       <div class="flex flex-wrap items-center gap-2">
-        <LpIcon v-if="icon" :name="icon" :size="16" class="shrink-0 text-muted" />
+        <LpIcon v-if="icon" :name="icon" :size="level === 'eyebrow' ? 14 : 16" class="shrink-0 text-muted" />
         <component :is="as" :class="ui.title" data-part="title">
           <slot name="title">{{ title }}</slot>
         </component>
+        <span v-if="count != null" :class="ui.count" data-part="count">
+          <LpNumberFlow v-if="typeof count === 'number'" :value="count" grouped :animate-on-mount="false" />
+          <template v-else>{{ count }}</template>
+        </span>
         <slot name="meta" />
       </div>
       <p v-if="hasDescription" :class="ui.description" data-part="description">

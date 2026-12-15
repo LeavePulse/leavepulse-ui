@@ -22,6 +22,7 @@ import { usePillTransition } from "../composables/usePillTransition"
 import { useLinkComponent } from "../composables/useLpConfig"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useFillSelection } from "../looks/look"
 import LpBadge from "./LpBadge.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpHoverCard from "./LpHoverCard.vue"
@@ -39,6 +40,8 @@ const props = withDefaults(
     pill: boolean
     pillId: string
     compact?: boolean
+    /** With `compact`: a tile, the icon over a short label, instead of the icon alone. */
+    labelled?: boolean
     /** A folded group standing in for its pages: a click opens its card. */
     group?: boolean
     /** A page under another: indented, a size smaller. */
@@ -133,20 +136,23 @@ function press(): void {
   }
   emit("activate", props.item)
 }
+const fill = useFillSelection()
 const ui = useUi<SidebarRowPart>(
   "sidebarRow",
   () => ({
     root: "relative flex flex-col",
     row: mergeClass(
       "group/item relative flex items-center rounded-control font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-      props.compact ? `ml-1 size-10 justify-center ${props.onPath && !props.active ? "bg-ink/[0.06]" : ""}` : props.nested ? "gap-2.5 py-1.5 pl-9 pr-3 text-[13px]" : "gap-3 px-3 py-2 text-sm",
+      props.compact && props.labelled
+        ? `mx-auto w-[4.25rem] flex-col justify-center gap-1 px-1 py-2 text-xs ${props.onPath && !props.active ? "bg-ink/[0.06]" : ""}`
+        : props.compact ? `ml-1 size-10 justify-center ${props.onPath && !props.active ? "bg-ink/[0.06]" : ""}` : props.nested ? "gap-2.5 py-1.5 pl-9 pr-3 text-[13px]" : "gap-3 px-3 py-2 text-sm",
       props.item.disabled
         ? "cursor-not-allowed text-muted/50"
         : props.active || props.hovered || props.onPath
           ? "text-ink"
           : "text-muted hover:text-ink",
     ),
-    pill: "absolute inset-0 z-0 rounded-control bg-brand-soft",
+    pill: fill.value ? "absolute inset-0 z-0 rounded-control bg-selected" : "absolute inset-0 z-0 rounded-control bg-brand-soft",
     progress: "pointer-events-none absolute bottom-0.5 z-10 h-0.5 overflow-hidden rounded-pill bg-brand/15",
     icon: "relative z-10 shrink-0",
     label: "relative z-10 min-w-0 flex-1 truncate text-left",
@@ -213,7 +219,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
           <Motion v-if="pill" :layout-id="pillId" :transition="pillTransition" :class="pillClass ? mergeClass(ui.pill, pillClass) : ui.pill" data-part="pill" />
           <slot :item="item" :active="active">
             <span v-if="item.icon" :class="ui.icon" data-part="icon">
-              <LpIcon :name="item.icon" :size="nested ? 15 : 17" class="transition-colors" :class="active ? 'text-brand' : ''" />
+              <LpIcon :name="item.icon" :size="nested ? 15 : 17" class="transition-colors" :class="active && !fill ? 'text-brand' : ''" />
               <!-- Compact, the count has no room: a dot on the icon says there is one. -->
               <span
                 v-if="compact && hasBadge"
@@ -222,6 +228,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
               />
             </span>
             <span v-else-if="compact" class="relative z-10 text-xs font-semibold uppercase">{{ initials }}</span>
+            <span v-if="compact && labelled" class="relative z-10 block w-full truncate text-center leading-tight" data-part="label">{{ item.label }}</span>
             <span v-else-if="nested" class="relative z-10 size-1 shrink-0 rounded-full bg-current opacity-50" />
             <template v-if="!compact">
               <span :class="ui.label" data-part="label">{{ item.label }}</span>

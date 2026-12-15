@@ -6,7 +6,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Tabs",
   description:
-    "Tabs with a sliding indicator and animated panels.\n\n- Variants: `variant=\"plain\"` drops the bar chrome for nav rows; `variant=\"bottom\"` is a phone's bottom navigation (equal-share tabs, icon over label, a sliding bar along the top edge, safe-area padding), where an item's `dot` flags a tab that wants a look and `label` names the tab list.\n- Overflow: a row wider than its container scrolls sideways (an LpScrollStrip: the wheel, a mouse drag and edge buttons reach the tabs past the edge, the clipped edges fade) and keeps the active tab in view (the narrow box below). A mouse picks a tab on click, so a drag across the row does not pick the tab it started on.\n- Hover: by default the marker glides under the hovered tab; `:hover-follow=\"false\"` (the row under the full-width one) pins it to the selected one for a dense header the pointer keeps crossing, and hover then only tints the tab.\n- Items: an item can carry a `badge` count (rolls when it changes), be `disabled` (skipped by arrows and hover), and take a right-click `menu` headed by its label.\n- Without v-model the tabs pick the first enabled item when `items` arrive late or the current one disappears (the row with \"Reload items\").\n- Jelly: `pill=\"jelly\"` (the default under the soft look) stretches the marker over the old and new tab, its front edge first, then lands it with a small wobble; the underline and bottom bars stretch the same way.",
+    "Tabs with a sliding indicator and animated panels.\n\n- Variants: `variant=\"plain\"` drops the bar chrome for nav rows; `variant=\"bottom\"` is a phone's bottom navigation (equal-share tabs, icon over label, a sliding bar along the top edge, safe-area padding), where an item's `dot` flags a tab that wants a look and `label` names the tab list.\n- Overflow into More: `overflow=\"more\"` moves the tabs that do not fit, in order, into a \"More\" button at the end of the row, labels and counts kept; when the open tab is one of them, More wears its name and the marker (drag the corner of the dashed box below). Prefer it to `compact`, which leaves a row of bare icons.\n- Overflow: by default a row wider than its container scrolls sideways (an LpScrollStrip: the wheel, a mouse drag and edge buttons reach the tabs past the edge, the clipped edges fade) and keeps the active tab in view (the narrow box below). A mouse picks a tab on click, so a drag across the row does not pick the tab it started on.\n- Hover: by default the marker glides under the hovered tab; `:hover-follow=\"false\"` (the row under the full-width one) pins it to the selected one for a dense header the pointer keeps crossing, and hover then only tints the tab.\n- Items: an item can carry a `badge` count (rolls when it changes), be `disabled` (skipped by arrows and hover), and take a right-click `menu` headed by its label.\n- Without v-model the tabs pick the first enabled item when `items` arrive late or the current one disappears (the row with \"Reload items\").\n- Jelly: `pill=\"jelly\"` (the default under the soft look) stretches the marker over the old and new tab, its front edge first, then lands it with a small wobble; the underline and bottom bars stretch the same way.",
   components: { LpTabs, LpButton, LpSkeleton },
   state: () => {
     const loaded = () => [
@@ -28,6 +28,16 @@ export default {
       items: tabItems,
       nav: "home",
       navItems: bottomTabItems,
+      many: "people",
+      manyItems: [
+        { value: "people", label: "People", badge: 24 },
+        { value: "roles", label: "Roles" },
+        { value: "quotas", label: "Quotas" },
+        { value: "keycards", label: "Keycards", badge: 3 },
+        { value: "applications", label: "Applications" },
+        { value: "salary", label: "Salary" },
+        { value: "wards", label: "Wards" },
+      ],
       late: [] as ReturnType<typeof loaded>,
       reload() {
         s.late = []
@@ -53,6 +63,9 @@ export default {
   <LpTabs v-model="tab" :items="items" />
   <div class="w-[180px] rounded-control border border-dashed border-line p-2">
     <LpTabs v-model="tab" :items="items" />
+  </div>
+  <div class="min-w-[12rem] max-w-full resize-x overflow-hidden rounded-control border border-dashed border-line p-2" style="width: 26rem" data-testid="tabs-more-box">
+    <LpTabs v-model="many" :items="manyItems" overflow="more" label="Branch" />
   </div>
   <LpTabs v-model="tab" :items="items" block />
   <LpTabs v-model="tab" :items="items" :hover-follow="false" />

@@ -12,6 +12,12 @@ export interface ChartPoint {
   y: number | null
   /** Optional label for this point; falls back to the shared `labels` prop. */
   x?: string
+  /**
+   * This bar's own colour (any CSS colour, theme tokens included), over its
+   * series': the one day under the norm in a week of bars, the hours nobody
+   * covers. Bars only; a line keeps its series' colour.
+   */
+  color?: string
 }
 
 export interface ChartSeries {

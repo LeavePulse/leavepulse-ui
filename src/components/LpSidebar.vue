@@ -160,6 +160,13 @@ const props = withDefaults(
      */
     compact?: boolean
     /**
+     * With `compact`: each row is a tile, its icon over a short label, in an
+     * 84px rail (the labelled rail), instead of a bare icon with its name in a
+     * card. For a nav of ten to twenty sections where icons alone make people
+     * hover to find their way. Labels truncate; keep them to a word.
+     */
+    compactLabels?: boolean
+    /**
      * The person sizes the rail: drag its edge (double-click resets), drag it
      * narrow enough and it folds to icons, and a button and Ctrl+B fold it
      * outright. One mechanism, not two: a narrow rail that only truncates its
@@ -391,6 +398,7 @@ const env = computed(() => {
 
 const DEFAULT_WIDTH = 240
 const COMPACT_WIDTH = 64
+const LABELLED_WIDTH = 84
 const ownWidth = usePersisted<number>(() => props.resizable && props.persist && `lp-sidebar:${props.persist}:width`, DEFAULT_WIDTH, {
   validate: (value): value is number => typeof value === "number" && Number.isFinite(value),
 })
@@ -403,7 +411,7 @@ const dragging = ref(false)
 const boundedWidth = (width: number) => clamp(width, props.minWidth, props.maxWidth)
 
 const railWidth = computed(() => {
-  if (isCompact.value) return `${COMPACT_WIDTH}px`
+  if (isCompact.value) return `${props.compactLabels ? LABELLED_WIDTH : COMPACT_WIDTH}px`
   if (props.resizable) return `${boundedWidth(ownWidth.value)}px`
   return props.width
 })
@@ -613,7 +621,7 @@ const searchField = computed(() => ({
          Panel: kept inside the padding — bleeding to the edge would cut across
          the rounded corners. -->
     <div v-if="$slots.header" :class="ui.header" data-part="header">
-      <div v-if="isCompact" class="flex w-16 shrink-0 justify-center">
+      <div v-if="isCompact" class="flex shrink-0 justify-center" :class="compactLabels ? 'w-full' : 'w-16'">
         <slot name="header" :compact="true" />
       </div>
       <slot v-else name="header" :compact="false" />
@@ -643,6 +651,7 @@ const searchField = computed(() => ({
       v-bind="navBinds"
       :pill-id="railPillId"
       :compact="isCompact"
+      :labelled="isCompact && compactLabels"
     >
       <template v-if="$slots.item" #item="slotProps">
         <slot name="item" v-bind="slotProps" />
@@ -669,12 +678,12 @@ const searchField = computed(() => ({
     <!-- Actions (search, "new …") sit just above the footer, pinned to the
          bottom of the rail and outside the scroll region — not trailing the
          nav list. -->
-    <div v-if="$slots.actions" :class="[ui.actions, isCompact ? 'w-12 items-center' : '']" data-part="actions">
+    <div v-if="$slots.actions" :class="[ui.actions, isCompact ? (compactLabels ? 'w-full items-center' : 'w-12 items-center') : '']" data-part="actions">
       <slot name="actions" :compact="isCompact" />
     </div>
 
     <div v-if="$slots.footer" :class="ui.footer" data-part="footer">
-      <div v-if="isCompact" class="flex w-12 justify-center">
+      <div v-if="isCompact" class="flex justify-center" :class="compactLabels ? 'w-full' : 'w-12'">
         <slot name="footer" :compact="true" />
       </div>
       <slot v-else name="footer" :compact="false" />

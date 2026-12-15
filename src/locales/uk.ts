@@ -13,6 +13,11 @@
  * not have to agree ("Вибрано: {n}").
  */
 import type { AddressLabels } from "../components/address"
+import type { PageLabels } from "../components/LpPage.vue"
+import type { TabsLabels } from "../components/LpTabs.vue"
+import type { FilterBarLabels } from "../components/LpFilterBar.vue"
+import type { PersonRowLabels } from "../components/LpPersonRow.vue"
+import type { RatingSummaryLabels } from "../components/LpRatingSummary.vue"
 import type { CalendarLabels } from "../components/calendar"
 import type { PaletteLabels } from "../components/LpCommandPalette.vue"
 import type { NOTIFICATION_LABELS } from "../components/notifications"
@@ -247,6 +252,11 @@ export type KitLabels = {
   soundToggle: FullLabels<SoundToggleLabels>
   carousel: FullLabels<CarouselLabels>
   rating: FullLabels<RatingLabels>
+  page: FullLabels<PageLabels>
+  tabs: FullLabels<TabsLabels>
+  filterBar: FullLabels<FilterBarLabels>
+  personRow: FullLabels<PersonRowLabels>
+  ratingSummary: FullLabels<RatingSummaryLabels>
   signaturePad: FullLabels<SignaturePadLabels>
   swipeDeck: FullLabels<SwipeDeckLabels>
   pullToRefresh: FullLabels<PullToRefreshLabels>
@@ -976,6 +986,11 @@ export const uk: KitLabels = {
     play: "Відтворити",
   },
   rating: { rating: "Оцінка", value: "{value} з {max}", readonly: "Оцінка {value} з {max}", clear: "Скинути оцінку" },
+  page: { more: "Інші дії" },
+  tabs: { more: "Ще" },
+  filterBar: { search: "Пошук", filters: "Фільтри", reset: "Скинути", any: "Будь-який", remove: "Прибрати фільтр {label}" },
+  personRow: { you: "Ви" },
+  ratingSummary: { total: "Оцінок: {n}", stars: "Оцінка {n}", average: "Середня {avg} з {max}" },
   swipeDeck: { left: "Пропустити", right: "Залишити", decided: "{item}: {choice}", done: "Усе розібрано", deck: "Картки" },
   pullToRefresh: { pull: "Потягніть, щоб оновити", release: "Відпустіть, щоб оновити", refreshing: "Оновлення…", refresh: "Оновити", done: "Оновлено", failed: "Не вдалося оновити" },
   checklist: { progress: "Виконано {done} з {total}", complete: "Усе виконано", go: "Перейти", markDone: "Позначити виконаним", markUndone: "Позначити невиконаним" },

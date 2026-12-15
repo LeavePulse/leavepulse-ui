@@ -51,6 +51,8 @@ const props = withDefaults(
     hoverFollow?: boolean
     /** Icons only, each row's name in a card beside it. */
     compact?: boolean
+    /** With `compact`: each row a tile, its icon over a short label (the labelled rail). */
+    labelled?: boolean
     /** Rows offer "Pin to top" in their menu; `pinned` are shown first. */
     pinnable?: boolean
     pinned?: SidebarItem[]
@@ -291,6 +293,7 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
         :pill="false"
         :pill-id="pillId"
         :compact="compact"
+        :labelled="labelled"
         :menu="menuOf(item)"
         :preview-delay="previewDelay"
         :item-active="itemActive"
@@ -312,6 +315,7 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
         :pill="false"
         :pill-id="pillId"
         compact
+        :labelled="labelled"
         group
         :on-path="section.items.some((i) => itemActive(i) || onPath(i))"
         :preview-delay="previewDelay"
@@ -386,6 +390,7 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
           :pill="pillUnder(item)"
           :pill-id="pillId"
           :compact="compact"
+        :labelled="labelled"
           :menu="menuOf(item)"
           :expandable="!compact && !!item.children?.length"
           :expanded="expanded(item)"

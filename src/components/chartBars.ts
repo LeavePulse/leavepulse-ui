@@ -37,6 +37,40 @@ export interface ChartBarInput<S extends { id: string; color: string; values: re
   scale: AxisRange
   /** The axis a series is measured on, for grouped bars. */
   scaleOf: (series: S) => AxisRange
+  /**
+   * The soft style: wider bars (72% of the band, up to 56px a column) rounded
+   * at both ends with a large radius, for a chart without axes or grid.
+   */
+  soft?: boolean
+}
+
+/** A bar column's width in its band: the inner width of every column, from the band and the number of series. */
+export function barWidth(band: number, stacked: boolean, n: number, soft = false): number {
+  if (soft) return Math.min(band * 0.72, stacked ? 56 : 40 * n)
+  return Math.min(band * 0.6, stacked ? 46 : 30 * n)
+}
+
+/** The corner radius of a bar `w` wide: 4px, or in the soft style about a third of its width (up to 12px). */
+export function barRadius(w: number, soft = false): number {
+  return soft ? Math.min(12, Math.max(4, w * 0.32)) : 4
+}
+
+/**
+ * Stand-ins for the slots from `from` on that hold no value: a column the
+ * full height of the plot, for "not yet" (the rest of the week).
+ */
+export function futureSlots(count: number, box: Box, from: number, stacked: boolean, n: number, soft: boolean, filled: ReadonlySet<number>): { key: string; d: string; index: number }[] {
+  if (count === 0 || plotWidth(box) <= 0) return []
+  const band = plotWidth(box) / count
+  const inner = barWidth(band, stacked, n || 1, soft)
+  const h = Math.max(0, box.height - box.top - box.bottom)
+  const out: { key: string; d: string; index: number }[] = []
+  for (let i = Math.max(0, from); i < count; i++) {
+    if (filled.has(i)) continue
+    const x = xAt(i, count, box, true) - inner / 2
+    out.push({ key: `future-${i}`, index: i, d: barPath(x, box.top, inner, h, barRadius(inner, soft), { top: true, bottom: true }) })
+  }
+  return out
 }
 
 /** Every bar as an absolute rect — grouped side by side, or stacked. */
@@ -47,7 +81,7 @@ export function layoutBars<S extends { id: string; color: string; values: readon
   /* Bars read as a series of measurements, not as a filled block: keep real
      ground visible between bands, and cap the width so a 4-point chart doesn't
      turn into slabs. */
-  const inner = Math.min(band * 0.6, stacked ? 46 : 30 * (series.length || 1))
+  const inner = barWidth(band, stacked, series.length || 1, !!input.soft)
   const n = series.length || 1
   const slot = stacked ? inner : inner / n
   const out: ChartBar[] = []
@@ -94,8 +128,8 @@ export function layoutBars<S extends { id: string; color: string; values: readon
         index: i,
         /* A standalone bar rounds only the end it grows toward: a negative one
            hangs off the baseline, so its square end is the top. */
-        roundTop: stacked || v >= 0,
-        roundBottom: stacked || v < 0,
+        roundTop: stacked || v >= 0 || !!input.soft,
+        roundBottom: stacked || v < 0 || !!input.soft,
         d: "",
       })
     }
@@ -126,7 +160,7 @@ export function layoutBars<S extends { id: string; color: string; values: readon
   }
 
   for (const b of out) {
-    b.d = barPath(b.x, b.y, b.w, b.h, 4, { top: b.roundTop, bottom: b.roundBottom })
+    b.d = barPath(b.x, b.y, b.w, b.h, barRadius(b.w, !!input.soft), { top: b.roundTop, bottom: b.roundBottom })
   }
   return out
 }

@@ -23,6 +23,14 @@
   /* Derived from the (themed) raised surface so it can never drift per theme.
      A popover/dropdown is just the raised surface with a touch of translucency. */
   --color-surface-overlay: color-mix(in srgb, var(--color-surface-raised) 94%, transparent);
+  /* A tile inside a card: one step past the raised surface, so depth reads from
+     the fill instead of a border. Derived like the overlay, so every theme has it. */
+  --color-surface-inset: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface-raised));
+  /* The selected item of a quiet control (a tab, a segment, a nav row) when the
+     look marks it with a lighter fill rather than the brand: the brand stays
+     for the one primary action. */
+  --color-selected: color-mix(in srgb, var(--color-ink) 10%, var(--color-surface-raised));
+  --color-on-selected: var(--color-ink);
 
   /* ── color: text ─────────────────────────────── */
   --color-ink: #eef5f1;
@@ -70,6 +78,9 @@
      everything (a fixed rounded-md stayed round in a square theme). */
   --radius-inner: max(0px, calc(var(--radius-control) - 2px));
   --radius-small: max(0px, calc(var(--radius-control) - 4px));
+  /* A tile inside a card (LpStat's `tile`, a fact chip): a step inside the
+     card's corner, so the two curves stay concentric. 12px under a 20px card. */
+  --radius-tile: max(4px, calc(var(--radius-card) - 8px));
 
   /* ── density ─────────────────────────────────── */
   --spacing-unit: 4px; /* base rhythm; scaled per density mode */
@@ -173,6 +184,13 @@
   /* ── type ────────────────────────────────────── */
   --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+  /* The two top steps of the page scale (12 / 14 / 16 / 20 / 28 / 32), which
+     Tailwind's own sizes skip: a metric's figure and a page's title. The rest
+     are text-xs, text-sm, text-base and text-xl. */
+  --text-metric: 1.75rem;
+  --text-metric--line-height: 1.15;
+  --text-page: 2rem;
+  --text-page--line-height: 1.2;
 }
 
 /*

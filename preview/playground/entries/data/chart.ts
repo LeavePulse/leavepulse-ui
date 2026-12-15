@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Chart",
   description:
-    "Line, area and bar charts off one data shape.\n\n- Hover snaps a crosshair to the nearest point and reads every series at once; the legend toggles series.\n- Annotations: `thresholds` draws reference lines or bands (`to`); `markers` pins events to an x position.\n- Accessibility: the plot is keyboard reachable (arrows, Home, End, Enter), reads out a generated summary, and `data-table` adds a visually hidden table of the values.\n- Range selector (`range-selector`): drag the window under the plot or its edges; a sideways swipe over it pans the window pixel for pixel and a notch on a focused edge moves that edge a point. Ctrl + wheel on the plot zooms; a plain wheel stays the page's.\n- Loading: `loading` keeps the plot's height and pulses a stand-in of the chart's type (bars, or a line; tick stubs on the axes), then swaps to the marks. An empty chart shows LpEmptyState.\n\nA series can draw itself another way than the chart: `type: \"bar\" | \"line\" | \"area\"` per series makes a combo (players as bars, TPS as a line on the right axis).\n\nBars answer as columns: hover one (or Tab in and use the arrows) and it gets a ring round its whole stack while the rest mix toward the surface, and one card glides beside it on a spring. Switch Day / Week on the stacked chart: every segment moves its height and offset column by column, each a beat after its left neighbour; the bars grow up out of the baseline the same way when first seen.",
+    "Line, area and bar charts off one data shape.\n\n- Hover snaps a crosshair to the nearest point and reads every series at once; the legend toggles series.\n- Annotations: `thresholds` draws reference lines or bands (`to`); `markers` pins events to an x position.\n- Accessibility: the plot is keyboard reachable (arrows, Home, End, Enter), reads out a generated summary, and `data-table` adds a visually hidden table of the values.\n- Range selector (`range-selector`): drag the window under the plot or its edges; a sideways swipe over it pans the window pixel for pixel and a notch on a focused edge moves that edge a point. Ctrl + wheel on the plot zooms; a plain wheel stays the page's.\n- Loading: `loading` keeps the plot's height and pulses a stand-in of the chart's type (bars, or a line; tick stubs on the axes), then swaps to the marks. An empty chart shows LpEmptyState.\n\nSoft bars: `bar-style=\"soft\"` draws wider bars rounded at both ends with no grid and no y axis (the value is in the tooltip); `future` hatches the slots still to come, a slot with no value as a full-height hatched column. A `thresholds` line marks the target, a `bands` stretch an x range, and a point written `{ y, color }` paints that one bar (the hours under the goal). Hovering eases the other bars back and lifts the hovered one; an empty future slot answers with nothing.\n\nA series can draw itself another way than the chart: `type: \"bar\" | \"line\" | \"area\"` per series makes a combo (players as bars, TPS as a line on the right axis).\n\nBars answer as columns: hover one (or Tab in and use the arrows) and it gets a ring round its whole stack while the rest mix toward the surface, and one card glides beside it on a spring. Switch Day / Week on the stacked chart: every segment moves its height and offset column by column, each a beat after its left neighbour; the bars grow up out of the baseline the same way when first seen.",
   components: { LpChart, LpButton, LpSegmented, LpSwitch },
   state: () =>
     reactive({
@@ -89,6 +89,19 @@ export default {
     }),
   template: `<div class="flex w-full max-w-3xl flex-col gap-10">
   <LpChart type="bar" title="Players and TPS" :series="combo" :labels="hours" :height="200" />
+  <LpChart
+    type="bar"
+    bar-style="soft"
+    title="Voice this week"
+    subtitle="Norm 3 h a day; the rest of the week hatched"
+    :series="[{ name: 'Hours', data: [2.5, 3.4, 1.2, 4.6, null, null, null] }]"
+    :labels="['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"
+    :future="4"
+    :thresholds="[{ value: 3, label: 'Norm', color: 'var(--color-muted)' }]"
+    :show-legend="false"
+    unit=" h"
+    :height="180"
+  />
   <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
   <LpChart
     type="area"

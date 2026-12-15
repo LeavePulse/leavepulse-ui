@@ -4,7 +4,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Section",
   description:
-    "A section heading: a title, an optional line under it, actions on the right. It draws NO container. The cards below are LpCard, and the heading is only the top line inside each. That is deliberate: these headings sit inside cards in one app, inside glass panels in another, and straight on the page in a third, so owning a border would fight two of the three. `level` is the visual size and is independent of `as`, the heading element.",
+    "A section heading: a title, an optional line under it, actions on the right. It draws NO container. The cards below are LpCard, and the heading is only the top line inside each. That is deliberate: these headings sit inside cards in one app, inside glass panels in another, and straight on the page in a third, so owning a border would fight two of the three. `level` is the visual size and is independent of `as`, the heading element. `level=\"eyebrow\"` is the small capitals label over a group (12px, wide tracking, a 14px icon), the one place capitals belong; `count` puts a muted number after any title.",
   components: { LpSection, LpCard, LpButton, LpBadge, LpInput, LpLink },
   template: `<div class="flex w-[32rem] flex-col gap-4">
   <!-- Same container every time (LpCard), so what changes between these is
@@ -46,6 +46,11 @@ export default {
       </template>
     </LpSection>
   </LpCard>
+
+  <!-- The eyebrow over a group of rows or tiles, with its count. -->
+  <LpSection level="eyebrow" icon="lucide:users" title="Seniors" :count="12">
+    <template #actions><LpButton size="xs" variant="ghost">See all</LpButton></template>
+  </LpSection>
 
   <!-- And with no container at all, which is how a page-level heading is used. -->
   <LpSection as="h2" level="xl" title="On the page, unwrapped" />

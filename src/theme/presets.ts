@@ -305,5 +305,89 @@ export const paperDark: TokenSet = {
   shape: { ...sharedShape, radiusControl: 12, radiusCard: 22 },
 }
 
-export const presets = { dark, light, lime, rose, amber, violet, nord, paper, paperDark } as const
+/*
+ * Graphite: a calm graphite for working tools, drawn for the graphite look
+ * (look-graphite.ts). Depth comes from fill, not from borders: the page is
+ * near black, a card one step lighter, a tile inside it one step more
+ * (`--color-surface-inset`), and the lines are all but invisible. The one
+ * blue is for the primary action; a selected tab or row is a lighter fill
+ * (`--color-selected`), not the brand. Large corners: 20px cards, 12px tiles
+ * and controls, pills for buttons under the look.
+ */
+const graphiteSurface = {
+  borderWidth: "1px",
+  panelBlur: "0px",
+  panelSaturate: "100%",
+  panelOverlay: "none",
+  panelShadow: "0 0 0 0 transparent",
+  panelInset: "0 0 0 0 transparent",
+}
+
+export const graphite: TokenSet = {
+  name: "Graphite",
+  mode: "dark",
+  colors: {
+    surface: "#111113",
+    surfaceRaised: "#1a1a1d",
+    surfaceSoft: "#222226",
+    ink: "#ececee",
+    inkInverse: "#111113",
+    muted: "#8d8d95",
+    mutedStrong: "#c3c3c9",
+    brand: "#5b9cff",
+    brandHover: "#76acff",
+    brandSoft: "rgba(91, 156, 255, 0.14)",
+    action: "#3fcf8e",
+    actionHover: "#55dc9d",
+    actionSoft: "rgba(63, 207, 142, 0.13)",
+    accent: "#f0b44c",
+    accentHover: "#f4c26a",
+    accentSoft: "rgba(240, 180, 76, 0.13)",
+    danger: "#ff6b6b",
+    dangerHover: "#ff8282",
+    dangerSoft: "rgba(255, 107, 107, 0.13)",
+    line: "rgba(255, 255, 255, 0.06)",
+    lineStrong: "rgba(255, 255, 255, 0.14)",
+    ring: "rgba(91, 156, 255, 0.5)",
+  },
+  shape: { ...sharedShape, radiusControl: 12, radiusCard: 20 },
+  density: { ...sharedDensity },
+  font: { ...interFont },
+  surface: { ...graphiteSurface },
+}
+
+export const graphiteLight: TokenSet = {
+  name: "Graphite Light",
+  mode: "light",
+  colors: {
+    surface: "#f3f3f4",
+    surfaceRaised: "#ffffff",
+    surfaceSoft: "#eaeaec",
+    ink: "#18181b",
+    inkInverse: "#ffffff",
+    muted: "#6b6b74",
+    mutedStrong: "#3d3d43",
+    brand: "#2f6fe4",
+    brandHover: "#3b7bf0",
+    brandSoft: "rgba(47, 111, 228, 0.1)",
+    action: "#16a065",
+    actionHover: "#18b06f",
+    actionSoft: "rgba(22, 160, 101, 0.1)",
+    accent: "#b7741a",
+    accentHover: "#c98424",
+    accentSoft: "rgba(183, 116, 26, 0.1)",
+    danger: "#d43a45",
+    dangerHover: "#e04853",
+    dangerSoft: "rgba(212, 58, 69, 0.1)",
+    line: "rgba(24, 24, 27, 0.06)",
+    lineStrong: "rgba(24, 24, 27, 0.16)",
+    ring: "rgba(47, 111, 228, 0.4)",
+  },
+  shape: { ...sharedShape, radiusControl: 12, radiusCard: 20 },
+  density: { ...sharedDensity },
+  font: { ...interFont },
+  surface: { ...graphiteSurface },
+}
+
+export const presets = { dark, light, lime, rose, amber, violet, nord, paper, paperDark, graphite, graphiteLight } as const
 export type PresetName = keyof typeof presets

@@ -34,7 +34,8 @@ import { cx } from "tailwind-variants"
 const kitMerge = extendTailwindMerge({
   extend: {
     theme: {
-      radius: ["control", "card", "pill", "inner", "small"],
+      radius: ["control", "card", "pill", "inner", "small", "tile"],
+      text: ["metric", "page"],
       shadow: ["panel"],
       ease: ["emphasized", "travel", "settle"],
     },

@@ -35,6 +35,7 @@ import { computed, ref, useId } from "vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useFillSelection } from "../looks/look"
 import { toneLook } from "./tone"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
@@ -129,11 +130,12 @@ const jelly = computed(() => pillMode.value === "jelly" && !isMultiple.value)
 // The bar sizes itself from `size` and `block`, which is right until a consumer
 // needs it flush against something — `class="p-0"` and `class="rounded-none"`
 // have to reach the root rather than losing a coin toss with stylesheet order.
+const fill = useFillSelection()
 const ui = useUi<SegmentedPart>(
   "segmented",
   () => ({
     root: [
-      "inline-flex items-center gap-1 rounded-control border border-line bg-surface-soft p-1",
+      fill.value ? "inline-flex items-center gap-1 rounded-control border border-transparent bg-surface-inset p-1" : "inline-flex items-center gap-1 rounded-control border border-line bg-surface-soft p-1",
       sizeCls[props.size],
       // `w-fit`, not left to the parent: in a column a flex item stretches, and
       // the options sat on the left of an empty bar (the theme studio met it).
@@ -141,7 +143,7 @@ const ui = useUi<SegmentedPart>(
       jelly.value ? "relative" : "",
     ].join(" "),
     item: "lp-tap relative inline-flex h-full items-center justify-center gap-1.5 rounded-inner font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
-    pill: "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
+    pill: fill.value ? "absolute inset-0 z-0 rounded-inner border border-transparent bg-selected" : "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
     icon: "relative z-10 inline-flex shrink-0",
     label: "relative z-10",
   }),

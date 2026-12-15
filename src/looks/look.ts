@@ -57,6 +57,15 @@ export interface Look {
    * the old and new items, then lands with a wobble; see `useJellyPill`).
    */
   pill?: "slide" | "jelly"
+  /**
+   * How quiet controls mark the selected item when the app did not tint it:
+   * LpTabs (contained and plain), LpSegmented and the sidebar's current row.
+   * `raised` (the default) lifts it as a small card with a border and shadow,
+   * and the sidebar row takes the brand's soft fill; `fill` is a lighter fill
+   * of the surface (`--color-selected`) with no border, shadow or brand, so
+   * the brand is left to the one primary action (the graphite look).
+   */
+  selection?: "raised" | "fill"
   /** Classes for components' parts that come with the look: under the app's config, over the kit's own. See `useUi`. */
   ui?: UiParts
 }
@@ -65,4 +74,10 @@ export interface Look {
 export function useLook(): ComputedRef<Look> {
   const config = useLpConfig()
   return computed(() => config.value.look ?? { name: "default" })
+}
+
+/** Whether the look marks a selection with a plain lighter fill (`Look.selection`). */
+export function useFillSelection(): ComputedRef<boolean> {
+  const look = useLook()
+  return computed(() => look.value.selection === "fill")
 }

@@ -1,0 +1,47 @@
+import { reactive } from "vue"
+import { LpBadge, LpButton, LpObjectRow, LpPersonRow } from "../../../../src"
+import type { EntryDef } from "../shared"
+
+const NAMES = ["Mira", "Oren", "Sana", "Ivo", "Lex", "Tamsin", "Juno", "Kai", "Noor", "Rafe", "Ilse", "Bo", "Cyra", "Dov", "Esme", "Finn", "Gaia", "Hugo", "Ines", "Joss"]
+
+export default {
+  name: "Object and person rows",
+  description:
+    "Rows for lists people read rather than sort: what it is on the left (a status chip, an avatar), its name and one line about it, a value on the right, actions at the end. No column rules and no header, a 56px line (`size` sm 44, lg 64), the hover a fill.\n\n- `LpObjectRow`: `icon` + `icon-tone` (or `#leading`), `title`, `sub`, `value` + `value-hint` + `value-tone` (or `#trailing`), `#meta` chips beside the title, `#actions`.\n- `LpPersonRow`: the same with an avatar (`avatar`, initials or `identicon` without one) and `handle` under the name.\n- A row with `to` / `href` is a link across its whole width, a row with `@select` (or `interactive`) a button; the actions sit above that surface.\n- `selected` marks it with the selection fill; `you` marks the reader's own row (fill and a \"You\" chip).\n- `pinned` keeps the row in view while its list scrolls, stuck to whichever edge it would leave by: in the ranking below, your row is at the bottom edge until you scroll past it, then at the top.",
+  components: { LpObjectRow, LpPersonRow, LpButton, LpBadge },
+  state: () => reactive({ people: NAMES.map((name, i) => ({ name, hours: 40 - i * 1.7 })), picked: "" }),
+  template: `<div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
+  <div class="flex flex-col">
+    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" />
+    <LpObjectRow icon="lucide:hourglass" icon-tone="warning" title="Keycard request" sub="Oren · asked 2 h ago" interactive>
+      <template #actions>
+        <LpButton size="sm" variant="soft" icon="lucide:check">Approve</LpButton>
+        <LpButton size="sm" variant="ghost" tone="danger">Decline</LpButton>
+      </template>
+    </LpObjectRow>
+    <LpObjectRow icon="lucide:ban" icon-tone="danger" title="Keycard B-004" sub="Blocked by Ivo" value="Until Dec 30" value-hint="15 d" />
+    <LpObjectRow loading />
+  </div>
+  <div class="h-80 overflow-y-auto rounded-card bg-surface-raised p-2" data-testid="ranking">
+    <LpPersonRow
+      v-for="(p, i) in people"
+      :key="p.name"
+      :name="p.name"
+      :handle="'@' + p.name.toLowerCase()"
+      :identicon="p.name"
+      :value="p.hours.toFixed(1) + ' h'"
+      value-hint="this week"
+      :you="p.name === 'Rafe'"
+      :pinned="p.name === 'Rafe'"
+      :selected="picked === p.name"
+      @select="picked = p.name"
+    >
+      <template v-if="i < 3" #meta><LpBadge size="sm" tone="neutral">#{{ i + 1 }}</LpBadge></template>
+    </LpPersonRow>
+  </div>
+</div>`,
+  thumb: `<div class="flex w-72 flex-col">
+  <LpPersonRow name="Mira" handle="@mira" identicon="Mira" value="14 h" />
+  <LpPersonRow name="Rafe" handle="@rafe" identicon="Rafe" value="9 h" you />
+</div>`,
+} satisfies EntryDef

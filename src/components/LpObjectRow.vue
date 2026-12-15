@@ -1,0 +1,198 @@
+<script lang="ts">
+// The consumer's class merges with the root's own.
+export default { inheritAttrs: false }
+
+/** The row's parts, for its `ui` prop, `lpConfig({ ui: { objectRow } })` and `[data-part]` CSS. */
+export type ObjectRowPart = "root" | "leading" | "body" | "title" | "sub" | "trailing" | "value" | "valueHint" | "actions" | "link"
+</script>
+
+<script setup lang="ts">
+/*
+ * One object in a list, as a row rather than a table line: what it is on the
+ * left (a status icon, an avatar), its name and one line about it, a value on
+ * the right (a time, an amount, a countdown), and its actions at the end.
+ *
+ *   <LpObjectRow
+ *     icon="lucide:key-round" icon-tone="success"
+ *     title="Keycard #A-112" sub="Held by Mira · approved by Lex"
+ *     value="12 d left" :to="`/keycards/112`"
+ *   >
+ *     <template #actions><LpButton size="sm" variant="ghost">Extend</LpButton></template>
+ *   </LpObjectRow>
+ *
+ * A row is calmer than a table for lists people read rather than sort: no
+ * column rules, no header, a 56-64px line with breathing room, the hover a
+ * fill. LpPersonRow is this row with an avatar and a "You" mark.
+ *
+ * A row with `to` / `href` is a link across its whole width, and a row with a
+ * `select` listener (or `interactive`) a button; the actions sit above that
+ * surface, so a press on "Extend" does not also open the row. `selected`
+ * marks it with the selection fill. `pinned` keeps it in view while its list
+ * scrolls: it sticks to the top edge or the bottom one, whichever it would
+ * leave by (the person's own row in a long ranking).
+ */
+import { computed, getCurrentInstance } from "vue"
+import { useLinkComponent } from "../composables/useLpConfig"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import LpIcon from "./LpIcon.vue"
+import LpSkeleton from "./LpSkeleton.vue"
+import { resolveLink, type LinkTarget } from "./link"
+import { TONES, toneOf, type ToneName } from "./tone"
+
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    /** One line under the title: who, when, how. */
+    sub?: string
+    /** Iconify name in the leading chip (a status, a kind). The `leading` slot takes anything else. */
+    icon?: string
+    /** Colour of the leading chip. */
+    iconTone?: ToneName
+    /** The value on the right: a time, an amount, a count. */
+    value?: string | number
+    /** A quiet line under the value. */
+    valueHint?: string
+    /** Colour of the value. */
+    valueTone?: ToneName
+    to?: LinkTarget
+    href?: string
+    /** A button even without a `select` listener (a row the app handles by delegation). */
+    interactive?: boolean
+    /** Marked as the selected one, with the selection fill. */
+    selected?: boolean
+    /** Stays in view while the list scrolls, stuck to whichever edge it would leave by. */
+    pinned?: boolean
+    disabled?: boolean
+    /** Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list. */
+    size?: "sm" | "md" | "lg"
+    loading?: boolean
+    /** Accessible name of the row's link or button, when the title alone does not say what opens. */
+    label?: string
+    /** Classes for the parts: root, leading, body, title, sub, trailing, value, valueHint, actions, link (the surface that opens the row). */
+    ui?: UiOverrides<ObjectRowPart>
+  }>(),
+  { size: "md", interactive: false, selected: false, pinned: false, disabled: false, loading: false },
+)
+
+const emit = defineEmits<{
+  /** The row was opened (pressed, Enter or Space) and has no link. */
+  (e: "select"): void
+}>()
+
+defineSlots<{
+  /** In place of the icon chip: an avatar, a thumbnail. */
+  leading?: () => unknown
+  title?: () => unknown
+  /** After the title on its line: chips, a badge. */
+  meta?: () => unknown
+  sub?: () => unknown
+  /** In place of the value: a ring, a status, anything right-aligned. */
+  trailing?: () => unknown
+  /** Buttons at the end, above the row's own link. */
+  actions?: () => unknown
+}>()
+
+const linkComponent = useLinkComponent()
+const link = computed(() => (props.disabled ? null : resolveLink(linkComponent.value, { to: props.to, href: props.href })))
+const instance = getCurrentInstance()
+const pressable = computed(() => !props.disabled && !link.value && (props.interactive || !!instance?.vnode.props?.onSelect))
+
+const HEIGHT = { sm: "min-h-11 py-1.5", md: "min-h-14 py-2", lg: "min-h-16 py-2.5" } as const
+
+const ui = useUi<ObjectRowPart>(
+  "objectRow",
+  () => ({
+    root: [
+      "group/row relative flex min-w-0 items-center gap-3 rounded-tile px-3 transition-[background-color,box-shadow,opacity] duration-(--duration-medium) ease-[var(--ease-settle)] motion-reduce:transition-none",
+      HEIGHT[props.size],
+      props.pinned ? "sticky top-0 bottom-0 z-[3] shadow-[0_0_0_1px_var(--color-line),0_4px_16px_rgb(0_0_0/0.12)]" : "",
+      props.selected ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
+      props.disabled ? "opacity-55" : "",
+    ].join(" "),
+    leading: "relative flex shrink-0 items-center",
+    body: "min-w-0 flex-1",
+    title: "flex min-w-0 items-center gap-2 text-sm font-medium text-ink",
+    sub: "mt-0.5 truncate text-xs text-muted",
+    trailing: "flex shrink-0 flex-col items-end text-right",
+    value: `text-sm font-medium tabular-nums ${props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
+    valueHint: "text-xs text-muted tabular-nums",
+    actions: "relative z-[2] flex shrink-0 items-center gap-1",
+    link: "absolute inset-0 z-[1] rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+const chip = computed(() => {
+  const look = TONES[toneOf(props.iconTone ?? "neutral")]
+  return `grid size-9 place-items-center rounded-tile ${look.softBg} ${look.text}`
+})
+function onKey(event: KeyboardEvent) {
+  if (event.key !== "Enter" && event.key !== " ") return
+  event.preventDefault()
+  emit("select")
+}
+</script>
+
+<template>
+  <div
+    v-bind="rest"
+    :class="rootClass"
+    :data-selected="selected || undefined"
+    :data-pinned="pinned || undefined"
+    :aria-busy="loading || undefined"
+    data-lp-object-row
+    data-part="root"
+  >
+    <component
+      :is="link.is"
+      v-if="link"
+      v-bind="link.props"
+      :class="ui.link"
+      :aria-label="label ?? title"
+      :aria-current="selected ? 'true' : undefined"
+      data-part="link"
+    />
+    <span
+      v-else-if="pressable"
+      role="button"
+      tabindex="0"
+      :class="ui.link"
+      :aria-label="label ?? title"
+      :aria-pressed="selected"
+      data-part="link"
+      @click="emit('select')"
+      @keydown="onKey"
+    />
+    <div v-if="$slots.leading || icon || loading" :class="ui.leading" data-part="leading">
+      <LpSkeleton v-if="loading" class="size-9" rounded="pill" />
+      <slot v-else name="leading">
+        <span :class="chip" aria-hidden="true"><LpIcon :name="icon!" :size="17" /></span>
+      </slot>
+    </div>
+    <div :class="ui.body" data-part="body">
+      <template v-if="loading">
+        <LpSkeleton class="h-4 w-40" />
+        <LpSkeleton class="mt-1.5 h-3 w-24" />
+      </template>
+      <template v-else>
+        <div :class="ui.title" data-part="title">
+          <span class="min-w-0 truncate"><slot name="title">{{ title }}</slot></span>
+          <slot name="meta" />
+        </div>
+        <p v-if="sub || $slots.sub" :class="ui.sub" data-part="sub">
+          <slot name="sub">{{ sub }}</slot>
+        </p>
+      </template>
+    </div>
+    <div v-if="!loading && ($slots.trailing || value != null)" :class="ui.trailing" data-part="trailing">
+      <slot name="trailing">
+        <span :class="ui.value" data-part="value">{{ value }}</span>
+        <span v-if="valueHint" :class="ui.valueHint" data-part="valueHint">{{ valueHint }}</span>
+      </slot>
+    </div>
+    <div v-if="$slots.actions && !loading" :class="ui.actions" data-part="actions">
+      <slot name="actions" />
+    </div>
+  </div>
+</template>

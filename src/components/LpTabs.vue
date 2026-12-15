@@ -6,11 +6,20 @@
  * border-b), then each `trigger`, its `indicator`, and the `panel`.
  */
 export type TabsPart = "list" | "row" | "tablist" | "trigger" | "indicator" | "panel"
+
+/** Wording of the tabs' own controls. */
+export interface TabsLabels extends Record<string, string> {
+  /** The button that holds the tabs without room, with `overflow="more"`. */
+  more: string
+}
+
+export const TABS_LABELS: TabsLabels = { more: "More" }
 </script>
 
 <script setup lang="ts">
 import { isHTMLElement } from "../composables/useView"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useFillSelection } from "../looks/look"
 import { mergeClass } from "../composables/useMergedClass"
 import { usePaletteCommands, usePaletteScope } from "../composables/usePaletteCommands"
 import { Motion } from "motion-v"
@@ -21,12 +30,15 @@ import { usePillTransition } from "../composables/usePillTransition"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import { useStepHistory } from "../composables/useOverlayHistory"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import LpDropdownMenu from "./LpDropdownMenu.vue"
+import LpIcon from "./LpIcon.vue"
+import LpRollingText from "./LpRollingText.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { joinMenus, MENU_LABELS, type MenuLabels } from "./menuItems"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpTabFace from "./LpTabFace.vue"
 import LpScrollStrip from "./LpScrollStrip.vue"
-import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER, pickTab } from "./tabs"
+import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER, pickTab, visibleTabCount } from "./tabs"
 
 export interface TabItem {
   value: string
@@ -111,8 +123,18 @@ const props = withDefaults(
      * once per tab, which the app removes. Words: scope "menu".
      */
     closable?: boolean
+    /**
+     * What happens when the tabs do not fit. `scroll` (the default): the row
+     * scrolls sideways. `more`: the tabs that do not fit move, in order, into a
+     * "More" button at the end of the row, with their labels; when the open
+     * tab is one of them the button wears its name and the marker. Reach for
+     * this before `compact`: a row of bare icons makes people guess. The tabs
+     * take the width they are given (in a flex row, give them `flex-1 min-w-0`).
+     */
+    overflow?: "scroll" | "more"
+    labels?: Partial<TabsLabels>
   }>(),
-  { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined, pill: undefined, closable: false },
+  { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined, pill: undefined, closable: false, overflow: "scroll" },
 )
 
 const bottom = computed(() => props.variant === "bottom")
@@ -123,6 +145,7 @@ const emit = defineEmits<{
 }>()
 
 const menuWords = useLabels<MenuLabels>("menu", MENU_LABELS)
+const tabWords = useLabels<TabsLabels>("tabs", TABS_LABELS, () => props.labels)
 const canClose = (item: TabItem) => item.closable ?? props.closable
 
 /** A tab's right-click menu: its own `menu`, then closing it, the others, or those after it. */
@@ -158,6 +181,53 @@ watch(
     if (props.modelValue === undefined) current.value = pickTab(props.items, current.value)
   },
   { deep: true },
+)
+
+/*
+ * Overflow into "More": every tab is measured once in a hidden row (its real
+ * face, so a count or an icon is counted), and the bar shows as many as fit
+ * the width the tabs are given, the rest listed under More. Measured again
+ * when the bar or the faces change size (a font arriving, a count growing).
+ */
+const MORE = "__lp-more"
+const MORE_GAP = 4
+const more = computed(() => props.overflow === "more" && !bottom.value)
+const rootRef = ref<{ $el: HTMLElement } | null>(null)
+const measure = ref<HTMLElement | null>(null)
+const shown = ref(Number.POSITIVE_INFINITY)
+function remeasure() {
+  if (!more.value) return
+  const root = rootRef.value?.$el
+  const box = measure.value
+  const frame = (strip.value as unknown as { $el?: HTMLElement } | null)?.$el ?? null
+  const tablist = list.value?.$el
+  if (!root || !box) return
+  const faces = [...box.children] as HTMLElement[]
+  const widths = faces.slice(0, props.items.length).map((el) => el.getBoundingClientRect().width)
+  const moreFace = faces[props.items.length]
+  const moreWidth = moreFace ? moreFace.getBoundingClientRect().width : 72
+  const moreLabel = moreFace?.querySelector<HTMLElement>("[data-more-label]")?.getBoundingClientRect().width ?? 32
+  const chrome = frame && tablist ? Math.max(0, frame.getBoundingClientRect().width - tablist.getBoundingClientRect().width) : 0
+  const available = root.getBoundingClientRect().width - chrome
+  const activeIndex = props.items.findIndex((item) => item.value === current.value)
+  shown.value = visibleTabCount(widths, available, moreWidth, MORE_GAP, activeIndex, moreWidth - moreLabel)
+}
+useResizeObserver(() => (more.value ? rootRef.value?.$el : null), () => remeasure())
+useResizeObserver(() => measure.value, () => remeasure())
+watch(() => [props.items.map((item) => `${item.value}|${item.label}|${item.badge ?? ""}|${item.icon ?? ""}`).join(","), current.value, props.overflow], () => void nextTick(remeasure))
+const visibleItems = computed(() => (more.value ? props.items.slice(0, shown.value) : props.items))
+const hiddenItems = computed(() => (more.value ? props.items.slice(shown.value) : []))
+const activeHidden = computed(() => hiddenItems.value.find((item) => item.value === current.value) ?? null)
+/* Where the marker sits: the active tab, or More when the active tab is in it. */
+const markerKey = computed(() => (activeHidden.value ? MORE : current.value))
+const moreMenu = computed<ContextMenuItemDef[]>(() =>
+  hiddenItems.value.map((item) => ({
+    label: item.badge != null ? `${item.label} (${item.badge})` : item.label,
+    icon: item.icon,
+    disabled: item.disabled,
+    selected: item.value === current.value,
+    onSelect: () => select(item.value),
+  })),
 )
 
 // A row wider than its container scrolls sideways (a phone, a narrow card)
@@ -245,8 +315,8 @@ const pillMode = usePillMode(() => props.pill)
 const jelly = computed(() => pillMode.value === "jelly")
 const jellyKey = computed(() => {
   if (!jelly.value) return null
-  const key = !bottom.value && hovered.value ? hovered.value : current.value
-  return props.items.some((item) => item.value === key) ? key : null
+  const key = !bottom.value && hovered.value ? hovered.value : markerKey.value
+  return key === MORE || props.items.some((item) => item.value === key) ? key : null
 })
 const jellyPill = useJellyPill({ container: () => list.value?.$el, key: () => jellyKey.value, enabled: () => jelly.value })
 
@@ -269,10 +339,11 @@ function releaseFocusAfterPointer(event: PointerEvent) {
   if (isHTMLElement(target)) target.blur()
 }
 
+const fill = useFillSelection()
 const ui = useUi<TabsPart>(
   "tabs",
   () => ({
-    list: props.variant === "contained" && !bottom.value ? "rounded-control border border-line bg-surface-soft" : "",
+    list: props.variant === "contained" && !bottom.value ? (fill.value ? "rounded-control border border-transparent bg-surface-inset" : "rounded-control border border-line bg-surface-soft") : "",
     trigger: [
       "relative inline-flex items-center justify-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45",
       bottom.value ? BOTTOM_ITEM : "shrink-0 gap-1.5 whitespace-nowrap text-sm",
@@ -286,7 +357,11 @@ const ui = useUi<TabsPart>(
         ? ["absolute inset-x-0 -bottom-px z-0 h-0.5 rounded-full", props.accent ? "bg-brand" : "bg-ink"].join(" ")
         : bottom.value
           ? [BOTTOM_MARKER, props.accent ? "bg-brand" : "bg-ink"].join(" ")
-          : ["absolute inset-0 z-0 rounded-inner shadow-sm", props.accent ? "border border-brand/35 bg-brand/12" : "border border-line bg-surface-raised"].join(" "),
+          : props.accent
+            ? "absolute inset-0 z-0 rounded-inner border border-brand/35 bg-brand/12 shadow-sm"
+            : fill.value
+              ? "absolute inset-0 z-0 rounded-inner bg-selected"
+              : "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
     panel: "mt-3 overflow-hidden",
     row: props.variant === "contained" ? "p-1" : "",
     tablist: [
@@ -306,6 +381,8 @@ usePaletteCommands(() => props.items.map(item => ({
 
 <template>
   <TabsRoot
+    ref="rootRef"
+    :class="more ? 'relative min-w-0' : undefined"
     :model-value="current"
     @update:model-value="(v) => select(v as string)"
   >
@@ -338,7 +415,7 @@ usePaletteCommands(() => props.items.map(item => ({
       </span>
       <!-- Passthrough when the tab has no menu, so it keeps the native one. -->
       <LpContextMenu
-        v-for="(item, index) in items"
+        v-for="(item, index) in visibleItems"
         :key="item.value"
         :items="tabMenu(item, index)"
         :title="item.label"
@@ -359,7 +436,7 @@ usePaletteCommands(() => props.items.map(item => ({
              "bottom", a filled pill otherwise. All slide between tabs via the
              shared motion layoutId. -->
         <Motion
-          v-if="!jelly && pillUnder(item.value, current)"
+          v-if="!jelly && pillUnder(item.value, markerKey)"
           :layout-id="pillId"
           :transition="pillTransition"
           :class="ui.indicator"
@@ -371,6 +448,33 @@ usePaletteCommands(() => props.items.map(item => ({
         </slot>
       </TabsTrigger>
       </LpContextMenu>
+      <!-- The tabs without room, by name: More wears the open one's label and its marker. -->
+      <LpDropdownMenu v-if="hiddenItems.length" :items="moreMenu" align="start" :title="label">
+        <template #trigger>
+          <button
+            type="button"
+            :class="mergeClass(hovered === MORE ? 'text-ink' : 'text-muted', ui.trigger)"
+            :data-state="activeHidden ? 'active' : 'inactive'"
+            :data-pill-key="MORE"
+            :aria-label="activeHidden ? `${tabWords.more}: ${activeHidden.label}` : tabWords.more"
+            data-lp-tabs-more
+            data-part="trigger"
+            @pointerenter="hoverFollow && (hovered = MORE)"
+            @pointerup="releaseFocusAfterPointer"
+          >
+            <Motion
+              v-if="!jelly && pillUnder(MORE, markerKey)"
+              :layout-id="pillId"
+              :transition="pillTransition"
+              :class="ui.indicator"
+              data-part="indicator"
+            />
+            <LpIcon v-if="activeHidden?.icon" :name="activeHidden.icon" :size="iconSize ?? 14" class="relative z-10" />
+            <span class="relative z-10"><LpRollingText :value="activeHidden?.label ?? tabWords.more" /></span>
+            <LpIcon name="lucide:chevron-down" :size="14" class="relative z-10 opacity-70" />
+          </button>
+        </template>
+      </LpDropdownMenu>
       <!-- Items that arrive later (counts from a server, tabs from a route)
            would otherwise leave an empty frame that pops to full width. A
            few tab-shaped blocks of the same height hold the place instead. -->
@@ -402,6 +506,23 @@ usePaletteCommands(() => props.items.map(item => ({
         <slot name="panel" :value="item.value" />
       </TabsContent>
     </Motion>
+
+    <!-- Every tab's face, laid out unseen, so the bar knows what fits. -->
+    <div
+      v-if="more"
+      ref="measure"
+      aria-hidden="true"
+      inert
+      class="pointer-events-none invisible absolute left-0 top-0 flex h-0 gap-1 overflow-hidden whitespace-nowrap"
+    >
+      <span v-for="item in items" :key="item.value" :class="mergeClass(ui.trigger, 'shrink-0')">
+        <LpTabFace :item="item" :active="false" :icon-size="iconSize" />
+      </span>
+      <span :class="mergeClass(ui.trigger, 'shrink-0')">
+        <span data-more-label>{{ tabWords.more }}</span>
+        <LpIcon name="lucide:chevron-down" :size="14" />
+      </span>
+    </div>
 
     <slot />
   </TabsRoot>

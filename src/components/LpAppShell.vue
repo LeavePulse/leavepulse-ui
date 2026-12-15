@@ -197,6 +197,12 @@ const props = withDefaults(
     labels?: Partial<AppShellLabels>
     /** Icon-only rail (v-model:compact). Forwarded to LpSidebar. */
     compact?: boolean
+    /**
+     * The folded rail labels its icons: each row a tile, icon over a short
+     * label, 84px wide. With `compact` (or `adaptiveNav` folding it) this is
+     * the labelled rail. Forwarded to LpSidebar as `compactLabels`.
+     */
+    compactLabels?: boolean
     /** The person sizes the rail and folds it to icons. Forwarded to LpSidebar. */
     resizable?: boolean
     /** Rows can be pinned to the top (v-model:pinned). Forwarded to LpSidebar. */
@@ -793,6 +799,7 @@ const backToTopClass = computed(() =>
       :collapsed="collapsed"
       :auto-collapse-after="autoCollapseAfter"
       :compact="railCompact"
+      :compact-labels="compactLabels"
       :resizable="resizable"
       :pinnable="pinnable"
       :pinned="pinned"

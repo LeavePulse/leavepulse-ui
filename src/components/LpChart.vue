@@ -52,7 +52,7 @@ import {
   type ChartSeries,
   type ChartThreshold,
 } from "./chart"
-import { columnOf, layoutBars } from "./chartBars"
+import { columnOf, futureSlots, layoutBars } from "./chartBars"
 import { useChartMotion } from "./chartMotion"
 import { useChartScales } from "./chartScales"
 import ChartDataTable from "./ChartDataTable.vue"
@@ -140,6 +140,22 @@ const props = withDefaults(
     formatRightValue?: (v: number) => string
     /** Stack bars instead of grouping them side by side. */
     stacked?: boolean
+    /**
+     * How bars are drawn. `default`: 4px corners on the end they grow toward,
+     * over the grid and axes. `soft`: wider bars rounded at both ends with a
+     * large radius, no grid and no y axis (the x labels stay): a week of
+     * activity read at a glance, the value in the tooltip. Pair it with
+     * `future` and a `thresholds` target line.
+     */
+    barStyle?: "default" | "soft"
+    /**
+     * The slot from which the series is "not yet" (today's index + 1 in a
+     * week): bars there are hatched, and a slot with no value shows a hatched
+     * column the height of the plot, so the week's shape is visible before it
+     * is lived. Forecast values put in those slots are drawn hatched at their
+     * height.
+     */
+    future?: number
     /** Grow the marks in on mount and on data change. */
     animate?: boolean
     /** Shown when every series is empty. */
@@ -451,7 +467,13 @@ const plotState = computed(() => (props.loading ? "loading" : hasData.value ? "p
 const skeletonPoints = computed(() => Math.max(count.value, props.labels?.length ?? 0))
 
 // ── axes and frame (see chartScales) ───────────
-const { hasRightAxis, scale, rightScale, fmtSeries, scaleOf, box, geo, geoOf, gridLines, xLabels } = useChartScales(props, {
+/* The soft bar style draws no y axis and no grid, whatever the two switches say. */
+const soft = computed(() => props.barStyle === "soft")
+const gridOn = computed(() => props.showGrid && !soft.value)
+const scaleProps = new Proxy(props, {
+  get: (target, key) => (key === "showYAxis" ? target.showYAxis && !soft.value : Reflect.get(target, key)),
+})
+const { hasRightAxis, scale, rightScale, fmtSeries, scaleOf, box, geo, geoOf, gridLines, xLabels } = useChartScales(scaleProps, {
   allSeries,
   visible,
   count,
@@ -521,13 +543,45 @@ const bars = computed(() =>
         stacked: !!props.stacked,
         scale: scale.value,
         scaleOf,
+        soft: soft.value,
       })
     : [],
+)
+
+/* A point's own `color`, read back through the window to the data it came from. */
+function pointColor(seriesIndex: number, slot: number): string | undefined {
+  const d = source.value[seriesIndex]?.data[sourceOf(view.value, slot)]
+  return d != null && typeof d === "object" ? d.color : undefined
+}
+const coloredBars = computed(() =>
+  bars.value.map((b) => {
+    const own = pointColor(parseInt(b.key, 10), b.index)
+    return own ? { ...b, color: own } : b
+  }),
+)
+
+/* Slots from `future` on: which of them hold a bar, and stand-ins for those that do not. */
+const isFuture = (index: number) => props.future != null && index >= props.future
+const barSeriesColors = computed(() => [...new Set(visible.value.filter((s) => kindOf(s) === "bar").map((s) => s.color))])
+const hatchOf = (color: string) => `${clipId}-hatch-${Math.max(0, barSeriesColors.value.indexOf(color))}`
+const futureColumns = computed(() =>
+  props.future == null || !banded.value
+    ? []
+    : futureSlots(
+        count.value,
+        box.value,
+        props.future,
+        !!props.stacked,
+        visible.value.filter((s) => kindOf(s) === "bar").length,
+        soft.value,
+        new Set(bars.value.filter((b) => b.h > 0).map((b) => b.index)),
+      ),
 )
 
 // ── hover, zoom and keys (see chartInteraction) ──
 const {
   active,
+  keyboard: keyboardActive,
   crosshair,
   selectionBox,
   menuEntries,
@@ -764,9 +818,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           :height="height"
           :points="skeletonPoints"
           :y-ticks="yTicks"
-          :show-grid="showGrid"
+          :show-grid="gridOn"
           :show-x-axis="showXAxis"
-          :show-y-axis="showYAxis"
+          :show-y-axis="showYAxis && !soft"
           :loading-label="strings.loading"
         />
 
@@ -812,6 +866,29 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <stop offset="0%" :stop-color="s.color" stop-opacity="0.28" />
               <stop offset="100%" :stop-color="s.color" stop-opacity="0.02" />
             </linearGradient>
+            <!-- Future slots: diagonal hatching, one pattern per bar colour, and a neutral one for empty slots. -->
+            <pattern
+              v-for="(c, ci) in barSeriesColors"
+              :id="`${clipId}-hatch-${ci}`"
+              :key="`hatch-${ci}`"
+              patternUnits="userSpaceOnUse"
+              width="7"
+              height="7"
+              patternTransform="rotate(45)"
+            >
+              <rect width="7" height="7" :style="{ fill: `color-mix(in srgb, ${c} 14%, transparent)` }" />
+              <line x1="0" y1="0" x2="0" y2="7" :style="{ stroke: `color-mix(in srgb, ${c} 55%, transparent)` }" stroke-width="2.5" />
+            </pattern>
+            <pattern
+              :id="`${clipId}-hatch-empty`"
+              patternUnits="userSpaceOnUse"
+              width="7"
+              height="7"
+              patternTransform="rotate(45)"
+            >
+              <rect width="7" height="7" style="fill: color-mix(in srgb, var(--color-ink) 3%, transparent)" />
+              <line x1="0" y1="0" x2="0" y2="7" stroke="var(--color-line-strong)" stroke-width="2" />
+            </pattern>
             <clipPath :id="`${clipId}-reveal`">
               <!-- Closed both while the wipe is running (SMIL opens it) and
                    while the chart is still waiting to be scrolled to; only a
@@ -846,7 +923,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <g>
             <template v-for="g in gridLines" :key="g.key">
               <line
-                :class="[FADE, showGrid ? '' : 'opacity-0']"
+                :class="[FADE, gridOn ? '' : 'opacity-0']"
                 :x1="box.left"
                 :x2="box.width - box.right"
                 :y1="g.y"
@@ -859,7 +936,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                 :y="g.y"
                 text-anchor="end"
                 dominant-baseline="middle"
-                :class="[ui.yLabel, FADE, showYAxis ? '' : 'opacity-0']"
+                :class="[ui.yLabel, FADE, showYAxis && !soft ? '' : 'opacity-0']"
                 data-part="yLabel"
               >
                 {{ g.label }}
@@ -870,7 +947,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                 :y="g.y"
                 text-anchor="start"
                 dominant-baseline="middle"
-                :class="[ui.yLabel, FADE, showYAxis ? '' : 'opacity-0']"
+                :class="[ui.yLabel, FADE, showYAxis && !soft ? '' : 'opacity-0']"
                 data-part="yLabel"
               >
                 {{ g.rightLabel }}
@@ -889,9 +966,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             stroke-width="1"
           />
 
-          <!-- hovered band highlight, where no bar answers for the column -->
+          <!-- hovered band highlight, where no bar answers for the column; the
+               soft style has none (an empty slot there is "not yet", not a reading) -->
           <rect
-            v-if="active >= 0 && banded && !activeColumn"
+            v-if="active >= 0 && banded && !activeColumn && !soft"
+            class="lp-chart-band"
+            rx="6"
             :x="activeX - plotWidth(box) / count / 2"
             :y="box.top"
             :width="plotWidth(box) / count"
@@ -919,25 +999,38 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           />
 
           <g :clip-path="`url(#${clipId}-reveal)`">
+            <!-- the slots still to come, under the bars -->
+            <path
+              v-for="f in futureColumns"
+              :key="f.key"
+              :d="f.d"
+              :fill="`url(#${clipId}-hatch-empty)`"
+              data-lp-chart-future
+              :data-column="f.index"
+            />
             <!-- bars: paths, so a stack rounds as one shape (see barPath) -->
             <path
-              v-for="b in bars"
+              v-for="b in coloredBars"
               :key="b.key"
               :d="b.d"
               class="lp-chart-bar"
+              :class="soft ? 'lp-chart-bar-soft' : ''"
               data-lp-chart-bar
               :data-column="b.index"
+              :data-future="isFuture(b.index) || undefined"
+              :data-dim="soft && activeColumn && active !== b.index ? '' : undefined"
+              :data-lifted="soft && active === b.index ? '' : undefined"
               :fill="b.color"
-              :style="{ fill: barFill(b) }"
+              :style="{ fill: isFuture(b.index) ? `url(#${hatchOf(b.color)})` : soft ? b.color : barFill(b) }"
             />
             <rect
-              v-if="activeColumn"
+              v-if="activeColumn && (!soft || keyboardActive)"
               data-lp-chart-ring
               :x="activeColumn.left - RING_GAP"
               :y="activeColumn.top - RING_GAP"
               :width="activeColumn.right - activeColumn.left + RING_GAP * 2"
               :height="activeColumn.bottom - activeColumn.top + RING_GAP * 2"
-              :rx="4 + RING_GAP"
+              :rx="(soft ? Math.min(12, Math.max(4, (activeColumn.right - activeColumn.left) * 0.32)) : 4) + RING_GAP"
               fill="none"
               stroke="var(--color-ink)"
               stroke-opacity="0.55"
@@ -1087,7 +1180,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
         <!-- tooltip: springs after the pointer (see ChartTooltip) -->
         <ChartTooltip
-          v-if="active >= 0 && ready"
+          v-if="active >= 0 && ready && !(soft && banded && !activeColumn)"
           :label="labels[active]"
           :rows="tooltipRows"
           :target="tooltipTarget"
@@ -1136,6 +1229,50 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 /* A column's colour eases to and from the surface as the hover moves. */
 .lp-chart-bar {
   transition: fill var(--duration-fast) var(--ease-emphasized);
+}
+/*
+ * Soft bars answer a hover by easing, not by switching: the hovered bar lifts
+ * a few pixels and the rest fade back, both on the settle curve, and moving
+ * from one bar to the next hands over without passing through "nothing
+ * hovered" (the dimmed set only changes by the two bars swapping). No ring on
+ * a pointer hover: the ring is the keyboard's.
+ */
+.lp-chart-band {
+  animation: lp-chart-band-in var(--duration-medium) var(--ease-settle);
+  transition: x var(--duration-medium) var(--ease-settle);
+}
+@keyframes lp-chart-band-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-chart-band {
+    animation: none;
+    transition: none;
+  }
+}
+.lp-chart-bar-soft {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition:
+    opacity var(--duration-medium) var(--ease-settle),
+    transform var(--duration-medium) var(--ease-settle),
+    fill var(--duration-medium) var(--ease-settle);
+}
+.lp-chart-bar-soft[data-dim] {
+  opacity: 0.42;
+}
+.lp-chart-bar-soft[data-lifted] {
+  transform: translateY(-3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-chart-bar-soft {
+    transition: none;
+  }
+  .lp-chart-bar-soft[data-lifted] {
+    transform: none;
+  }
 }
 
 /*

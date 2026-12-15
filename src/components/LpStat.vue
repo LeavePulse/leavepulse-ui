@@ -13,7 +13,8 @@ export type StatPart = "root" | "header" | "icon" | "label" | "row" | "value" | 
 // subtitle. A product pattern, fully token-driven — re-skins with the theme.
 import { deltaDirection, deltaTone, formatDelta } from "./delta"
 import { useLocale } from "../composables/useLocale"
-import { computed, ref } from "vue"
+import { computed, inject, ref } from "vue"
+import { STAT_GROUP } from "./statGroup"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { compactNumber, formatNumber } from "./format"
@@ -76,6 +77,14 @@ const props = withDefaults(
     /** Size of the figure: `lg` (the tile's own, text-3xl), `md` or `sm` for a dense row. */
     size?: "sm" | "md" | "lg"
     /**
+     * `plain` (the default outside a group): a caps label over a mono figure,
+     * no surface of its own. `tile`: a block on the inset fill with the tile's
+     * corner, the label in sentence case at 12px (icon beside it), the figure
+     * at 28px in the UI font with tabular digits, the delta under the figure
+     * and the hint under that. Inside an LpStatGroup the default is `tile`.
+     */
+    variant?: "plain" | "tile"
+    /**
      * Classes per part: root, header (the label row), icon, label, row (the
      * figure's line), value (the figure), delta (the change beside it), trend
      * (the #trend slot's box), hint (the line under it).
@@ -90,8 +99,11 @@ const props = withDefaults(
     /** The app's actions, below the copies. Given, the tile is also a Tab stop, so Shift+F10 reaches them. */
     menuItems?: ContextMenuItemDef[]
   }>(),
-  { trend: "auto", decimals: 0, animateOnMount: true, size: "lg", menu: true },
+  { trend: "auto", decimals: 0, animateOnMount: true, size: "lg", menu: true, variant: undefined },
 )
+
+const group = inject(STAT_GROUP, null)
+const tile = computed(() => (props.variant ?? (group ? "tile" : "plain")) === "tile")
 
 /* The figure's type, and the variable its fit to the tile scales from. */
 const FIGURE_SIZE = {
@@ -99,7 +111,8 @@ const FIGURE_SIZE = {
   md: { class: "text-2xl", font: "var(--text-2xl, 1.5rem)", line: "var(--text-2xl--line-height, 1.33)" },
   lg: { class: "text-3xl", font: "var(--text-3xl, 1.875rem)", line: "var(--text-3xl--line-height, 1.2)" },
 } as const
-const figureSize = computed(() => FIGURE_SIZE[props.size])
+const TILE_FIGURE = { class: "text-metric", font: "var(--text-metric, 1.75rem)", line: "var(--text-metric--line-height, 1.15)" } as const
+const figureSize = computed(() => (tile.value && props.size === "lg" ? TILE_FIGURE : FIGURE_SIZE[props.size]))
 const figureColor = computed(() => (props.tone ? TONES[toneOf(props.tone)].text : "text-ink"))
 
 // One rule with LpDelta and a table cell (delta.ts): explicit wins; "auto" reads the delta, a "+5" string too.
@@ -168,17 +181,30 @@ const figureTitle = computed(() => (fit.clipped.value && !props.loading ? `${pro
 // A stat tile spaces its label and value on a fixed gap; a dense KPI row needs that tighter.
 const ui = useUi<StatPart>(
   "stat",
-  () => ({
-    root: "flex flex-col gap-2",
-    header: "flex items-center gap-2",
-    icon: "text-muted",
-    label: "min-w-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted [overflow-wrap:anywhere]",
-    row: "flex min-w-0 flex-wrap items-baseline gap-x-2",
-    value: "max-w-full whitespace-nowrap font-mono font-medium tracking-tight",
-    delta: "inline-flex items-center gap-0.5 whitespace-nowrap text-sm font-medium tabular-nums",
-    trend: "ml-3 self-center",
-    hint: "text-sm text-muted",
-  }),
+  () =>
+    tile.value
+      ? {
+          root: "flex h-full min-w-0 flex-col gap-1 rounded-tile bg-surface-inset p-4",
+          header: "flex items-center gap-1.5",
+          icon: "text-muted",
+          label: "min-w-0 text-xs font-medium text-muted [overflow-wrap:anywhere]",
+          row: "flex min-w-0 flex-col items-start gap-1",
+          value: "max-w-full whitespace-nowrap font-semibold tabular-nums tracking-tight",
+          delta: "inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-medium tabular-nums",
+          trend: "mt-1 self-stretch",
+          hint: "text-xs text-muted",
+        }
+      : {
+          root: "flex flex-col gap-2",
+          header: "flex items-center gap-2",
+          icon: "text-muted",
+          label: "min-w-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted [overflow-wrap:anywhere]",
+          row: "flex min-w-0 flex-wrap items-baseline gap-x-2",
+          value: "max-w-full whitespace-nowrap font-mono font-medium tracking-tight",
+          delta: "inline-flex items-center gap-0.5 whitespace-nowrap text-sm font-medium tabular-nums",
+          trend: "ml-3 self-center",
+          hint: "text-sm text-muted",
+        },
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
@@ -213,6 +239,7 @@ const { host, tabindex, mark, ring } = useReadingMenu({
     :data-lp-menu-host="mark"
     v-bind="rest"
     data-lp-stat
+    :data-variant="tile ? 'tile' : undefined"
     data-part="root"
     @contextmenu="host.onContextMenu">
     <div :class="ui.header" data-part="header">
@@ -271,7 +298,7 @@ const { host, tabindex, mark, ring } = useReadingMenu({
         :class="[ui.delta, trendColor]"
         data-part="delta"
       >
-        <LpIcon :name="trendIcon" :size="14" />
+        <LpIcon :name="trendIcon" :size="tile ? 12 : 14" />
         <!-- Rolls like the value it sits beside. Two figures on one line, one
              cutting and one counting, reads as the delta failing to update. -->
         <LpNumberFlow

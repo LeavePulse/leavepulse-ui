@@ -355,6 +355,8 @@ export function useChartInteraction<S extends InteractiveSeries>(options: ChartI
 
   return {
     active,
+    /** The active column was reached with the keyboard (the ring is drawn for it). */
+    keyboard,
     crosshair,
     selectionBox,
     menuEntries,
