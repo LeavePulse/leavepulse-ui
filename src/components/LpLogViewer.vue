@@ -100,8 +100,15 @@ const props = withDefaults(
     compact?: boolean
     /** Pin to the bottom as new lines arrive (until the user scrolls up). */
     tail?: boolean
-    /** Fixed height. Anything CSS-valid; defaults to a comfortable terminal. */
-    height?: string
+    /**
+     * Fixed height. Anything CSS-valid; defaults to a comfortable terminal.
+     * `"fill"` takes the parent's height instead: the viewer grows as a flex
+     * child (`flex-1 min-h-0`, and `h-full` for a parent with a set height)
+     * and scrolls inside, so a console tab fills the window without a
+     * computed height. The parent needs a height of its own: a flex column
+     * that is itself sized, or a definite height.
+     */
+    height?: "fill" | (string & {})
     emptyLabel?: string
     /** Shown while the stream is held. Defaulted in English; apps with i18n
      *  pass their own. */
@@ -132,6 +139,8 @@ const props = withDefaults(
      *   "2025-01-02T03:04:05.123Z INFO [auth] user logged in"
      *   "[2025-01-02 03:04:05] WARN: disk almost full"
      *   "ERROR something broke"
+     *   "[12:34:56 WARN]: Can't keep up!"                 (Log4j, a Paper server)
+     *   "[12:34:56] [Server thread/ERROR]: Error loading" (vanilla: the thread is the source)
      * so a duplicate level word / timestamp doesn't repeat in the message body.
      */
     parse?: boolean
@@ -148,9 +157,10 @@ const props = withDefaults(
      */
     toolbar?: boolean
     /**
-     * Remember the level chips across visits under this key (the kit's
-     * storage, see `usePersisted`): someone who only ever reads errors should
-     * not pick them again every time.
+     * Remember the level chips and folding repeats (`group`) across visits
+     * under this key (the kit's storage, see `usePersisted`): someone who only
+     * ever reads errors should not pick them again every time. The stored
+     * choice fills levels the app left empty and a fold it left off.
      */
     persist?: string
     /**
@@ -165,9 +175,9 @@ const props = withDefaults(
      * Fold every repeat of a message into its first line with a count, wherever
      * they sit: numbers, ids and hashes are blanked first, so "job 41 failed"
      * and "job 42 failed" count as one. Stronger than `compact`, which keeps
-     * chronology by folding runs of the same text only.
+     * chronology by folding runs of the same text only. Also a model
+     * (`v-model:group`): the toolbar's toggle writes it back.
      */
-    group?: boolean
     /** Make trace, request, span and correlation ids in a message clickable (`id-click`). */
     linkIds?: boolean
     /** Click selects a line, Shift+click a range (`v-model:selection`, `select`). */
@@ -236,9 +246,23 @@ const sources = defineModel<string[]>("sources", { default: () => [] })
 const selection = defineModel<[number, number] | null>("selection", { default: null })
 /** Hide the lines the user typed (`origin: "input"`); the toolbar's toggle flips it. */
 const hideInput = defineModel<boolean>("hideInput", { default: false })
-/** Fold repeats; the prop sets it, the toolbar's toggle flips it. */
-const grouped = ref(!!props.group)
-watch(() => props.group, (on) => (grouped.value = !!on))
+/** Fold repeats (`v-model:group`); the toolbar's toggle flips it. */
+const group = defineModel<boolean | undefined>("group", { default: undefined })
+const storedGroup = usePersisted<boolean | null>(
+  () => props.persist && `lp-log-viewer:${props.persist}:group`,
+  null,
+  { validate: (value): value is boolean | null => value === null || typeof value === "boolean" },
+)
+// Like the levels: the stored choice fills an unset fold, an app that turns it on keeps it on.
+if (!group.value && storedGroup.value != null) group.value = storedGroup.value
+watch(group, (next) => {
+  if (props.persist && next !== undefined) storedGroup.value = next
+})
+const grouped = computed({
+  get: () => !!group.value,
+  set: (on: boolean) => (group.value = on),
+})
+const fill = computed(() => props.height === "fill")
 const storedLevels = usePersisted<string[] | null>(
   () => props.persist && `lp-log-viewer:${props.persist}:levels`,
   null,
@@ -767,7 +791,9 @@ const ui = useUi<LogViewerPart>(
   }),
   () => props.ui,
 )
-const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, frozen.value ? "ring-1 ring-brand" : ""].join(" "))
+const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
+  [ui.value.root, fill.value ? "flex h-full min-h-0 flex-1 flex-col" : "", frozen.value ? "ring-1 ring-brand" : ""].join(" "),
+)
 </script>
 
 <template>
@@ -832,7 +858,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => [ui.value.root, f
       ref="scrollRef"
       instant
       :content-class="wrap ? '' : 'min-w-max'"
-      :style="{ height }"
+      :class="fill ? 'min-h-0 flex-1' : undefined"
+      :style="fill ? undefined : { height }"
       @scroll="onScroll"
     >
       <LpEmptyState

@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Number Flow / Rolling Text",
   description:
-    "A figure that travels to its new value, and text that moves aside for its replacement. Both exist so a change is visible as a change — in place, an updated value tells the reader nothing about where it came from.",
+    "A figure that travels to its new value, and text that moves aside for its replacement. Both exist so a change is visible as a change — in place, an updated value tells the reader nothing about where it came from. LpRollingText keeps spaces at the edge of the part that rolls (\"3 / 20\" stays \"3 / 20\"), whatever `white-space` the text around it has.",
   components: { LpNumberFlow, LpRollingText, LpButton, LpSegmented },
   state: () =>
     reactive({

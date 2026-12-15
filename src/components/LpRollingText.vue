@@ -157,7 +157,7 @@ const style = computed(() => ({
         :style="{ '--lp-roll-delay': `${col.delay}ms` }"
       >
         <Transition :name="name" :appear="ready">
-          <span :key="col.ch" :class="[ui.text, 'whitespace-pre']" data-part="text">{{ col.ch }}</span>
+          <span :key="col.ch" :class="[ui.text, 'lp-roll__item--pre']" data-part="text">{{ col.ch }}</span>
         </Transition>
       </span>
     </template>
@@ -165,7 +165,7 @@ const style = computed(() => ({
       <span v-if="parts.head" class="whitespace-pre">{{ parts.head }}</span>
       <span :class="ui.column" data-part="column">
         <Transition :name="name">
-          <span :key="midKey" :class="[ui.text, 'whitespace-pre']" data-part="text">{{ parts.mid }}</span>
+          <span :key="midKey" :class="[ui.text, 'lp-roll__item--pre']" data-part="text">{{ parts.mid }}</span>
         </Transition>
       </span>
       <span v-if="parts.tail" class="whitespace-pre">{{ parts.tail }}</span>
@@ -195,6 +195,16 @@ const style = computed(() => ({
   text-overflow: ellipsis;
   white-space: nowrap;
   backface-visibility: hidden;
+}
+
+/*
+ * A rolled piece of a line keeps its spaces: "3/20" to "3 / 20" rolls " / ",
+ * and a single space in a column of its own is a character too. A utility
+ * such as whitespace-pre would lose to the rule above (this sheet is not in a
+ * layer), so the item says it itself.
+ */
+.lp-roll__item--pre {
+  white-space: pre;
 }
 
 .lp-roll--wrap {

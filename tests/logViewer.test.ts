@@ -163,6 +163,34 @@ test("parseLogLine moves colour runs with the prefixes it takes off", async () =
   expect(out.runs).toEqual([{ start: 0, end: 4, color: runs[0]!.color }])
 })
 
+test("parseLogLine reads Log4j prefixes as Minecraft servers print them", async () => {
+  const { parseLogLine } = await import("../src/components/logFormat")
+  expect(parseLogLine({ message: "[12:34:56 WARN]: Can't keep up!" })).toMatchObject({
+    time: "12:34:56", level: "warn", message: "Can't keep up!",
+  })
+  expect(parseLogLine({ message: "[12:34:56] [Server thread/ERROR]: Error loading world" })).toMatchObject({
+    time: "12:34:56", level: "error", source: "Server thread", message: "Error loading world",
+  })
+  expect(parseLogLine({ message: "[20:19:37] [bench/INFO]: Done (4.8s)!" })).toMatchObject({
+    time: "20:19:37", level: "info", source: "bench", message: "Done (4.8s)!",
+  })
+  // A level word in the message after the prefix stays in the message.
+  expect(parseLogLine({ message: "[12:00:00 INFO]: Error is just a word here" }).message).toBe("Error is just a word here")
+  // What the line already says wins; the prefix still comes off.
+  expect(parseLogLine({ message: "[12:00:00 INFO]: x", level: "debug", source: "app" })).toMatchObject({ level: "debug", source: "app", time: "12:00:00", message: "x" })
+  // A bare bracketed clock is the time, not a source.
+  expect(parseLogLine({ message: "[12:00:00] plain text" })).toMatchObject({ time: "12:00:00", message: "plain text", source: undefined })
+  // Not Log4j: an unknown level word, a clock with two levels, no separator.
+  expect(parseLogLine({ message: "[12:00:00]x" }).time).toBeUndefined()
+  expect(parseLogLine({ message: "[12:00:00 HELLO]: x" }).level).toBeUndefined()
+  expect(parseLogLine({ message: "[12:00:00 INFO] [main/WARN]: x" }).level).toBeUndefined()
+  // The earlier formats are read as before.
+  expect(parseLogLine({ message: "2025-01-02T03:04:05.123Z INFO [auth] user logged in" })).toMatchObject({
+    time: "2025-01-02T03:04:05.123Z", level: "info", source: "auth", message: "user logged in",
+  })
+  expect(parseLogLine({ message: "[2025-01-02 03:04:05] WARN: disk almost full" })).toMatchObject({ level: "warn", message: "disk almost full" })
+})
+
 describe("log viewer gaps", () => {
   test("a gap offers to load unless it is being read or the app marked it unavailable", () => {
     expect(gapLoadable({ bytes: 4096 })).toBe(true)

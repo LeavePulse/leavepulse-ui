@@ -952,7 +952,7 @@
     "type": "\"document\" | \"region\" | undefined",
     "required": false,
     "default": "\"document\"",
-    "description": "What scrolls. `\"document\"` (the default): the window, with the rail,\nheader and bottom bar sticky; a page that filled main with `h-full`\ngrows with its content now, so a page meant to fill the screen asks for\n`min-h-[calc(100dvh-4rem)]` or `fullBleed`. `\"region\"`: the shell is\nthe viewport and the page scrolls inside main. Read once: changing it\nremounts the page.\n\nA page's own sticky parts keep clear of the shell's with two variables\nset inside it: `--lp-shell-top`, how much of the window's top the shell\ncovers (the header, 0 while `headerCollapse` has it away, plus the\nsub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom\nbar). Both change as those do, and are 0px in `\"region\"` and on a\n`fullBleed` page, where nothing of the shell's lies over the page:\n`position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky\nlayers under `--z-sticky`, the shell's.",
+    "description": "What scrolls. `\"document\"` (the default): the window, with the rail,\nheader and bottom bar sticky; a page that filled main with `h-full`\ngrows with its content now, so a page meant to fill the screen asks for\n`min-h-[calc(100dvh-4rem)]` or `fullBleed`. `\"region\"`: the shell is\nthe viewport and the page scrolls inside main. Read once: changing it\nremounts the page.\n\nA page's own sticky parts keep clear of the shell's with two variables\nset inside it: `--lp-shell-top`, how much of the window's top the shell\ncovers (the header, 0 while `headerCollapse` has it away, plus the\nsub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom\nbar). Both change as those do, and are 0px in `\"region\"` and on a\n`fullBleed` page, where nothing of the shell's lies over the page:\n`position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky\nlayers under `--z-sticky`, the shell's.\n\nA page that fills the window rather than growing with its content (a\nconsole, a map) sizes itself with two more: `--lp-page-height`, the\nheight left to the page (the dynamic viewport less the header, sub-page\nrow, banner and bottom bar, or the region's height), and\n`--lp-content-height`, the same inside the page's padding:\n`class=\"h-(--lp-content-height)\"`. Inside LpPage, `--lp-body-height` is\nwhat is left under its header, tabs and toolbar.",
     "choices": [
      "document",
      "region"
@@ -11299,10 +11299,10 @@
    },
    {
     "name": "height",
-    "type": "string | undefined",
+    "type": "\"fill\" | (string & {}) | undefined",
     "required": false,
     "default": "\"20rem\"",
-    "description": "Fixed height. Anything CSS-valid; defaults to a comfortable terminal."
+    "description": "Fixed height. Anything CSS-valid; defaults to a comfortable terminal.\n`\"fill\"` takes the parent's height instead: the viewer grows as a flex\nchild (`flex-1 min-h-0`, and `h-full` for a parent with a set height)\nand scrolls inside, so a console tab fills the window without a\ncomputed height. The parent needs a height of its own: a flex column\nthat is itself sized, or a definite height."
    },
    {
     "name": "emptyLabel",
@@ -11345,7 +11345,7 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "false",
-    "description": "Recognise common log formats inside each `message` and lift the level,\ntimestamp and [source] out of the text into the dedicated columns. When a\nline already carries an explicit `level`/`time`/`source`, those win and\nthe message is left untouched. Off by default (raw). Handles e.g.:\n  \"2025-01-02T03:04:05.123Z INFO [auth] user logged in\"\n  \"[2025-01-02 03:04:05] WARN: disk almost full\"\n  \"ERROR something broke\"\nso a duplicate level word / timestamp doesn't repeat in the message body."
+    "description": "Recognise common log formats inside each `message` and lift the level,\ntimestamp and [source] out of the text into the dedicated columns. When a\nline already carries an explicit `level`/`time`/`source`, those win and\nthe message is left untouched. Off by default (raw). Handles e.g.:\n  \"2025-01-02T03:04:05.123Z INFO [auth] user logged in\"\n  \"[2025-01-02 03:04:05] WARN: disk almost full\"\n  \"ERROR something broke\"\n  \"[12:34:56 WARN]: Can't keep up!\"                 (Log4j, a Paper server)\n  \"[12:34:56] [Server thread/ERROR]: Error loading\" (vanilla: the thread is the source)\nso a duplicate level word / timestamp doesn't repeat in the message body."
    },
    {
     "name": "maxLines",
@@ -11363,7 +11363,7 @@
     "name": "persist",
     "type": "string | undefined",
     "required": false,
-    "description": "Remember the level chips across visits under this key (the kit's\nstorage, see `usePersisted`): someone who only ever reads errors should\nnot pick them again every time."
+    "description": "Remember the level chips and folding repeats (`group`) across visits\nunder this key (the kit's storage, see `usePersisted`): someone who only\never reads errors should not pick them again every time. The stored\nchoice fills levels the app left empty and a fold it left off."
    },
    {
     "name": "tools",
@@ -11376,12 +11376,6 @@
     "type": "LogTimeRange | undefined",
     "required": false,
     "description": "Only lines inside this span (inclusive). A line with no readable time stays."
-   },
-   {
-    "name": "group",
-    "type": "boolean | undefined",
-    "required": false,
-    "description": "Fold every repeat of a message into its first line with a count, wherever\nthey sit: numbers, ids and hashes are blanked first, so \"job 41 failed\"\nand \"job 42 failed\" count as one. Stronger than `compact`, which keeps\nchronology by folding runs of the same text only."
    },
    {
     "name": "linkIds",
@@ -11466,6 +11460,13 @@
     "required": false,
     "default": "false",
     "description": "Hide the lines the user typed (`origin: \"input\"`); the toolbar's toggle flips it."
+   },
+   {
+    "name": "group",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Fold repeats (`v-model:group`); the toolbar's toggle flips it."
    }
   ],
   "events": [
@@ -11500,6 +11501,10 @@
    {
     "name": "update:hideInput",
     "type": "[value: boolean]"
+   },
+   {
+    "name": "update:group",
+    "type": "[value: boolean | undefined]"
    },
    {
     "name": "reach-top",
@@ -11728,6 +11733,12 @@
     "description": "What a mention looks like, matched where a word starts. False: no mentions. Default `@name`."
    },
    {
+    "name": "underline",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "`__words__` underlines, as Discord writes it, instead of bold."
+   },
+   {
     "name": "linkTarget",
     "type": "\"_blank\" | \"_self\" | undefined",
     "required": false,
@@ -11774,7 +11785,9 @@
     "link",
     "mention",
     "rule",
-    "caret"
+    "caret",
+    "table",
+    "cell"
    ]
   }
  },
@@ -13346,6 +13359,17 @@
     "description": "Marked as the selected one, with the selection fill."
    },
    {
+    "name": "selectedLook",
+    "type": "\"fill\" | \"quiet\" | undefined",
+    "required": false,
+    "default": "\"fill\"",
+    "description": "How `selected` looks. `fill` (default) is the selection fill. `quiet`\nleaves the row's background alone and marks it with the brand: a short\nbar at the left edge, and the title and icon chip in the brand colour.\nFor a list beside its detail (a list of servers, a picker), where a\nfilled row would weigh as much as the page it opens.",
+    "choices": [
+     "fill",
+     "quiet"
+    ]
+   },
+   {
     "name": "pinned",
     "type": "boolean | undefined",
     "required": false,
@@ -13383,6 +13407,18 @@
     "description": "Accessible name of the row's link or button, when the title alone does not say what opens."
    },
    {
+    "name": "menu",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button."
+   },
+   {
+    "name": "menuTitle",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Heading of that menu; the title by default."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<ObjectRowPart, string>> | undefined",
     "required": false,
@@ -13413,7 +13449,7 @@
    {
     "name": "meta",
     "type": "any",
-    "description": "After the title on its line: chips, a badge."
+    "description": "After the title on its line: chips, a badge. It sits above the row's link, so its tooltips answer the pointer; a click on it still opens the row."
    },
    {
     "name": "sub",
@@ -13437,6 +13473,7 @@
     "leading",
     "body",
     "title",
+    "meta",
     "sub",
     "content",
     "trailing",
@@ -14504,6 +14541,16 @@
     "default": "false"
    },
    {
+    "name": "selectedLook",
+    "type": "\"fill\" | \"quiet\" | undefined",
+    "required": false,
+    "description": "How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour).",
+    "choices": [
+     "fill",
+     "quiet"
+    ]
+   },
+   {
     "name": "disabled",
     "type": "boolean | undefined",
     "required": false,
@@ -14530,6 +14577,18 @@
     "name": "labels",
     "type": "Partial<PersonRowLabels> | undefined",
     "required": false
+   },
+   {
+    "name": "menu",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The row's own right-click menu (long-press on touch), opened anywhere on the row."
+   },
+   {
+    "name": "menuTitle",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Heading of that menu; the name by default."
    },
    {
     "name": "ui",
@@ -14570,6 +14629,7 @@
     "leading",
     "body",
     "title",
+    "meta",
     "sub",
     "content",
     "trailing",
@@ -21802,6 +21862,10 @@
     "type": "{ item: TabItem; active: boolean; }"
    },
    {
+    "name": "trailing",
+    "type": "{}"
+   },
+   {
     "name": "panel",
     "type": "{ value: string; }"
    },
@@ -21818,7 +21882,9 @@
     "tablist",
     "trigger",
     "indicator",
-    "panel"
+    "panel",
+    "bar",
+    "trailing"
    ]
   }
  },

@@ -3,9 +3,11 @@
 /**
  * `list` is the scrolling strip around the tabs, `row` the strip's moving row
  * (its padding), `tablist` the role=tablist element itself (the underline's
- * border-b), then each `trigger`, its `indicator`, and the `panel`.
+ * border-b), then each `trigger`, its `indicator`, and the `panel`. With a
+ * `#trailing` slot, `bar` is the row holding the strip and `trailing` (and
+ * carries the underline's baseline across both).
  */
-export type TabsPart = "list" | "row" | "tablist" | "trigger" | "indicator" | "panel"
+export type TabsPart = "list" | "row" | "tablist" | "trigger" | "indicator" | "panel" | "bar" | "trailing"
 
 /** Wording of the tabs' own controls. */
 export interface TabsLabels extends Record<string, string> {
@@ -24,7 +26,7 @@ import { mergeClass } from "../composables/useMergedClass"
 import { usePaletteCommands, usePaletteScope } from "../composables/usePaletteCommands"
 import { Motion } from "motion-v"
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui"
-import { computed, nextTick, onMounted, ref, useId, watch, type FunctionalComponent } from "vue"
+import { computed, nextTick, onMounted, ref, useId, useSlots, watch, type FunctionalComponent } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
@@ -138,6 +140,16 @@ const props = withDefaults(
 )
 
 const bottom = computed(() => props.variant === "bottom")
+
+/*
+ * Content at the end of the row (a filter, an action, a status): the tabs and
+ * it share one bar, and under "underline" the baseline runs the bar's whole
+ * width, under the trailing content too, instead of stopping where the tabs
+ * end. The tabs take what the trailing content leaves.
+ */
+const slots = useSlots()
+const trailing = computed(() => !!slots.trailing && !bottom.value)
+const trailingEl = ref<HTMLElement | null>(null)
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void
   /** A tab was closed from its menu (Close, Close others, Close to the right: once per tab). */
@@ -191,6 +203,7 @@ watch(
  */
 const MORE = "__lp-more"
 const MORE_GAP = 4
+const TRAILING_GAP = 12
 const more = computed(() => props.overflow === "more" && !bottom.value)
 const rootRef = ref<{ $el: HTMLElement } | null>(null)
 const measure = ref<HTMLElement | null>(null)
@@ -208,12 +221,14 @@ function remeasure() {
   const moreWidth = moreFace ? moreFace.getBoundingClientRect().width : 72
   const moreLabel = moreFace?.querySelector<HTMLElement>("[data-more-label]")?.getBoundingClientRect().width ?? 32
   const chrome = frame && tablist ? Math.max(0, frame.getBoundingClientRect().width - tablist.getBoundingClientRect().width) : 0
-  const available = root.getBoundingClientRect().width - chrome
+  const beside = trailing.value && trailingEl.value ? trailingEl.value.getBoundingClientRect().width + TRAILING_GAP : 0
+  const available = root.getBoundingClientRect().width - chrome - beside
   const activeIndex = props.items.findIndex((item) => item.value === current.value)
   shown.value = visibleTabCount(widths, available, moreWidth, MORE_GAP, activeIndex, moreWidth - moreLabel)
 }
 useResizeObserver(() => (more.value ? rootRef.value?.$el : null), () => remeasure())
 useResizeObserver(() => measure.value, () => remeasure())
+useResizeObserver(() => (more.value && trailing.value ? trailingEl.value : null), () => remeasure())
 watch(() => [props.items.map((item) => `${item.value}|${item.label}|${item.badge ?? ""}|${item.icon ?? ""}`).join(","), current.value, props.overflow], () => void nextTick(remeasure))
 const visibleItems = computed(() => (more.value ? props.items.slice(0, shown.value) : props.items))
 const hiddenItems = computed(() => (more.value ? props.items.slice(shown.value) : []))
@@ -364,8 +379,15 @@ const ui = useUi<TabsPart>(
               : "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
     panel: "mt-3 overflow-hidden",
     row: props.variant === "contained" ? "p-1" : "",
+    bar: [
+      "relative flex min-w-0 items-end gap-3",
+      props.variant === "underline" ? "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-px before:bg-line" : "",
+    ].join(" "),
+    trailing: "ml-auto flex shrink-0 items-center gap-2 self-center",
     tablist: [
-      bottom.value ? BOTTOM_BAR : ["flex w-max min-w-full gap-1", props.variant === "underline" ? "border-b border-line" : ""].join(" "),
+      bottom.value
+        ? BOTTOM_BAR
+        : ["flex w-max min-w-full gap-1", props.variant === "underline" ? (trailing.value ? "border-b border-transparent" : "border-b border-line") : ""].join(" "),
       jelly.value ? "relative" : "",
     ].join(" "),
   }),
@@ -386,12 +408,13 @@ usePaletteCommands(() => props.items.map(item => ({
     :model-value="current"
     @update:model-value="(v) => select(v as string)"
   >
+    <component :is="trailing ? 'div' : Passthrough" v-bind="trailing ? { class: ui.bar, 'data-part': 'bar' } : {}">
     <component
       :is="bottom ? Passthrough : LpScrollStrip"
       ref="strip"
       v-bind="bottom ? {} : {
         inline: !block,
-        class: ui.list || undefined,
+        class: mergeClass(ui.list, trailing && 'min-w-0', trailing && (block || more) && 'flex-1') || undefined,
         'data-part': 'list',
         contentClass: ui.row || undefined,
       }"
@@ -485,6 +508,10 @@ usePaletteCommands(() => props.items.map(item => ({
         </span>
       </template>
     </TabsList>
+    </component>
+    <div v-if="trailing" ref="trailingEl" :class="ui.trailing" data-part="trailing">
+      <slot name="trailing" />
+    </div>
     </component>
 
     <!-- Animated panels: only rendered if a per-item #panel slot is provided.

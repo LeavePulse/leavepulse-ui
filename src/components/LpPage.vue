@@ -49,8 +49,14 @@ export const PAGE_WIDTH_PX: Record<Exclude<PageWidth, "full">, number> = { read:
  * Rhythm: header to tabs 24px, tabs to toolbar 16, toolbar to content 16,
  * blocks of content 32 apart (the body is a column with that gap; `ui.body`
  * changes it).
+ *
+ * A page whose content fills the window (a console tab, a map) reads
+ * `--lp-body-height`, set on the page: the height left under its header, tabs
+ * and toolbar, from LpAppShell's `--lp-content-height` (the dynamic viewport
+ * outside a shell). `<LpLogViewer height="fill" class="h-(--lp-body-height)" />`
  */
-import { computed } from "vue"
+import { computed, ref } from "vue"
+import { useResizeObserver } from "../composables/useResizeObserver"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -135,10 +141,20 @@ const ui = useUi<PagePart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+/* How far the body starts below the page's top: what the header, tabs and toolbar take. */
+const rootEl = ref<HTMLElement | null>(null)
+const bodyEl = ref<HTMLElement | null>(null)
+const bodyOffset = ref(0)
+useResizeObserver(rootEl, (_, el) => {
+  const body = bodyEl.value
+  if (body) bodyOffset.value = Math.max(0, Math.round(body.getBoundingClientRect().top - el.getBoundingClientRect().top))
+}, { immediate: true })
+const bodyVars = computed(() => ({ "--lp-body-height": `calc(var(--lp-content-height, 100dvh) - ${bodyOffset.value}px)` }))
 </script>
 
 <template>
-  <div v-bind="rest" :class="rootClass" :data-width="width" data-lp-page data-part="root">
+  <div ref="rootEl" v-bind="rest" :class="rootClass" :style="bodyVars" :data-width="width" data-lp-page data-part="root">
     <header v-if="hasHeader || $slots.title || $slots.actions || menu?.length" :class="ui.header" data-part="header">
       <div :class="ui.heading" data-part="heading">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -171,7 +187,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <aside v-if="$slots.aside" :class="ui.aside" data-part="aside">
         <slot name="aside" />
       </aside>
-      <div :class="ui.body" data-part="body">
+      <div ref="bodyEl" :class="ui.body" data-part="body">
         <slot />
       </div>
     </div>

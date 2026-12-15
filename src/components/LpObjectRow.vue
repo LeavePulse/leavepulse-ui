@@ -27,7 +27,8 @@ export type ObjectRowPart = "root" | "leading" | "body" | "title" | "meta" | "su
  * A row with `to` / `href` is a link across its whole width, and a row with a
  * `select` listener (or `interactive`) a button; the actions sit above that
  * surface, so a press on "Extend" does not also open the row. `selected`
- * marks it with the selection fill. `pinned` keeps it in view while its list
+ * marks it with the selection fill, or with `selectedLook="quiet"` with a
+ * bar at its left edge and its title in the brand colour. `pinned` keeps it in view while its list
  * scrolls: it sticks to the top edge or the bottom one, whichever it would
  * leave by (the person's own row in a long ranking).
  *
@@ -77,6 +78,14 @@ const props = withDefaults(
     interactive?: boolean
     /** Marked as the selected one, with the selection fill. */
     selected?: boolean
+    /**
+     * How `selected` looks. `fill` (default) is the selection fill. `quiet`
+     * leaves the row's background alone and marks it with the brand: a short
+     * bar at the left edge, and the title and icon chip in the brand colour.
+     * For a list beside its detail (a list of servers, a picker), where a
+     * filled row would weigh as much as the page it opens.
+     */
+    selectedLook?: "fill" | "quiet"
     /** Stays in view while the list scrolls, stuck to whichever edge it would leave by. */
     pinned?: boolean
     disabled?: boolean
@@ -92,7 +101,7 @@ const props = withDefaults(
     /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { size: "md", interactive: false, selected: false, pinned: false, disabled: false, loading: false, external: false },
+  { size: "md", interactive: false, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
 )
 
 const emit = defineEmits<{
@@ -134,6 +143,9 @@ const link = computed(() => (props.disabled ? null : resolveLink(linkComponent.v
 const instance = getCurrentInstance()
 const pressable = computed(() => !props.disabled && !link.value && (props.interactive || !!instance?.vnode.props?.onSelect))
 
+const quiet = computed(() => props.selectedLook === "quiet")
+const quietSelected = computed(() => quiet.value && props.selected)
+
 const HEIGHT = { sm: "min-h-11 py-1.5", md: "min-h-14 py-2", lg: "min-h-16 py-2.5" } as const
 
 const ui = useUi<ObjectRowPart>(
@@ -143,12 +155,15 @@ const ui = useUi<ObjectRowPart>(
       `group/row relative flex min-w-0 ${slots.default ? "items-start" : "items-center"} gap-3 rounded-tile px-3 transition-[background-color,box-shadow,opacity] duration-(--duration-medium) ease-[var(--ease-settle)] motion-reduce:transition-none`,
       HEIGHT[props.size],
       props.pinned ? "sticky top-0 bottom-0 z-[3] shadow-[0_0_0_1px_var(--color-line),0_4px_16px_rgb(0_0_0/0.12)]" : "",
-      props.selected ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
+      quiet.value
+        ? `before:pointer-events-none before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:origin-center before:rounded-pill before:bg-brand before:transition-transform before:duration-(--duration-medium) before:ease-[var(--ease-settle)] motion-reduce:before:transition-none ${props.selected ? "before:scale-y-100" : "before:scale-y-0"}`
+        : "",
+      props.selected && !quiet.value ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
       props.disabled ? "opacity-55" : "",
     ].join(" "),
     leading: "relative flex shrink-0 items-center",
     body: "min-w-0 flex-1",
-    title: "flex min-w-0 items-center gap-2 text-sm font-medium text-ink",
+    title: `flex min-w-0 items-center gap-2 text-sm font-medium transition-colors duration-(--duration-medium) motion-reduce:transition-none ${quietSelected.value ? "text-brand" : "text-ink"}`,
     meta: "relative z-[2] inline-flex min-w-0 shrink-0 items-center gap-2",
     sub: "mt-0.5 truncate text-xs text-muted",
     content: `${props.title || slots.title || props.sub || slots.sub ? "mt-1 " : ""}whitespace-pre-line break-words text-sm text-muted-strong`,
@@ -162,8 +177,8 @@ const ui = useUi<ObjectRowPart>(
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 const chip = computed(() => {
-  const look = TONES[toneOf(props.iconTone ?? "neutral")]
-  return `grid size-9 place-items-center rounded-tile ${look.softBg} ${look.text}`
+  const look = TONES[toneOf(quietSelected.value ? "brand" : (props.iconTone ?? "neutral"))]
+  return `grid size-9 place-items-center rounded-tile transition-colors duration-(--duration-medium) motion-reduce:transition-none ${look.softBg} ${look.text}`
 })
 </script>
 

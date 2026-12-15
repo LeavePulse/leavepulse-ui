@@ -71,6 +71,21 @@ const TS_RE =
 const LEVEL_RE = /^([A-Za-z]{2,8})\s*:?\s+/
 // A leading "[source]" tag.
 const SOURCE_RE = /^\[([^\]]{1,40})\]\s+/
+// Log4j as Minecraft servers print it: "[12:34:56 WARN]: ", "[12:34:56] [Server thread/ERROR]: ",
+// "[20:19:37] [bench/INFO]: ". The clock, then the level either beside it or after a thread.
+// The separator after it must be there (": " or a space), so "[12:00:00]x" is left alone.
+const LOG4J_RE =
+  /^\[(\d{1,2}:\d{2}:\d{2}(?:[.,]\d{1,3})?)(?:\s+([A-Za-z]{2,8}))?\]\s*(?:\[([^\]\/]{1,60})\/([A-Za-z]{2,8})\])?(?::\s*|\s+)/
+
+// A bare "[12:34:56] " is a clock too (no level then); an unknown level word is not this format.
+function log4jPrefix(msg: string): { time: string; level?: LogLevel; source?: string; length: number } | undefined {
+  const m = LOG4J_RE.exec(msg)
+  if (!m || (m[2] && m[4])) return undefined
+  const word = m[2] ?? m[4]
+  const level = word ? LEVEL_WORDS[word.toLowerCase()] : undefined
+  if (word && !level) return undefined
+  return { time: m[1], level, source: m[3], length: m[0].length }
+}
 
 // Pull level/time/source out of a raw message; only fields not already set on
 // the line are filled, and only the recognised prefixes are stripped from the
@@ -81,35 +96,39 @@ export function parseLogLine(line: LogLine): LogLine {
   let level = line.level
   let source = line.source
 
-  // 1) timestamp prefix
-  if (time == null) {
+  // A Log4j prefix carries the clock, the level and the thread at once; the
+  // message after it is left alone ("Error loading..." is not a level word).
+  const l4 = log4jPrefix(msg)
+  if (l4) {
+    time ??= l4.time
+    level ??= l4.level
+    source ??= l4.source
+    msg = msg.slice(l4.length)
+  } else {
+    // 1) timestamp prefix, stripped even when time is already set (a duplicate)
     const m = TS_RE.exec(msg)
     if (m) {
-      time = m[1]
+      time ??= m[1]
       msg = msg.slice(m[0].length)
     }
-  } else {
-    // strip a duplicate leading timestamp even if time is already set
-    const m = TS_RE.exec(msg)
-    if (m) msg = msg.slice(m[0].length)
-  }
 
-  // 2) level word
-  const lm = LEVEL_RE.exec(msg)
-  if (lm) {
-    const canon = LEVEL_WORDS[lm[1].toLowerCase()]
-    if (canon) {
-      if (level == null) level = canon
-      msg = msg.slice(lm[0].length) // drop the duplicate word from the body
+    // 2) level word
+    const lm = LEVEL_RE.exec(msg)
+    if (lm) {
+      const canon = LEVEL_WORDS[lm[1].toLowerCase()]
+      if (canon) {
+        level ??= canon
+        msg = msg.slice(lm[0].length) // drop the duplicate word from the body
+      }
     }
-  }
 
-  // 3) [source] tag
-  if (source == null) {
-    const sm = SOURCE_RE.exec(msg)
-    if (sm) {
-      source = sm[1]
-      msg = msg.slice(sm[0].length)
+    // 3) [source] tag
+    if (source == null) {
+      const sm = SOURCE_RE.exec(msg)
+      if (sm) {
+        source = sm[1]
+        msg = msg.slice(sm[0].length)
+      }
     }
   }
 

@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.125.4
+# @leavepulse/ui 0.125.5
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -564,7 +564,7 @@ Props:
 - inset?: boolean — The page as a raised card beside the rail, the header its top edge.
 - ui?: Partial<Record<AppShellPart, string>> — Classes for the shell's parts: root, rail, header, title, actions, nav (the header's links in `topbar`), page (the page's box: its width, `mx-auto w-full max-w-6xl` by default, and padding) and aside (its width above all).
 - fullBleed?: boolean — Full-bleed main: render the page slot directly into main with NO scroll-area wrapper and NO padding, so the page owns the whole region (for a canvas / map / graph that fills the viewport and pans internally).
-- scroll?: "document" | "region" = "document" — What scrolls. `"document"` (the default): the window, with the rail, header and bottom bar sticky; a page that filled main with `h-full` grows with its content now, so a page meant to fill the screen asks for `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is the viewport and the page scrolls inside main. Read once: changing it remounts the page. A page's own sticky parts keep clear of the shell's with two variables set inside it: `--lp-shell-top`, how much of the window's top the shell covers (the header, 0 while `headerCollapse` has it away, plus the sub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom bar). Both change as those do, and are 0px in `"region"` and on a `fullBleed` page, where nothing of the shell's lies over the page: `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky layers under `--z-sticky`, the shell's.
+- scroll?: "document" | "region" = "document" — What scrolls. `"document"` (the default): the window, with the rail, header and bottom bar sticky; a page that filled main with `h-full` grows with its content now, so a page meant to fill the screen asks for `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is the viewport and the page scrolls inside main. Read once: changing it remounts the page. A page's own sticky parts keep clear of the shell's with two variables set inside it: `--lp-shell-top`, how much of the window's top the shell covers (the header, 0 while `headerCollapse` has it away, plus the sub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom bar). Both change as those do, and are 0px in `"region"` and on a `fullBleed` page, where nothing of the shell's lies over the page: `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky layers under `--z-sticky`, the shell's. A page that fills the window rather than growing with its content (a console, a map) sizes itself with two more: `--lp-page-height`, the height left to the page (the dynamic viewport less the header, sub-page row, banner and bottom bar, or the region's height), and `--lp-content-height`, the same inside the page's padding: `class="h-(--lp-content-height)"`. Inside LpPage, `--lp-body-height` is what is left under its header, tabs and toolbar.
 - pageScrollbar?: boolean = true — While the document scrolls, draw the kit's overlay bar for it (LpPageScrollbar) under the header and above the bottom bar, in place of the browser's, which takes width from the page. `false` keeps the browser's. Where the browser's bars float anyway (phones) it draws none.
 - loading?: boolean — Loading skeleton for the nav.
 - labels?: Partial<AppShellLabels> — Text overrides: the burger's name and the skip link.
@@ -5968,20 +5968,19 @@ Props:
 - filterMatches?: boolean — When set with `highlight`, hide every line that doesn't match.
 - compact?: boolean — Collapse consecutive identical lines into one, badged with a ×N count.
 - tail?: boolean = true — Pin to the bottom as new lines arrive (until the user scrolls up).
-- height?: string = "20rem" — Fixed height. Anything CSS-valid; defaults to a comfortable terminal.
+- height?: "fill" | (string & {}) = "20rem" — Fixed height. Anything CSS-valid; defaults to a comfortable terminal. `"fill"` takes the parent's height instead: the viewer grows as a flex child (`flex-1 min-h-0`, and `h-full` for a parent with a set height) and scrolls inside, so a console tab fills the window without a computed height. The parent needs a height of its own: a flex column that is itself sized, or a definite height.
 - emptyLabel?: string
 - frozenLabel?: string — Shown while the stream is held. Defaulted in English; apps with i18n pass their own.
 - loadingOlder?: boolean — When true, a "loading older…" row is shown pinned at the top — set it while fetching a previous page in response to `reach-top`, clear it when done.
 - loadOlder?: boolean — When true, the viewer emits `reach-top` as the user scrolls near the top so the consumer can prepend older history (infinite scroll-back). The viewer preserves the scroll position across a prepend so the view doesn't jump.
 - rowMenu?: boolean = true — Right-click row menu: built-in copy actions (+ "filter by" when the line has a source/level). Set false to disable; the row keeps the native menu.
 - extraRowItems?: ((line: LogLine, index: number) => ContextMenuItemDef[]) — Extra menu items per line, appended below the built-ins with a divider.
-- parse?: boolean = false — Recognise common log formats inside each `message` and lift the level, timestamp and [source] out of the text into the dedicated columns. When a line already carries an explicit `level`/`time`/`source`, those win and the message is left untouched. Off by default (raw). Handles e.g.: "2025-01-02T03:04:05.123Z INFO [auth] user logged in" "[2025-01-02 03:04:05] WARN: disk almost full" "ERROR something broke" so a duplicate level word / timestamp doesn't repeat in the message body.
+- parse?: boolean = false — Recognise common log formats inside each `message` and lift the level, timestamp and [source] out of the text into the dedicated columns. When a line already carries an explicit `level`/`time`/`source`, those win and the message is left untouched. Off by default (raw). Handles e.g.: "2025-01-02T03:04:05.123Z INFO [auth] user logged in" "[2025-01-02 03:04:05] WARN: disk almost full" "ERROR something broke" "[12:34:56 WARN]: Can't keep up!" (Log4j, a Paper server) "[12:34:56] [Server thread/ERROR]: Error loading" (vanilla: the thread is the source) so a duplicate level word / timestamp doesn't repeat in the message body.
 - maxLines?: number — Keep only the newest N lines on screen. The consumer can keep pushing into the same array (or hand over a longer one) and the viewer shows the tail; trimming the source itself is still the cheaper way to cap memory.
 - toolbar?: boolean — A bar above the stream with a search box (Enter / Shift+Enter or F3 step through matches) and level chips. The term binds via `v-model:search`, the chosen levels via `v-model:levels`.
-- persist?: string — Remember the level chips across visits under this key (the kit's storage, see `usePersisted`): someone who only ever reads errors should not pick them again every time.
+- persist?: string — Remember the level chips and folding repeats (`group`) across visits under this key (the kit's storage, see `usePersisted`): someone who only ever reads errors should not pick them again every time. The stored choice fills levels the app left empty and a fold it left off.
 - tools?: boolean — Adds to the toolbar what reading a busy stream calls for: a regular expression toggle, source chips, folding repeats, and copy and download of the selection. Each is also its own model or prop.
 - timeRange?: LogTimeRange — Only lines inside this span (inclusive). A line with no readable time stays.
-- group?: boolean — Fold every repeat of a message into its first line with a count, wherever they sit: numbers, ids and hashes are blanked first, so "job 41 failed" and "job 42 failed" count as one. Stronger than `compact`, which keeps chronology by folding runs of the same text only.
 - linkIds?: boolean — Make trace, request, span and correlation ids in a message clickable (`id-click`).
 - selectable?: boolean — Click selects a line, Shift+click a range (`v-model:selection`, `select`).
 - inspector?: boolean — Show the selected line in an LpLogInspector under the stream. Needs `selectable`.
@@ -5995,8 +5994,9 @@ Props:
 - sources?: string[] = [] — Sources to show. Empty shows every source.
 - selection?: [number, number] | null = null — The selected span as original line numbers, first to last.
 - hideInput?: boolean = false — Hide the lines the user typed (`origin: "input"`); the toolbar's toggle flips it.
+- group?: boolean = undefined — Fold repeats (`v-model:group`); the toolbar's toggle flips it.
 
-Events: filter [by: { source?: string | undefined; level?: LogLevel | undefined; }]; select [payload: { line: LogLine; index: number; }]; update:search [value: string]; update:selection [value: [number, number] | null]; update:levels [value: LogLevel[]]; update:regex [value: boolean]; update:sources [value: string[]]; update:hideInput [value: boolean]; reach-top []; id-click [payload: { kind: LogIdKind; value: string; line: LogLine; }]; gap-load [payload: { line: LogLine; index: number; }]
+Events: filter [by: { source?: string | undefined; level?: LogLevel | undefined; }]; select [payload: { line: LogLine; index: number; }]; update:search [value: string]; update:selection [value: [number, number] | null]; update:levels [value: LogLevel[]]; update:regex [value: boolean]; update:sources [value: string[]]; update:hideInput [value: boolean]; update:group [value: boolean | undefined]; reach-top []; id-click [payload: { kind: LogIdKind; value: string; line: LogLine; }]; gap-load [payload: { line: LogLine; index: number; }]
 
 Parts (`ui` prop, lpConfig({ ui: { logViewer } }), [data-part]): root, frozen, list, row, rail, number, time, level, source, prompt, message, hit, trace, traceToggle, traceBelow, gap, gapLoad, gapReason, inspector, jump
 
@@ -6172,12 +6172,13 @@ Props:
 - headingLevel?: number = 3 — The element `#` is drawn as: 1..6, 3 by default; deeper headings follow, capped at h6.
 - breaks?: boolean = true — A single line break inside a paragraph breaks the line (chat). Off, it is a space (documents).
 - mention?: false | RegExp = undefined — What a mention looks like, matched where a word starts. False: no mentions. Default `@name`.
+- underline?: boolean — `__words__` underlines, as Discord writes it, instead of bold.
 - linkTarget?: "_blank" | "_self" = undefined — Where links open. Default a new tab for addresses with a scheme, the same tab for paths.
 - ui?: Partial<Record<MarkdownPart, string>> — Classes for the parts: root, paragraph, heading, list, item, quote, code (a fenced block's frame), inlineCode, link, mention, rule, caret.
 
 Slots: #link MarkdownLinkSlot; #mention MarkdownMentionSlot; #code MarkdownCodeSlot
 
-Parts (`ui` prop, lpConfig({ ui: { markdown } }), [data-part]): root, paragraph, heading, list, item, quote, code, inlineCode, link, mention, rule, caret
+Parts (`ui` prop, lpConfig({ ui: { markdown } }), [data-part]): root, paragraph, heading, list, item, quote, code, inlineCode, link, mention, rule, caret, table, cell
 
 Example (Markdown):
 ```vue
@@ -6979,7 +6980,8 @@ fill. LpPersonRow is this row with an avatar and a "You" mark.
 A row with `to` / `href` is a link across its whole width, and a row with a
 `select` listener (or `interactive`) a button; the actions sit above that
 surface, so a press on "Extend" does not also open the row. `selected`
-marks it with the selection fill. `pinned` keeps it in view while its list
+marks it with the selection fill, or with `selectedLook="quiet"` with a
+bar at its left edge and its title in the brand colour. `pinned` keeps it in view while its list
 scrolls: it sticks to the top edge or the bottom one, whichever it would
 leave by (the person's own row in a long ranking).
 
@@ -7007,18 +7009,21 @@ Props:
 - external?: boolean = false — The row's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`).
 - interactive?: boolean = false — A button even without a `select` listener (a row the app handles by delegation).
 - selected?: boolean = false — Marked as the selected one, with the selection fill.
+- selectedLook?: "fill" | "quiet" = "fill" — How `selected` looks. `fill` (default) is the selection fill. `quiet` leaves the row's background alone and marks it with the brand: a short bar at the left edge, and the title and icon chip in the brand colour. For a list beside its detail (a list of servers, a picker), where a filled row would weigh as much as the page it opens.
 - pinned?: boolean = false — Stays in view while the list scrolls, stuck to whichever edge it would leave by.
 - disabled?: boolean = false
 - size?: "md" | "sm" | "lg" = "md" — Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list.
 - loading?: boolean = false
 - label?: string — Accessible name of the row's link or button, when the title alone does not say what opens.
+- menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button.
+- menuTitle?: string — Heading of that menu; the title by default.
 - ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row).
 
 Events: select []
 
 Slots: #default any; #leading any; #title any; #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, body, title, sub, content, trailing, value, valueHint, actions, link
+Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, body, title, meta, sub, content, trailing, value, valueHint, actions, link
 
 Example (Object and person rows):
 ```vue
@@ -7162,6 +7167,11 @@ LpAppShell give the shell's page part no width of its own
 Rhythm: header to tabs 24px, tabs to toolbar 16, toolbar to content 16,
 blocks of content 32 apart (the body is a column with that gap; `ui.body`
 changes it).
+
+A page whose content fills the window (a console tab, a map) reads
+`--lp-body-height`, set on the page: the height left under its header, tabs
+and toolbar, from LpAppShell's `--lp-content-height` (the dynamic viewport
+outside a shell). `<LpLogViewer height="fill" class="h-(--lp-body-height)" />`
 
 Props:
 - title?: string
@@ -7798,17 +7808,20 @@ Props:
 - href?: string
 - interactive?: boolean = false
 - selected?: boolean = false
+- selectedLook?: "fill" | "quiet" — How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour).
 - disabled?: boolean = false
 - size?: "md" | "sm" | "lg" = "md"
 - loading?: boolean = false
 - labels?: Partial<PersonRowLabels>
+- menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch), opened anywhere on the row.
+- menuTitle?: string — Heading of that menu; the name by default.
 - ui?: Partial<Record<ObjectRowPart, string>> — LpObjectRow's parts, handed to it as they are.
 
 Events: select []
 
 Slots: #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, body, title, sub, content, trailing, value, valueHint, actions, link
+Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, body, title, meta, sub, content, trailing, value, valueHint, actions, link
 
 Example (Object and person rows):
 ```vue
@@ -12096,9 +12109,9 @@ Props:
 
 Events: update:modelValue [value: string]; close [value: string]
 
-Slots: #tab { item: TabItem; active: boolean; }; #panel { value: string; }; #default
+Slots: #tab { item: TabItem; active: boolean; }; #trailing; #panel { value: string; }; #default
 
-Parts (`ui` prop, lpConfig({ ui: { tabs } }), [data-part]): list, row, tablist, trigger, indicator, panel
+Parts (`ui` prop, lpConfig({ ui: { tabs } }), [data-part]): list, row, tablist, trigger, indicator, panel, bar, trailing
 
 Example (Tabs):
 ```vue

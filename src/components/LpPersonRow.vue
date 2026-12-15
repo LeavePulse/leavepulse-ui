@@ -56,6 +56,8 @@ const props = withDefaults(
     href?: string
     interactive?: boolean
     selected?: boolean
+    /** How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour). */
+    selectedLook?: "fill" | "quiet"
     disabled?: boolean
     size?: "sm" | "md" | "lg"
     loading?: boolean
@@ -103,6 +105,7 @@ const hasSelect = computed(() => !!instance?.vnode.props?.onSelect)
     :href="href"
     :interactive="interactive || hasSelect"
     :selected="selected || you"
+    :selected-look="selectedLook"
     :pinned="pinned"
     :disabled="disabled"
     :size="size"

@@ -182,6 +182,14 @@ const props = withDefaults(
      * `fullBleed` page, where nothing of the shell's lies over the page:
      * `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky
      * layers under `--z-sticky`, the shell's.
+     *
+     * A page that fills the window rather than growing with its content (a
+     * console, a map) sizes itself with two more: `--lp-page-height`, the
+     * height left to the page (the dynamic viewport less the header, sub-page
+     * row, banner and bottom bar, or the region's height), and
+     * `--lp-content-height`, the same inside the page's padding:
+     * `class="h-(--lp-content-height)"`. Inside LpPage, `--lp-body-height` is
+     * what is left under its header, tabs and toolbar.
      */
     scroll?: "document" | "region"
     /**
@@ -476,6 +484,43 @@ useResizeObserver(
 const contextRowEl = ref<HTMLElement | null>(null)
 const contextRowHeight = ref(0)
 
+/*
+ * The height a page may fill, for a page that wants the window rather than
+ * its content's height (a console, a map beside a list): `--lp-page-height`
+ * is the page box's, `--lp-content-height` the same inside the page's own
+ * padding. While the window scrolls it is the dynamic viewport less what the
+ * shell keeps over it (header, sub-page row, banner, bottom bar), so it
+ * follows a phone's browser bars and a collapsing header; in a region or full
+ * bleed it is the region's measured height.
+ */
+const bannerEl = ref<HTMLElement | null>(null)
+const bannerHeight = ref(0)
+useResizeObserver(bannerEl, (_, el) => (bannerHeight.value = (el as HTMLElement).offsetHeight), { immediate: true })
+const regionHeight = ref(0)
+useResizeObserver(
+  () => (windowScrolls.value ? null : mainEl.value),
+  (_, el) => (regionHeight.value = (el as HTMLElement).clientHeight),
+  { immediate: true },
+)
+const pagePadding = ref(0)
+const paddedEl = (): HTMLElement | null => {
+  if (bleeding.value) return null
+  if (documentScroll) return pageEl.value
+  const content = scrollArea.value?.viewportEl?.querySelector('[data-part="content"]')
+  return isHTMLElement(content) ? content : null
+}
+useResizeObserver(paddedEl, (_, el) => {
+  const style = nodeWindow(el).getComputedStyle(el)
+  pagePadding.value = (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0)
+}, { immediate: true })
+watch(bleeding, (on) => on && (pagePadding.value = 0))
+const pageHeightVars = computed(() => {
+  const page = windowScrolls.value
+    ? `calc(100dvh - var(--lp-shell-top) - var(--lp-shell-bottom) - ${bannerHeight.value}px)`
+    : `${Math.max(0, regionHeight.value - bannerHeight.value)}px`
+  return { "--lp-page-height": page, "--lp-content-height": `calc(var(--lp-page-height) - ${pagePadding.value}px)` }
+})
+
 let releaseDocument: (() => void) | undefined
 onMounted(() => {
   if (!documentScroll || !pageEl.value) return
@@ -585,6 +630,7 @@ const rootStyle = computed(() => ({
   gridTemplateColumns: grid.value.columns,
   gridTemplateRows: SHELL_ROWS,
   ...shellVars.value,
+  ...pageHeightVars.value,
 }))
 const inset = computed(() => (props.inset && props.layout !== "topbar" ? insetClasses(props.side, props.layout) : null))
 /* In the header rather than the rail: the brand and the context switcher, where there is no rail beside the header. */
@@ -1041,7 +1087,7 @@ const backToTopClass = computed(() =>
         <!-- LpBanner's place: across the whole content region under the header,
              outside the page's scroll, so it stays in view and the page
              slides down under it as it folds open. -->
-        <div v-if="$slots.banner" :class="ui.banner" data-part="banner"><slot name="banner" /></div>
+        <div v-if="$slots.banner" ref="bannerEl" :class="ui.banner" data-part="banner"><slot name="banner" /></div>
         <div ref="bleedEl" v-show="bleeding" :id="bleedId" class="min-h-0 flex-1 overflow-hidden" />
         <div v-if="documentScroll" v-show="!bleeding" ref="pageEl" :class="['flex-1', ui.page]" data-part="page">
           <Teleport :to="`#${bleedId}`" :disabled="!bleeding" defer>
