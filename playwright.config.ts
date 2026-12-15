@@ -12,10 +12,11 @@ export default defineConfig({
   // A shared CI runner stalls now and then, and a suite of motion tests reads
   // time; one retry there, reported as flaky rather than hidden. Never locally.
   retries: process.env.CI ? 1 : 0,
-  // The CI runner has four cores; locally two leave room for the preview and the editor.
+  // Two everywhere: on the four-core CI runner four browsers starved the motion
+  // tests (a different handful failed on every run), two kept it green.
   // Tests tagged @timing read frame times or pointer physics: test:browser runs them
   // in a second pass on one worker, where a busy neighbour cannot starve them.
-  workers: process.env.CI ? 4 : 2,
+  workers: 2,
   use: {
     baseURL: external ?? "http://127.0.0.1:4501",
     // CI's cross-browser workflow sets this for Firefox and WebKit.
