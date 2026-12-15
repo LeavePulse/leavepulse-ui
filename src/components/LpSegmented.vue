@@ -142,7 +142,7 @@ const ui = useUi<SegmentedPart>(
       props.block ? "flex w-full" : "w-fit",
       jelly.value ? "relative" : "",
     ].join(" "),
-    item: "lp-tap relative inline-flex h-full items-center justify-center gap-1.5 rounded-inner font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
+    item: "lp-tap relative inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap rounded-inner font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
     pill: fill.value ? "absolute inset-0 z-0 rounded-inner border border-transparent bg-selected" : "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
     icon: "relative z-10 inline-flex shrink-0",
     label: "relative z-10",
