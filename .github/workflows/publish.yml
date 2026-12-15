@@ -16,8 +16,7 @@ concurrency:
 
 permissions:
   contents: read
-  # Read the ci workflow's runs, to know whether the commit under the release
-  # was already tested.
+  # Read the ci workflow's run on the release commit, to wait for it.
   actions: read
 
 jobs:
@@ -25,9 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          # The release commit and its parent, to see what the release changed.
-          fetch-depth: 2
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -53,35 +49,44 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # A release commit only bumps the version in package.json, on top of a
-      # commit `ci` has just tested in full. Re-running the same suites here
-      # doubled the time of every release (~6 min). They are skipped only when
-      # BOTH hold: ci's own run on the parent concluded success, and the tag
-      # differs from the parent in package.json's version alone. Anything else
-      # runs the full suite as before.
-      - name: Decide whether the parent was already tested
+      # The release commit is pushed to main together with its tag, so `ci`
+      # tests the very same commit. Publishing waits for that run instead of
+      # repeating the suites (~20 min each): green ci skips the tests here, red
+      # ci stops the release, and with no ci run at all (a tag pushed alone)
+      # the full suite runs here as before.
+      - name: Wait for ci on this commit
         id: tested
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          parent="$(git rev-parse HEAD^)"
-          # `npm version` writes the version into package.json (.npmrc keeps it
-          # from writing a package-lock.json); no other file, and no other
-          # line, may differ.
-          changed="$(git diff --name-only HEAD^ HEAD | grep -vxE 'package(-lock)?\.json' || true)"
-          version_only=false
-          if [ -z "$changed" ]; then
-            other="$(git diff -U0 HEAD^ HEAD -- package.json package-lock.json | grep -E '^[-+][^-+]' | grep -vE '^[-+][[:space:]]*"version":' || true)"
-            [ -z "$other" ] && version_only=true
-          fi
-          ci="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci --commit "$parent" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')"
-          if [ "$version_only" = true ] && [ "${ci:-0}" -gt 0 ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Tests skipped: ci passed on ${parent} and this release only changes the version." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "Full test run: version_only=${version_only}, green ci runs on ${parent}: ${ci:-0}." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          deadline=$(( $(date +%s) + 3600 ))
+          while :; do
+            run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci --commit "$GITHUB_SHA" --json status,conclusion --jq 'first // empty')"
+            if [ -z "$run" ]; then
+              if [ "$(date +%s)" -gt $(( deadline - 3300 )) ]; then
+                echo "skip=false" >> "$GITHUB_OUTPUT"
+                echo "No ci run for ${GITHUB_SHA}: full test run here." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            else
+              status="$(jq -r .status <<<"$run")"
+              conclusion="$(jq -r .conclusion <<<"$run")"
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  echo "skip=true" >> "$GITHUB_OUTPUT"
+                  echo "Tests skipped: ci passed on ${GITHUB_SHA}." >> "$GITHUB_STEP_SUMMARY"
+                  exit 0
+                fi
+                echo "ci on ${GITHUB_SHA} ended with ${conclusion}: not publishing." >&2
+                exit 1
+              fi
+            fi
+            if [ "$(date +%s)" -gt "$deadline" ]; then
+              echo "ci on ${GITHUB_SHA} did not finish within an hour." >&2
+              exit 1
+            fi
+            sleep 30
+          done
 
       - name: Test
         if: steps.tested.outputs.skip != 'true'
