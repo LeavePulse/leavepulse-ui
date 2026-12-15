@@ -48,7 +48,7 @@ const section = tv({
     root: "flex flex-wrap justify-between gap-x-4 gap-y-2",
     title: "font-semibold text-ink",
     description: "mt-1 text-sm text-muted",
-    actions: "flex shrink-0 flex-wrap items-center gap-2",
+    actions: "flex min-w-0 shrink flex-wrap items-center gap-2",
     count: "text-xs font-medium tabular-nums text-muted",
   },
   variants: {

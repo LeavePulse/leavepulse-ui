@@ -66,12 +66,12 @@ const slots = defineSlots<{
 
 provide(STAT_GROUP, true)
 
-/* By the group's own width, not the window's: a group in a side column of a wide page stacks. */
+/* By the group's own width, not the window's: a group in a side column of a wide page stacks. Two columns start at 18rem, so a phone (about 22rem of content) shows tiles in pairs. */
 const COLUMNS = {
   1: "grid-cols-1",
-  2: "grid-cols-1 @sm:grid-cols-2",
-  3: "grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-3",
-  4: "grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4",
+  2: "grid-cols-1 @[18rem]:grid-cols-2",
+  3: "grid-cols-1 @[18rem]:grid-cols-2 @xl:grid-cols-3",
+  4: "grid-cols-1 @[18rem]:grid-cols-2 @3xl:grid-cols-4",
 } as const
 
 /* Counted from what the slot renders, so a row of three is three columns. */
