@@ -269,13 +269,20 @@ const busy = computed(() => props.loading || loader.pending.value)
 // This is not enough on its own: reka seeds the box on *select*, not on open,
 // so the next opening filters before this runs. `reset-search-term-on-select`
 // below is what stops the seeding; this keeps a stale term from surviving.
-const isOpen = ref(false)
+/** Whether the list is open: `v-model:open` opens it from elsewhere (a shortcut, a command) or follows it. */
+const isOpen = defineModel<boolean>("open", { default: false })
 function onOpenChange(open: boolean) {
   isOpen.value = open
+}
+watch(isOpen, (open) => {
   query.value = ""
+  // Opened from elsewhere (a command, a shortcut): the field takes focus first, as a press on it
+  // would give it, or a focus trap around the field (a dialog) pulls focus back and shuts the list.
+  const trigger = triggerRef.value?.$el as HTMLElement | undefined
+  if (open && trigger && !trigger.contains(trigger.ownerDocument.activeElement)) trigger.focus({ preventScroll: true })
   if (open) fetchOptions(0)
   else loader.cancel()
-}
+})
 watch(localQuery, () => {
   if (props.load && isOpen.value) fetchOptions(props.loadDelay)
 })

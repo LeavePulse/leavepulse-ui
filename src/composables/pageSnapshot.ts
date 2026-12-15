@@ -21,7 +21,10 @@ import { DEFAULT_UI_LIMITS, type UiLimits, type UiNode } from "./uiTree"
 export interface PageSnapshotOptions {
   /** How deep and how many elements to walk. */
   limits?: Partial<UiLimits>
-  /** A selector whose matches (and everything inside them) are left out: secrets on screen, the assistant's own panel. */
+  /**
+   * A selector whose matches (and everything inside them) are left out: secrets on screen, the assistant's own panel.
+   * When the only open modals are left out this way, the page they hide (`aria-hidden` with `data-aria-hidden`) is read.
+   */
   exclude?: string
   /** Measure each element's box (fractions of the viewport). Default true. */
   bounds?: boolean
@@ -168,8 +171,23 @@ function statesOf(el: Element, role: string, focused: Element | null, offscreen:
   return states
 }
 
-function hidden(el: Element, view: Window): boolean {
-  if (el.hasAttribute("hidden") || el.getAttribute("aria-hidden") === "true" || el.hasAttribute("inert")) return true
+const MODAL = '[role="dialog"], [role="alertdialog"], dialog[open]'
+
+/*
+ * A modal hides the page behind it with `aria-hidden`, marked `data-aria-hidden`
+ * (the aria-hidden package that reka and most modal libraries use). When every
+ * open modal is one the snapshot leaves out (the assistant's own drawer), that
+ * hiding is the assistant's doing, not the page's, and the page is read as seen.
+ */
+function behindExcludedModal(doc: Document, exclude: string | undefined): boolean {
+  if (!exclude) return false
+  const modals = [...doc.querySelectorAll(MODAL)]
+  return modals.length > 0 && modals.every((m) => !!m.closest(exclude))
+}
+
+function hidden(el: Element, view: Window, lifted: boolean): boolean {
+  const ariaHidden = el.getAttribute("aria-hidden") === "true" && !(lifted && el.getAttribute("data-aria-hidden") === "true")
+  if (el.hasAttribute("hidden") || ariaHidden || el.hasAttribute("inert")) return true
   if (el.tagName === "SCRIPT" || el.tagName === "STYLE" || el.tagName === "TEMPLATE" || el.tagName === "NOSCRIPT") return true
   const style = view.getComputedStyle(el)
   return style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse"
@@ -193,7 +211,8 @@ export function pageSnapshot(root?: Element | null, options: PageSnapshotOptions
 
   const excluded = (el: Element) =>
     el.hasAttribute("data-lp-private") || (!!options.exclude && el.matches(options.exclude))
-  const skip = (el: Element) => excluded(el) || hidden(el, view)
+  const lifted = behindExcludedModal(doc, options.exclude)
+  const skip = (el: Element) => excluded(el) || hidden(el, view, lifted)
 
   function box(el: Element): { bounds?: UiNode["bounds"]; offscreen: boolean } {
     if (!measure) return { offscreen: false }

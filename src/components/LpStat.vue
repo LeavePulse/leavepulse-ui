@@ -13,7 +13,7 @@ export type StatPart = "root" | "header" | "icon" | "label" | "row" | "value" | 
 // subtitle. A product pattern, fully token-driven — re-skins with the theme.
 import { deltaDirection, deltaTone, formatDelta } from "./delta"
 import { useLocale } from "../composables/useLocale"
-import { computed, inject, ref } from "vue"
+import { computed, getCurrentInstance, inject, ref } from "vue"
 import { STAT_GROUP } from "./statGroup"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -26,6 +26,9 @@ import { useFitScale } from "../composables/useFitScale"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { TONES, toneOf, type ToneName } from "./tone"
+import { useLinkComponent } from "../composables/useLpConfig"
+import { resolveLink, type LinkTarget } from "./link"
+import PressSurface from "./PressSurface.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -98,8 +101,40 @@ const props = withDefaults(
     menu?: boolean
     /** The app's actions, below the copies. Given, the tile is also a Tab stop, so Shift+F10 reaches them. */
     menuItems?: ContextMenuItemDef[]
+    /**
+     * Router destination: the whole tile opens it (a count that leads to its
+     * list). A `select` listener makes the tile a button instead (a count that
+     * filters the list beside it). Links and buttons inside stay their own.
+     */
+    to?: LinkTarget
+    /** Link URL: the whole tile opens it, as with `to`. */
+    href?: string
+    /** The tile's link opens in a new tab. */
+    external?: boolean
+    /** A pressable tile that is on now (the filter it applies is active): marked and announced as pressed. */
+    pressed?: boolean
   }>(),
-  { trend: "auto", decimals: 0, animateOnMount: true, size: "lg", menu: true, variant: undefined },
+  { trend: "auto", decimals: 0, animateOnMount: true, size: "lg", menu: true, variant: undefined, pressed: undefined, external: false },
+)
+
+const emit = defineEmits<{
+  /** The tile was pressed (a click, Enter or Space on it) and has no link. */
+  (e: "select"): void
+}>()
+
+const linkComponent = useLinkComponent()
+const link = computed(() => resolveLink(linkComponent.value, { to: props.to, href: props.href }))
+const instance = getCurrentInstance()
+const pressable = computed(() => !link.value && !!instance?.vnode.props?.onSelect)
+const pressHost = computed(() => !!link.value || pressable.value)
+const pressClass = computed(() =>
+  pressHost.value
+    ? [
+        "lp-press-host relative isolate cursor-pointer transition-[background-color,box-shadow] duration-fast",
+        props.pressed ? "shadow-[inset_0_0_0_1.5px_var(--color-brand)] bg-surface-soft" : "hover:bg-surface-soft",
+        tile.value ? "" : "rounded-tile -m-2 p-2",
+      ]
+    : [],
 )
 
 const group = inject(STAT_GROUP, null)
@@ -234,7 +269,8 @@ const { host, tabindex, mark, ring } = useReadingMenu({
 
 <template>
   <div
-    :class="[rootClass, ring]"
+    :class="[rootClass, ring, pressClass]"
+    :data-pressed="pressHost && pressed ? '' : undefined"
     :tabindex="tabindex"
     :data-lp-menu-host="mark"
     v-bind="rest"
@@ -242,6 +278,16 @@ const { host, tabindex, mark, ring } = useReadingMenu({
     :data-variant="tile ? 'tile' : undefined"
     data-part="root"
     @contextmenu="host.onContextMenu">
+    <PressSurface
+      v-if="pressHost"
+      :link="link"
+      :pressable="pressable"
+      :label="label"
+      :external="external"
+      :selected="pressed"
+      class="absolute inset-0 z-[2] rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      @select="emit('select')"
+    />
     <div :class="ui.header" data-part="header">
       <!-- The kit's own "online" light, so a live tile reads (and is spoken)
            the same as a live server row elsewhere on the page. -->

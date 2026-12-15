@@ -79,7 +79,8 @@ the close names), and `actOn(target, "click" | "fill" | "select" | "check" | "fo
 acts on it with the events a person's input makes. Ids are stable for the
 element's lifetime (`elementOf(id)`). `[data-lp-private]`, the `exclude`
 selector (a panel passes its stream guard) and password values never reach
-the tree. See README, "Page snapshots for assistants".
+the tree. When every open dialog is inside `exclude` (an assistant's own
+drawer), the page it hid with `aria-hidden` is read as the person sees it. See README, "Page snapshots for assistants".
 
 ## One corner setting for every shape
 
@@ -109,3 +110,60 @@ and soft looks stayed capsules. Now every shape follows it.
 
 For an app: write `rounded-pill` for a capsule and `rounded-field` for a
 field of your own; `rounded-full` stays a circle whatever the theme says.
+
+## From the panel sweep: rows, cards, chips, mentions, the week
+
+Nothing removed, nothing renamed; every item is opt-in. Three changes of
+behaviour to know of:
+
+- LpChatComposer's clip opens the picker through `pickFiles`, with no hidden
+  `<input type="file">` left in the composer. A test that set files on that
+  input waits for the `filechooser` event and clicks the clip instead.
+  LpDropzone keeps its input (it carries `disabled` and is a form's).
+- `LinkTarget` also takes `RouteLocationLike`, an object shaped like
+  vue-router's location (`path`, `name`, `params`, `query`, `hash`, …), so a
+  `RouteLocationRaw` passes to `to` with no retyping. Helpers retyped to
+  `LinkTarget` for the kit can go back to the router's types.
+- A raised LpCard with `to`, `href` or `@select` lifts the controls inside it
+  to `z-index: 3` (`.lp-press-host`, components layer), over its link.
+
+New:
+
+- `LpObjectRow`: a default slot, a free body under the title and `sub` that
+  wraps; the row grows and aligns to the top. Part `content`.
+- `LpCard`: `to`, `href`, `@select`, `label`, `disabled`. The whole card
+  opens it and its own buttons stay their own (no button in a button). Use it
+  instead of `as="button"` around a card with actions.
+- `LpSelect`: `v-model:open`. A shortcut or a command can open the list,
+  and the app hears it close.
+- `LpStat`: `to`, `href`, `external`, `@select` and `pressed`. A count that
+  opens its list, or filters the list beside it: the whole tile is the link
+  or button (announced as pressed when `pressed`), marked while it is on.
+- `external` on LpCard and LpObjectRow: the link opens in a new tab with
+  `rel="noopener noreferrer"`, as LpLink's `external` does.
+- `LpTextarea` and `LpInput`: `mentions` (sources `{ char, search, insert?,
+  spaces?, minLength? }`), `mention-labels`, `@mention` (`MentionPick`) and a
+  `#mention` row slot. Labels scope `mentions` (all bundled packs). Types
+  `MentionSource`, `MentionSuggestion`, `MentionPick`, `MentionLabels`.
+- `pickFiles({ accept, multiple, directory, capture, near })`: the file
+  picker from any press, resolving with the files (`[]` when dismissed).
+- `LpEventCalendar`: `view="week"` (days over `hours`, `hour-height`;
+  overlapping events side by side; whole-day ones on top; the current time),
+  `lanes` (rows per lane, events by `lane`), `movable` with `@move`
+  (`CalendarMove`: `start`, `end`, `lane`, `allDay`). Events take `allDay` and
+  `lane`. Labels `previousWeek`, `nextWeek`, `allDay` (all packs). Parts
+  `gutter`, `hour`, `lane`, `cell`, `now`.
+- `LpRadioGroup` and `LpCheckboxGroup`: `marker` (`"letter"`, `"number"` or a
+  function of the index): an A, B, C tile before each option, filled when it
+  is picked. Part `marker`; `choiceMarker` exported.
+- `LpProgress`: `segments` (`ProgressSegment`: `value`, `tone` or `"track"`,
+  `label`, `current`), `gapped`, `legend`. Stacked values or a track of steps;
+  labelled parts get a legend, a tooltip and the bar's value text.
+- `LpButton`: `variant="link"`, a button drawn as a text link (takes `tone`
+  and `pressed`).
+- `LpBadge`: `interactive`, `pressed`, `to`, `href`, `disabled` (the chip is
+  a button or link; with `removable`, the words are the button, `@press`),
+  `wrap` for long words. Part `press`.
+- LpFileTree already selects by sweeping (`multiple`: hold a row, then sweep;
+  `checkable`: sweep from a tick) next to `movable` reordering; nothing new
+  was needed there.

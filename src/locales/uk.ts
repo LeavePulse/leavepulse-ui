@@ -108,6 +108,7 @@ import type { FileRefusalsLabels } from "../components/FileRefusals.vue"
 import type { TextareaLabels } from "../components/LpTextarea.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
 import type { SelectionActionsLabels } from "../components/LpSelectionActions.vue"
+import type { MentionLabels } from "../components/FieldMentions.vue"
 import type { SoundToggleLabels } from "../components/LpSoundToggle.vue"
 import type { CarouselLabels } from "../components/LpCarousel.vue"
 import type { RatingLabels } from "../components/LpRating.vue"
@@ -251,6 +252,7 @@ export type KitLabels = {
   textarea: FullLabels<TextareaLabels>
   ghostInput: FullLabels<GhostInputLabels>
   selectionActions: FullLabels<SelectionActionsLabels>
+  mentions: FullLabels<MentionLabels>
   soundToggle: FullLabels<SoundToggleLabels>
   carousel: FullLabels<CarouselLabels>
   rating: FullLabels<RatingLabels>
@@ -905,7 +907,7 @@ export const uk: KitLabels = {
   jsonView: { items: "Елементів: {n}", keys: "Ключів: {n}", copyPath: "Копіювати шлях", copied: "Скопійовано {path}", invalid: "Це не JSON: {error}", copyValue: "Копіювати значення", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   treeSelect: { placeholder: "Виберіть…", search: "Пошук…", empty: "Нічого не знайдено", selected: "Вибрано: {count}", expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   heatmap: { less: "Менше", more: "Більше" },
-  eventCalendar: { previous: "Попередній місяць", next: "Наступний місяць", today: "Сьогодні", more: "Ще {n}", events: "подій: {n}" },
+  eventCalendar: { previous: "Попередній місяць", next: "Наступний місяць", today: "Сьогодні", more: "Ще {n}", events: "подій: {n}", previousWeek: "Попередній тиждень", nextWeek: "Наступний тиждень", allDay: "Увесь день" },
   accordion: { expandAll: "Розгорнути все", collapseAll: "Згорнути все" },
   checkboxGroup: { selectAll: "Вибрати все", clear: "Очистити" },
   terminal: { copy: "Копіювати команди", replay: "Програти знову", name: "Термінал" },
@@ -1033,6 +1035,7 @@ export const uk: KitLabels = {
     retroNote: "8-бітні сигнали, приглушені фільтром, щоб не дзижчали. Для піксельного вигляду.",
   },
   ghostInput: { suggestion: "Підказка: {text}. Натисніть Tab, щоб прийняти." },
+  mentions: { list: "Підказки", empty: "Нічого не знайдено", loading: "Шукаємо…", count: "підказок: {n}" },
   selectionActions: {
     actions: "Дії з виділеним",
     explain: "Пояснити",

@@ -5,7 +5,23 @@ import type { Component } from "vue"
  * configured link component (RouterLink, NuxtLink) so it navigates client-side,
  * anything else is a plain anchor. Shared by every kit piece that links.
  */
-export type LinkTarget = string | Record<string, unknown>
+export type LinkTarget = string | Record<string, unknown> | RouteLocationLike
+
+/**
+ * The object form of a router location, shaped like vue-router's
+ * `RouteLocationRaw` (and Nuxt's) without depending on either: a value typed
+ * by the router passes straight to `to`, interfaces and all.
+ */
+export interface RouteLocationLike {
+  path?: string
+  name?: string | symbol
+  params?: object
+  query?: object
+  hash?: string
+  replace?: boolean
+  force?: boolean
+  state?: unknown
+}
 
 export interface ResolvedLink {
   is: Component | string

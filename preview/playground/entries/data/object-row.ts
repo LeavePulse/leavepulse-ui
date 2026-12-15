@@ -7,7 +7,7 @@ const NAMES = ["Mira", "Oren", "Sana", "Ivo", "Lex", "Tamsin", "Juno", "Kai", "N
 export default {
   name: "Object and person rows",
   description:
-    "Rows for lists people read rather than sort: what it is on the left (a status chip, an avatar), its name and one line about it, a value on the right, actions at the end. No column rules and no header, a 56px line (`size` sm 44, lg 64), the hover a fill.\n\n- `LpObjectRow`: `icon` + `icon-tone` (or `#leading`), `title`, `sub`, `value` + `value-hint` + `value-tone` (or `#trailing`), `#meta` chips beside the title, `#actions`.\n- `LpPersonRow`: the same with an avatar (`avatar`, initials or `identicon` without one) and `handle` under the name.\n- A row with `to` / `href` is a link across its whole width, a row with `@select` (or `interactive`) a button; the actions sit above that surface.\n- `selected` marks it with the selection fill; `you` marks the reader's own row (fill and a \"You\" chip).\n- `pinned` keeps the row in view while its list scrolls, stuck to whichever edge it would leave by: in the ranking below, your row is at the bottom edge until you scroll past it, then at the top.",
+    "Rows for lists people read rather than sort: what it is on the left (a status chip, an avatar), its name and one line about it, a value on the right, actions at the end. No column rules and no header, a 56px line (`size` sm 44, lg 64), the hover a fill.\n\n- `LpObjectRow`: `icon` + `icon-tone` (or `#leading`), `title`, `sub`, `value` + `value-hint` + `value-tone` (or `#trailing`), `#meta` chips beside the title, `#actions`.\n- `LpPersonRow`: the same with an avatar (`avatar`, initials or `identicon` without one) and `handle` under the name.\n- A row with `to` / `href` is a link across its whole width, a row with `@select` (or `interactive`) a button; the actions sit above that surface.\n- `selected` marks it with the selection fill; `you` marks the reader's own row (fill and a \"You\" chip).\n- The default slot is a free body under the title and `sub`: text that wraps over as many lines as it needs (a punishment with its reason, an entry with its detail). The row grows to fit and its chip, value and actions sit at the top; it stays under the row's link.\n- `pinned` keeps the row in view while its list scrolls, stuck to whichever edge it would leave by: in the ranking below, your row is at the bottom edge until you scroll past it, then at the top.",
   components: { LpObjectRow, LpPersonRow, LpButton, LpBadge },
   state: () => reactive({ people: NAMES.map((name, i) => ({ name, hours: 40 - i * 1.7 })), picked: "" }),
   template: `<div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
@@ -20,6 +20,10 @@ export default {
       </template>
     </LpObjectRow>
     <LpObjectRow icon="lucide:ban" icon-tone="danger" title="Keycard B-004" sub="Blocked by Ivo" value="Until Dec 30" value-hint="15 d" />
+    <LpObjectRow icon="lucide:gavel" icon-tone="danger" title="Warning" sub="Given by Lex · 2 days ago" value="14 d" href="#">
+      Spamming invites in #general after two notices, and again the next morning in #news with a different link.
+      <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
+    </LpObjectRow>
     <LpObjectRow loading />
   </div>
   <div class="h-80 overflow-y-auto rounded-card bg-surface-raised p-2" data-testid="ranking">

@@ -19,6 +19,7 @@ import { VueNodeViewRenderer } from "@tiptap/vue-3"
 import { defineNodeBlock, type EditorBlock, type EditorPlugin } from "./blocks"
 import { h, render } from "vue"
 import LpIcon from "../components/LpIcon.vue"
+import { pickFiles } from "../composables/pickFiles"
 import EditorCallout from "./EditorCallout.vue"
 import EditorImage from "./EditorImage.vue"
 import EditorTaskItem from "./EditorTaskItem.vue"
@@ -368,17 +369,6 @@ export interface ImagePluginOptions {
   accept?: string
 }
 
-function pickFile(accept: string): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input")
-    input.type = "file"
-    input.accept = accept
-    input.onchange = () => resolve(input.files?.[0] ?? null)
-    input.oncancel = () => resolve(null)
-    input.click()
-  })
-}
-
 /** Images go through the consumer's uploader: picked from the menu, pasted or dropped. */
 export function imagePlugin(options: ImagePluginOptions): EditorPlugin {
   const accept = options.accept ?? "image/*"
@@ -423,7 +413,7 @@ export function imagePlugin(options: ImagePluginOptions): EditorPlugin {
         group: "media",
         keywords: ["picture", "photo", "upload"],
         insert: (chain, editor) => {
-          void pickFile(accept).then((file) => (file ? place(editor, file) : undefined))
+          void pickFiles({ accept, near: editor.view.dom }).then(([file]) => (file ? place(editor, file) : undefined))
           return chain
         },
       },

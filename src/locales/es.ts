@@ -606,7 +606,7 @@ export const es: KitLabels = {
   jsonView: { items: "Elementos: {n}", keys: "Claves: {n}", copyPath: "Copiar ruta", copied: "Copiado {path}", invalid: "No es JSON válido: {error}", copyValue: "Copiar valor", expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   treeSelect: { placeholder: "Selecciona…", search: "Buscar…", empty: "No se encontró nada", selected: "Seleccionados: {count}", expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   heatmap: { less: "Menos", more: "Más" },
-  eventCalendar: { previous: "Mes anterior", next: "Mes siguiente", today: "Hoy", more: "{n} más", events: "eventos: {n}" },
+  eventCalendar: { previous: "Mes anterior", next: "Mes siguiente", today: "Hoy", more: "{n} más", events: "eventos: {n}", previousWeek: "Semana anterior", nextWeek: "Semana siguiente", allDay: "Todo el día" },
   accordion: { expandAll: "Expandir todo", collapseAll: "Contraer todo" },
   checkboxGroup: { selectAll: "Seleccionar todo", clear: "Borrar" },
   terminal: { copy: "Copiar los comandos", replay: "Reproducir de nuevo", name: "Terminal" },
@@ -734,6 +734,7 @@ export const es: KitLabels = {
     retroNote: "Pitidos de 8 bits, suavizados con un filtro para que no chirríen. Para un estilo pixelado.",
   },
   ghostInput: { suggestion: "Sugerencia: {text}. Pulsa Tab para aceptarla." },
+  mentions: { list: "Sugerencias", empty: "Sin coincidencias", loading: "Buscando…", count: "sugerencias: {n}" },
   selectionActions: {
     actions: "Acciones para la selección",
     explain: "Explicar",

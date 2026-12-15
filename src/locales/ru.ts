@@ -610,7 +610,7 @@ export const ru: KitLabels = {
   jsonView: { items: "Элементов: {n}", keys: "Ключей: {n}", copyPath: "Копировать путь", copied: "Скопировано {path}", invalid: "Это не JSON: {error}", copyValue: "Копировать значение", expandAll: "Развернуть всё", collapseAll: "Свернуть всё" },
   treeSelect: { placeholder: "Выберите…", search: "Поиск…", empty: "Ничего не найдено", selected: "Выбрано: {count}", expandAll: "Развернуть всё", collapseAll: "Свернуть всё" },
   heatmap: { less: "Меньше", more: "Больше" },
-  eventCalendar: { previous: "Предыдущий месяц", next: "Следующий месяц", today: "Сегодня", more: "Ещё {n}", events: "событий: {n}" },
+  eventCalendar: { previous: "Предыдущий месяц", next: "Следующий месяц", today: "Сегодня", more: "Ещё {n}", events: "событий: {n}", previousWeek: "Предыдущая неделя", nextWeek: "Следующая неделя", allDay: "Весь день" },
   accordion: { expandAll: "Развернуть всё", collapseAll: "Свернуть всё" },
   checkboxGroup: { selectAll: "Выбрать все", clear: "Очистить" },
   terminal: { copy: "Копировать команды", replay: "Проиграть снова", name: "Терминал" },
@@ -738,6 +738,7 @@ export const ru: KitLabels = {
     retroNote: "8-битные сигналы, приглушённые фильтром, чтобы не жужжали. Для пиксельного стиля.",
   },
   ghostInput: { suggestion: "Подсказка: {text}. Нажмите Tab, чтобы принять." },
+  mentions: { list: "Подсказки", empty: "Ничего не найдено", loading: "Ищем…", count: "подсказок: {n}" },
   selectionActions: {
     actions: "Действия с выделенным",
     explain: "Объяснить",

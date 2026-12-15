@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The event calendar's parts, for its `ui` prop, `lpConfig({ ui: { eventCalendar } })` and `[data-part]` CSS. */
-export type EventCalendarPart = "root" | "header" | "title" | "today" | "nav" | "grid" | "weekday" | "day" | "dayNumber" | "event" | "more"
+export type EventCalendarPart = "root" | "header" | "title" | "today" | "nav" | "grid" | "weekday" | "day" | "dayNumber" | "event" | "more" | "gutter" | "hour" | "lane" | "cell" | "now"
 
 /** One entry on an LpEventCalendar. */
 export interface CalendarEvent {
@@ -14,6 +14,35 @@ export interface CalendarEvent {
   end?: Date | string | number
   /** success, warning, danger, brand, neutral, or any of the kit's aliases. */
   tone?: string
+  /**
+   * A whole-day event. Without it, an event whose `start` is a bare date
+   * ("2026-03-10") is whole-day and any other has a time: in the week's hours
+   * it is placed from `start` to `end` (an hour when there is no `end`).
+   */
+  allDay?: boolean
+  /** The lane it belongs to, in a week with `lanes`. */
+  lane?: string | number
+}
+
+/** One row of a week with lanes: a team, a room, a branch. */
+export interface CalendarLane {
+  id: string | number
+  label: string
+  /** Iconify name before the label. */
+  icon?: string
+}
+
+/** Where a dragged event landed (`move`): the app moves it, the calendar shows what it is given. */
+export interface CalendarMove {
+  event: CalendarEvent
+  /** The new start: a day for a whole-day event, a moment for a timed one (the slot it was dropped on). */
+  start: Date
+  /** The new end, keeping the event's length; none for a one-day whole-day event. */
+  end?: Date
+  /** The lane it was dropped in, in a week with `lanes`. */
+  lane?: string | number
+  /** Dropped among the whole-day events: it is whole-day now. */
+  allDay?: boolean
 }
 
 /** Wording of LpEventCalendar. */
@@ -25,6 +54,12 @@ export type EventCalendarLabels = {
   more: string
   /** Said after a day's date when it holds events: `{n}` of them. */
   events: string
+  /** The week view's back button. */
+  previousWeek: string
+  /** The week view's forward button. */
+  nextWeek: string
+  /** The row of whole-day events above the week's hours. */
+  allDay: string
 }
 </script>
 
@@ -46,8 +81,19 @@ export type EventCalendarLabels = {
  *   week's ends with Home End, a month with PageUp PageDown).
  * - A new month slides in from the side it came from. `eventMenu(event)` and
  *   `dayMenu(day)` give events and days a right-click menu of the app's.
+ * - `view="week"` shows the week `v-model:month` is in: the days as columns
+ *   over the hours (`hours`, `hourHeight`), timed events placed by start and
+ *   end and side by side where they overlap, whole-day ones in a strip on
+ *   top, a line at the current time. With `lanes` the rows are the lanes
+ *   instead (a branch, a room), each event in the cell of its day and `lane`.
+ *   The arrows then move by a week.
+ * - `movable` lets events be dragged to another slot, day or lane (week view);
+ *   `move` says where one landed and the app moves it. Dragging is a
+ *   shortcut: offer the same move in `eventMenu` for the keyboard.
  */
 import { CALENDAR_LABELS, CALENDAR_NAV } from "./calendar"
+import { addDays, dayKey, startOfDay, weekOf } from "./eventCalendar"
+import EventWeekGrid from "./EventWeekGrid.vue"
 import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
@@ -67,34 +113,42 @@ const props = withDefaults(
     labels?: Partial<EventCalendarLabels>
     eventMenu?: (event: CalendarEvent) => ContextMenuItemDef[]
     dayMenu?: (day: Date) => ContextMenuItemDef[]
+    /** `month` (default) or `week`: the days as columns over the hours, or over `lanes`. */
+    view?: "month" | "week"
+    /** Week view: rows of lanes instead of hours, events placed by their `lane`. */
+    lanes?: CalendarLane[]
+    /** Week view: the hours shown, from and to (0..24). The rest of the day is not drawn. */
+    hours?: [number, number]
+    /** Week view: px per hour, 32..120. */
+    hourHeight?: number
+    /** Week view: events can be dragged to another slot, day or lane; `move` reports where. */
+    movable?: boolean
     /**
      * Classes per part: root, header (the month bar), title, today (its Today
-     * button), nav (the previous / next buttons), grid (the month), weekday
-     * (a column heading), day (a cell), dayNumber (its date button), event,
-     * more (the "+N more" button).
+     * button), nav (the previous / next buttons), grid (the month or week),
+     * weekday (a column heading), day (a cell), dayNumber (its date button),
+     * event, more (the "+N more" button); in the week: gutter (the whole-day
+     * row's label), hour (an hour's label), lane (a lane's label), cell (a
+     * day's cell in a lane or the whole-day row), now (the current time's line).
      */
     ui?: UiOverrides<EventCalendarPart>
   }>(),
-  { maxPerDay: 3 },
+  { maxPerDay: 3, view: "month", hours: () => [0, 24], hourHeight: 48, movable: false },
 )
 const month = defineModel<Date>("month", { default: () => new Date() })
-const emit = defineEmits<{ (e: "select", event: CalendarEvent): void; (e: "select-day", day: Date): void }>()
+const emit = defineEmits<{
+  (e: "select", event: CalendarEvent): void
+  (e: "select-day", day: Date): void
+  /** A dragged event landed somewhere new (`movable`). */
+  (e: "move", move: CalendarMove): void
+}>()
 const labels = useLabels<EventCalendarLabels>(
   "eventCalendar",
-  { ...CALENDAR_LABELS, today: "Today", more: "+{n} more", events: "{n} events" },
+  { ...CALENDAR_LABELS, today: "Today", more: "+{n} more", events: "{n} events", previousWeek: "Previous week", nextWeek: "Next week", allDay: "All day" },
   () => props.labels,
 )
 const locale = useLocale()
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-/* A day as local midnight. A bare "2026-03-10" is the app's calendar day, not
-   UTC midnight: read by Date it landed on the 9th anywhere west of UTC. */
-const startOfDay = (v: Date | string | number) => {
-  const iso = typeof v === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null
-  if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
-  const d = new Date(v)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
-}
 const time = useTimeConfig()
 const firstDay = computed(() => {
   if (time.value.weekStart !== undefined) return time.value.weekStart
@@ -134,37 +188,48 @@ const byDay = computed(() => {
   return map
 })
 const weekdays = computed(() => weeks.value[0]!.map((d) => new Intl.DateTimeFormat(locale.value, { weekday: "short" }).format(d)))
-const title = computed(() => new Intl.DateTimeFormat(locale.value, { month: "long", year: "numeric" }).format(month.value))
+const week = computed(() => (props.view === "week" ? weekOf(month.value, firstDay.value) : []))
+const weekView = computed(() => props.view === "week")
+const title = computed(() => {
+  if (!weekView.value) return new Intl.DateTimeFormat(locale.value, { month: "long", year: "numeric" }).format(month.value)
+  const format = new Intl.DateTimeFormat(locale.value, { day: "numeric", month: "short", year: "numeric" })
+  return format.formatRange(week.value[0]!, week.value[6]!)
+})
 const longDate = (d: Date) => new Intl.DateTimeFormat(locale.value, { dateStyle: "full" }).format(d)
 /* Today moves at midnight with a page left open. */
 const now = useNow()
 const today = computed(() => dayKey(new Date(now.value)))
 /* Which way the month moved, for the slide. */
 const direction = ref<1 | -1>(1)
-const monthKey = computed(() => `${month.value.getFullYear()}-${month.value.getMonth()}`)
+const monthKey = computed(() => (weekView.value ? `w-${dayKey(week.value[0]!)}` : `${month.value.getFullYear()}-${month.value.getMonth()}`))
 watch(month, (now, before) => {
   if (before) direction.value = now >= before ? 1 : -1
 })
-const shift = (n: number) => (month.value = new Date(month.value.getFullYear(), month.value.getMonth() + n, 1))
+const shift = (n: number) =>
+  (month.value = weekView.value ? addDays(month.value, n * 7) : new Date(month.value.getFullYear(), month.value.getMonth() + n, 1))
 
 /* ── keyboard: the days are one tab stop, the arrows walk them ──
    ← → a day, ↑ ↓ a week, Home End the week's ends, PageUp PageDown a month;
    walking off the month turns it. Enter picks the day (select-day). */
 const focusDay = ref<Date>(new Date(month.value.getFullYear(), month.value.getMonth(), Math.min(new Date().getDate(), 28)))
+const inView = (d: Date) =>
+  weekView.value ? week.value.some((day) => dayKey(day) === dayKey(d)) : d.getMonth() === month.value.getMonth() && d.getFullYear() === month.value.getFullYear()
 watch(monthKey, () => {
-  if (focusDay.value.getMonth() !== month.value.getMonth() || focusDay.value.getFullYear() !== month.value.getFullYear())
-    focusDay.value = new Date(month.value.getFullYear(), month.value.getMonth(), Math.min(focusDay.value.getDate(), 28))
-})
+  if (inView(focusDay.value)) return
+  if (weekView.value) focusDay.value = startOfDay(week.value[(focusDay.value.getDay() - firstDay.value + 7) % 7]!)
+  else focusDay.value = new Date(month.value.getFullYear(), month.value.getMonth(), Math.min(focusDay.value.getDate(), 28))
+}, { immediate: true })
 const grid = ref<HTMLElement | null>(null)
+const weekBox = ref<HTMLElement | null>(null)
 function moveFocus(next: Date) {
   focusDay.value = next
-  if (next.getMonth() !== month.value.getMonth() || next.getFullYear() !== month.value.getFullYear()) month.value = new Date(next.getFullYear(), next.getMonth(), 1)
+  if (!inView(next)) month.value = weekView.value ? next : new Date(next.getFullYear(), next.getMonth(), 1)
   // A new month mounts after the old one has slid out: wait for its day to exist, frame by frame.
   const key = dayKey(next)
   let tries = 0
   const land = () => {
-    const btn = grid.value?.querySelector<HTMLElement>(`[data-day="${key}"] [data-day-button]`)
-    if (btn && grid.value?.isConnected) btn.focus()
+    const btn = grid.value?.querySelector<HTMLElement>(`[data-day="${key}"] [data-day-button]`) ?? weekBox.value?.querySelector<HTMLElement>(`[data-day="${key}"] [data-day-button]`)
+    if (btn?.isConnected) btn.focus()
     else if (tries++ < 60) requestAnimationFrame(land)
   }
   void nextTick(land)
@@ -181,8 +246,8 @@ function onDayKeydown(event: KeyboardEvent, day: Date) {
     ArrowUp: () => at(-7),
     Home: () => at(-weekday),
     End: () => at(6 - weekday),
-    PageDown: () => new Date(day.getFullYear(), day.getMonth() + 1, Math.min(day.getDate(), 28)),
-    PageUp: () => new Date(day.getFullYear(), day.getMonth() - 1, Math.min(day.getDate(), 28)),
+    PageDown: () => (weekView.value ? at(7) : new Date(day.getFullYear(), day.getMonth() + 1, Math.min(day.getDate(), 28))),
+    PageUp: () => (weekView.value ? at(-7) : new Date(day.getFullYear(), day.getMonth() - 1, Math.min(day.getDate(), 28))),
   }
   const go = map[event.key]
   if (!go) return
@@ -204,6 +269,11 @@ const ui = useUi<EventCalendarPart>(
     dayNumber: "grid size-6 place-items-center self-start rounded-full text-xs tabular-nums outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring",
     event: "truncate rounded-[4px] px-1.5 py-0.5 text-start text-[11px] font-medium outline-none transition-[filter] duration-[var(--duration-fast)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring",
     more: "rounded-[4px] px-1.5 text-start text-[11px] text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    gutter: "flex items-start justify-end border-b border-line px-2 py-1.5 text-end text-[11px] text-muted",
+    hour: "absolute inset-x-0 -translate-y-1/2 px-2 text-end text-[11px] tabular-nums text-muted",
+    lane: "flex items-start gap-1.5 border-b border-line px-2 py-2 text-xs font-medium text-ink",
+    cell: "flex min-w-0 flex-col gap-0.5 border-b border-s border-line p-1 transition-colors duration-(--duration-fast) data-[drop-over]:bg-brand/10",
+    now: "pointer-events-none absolute inset-x-0 z-[1] h-0.5 -translate-y-1/2 bg-danger before:absolute before:-start-1 before:top-1/2 before:size-2 before:-translate-y-1/2 before:rounded-full before:bg-danger",
   }),
   () => props.ui,
 )
@@ -215,8 +285,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <div :class="ui.header" data-part="header">
       <h3 :class="ui.title" aria-live="polite" data-part="title">{{ title }}</h3>
       <button type="button" :class="ui.today" data-part="today" @click="month = new Date()">{{ labels.today }}</button>
-      <button type="button" :class="ui.nav" data-part="nav" :aria-label="labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
-      <button type="button" :class="ui.nav" data-part="nav" :aria-label="labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
+      <button type="button" :class="ui.nav" data-part="nav" :aria-label="weekView ? labels.previousWeek : labels.previous" @click="shift(-1)"><LpIcon name="lucide:chevron-left" :size="16" class="rtl:-scale-x-100" /></button>
+      <button type="button" :class="ui.nav" data-part="nav" :aria-label="weekView ? labels.nextWeek : labels.next" @click="shift(1)"><LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" /></button>
     </div>
     <div class="relative overflow-hidden">
     <!-- The new month comes in while the old one leaves over it (inert): Tab right after the change already reaches the new grid. -->
@@ -227,7 +297,29 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       leave-active-class="absolute inset-x-0 top-0 transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
       @before-leave="(el) => (el as HTMLElement).setAttribute('inert', '')"
     >
-    <div :key="monthKey" ref="grid" :class="ui.grid" data-part="grid">
+    <div v-if="weekView" :key="monthKey" ref="weekBox">
+      <EventWeekGrid
+        :days="week"
+        :events="events"
+        :lanes="lanes"
+        :hours="hours"
+        :hour-height="Math.min(120, Math.max(32, hourHeight))"
+        :movable="movable"
+        :max-per-cell="maxPerDay"
+        :focus-key="dayKey(focusDay)"
+        :today-key="today"
+        :labels="labels"
+        :ui="ui"
+        :event-menu="eventMenu"
+        :day-menu="dayMenu"
+        :long-date="longDate"
+        @select="emit('select', $event)"
+        @select-day="(day) => ((focusDay = day), emit('select-day', day))"
+        @move="emit('move', $event)"
+        @day-keydown="onDayKeydown"
+      />
+    </div>
+    <div v-else :key="monthKey" ref="grid" :class="ui.grid" data-part="grid">
       <div class="contents" aria-hidden="true">
         <div v-for="w in weekdays" :key="w" :class="ui.weekday" data-part="weekday">{{ w }}</div>
       </div>

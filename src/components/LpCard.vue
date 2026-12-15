@@ -7,7 +7,10 @@ export default { inheritAttrs: false }
 <script setup lang="ts">
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { tv, type VariantProps } from "tailwind-variants"
-import { computed, ref, watch } from "vue"
+import { computed, getCurrentInstance, ref, watch } from "vue"
+import { useLinkComponent } from "../composables/useLpConfig"
+import { resolveLink, type LinkTarget } from "./link"
+import PressSurface from "./PressSurface.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpActionFan, { type ActionFanCorner, type ActionFanItem } from "./LpActionFan.vue"
@@ -127,11 +130,39 @@ const props = withDefaults(
     actions?: ActionFanItem[]
     /** Which corner the `actions` live in. */
     actionsCorner?: ActionFanCorner
+    /**
+     * Router destination: the whole card opens it, while buttons, links and
+     * fields inside it (a corner menu, `actions`) stay their own controls.
+     * Its link is stretched over the card beneath the content and they are
+     * lifted above it, so no button sits inside another. A `select` listener
+     * does the same as a button. Either implies `interactive`. Give `label`
+     * (or `menuTitle`) to name what opens.
+     */
+    to?: LinkTarget
+    /** Link URL: the whole card opens it, as with `to`. */
+    href?: string
+    /** The card's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`). */
+    external?: boolean
+    /** Accessible name of the card's link or button: what opens. Defaults to `menuTitle`. */
+    label?: string
+    /** A pressable card that cannot be pressed now. */
+    disabled?: boolean
     /** Classes for the card's root, over the kit's (and a look's, see `useUi`). */
     ui?: UiOverrides<"root">
   }>(),
-  { variant: "raised", padded: true, interactive: false, as: "div", loading: false },
+  { variant: "raised", padded: true, interactive: false, as: "div", loading: false, disabled: false, external: false },
 )
+
+const emit = defineEmits<{
+  /** The card was pressed (a click, Enter or Space on it) and has no link. */
+  (e: "select"): void
+}>()
+
+const linkComponent = useLinkComponent()
+const link = computed(() => (props.disabled ? null : resolveLink(linkComponent.value, { to: props.to, href: props.href })))
+const instance = getCurrentInstance()
+const pressable = computed(() => !props.disabled && !link.value && !!instance?.vnode.props?.onSelect)
+const pressHost = computed(() => !!link.value || pressable.value)
 
 /*
  * A card with a menu is a Tab stop of its own, so Shift+F10 / the menu key
@@ -141,7 +172,7 @@ const props = withDefaults(
  * menu key on one of them bubbles to the card's menu), and a card with no
  * menu adds no stop. An app's own `tabindex` wins.
  */
-const menuStop = computed(() => !!props.menuItems?.length && !props.actions?.length)
+const menuStop = computed(() => !!props.menuItems?.length && !props.actions?.length && !pressHost.value)
 
 // Merged rather than concatenated: binding the raw `$attrs` would otherwise put the
 // consumer's `class` next to ours and leave the winner to stylesheet order —
@@ -157,13 +188,15 @@ const cardUi = useUi<"root">(
       card({
         variant: props.variant,
         padded: props.padded,
-        interactive: props.interactive,
+        interactive: props.interactive || pressHost.value,
         accent: Boolean(props.accent),
       }),
       props.spotlight && "lp-spotlight",
       props.glow && "lp-glow-border",
-      // The fan is placed from the card's corner.
-      props.actions?.length && "relative",
+      // The fan is placed from the card's corner, and the press surface is stretched over it.
+      (props.actions?.length || pressHost.value) && "relative",
+      pressHost.value && "lp-press-host isolate",
+      props.disabled && "opacity-55",
       // An outline, not a ring: the skin painter and the accent stripe own box-shadow.
       menuStop.value && "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     ]
@@ -230,11 +263,21 @@ const accentStyle = computed(() =>
       :class="classes"
       :style="accentStyle"
       :aria-busy="loading || undefined"
+      :aria-disabled="disabled && (to != null || href != null) ? 'true' : undefined"
       :tabindex="menuStop ? 0 : undefined"
       :role="menuStop && as === 'div' && menuTitle ? 'group' : undefined"
       :aria-label="menuStop && as === 'div' && menuTitle ? menuTitle : undefined"
       v-bind="rest"
     >
+      <PressSurface
+        v-if="pressHost"
+        :link="link"
+        :pressable="pressable"
+        :label="label ?? menuTitle"
+        :external="external"
+        class="absolute inset-0 z-[2] rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        @select="emit('select')"
+      />
       <!-- The swap only once loading has been asked for: a card that never
            loads keeps its slot as a direct child, so layouts that style the
            card's children (grids, `space-y-*`) are left exactly as they were. -->

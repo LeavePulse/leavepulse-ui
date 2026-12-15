@@ -53,6 +53,7 @@ import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import LpTooltip from "./LpTooltip.vue"
 import TextareaInline from "./TextareaInline.vue"
+import FieldMentions, { type MentionLabels, type MentionPick, type MentionSource, type MentionSuggestion } from "./FieldMentions.vue"
 import { inlineTextWithoutFiles } from "../editor/inlineText"
 
 const props = withDefaults(defineProps<{
@@ -152,12 +153,28 @@ const props = withDefaults(defineProps<{
   menuItems?: ContextMenuItemDef[]
   /** The text the menu's "Reset to default" puts back. */
   defaultValue?: string
+  /**
+   * Suggestions under the caret: a trigger character ("@", "#", ":") opens a
+   * list of what its `search` finds for the words typed after it; ↑ ↓ walk
+   * it, Enter or Tab put one in (as `insert` writes it), Escape closes it.
+   * While it is open those keys are the list's, so a composer's Enter does
+   * not send. Not with `attachmentsPlace="inline"`. `#mention` draws a row.
+   */
+  mentions?: MentionSource[]
+  /** Wording of the suggestions (the kit's `mentions` labels, here for this field). */
+  mentionLabels?: Partial<MentionLabels>
 }>(), { palette: undefined, maxRows: 8, maxFiles: 10, attachmentsPlace: "below", ui: undefined, menu: true })
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void
   /** Files refused by `accept`, `maxBytes` or `maxFiles`, and why (as LpDropzone's). */
   (e: "rejected", reason: FileRejection[]): void
+  /** A suggestion from `mentions` went into the text. */
+  (e: "mention", pick: MentionPick): void
+}>()
+defineSlots<{
+  /** One suggestion's row in the `mentions` list. */
+  mention?: (props: { item: MentionSuggestion; source: MentionSource; active: boolean }) => unknown
 }>()
 const files = defineModel<File[]>("files", { default: () => [] })
 
@@ -472,6 +489,9 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         <CharCounter :id="counterId" :value="modelValue" :max="maxLength" />
       </div>
     </LpCollapse>
+    <FieldMentions v-if="mentions?.length && !inline" :field="box" :sources="mentions" :labels="mentionLabels" @mention="emit('mention', $event)">
+      <template v-if="$slots.mention" #mention="slotProps"><slot name="mention" v-bind="slotProps" /></template>
+    </FieldMentions>
     <FieldMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </FieldWrapper>
 </template>

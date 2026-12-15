@@ -333,3 +333,20 @@
 [data-lp-exit-source] {
   visibility: hidden !important;
 }
+
+/*
+ * A card pressed as a whole while it holds controls of its own (LpCard with
+ * `to`, `href` or `@select`): the card's link is stretched over it beneath the
+ * content, and every control inside is lifted above that link, so a press on
+ * a button, a link or a field inside is its own and a press anywhere else
+ * opens the card. The press surface is the `[data-part=link]` child itself,
+ * on layer 2: a raised card's children already sit on layer 1 above its skin
+ * (`.lp-skin-panel > *`). In the components layer, so a control placed with
+ * `absolute` keeps it.
+ */
+@layer components {
+  .lp-press-host :where(a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="menuitem"], [tabindex]:not([tabindex="-1"])):not([data-part="link"]) {
+    position: relative;
+    z-index: 3;
+  }
+}

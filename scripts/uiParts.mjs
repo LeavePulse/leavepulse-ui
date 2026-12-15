@@ -11,7 +11,7 @@ export function partsOf(expr, source) {
   if (expr.includes('"')) return literal(expr)
   const local = new RegExp(`type\\s+${expr}\\s*=([^\\n]*(?:\\n\\s*\\|[^\\n]+)*)`).exec(source)
   if (local) return literal(local[1])
-  const from = new RegExp(`import[^;]*\\b${expr}\\b[^;]*from\\s+"\\./([\\w./]+)"`).exec(source)
+  const from = new RegExp(`import[^;]*\\b${expr}\\b[^;]*?from\\s+"\\./([\\w./]+)"`).exec(source)
   if (from) {
     for (const ext of ["", ".ts", ".vue"]) {
       const path = `${DIR}/${from[1]}${ext}`

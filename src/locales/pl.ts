@@ -609,7 +609,7 @@ export const pl: KitLabels = {
   jsonView: { items: "Elementy: {n}", keys: "Klucze: {n}", copyPath: "Kopiuj ścieżkę", copied: "Skopiowano {path}", invalid: "To nie jest poprawny JSON: {error}", copyValue: "Kopiuj wartość", expandAll: "Rozwiń wszystko", collapseAll: "Zwiń wszystko" },
   treeSelect: { placeholder: "Wybierz…", search: "Szukaj…", empty: "Nic nie znaleziono", selected: "Wybrano: {count}", expandAll: "Rozwiń wszystko", collapseAll: "Zwiń wszystko" },
   heatmap: { less: "Mniej", more: "Więcej" },
-  eventCalendar: { previous: "Poprzedni miesiąc", next: "Następny miesiąc", today: "Dzisiaj", more: "Jeszcze {n}", events: "wydarzenia: {n}" },
+  eventCalendar: { previous: "Poprzedni miesiąc", next: "Następny miesiąc", today: "Dzisiaj", more: "Jeszcze {n}", events: "wydarzenia: {n}", previousWeek: "Poprzedni tydzień", nextWeek: "Następny tydzień", allDay: "Cały dzień" },
   accordion: { expandAll: "Rozwiń wszystko", collapseAll: "Zwiń wszystko" },
   checkboxGroup: { selectAll: "Zaznacz wszystko", clear: "Wyczyść" },
   terminal: { copy: "Kopiuj polecenia", replay: "Odtwórz ponownie", name: "Terminal" },
@@ -737,6 +737,7 @@ export const pl: KitLabels = {
     retroNote: "8-bitowe sygnały stłumione filtrem, żeby nie brzęczały. Do pikselowego wyglądu.",
   },
   ghostInput: { suggestion: "Podpowiedź: {text}. Naciśnij Tab, aby zaakceptować." },
+  mentions: { list: "Podpowiedzi", empty: "Brak wyników", loading: "Szukam…", count: "podpowiedzi: {n}" },
   selectionActions: {
     actions: "Działania na zaznaczeniu",
     explain: "Wyjaśnij",

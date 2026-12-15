@@ -63,3 +63,12 @@ test("actions: a miss and a disabled element say why", async ({ page }) => {
   await act(page, "button", "Language", "select", "Klingon")
   await expect(page.getByTestId("error")).toContainText("no option")
 })
+
+test("snapshot: an assistant's own modal drawer, left out, does not hide the page behind it", async ({ page }) => {
+  await page.getByTestId("open-drawer").click()
+  await page.getByTestId("snap-behind").click()
+  const behind = page.getByTestId("behind")
+  await expect(behind).toContainText('- heading "Account"')
+  await expect(behind).toContainText('- button "Save"')
+  expect((await behind.textContent()) ?? "").not.toContain("read the page")
+})

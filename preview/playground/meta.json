@@ -1624,7 +1624,7 @@
     "name": "ui",
     "type": "Partial<Record<BadgePart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root (the chip), frame (the box that eases its\nwidth), content (the row of dot and text), dot, remove (the ✕ button)."
+    "description": "Classes for the parts: root (the chip), frame (the box that eases its\nwidth), content (the row of dot and text), dot, remove (the ✕ button),\npress (the words' button on a chip that is both pressable and removable)."
    },
    {
     "name": "menu",
@@ -1638,12 +1638,53 @@
     "type": "ContextMenuItemDef[] | undefined",
     "required": false,
     "description": "The app's actions, below the built-in Copy. Given, the badge also becomes\na Tab stop, so Shift+F10 reaches them; without, a badge is no stop."
+   },
+   {
+    "name": "interactive",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The chip is a button (or a link, with `to`/`href`): a filter that toggles,\na role that opens its menu (put it in LpDropdownMenu's trigger). Its\n`@click` is the press. With `removable` the words are the button and the\n✕ sits beside it, so the two never nest."
+   },
+   {
+    "name": "pressed",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "A toggle chip: true is on (`aria-pressed`). Implies `interactive`."
+   },
+   {
+    "name": "to",
+    "type": "LinkTarget | undefined",
+    "required": false,
+    "description": "Router destination: the chip is a link."
+   },
+   {
+    "name": "href",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Link URL: the chip is a link."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "A pressable chip that cannot be pressed now."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The words wrap over lines (a long name) instead of staying on one; the chip grows to fit."
    }
   ],
   "events": [
    {
     "name": "remove",
     "type": "[]"
+   },
+   {
+    "name": "press",
+    "type": "[event: MouseEvent]"
    }
   ],
   "slots": [
@@ -1664,7 +1705,8 @@
     "frame",
     "content",
     "dot",
-    "remove"
+    "remove",
+    "press"
    ]
   }
  },
@@ -2150,9 +2192,11 @@
    },
    {
     "name": "variant",
-    "type": "\"danger\" | \"action\" | \"soft\" | \"muted\" | \"outline\" | \"solid\" | \"light\" | \"ghost\" | undefined",
+    "type": "\"link\" | \"danger\" | \"action\" | \"soft\" | \"muted\" | \"outline\" | \"solid\" | \"light\" | \"ghost\" | undefined",
     "required": false,
+    "description": "The look. `link` draws the button as a text link (brand text, an\nunderline on hover, no height or padding of its own) while it stays a\nbutton: an action inside a sentence (\"Retry\", \"or by link\"). A link that\ngoes somewhere is LpLink.",
     "choices": [
+     "link",
      "danger",
      "action",
      "soft",
@@ -2584,13 +2628,50 @@
     "description": "Which corner the `actions` live in."
    },
    {
+    "name": "to",
+    "type": "LinkTarget | undefined",
+    "required": false,
+    "description": "Router destination: the whole card opens it, while buttons, links and\nfields inside it (a corner menu, `actions`) stay their own controls.\nIts link is stretched over the card beneath the content and they are\nlifted above it, so no button sits inside another. A `select` listener\ndoes the same as a button. Either implies `interactive`. Give `label`\n(or `menuTitle`) to name what opens."
+   },
+   {
+    "name": "href",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Link URL: the whole card opens it, as with `to`."
+   },
+   {
+    "name": "external",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The card's link opens in a new tab (`target=\"_blank\"`, `rel=\"noopener noreferrer\"`)."
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Accessible name of the card's link or button: what opens. Defaults to `menuTitle`."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "A pressable card that cannot be pressed now."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<\"root\", string>> | undefined",
     "required": false,
     "description": "Classes for the card's root, over the kit's (and a look's, see `useUi`)."
    }
   ],
-  "events": [],
+  "events": [
+   {
+    "name": "select",
+    "type": "[]"
+   }
+  ],
   "slots": [
    {
     "name": "loading",
@@ -3812,6 +3893,12 @@
     ]
    },
    {
+    "name": "marker",
+    "type": "ChoiceMarker | undefined",
+    "required": false,
+    "description": "An ordinal before each option's label, in a tile that fills when the\noption is ticked: `letter` (A, B, C: a quiz where several are right),\n`number`, or a function of the option's index."
+   },
+   {
     "name": "labels",
     "type": "Partial<CheckboxGroupLabels> | undefined",
     "required": false
@@ -3821,7 +3908,7 @@
     "type": "Partial<Record<CheckboxGroupPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part: root (the group), option (one LpCheckbox, its row\nor card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), icon (an option's icon)."
+    "description": "Class overrides per part: root (the group), option (one LpCheckbox, its row\nor card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), marker (the ordinal's tile), icon (an option's icon)."
    },
    {
     "name": "modelValue",
@@ -3843,6 +3930,7 @@
     "root",
     "option",
     "label",
+    "marker",
     "icon"
    ]
   }
@@ -7528,10 +7616,48 @@
     "required": false
    },
    {
+    "name": "view",
+    "type": "\"week\" | \"month\" | undefined",
+    "required": false,
+    "default": "\"month\"",
+    "description": "`month` (default) or `week`: the days as columns over the hours, or over `lanes`.",
+    "choices": [
+     "week",
+     "month"
+    ]
+   },
+   {
+    "name": "lanes",
+    "type": "CalendarLane[] | undefined",
+    "required": false,
+    "description": "Week view: rows of lanes instead of hours, events placed by their `lane`."
+   },
+   {
+    "name": "hours",
+    "type": "[number, number] | undefined",
+    "required": false,
+    "default": "[0, 24]",
+    "description": "Week view: the hours shown, from and to (0..24). The rest of the day is not drawn."
+   },
+   {
+    "name": "hourHeight",
+    "type": "number | undefined",
+    "required": false,
+    "default": "48",
+    "description": "Week view: px per hour, 32..120."
+   },
+   {
+    "name": "movable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Week view: events can be dragged to another slot, day or lane; `move` reports where."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<EventCalendarPart, string>> | undefined",
     "required": false,
-    "description": "Classes per part: root, header (the month bar), title, today (its Today\nbutton), nav (the previous / next buttons), grid (the month), weekday\n(a column heading), day (a cell), dayNumber (its date button), event,\nmore (the \"+N more\" button)."
+    "description": "Classes per part: root, header (the month bar), title, today (its Today\nbutton), nav (the previous / next buttons), grid (the month or week),\nweekday (a column heading), day (a cell), dayNumber (its date button),\nevent, more (the \"+N more\" button); in the week: gutter (the whole-day\nrow's label), hour (an hour's label), lane (a lane's label), cell (a\nday's cell in a lane or the whole-day row), now (the current time's line)."
    },
    {
     "name": "month",
@@ -7552,6 +7678,10 @@
    {
     "name": "select-day",
     "type": "[day: Date]"
+   },
+   {
+    "name": "move",
+    "type": "[move: CalendarMove]"
    }
   ],
   "slots": [],
@@ -7568,7 +7698,12 @@
     "day",
     "dayNumber",
     "event",
-    "more"
+    "more",
+    "gutter",
+    "hour",
+    "lane",
+    "cell",
+    "now"
    ]
   }
  },
@@ -7629,7 +7764,19 @@
    }
   ],
   "events": [],
-  "slots": []
+  "slots": [],
+  "ui": {
+   "key": "fileChips",
+   "parts": [
+    "files",
+    "file",
+    "thumb",
+    "fileIcon",
+    "fileName",
+    "fileSize",
+    "remove"
+   ]
+  }
  },
  "LpFileTree": {
   "props": [
@@ -7864,6 +8011,10 @@
     "type": "[ids: string[]]"
    },
    {
+    "name": "move",
+    "type": "[move: FileTreeMove]"
+   },
+   {
     "name": "rename",
     "type": "[node: FileNode, name: string]"
    },
@@ -7882,10 +8033,6 @@
    {
     "name": "update:selection",
     "type": "[ids: string[]]"
-   },
-   {
-    "name": "move",
-    "type": "[move: FileTreeMove]"
    },
    {
     "name": "load-error",
@@ -9852,6 +9999,18 @@
     "required": false,
     "default": "undefined",
     "description": "Offer Cut and Copy in the menu. Default: on, but for a masked password."
+   },
+   {
+    "name": "mentions",
+    "type": "MentionSource[] | undefined",
+    "required": false,
+    "description": "Suggestions under the caret, as on LpTextarea: a trigger character\nopens a list of what its `search` finds; ↑ ↓, Enter or Tab, Escape.\nText-like types only. `#mention` draws a row."
+   },
+   {
+    "name": "mentionLabels",
+    "type": "Partial<MentionLabels> | undefined",
+    "required": false,
+    "description": "Wording of the suggestions (the kit's `mentions` labels, here for this field)."
    }
   ],
   "events": [
@@ -9862,6 +10021,10 @@
    {
     "name": "update:raw",
     "type": "[value: string]"
+   },
+   {
+    "name": "mention",
+    "type": "[pick: MentionPick]"
    }
   ],
   "slots": [
@@ -9880,6 +10043,10 @@
    {
     "name": "suffix",
     "type": "{}"
+   },
+   {
+    "name": "mention",
+    "type": "{ item: MentionSuggestion; source: MentionSource; active: boolean; }"
    }
   ],
   "ui": {
@@ -10694,14 +10861,14 @@
    },
    {
     "name": "variant",
-    "type": "\"default\" | \"reveal\" | \"underline\" | undefined",
+    "type": "\"default\" | \"underline\" | \"reveal\" | undefined",
     "required": false,
     "default": "\"default\"",
     "description": "\"default\" — plain hover underline.\n\"underline\" — underlined at rest; for links inside running prose,\n  where hover-only underlines leave the link invisible until pointed at.\n\"reveal\"  — an underline bar that grows in from the left on hover\n  (origin-left scale-x 0→1). The LeavePulse landing \"monitoring\" link feel;\n  good for inline prose links and nav items that want a bit of motion.",
     "choices": [
      "default",
-     "reveal",
-     "underline"
+     "underline",
+     "reveal"
     ]
    },
    {
@@ -13158,6 +13325,13 @@
     "required": false
    },
    {
+    "name": "external",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The row's link opens in a new tab (`target=\"_blank\"`, `rel=\"noopener noreferrer\"`)."
+   },
+   {
     "name": "interactive",
     "type": "boolean | undefined",
     "required": false,
@@ -13212,7 +13386,7 @@
     "name": "ui",
     "type": "Partial<Record<ObjectRowPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, leading, body, title, sub, trailing, value, valueHint, actions, link (the surface that opens the row)."
+    "description": "Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row)."
    }
   ],
   "events": [
@@ -13222,6 +13396,11 @@
    }
   ],
   "slots": [
+   {
+    "name": "default",
+    "type": "any",
+    "description": "A free body under the title and `sub`, wrapping over as many lines as it needs; the row grows to fit."
+   },
    {
     "name": "leading",
     "type": "any",
@@ -13259,6 +13438,7 @@
     "body",
     "title",
     "sub",
+    "content",
     "trailing",
     "value",
     "valueHint",
@@ -14383,7 +14563,22 @@
     "name": "actions",
     "type": "any"
    }
-  ]
+  ],
+  "ui": {
+   "parts": [
+    "root",
+    "leading",
+    "body",
+    "title",
+    "sub",
+    "content",
+    "trailing",
+    "value",
+    "valueHint",
+    "actions",
+    "link"
+   ]
+  }
  },
  "LpPhoneInput": {
   "props": [
@@ -15060,10 +15255,29 @@
     "description": "How long the fill takes, in ms. The counter in a ring matches it."
    },
    {
+    "name": "segments",
+    "type": "ProgressSegment[] | undefined",
+    "required": false,
+    "description": "Bar only: several values in one bar instead of `value`, each its own\ncolour: stacked (disk use by kind) or, with `gapped`, a track of steps\n(a quiz's answers: right, wrong, the current one, the ones to come).\nThey fill in order, out of `max`; `caption: true` reads their sum."
+   },
+   {
+    "name": "gapped",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "With `segments`: a gap between parts, each its own rounded piece."
+   },
+   {
+    "name": "legend",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "With `segments`: a legend under the bar (a dot, the label, the value) for the parts that have a label. Default on when any has one."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<ProgressPart, string>> | undefined",
     "required": false,
-    "description": "Classes per part: root, header (title and figure above a bar), title,\ncaption (the figure), track (the bar's rail; the root itself for a bare\nbar), fill (the bar's fill), svg (the ring's drawing), ringTrack and\nringFill (its circles), label (the figure inside a ring), ascii (the\nbracketed text bar)."
+    "description": "Classes per part: root, header (title and figure above a bar), title,\ncaption (the figure), track (the bar's rail; the root itself for a bare\nbar), fill (the bar's fill), svg (the ring's drawing), ringTrack and\nringFill (its circles), label (the figure inside a ring), ascii (the\nbracketed text bar), segment (one of `segments`), legend (the row under\na bar of segments)."
    }
   ],
   "events": [],
@@ -15077,6 +15291,8 @@
     "caption",
     "track",
     "fill",
+    "segment",
+    "legend",
     "svg",
     "ringTrack",
     "ringFill",
@@ -15499,11 +15715,17 @@
     ]
    },
    {
+    "name": "marker",
+    "type": "ChoiceMarker | undefined",
+    "required": false,
+    "description": "An ordinal before each option's label, in a tile that fills when the\noption is picked: `letter` (A, B, C: a quiz's answers), `number`, or a\nfunction of the option's index."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<RadioGroupPart, string>> | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Class overrides per part: root (the group), option (one option's row or card),\ncontrol (the round box), indicator (what holds the dot), dot (the filled centre),\nicon, text (the label and description column), description, badge (an option's\nLpBadge), end (the `option-end` slot)."
+    "description": "Class overrides per part: root (the group), option (one option's row or card),\ncontrol (the round box), indicator (what holds the dot), dot (the filled centre),\nmarker (the ordinal's tile), icon, text (the label and description column), description, badge (an option's\nLpBadge), end (the `option-end` slot)."
    },
    {
     "name": "menu",
@@ -15549,6 +15771,7 @@
     "control",
     "indicator",
     "dot",
+    "marker",
     "icon",
     "text",
     "description",
@@ -16447,13 +16670,13 @@
    },
    {
     "name": "trigger",
-    "type": "\"hover\" | \"press\" | undefined",
+    "type": "\"press\" | \"hover\" | undefined",
     "required": false,
     "default": "\"hover\"",
     "description": "`hover`: pointing opens it. `press`: a click does, and a click outside closes it.",
     "choices": [
-     "hover",
-     "press"
+     "press",
+     "hover"
     ]
    },
    {
@@ -17622,6 +17845,13 @@
     "required": false,
     "default": "undefined",
     "description": "What the menu's \"Reset to default\" puts back."
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Whether the list is open: `v-model:open` opens it from elsewhere (a shortcut, a command) or follows it."
    }
   ],
   "events": [
@@ -17646,6 +17876,10 @@
     "name": "create",
     "type": "[string]",
     "description": "`creatable`: the typed text was picked as a new option."
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
    }
   ],
   "slots": [
@@ -19705,10 +19939,11 @@
    },
    {
     "name": "variant",
-    "type": "\"danger\" | \"action\" | \"soft\" | \"muted\" | \"outline\" | \"solid\" | \"light\" | \"ghost\" | undefined",
+    "type": "\"link\" | \"danger\" | \"action\" | \"soft\" | \"muted\" | \"outline\" | \"solid\" | \"light\" | \"ghost\" | undefined",
     "required": false,
     "default": "\"solid\"",
     "choices": [
+     "link",
      "danger",
      "action",
      "soft",
@@ -20101,9 +20336,40 @@
     "type": "ContextMenuItemDef[] | undefined",
     "required": false,
     "description": "The app's actions, below the copies. Given, the tile is also a Tab stop, so Shift+F10 reaches them."
+   },
+   {
+    "name": "to",
+    "type": "LinkTarget | undefined",
+    "required": false,
+    "description": "Router destination: the whole tile opens it (a count that leads to its\nlist). A `select` listener makes the tile a button instead (a count that\nfilters the list beside it). Links and buttons inside stay their own."
+   },
+   {
+    "name": "href",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Link URL: the whole tile opens it, as with `to`."
+   },
+   {
+    "name": "external",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The tile's link opens in a new tab."
+   },
+   {
+    "name": "pressed",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "A pressable tile that is on now (the filter it applies is active): marked and announced as pressed."
    }
   ],
-  "events": [],
+  "events": [
+   {
+    "name": "select",
+    "type": "[]"
+   }
+  ],
   "slots": [
    {
     "name": "trend",
@@ -21425,15 +21691,15 @@
    },
    {
     "name": "variant",
-    "type": "\"contained\" | \"bottom\" | \"plain\" | \"underline\" | undefined",
+    "type": "\"contained\" | \"bottom\" | \"underline\" | \"plain\" | undefined",
     "required": false,
     "default": "\"contained\"",
     "description": "\"contained\" (default) wraps the triggers in a bordered, filled bar.\n\"plain\" drops the container chrome — a flat row of tabs with only the\nsliding pill marking the active one (for nav bars over a custom surface).\n\"underline\" is a flat row over a hairline baseline, marking the active\ntab with a sliding bottom bar instead of a pill (page-section nav style).\n\"bottom\" is a phone's bottom navigation: full width, equal-share tabs\nwith the icon over the label, a sliding bar along the top edge marking\nthe active one, and padding for the gesture strip and side insets of an\nedge-to-edge screen. Place it as the last row of the layout.",
     "choices": [
      "contained",
      "bottom",
-     "plain",
-     "underline"
+     "underline",
+     "plain"
     ]
    },
    {
@@ -21906,13 +22172,13 @@
    },
    {
     "name": "by",
-    "type": "\"word\" | \"letter\" | undefined",
+    "type": "\"letter\" | \"word\" | undefined",
     "required": false,
     "default": "\"word\"",
     "description": "The unit that animates. Letters suit a short heading; words read better on a sentence.",
     "choices": [
-     "word",
-     "letter"
+     "letter",
+     "word"
     ]
    },
    {
@@ -22139,6 +22405,18 @@
     "description": "The text the menu's \"Reset to default\" puts back."
    },
    {
+    "name": "mentions",
+    "type": "MentionSource[] | undefined",
+    "required": false,
+    "description": "Suggestions under the caret: a trigger character (\"@\", \"#\", \":\") opens a\nlist of what its `search` finds for the words typed after it; ↑ ↓ walk\nit, Enter or Tab put one in (as `insert` writes it), Escape closes it.\nWhile it is open those keys are the list's, so a composer's Enter does\nnot send. Not with `attachmentsPlace=\"inline\"`. `#mention` draws a row."
+   },
+   {
+    "name": "mentionLabels",
+    "type": "Partial<MentionLabels> | undefined",
+    "required": false,
+    "description": "Wording of the suggestions (the kit's `mentions` labels, here for this field)."
+   },
+   {
     "name": "files",
     "type": "File[] | undefined",
     "required": false,
@@ -22157,9 +22435,19 @@
    {
     "name": "rejected",
     "type": "[reason: FileRejection[]]"
+   },
+   {
+    "name": "mention",
+    "type": "[pick: MentionPick]"
    }
   ],
-  "slots": [],
+  "slots": [
+   {
+    "name": "mention",
+    "type": "{ item: MentionSuggestion; source: MentionSource; active: boolean; }",
+    "description": "One suggestion's row in the `mentions` list."
+   }
+  ],
   "ui": {
    "key": "textarea",
    "parts": [

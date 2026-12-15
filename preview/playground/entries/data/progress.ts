@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Progress",
   description:
-    "One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant=\"ring\"` for KPI dials, where a percentage should read at a glance; `variant=\"ascii\"` for terminal-styled pages, filling in eighths of a cell so it still moves smoothly. A `class` lands on the outside of either and is merged, so `h-2.5` thickens a bare bar and `w-40` narrows a titled one.",
+    "One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant=\"ring\"` for KPI dials, where a percentage should read at a glance; `variant=\"ascii\"` for terminal-styled pages, filling in eighths of a cell so it still moves smoothly. A `class` lands on the outside of either and is merged, so `h-2.5` thickens a bare bar and `w-40` narrows a titled one.\n\n- Several values in one bar: `segments` (each `value`, `tone`, `label`, `current`) fill in order out of `max`, stacked (disk use by kind) or, with `gapped`, as a track of steps (a quiz: right, wrong, the question now, the ones to come with `tone: \"track\"`). Labelled parts get a legend and a tooltip, and a screen reader hears them as the bar's value text.",
   components: { LpProgress, LpSlider, LpButton },
   state: () => reactive({ live: 35 }),
   template: `<div class="flex flex-col gap-8">
@@ -37,6 +37,23 @@ export default {
     <LpProgress title="CPU" :value="34" tone="auto" caption />
     <LpProgress title="Memory" :value="82" tone="auto" caption="52 GB / 64 GB" />
     <LpProgress title="Disk" :value="94" tone="auto" caption="924 GB / 983 GB" />
+  </div>
+
+  <div class="flex w-96 flex-col gap-6">
+    <LpProgress
+      title="Disk"
+      caption="41 GB / 64 GB"
+      :max="64"
+      :segments="[{ value: 18, tone: 'brand', label: 'Worlds' }, { value: 15, tone: 'warning', label: 'Backups' }, { value: 8, tone: 'neutral', label: 'Logs' }]"
+    />
+    <LpProgress
+      gapped
+      title="Quiz"
+      caption
+      :max="6"
+      :legend="false"
+      :segments="[{ value: 1, tone: 'success' }, { value: 1, tone: 'success' }, { value: 1, tone: 'danger' }, { value: 1, tone: 'brand', current: true }, { value: 1, tone: 'track' }, { value: 1, tone: 'track' }]"
+    />
   </div>
 
   <div class="flex flex-wrap items-center gap-6">

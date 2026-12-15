@@ -5,11 +5,11 @@
 export default { inheritAttrs: false }
 
 /** The radio group's parts, for its `ui` prop, `lpConfig({ ui: { radioGroup } })` and `[data-part]` CSS. */
-export type RadioGroupPart = "root" | "option" | "control" | "indicator" | "dot" | "icon" | "text" | "description" | "badge" | "end"
+export type RadioGroupPart = "root" | "option" | "control" | "indicator" | "dot" | "marker" | "icon" | "text" | "description" | "badge" | "end"
 </script>
 
 <script setup lang="ts">
-import { CHOICE_CARD, CHOICE_GRID, badgeOf, descriptionOf } from "./options"
+import { CHOICE_CARD, CHOICE_GRID, CHOICE_MARKER, badgeOf, choiceMarker, descriptionOf, type ChoiceMarker } from "./options"
 import FieldWrapper from "./FieldWrapper.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from "reka-ui"
@@ -54,9 +54,15 @@ const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelV
    */
   variant?: "list" | "cards"
   /**
+   * An ordinal before each option's label, in a tile that fills when the
+   * option is picked: `letter` (A, B, C: a quiz's answers), `number`, or a
+   * function of the option's index.
+   */
+  marker?: ChoiceMarker
+  /**
    * Class overrides per part: root (the group), option (one option's row or card),
    * control (the round box), indicator (what holds the dot), dot (the filled centre),
-   * icon, text (the label and description column), description, badge (an option's
+   * marker (the ordinal's tile), icon, text (the label and description column), description, badge (an option's
    * LpBadge), end (the `option-end` slot).
    */
   ui?: UiOverrides<RadioGroupPart>
@@ -101,6 +107,7 @@ const ui = useUi<RadioGroupPart>(
       "lp-tap flex size-[18px] shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:group-hover/radio:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-brand disabled:cursor-not-allowed disabled:opacity-55",
     indicator: "flex data-[state=checked]:animate-[indicator-in_140ms_var(--ease-emphasized)]",
     dot: "size-2 rounded-full bg-brand",
+    marker: CHOICE_MARKER,
     icon: "shrink-0 text-muted",
     text: "flex min-w-0 flex-col",
     description: "text-xs text-muted",
@@ -181,6 +188,7 @@ function followFocus(event: KeyboardEvent) {
             <span :class="ui.dot" data-part="dot" />
           </RadioGroupIndicator>
         </RadioGroupItem>
+        <span v-if="marker" :class="[ui.marker, descriptionOf(opt) ? '-mt-0.5' : '']" data-part="marker">{{ choiceMarker(marker, i) }}</span>
         <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="[ui.icon, descriptionOf(opt) ? 'mt-0.5' : '']" data-part="icon" />
         <span v-if="descriptionOf(opt) || opt.badge" :class="[ui.text, variant === 'cards' && 'flex-1']" data-part="text">
           <!-- The badge rides the label's line: beside it in a list, at the

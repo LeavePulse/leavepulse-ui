@@ -1,10 +1,13 @@
+import { reactive } from "vue"
 import { LpBadge } from "../../../../src"
 import type { EntryDef } from "../shared"
 
 export default {
   name: "Badge",
-  description: "Status pills in tonal variants.",
+  description:
+    "Status pills in tonal variants.\n\n- Pressable: `interactive` makes the chip a button (`to`/`href` a link), `pressed` a toggle chip with `aria-pressed`. Put one in a dropdown's trigger for a role that opens its menu. With `removable` too, the words are the button (`@press`) and the ✕ sits beside it.\n- `wrap` lets long words (a role name) wrap and the chip grow to their height.",
   components: { LpBadge },
+  state: () => reactive({ on: ["Events"], pressed: 0 }),
   template: `<div class="flex flex-wrap gap-2">
   <LpBadge tone="neutral" dot>Neutral</LpBadge>
   <LpBadge tone="brand" dot>Online</LpBadge>
@@ -12,6 +15,18 @@ export default {
   <LpBadge tone="success" dot>Success</LpBadge>
   <LpBadge tone="outline">Outline</LpBadge>
   <LpBadge tone="danger" dot>Error</LpBadge>
+  <div class="flex w-full flex-wrap items-center gap-2">
+    <LpBadge
+      v-for="t in ['Events', 'Moderation', 'Support']"
+      :key="t"
+      interactive
+      tone="brand"
+      :pressed="on.includes(t)"
+      @click="on = on.includes(t) ? on.filter((x) => x !== t) : [...on, t]"
+    >{{ t }}</LpBadge>
+    <LpBadge interactive removable @press="pressed++">Pressed {{ pressed }}</LpBadge>
+    <LpBadge wrap class="w-40">A role name long enough to need a second line</LpBadge>
+  </div>
 </div>`,
   thumb: `<div class="flex max-w-64 flex-wrap justify-center gap-2">
   <LpBadge :tone="['brand', 'warning', 'neutral'][tStatus]" dot>{{ ["Online", "Away", "Offline"][tStatus] }}</LpBadge>

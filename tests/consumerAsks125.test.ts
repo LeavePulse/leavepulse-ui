@@ -108,3 +108,53 @@ describe("text fields for selection actions", () => {
     expect(isTextField(el("DIV"))).toBe(false)
   })
 })
+
+import { choiceMarker } from "../src/components/options"
+import { allDayOn, eventSpan, isAllDay, layoutDay, weekOf } from "../src/components/eventCalendar"
+
+describe("choice markers", () => {
+  test("letters run A..Z then AA, numbers count from one, a function is asked", () => {
+    expect([0, 1, 2, 25, 26, 27, 51, 52].map((i) => choiceMarker("letter", i))).toEqual(["A", "B", "C", "Z", "AA", "AB", "AZ", "BA"])
+    expect(choiceMarker("number", 0)).toBe("1")
+    expect(choiceMarker((i) => ["i", "ii", "iii"][i]!, 2)).toBe("iii")
+  })
+})
+
+describe("event calendar week", () => {
+  const day = new Date(2026, 11, 15)
+  test("a bare date is whole-day, a moment is timed, allDay overrides", () => {
+    expect(isAllDay({ start: "2026-12-15" })).toBe(true)
+    expect(isAllDay({ start: new Date(2026, 11, 15, 9) })).toBe(false)
+    expect(isAllDay({ start: new Date(2026, 11, 15, 9), allDay: true })).toBe(true)
+    expect(eventSpan({ start: new Date(2026, 11, 15, 9) }).end).toEqual(new Date(2026, 11, 15, 10))
+  })
+  test("overlapping events share the width, a later free one takes it whole", () => {
+    const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m)
+    const placed = layoutDay(
+      [
+        { id: "a", start: at(9), end: at(11) },
+        { id: "b", start: at(10), end: at(12) },
+        { id: "c", start: at(10, 30), end: at(10, 45) },
+        { id: "d", start: at(14), end: at(15) },
+      ],
+      day,
+    )
+    const by = Object.fromEntries(placed.map((p) => [p.event.id, p]))
+    expect(by.a).toMatchObject({ from: 540, to: 660, column: 0, columns: 3 })
+    expect(by.b).toMatchObject({ column: 1, columns: 3 })
+    expect(by.c).toMatchObject({ column: 2, columns: 3 })
+    expect(by.d).toMatchObject({ column: 0, columns: 1 })
+  })
+  test("an event over midnight is clipped to each day and marked", () => {
+    const [p] = layoutDay([{ start: new Date(2026, 11, 14, 22), end: new Date(2026, 11, 15, 2) }], day)
+    expect(p).toMatchObject({ from: 0, to: 120, continued: true, continues: false })
+  })
+  test("whole-day events land on every day they span; a week starts on its first day", () => {
+    const events = [{ start: "2026-12-14", end: "2026-12-16" }, { start: "2026-12-17" }]
+    expect(allDayOn(events, day)).toHaveLength(1)
+    const week = weekOf(day, 1)
+    expect(week[0]).toEqual(new Date(2026, 11, 14))
+    expect(week[6]).toEqual(new Date(2026, 11, 20))
+    expect(weekOf(day, 0)[0]).toEqual(new Date(2026, 11, 13))
+  })
+})

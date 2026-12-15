@@ -35,10 +35,14 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
  * or fade (LpCollapse and token transitions) instead of popping. The action
  * fan's names are LpTooltip, loaded on first use, so its positioning code
  * stays out of the canvas until a fan is opened.
+ * Modal to 80 on 2026-12-15 (78.6): the one focus policy (dialogFocus) and the
+ * shared leave motion of 0.124. The draft notice became a lazy part then: drawn
+ * statically, it carried an alert, a relative time and its tooltip into every
+ * modal, 113 KB up front.
  */
 const SCENARIOS = {
   button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
-  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 73.5 },
+  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 80 },
   palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 117 },
   topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 177 },
   icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },

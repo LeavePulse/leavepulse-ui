@@ -31,5 +31,6 @@ export default defineConfig({
     strictPort: true,
     // Agents' worktrees live under .claude/; a file written there must not reload the preview.
     watch: { ignored: ["**/.claude/**"] },
+    allowedHosts: ["2.tcp.eu.ngrok.io"],
   },
 })

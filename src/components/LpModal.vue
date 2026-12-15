@@ -38,7 +38,6 @@ import { DIALOG_MOTION, SCRIM_MOTION, leaveAsOne } from "./overlayMotion"
 import { MODAL_MAX_HEIGHT, useModalLayer } from "./modalDepth"
 import { CLOSE_ICON } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
-import LpDraftNotice from "./LpDraftNotice.vue"
 import type { DraftNoticeModel } from "../composables/useFormDraft"
 import LpScrollArea from "./LpScrollArea.vue"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
@@ -66,6 +65,7 @@ const { claim, release, layer } = useModalLayer({ element: () => panelRef.value?
 
 // Loaded only when a modal actually turns into a sheet: every app with a modal would carry vaul otherwise.
 const LpDrawer = defineAsyncComponent(() => import("./LpDrawer.vue"))
+const LpDraftNotice = defineAsyncComponent(() => import("./LpDraftNotice.vue"))
 
 const props = withDefaults(
   defineProps<{

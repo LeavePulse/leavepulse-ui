@@ -606,7 +606,7 @@ export const de: KitLabels = {
   jsonView: { items: "{n} Einträge", keys: "{n} Schlüssel", copyPath: "Pfad kopieren", copied: "{path} kopiert", invalid: "Kein gültiges JSON: {error}", copyValue: "Wert kopieren", expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },
   treeSelect: { placeholder: "Auswählen …", search: "Suchen …", empty: "Nichts gefunden", selected: "{count} ausgewählt", expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },
   heatmap: { less: "Weniger", more: "Mehr" },
-  eventCalendar: { previous: "Vorheriger Monat", next: "Nächster Monat", today: "Heute", more: "+{n} weitere", events: "{n} Termine" },
+  eventCalendar: { previous: "Vorheriger Monat", next: "Nächster Monat", today: "Heute", more: "+{n} weitere", events: "{n} Termine", previousWeek: "Vorherige Woche", nextWeek: "Nächste Woche", allDay: "Ganztägig" },
   accordion: { expandAll: "Alle aufklappen", collapseAll: "Alle zuklappen" },
   checkboxGroup: { selectAll: "Alle auswählen", clear: "Leeren" },
   terminal: { copy: "Befehle kopieren", replay: "Erneut abspielen", name: "Terminal" },
@@ -734,6 +734,7 @@ export const de: KitLabels = {
     retroNote: "8-Bit-Signale, gefiltert, damit sie nicht schrill klingen. Für den Pixel-Look.",
   },
   ghostInput: { suggestion: "Vorschlag: {text}. Tab zum Übernehmen." },
+  mentions: { list: "Vorschläge", empty: "Keine Treffer", loading: "Suche…", count: "{n} Vorschläge" },
   selectionActions: {
     actions: "Aktionen für die Auswahl",
     explain: "Erklären",

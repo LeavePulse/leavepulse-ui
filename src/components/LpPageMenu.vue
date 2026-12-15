@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* lp-ui: none — a page-wide listener; the menu it opens is LpContextMenu, styled through its own ui */
 /*
  * The app's right-click menu for the page itself, and the switch for the
  * browser's own one (see `NativeMenuPolicy`). LpAppShell mounts one from its

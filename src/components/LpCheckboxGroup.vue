@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The checkbox group's parts, for its `ui` prop, `lpConfig({ ui: { checkboxGroup } })` and `[data-part]` CSS. */
-export type CheckboxGroupPart = "root" | "option" | "label" | "icon"
+export type CheckboxGroupPart = "root" | "option" | "label" | "marker" | "icon"
 </script>
 
 <script setup lang="ts">
@@ -28,7 +28,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
 import LpIcon from "./LpIcon.vue"
 import LpCheckbox from "./LpCheckbox.vue"
-import { CHOICE_CARD, CHOICE_GRID, type LpOptionBase } from "./options"
+import { CHOICE_CARD, CHOICE_GRID, CHOICE_MARKER, choiceMarker, type ChoiceMarker, type LpOptionBase } from "./options"
 
 export interface CheckboxGroupOption extends LpOptionBase<string> {
   label: string
@@ -46,10 +46,16 @@ const props = withDefaults(
     invalid?: boolean
     variant?: "list" | "cards"
     orientation?: "vertical" | "horizontal"
+    /**
+     * An ordinal before each option's label, in a tile that fills when the
+     * option is ticked: `letter` (A, B, C: a quiz where several are right),
+     * `number`, or a function of the option's index.
+     */
+    marker?: ChoiceMarker
     labels?: Partial<CheckboxGroupLabels>
     /**
      * Class overrides per part: root (the group), option (one LpCheckbox, its row
-     * or card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), icon (an option's icon).
+     * or card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), marker (the ordinal's tile), icon (an option's icon).
      */
     ui?: UiOverrides<CheckboxGroupPart>
   }>(),
@@ -91,6 +97,7 @@ const ui = useUi<CheckboxGroupPart>(
     option: props.variant === "cards" ? CHOICE_CARD : "",
     label: "inline-flex min-w-0 items-center gap-2",
     icon: "shrink-0 text-muted",
+    marker: CHOICE_MARKER,
   }),
   () => props.ui,
 )
@@ -113,7 +120,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
     >
       <!-- Each option is an LpCheckbox: its box, label, description and motion, laid out as a card when asked. -->
       <LpCheckbox
-        v-for="opt in options"
+        v-for="(opt, i) in options"
         :key="opt.value"
         :model-value="model.includes(opt.value)"
         :disabled="opt.disabled || field.disabled"
@@ -122,6 +129,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
         @update:model-value="(on: boolean) => toggle(opt.value, on)"
       >
         <span :class="[ui.label, variant === 'cards' ? 'font-medium' : '']" data-part="label">
+          <span v-if="marker" :class="ui.marker" data-part="marker">{{ choiceMarker(marker, i) }}</span>
           <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="ui.icon" data-part="icon" />{{ opt.label }}
         </span>
       </LpCheckbox>

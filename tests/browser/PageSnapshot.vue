@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpButton, LpCheckbox, LpContextMenu, LpDropdownMenu, LpInput, LpSelect, actOn, pageSnapshot, pickElement, renderSnapshot, type UiAction } from "../../src"
+import { LpButton, LpCheckbox, LpDrawer, LpContextMenu, LpDropdownMenu, LpInput, LpSelect, actOn, pageSnapshot, pickElement, renderSnapshot, type UiAction } from "../../src"
 
 const name = ref("")
 const secret = ref("hunter2")
@@ -20,6 +20,11 @@ const items = [
 const ctx = [{ label: "Copy link", onSelect: () => (menuPicked.value = "copy") }]
 
 const out = ref("")
+const drawer = ref(false)
+const behind = ref("")
+function snapBehind() {
+  behind.value = renderSnapshot(pageSnapshot(document.body, { exclude: "[data-assistant]", bounds: false }))
+}
 const error = ref("")
 function snap() {
   out.value = renderSnapshot(pageSnapshot(document.querySelector("[data-testid=app]"), { exclude: "[data-stream-guard]", bounds: false }))
@@ -58,6 +63,11 @@ defineExpose({})
     </main>
     <aside class="flex w-96 flex-col gap-2">
       <button type="button" data-testid="snap" @click="snap">snap</button>
+      <button type="button" data-testid="open-drawer" @click="drawer = true">drawer</button>
+      <LpDrawer v-model:open="drawer" title="Assistant" data-assistant>
+        <button type="button" data-testid="snap-behind" @click="snapBehind">read the page</button>
+      </LpDrawer>
+      <pre data-testid="behind" class="whitespace-pre-wrap text-xs">{{ behind }}</pre>
       <pre data-testid="out" class="whitespace-pre-wrap text-xs">{{ out }}</pre>
       <p data-testid="state">{{ name }}|{{ lang ?? "" }}|{{ agree }}|{{ clicks }}|{{ menuPicked }}</p>
       <p data-testid="error">{{ error }}</p>

@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
 import { pastedFiles, useFileDrop, type FileRejection } from "./useFileDrop"
+import { pickFiles } from "./pickFiles"
 import { useSound } from "../sound/useSound"
 
 /*
@@ -113,21 +114,14 @@ export function useAttachments(files: Ref<File[]>, options: AttachmentsOptions =
   }
 
   /*
-   * Opens the file picker. The input is made on the spot and never placed in
-   * the page, so a host needs nothing in its template for it; `near` picks the
-   * window to make it in when the host lives in another one (an LpFrame).
+   * Opens the file picker (pickFiles): nothing in the host's template for it;
+   * `near` picks the window to open it in when the host lives in another one (an LpFrame).
    */
   function pick(near?: Node | null) {
     if (!enabled() || full.value) return
-    const doc = (near && (near.nodeType === 9 ? (near as Document) : near.ownerDocument)) || (typeof document === "undefined" ? null : document)
-    if (!doc) return
-    const input = doc.createElement("input")
-    input.type = "file"
-    input.multiple = maxFiles() > 1
-    const accept = toValue(options.accept)
-    if (accept) input.accept = accept
-    input.addEventListener("change", onPick)
-    input.click()
+    void pickFiles({ accept: toValue(options.accept), multiple: maxFiles() > 1, near }).then((picked) => {
+      if (picked.length) drop.take(picked)
+    })
   }
 
   function onPaste(event: ClipboardEvent) {

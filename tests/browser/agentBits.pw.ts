@@ -34,9 +34,9 @@ test("composer: Enter sends and empties, Shift+Enter breaks the line, busy turns
 })
 
 test("composer: files attach from the picker and are sent with the text; past maxLength it will not send", async ({ page }) => {
-  await page.locator("[data-lp-chat-composer] input[type=file]").setInputFiles([
-    { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") },
-  ])
+  const chooser = page.waitForEvent("filechooser")
+  await page.locator("[data-lp-chat-attach]").click()
+  await (await chooser).setFiles([{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") }])
   await expect(page.getByRole("button", { name: "Remove notes.txt" })).toBeVisible()
   const box = page.getByRole("textbox", { name: "Message" })
   await box.fill("x".repeat(45))

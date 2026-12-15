@@ -204,7 +204,6 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 /* Attachments: the clip, a paste and a drop (useAttachments). */
-const picker = ref<HTMLInputElement | null>(null)
 const attach = useAttachments(files, {
   accept: () => props.accept,
   maxBytes: () => props.maxBytes,
@@ -235,7 +234,7 @@ const draftMenu = computed<ContextMenuItemDef[]>(() => {
   const empty = !text.value && !files.value.length
   return joinMenus(
     [
-      ...(props.attachments ? [{ label: l.attachFile, icon: "lucide:paperclip", disabled: props.disabled || full.value, onSelect: () => picker.value?.click() }] : []),
+      ...(props.attachments ? [{ label: l.attachFile, icon: "lucide:paperclip", disabled: props.disabled || full.value, onSelect: () => attach.pick(area.value?.$el) }] : []),
       shared.copyItem(text.value, l.copyDraft),
       shared.clearItem(
         () => {
@@ -317,7 +316,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
       <div :class="ui.toolbar" data-part="toolbar">
         <template v-if="attachments">
-          <input ref="picker" type="file" class="hidden" multiple :accept="accept" tabindex="-1" aria-hidden="true" @change="attach.onPick" />
           <LpTooltip :content="attachTip" label>
             <LpButton
               variant="ghost" size="xs" square
@@ -328,7 +326,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               :aria-disabled="full && !disabled ? 'true' : undefined"
               :data-full="full ? '' : undefined"
               data-lp-chat-attach
-              @click="!full && picker?.click()"
+              @click="attach.pick($event.target as Node)"
             >
               <LpIcon name="lucide:paperclip" :size="16" />
             </LpButton>

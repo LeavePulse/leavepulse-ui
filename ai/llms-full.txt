@@ -751,15 +751,21 @@ Props:
 - dot?: boolean
 - removable?: boolean — A ✕ after the content that emits `remove`: a tag, a filter chip.
 - removeLabel?: string — Accessible name of the ✕, e.g. "Remove tag alpha".
-- ui?: Partial<Record<BadgePart, string>> — Classes for the parts: root (the chip), frame (the box that eases its width), content (the row of dot and text), dot, remove (the ✕ button).
+- ui?: Partial<Record<BadgePart, string>> — Classes for the parts: root (the chip), frame (the box that eases its width), content (the row of dot and text), dot, remove (the ✕ button), press (the words' button on a chip that is both pressable and removable).
 - menu?: boolean = true — Right-click menu (Copy text, then `menuItems`). Default on; false leaves the browser's own. Inside a row or a card that has a menu, the badge leaves the right-click to it unless `menuItems` are given.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the built-in Copy. Given, the badge also becomes a Tab stop, so Shift+F10 reaches them; without, a badge is no stop.
+- interactive?: boolean — The chip is a button (or a link, with `to`/`href`): a filter that toggles, a role that opens its menu (put it in LpDropdownMenu's trigger). Its `@click` is the press. With `removable` the words are the button and the ✕ sits beside it, so the two never nest.
+- pressed?: boolean = undefined — A toggle chip: true is on (`aria-pressed`). Implies `interactive`.
+- to?: LinkTarget — Router destination: the chip is a link.
+- href?: string — Link URL: the chip is a link.
+- disabled?: boolean — A pressable chip that cannot be pressed now.
+- wrap?: boolean — The words wrap over lines (a long name) instead of staying on one; the chip grows to fit.
 
-Events: remove []
+Events: remove []; press [event: MouseEvent]
 
 Slots: #default any; #remove any
 
-Parts (`ui` prop, lpConfig({ ui: { badge } }), [data-part]): root, frame, content, dot, remove
+Parts (`ui` prop, lpConfig({ ui: { badge } }), [data-part]): root, frame, content, dot, remove, press
 
 Example (Badge):
 ```vue
@@ -770,6 +776,18 @@ Example (Badge):
   <LpBadge tone="success" dot>Success</LpBadge>
   <LpBadge tone="outline">Outline</LpBadge>
   <LpBadge tone="danger" dot>Error</LpBadge>
+  <div class="flex w-full flex-wrap items-center gap-2">
+    <LpBadge
+      v-for="t in ['Events', 'Moderation', 'Support']"
+      :key="t"
+      interactive
+      tone="brand"
+      :pressed="on.includes(t)"
+      @click="on = on.includes(t) ? on.filter((x) => x !== t) : [...on, t]"
+    >{{ t }}</LpBadge>
+    <LpBadge interactive removable @press="pressed++">Pressed {{ pressed }}</LpBadge>
+    <LpBadge wrap class="w-40">A role name long enough to need a second line</LpBadge>
+  </div>
 </div>
 ```
 
@@ -1054,7 +1072,7 @@ Section: Basics
 
 Props:
 - palette?: PaletteControlOptions = undefined
-- variant?: "danger" | "action" | "soft" | "muted" | "outline" | "solid" | "light" | "ghost"
+- variant?: "link" | "danger" | "action" | "soft" | "muted" | "outline" | "solid" | "light" | "ghost" — The look. `link` draws the button as a text link (brand text, an underline on hover, no height or padding of its own) while it stays a button: an action inside a sentence ("Retry", "or by link"). A link that goes somewhere is LpLink.
 - tone?: "danger" | "neutral" — What the button means. `danger` keeps the variant's shape and paints it in the danger colour: a quiet delete as `ghost`, `muted` (grey until hovered), `outline` or `soft`, without the weight of the solid `variant="danger"` (which `solid` with this tone is). `action`, `danger` and `light` ignore it. The root carries `data-tone`, so `ui.root` and a look can restyle a tone (`data-[tone=danger]:…`).
 - pressed?: boolean = undefined — A toggle button: true is on, false is off. Sets `aria-pressed` and draws the on state for the variant (a quiet variant fills with the brand or danger tint, a filled one sinks in), easing between the two. Leave it out for a button that is not a toggle. `aria-pressed:` reaches the on state from `ui.root` and a look.
 - size?: "md" | "sm" | "lg" | "xs"
@@ -1089,6 +1107,11 @@ Parts (`ui` prop, lpConfig({ ui: { button } }), [data-part]): root, icon
 Example (Button):
 ```vue
 <div class="flex flex-col gap-3">
+  <p class="text-sm text-muted">The list did not load. <LpButton variant="link" @click="retries++">Retry</LpButton> or <LpButton variant="link" tone="danger" @click="retries = 0">reset</LpButton> (retried {{ retries }} times).</p>
+  <div class="flex flex-wrap items-center gap-2">
+    <LpButton variant="outline" icon="lucide:file-up" @click="importFiles">Import…</LpButton>
+    <span class="text-xs text-muted">{{ imported }}</span>
+  </div>
   <div class="flex flex-wrap items-center gap-2">
     <LpButton variant="solid">Solid</LpButton>
     <LpButton variant="action">Action</LpButton>
@@ -1263,7 +1286,14 @@ Props:
 - glow?: boolean — A gradient runs round the edge — for the one card that must be noticed first ("new", "recommended"). Same effect as LpGlowBorder; static where the browser cannot animate it, still under reduced motion.
 - actions?: ActionFanItem[] — The card's own actions, tucked into a corner (LpActionFan): they fan out when the pointer or focus enters the card, and are offered in the right-click menu too, after `menuItems`.
 - actionsCorner?: ActionFanCorner — Which corner the `actions` live in.
+- to?: LinkTarget — Router destination: the whole card opens it, while buttons, links and fields inside it (a corner menu, `actions`) stay their own controls. Its link is stretched over the card beneath the content and they are lifted above it, so no button sits inside another. A `select` listener does the same as a button. Either implies `interactive`. Give `label` (or `menuTitle`) to name what opens.
+- href?: string — Link URL: the whole card opens it, as with `to`.
+- external?: boolean = false — The card's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`).
+- label?: string — Accessible name of the card's link or button: what opens. Defaults to `menuTitle`.
+- disabled?: boolean = false — A pressable card that cannot be pressed now.
 - ui?: Partial<Record<"root", string>> — Classes for the card's root, over the kit's (and a look's, see `useUi`).
+
+Events: select []
 
 Slots: #loading; #default
 
@@ -1285,6 +1315,17 @@ Example (Card):
     <LpCard accent="#5865F2">accent="#5865F2"</LpCard>
     <LpCard accent="var(--color-action)">accent="var(--color-action)"</LpCard>
     <LpCard accent="#eb459e" accent-width="6px" interactive>accent-width="6px"</LpCard>
+  </div>
+  <div class="grid w-full grid-cols-3 gap-3">
+    <LpCard label="Summer poster" @select="opened++">
+      <p class="text-sm font-semibold">Summer poster</p>
+      <p class="mb-3 text-xs text-muted">Opened {{ opened }} times</p>
+      <LpButton size="sm" variant="outline" icon="lucide:copy" @click="copies++">Duplicate ({{ copies }})</LpButton>
+    </LpCard>
+    <LpCard variant="flat" href="#card" label="Template: weekly event">
+      <p class="text-sm font-semibold">Weekly event</p>
+      <p class="text-xs text-muted">A link card: the whole card opens it.</p>
+    </LpCard>
   </div>
 </div>
 ```
@@ -1875,6 +1916,7 @@ Example (Switch · Checkbox · Radio):
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
+    <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" marker="letter" class="w-[30rem] max-w-full" />
   </div>
 
   <!-- Badges and a disabled option's reason, as a list and as cards; required marks. -->
@@ -1946,19 +1988,21 @@ Props:
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - variant?: "list" | "cards" = "list"
 - orientation?: "horizontal" | "vertical" = "vertical"
+- marker?: ChoiceMarker — An ordinal before each option's label, in a tile that fills when the option is ticked: `letter` (A, B, C: a quiz where several are right), `number`, or a function of the option's index.
 - labels?: Partial<CheckboxGroupLabels>
-- ui?: Partial<Record<CheckboxGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one LpCheckbox, its row or card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), icon (an option's icon).
+- ui?: Partial<Record<CheckboxGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one LpCheckbox, its row or card; reached in CSS as its `[data-lp-checkbox]`), label (an option's label line), marker (the ordinal's tile), icon (an option's icon).
 - modelValue?: string[] = []
 
 Events: update:modelValue [value: string[]]
 
-Parts (`ui` prop, lpConfig({ ui: { checkboxGroup } }), [data-part]): root, option, label, icon
+Parts (`ui` prop, lpConfig({ ui: { checkboxGroup } }), [data-part]): root, option, label, marker, icon
 
 Example (Checkbox group):
 ```vue
 <div class="flex w-[34rem] max-w-full flex-col gap-6">
   <LpFormField label="Moderator can"><LpCheckboxGroup v-model="perms" :options="permOpts" /></LpFormField>
   <LpFormField label="Alerts go to"><LpCheckboxGroup v-model="channels" :options="channelOpts" variant="cards" /></LpFormField>
+  <LpFormField label="Which are capitals? (several are right)"><LpCheckboxGroup v-model="quiz" :options="quizOpts" marker="letter" variant="cards" /></LpFormField>
   <p class="text-xs text-muted">{{ perms.join(", ") }} · {{ channels.join(", ") }}</p>
 </div>
 ```
@@ -3816,6 +3860,15 @@ events, maintenance. LpCalendar picks a date; this shows a month of them.
   week's ends with Home End, a month with PageUp PageDown).
 - A new month slides in from the side it came from. `eventMenu(event)` and
   `dayMenu(day)` give events and days a right-click menu of the app's.
+- `view="week"` shows the week `v-model:month` is in: the days as columns
+  over the hours (`hours`, `hourHeight`), timed events placed by start and
+  end and side by side where they overlap, whole-day ones in a strip on
+  top, a line at the current time. With `lanes` the rows are the lanes
+  instead (a branch, a room), each event in the cell of its day and `lane`.
+  The arrows then move by a week.
+- `movable` lets events be dragged to another slot, day or lane (week view);
+  `move` says where one landed and the app moves it. Dragging is a
+  shortcut: offer the same move in `eventMenu` for the keyboard.
 
 Props:
 - events: CalendarEvent[]
@@ -3823,17 +3876,33 @@ Props:
 - labels?: Partial<EventCalendarLabels>
 - eventMenu?: ((event: CalendarEvent) => ContextMenuItemDef[])
 - dayMenu?: ((day: Date) => ContextMenuItemDef[])
-- ui?: Partial<Record<EventCalendarPart, string>> — Classes per part: root, header (the month bar), title, today (its Today button), nav (the previous / next buttons), grid (the month), weekday (a column heading), day (a cell), dayNumber (its date button), event, more (the "+N more" button).
+- view?: "week" | "month" = "month" — `month` (default) or `week`: the days as columns over the hours, or over `lanes`.
+- lanes?: CalendarLane[] — Week view: rows of lanes instead of hours, events placed by their `lane`.
+- hours?: [number, number] = [0, 24] — Week view: the hours shown, from and to (0..24). The rest of the day is not drawn.
+- hourHeight?: number = 48 — Week view: px per hour, 32..120.
+- movable?: boolean = false — Week view: events can be dragged to another slot, day or lane; `move` reports where.
+- ui?: Partial<Record<EventCalendarPart, string>> — Classes per part: root, header (the month bar), title, today (its Today button), nav (the previous / next buttons), grid (the month or week), weekday (a column heading), day (a cell), dayNumber (its date button), event, more (the "+N more" button); in the week: gutter (the whole-day row's label), hour (an hour's label), lane (a lane's label), cell (a day's cell in a lane or the whole-day row), now (the current time's line).
 - month?: Date = new Date()
 
-Events: select [event: CalendarEvent]; update:month [value: Date]; select-day [day: Date]
+Events: select [event: CalendarEvent]; update:month [value: Date]; select-day [day: Date]; move [move: CalendarMove]
 
-Parts (`ui` prop, lpConfig({ ui: { eventCalendar } }), [data-part]): root, header, title, today, nav, grid, weekday, day, dayNumber, event, more
+Parts (`ui` prop, lpConfig({ ui: { eventCalendar } }), [data-part]): root, header, title, today, nav, grid, weekday, day, dayNumber, event, more, gutter, hour, lane, cell, now
 
 Example (Event calendar):
 ```vue
 <div class="flex w-[44rem] max-w-full flex-col gap-2">
-  <LpEventCalendar v-model:month="month" :events="events" @select="(e) => picked = e.title" @select-day="(d) => picked = d.toDateString()" />
+  <LpSegmented v-model="view" :options="[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'lanes', label: 'Week by lane' }]" class="self-start" />
+  <LpEventCalendar
+    v-model:month="month"
+    :view="view === 'month' ? 'month' : 'week'"
+    :lanes="view === 'lanes' ? lanes : undefined"
+    :hours="[7, 23]"
+    movable
+    :events="events"
+    @select="(e) => picked = e.title"
+    @select-day="(d) => picked = d.toDateString()"
+    @move="(m) => { move(events, m); picked = m.event.title + ' moved to ' + m.start.toLocaleString() }"
+  />
   <p class="text-xs text-muted">{{ picked || 'Click an event or a day.' }}</p>
 </div>
 ```
@@ -3884,6 +3953,8 @@ Props:
 - preview?: ((file: ChipFile) => string | undefined) — The thumbnail's URL for a file; by default its own picture (none for a file that is not one).
 - labels?: Partial<FileChipsLabels>
 - ui?: Partial<Record<FileChipPart, string>> — Classes for the parts: files (the row), file (one chip), thumb, fileIcon, fileName, fileSize, remove.
+
+Parts (`ui` prop, lpConfig({ ui: { fileChips } }), [data-part]): files, file, thumb, fileIcon, fileName, fileSize, remove
 
 Example (FileChips):
 ```vue
@@ -3997,7 +4068,7 @@ Props:
 - rowHeight?: number = DEFAULT_ROW_HEIGHT — Height of every row in `virtual` mode, in px.
 - ui?: Partial<Record<FileTreePart, string>> — Classes per part: root, skeleton (a placeholder row while loading), search (the field), breadcrumbs, empty (the empty state), scroller (the scroll area), glide (the selection's sliding highlight), tree (the list), summary (the selection line under it); and each row's: item (its <li>), row, guide, chevron, check, icon, name, rename, renameError (why a typed name cannot stand), count, meta, modified, size, branch (an open folder's list).
 
-Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; collapse [node: FileNode]; summary [summary: FileTreeSummary]; update:expanded [ids: string[]]; rename [node: FileNode, name: string]; update:selected [id: string]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; move [move: FileTreeMove]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
+Events: open [node: FileNode]; select [node: FileNode]; expand [node: FileNode]; collapse [node: FileNode]; summary [summary: FileTreeSummary]; update:expanded [ids: string[]]; move [move: FileTreeMove]; rename [node: FileNode, name: string]; update:selected [id: string]; update:checked [ids: string[]]; update:query [value: string]; update:selection [ids: string[]]; load-error [node: FileNode, error: unknown]; drop-files [drop: FileTreeDropFiles]
 
 Slots: #row { node: FileNode; depth: number; expanded: boolean; selected: boolean; }; #summary FileTreeSummary
 
@@ -5183,10 +5254,12 @@ Props:
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
 - defaultValue?: string — The value the menu's "Reset to default" puts back.
 - menuCopy?: boolean = undefined — Offer Cut and Copy in the menu. Default: on, but for a masked password.
+- mentions?: MentionSource[] — Suggestions under the caret, as on LpTextarea: a trigger character opens a list of what its `search` finds; ↑ ↓, Enter or Tab, Escape. Text-like types only. `#mention` draws a row.
+- mentionLabels?: Partial<MentionLabels> — Wording of the suggestions (the kit's `mentions` labels, here for this field).
 
-Events: update:modelValue [value: string]; update:raw [value: string]
+Events: update:modelValue [value: string]; update:raw [value: string]; mention [pick: MentionPick]
 
-Slots: #prefix; #leading; #trailing; #suffix
+Slots: #prefix; #leading; #trailing; #suffix; #mention { item: MentionSuggestion; source: MentionSource; active: boolean; }
 
 Parts (`ui` prop, lpConfig({ ui: { input } }), [data-part]): root, prefix, leading, input, clear, counter, suffix
 
@@ -5576,7 +5649,7 @@ Props:
 - muted?: boolean — Shorthand for `tone="muted"`.
 - tone?: "brand" | "soft" | "muted" | "ink" — "brand" — the accent link colour (default). "ink" — inherits body text colour; for links that sit inside prose or chrome where an accent would shout (breadcrumbs, footers, nav). "muted" / "soft" — progressively quieter, both resolving to ink on hover.
 - as?: string | Component — Root element/component. By default an internal `to`/`href` renders the link component set with provideLpConfig (NuxtLink under the Nuxt module), anything else a native <a>. Pass a component here to override per link.
-- variant?: "default" | "reveal" | "underline" = "default" — "default" — plain hover underline. "underline" — underlined at rest; for links inside running prose, where hover-only underlines leave the link invisible until pointed at. "reveal" — an underline bar that grows in from the left on hover (origin-left scale-x 0→1). The LeavePulse landing "monitoring" link feel; good for inline prose links and nav items that want a bit of motion.
+- variant?: "default" | "underline" | "reveal" = "default" — "default" — plain hover underline. "underline" — underlined at rest; for links inside running prose, where hover-only underlines leave the link invisible until pointed at. "reveal" — an underline bar that grows in from the left on hover (origin-left scale-x 0→1). The LeavePulse landing "monitoring" link feel; good for inline prose links and nav items that want a bit of motion.
 - revealOn?: "group" | "self" = "self" — Which hover draws the `reveal` bar. "self" — the link's own hover (default), for an inline prose link. "group" — the hover of an ancestor marked `group`, for a link inside a row or card that is itself the click target. The row lights up and the name sweeps with it, instead of the bar waiting for the pointer to cross the text exactly.
 - ui?: Partial<Record<"root", string>> — Classes for the parts: root (the link; its content is the slot).
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Open, Open in new tab, Copy link. False leaves the browser's own menu. Words: scope "menu".
@@ -6910,6 +6983,17 @@ marks it with the selection fill. `pinned` keeps it in view while its list
 scrolls: it sticks to the top edge or the bottom one, whichever it would
 leave by (the person's own row in a long ranking).
 
+The default slot is a free body under the title and `sub`: content that
+wraps over as many lines as it needs (a fact with its detail, an entry with
+its reason, a punishment with who gave it). The row then grows to fit and
+its leading chip, value and actions sit at the top. It stays under the
+row's link: a control of its own goes in `actions`.
+
+  <LpObjectRow icon="lucide:gavel" title="Warning" :to="`/cases/${id}`">
+    {{ reason }}
+    <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
+  </LpObjectRow>
+
 Props:
 - title?: string
 - sub?: string — One line under the title: who, when, how.
@@ -6920,6 +7004,7 @@ Props:
 - valueTone?: ToneName — Colour of the value.
 - to?: LinkTarget
 - href?: string
+- external?: boolean = false — The row's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`).
 - interactive?: boolean = false — A button even without a `select` listener (a row the app handles by delegation).
 - selected?: boolean = false — Marked as the selected one, with the selection fill.
 - pinned?: boolean = false — Stays in view while the list scrolls, stuck to whichever edge it would leave by.
@@ -6927,13 +7012,13 @@ Props:
 - size?: "md" | "sm" | "lg" = "md" — Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list.
 - loading?: boolean = false
 - label?: string — Accessible name of the row's link or button, when the title alone does not say what opens.
-- ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, body, title, sub, trailing, value, valueHint, actions, link (the surface that opens the row).
+- ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row).
 
 Events: select []
 
-Slots: #leading any; #title any; #meta any; #sub any; #trailing any; #actions any
+Slots: #default any; #leading any; #title any; #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, body, title, sub, trailing, value, valueHint, actions, link
+Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, body, title, sub, content, trailing, value, valueHint, actions, link
 
 Example (Object and person rows):
 ```vue
@@ -6947,6 +7032,10 @@ Example (Object and person rows):
       </template>
     </LpObjectRow>
     <LpObjectRow icon="lucide:ban" icon-tone="danger" title="Keycard B-004" sub="Blocked by Ivo" value="Until Dec 30" value-hint="15 d" />
+    <LpObjectRow icon="lucide:gavel" icon-tone="danger" title="Warning" sub="Given by Lex · 2 days ago" value="14 d" href="#">
+      Spamming invites in #general after two notices, and again the next morning in #news with a different link.
+      <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
+    </LpObjectRow>
     <LpObjectRow loading />
   </div>
   <div class="h-80 overflow-y-auto rounded-card bg-surface-raised p-2" data-testid="ranking">
@@ -7719,6 +7808,8 @@ Events: select []
 
 Slots: #meta any; #sub any; #trailing any; #actions any
 
+Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, body, title, sub, content, trailing, value, valueHint, actions, link
+
 Example (Object and person rows):
 ```vue
 <div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
@@ -7731,6 +7822,10 @@ Example (Object and person rows):
       </template>
     </LpObjectRow>
     <LpObjectRow icon="lucide:ban" icon-tone="danger" title="Keycard B-004" sub="Blocked by Ivo" value="Until Dec 30" value-hint="15 d" />
+    <LpObjectRow icon="lucide:gavel" icon-tone="danger" title="Warning" sub="Given by Lex · 2 days ago" value="14 d" href="#">
+      Spamming invites in #general after two notices, and again the next morning in #news with a different link.
+      <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
+    </LpObjectRow>
     <LpObjectRow loading />
   </div>
   <div class="h-80 overflow-y-auto rounded-card bg-surface-raised p-2" data-testid="ranking">
@@ -8101,9 +8196,12 @@ Props:
 - label?: string | boolean — Ring only: print the rounded percentage in the middle. Pass a string to label it with something else ("12.4k", "3/8") — the ring shows progress, the caption says what it is progress of.
 - animateOnMount?: boolean = true — Grow from empty on first render instead of appearing already filled. A dial that arrives complete states a fact; one that fills shows a quantity being measured, and the eye follows the sweep to where it stops — which is the number the tile is actually about. Both variants already ease every later change, so this only concerns the first paint.
 - duration?: number = 900 — How long the fill takes, in ms. The counter in a ring matches it.
-- ui?: Partial<Record<ProgressPart, string>> — Classes per part: root, header (title and figure above a bar), title, caption (the figure), track (the bar's rail; the root itself for a bare bar), fill (the bar's fill), svg (the ring's drawing), ringTrack and ringFill (its circles), label (the figure inside a ring), ascii (the bracketed text bar).
+- segments?: ProgressSegment[] — Bar only: several values in one bar instead of `value`, each its own colour: stacked (disk use by kind) or, with `gapped`, a track of steps (a quiz's answers: right, wrong, the current one, the ones to come). They fill in order, out of `max`; `caption: true` reads their sum.
+- gapped?: boolean — With `segments`: a gap between parts, each its own rounded piece.
+- legend?: boolean = undefined — With `segments`: a legend under the bar (a dot, the label, the value) for the parts that have a label. Default on when any has one.
+- ui?: Partial<Record<ProgressPart, string>> — Classes per part: root, header (title and figure above a bar), title, caption (the figure), track (the bar's rail; the root itself for a bare bar), fill (the bar's fill), svg (the ring's drawing), ringTrack and ringFill (its circles), label (the figure inside a ring), ascii (the bracketed text bar), segment (one of `segments`), legend (the row under a bar of segments).
 
-Parts (`ui` prop, lpConfig({ ui: { progress } }), [data-part]): root, header, title, caption, track, fill, svg, ringTrack, ringFill, label, ascii
+Parts (`ui` prop, lpConfig({ ui: { progress } }), [data-part]): root, header, title, caption, track, fill, segment, legend, svg, ringTrack, ringFill, label, ascii
 
 Example (Progress):
 ```vue
@@ -8136,6 +8234,23 @@ Example (Progress):
     <LpProgress title="CPU" :value="34" tone="auto" caption />
     <LpProgress title="Memory" :value="82" tone="auto" caption="52 GB / 64 GB" />
     <LpProgress title="Disk" :value="94" tone="auto" caption="924 GB / 983 GB" />
+  </div>
+
+  <div class="flex w-96 flex-col gap-6">
+    <LpProgress
+      title="Disk"
+      caption="41 GB / 64 GB"
+      :max="64"
+      :segments="[{ value: 18, tone: 'brand', label: 'Worlds' }, { value: 15, tone: 'warning', label: 'Backups' }, { value: 8, tone: 'neutral', label: 'Logs' }]"
+    />
+    <LpProgress
+      gapped
+      title="Quiz"
+      caption
+      :max="6"
+      :legend="false"
+      :segments="[{ value: 1, tone: 'success' }, { value: 1, tone: 'success' }, { value: 1, tone: 'danger' }, { value: 1, tone: 'brand', current: true }, { value: 1, tone: 'track' }, { value: 1, tone: 'track' }]"
+    />
   </div>
 
   <div class="flex flex-wrap items-center gap-6">
@@ -8376,6 +8491,7 @@ Example (Switch · Checkbox · Radio):
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
+    <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" marker="letter" class="w-[30rem] max-w-full" />
   </div>
 
   <!-- Badges and a disabled option's reason, as a list and as cards; required marks. -->
@@ -8435,7 +8551,8 @@ Props:
 - error?: string — A message under the group, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - variant?: "list" | "cards" = "list" — `cards` lays the options out as selectable cards (icon, title, description), for a choice that deserves a look at each: a server type, a plan, a runtime.
-- ui?: Partial<Record<RadioGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one option's row or card), control (the round box), indicator (what holds the dot), dot (the filled centre), icon, text (the label and description column), description, badge (an option's LpBadge), end (the `option-end` slot).
+- marker?: ChoiceMarker — An ordinal before each option's label, in a tile that fills when the option is picked: `letter` (A, B, C: a quiz's answers), `number`, or a function of the option's index.
+- ui?: Partial<Record<RadioGroupPart, string>> = undefined — Class overrides per part: root (the group), option (one option's row or card), control (the round box), indicator (what holds the dot), dot (the filled centre), marker (the ordinal's tile), icon, text (the label and description column), description, badge (an option's LpBadge), end (the `option-end` slot).
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): the options as one-of items, Copy (the picked option's name), Reset to default. False leaves the browser's own menu. Words: scope "menu".
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the group's.
 - defaultValue?: string — What the menu's "Reset to default" puts back.
@@ -8444,7 +8561,7 @@ Events: update:modelValue [value: string]
 
 Slots: #default; #option-end { option: RadioOption; }
 
-Parts (`ui` prop, lpConfig({ ui: { radioGroup } }), [data-part]): root, option, control, indicator, dot, icon, text, description, badge, end
+Parts (`ui` prop, lpConfig({ ui: { radioGroup } }), [data-part]): root, option, control, indicator, dot, marker, icon, text, description, badge, end
 
 Example (Switch · Checkbox · Radio):
 ```vue
@@ -8458,6 +8575,7 @@ Example (Switch · Checkbox · Radio):
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
+    <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" marker="letter" class="w-[30rem] max-w-full" />
   </div>
 
   <!-- Badges and a disabled option's reason, as a list and as cards; required marks. -->
@@ -8927,7 +9045,7 @@ Props:
 - actions: ActionFanItem[] — The buttons, top (or start) first; the first comes in first.
 - side?: RevealActionsSide = "auto"
 - mode?: RevealActionsMode = "slide"
-- trigger?: "hover" | "press" = "hover" — `hover`: pointing opens it. `press`: a click does, and a click outside closes it.
+- trigger?: "press" | "hover" = "hover" — `hover`: pointing opens it. `press`: a click does, and a click outside closes it.
 - variant?: "tiles" | "buttons" = "tiles" — How the actions look in the strip. `tiles`: rounded tiles sharing the strip out evenly, an icon over the name. `buttons`: round icon buttons in a row down its middle, the name in a tip.
 - thickness?: number = undefined — How deep the strip is, px 48..160: its width at a side, its height at the top or bottom. 88 for tiles, 56 for buttons.
 - showLabels?: boolean = true — `tiles`: the name under the icon; off, it is only in the tip.
@@ -9566,8 +9684,9 @@ Props:
 - menu?: boolean = true — The right-click menu on the field (also Shift+F10 / the menu key): Copy label, Copy value, Select all and Select none (with `multiple`), Clear (with `clearable`), Reset to default. False leaves the browser's own menu. Words: scope "menu".
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the select's.
 - defaultValue?: Model = undefined — What the menu's "Reset to default" puts back.
+- open?: boolean = false — Whether the list is open: `v-model:open` opens it from elsewhere (a shortcut, a command) or follows it.
 
-Events: update:modelValue [Model]; change [V]; update:searchTerm [string]; blur [FocusEvent]; create [string]
+Events: update:modelValue [Model]; change [V]; update:searchTerm [string]; blur [FocusEvent]; create [string]; update:open [value: boolean]
 
 Slots: #chip { option: { label: string; hint?: string | undefined; image?: string | undefined; icon?: string | undefined; color?: string | undefined; value: V; }; }; #selected { option: Shown | undefined; placeholder: string; }; #empty { query: string; }; #option { option: SelectOption<V>; selected: boolean; }
 
@@ -11014,7 +11133,7 @@ Props:
 - label: string
 - items: ContextMenuItemDef[]
 - icon?: string
-- variant?: "danger" | "action" | "soft" | "muted" | "outline" | "solid" | "light" | "ghost" = "solid"
+- variant?: "link" | "danger" | "action" | "soft" | "muted" | "outline" | "solid" | "light" | "ghost" = "solid"
 - size?: "md" | "sm" | "lg" | "xs" = "md"
 - action?: (() => unknown)
 - disabled?: boolean
@@ -11186,6 +11305,12 @@ Props:
 - ui?: Partial<Record<StatPart, string>> — Classes per part: root, header (the label row), icon, label, row (the figure's line), value (the figure), delta (the change beside it), trend (the #trend slot's box), hint (the line under it).
 - menu?: boolean = true — Right-click menu: Copy value (the figure as written), Copy with change (the figure and the delta, when there is one), then `menuItems`. Default on; false leaves the browser's own.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the tile is also a Tab stop, so Shift+F10 reaches them.
+- to?: LinkTarget — Router destination: the whole tile opens it (a count that leads to its list). A `select` listener makes the tile a button instead (a count that filters the list beside it). Links and buttons inside stay their own.
+- href?: string — Link URL: the whole tile opens it, as with `to`.
+- external?: boolean = false — The tile's link opens in a new tab.
+- pressed?: boolean = undefined — A pressable tile that is on now (the filter it applies is active): marked and announced as pressed.
+
+Events: select []
 
 Slots: #trend
 
@@ -11631,6 +11756,7 @@ Example (Switch · Checkbox · Radio):
     <LpRadioGroup v-model="plan" :options="radioOpts" />
     <LpRadioGroup v-model="billing" :options="billingOpts" class="max-w-56" />
     <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" class="w-[30rem] max-w-full" />
+    <LpRadioGroup v-model="plan" :options="radioOpts" variant="cards" marker="letter" class="w-[30rem] max-w-full" />
   </div>
 
   <!-- Badges and a disabled option's reason, as a list and as cards; required marks. -->
@@ -11947,7 +12073,7 @@ Props:
 - modelValue?: string
 - defaultValue?: string — Initially active tab when `v-model` is not bound (default: the first).
 - items: TabItem[]
-- variant?: "contained" | "bottom" | "plain" | "underline" = "contained" — "contained" (default) wraps the triggers in a bordered, filled bar. "plain" drops the container chrome — a flat row of tabs with only the sliding pill marking the active one (for nav bars over a custom surface). "underline" is a flat row over a hairline baseline, marking the active tab with a sliding bottom bar instead of a pill (page-section nav style). "bottom" is a phone's bottom navigation: full width, equal-share tabs with the icon over the label, a sliding bar along the top edge marking the active one, and padding for the gesture strip and side insets of an edge-to-edge screen. Place it as the last row of the layout.
+- variant?: "contained" | "bottom" | "underline" | "plain" = "contained" — "contained" (default) wraps the triggers in a bordered, filled bar. "plain" drops the container chrome — a flat row of tabs with only the sliding pill marking the active one (for nav bars over a custom surface). "underline" is a flat row over a hairline baseline, marking the active tab with a sliding bottom bar instead of a pill (page-section nav style). "bottom" is a phone's bottom navigation: full width, equal-share tabs with the icon over the label, a sliding bar along the top edge marking the active one, and padding for the gesture strip and side insets of an edge-to-edge screen. Place it as the last row of the layout.
 - iconSize?: number — The tabs' icon size in px (14, or 22 in the bottom bar).
 - accent?: boolean = false — Tint the active pill + label with the brand colour (nav-bar style).
 - block?: boolean = false — Stretch the bar to full width with equal-share triggers.
@@ -12203,9 +12329,13 @@ Props:
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Undo, Redo, Cut, Copy, Paste, Select all, Clear, Reset to default with `defaultValue`, and "Attach file…" with `attachments`. False leaves the browser's own menu; Shift+right-click shows the browser's one either way (spell-check).
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the field's.
 - defaultValue?: string — The text the menu's "Reset to default" puts back.
+- mentions?: MentionSource[] — Suggestions under the caret: a trigger character ("@", "#", ":") opens a list of what its `search` finds for the words typed after it; ↑ ↓ walk it, Enter or Tab put one in (as `insert` writes it), Escape closes it. While it is open those keys are the list's, so a composer's Enter does not send. Not with `attachmentsPlace="inline"`. `#mention` draws a row.
+- mentionLabels?: Partial<MentionLabels> — Wording of the suggestions (the kit's `mentions` labels, here for this field).
 - files?: File[] = []
 
-Events: update:modelValue [value: string]; update:files [value: File[]]; rejected [reason: FileRejection[]]
+Events: update:modelValue [value: string]; update:files [value: File[]]; rejected [reason: FileRejection[]]; mention [pick: MentionPick]
+
+Slots: #mention { item: MentionSuggestion; source: MentionSource; active: boolean; }
 
 Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter, frame, files, file, thumb, fileIcon, fileName, fileSize, remove, attach, drop, refusals, refused
 
@@ -12217,6 +12347,7 @@ Example (Textarea):
   <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" :max-files="3" counter maxlength="500" label="Bug report" hint="Paste or drop up to three screenshots." :rows="3" />
   <LpTextarea v-model="message" v-model:files="pictures" attachments attachments-place="inside" accept="image/*" label="Message" hint="The pictures sit in the field, above the text." autosize :rows="2" />
   <LpTextarea v-model="steps" v-model:files="stepShots" attachments attachments-place="inline" accept="image/*" :max-files="5" counter maxlength="1000" label="Bug report, pictures in the text" hint="Paste a screenshot where it belongs: after the step it shows." placeholder="1. Open settings…" autosize :rows="3" />
+  <LpTextarea v-model="chat" :mentions="mentions" label="Message with mentions" hint="Type @ for a person or # for a channel." autosize :rows="2" />
   <p class="mt-1 break-words font-mono text-xs text-muted">{{ JSON.stringify(steps) }} · {{ stepShots.map((f) => f.name).join(", ") || "no files" }}</p>
 </div>
 ```
@@ -12253,7 +12384,7 @@ are inline boxes separated by real spaces, so the text wraps like any other.
 
 Props:
 - text: string — The text. A change animates only the words that changed.
-- by?: "word" | "letter" = "word" — The unit that animates. Letters suit a short heading; words read better on a sentence.
+- by?: "letter" | "word" = "word" — The unit that animates. Letters suit a short heading; words read better on a sentence.
 - stagger?: number — Delay between pieces in ms. Defaults to 70 for words, 22 for letters.
 - duration?: number = 560 — Each piece's entrance in ms.
 - rise?: number = 8 — How far a piece rises, in px. 0 for a pure fade.

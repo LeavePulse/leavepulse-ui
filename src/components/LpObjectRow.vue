@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The row's parts, for its `ui` prop, `lpConfig({ ui: { objectRow } })` and `[data-part]` CSS. */
-export type ObjectRowPart = "root" | "leading" | "body" | "title" | "sub" | "trailing" | "value" | "valueHint" | "actions" | "link"
+export type ObjectRowPart = "root" | "leading" | "body" | "title" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "link"
 </script>
 
 <script setup lang="ts">
@@ -30,6 +30,17 @@ export type ObjectRowPart = "root" | "leading" | "body" | "title" | "sub" | "tra
  * marks it with the selection fill. `pinned` keeps it in view while its list
  * scrolls: it sticks to the top edge or the bottom one, whichever it would
  * leave by (the person's own row in a long ranking).
+ *
+ * The default slot is a free body under the title and `sub`: content that
+ * wraps over as many lines as it needs (a fact with its detail, an entry with
+ * its reason, a punishment with who gave it). The row then grows to fit and
+ * its leading chip, value and actions sit at the top. It stays under the
+ * row's link: a control of its own goes in `actions`.
+ *
+ *   <LpObjectRow icon="lucide:gavel" title="Warning" :to="`/cases/${id}`">
+ *     {{ reason }}
+ *     <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
+ *   </LpObjectRow>
  */
 import { computed, getCurrentInstance } from "vue"
 import { useLinkComponent } from "../composables/useLpConfig"
@@ -37,6 +48,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpIcon from "./LpIcon.vue"
 import LpSkeleton from "./LpSkeleton.vue"
+import PressSurface from "./PressSurface.vue"
 import { resolveLink, type LinkTarget } from "./link"
 import { TONES, toneOf, type ToneName } from "./tone"
 
@@ -57,6 +69,8 @@ const props = withDefaults(
     valueTone?: ToneName
     to?: LinkTarget
     href?: string
+    /** The row's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`). */
+    external?: boolean
     /** A button even without a `select` listener (a row the app handles by delegation). */
     interactive?: boolean
     /** Marked as the selected one, with the selection fill. */
@@ -69,10 +83,10 @@ const props = withDefaults(
     loading?: boolean
     /** Accessible name of the row's link or button, when the title alone does not say what opens. */
     label?: string
-    /** Classes for the parts: root, leading, body, title, sub, trailing, value, valueHint, actions, link (the surface that opens the row). */
+    /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { size: "md", interactive: false, selected: false, pinned: false, disabled: false, loading: false },
+  { size: "md", interactive: false, selected: false, pinned: false, disabled: false, loading: false, external: false },
 )
 
 const emit = defineEmits<{
@@ -80,7 +94,9 @@ const emit = defineEmits<{
   (e: "select"): void
 }>()
 
-defineSlots<{
+const slots = defineSlots<{
+  /** A free body under the title and `sub`, wrapping over as many lines as it needs; the row grows to fit. */
+  default?: () => unknown
   /** In place of the icon chip: an avatar, a thumbnail. */
   leading?: () => unknown
   title?: () => unknown
@@ -104,7 +120,7 @@ const ui = useUi<ObjectRowPart>(
   "objectRow",
   () => ({
     root: [
-      "group/row relative flex min-w-0 items-center gap-3 rounded-tile px-3 transition-[background-color,box-shadow,opacity] duration-(--duration-medium) ease-[var(--ease-settle)] motion-reduce:transition-none",
+      `group/row relative flex min-w-0 ${slots.default ? "items-start" : "items-center"} gap-3 rounded-tile px-3 transition-[background-color,box-shadow,opacity] duration-(--duration-medium) ease-[var(--ease-settle)] motion-reduce:transition-none`,
       HEIGHT[props.size],
       props.pinned ? "sticky top-0 bottom-0 z-[3] shadow-[0_0_0_1px_var(--color-line),0_4px_16px_rgb(0_0_0/0.12)]" : "",
       props.selected ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
@@ -114,6 +130,7 @@ const ui = useUi<ObjectRowPart>(
     body: "min-w-0 flex-1",
     title: "flex min-w-0 items-center gap-2 text-sm font-medium text-ink",
     sub: "mt-0.5 truncate text-xs text-muted",
+    content: `${props.title || slots.title || props.sub || slots.sub ? "mt-1 " : ""}whitespace-pre-line break-words text-sm text-muted-strong`,
     trailing: "flex shrink-0 flex-col items-end text-right",
     value: `text-sm font-medium tabular-nums ${props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
     valueHint: "text-xs text-muted tabular-nums",
@@ -127,11 +144,6 @@ const chip = computed(() => {
   const look = TONES[toneOf(props.iconTone ?? "neutral")]
   return `grid size-9 place-items-center rounded-tile ${look.softBg} ${look.text}`
 })
-function onKey(event: KeyboardEvent) {
-  if (event.key !== "Enter" && event.key !== " ") return
-  event.preventDefault()
-  emit("select")
-}
 </script>
 
 <template>
@@ -144,25 +156,15 @@ function onKey(event: KeyboardEvent) {
     data-lp-object-row
     data-part="root"
   >
-    <component
-      :is="link.is"
-      v-if="link"
-      v-bind="link.props"
+    <PressSurface
+      v-if="link || pressable"
+      :link="link"
+      :pressable="pressable"
+      :label="label ?? title"
+      :external="external"
+      :selected="selected"
       :class="ui.link"
-      :aria-label="label ?? title"
-      :aria-current="selected ? 'true' : undefined"
-      data-part="link"
-    />
-    <span
-      v-else-if="pressable"
-      role="button"
-      tabindex="0"
-      :class="ui.link"
-      :aria-label="label ?? title"
-      :aria-pressed="selected"
-      data-part="link"
-      @click="emit('select')"
-      @keydown="onKey"
+      @select="emit('select')"
     />
     <div v-if="$slots.leading || icon || loading" :class="ui.leading" data-part="leading">
       <LpSkeleton v-if="loading" class="size-9" rounded="pill" />
@@ -176,13 +178,16 @@ function onKey(event: KeyboardEvent) {
         <LpSkeleton class="mt-1.5 h-3 w-24" />
       </template>
       <template v-else>
-        <div :class="ui.title" data-part="title">
+        <div v-if="title || $slots.title || $slots.meta || !$slots.default" :class="ui.title" data-part="title">
           <span class="min-w-0 truncate"><slot name="title">{{ title }}</slot></span>
           <slot name="meta" />
         </div>
         <p v-if="sub || $slots.sub" :class="ui.sub" data-part="sub">
           <slot name="sub">{{ sub }}</slot>
         </p>
+        <div v-if="$slots.default" :class="ui.content" data-part="content">
+          <slot />
+        </div>
       </template>
     </div>
     <div v-if="!loading && ($slots.trailing || value != null)" :class="ui.trailing" data-part="trailing">

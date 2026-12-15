@@ -9,7 +9,7 @@ JSON token sets), and a composable block-layout canvas.
 - [Install](#install) and [Usage](#usage)
 - [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, window focus and Enter, time and zone, right-click menus and the browser's, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
-- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, clipboard, video, gestures and sideways rows, command palette
+- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, clipboard, mentions and the file picker, pressable rows and cards, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
 - [Develop](#develop) and [Releasing](#releasing)
 
@@ -1163,6 +1163,50 @@ own "Copied" and "Couldn't copy" through the toaster, taken from the
 without every call passing its own strings. A string instead of `true` says
 that string. `COPY_LABELS` is the shared English default.
 
+### Mentions under the caret, and the file picker
+
+`mentions` on LpTextarea and LpInput opens suggestions where the person types:
+each source is a trigger character and a search (which may be async).
+
+```ts
+const mentions: MentionSource[] = [
+  { char: "@", search: (q) => api.people(q), insert: (p) => `<@${p.id}> ` },
+  { char: "#", search: (q) => channels.filter((c) => c.label.startsWith(q)) },
+]
+```
+
+```vue
+<LpTextarea v-model="text" :mentions="mentions" @mention="(pick) => track(pick.item)" />
+```
+
+The list sits under the trigger (above it when there is no room), measured
+from a mirror of the field as LpSelectionActions' pill is. ↑ ↓ walk it, Enter
+or Tab put one in, as typing would (on the field's undo stack, with an `input`
+event), Escape closes it until the caret leaves that trigger. While it is open
+those keys are the list's, so a chat composer's Enter does not send. A source
+may allow `spaces` in its query and ask for a `minLength`; `#mention` draws a
+row; the words are the `mentions` label scope.
+
+`pickFiles({ accept, multiple, directory, capture })` opens the browser's file
+picker from any press (a menu item, a command) and resolves with the files,
+`[]` when it is dismissed. Nothing goes in the template: the input lives only
+while the dialog is open. useAttachments' `pick`, the chat composer's clip and
+the editor's image button open it the same way.
+
+### Pressable rows and cards with actions inside
+
+A row or card that opens something and also holds buttons of its own must not
+put those buttons inside its own button. LpObjectRow and LpCard both stretch a
+link (`to`, `href`) or a button (`@select`) over themselves beneath the
+content and lift the controls inside above it: a press on "Duplicate" is the
+button's, a press anywhere else opens the card, and Tab reaches the card's
+surface first, then its controls. Name what opens with `label` (a row falls
+back to its `title`, a card to `menuTitle`). LpObjectRow's default slot is a
+free body that wraps over as many lines as it needs, under the title and
+`sub`. For the same shape on a chip, LpBadge takes `interactive` (`pressed`
+for a toggle, `to`/`href` for a link), and LpButton's `variant="link"` is a
+button drawn as a text link for an action inside a sentence.
+
 ### Video: playing, trimming and shrinking before upload
 
 - `LpVideoPlayer` is a video with the kit's own controls, the same in Chromium,
@@ -1364,6 +1408,8 @@ await actOn(pickElement(tree, { id: "e3" }), "fill", "Mira")
   into it, so a deep Vue tree reads as its controls.
 - Left out: hidden elements, anything inside `[data-lp-private]` or the
   `exclude` selector, and a password field's value (the field is listed).
+  When every open dialog is inside `exclude` (the assistant's own drawer),
+  the page it hid with `aria-hidden` is read as the person sees it.
 - Ids (`#e7`) stay with their element as long as it exists, so an id from an
   earlier snapshot still works; `elementOf(id)` gives the element back.
 - `pickElement(tree, { role, name, nth? })` matches the name exactly ignoring

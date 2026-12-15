@@ -74,6 +74,8 @@ const button = tv({
       // which made this white on white there.
       light: "border border-black/10 bg-white text-[#0b1210] hover:bg-white/90",
       danger: "bg-danger text-ink-inverse hover:bg-danger-hover",
+      // Text that acts: a "Retry" or "or by link" inside a sentence. A button, read and pressed as one, drawn as a link.
+      link: "h-auto min-h-0 gap-1 rounded-[3px] px-0 py-0 align-baseline font-medium text-brand underline-offset-2 hover:text-brand-hover hover:underline active:scale-100",
     },
     size: {
       xs: "h-8 px-2.5 text-xs",
@@ -99,6 +101,10 @@ const button = tv({
     pressed: { true: "" },
   },
   compoundVariants: [
+    // A link takes the size's text, not its height or padding.
+    { variant: "link", size: ["xs", "sm", "md", "lg"], class: "h-auto px-0" },
+    { variant: "link", tone: "danger", class: [DANGER_TEXT, DANGER_TEXT_HOVER] },
+    { variant: "link", pressed: true, class: "underline" },
     { square: true, size: "xs", class: "size-8" },
     { square: true, size: "sm", class: "size-(--size-control-sm)" },
     { square: true, size: "md", class: "size-(--size-control-md)" },
@@ -156,6 +162,12 @@ type ButtonVariants = VariantProps<typeof button>
 const props = withDefaults(
   defineProps<{
     palette?: PaletteControlOptions
+    /**
+     * The look. `link` draws the button as a text link (brand text, an
+     * underline on hover, no height or padding of its own) while it stays a
+     * button: an action inside a sentence ("Retry", "or by link"). A link that
+     * goes somewhere is LpLink.
+     */
     variant?: ButtonVariants["variant"]
     /**
      * What the button means. `danger` keeps the variant's shape and paints it
@@ -478,8 +490,9 @@ const SPINNER_TONE: Record<string, string> = {
   danger: "text-ink-inverse",
   light: "text-[#0b1210]",
   muted: "text-muted",
+  link: "text-brand",
 }
-const QUIET = new Set(["ghost", "muted", "outline", "soft"])
+const QUIET = new Set(["ghost", "muted", "outline", "soft", "link"])
 const spinnerTone = computed(() => {
   const variant = props.variant ?? "solid"
   if (QUIET.has(variant)) {

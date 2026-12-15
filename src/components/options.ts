@@ -74,3 +74,27 @@ export const CHOICE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]
 /** One choice card: a bordered tile tinted when its control inside is checked. */
 export const CHOICE_CARD =
   "items-start rounded-card border border-line p-3 transition-[border-color,background-color] duration-[var(--duration-fast)] has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:enabled]:hover:border-line-strong"
+
+/**
+ * An ordinal before each choice (LpRadioGroup and LpCheckboxGroup `marker`):
+ * `letter` A, B, C (a quiz's answers), `number` 1, 2, 3, or a function of the
+ * option's index for anything else (Roman numerals, a key to press).
+ */
+export type ChoiceMarker = "letter" | "number" | ((index: number) => string)
+
+/** The marker's words for the option at `index`: A..Z, then AA, AB, and so on. */
+export function choiceMarker(marker: ChoiceMarker, index: number): string {
+  if (typeof marker === "function") return marker(index)
+  if (marker === "number") return String(index + 1)
+  let n = index
+  let out = ""
+  do {
+    out = String.fromCharCode(65 + (n % 26)) + out
+    n = Math.floor(n / 26) - 1
+  } while (n >= 0)
+  return out
+}
+
+/* The marker's tile: filled with the brand when the option it sits in is checked. */
+export const CHOICE_MARKER =
+  "grid h-6 min-w-6 shrink-0 place-items-center rounded-tile border border-line-strong px-1 text-xs font-semibold tabular-nums text-muted-strong transition-[background-color,border-color,color] duration-(--duration-fast) ease-(--ease-emphasized) motion-reduce:transition-none [label:has([data-state=checked])_&]:border-brand [label:has([data-state=checked])_&]:bg-brand [label:has([data-state=checked])_&]:text-ink-inverse"

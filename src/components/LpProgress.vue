@@ -5,7 +5,21 @@
 export default { inheritAttrs: false }
 
 /** The progress's parts, for its `ui` prop, `lpConfig({ ui: { progress } })` and `[data-part]` CSS. */
-export type ProgressPart = "root" | "header" | "title" | "caption" | "track" | "fill" | "svg" | "ringTrack" | "ringFill" | "label" | "ascii"
+export type ProgressPart = "root" | "header" | "title" | "caption" | "track" | "fill" | "segment" | "legend" | "svg" | "ringTrack" | "ringFill" | "label" | "ascii"
+
+/** One part of a bar of several values (LpProgress `segments`). */
+export interface ProgressSegment {
+  /** Its share, out of the bar's `max`. */
+  value: number
+  /** Its colour: any tone name, or `track` for a part drawn as the empty rail (a step still to come). */
+  tone?: ToneName | "track"
+  /** What it is: in the legend under the bar, its tooltip and what a screen reader hears. */
+  label?: string
+  /** Marks the part being worked on (the question now asked): it is outlined and carries `aria-current`. */
+  current?: boolean
+  /** Identity across updates, when parts come and go. Defaults to the index. */
+  key?: string | number
+}
 </script>
 
 <script setup lang="ts">
@@ -21,7 +35,7 @@ export type ProgressPart = "root" | "header" | "title" | "caption" | "track" | "
  */
 import { clamp } from "../composables/clamp"
 import { ProgressIndicator, ProgressRoot } from "reka-ui"
-import { computed } from "vue"
+import { computed, type FunctionalComponent } from "vue"
 import { useLook } from "../looks/look"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -29,6 +43,10 @@ import { useRevealedValue } from "../composables/useRevealedValue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import { capacityThresholds, METER_HEADER, METER_TRACK, meterFraction, toneAt } from "./meter"
 import { toneLook, type ToneName } from "./tone"
+import LpTooltip from "./LpTooltip.vue"
+
+/* A part without a label has no tooltip to stand up: it renders bare. */
+const Bare: FunctionalComponent = (_, { slots }) => slots.default?.()
 
 const props = withDefaults(
   defineProps<{
@@ -92,11 +110,23 @@ const props = withDefaults(
     /** How long the fill takes, in ms. The counter in a ring matches it. */
     duration?: number
     /**
+     * Bar only: several values in one bar instead of `value`, each its own
+     * colour: stacked (disk use by kind) or, with `gapped`, a track of steps
+     * (a quiz's answers: right, wrong, the current one, the ones to come).
+     * They fill in order, out of `max`; `caption: true` reads their sum.
+     */
+    segments?: ProgressSegment[]
+    /** With `segments`: a gap between parts, each its own rounded piece. */
+    gapped?: boolean
+    /** With `segments`: a legend under the bar (a dot, the label, the value) for the parts that have a label. Default on when any has one. */
+    legend?: boolean
+    /**
      * Classes per part: root, header (title and figure above a bar), title,
      * caption (the figure), track (the bar's rail; the root itself for a bare
      * bar), fill (the bar's fill), svg (the ring's drawing), ringTrack and
      * ringFill (its circles), label (the figure inside a ring), ascii (the
-     * bracketed text bar).
+     * bracketed text bar), segment (one of `segments`), legend (the row under
+     * a bar of segments).
      */
     ui?: UiOverrides<ProgressPart>
   }>(),
@@ -116,6 +146,7 @@ const props = withDefaults(
     // Slower than the kit's `slow` step: a gauge filling is content, not state
     // feedback, and at 320ms the sweep was over before it was noticed.
     duration: 900,
+    legend: undefined,
   },
 )
 
@@ -133,7 +164,10 @@ const variant = computed(() => props.variant ?? look.value.progress ?? "bar")
  * gap to the other end. Interpolating here and handing both the same number
  * keeps them exactly level, because there is only one number.
  */
-const { el: revealAnchor, shown } = useRevealedValue(() => props.value, {
+/* The sum of the parts: what a bar of `segments` reads as, and what its sweep runs to. */
+const segmentTotal = computed(() => (props.segments ?? []).reduce((sum, part) => sum + Math.max(0, part.value || 0), 0))
+
+const { el: revealAnchor, shown } = useRevealedValue(() => (props.segments ? segmentTotal.value : props.value), {
   animateOnMount: () => props.animateOnMount,
   duration: () => props.duration,
 })
@@ -175,6 +209,43 @@ const paintedTone = computed(() => {
 const captionText = computed(() => {
   if (props.caption === undefined || props.caption === false) return ""
   return typeof props.caption === "string" ? props.caption : `${Math.round(pct.value)}%`
+})
+
+/*
+ * The parts' widths. They grow together with the one animated value: each is
+ * its share times how far the sweep has come, so a bar of parts fills from the
+ * start as a single bar does, and an update eases every part at once.
+ */
+const segmentParts = computed(() => {
+  const parts = props.segments ?? []
+  const total = segmentTotal.value
+  const reveal = total > 0 ? clamp(shown.value / total, 0, 1) : 1
+  let used = 0
+  return parts.map((part, index) => {
+    const share = props.max > 0 ? (Math.max(0, part.value || 0) / props.max) * 100 : 0
+    const width = clamp(share, 0, Math.max(0, 100 - used))
+    used += width
+    const track = part.tone === "track"
+    return {
+      key: part.key ?? index,
+      part,
+      width: width * reveal,
+      bg: track ? "bg-surface-soft" : toneLook(part.tone ?? "brand").bg,
+      color: track ? "var(--color-surface-soft)" : toneLook(part.tone ?? "brand").color,
+    }
+  })
+})
+const showLegend = computed(() => props.legend ?? (props.segments ?? []).some((part) => part.label))
+const segmentText = computed(() =>
+  (props.segments ?? [])
+    .filter((part) => part.label)
+    .map((part) => `${part.label}: ${part.value}`)
+    .join(", ") || undefined,
+)
+const segmentCaption = computed(() => {
+  if (props.caption === undefined || props.caption === false) return ""
+  if (typeof props.caption === "string") return props.caption
+  return props.max > 0 ? `${Math.round(clamp((segmentTotal.value / props.max) * 100, 0, 100))}%` : "0%"
 })
 
 /*
@@ -240,6 +311,8 @@ const ui = useUi<ProgressPart>(
     ringFill: "",
     label: "absolute font-mono text-[11px] font-medium text-ink",
     ascii: "whitespace-pre leading-none",
+    segment: `h-full min-w-0 shrink-0 transition-[width,background-color] duration-medium ease-(--ease-emphasized) motion-reduce:transition-none ${props.gapped ? "rounded-pill" : ""}`,
+    legend: "flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted",
   }),
   () => props.ui,
 )
@@ -254,8 +327,45 @@ const staticCaption = computed(() =>
 </script>
 
 <template>
+  <div v-if="segments && variant !== 'ring' && variant !== 'ascii'" :class="mergeClass('flex w-full flex-col gap-1.5', ui.root)" data-lp-progress data-lp-progress-segments data-part="root" v-bind="rest">
+    <div v-if="title || segmentCaption" :class="ui.header" data-part="header">
+      <span :class="ui.title" data-part="title">{{ title }}</span>
+      <span :class="ui.caption" data-part="caption">{{ segmentCaption }}</span>
+    </div>
+    <ProgressRoot
+      :ref="bindReveal"
+      :model-value="segmentTotal"
+      :max="max"
+      :get-value-text="() => segmentText"
+      :class="[ui.track, 'flex', gapped ? 'gap-1 overflow-visible bg-transparent' : '']"
+      data-part="track"
+    >
+      <component
+        :is="seg.part.label ? LpTooltip : Bare"
+        v-for="seg in segmentParts"
+        :key="seg.key"
+        v-bind="seg.part.label ? { content: `${seg.part.label}: ${seg.part.value}` } : {}"
+      >
+        <span
+          :class="[ui.segment, seg.bg, seg.part.current ? 'ring-2 ring-ring ring-offset-1 ring-offset-surface' : '']"
+          :style="{ width: gapped ? `calc(${seg.width}% - ${(segmentParts.length - 1) / segmentParts.length} * 0.25rem)` : `${seg.width}%` }"
+          :aria-current="seg.part.current ? 'step' : undefined"
+          :data-tone="seg.part.tone ?? 'brand'"
+          data-part="segment"
+        />
+      </component>
+    </ProgressRoot>
+    <ul v-if="showLegend" :class="ui.legend" data-part="legend">
+      <li v-for="seg in segmentParts.filter((s) => s.part.label)" :key="seg.key" class="inline-flex items-center gap-1.5">
+        <span class="size-2 shrink-0 rounded-full" :class="seg.bg" aria-hidden="true" />
+        <span>{{ seg.part.label }}</span>
+        <span class="font-mono tabular-nums text-muted-strong">{{ seg.part.value }}</span>
+      </li>
+    </ul>
+  </div>
+
   <ProgressRoot
-    v-if="variant === 'ring'"
+    v-else-if="variant === 'ring'"
     :ref="bindReveal"
     :model-value="value"
     :max="max"
