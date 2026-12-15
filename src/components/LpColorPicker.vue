@@ -66,6 +66,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import PanelScrollbar from "./PanelScrollbar.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -829,6 +830,7 @@ const ui = useUi<ColorPickerPart>(
         data-part="panel"
         @open-auto-focus="onPanelOpen"
       >
+        <PanelScrollbar />
         <!-- The same menu inside the panel: copy/paste is wanted most while
              you are actually choosing, and right-clicking the area you are
              working in should not fall through to the browser's menu. -->

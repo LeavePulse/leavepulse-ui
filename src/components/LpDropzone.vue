@@ -58,6 +58,7 @@ import { useReveal } from "../composables/useReveal"
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui"
 import DropzoneLinkField from "./DropzoneLinkField.vue"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import PanelScrollbar from "./PanelScrollbar.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
 import { inTextField } from "../composables/textEntry"
@@ -668,6 +669,7 @@ const guardOutside = useOutsideGuard()
           data-part="panel"
           @open-auto-focus.prevent
         >
+        <PanelScrollbar />
           <DropzoneLinkField ref="linkField" v-model="draft" :invalid="invalid" :labels="labels" @add="addLink" @key="onLinkKey" />
         </PopoverContent>
       </PopoverPortal>

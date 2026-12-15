@@ -24,6 +24,7 @@ import { hints } from "../composables/useHints"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { PANEL_FIT, PANEL_SURFACE, POPOVER_ANIM } from "./dropdown"
+import PanelScrollbar from "./PanelScrollbar.vue"
 import LpBadge from "./LpBadge.vue"
 import LpButton from "./LpButton.vue"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
@@ -178,6 +179,7 @@ const guardOutside = useOutsideGuard()
           data-lp-hint-layer
           data-part="panel"
         >
+        <PanelScrollbar />
           <p :class="ui.title" data-part="title">
             <LpBadge tone="brand" size="sm">{{ labels.badge }}</LpBadge>
             {{ note?.title }}

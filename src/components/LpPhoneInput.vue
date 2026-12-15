@@ -77,6 +77,7 @@ import {
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 export interface PhoneDetail {
   /** Matched country, or undefined when the prefix matches none. */
@@ -496,6 +497,7 @@ const guardOutside = useOutsideGuard()
             />
           </div>
           <ComboboxViewport :class="ui.list" data-part="list">
+            <PanelScrollbar />
             <ComboboxEmpty :class="ui.empty" data-part="empty">
               {{ emptyText ?? text.empty }}
             </ComboboxEmpty>

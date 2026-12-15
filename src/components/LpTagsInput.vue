@@ -65,6 +65,7 @@ import { OPTION_ITEM, optionStagger, POPOVER_PANEL } from "./dropdown"
 import { optionMatches, type LpOptionBase, type OptionSelection } from "./options"
 import { addTags, splitTags, type TagDuplicates, type TagRejection, type TagValidator } from "./tags"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 const tagSound = useSound()
 const props = withDefaults(
@@ -662,6 +663,7 @@ const ui = useUi<TagsInputPart>(
             @close-auto-focus.prevent
             @interact-outside="keepOpenInside"
           >
+            <PanelScrollbar />
             <div v-if="loading" :class="ui.loading" data-part="loading">
               {{ text.loading }}
             </div>

@@ -11,6 +11,7 @@ import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useShellContext } from "./shellContext"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 const shell = useShellContext("LpShellAside")
 const own = computed(() =>
@@ -29,6 +30,7 @@ const { class: cls, attrs } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <aside data-part="root" v-bind="attrs" :class="cls" style="grid-area: aside" data-lp-shell-aside>
+    <PanelScrollbar />
     <slot />
   </aside>
 </template>

@@ -23,8 +23,9 @@ import { HINT_SIGNALS } from "../composables/hintSignals"
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui"
 import ContextMenuItems from "./ContextMenuItems.vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
-import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import { holdEntrance, PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import MenuScrollFade from "./MenuScrollFade.vue"
+import PanelScrollbar from "./PanelScrollbar.vue"
 import MenuTitle from "./MenuTitle.vue"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
@@ -96,6 +97,7 @@ useMenuPalette(props)
     </DropdownMenuTrigger>
     <DropdownMenuPortal :to="portalTo">
       <DropdownMenuContent
+        :ref="(c) => holdEntrance((c as { $el?: Node } | null)?.$el)"
         @interact-outside="guardOutside"
         @escape-key-down="guardOutside"
         :collision-padding="8"
@@ -107,6 +109,7 @@ useMenuPalette(props)
         data-part="panel"
         v-bind="{ ...panelAttrs, ...(title ? { 'aria-label': title, 'aria-labelledby': undefined } : {}) }"
       >
+        <PanelScrollbar />
         <MenuScrollFade edge="start" />
         <MenuTitle v-if="title" :title="title" :subtitle="subtitle" :icon="titleIcon" :image="titleImage" />
         <!-- #header and #footer stand in the panel around the items: a search, an account line, a "Manage…" link. -->

@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.125.1
+# @leavepulse/ui 0.125.2
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -9379,6 +9379,13 @@ reserves layout width, so the viewport doesn't jump. Thin at rest, a touch
 thicker on hover; fades in/out (reka Presence keeps it mounted through the
 exit animation). Rounded only on the OUTER edge — the side flush to the wall
 stays square. Themed via tokens; native scroll/keyboard/touch preserved.
+
+Every scrolling surface of the kit shows this same bar. Popovers and hover
+cards scroll inside an LpScrollArea; menus, submenus, select and
+autocomplete lists, suggestion lists, the chat thread and the shell's aside
+keep their own native scrolling (keyboard, typeahead, scroll-into-view) and
+draw the identical bar over it (PanelScrollbar), hiding the browser's under
+a mouse or touchpad and keeping it under a finger.
 
 Props:
 - fade?: boolean = true

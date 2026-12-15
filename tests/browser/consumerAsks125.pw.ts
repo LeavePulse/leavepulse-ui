@@ -130,6 +130,12 @@ test("thread: following growth glides down over a few frames instead of jumping"
   expect(trail.at(-1)!).toBeLessThan(4)
 })
 
+test("thread: scrolls with the kit's bar, not the browser's", async ({ page }) => {
+  const scroller = page.getByTestId("thread").locator("[data-part=scroller]")
+  await expect(scroller.locator(":scope > [data-lp-panel-scrollbar]")).toHaveCount(1)
+  expect(await scroller.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe("none")
+})
+
 test("thread: loading older keeps the turns on screen where they were", async ({ page }) => {
   const scroller = page.getByTestId("thread").locator("[data-part=scroller]")
   const turn = page.locator("[data-turn='0']")

@@ -32,6 +32,7 @@ import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import MenuShortcut from "./MenuShortcut.vue"
+import PanelScrollbar from "./PanelScrollbar.vue"
 import { TOUCH_ROW } from "./dropdown"
 
 defineOptions({ name: "ContextMenuItems" })
@@ -106,6 +107,7 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       </component>
       <component :is="P.Portal" :to="portalTo">
         <component :is="P.SubContent" @interact-outside="guardOutside" @focus-outside="guardOutside" @escape-key-down="guardOutside" :collision-padding="8" :class="panel" :side-offset="2" :align-offset="-4">
+          <PanelScrollbar />
           <ContextMenuItems :items="item.children" :panel="panel" :kind="kind" :item-class="itemClass">
             <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
           </ContextMenuItems>

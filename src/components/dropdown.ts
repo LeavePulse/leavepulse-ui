@@ -18,6 +18,7 @@ import { staggerDelay } from "./reveal"
 
 /** Enter/exit animation for state-open panels (Select, Popover, Dropdown, …). */
 export const POPOVER_ANIM =
+  "data-[lp-entering]:[animation-play-state:paused]! data-[lp-entering]:**:[animation-play-state:paused]! " +
   "data-[state=open]:animate-[popover-in_140ms_var(--ease-emphasized)] " +
   "data-[state=closed]:animate-[popover-out_120ms_ease] " +
   "data-[side=top]:data-[state=open]:animate-[popover-in-up_140ms_var(--ease-emphasized)] " +
@@ -109,3 +110,25 @@ export const COMBOBOX_FIT = "flex flex-col max-h-[min(18rem,var(--reka-popper-av
 export const CLOSE_ICON =
   "transition-transform duration-medium ease-[var(--ease-emphasized)] " +
   "group-hover:rotate-90 group-active:scale-90 motion-reduce:group-hover:rotate-0"
+
+/**
+ * Holds a panel's entrance until it has been painted once. A panel with a lot
+ * to render (a select of fifty options with their cascade) spent its first
+ * frames building, and the 140 ms entrance ran out before anything was on
+ * screen: it opened at full opacity, while the closing fade, which has nothing
+ * left to build, played in full. Paused on the frame it mounts (POPOVER_ANIM
+ * pauses on `data-lp-entering`), released two frames later, so the whole
+ * entrance is seen.
+ */
+const entered = new WeakSet<Element>()
+
+export function holdEntrance(node: Node | null | undefined): void {
+  /* A component's $el is a comment where it renders a fragment: the panel is then the next element. */
+  const panel = node?.nodeType === 1 ? (node as Element) : node?.nextSibling?.nodeType === 1 ? (node.nextSibling as Element) : null
+  if (!panel || entered.has(panel)) return
+  entered.add(panel)
+  const view = panel.ownerDocument.defaultView
+  if (!view) return
+  panel.setAttribute("data-lp-entering", "")
+  view.requestAnimationFrame(() => view.requestAnimationFrame(() => panel.removeAttribute("data-lp-entering")))
+}

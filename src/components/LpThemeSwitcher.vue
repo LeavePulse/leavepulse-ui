@@ -27,6 +27,7 @@ import { STUDIO_SYSTEM, useThemeStudio } from "../theme/studio"
 import type { TokenSet } from "../theme/tokens"
 import { useTheme } from "../theme/useTheme"
 import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import PanelScrollbar from "./PanelScrollbar.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -407,6 +408,7 @@ usePaletteTheme(() => tuner ?? undefined, { hide: props.studioHide })
         @interact-outside="keepForTrigger"
         @escape-key-down="guardOutside"
       >
+        <PanelScrollbar />
         <LpThemeStudio :studio="tuner" :hide="studioHide">
           <template #start="scope"><slot name="studio-start" v-bind="scope" /></template>
           <template #end="scope"><slot name="studio-end" v-bind="scope" /></template>

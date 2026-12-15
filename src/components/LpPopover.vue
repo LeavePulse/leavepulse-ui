@@ -13,7 +13,8 @@ import {
 import { computed, useAttrs } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { PANEL_FIT, POPOVER_PANEL } from "./dropdown"
+import { holdEntrance, PANEL_FIT_FRAME, POPOVER_PANEL } from "./dropdown"
+import LpScrollArea from "./LpScrollArea.vue"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
 // The trigger owns its attributes through the slot; fallthrough tags the panel.
@@ -46,7 +47,7 @@ const open = defineModel<boolean>("open")
 // width and padding instead of racing them in stylesheet order.
 const ui = useUi<PopoverPart>(
   "popover",
-  () => ({ panel: mergeClass(POPOVER_PANEL, PANEL_FIT, "z-(--z-popover) w-64 rounded-card p-3 text-sm text-ink outline-none") }),
+  () => ({ panel: mergeClass(POPOVER_PANEL, PANEL_FIT_FRAME, "z-(--z-popover) w-64 rounded-card p-3 text-sm text-ink outline-none") }),
   () => props.ui,
 )
 const panel = computed(() => mergeClass(ui.value.panel, props.panelClass))
@@ -81,6 +82,7 @@ const guardOutside = useOutsideGuard()
     </PopoverTrigger>
     <PopoverPortal :to="portalTo">
       <PopoverContent
+        :ref="(c) => holdEntrance((c as { $el?: Node } | null)?.$el)"
         v-bind="$attrs"
         @open-auto-focus="namePanel"
         @interact-outside="guardOutside"
@@ -94,7 +96,9 @@ const guardOutside = useOutsideGuard()
         data-lp-popover
         data-part="panel"
       >
-        <slot />
+        <LpScrollArea class="min-h-0 flex-1" content-class="[&>*]:min-w-0">
+          <slot />
+        </LpScrollArea>
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>

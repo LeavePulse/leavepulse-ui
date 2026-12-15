@@ -35,6 +35,7 @@ import LpShift from "./LpShift.vue"
 import { usePaintSelect } from "../composables/usePaintSelect"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { hideAllValues, invertHidden, matchesQuery, onlyValues, settleHidden, showsNothing, unhideValues } from "./tableFilter"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 const props = defineProps<{
   options: TableFilterOption[]
@@ -186,6 +187,7 @@ const ui = useUi<TableFilterPart>(
         data-part="list"
         @keydown="onListKeydown"
       >
+        <PanelScrollbar />
         <div
           v-for="option in shown"
           :key="String(option.value)"

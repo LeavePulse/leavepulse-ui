@@ -10,6 +10,13 @@ export type ScrollAreaPart = "root" | "scrollbar" | "thumb" | "viewport" | "cont
  * thicker on hover; fades in/out (reka Presence keeps it mounted through the
  * exit animation). Rounded only on the OUTER edge — the side flush to the wall
  * stays square. Themed via tokens; native scroll/keyboard/touch preserved.
+ *
+ * Every scrolling surface of the kit shows this same bar. Popovers and hover
+ * cards scroll inside an LpScrollArea; menus, submenus, select and
+ * autocomplete lists, suggestion lists, the chat thread and the shell's aside
+ * keep their own native scrolling (keyboard, typeahead, scroll-into-view) and
+ * draw the identical bar over it (PanelScrollbar), hiding the browser's under
+ * a mouse or touchpad and keeping it under a finger.
  */
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import {

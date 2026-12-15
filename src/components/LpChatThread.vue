@@ -46,6 +46,7 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
 import LpLoader from "./LpLoader.vue"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -204,6 +205,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 <template>
   <div v-bind="rest" :class="rootClass" :data-stuck="stuck ? '' : undefined" data-lp-chat-thread data-part="root">
     <div ref="scroller" :class="ui.scroller" tabindex="0" :aria-label="labels.thread" role="region" data-part="scroller" @scroll.passive="onScroll" @keydown="onKeydown">
+      <PanelScrollbar />
       <div ref="list" :class="ui.list" role="log" aria-live="polite" :aria-busy="loading ? 'true' : undefined" data-part="list">
         <div v-if="hasOlder && loadOlder" :class="ui.older" data-part="older" :aria-label="loading ? labels.loadingOlder : undefined">
           <LpLoader v-if="loading" variant="dots" size="inline" :label="labels.loadingOlder" />

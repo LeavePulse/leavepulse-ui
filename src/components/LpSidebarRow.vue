@@ -31,6 +31,7 @@ import LpKeys from "./LpKeys.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import { waiting, type SidebarItem } from "./sidebar"
 import { resolveLink, type ResolvedLink } from "./link"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 const props = withDefaults(
   defineProps<{
@@ -290,6 +291,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
           <LpKeys v-if="item.hotkey" :combo="item.hotkey" size="sm" />
         </div>
         <div v-if="item.children?.length" class="flex max-h-[min(70dvh,30rem)] flex-col gap-0.5 overflow-y-auto">
+          <PanelScrollbar />
           <component
             :is="rowOf(child).is"
             v-for="child in item.children"

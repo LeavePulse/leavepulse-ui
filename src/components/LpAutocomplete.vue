@@ -52,6 +52,7 @@ import LpIcon from "./LpIcon.vue"
 import OptionContent from "./OptionContent.vue"
 import { optionMatches, type LpOptionBase, type OptionSelection } from "./options"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 export type AutocompleteOption = LpOptionBase<string>
 
@@ -425,6 +426,7 @@ const ui = useUi<AutocompletePart>(
         @mousedown.prevent
       >
         <ComboboxViewport :class="ui.list" data-part="list">
+          <PanelScrollbar />
           <div v-if="loading" :class="ui.empty" data-part="empty">
             {{ loadingText ?? labels.loading }}
           </div>

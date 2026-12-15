@@ -76,6 +76,7 @@ import { fieldSelectionRect, replaceInField, type TextField } from "./fieldSelec
 import LpIcon from "./LpIcon.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import LpLoader from "./LpLoader.vue"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 const props = defineProps<{
   field: TextField | null
@@ -313,6 +314,7 @@ onBeforeUnmount(() => {
         data-lp-mentions
         @mousedown.prevent
       >
+        <PanelScrollbar />
         <div
           v-for="(item, i) in items"
           :id="`${listId}-${i}`"

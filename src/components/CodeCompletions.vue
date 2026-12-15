@@ -12,6 +12,7 @@ import type { CodeCompletion } from "./codeEditing"
 import { OPTION_ITEM, PANEL_SURFACE } from "./dropdown"
 import { scrollToElement } from "../composables/scroll"
 import { usePortalTarget } from "../composables/useView"
+import PanelScrollbar from "./PanelScrollbar.vue"
 
 const props = defineProps<{
   open: boolean
@@ -96,6 +97,7 @@ onBeforeUnmount(() => stop?.())
           :aria-label="label"
           class="max-h-[calc(8*1.75rem+0.5rem)] w-64 max-w-full shrink-0 overflow-y-auto p-1"
         >
+          <PanelScrollbar />
           <div
             v-for="(item, i) in items"
             :id="`${id}-${i}`"

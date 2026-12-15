@@ -55,7 +55,8 @@ import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { COMBOBOX_FIT, OPTION_ITEM, optionStagger, POPOVER_PANEL } from "./dropdown"
+import PanelScrollbar from "./PanelScrollbar.vue"
+import { COMBOBOX_FIT, holdEntrance, OPTION_ITEM, optionStagger, POPOVER_PANEL } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
 import OptionContent from "./OptionContent.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -798,6 +799,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
 
     <ComboboxPortal :to="portalTo">
       <ComboboxContent
+        :ref="(c) => holdEntrance((c as { $el?: Node } | null)?.$el)"
         :data-lp-field-part="partId"
         @focusout="onListFocusOut"
         @keydown.capture="moveInList"
@@ -819,6 +821,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
         </div>
 
         <ComboboxViewport :class="ui.list" data-part="list">
+          <PanelScrollbar />
           <div v-if="busy && !filtered.length" :class="ui.empty" data-part="empty">
             {{ loadingLabel }}
           </div>
