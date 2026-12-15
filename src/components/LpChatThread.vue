@@ -38,7 +38,7 @@ export type ChatThreadLabels = {
  * - The list is a `log` region (`aria-live` polite): new turns are read out,
  *   streaming ones once their text settles (LpChatMessage is `aria-busy`).
  */
-import { computed, nextTick, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -95,12 +95,46 @@ function scrollToBottom(smooth = false) {
   el.scrollTo({ top: el.scrollHeight, behavior })
 }
 
+/* Following new content glides down a share of the way each frame, so a streamed line eases into view instead of jumping it. */
+let glide = 0
+function follow() {
+  const el = scroller.value
+  if (!el) return
+  if (prefersReducedMotion(el.ownerDocument.defaultView ?? undefined)) {
+    el.scrollTop = el.scrollHeight
+    return
+  }
+  if (glide) return
+  const step = () => {
+    const at = scroller.value
+    if (!at || !stuck.value) {
+      glide = 0
+      return
+    }
+    const left = distance(at)
+    if (left < 1) {
+      glide = 0
+      return
+    }
+    at.scrollTop += Math.max(1, left * 0.22)
+    glide = requestAnimationFrame(step)
+  }
+  glide = requestAnimationFrame(step)
+}
+onBeforeUnmount(() => cancelAnimationFrame(glide))
+
 let lastTop = 0
 function onScroll() {
   const el = scroller.value
   if (!el) return
   const atBottom = distance(el) <= limit.value
-  if (landing) {
+  if (glide && el.scrollTop < lastTop) {
+    cancelAnimationFrame(glide)
+    glide = 0
+    stuck.value = atBottom
+  } else if (glide) {
+    stuck.value = true
+  } else if (landing) {
     if (atBottom || el.scrollTop < lastTop) landing = false
   } else {
     stuck.value = atBottom
@@ -126,8 +160,7 @@ async function older() {
 
 /* Content grew or shrank (a streamed line, an image loading, a fold opening): follow it down while stuck. */
 useResizeObserver(list, () => {
-  const el = scroller.value
-  if (el && stuck.value && !loading.value) el.scrollTop = el.scrollHeight
+  if (stuck.value && !loading.value) follow()
 })
 useResizeObserver(scroller, () => {
   const el = scroller.value

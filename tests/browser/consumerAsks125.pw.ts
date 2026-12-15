@@ -110,6 +110,26 @@ test("thread: opens at the bottom and follows growth, lets go on scroll up, jump
   await expect(jump).toHaveCount(0)
 })
 
+test("thread: following growth glides down over a few frames instead of jumping", async ({ page }) => {
+  const scroller = page.getByTestId("thread").locator("[data-part=scroller]")
+  const gap = () => scroller.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)
+  await expect.poll(gap).toBeLessThan(4)
+  const trail = await scroller.evaluate(async (el) => {
+    const button = document.querySelector<HTMLButtonElement>("[data-testid=grow]")!
+    button.click()
+    button.click()
+    button.click()
+    const gaps: number[] = []
+    for (let i = 0; i < 40; i++) {
+      await new Promise((done) => requestAnimationFrame(done))
+      gaps.push(el.scrollHeight - el.scrollTop - el.clientHeight)
+    }
+    return gaps
+  })
+  expect(trail.some((g) => g > 4)).toBe(true)
+  expect(trail.at(-1)!).toBeLessThan(4)
+})
+
 test("thread: loading older keeps the turns on screen where they were", async ({ page }) => {
   const scroller = page.getByTestId("thread").locator("[data-part=scroller]")
   const turn = page.locator("[data-turn='0']")
