@@ -27,7 +27,7 @@ export const CALENDAR_NAV =
 
 /** The field a picker shows before it opens. */
 export const PICKER_TRIGGER =
-  "group flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-left text-ink outline-none lp-state-size focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-brand disabled:cursor-not-allowed disabled:opacity-55"
+  "group flex w-full items-center gap-2 rounded-field border bg-surface-soft px-3 text-left text-ink outline-none lp-state-size focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-brand disabled:cursor-not-allowed disabled:opacity-55"
 
 export const PICKER_SIZE = CONTROL_SIZE
 

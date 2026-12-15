@@ -200,7 +200,7 @@ const ui = useUi<LikeButtonPart>(
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(
   () =>
-    `lp-tap inline-flex select-none items-center rounded-full font-medium outline-none lp-press active:scale-95 motion-reduce:active:scale-100 transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55 ${BOX[props.size]} ${
+    `lp-tap inline-flex select-none items-center rounded-pill font-medium outline-none lp-press active:scale-95 motion-reduce:active:scale-100 transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55 ${BOX[props.size]} ${
       liked.value ? "bg-[color-mix(in_oklab,var(--lp-like)_12%,transparent)] text-[var(--lp-like)]" : "text-muted-strong hover:bg-ink/[0.06] hover:text-ink"
     }`,
 )

@@ -27,7 +27,7 @@ export const FILE_REFUSALS_LABELS: FileRefusalsLabels = {
 /* The row's own classes, shared by every host; a host places it (its `refusals` class). */
 export const FILE_REFUSALS_UI: Record<FileRefusalsPart, string> = {
   refusals: "pointer-events-none absolute inset-x-3 bottom-2 z-10 m-0 flex list-none flex-wrap justify-center gap-1.5 p-0",
-  refused: "inline-flex max-w-full items-center gap-1 rounded-full border border-danger/30 bg-danger-soft px-2 py-0.5 text-xs text-danger",
+  refused: "inline-flex max-w-full items-center gap-1 rounded-pill border border-danger/30 bg-danger-soft px-2 py-0.5 text-xs text-danger",
 }
 </script>
 

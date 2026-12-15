@@ -115,6 +115,9 @@ export function lpConfig(config: MaybeRefOrGetter<LpConfig>) {
           const motion = merged().look?.motion
           if (motion && motion !== "smooth") document.documentElement.dataset.lpMotion = motion
           else delete document.documentElement.dataset.lpMotion
+          const shape = merged().look?.shape
+          if (shape && shape !== "control") document.documentElement.dataset.lpShape = shape
+          else delete document.documentElement.dataset.lpShape
         })
       }
     },

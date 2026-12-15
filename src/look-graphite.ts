@@ -10,7 +10,8 @@
  * - selection: a tab, a segment or the sidebar's current row is marked by a
  *   lighter fill (`--color-selected`), not by a raised card or the brand, so
  *   the brand reads as "the thing to press" wherever it appears;
- * - shapes: pill buttons, tabs and segments; cards with no border and no
+ * - shapes: pill buttons, tabs, segments and single-line fields, following the
+ *   theme's corners down when they are lowered; cards with no border and no
  *   shadow, standing on their fill alone; controls' tracks on the inset fill;
  * - type: group headings in sentence case (capitals are kept for LpSection's
  *   `eyebrow`, the one place they belong);
@@ -35,6 +36,7 @@ export const graphiteLook: Look = {
   pill: "slide",
   toasts: "list",
   selection: "fill",
+  shape: "pill",
   ui: {
     button: { root: "rounded-pill" },
     card: { root: "border-transparent shadow-none" },

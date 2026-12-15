@@ -53,7 +53,7 @@ export const ConfigScope = defineComponent({
   },
   setup(props, { slots }) {
     provideLpConfig(() => ({ labels: props.labels, look: props.look, sound: props.sound }))
-    return () => h("div", { class: "contents", "data-lp-motion": props.look?.motion }, slots.default?.())
+    return () => h("div", { class: "contents", "data-lp-motion": props.look?.motion, "data-lp-shape": props.look?.shape }, slots.default?.())
   },
 })
 

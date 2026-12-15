@@ -394,14 +394,14 @@ const ui = useUi<PhoneInputPart>(
   "phoneInput",
   () => ({
     root: [
-      "relative flex w-full items-stretch rounded-control border bg-surface-soft text-ink lp-state-size focus-within:ring-2 focus-within:ring-ring",
+      "relative flex w-full items-stretch rounded-field border bg-surface-soft text-ink lp-state-size focus-within:ring-2 focus-within:ring-ring",
       sizeClass[props.size],
       field.value.invalid
         ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"
         : "border-line focus-within:border-brand",
       field.value.disabled ? "cursor-not-allowed opacity-55" : "",
     ].join(" "),
-    trigger: "flex shrink-0 items-center gap-1 rounded-l-control border-r border-line px-2.5 outline-none hover:bg-ink/5 data-[state=open]:bg-ink/5",
+    trigger: "flex shrink-0 items-center gap-1 rounded-s-field border-e border-line px-2.5 outline-none hover:bg-ink/5 data-[state=open]:bg-ink/5",
     flag: "text-base leading-none",
     chevron: "text-muted transition-transform data-[state=open]:rotate-180",
     panel: mergeClass(POPOVER_PANEL, "z-(--z-popover) w-72 max-w-[calc(100vw-1rem)] overflow-hidden", COMBOBOX_FIT),

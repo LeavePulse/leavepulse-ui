@@ -195,7 +195,7 @@ const ui = useUi<SoundTogglePart>(
     slider: "flex-1",
     value: "w-8 text-end text-xs tabular-nums text-muted",
     packs: "gap-1",
-    preview: "rounded-full text-muted hover:text-ink",
+    preview: "rounded-pill text-muted hover:text-ink",
   }),
   () => props.ui,
 )

@@ -30,6 +30,7 @@ import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useFieldDraft } from "../composables/useFormDraft"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
+import FieldMentions, { type MentionLabels, type MentionPick, type MentionSource } from "./FieldMentions.vue"
 
 // Single source of truth for the field shell — bare input and adorned input
 // (e.g. LpPasswordInput) both use it, so the look never drifts.
@@ -40,7 +41,7 @@ const shell = tv({
     // the shell carries the radius while the bare <input> is square, so any
     // paint of its own — the background a browser applies to an autofilled
     // field, most visibly — reached into the rounded corners.
-    "overflow-hidden rounded-control border border-line",
+    "overflow-hidden rounded-field border border-line",
     "lp-state-size",
     "focus-within:border-brand focus-within:ring-2 focus-within:ring-ring",
     "has-[.lp-entry:disabled]:cursor-not-allowed has-[.lp-entry:disabled]:opacity-55",
@@ -137,6 +138,14 @@ const props = withDefaults(
     defaultValue?: string
     /** Offer Cut and Copy in the menu. Default: on, but for a masked password. */
     menuCopy?: boolean
+    /**
+     * Suggestions under the caret, as on LpTextarea: a trigger character
+     * opens a list of what its `search` finds; ↑ ↓, Enter or Tab, Escape.
+     * Text-like types only. `#mention` draws a row.
+     */
+    mentions?: MentionSource[]
+    /** Wording of the suggestions (the kit's `mentions` labels, here for this field). */
+    mentionLabels?: Partial<MentionLabels>
   }>(),
   { palette: undefined, type: "text", size: "md", menu: true, menuCopy: undefined },
 )
@@ -144,6 +153,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void
   (e: "update:raw", value: string): void
+  /** A suggestion from `mentions` went into the text. */
+  (e: "mention", pick: MentionPick): void
 }>()
 
 const { isInvalid, onBeforeInput, onInput: filterInput, onCompositionEnd, onPaste } = useInputFilter({
@@ -326,6 +337,9 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
         <slot name="suffix">{{ suffix }}</slot>
       </div>
     </div>
+    <FieldMentions v-if="mentions?.length" :field="inputEl" :sources="mentions" :labels="mentionLabels" @mention="emit('mention', $event)">
+      <template v-if="$slots.mention" #mention="slotProps"><slot name="mention" v-bind="slotProps" /></template>
+    </FieldMentions>
     <FieldMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </FieldWrapper>
 </template>

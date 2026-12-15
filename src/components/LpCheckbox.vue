@@ -120,7 +120,7 @@ const ui = useUi<CheckboxPart>(
   () => ({
     root: "group/check inline-flex cursor-pointer gap-2 text-sm text-ink",
     control:
-      "lp-check lp-tap relative flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:not-data-[state=indeterminate]:group-hover/check:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=indeterminate]:border-transparent disabled:cursor-not-allowed disabled:opacity-55",
+      "lp-check lp-tap relative flex size-[18px] shrink-0 items-center justify-center rounded-[min(5px,var(--radius-control))] border border-line-strong bg-surface-soft outline-none lp-press not-data-[state=checked]:not-data-[state=indeterminate]:group-hover/check:border-brand active:scale-90 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=indeterminate]:border-transparent disabled:cursor-not-allowed disabled:opacity-55",
     ink: "lp-check__ink pointer-events-none absolute -inset-px rounded-[inherit] bg-brand",
     mark: "relative size-[13px] text-ink-inverse",
     loader: "absolute text-[12px]",

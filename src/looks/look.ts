@@ -41,6 +41,16 @@ export interface Look {
    * subtree that wants it on its own puts the attribute on its wrapper.
    */
   motion?: "smooth" | "stepped" | "spring"
+  /**
+   * `pill` draws single-line fields (inputs, selects, comboboxes, number, date
+   * and time fields) as capsules, matching pill buttons, tabs and segments
+   * (the soft and graphite looks); a multi-line textarea keeps the control
+   * radius. Like every pill it follows the theme's corners down when they are
+   * lowered (`--radius-pill`). Applied through the `data-lp-shape` attribute,
+   * which `lpConfig` sets on the document; a subtree that wants it on its own
+   * puts the attribute on its wrapper.
+   */
+  shape?: "control" | "pill"
   /** LpLoader's variant when none is given. */
   loader?: LoaderVariant
   /** LpProgress's variant when none is given. */

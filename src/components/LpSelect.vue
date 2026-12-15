@@ -207,7 +207,7 @@ function isSelected(value: unknown): boolean {
 const ui = useUi<SelectPart>(
   "select",
   () => ({
-    trigger: "group flex w-full items-center gap-2 rounded-control border bg-surface-soft px-3 text-ink lp-state-size focus-within:ring-2",
+    trigger: "group flex w-full items-center gap-2 rounded-field border bg-surface-soft px-3 text-ink lp-state-size focus-within:ring-2",
     value: "flex min-w-0 items-center gap-2",
     chip: "inline-flex max-w-40 min-w-0 items-center gap-1 rounded-pill bg-surface-raised py-0.5 pr-2 text-xs font-medium text-ink",
     panel: `${POPOVER_PANEL} z-(--z-popover) w-(--reka-combobox-trigger-width) overflow-hidden ${COMBOBOX_FIT}`,
@@ -807,7 +807,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
             v-model="query"
             :placeholder="searchPlaceholderText"
             :aria-label="labels.searchLabel"
-            class="lp-entry h-(--size-control-sm) w-full rounded-md border border-line bg-surface-soft px-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
+            class="lp-entry h-(--size-control-sm) w-full rounded-inner border border-line bg-surface-soft px-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
           />
         </div>
 

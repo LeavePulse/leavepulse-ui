@@ -184,7 +184,7 @@ const ui = useUi<NumberFieldPart>(
   "numberField",
   () => ({
     root: [
-      "@container flex w-full items-center rounded-control border bg-surface-soft lp-state-size focus-within:ring-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
+      "@container flex w-full items-center rounded-field border bg-surface-soft lp-state-size focus-within:ring-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55",
       SIZE[props.size],
       field.value.invalid
         ? "border-danger focus-within:border-danger focus-within:ring-danger-soft"

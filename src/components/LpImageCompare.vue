@@ -233,7 +233,7 @@ const ui = useUi<ImageComparePart>(
     before: "absolute inset-0",
     after: "absolute inset-0",
     image: "size-full object-cover",
-    caption: "pointer-events-none absolute top-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm transition-opacity duration-[var(--duration-fast)]",
+    caption: "pointer-events-none absolute top-3 rounded-pill bg-black/55 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm transition-opacity duration-[var(--duration-fast)]",
     line: "pointer-events-none absolute inset-0 z-10 size-full overflow-visible",
     divider: "absolute inset-y-0 z-10 w-0 outline-none",
     rule: "absolute inset-y-0 -start-px w-0.5 bg-white/90 shadow-[0_0_10px_rgb(0_0_0/0.45)]",

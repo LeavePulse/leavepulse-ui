@@ -71,7 +71,16 @@
   /* ── shape ───────────────────────────────────── */
   --radius-control: 8px;
   --radius-card: 14px;
-  --radius-pill: 9999px;
+  /* A pill follows the theme's corners: fully round while controls are
+     rounded (6px and up), and down to the control radius itself when a theme
+     or the studio squares them, so lowering the corners squares a pill button,
+     a tab and a badge along with an input. `--radius-pill-max` is the theme's
+     own ceiling (a theme's `radiusPill`), set outside @theme below. */
+  --radius-pill: min(var(--radius-pill-max), max(var(--radius-control), calc((var(--radius-control) - 5px) * 9999)));
+  /* A single-line field (input, select, combobox, number, date and time
+     fields): the control radius, or a pill under a look whose `shape` is
+     "pill" (graphite, soft), so a field matches the buttons beside it. */
+  --radius-field: var(--lp-field-radius, var(--radius-control));
   /* Nested shapes derive from the control radius instead of fixing pixels: a
      row inside a menu, a segment, a small icon button. They match the old 6px
      and 4px at the default 8px, and follow a theme down to 0 when it squares
@@ -216,6 +225,22 @@
   --z-toast: 200;
   --z-tooltip: 210;
 
+}
+
+/* The theme's ceiling for a pill (see --radius-pill). Outside @theme so it is a
+   variable only, not a `rounded-pill-max` utility. */
+:root {
+  --radius-pill-max: 9999px;
+}
+
+/* A look drawn with capsule controls (`Look.shape`): fields take the pill too.
+   `lpConfig` puts the attribute on the document; a subtree can carry it on its
+   own wrapper. Both are set: on <html> a theme's inline --radius-field wins
+   over this rule and reads --lp-field-radius; on a wrapper the inherited
+   --radius-field is already a length and must be redeclared. */
+[data-lp-shape="pill"] {
+  --lp-field-radius: var(--radius-pill);
+  --radius-field: var(--radius-pill);
 }
 
 /* ── safe areas ──────────────────────────────────

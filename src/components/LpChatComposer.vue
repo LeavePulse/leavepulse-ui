@@ -262,7 +262,7 @@ const ui = useUi<ChatComposerPart>(
     files: `${FILE_CHIPS_UI.files} px-2.5`,
     field: "!rounded-none !border-0 !bg-transparent px-3.5 pb-1 pt-3 !shadow-none !ring-0",
     toolbar: "flex items-center gap-1 px-2 pb-2",
-    attach: "rounded-full text-muted hover:text-ink",
+    attach: "rounded-pill text-muted hover:text-ink",
     counter: "ms-auto text-xs tabular-nums",
     send: "relative grid size-8 place-items-center overflow-hidden rounded-full outline-none lp-press focus-visible:ring-2 focus-visible:ring-ring active:scale-90 motion-reduce:active:scale-100",
     drop: "pointer-events-none absolute inset-0 grid place-items-center rounded-card border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]",

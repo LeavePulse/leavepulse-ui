@@ -202,6 +202,23 @@ exists (about 490 names) and leaves the rest lucide; its icons ship in the
 look's motion on the document as `data-lp-motion`; a subtree with its own look
 sets that attribute on its wrapper.
 
+Every shape reads one corner setting, the theme's `radiusControl`:
+
+- `--radius-control` (`rounded-control`): fields, buttons, menus.
+- `--radius-pill` (`rounded-pill`): buttons, tabs, segments, badges, chips
+  and switches drawn as capsules. Fully round while `--radius-control` is 6px
+  or more, and equal to it below that, so a theme or the studio's "sharp"
+  squares a pill button and a tab together with an input. A theme's
+  `radiusPill` is the ceiling (`--radius-pill-max`).
+- `--radius-field` (`rounded-field`): single-line fields. The control radius,
+  or the pill under a look with `shape: "pill"` (graphite, soft), so a field
+  matches the buttons beside it; `lpConfig` puts `data-lp-shape` on the
+  document, a subtree with its own look sets it on its wrapper.
+- `--radius-inner`, `--radius-tile` and `--radius-card` derive from the same
+  control and card radii. A look or an app writes `rounded-pill` for a
+  capsule, never `rounded-full`, which stays round whatever the theme says
+  (keep it for dots, avatars' status marks and other true circles).
+
 A look of your own is a plain object; leave out what you don't change.
 `iconPairs` builds the icon table for any iconify set: names the set shares
 with lucide pair up, `synonyms` cover the rest, and `only` cuts the set down to
@@ -557,14 +574,21 @@ useTheme().setTheme(graphiteTheme)        // or graphiteLightTheme; both are in 
 - `Look.selection: "fill"` (new) marks the selected tab, segment and sidebar
   row with `--color-selected`, a lighter fill of the surface, instead of a
   raised card or the brand; the brand is left to the primary action.
-- Buttons, tabs and segments are pills; cards stand on their fill, no border
-  or shadow; group headings are in sentence case; motion is `spring` with the
+- Buttons, tabs, segments and single-line fields are pills (`Look.shape:
+  "pill"`, which sets `data-lp-shape` and points `--radius-field` at the
+  pill); cards stand on their fill, no border or shadow; group headings are in sentence case; motion is `spring` with the
   sliding pill.
 - New tokens every theme gets, derived from its own colours:
   `--color-surface-inset` (a tile inside a card, `bg-surface-inset`),
   `--color-selected` / `--color-on-selected`, `--radius-tile` (12px under a
   20px card, `rounded-tile`), and the two top steps of the type scale
   `text-metric` (28px) and `text-page` (32px).
+- A pill follows the theme's corners: `--radius-pill` is fully round while
+  `--radius-control` is 6px or more and equals it below that, so lowering the
+  corners (the studio's "sharp") squares pill buttons, tabs, badges and fields
+  together with plain inputs. A theme's `radiusPill` is now the ceiling
+  (`--radius-pill-max`). Fields read `--radius-field` (`rounded-field`): the
+  control radius, or the pill under `shape: "pill"`.
 
 The page structure it was drawn with, usable under any look:
 

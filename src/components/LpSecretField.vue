@@ -217,7 +217,7 @@ const ui = useUi<SecretFieldPart>(
   "secretField",
   () => ({
     root: mergeClass(
-      "relative flex w-full items-center gap-1 overflow-hidden rounded-control border bg-surface-soft text-ink lp-state-size",
+      "relative flex w-full items-center gap-1 overflow-hidden rounded-field border bg-surface-soft text-ink lp-state-size",
       props.error ? "border-danger" : "border-line",
       control.value.disabled ? "opacity-55" : "",
       props.wrap ? "py-1.5" : "",

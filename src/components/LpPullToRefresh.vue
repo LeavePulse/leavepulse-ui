@@ -154,7 +154,7 @@ const ui = useUi<PullToRefreshPart>(
     indicator: "pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center",
     badge: "grid size-9 place-items-center rounded-full border border-line bg-surface-raised text-muted shadow-md",
     icon: "",
-    button: "absolute end-2 top-2 z-[2] rounded-full text-muted hover:text-ink aria-busy:cursor-progress",
+    button: "absolute end-2 top-2 z-[2] rounded-pill text-muted hover:text-ink aria-busy:cursor-progress",
     scroller: "min-h-0 flex-1 overflow-y-auto overscroll-y-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
   }),
   () => props.ui,

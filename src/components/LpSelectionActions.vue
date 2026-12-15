@@ -182,7 +182,7 @@ const ui = useUi<SelectionActionsPart>(
   "selectionActions",
   () => ({
     host: "",
-    pill: "rounded-full border border-line bg-surface-overlay shadow-panel backdrop-blur",
+    pill: "rounded-pill border border-line bg-surface-overlay shadow-panel backdrop-blur",
     action: "",
     note: "",
   }),
@@ -664,7 +664,7 @@ defineExpose({
               type="button"
               v-bind="roving.itemProps(a.id)"
               :disabled="a.disabled"
-              class="lp-press flex h-8 items-center gap-1.5 rounded-full px-3 text-sm text-ink transition-colors duration-(--duration-fast) hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              class="lp-press flex h-8 items-center gap-1.5 rounded-pill px-3 text-sm text-ink transition-colors duration-(--duration-fast) hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               :class="ui.action"
               data-part="action"
               @click="pick(a.id)"

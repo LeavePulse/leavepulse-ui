@@ -80,3 +80,32 @@ acts on it with the events a person's input makes. Ids are stable for the
 element's lifetime (`elementOf(id)`). `[data-lp-private]`, the `exclude`
 selector (a panel passes its stream guard) and password values never reach
 the tree. See README, "Page snapshots for assistants".
+
+## One corner setting for every shape
+
+Lowering the corners (a theme's `radiusControl`, the studio's "sharp") used to
+square inputs only: pill buttons, tabs, segments and badges under the graphite
+and soft looks stayed capsules. Now every shape follows it.
+
+- `--radius-pill` is derived: fully round while `--radius-control` is 6px or
+  more, equal to it below that. `rounded-pill` everywhere (looks, badges,
+  switches, chips, avatars) follows the theme with no change in the app. At
+  the default corners nothing looks different.
+- A theme's `radiusPill` now sets `--radius-pill-max`, the pill's ceiling; a
+  theme that set `radiusPill: 4` keeps 4px pills.
+- New `--radius-field` (`rounded-field`): the radius of single-line fields
+  (LpInput, LpSelect, LpAutocomplete, LpNumberField, LpTimeField, date
+  fields, LpTagsInput, LpPhoneInput, LpSecretField, LpTreeSelect,
+  LpColorPicker). It is `--radius-control` unless the look draws capsules.
+- New `Look.shape: "control" | "pill"`. `graphiteLook` and `softLook` set
+  `"pill"`, so their fields match the pill buttons beside them; `lpConfig`
+  writes `data-lp-shape` on the document, and a subtree with its own look puts
+  the attribute on its wrapper. `softLook` now draws tabs as pills too.
+- Small fixed corners (checkbox, colour sample) are capped at the control
+  radius, and capsule chips that were `rounded-full` (reactions, like button,
+  refused files, the selection pill, the theme switcher's trigger, icon
+  buttons in the composer, pull to refresh and the sound toggle) are
+  `rounded-pill`.
+
+For an app: write `rounded-pill` for a capsule and `rounded-field` for a
+field of your own; `rounded-full` stays a circle whatever the theme says.

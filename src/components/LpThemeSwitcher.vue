@@ -356,7 +356,7 @@ usePaletteTheme(() => tuner ?? undefined, { hide: props.studioHide })
             wantsLabel
               ? [
                   HEIGHTS[size],
-                  'rounded-full border border-line bg-surface-raised pl-2 pr-3 text-ink hover:border-line-strong hover:bg-surface-soft',
+                  'rounded-pill border border-line bg-surface-raised pl-2 pr-3 text-ink hover:border-line-strong hover:bg-surface-soft',
                 ]
               : [SIZES[size], 'rounded-control text-muted hover:bg-surface-soft hover:text-ink'],
           ]"

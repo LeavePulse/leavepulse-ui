@@ -8,7 +8,8 @@
  * What it changes:
  * - motion: `spring` — entrances glide out on a long soft tail, sheets fold on
  *   iOS's curve, presses spring a hair past rest and back;
- * - shapes: pill buttons and segmented controls, cards without a border (a
+ * - shapes: pill buttons, segmented controls and single-line fields (following
+ *   the theme's corners down when they are lowered), cards without a border (a
  *   hairline inset ring instead), a soft lift;
  * - toasts: stacked, fanning open on hover;
  * - selection pills (segmented, tabs, bottom nav): jelly, stretching over the
@@ -29,10 +30,12 @@ export const softLook: Look = {
   sound: "glass",
   toasts: "stack",
   pill: "jelly",
+  shape: "pill",
   ui: {
     button: { root: "rounded-pill" },
     card: { root: "border-transparent shadow-[inset_0_0_0_1px_var(--color-line),0_1px_16px_rgb(0_0_0/0.06)]" },
     segmented: { root: "rounded-pill border-transparent", item: "rounded-pill", pill: "rounded-pill border-transparent shadow-[0_1px_6px_rgb(0_0_0/0.08)]" },
+    tabs: { list: "rounded-pill", trigger: "rounded-pill", indicator: "rounded-pill" },
     sortableList: { row: "border-transparent shadow-[inset_0_0_0_1px_var(--color-line)]" },
     // Headings in sentence case: capitals with wide tracking are the dashboard look this one is not.
     sidebar: { section: "normal-case tracking-normal text-xs font-medium", group: "normal-case tracking-normal text-[13px] font-medium" },

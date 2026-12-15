@@ -362,10 +362,10 @@ const ui = useUi<ReactionsPart>(
   "reactions",
   () => ({
     root: "relative flex flex-wrap items-center gap-1.5",
-    item: "lp-tap inline-flex select-none items-center rounded-full border font-medium tabular-nums lp-press active:scale-90 motion-reduce:active:scale-100 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55",
+    item: "lp-tap inline-flex select-none items-center rounded-pill border font-medium tabular-nums lp-press active:scale-90 motion-reduce:active:scale-100 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55",
     glyph: "leading-none",
     count: "",
-    add: "lp-tap inline-grid place-items-center rounded-full border border-dashed border-line text-muted lp-press hover:border-line-strong hover:text-ink active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    add: "lp-tap inline-grid place-items-center rounded-pill border border-dashed border-line text-muted lp-press hover:border-line-strong hover:text-ink active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-ring",
     picker: "w-auto p-1.5",
   }),
   () => props.ui,

@@ -117,7 +117,7 @@ export const COLOR_VARS: Record<keyof ColorTokens, string> = {
 export const SHAPE_VARS: Record<keyof ShapeTokens, string> = {
   radiusControl: "--radius-control",
   radiusCard: "--radius-card",
-  radiusPill: "--radius-pill",
+  radiusPill: "--radius-pill-max",
 }
 
 export const DENSITY_VARS: Record<keyof DensityTokens, string> = {
