@@ -16,6 +16,8 @@ import { scrollMarginTop } from "./scroll"
  *    scrolls or a moment has passed;
  *  - a new hash on the same page glides there, once a dialog that started the
  *    jump (a palette, a menu) has let go of the page;
+ *  - a reload lands where the page was before it, held while the page loads
+ *    its data and grows, until the reader scrolls or a few seconds have passed;
  *  - anything else starts at the top.
  *
  * The router is not needed: what changed is read from the shell's `path` and
@@ -24,6 +26,9 @@ import { scrollMarginTop } from "./scroll"
  */
 
 const SETTLE_MS = 1500
+/* A reloaded page fetches its data again before it is as tall as it was. */
+const RELOAD_SETTLE_MS = 8000
+const STORED = "lp:scroll:"
 const DIALOG_WAIT_MS = 2000
 const SETTLE_STOP = ["wheel", "touchstart", "keydown", "pointerdown"] as const
 /* Addresses remembered; a long session over /devices/:id must not grow forever. */
@@ -59,6 +64,29 @@ export function hashTargetId(value: string): string {
 
 function addressKey(scope: string): string {
   return `${scope}${location.pathname}${location.search}`
+}
+
+function reloaded(): boolean {
+  const entry = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined
+  return entry?.type === "reload" || entry?.type === "back_forward"
+}
+
+function stored(key: string): number | undefined {
+  try {
+    const raw = sessionStorage.getItem(STORED + key)
+    const top = raw === null ? NaN : Number(raw)
+    return Number.isFinite(top) && top > 0 ? top : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function store(key: string, top: number): void {
+  try {
+    sessionStorage.setItem(STORED + key, String(Math.round(top)))
+  } catch {
+    return
+  }
 }
 
 export function useScrollMemory(
@@ -101,14 +129,14 @@ export function useScrollMemory(
   }
 
   // Re-applies a landing while the page below it keeps changing size.
-  function hold(land: () => void) {
+  function hold(land: () => void, settle = SETTLE_MS) {
     stopHold?.()
     const view = viewport()
     const content = view && (isDocument(view) ? view.ownerDocument.body : view.firstElementChild)
     land()
     if (!content) return
     const watcher = new (nodeWindow(content).ResizeObserver)(land)
-    const timer = window.setTimeout(() => stop(), SETTLE_MS)
+    const timer = window.setTimeout(() => stop(), settle)
     const stop = () => {
       watcher.disconnect()
       window.clearTimeout(timer)
@@ -175,13 +203,31 @@ export function useScrollMemory(
     })
   })
 
+  const keep = () => {
+    const view = viewport()
+    if (view) store(current, view.scrollTop)
+  }
+  const onHidden = () => {
+    if (document.visibilityState === "hidden") keep()
+  }
+  window.addEventListener("pagehide", keep)
+  document.addEventListener("visibilitychange", onHidden)
+
   onMounted(() => {
-    if (hash()) requestAnimationFrame(() => hold(() => void reach(hash(), "instant")))
+    if (hash()) {
+      requestAnimationFrame(() => hold(() => void reach(hash(), "instant")))
+      return
+    }
+    const saved = reloaded() ? stored(current) : undefined
+    const view = viewport()
+    if (saved !== undefined && view) requestAnimationFrame(() => hold(() => view.scrollTo({ top: saved, behavior: "instant" }), RELOAD_SETTLE_MS))
   })
 
   onBeforeUnmount(() => {
     stopHold?.()
     pending += 1
     window.removeEventListener("popstate", onPop)
+    window.removeEventListener("pagehide", keep)
+    document.removeEventListener("visibilitychange", onHidden)
   })
 }

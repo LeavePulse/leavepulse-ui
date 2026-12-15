@@ -33,6 +33,16 @@ for (const scroll of ["document", "region"] as const) {
       await expect.poll(() => scrollTop(page)).toBe(1500)
     })
 
+    test("a reload lands where the page was before it", async ({ page }) => {
+      await open(page, "page=a")
+      await expect(page.getByText("Paragraph A1", { exact: true })).toBeVisible()
+      await scroller(page).evaluate((el) => el.scrollTo({ top: 1200, behavior: "instant" }))
+      // A real reload: the fixture's page.reload is a fresh navigation to the same address.
+      await Promise.all([page.waitForEvent("load"), page.evaluate(() => location.reload())])
+      await expect(page.getByText("Paragraph A1", { exact: true })).toBeAttached()
+      await expect.poll(() => scrollTop(page)).toBe(1200)
+    })
+
     test("a hash lands on its anchor even when the anchor renders late, keeping its scroll margin", async ({ page }) => {
       await open(page, "page=a")
       await expect(page.getByText("Paragraph A1", { exact: true })).toBeVisible()
