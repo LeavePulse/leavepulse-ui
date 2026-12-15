@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.122.0
+# @leavepulse/ui 0.123.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -31,6 +31,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpLikeButton: A heart with its count. Liking it: the heart vanishes, a disc blooms and hollows into a ring, seven pairs of dots burst out in the `burst` tones, and the heart springs back filled, past its size. Only
 - LpLoader: The kit's loading indicator: spinner, dots, an indeterminate bar or a 3×3 grid lit corner to corner, in four sizes (`inline` follows the font) and the kit tones. It waits `delay` ms before appearing, 
 - LpMasonry: Items of different heights packed into columns without the gaps a grid leaves: memo cards, screenshots, mod tiles.
+- LpPage: The frame of one page: a title (32px, or 20px with `size="md"` under an app header that already names it), a line under it, one primary action on the right with the rest in a "…" menu (`menu`), one st
 - LpPattern: A quiet pattern behind a section: dots, a grid, diagonal lines, a cross grid. For a hero, an empty state, a login or a splash, where a shader backdrop would be too much or too heavy.
 - LpPopover: Anchored overlays. Popover takes side/align, `side-offset`, `panel-class` (width/padding/overflow, merged so `w-72 p-0` replaces the default width and padding) and a controllable `v-model:open`; left 
 - LpReactions: Reactions under a message or a post: a pill per emoji with its count, the viewer's own lit. Controlled: a press emits `toggle(emoji, on)` and the app updates `items`. A new pill pops in, counts roll, 
@@ -112,27 +113,32 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpDiff: What changed between two texts, line by line: a config before and after an edit, an entry in the audit log, a migration's preview before Apply.
 - LpEventCalendar: A month with what is planned in it: scheduled restarts, backups, wipes, events. LpCalendar picks a date; this shows a month of them.
 - LpFileTree: File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `
+- LpFilterBar: Search, filters and the view in one line, with about five controls in sight: the search field, a button for each `inline` filter (up to `max-inline`, 2), a "Filters" button with the rest (its count of
 - LpGauge: One reading within a range, as a dial: CPU load, disk, a score.
 - LpHeatmap: Values on a grid as shades: players online by hour × weekday, incidents a day, requests per node per hour. Where the busy hours are reads at a glance.
 - LpImageAccordion: Pictures in a row of narrow panels: the one pointed at opens wide while its neighbours give way around it, and the row keeps its width.
 - LpImageCompare: Two pictures of the same thing split by a divider dragged across: a theme before and after, a compressed image against the original. A press anywhere moves the divider there and drags it; on touch onl
+- LpInsight: A conclusion with the action it calls for, where a figure alone leaves the reader to work it out: "2 h 10 min short of this week's norm" over "Best window: today from 20:00", with "Remind in DM" on th
 - LpJsonView: A JSON value as a tree to read: an API reply, a player's data, a webhook's body. Objects and arrays fold (`expand-depth` levels start open, folded ones say how many items or keys they hold); each valu
 - LpLightbox: Full-screen image viewer: arrows or swipe to page, wheel zooms toward the cursor over the picture and pages through the set off it, drag pans, double-click toggles fit/2x, pinch on touch, rotate, down
 - LpLogViewer: Terminal-flavoured log stream with a tonal level rail, timestamps, source chips and search highlighting.
 - LpMediaGallery: Thumbnail grid that opens into the Lightbox.
 - LpNumberFlow: A figure that travels to its new value, and text that moves aside for its replacement. Both exist so a change is visible as a change — in place, an updated value tells the reader nothing about where i
+- LpObjectRow: Rows for lists people read rather than sort: what it is on the left (a status chip, an avatar), its name and one line about it, a value on the right, actions at the end. No column rules and no header,
 - LpPagination: Windowed page navigator (prev/next + ellipses). v-model:page (1-based); size it via total+pageSize or pageCount. Pairs with Table. Below it: every built-in string in the kit comes from a label scope, 
 - LpPie: Shares of a whole, as a pie or a donut.
 - LpPipeline: A run of jobs and the state each is in: pending, running, success, failed, skipped, cancelled.
 - LpProgress: One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant="ring"` for KPI dials, where a percentage should read at a glance; `variant="ascii"` for terminal-styled pages, fi
 - LpPullToRefresh: Pull a list down from its top to load what is new, on a phone above all. Switch the preview to a phone width (or open it on one) to pull.
 - LpQuota: "Used of limit": a label, a reading in its unit, a bar, and what is left.
+- LpRatingSummary: Ratings at a glance: the average large with its change against the previous period (`delta`), the stars, how many ratings it is of, and a bar for each score from the top down, so a 4.2 made of fives a
 - LpResultList: Search results to browse and pick from: a search field, the app's filters (`#filters`), a count, the results as a list or a grid, and more on demand. What a result looks like is the app's (`#item`; Lp
 - LpRevealActions: A picture (or any block) with its quick actions underneath: point at it and the content moves aside inside its own frame, the actions filling the strip it uncovered, tiles sharing it out evenly, each 
 - LpShareBar: Where the whole went: one bar of parts adding up to 100% (time by activity, players by version, disk by world), with a legend naming each part, its amount and its share. LpQuota stacks against a limit
 - LpSortableList: A list put in order by dragging: pipeline steps, rules by priority, favourites, columns of a view.
 - LpSparkline: A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws i
 - LpStat: Metric tile: label, mono value, hint, and an optional delta/trend badge. Numeric delta auto-derives direction & sign; invertTrend flips colours for "lower is better" metrics (latency, errors). `loadin
+- LpStatGroup: Metric tiles under one eyebrow heading. Every LpStat inside is a `tile` (the inset fill, 12px label with its icon, 28px figure in the UI font with tabular digits, the delta under it, then the hint) un
 - LpSwipeDeck: One decision at a time from a stack of cards: triage alerts, review suggestions, sort an import.
 - LpTable: Data-driven table: typed columns, a row key, cell slots and an empty state, with sorting, selection, filters and a row menu built in.
 - LpTimeline: What happened, in order: a server's restarts and deploys, an audit log, backups, a launcher's patch notes.
@@ -237,12 +243,14 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpLogInspector: One log entry read closely: a structured payload as a tree, a stack trace with its frames set apart from the error above them. LpLogViewer shows it under the stream for the selected line (`inspector`)
 - LpNotificationFeed: 
 - LpOverlayHost: Renders the overlays opened through `useOverlay()`. Mount one near the app root, beside LpToaster and LpConfirmHost (LpApp mounts all three).
+- LpPageMenu: The app's right-click menu for the page itself, and the switch for the browser's own one (see `NativeMenuPolicy`). LpAppShell mounts one from its `nativeMenu`; an app without the shell mounts it once 
 - LpPageScrollbar: The kit's overlay scrollbar for the document itself, for a page that scrolls the window (LpAppShell's default): the same bar as LpScrollArea's, drawn by the kit over the content instead of the browser
 - LpPaletteFacts: A short list of facts in a palette preview: a label, and what it is set to now. The tabs of a page, the fields of a settings section, a person's standing, the instance a world belongs to. An icon or a
 - LpPaletteHeader: The head of a palette preview: what kind of thing this is (eyebrow), its name, a line under the name, and a lead paragraph. A picture or an icon sits beside the name; badges and other extras go in the
 - LpPaletteStats: A few figures in a palette preview, as tiles: mods and worlds in an instance, downloads and follows of a project, members online. A number turns to a new value through LpNumberFlow, text rolls through
 - LpPaletteSwatches: A theme's colours as a strip of swatches on its own surface, for a palette preview of a theme picker: the row says the name, this shows what picking it would look like. Any CSS colour works.
 - LpPaletteTheme: 
+- LpPersonRow: A person in a list: avatar, name, their handle or a line of chips, and a value on the right (voice time this week, a norm, a rank). LpObjectRow with an avatar in front and a "You" mark for the reader'
 - LpRadio: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
 - LpRadioGroup: Boolean and choice controls: LpSwitch, LpCheckbox and LpRadioGroup.
 - LpRangeCalendar: Inline range calendar (reka RangeCalendar). Like LpCalendar the model is ISO strings, here `{ start, end }`, both inclusive. A range is emitted only once both ends are picked: the half-picked state li
@@ -273,4 +281,4 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 
 ## Composables and helpers
 
-confetti, confirm, defineTheme, lpConfig, useActionFailure, useAnnounce, useAppUpdate, useAppleKeyboard, useAsyncTask, useAttachments, useChartSync, useClipboard, useCloseGuard, useCommands, useConfirm, useConfirmPress, useDocumentTitle, useDocumentVisible, useDraftPeek, useDragDrop, useField, useFieldControl, useFieldMenu, useFieldMenuHost, useFieldNotice, useFileDrop, useFocusKeeper, useForm, useFormDraft, useGamepadNav, useGesture, useGlass, useHintSystem, useHotkeys, useIdle, useInView, useInputFilter, useInputMask, useJellyPill, useKitStorage, useLabels, useLayout, useLinkComponent, useLinkedView, useLoadingGate, useLook, useLpConfig, useMediaQuery, useMenuItems, useMergedAttrs, useMergedClass, useModalLayer, useNow, useOnline, useOptimisticToggle, useOverlay, useOverlayHistory, usePageGuard, usePaintSelect, usePaletteCommands, usePaletteTheme, usePersisted, usePillMode, usePointerFrame, usePolling, usePortalTarget, usePrefersReducedMotion, useResizeObserver, useReveal, useRevealedValue, useRovingFocus, useScramble, useScrollStrip, useSettled, useShift, useSound, useSpotlight, useSpring, useStepHistory, useTableFilterChoice, useTextHistory, useTheme, useThemeStudio, useTilt, useToast, useUi, useUploadQueue, useVideoMedia, useView, useWheelValue, useWindowLayer, useWorkspaces, useZoomPan, vBusy, vHint, vPalette
+confetti, confirm, defineTheme, lpConfig, useActionFailure, useAnnounce, useAppUpdate, useAppleKeyboard, useAsyncTask, useAttachments, useChartSync, useClipboard, useCloseGuard, useCommands, useConfirm, useConfirmPress, useDialogFocus, useDocumentTitle, useDocumentVisible, useDraftPeek, useDragDrop, useField, useFieldControl, useFieldMenu, useFieldMenuHost, useFieldNotice, useFileDrop, useFillSelection, useFocusKeeper, useForm, useFormDraft, useGamepadNav, useGesture, useGlass, useHintSystem, useHotkeys, useIdle, useInView, useInputFilter, useInputMask, useJellyPill, useKitStorage, useLabels, useLayout, useLinkComponent, useLinkedView, useLoadingGate, useLook, useLpConfig, useMediaQuery, useMenuItems, useMergedAttrs, useMergedClass, useModalLayer, useNow, useOnline, useOptimisticToggle, useOverlay, useOverlayHistory, usePageGuard, usePageMenu, usePaintSelect, usePaletteCommands, usePaletteTheme, usePersisted, usePillMode, usePointerFrame, usePolling, usePortalTarget, usePrefersReducedMotion, useResizeObserver, useReveal, useRevealedValue, useRovingFocus, useScramble, useScrollStrip, useSettled, useShift, useSound, useSpotlight, useSpring, useStepHistory, useTableFilterChoice, useTextHistory, useTheme, useThemeStudio, useTilt, useTimeConfig, useToast, useUi, useUploadQueue, useVideoMedia, useView, useWheelValue, useWindowLayer, useWorkspaces, useZoomPan, vBusy, vHint, vPalette

@@ -679,7 +679,8 @@ test.describe("LookSwitcher (preview header) and LpThemeSwitcher", () => {
     const menu = page.getByRole("menu")
     await expect(menu).toBeVisible()
     await expect.poll(() => menu.evaluate((m) => m.contains(document.activeElement))).toBe(true)
-    // Default, Soft, Pixel: two steps down.
+    // Default, Soft, Graphite, Pixel: three steps down.
+    await page.keyboard.press("ArrowDown")
     await page.keyboard.press("ArrowDown")
     await page.keyboard.press("ArrowDown")
     await expect(page.getByRole("menuitemradio", { name: /Pixel/ }).or(page.getByRole("menuitem", { name: /Pixel/ }))).toBeFocused()

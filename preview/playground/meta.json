@@ -985,6 +985,12 @@
     "description": "Icon-only rail (v-model:compact). Forwarded to LpSidebar."
    },
    {
+    "name": "compactLabels",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The folded rail labels its icons: each row a tile, icon over a short\nlabel, 84px wide. With `compact` (or `adaptiveNav` folding it) this is\nthe labelled rail. Forwarded to LpSidebar as `compactLabels`."
+   },
+   {
     "name": "resizable",
     "type": "boolean | undefined",
     "required": false,
@@ -1089,6 +1095,24 @@
     "type": "AdaptiveNav | undefined",
     "required": false,
     "description": "One model for the navigation across widths; see `NavMode`. Below\n`mobileBreakpoint` it is `bottomNav` or the drawer, as ever; this adds the\nfold to icons in between and the row of sub-pages where the rail is gone.\nA `compact` the app controls wins, and a person folding the rail by hand\nholds until the width crosses into another mode."
+   },
+   {
+    "name": "nativeMenu",
+    "type": "NativeMenuPolicy | undefined",
+    "required": false,
+    "description": "How far the browser's own right-click menu gets through; see\n`NativeMenuPolicy`. Unset: `lpConfig({ nativeMenu })`, else \"allow\"\n(nothing changes). \"fallback\" and \"off\" mount LpPageMenu: Back, Forward,\nReload, Copy page link and `pageMenuItems` where nothing else has a\nmenu. \"off\" is for an app embedded in another (a Discord activity)."
+   },
+   {
+    "name": "pageMenuItems",
+    "type": "PageMenuItems | undefined",
+    "required": false,
+    "description": "The app's items in the page menu: a list, or a function of what was hit."
+   },
+   {
+    "name": "pageLink",
+    "type": "(() => string) | undefined",
+    "required": false,
+    "description": "What the page menu's Copy page link copies. Default: the address bar."
    },
    {
     "name": "open",
@@ -2397,7 +2421,7 @@
     "name": "locale",
     "type": "string | undefined",
     "required": false,
-    "description": "Locale of the heading and weekdays; defaults to reka's ConfigProvider, then the browser."
+    "description": "Locale of the heading and weekdays; defaults to lpConfig's `time.locale`, reka's ConfigProvider, then the browser."
    },
    {
     "name": "weekdayFormat",
@@ -2409,6 +2433,12 @@
      "narrow",
      "long"
     ]
+   },
+   {
+    "name": "weekStartsOn",
+    "type": "0 | 3 | 1 | 2 | 4 | 5 | 6 | undefined",
+    "required": false,
+    "description": "First column of the grid: 0 Sunday … 6 Saturday. Defaults to lpConfig's `time.weekStart`, else Sunday."
    },
    {
     "name": "labels",
@@ -3034,6 +3064,22 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Stack bars instead of grouping them side by side."
+   },
+   {
+    "name": "barStyle",
+    "type": "\"default\" | \"soft\" | undefined",
+    "required": false,
+    "description": "How bars are drawn. `default`: 4px corners on the end they grow toward,\nover the grid and axes. `soft`: wider bars rounded at both ends with a\nlarge radius, no grid and no y axis (the x labels stay): a week of\nactivity read at a glance, the value in the tooltip. Pair it with\n`future` and a `thresholds` target line.",
+    "choices": [
+     "default",
+     "soft"
+    ]
+   },
+   {
+    "name": "future",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The slot from which the series is \"not yet\" (today's index + 1 in a\nweek): bars there are hatched, and a slot with no value shows a hatched\ncolumn the height of the plot, so the week's shape is visible before it\nis lived. Forecast values put in those slots are drawn hatched at their\nheight."
    },
    {
     "name": "animate",
@@ -4750,7 +4796,13 @@
     "name": "requireText",
     "type": "string | undefined",
     "required": false,
-    "description": "Text the person must type, exactly, before the confirm button works:\nthe name of what is destroyed. Enter in the field confirms once it\nmatches. For what cannot be undone only."
+    "description": "Text the person must type, exactly, before the confirm button works:\nthe name of what is destroyed. The dialog opens on the field, and Enter\nin it confirms once it matches. For what cannot be undone only."
+   },
+   {
+    "name": "hold",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The confirm button has to be held (LpButton `confirm=\"hold\"`): a press,\nor Enter or Space, kept down while the fill crosses it. A plain click or\na short Enter only says to hold. For what cannot be undone, when typing\na name would be too much."
    },
    {
     "name": "glass",
@@ -6469,6 +6521,20 @@
     "description": "Show the close button in the header (the default)."
    },
    {
+    "name": "initialFocus",
+    "type": "DialogInitialFocus | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Where the keyboard lands when the drawer opens, by the kit's one window\nfocus policy (see `DialogInitialFocus`): `\"auto\"` (default) puts a new,\nempty form on its first field, a form being edited or a view on the\ndrawer itself (no ring; Tab goes to the first control), a declared\nprimary action on that action. Never the close button."
+   },
+   {
+    "name": "enterSubmits",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Enter in a one-line field presses the primary action, Ctrl/Cmd+Enter\npresses it from anywhere in the drawer. On by default; a field opts out\nwith `data-lp-no-enter-submit`."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<DrawerPart, string>> | undefined",
     "required": false,
@@ -7869,6 +7935,109 @@
     "modified",
     "size",
     "branch"
+   ]
+  }
+ },
+ "LpFilterBar": {
+  "props": [
+   {
+    "name": "modelValue",
+    "type": "FilterBarValue | undefined",
+    "required": false,
+    "default": "{}",
+    "description": "The set filters, by key (v-model)."
+   },
+   {
+    "name": "search",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The search text (v-model:search). Unbound and `searchable` off, there is no field."
+   },
+   {
+    "name": "filters",
+    "type": "FilterBarFilter[] | undefined",
+    "required": false,
+    "default": "[]"
+   },
+   {
+    "name": "searchable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show the search field."
+   },
+   {
+    "name": "searchPlaceholder",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "maxInline",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2",
+    "description": "How many `inline` filters get a button of their own; the rest join the menu."
+   },
+   {
+    "name": "chips",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show a chip for each set filter from the \"Filters\" menu (and Reset) under the strip; inline buttons wear their own value."
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | undefined",
+    "required": false,
+    "default": "\"sm\"",
+    "choices": [
+     "md",
+     "sm"
+    ]
+   },
+   {
+    "name": "labels",
+    "type": "Partial<FilterBarLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<FilterBarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, strip (the line of controls), search, chips (their row), chip, end (the view and actions)."
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: FilterBarValue]"
+   },
+   {
+    "name": "update:search",
+    "type": "[value: string]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "view",
+    "type": "any",
+    "description": "A view switch (list / table), on the right of the strip."
+   },
+   {
+    "name": "actions",
+    "type": "any",
+    "description": "Anything else on the right: an export, a period chip. Keep it short."
+   }
+  ],
+  "ui": {
+   "key": "filterBar",
+   "parts": [
+    "root",
+    "strip",
+    "search",
+    "chips",
+    "chip",
+    "end"
    ]
   }
  },
@@ -9490,6 +9659,112 @@
     "clear",
     "counter",
     "suffix"
+   ]
+  }
+ },
+ "LpInsight": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The conclusion, in one line."
+   },
+   {
+    "name": "detail",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The second line: why, or when is best."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Iconify name in the tinted chip on the left."
+   },
+   {
+    "name": "tone",
+    "type": "ToneName | undefined",
+    "required": false,
+    "default": "\"neutral\"",
+    "description": "What the insight means: `neutral` (default), `brand`, `success`, `warning`, `danger`. Colours the icon chip only."
+   },
+   {
+    "name": "action",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The button's label; with it the button shows and emits `action`."
+   },
+   {
+    "name": "actionIcon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The button's icon."
+   },
+   {
+    "name": "busy",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The action is under way: the button spins and does not repeat it."
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The finding is still being computed: lines pulse in place."
+   },
+   {
+    "name": "surface",
+    "type": "\"inset\" | \"card\" | \"plain\" | undefined",
+    "required": false,
+    "default": "\"card\"",
+    "description": "`card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface.",
+    "choices": [
+     "inset",
+     "card",
+     "plain"
+    ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<InsightPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, icon (the chip), body, title, detail, actions."
+   }
+  ],
+  "events": [
+   {
+    "name": "action",
+    "type": "[]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "title",
+    "type": "any",
+    "description": "The finding as markup (a figure in bold, a link)."
+   },
+   {
+    "name": "detail",
+    "type": "any"
+   },
+   {
+    "name": "actions",
+    "type": "any",
+    "description": "Your own action(s) in place of the button."
+   }
+  ],
+  "ui": {
+   "key": "insight",
+   "parts": [
+    "root",
+    "icon",
+    "body",
+    "title",
+    "detail",
+    "actions"
    ]
   }
  },
@@ -11467,11 +11742,24 @@
     "description": "Let the body fill the available height as a flex column instead of\nscrolling itself. Use for dense dashboards that own their inner scroll\nregions (e.g. multi-pane catalogues) — the panes scroll, not the modal."
    },
    {
-    "name": "autoFocus",
-    "type": "string | undefined",
+    "name": "initialFocus",
+    "type": "DialogInitialFocus | undefined",
     "required": false,
-    "default": "\"auto\"",
-    "description": "Where the keyboard lands when the dialog opens. Default `\"auto\"` picks\nthe first meaningful control in the body — a field to type in, or failing\nthat the primary action — instead of the close button, which is what\nhappens if the DOM order is left to decide.\n\n`\"none\"` leaves reka's own behaviour alone; pass a CSS selector to name\nthe element yourself. A custom control the list cannot recognise (a\ncanvas editor, a composite widget) marks its entry point with\n`data-lp-autofocus` and a tabindex."
+    "default": "undefined",
+    "description": "Where the keyboard lands when the dialog opens, by the kit's one window\nfocus policy (see `DialogInitialFocus`). `\"auto\"` (default): a new, empty\nform lands on its first field, a form being edited or a window that\nshows something on the dialog itself (no ring; Tab goes to the first\ncontrol), a window with a declared primary action (`data-lp-primary`, a\nsubmit button) on that action. `\"primary\"`, `\"first-field\"`, `\"none\"`\n(the dialog itself), or a selector, element, ref or getter to name it.\nThe close button is never where it lands."
+   },
+   {
+    "name": "autoFocus",
+    "type": "\"auto\" | \"none\" | (string & {}) | undefined",
+    "required": false,
+    "default": "undefined"
+   },
+   {
+    "name": "enterSubmits",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Enter in a one-line field presses the primary action, and Ctrl/Cmd+Enter\npresses it from anywhere in the dialog, a textarea included. The primary\naction is the element marked `data-lp-primary`, a submit button, or the\none filled button (solid, action, danger) in the footer. On by default;\na single field opts out with `data-lp-no-enter-submit`."
    },
    {
     "name": "glass",
@@ -12496,6 +12784,169 @@
    ]
   }
  },
+ "LpObjectRow": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "sub",
+    "type": "string | undefined",
+    "required": false,
+    "description": "One line under the title: who, when, how."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Iconify name in the leading chip (a status, a kind). The `leading` slot takes anything else."
+   },
+   {
+    "name": "iconTone",
+    "type": "ToneName | undefined",
+    "required": false,
+    "description": "Colour of the leading chip."
+   },
+   {
+    "name": "value",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "The value on the right: a time, an amount, a count."
+   },
+   {
+    "name": "valueHint",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A quiet line under the value."
+   },
+   {
+    "name": "valueTone",
+    "type": "ToneName | undefined",
+    "required": false,
+    "description": "Colour of the value."
+   },
+   {
+    "name": "to",
+    "type": "LinkTarget | undefined",
+    "required": false
+   },
+   {
+    "name": "href",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "interactive",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "A button even without a `select` listener (a row the app handles by delegation)."
+   },
+   {
+    "name": "selected",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Marked as the selected one, with the selection fill."
+   },
+   {
+    "name": "pinned",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Stays in view while the list scrolls, stuck to whichever edge it would leave by."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "description": "Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list.",
+    "choices": [
+     "md",
+     "sm",
+     "lg"
+    ]
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Accessible name of the row's link or button, when the title alone does not say what opens."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ObjectRowPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, leading, body, title, sub, trailing, value, valueHint, actions, link (the surface that opens the row)."
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "leading",
+    "type": "any",
+    "description": "In place of the icon chip: an avatar, a thumbnail."
+   },
+   {
+    "name": "title",
+    "type": "any"
+   },
+   {
+    "name": "meta",
+    "type": "any",
+    "description": "After the title on its line: chips, a badge."
+   },
+   {
+    "name": "sub",
+    "type": "any"
+   },
+   {
+    "name": "trailing",
+    "type": "any",
+    "description": "In place of the value: a ring, a status, anything right-aligned."
+   },
+   {
+    "name": "actions",
+    "type": "any",
+    "description": "Buttons at the end, above the row's own link."
+   }
+  ],
+  "ui": {
+   "key": "objectRow",
+   "parts": [
+    "root",
+    "leading",
+    "body",
+    "title",
+    "sub",
+    "trailing",
+    "value",
+    "valueHint",
+    "actions",
+    "link"
+   ]
+  }
+ },
  "LpOtpInput": {
   "props": [
    {
@@ -12634,6 +13085,166 @@
  },
  "LpOverlayHost": {
   "props": [],
+  "events": [],
+  "slots": []
+ },
+ "LpPage": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "description",
+    "type": "string | undefined",
+    "required": false,
+    "description": "One line under the title: what this page is for. Leave it out once people know."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Iconify name before the title."
+   },
+   {
+    "name": "width",
+    "type": "PageWidth | undefined",
+    "required": false,
+    "default": "\"list\"",
+    "description": "The column: `read` 760, `list` 1040, `grid` 1240, `full` the whole width.",
+    "choices": [
+     "read",
+     "list",
+     "grid",
+     "full"
+    ]
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"lg\"",
+    "description": "Title size: `lg` 32px (a page of its own), `md` 20px (under an app header that already names it).",
+    "choices": [
+     "md",
+     "lg"
+    ]
+   },
+   {
+    "name": "as",
+    "type": "\"h1\" | \"h2\" | undefined",
+    "required": false,
+    "default": "\"h1\"",
+    "description": "The heading element of the title.",
+    "choices": [
+     "h1",
+     "h2"
+    ]
+   },
+   {
+    "name": "menu",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "Secondary actions, in a \"…\" menu beside the primary one: export, the\njournal, settings. The header keeps one filled button; everything else\nis a menu away (and in the command palette, from the same items)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<PageLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PagePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the centred column), header, heading (the\ntitle block), title, description, actions, tabs, toolbar, columns (the\naside and body row), aside, body."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "title",
+    "type": "any",
+    "description": "Title markup, when a string is not enough (a name with an avatar)."
+   },
+   {
+    "name": "meta",
+    "type": "any",
+    "description": "Beside the title: a status, a count."
+   },
+   {
+    "name": "description",
+    "type": "any"
+   },
+   {
+    "name": "actions",
+    "type": "any",
+    "description": "The one primary action, top right."
+   },
+   {
+    "name": "tabs",
+    "type": "any",
+    "description": "One strip of tabs (LpTabs, `overflow=\"more\"`)."
+   },
+   {
+    "name": "toolbar",
+    "type": "any",
+    "description": "Search and filters for what follows (LpFilterBar)."
+   },
+   {
+    "name": "aside",
+    "type": "any",
+    "description": "A fixed column at the left: a person's passport beside their profile."
+   },
+   {
+    "name": "default",
+    "type": "any"
+   }
+  ],
+  "ui": {
+   "key": "page",
+   "parts": [
+    "root",
+    "header",
+    "heading",
+    "title",
+    "description",
+    "actions",
+    "tabs",
+    "toolbar",
+    "columns",
+    "aside",
+    "body"
+   ]
+  }
+ },
+ "LpPageMenu": {
+  "props": [
+   {
+    "name": "policy",
+    "type": "NativeMenuPolicy | undefined",
+    "required": false,
+    "description": "How far the browser's own menu gets through. Unset: `lpConfig({ nativeMenu })`, else \"allow\"."
+   },
+   {
+    "name": "items",
+    "type": "PageMenuItems | undefined",
+    "required": false,
+    "description": "The app's items, after the built-in ones: a list, or a function of what was hit."
+   },
+   {
+    "name": "link",
+    "type": "(() => string) | undefined",
+    "required": false,
+    "description": "The link Copy page link copies (a public address for an app shown through a proxy). Default: the address bar's."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ back: string; forward: string; reload: string; copyPageLink: string; openImage: string; copyImageAddress: string; saveImage: string; }> | undefined",
+    "required": false,
+    "description": "Text over scope \"pageMenu\"."
+   }
+  ],
   "events": [],
   "slots": []
  },
@@ -13314,6 +13925,145 @@
     "root"
    ]
   }
+ },
+ "LpPersonRow": {
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true,
+    "description": "Display name."
+   },
+   {
+    "name": "handle",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The line under the name: a"
+   },
+   {
+    "name": "avatar",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Avatar image URL; without one the avatar shows initials (or an identicon with `identicon`)."
+   },
+   {
+    "name": "identicon",
+    "type": "string | boolean | undefined",
+    "required": false,
+    "description": "Seed for an identicon when there is no picture (an id outlives a rename)."
+   },
+   {
+    "name": "you",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The reader's own row: the selection fill and a \"You\" chip."
+   },
+   {
+    "name": "pinned",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Stays in view while the list scrolls."
+   },
+   {
+    "name": "value",
+    "type": "string | number | undefined",
+    "required": false
+   },
+   {
+    "name": "valueHint",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "valueTone",
+    "type": "ToneName | undefined",
+    "required": false
+   },
+   {
+    "name": "to",
+    "type": "LinkTarget | undefined",
+    "required": false
+   },
+   {
+    "name": "href",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "interactive",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "selected",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "sm",
+     "lg"
+    ]
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false"
+   },
+   {
+    "name": "labels",
+    "type": "Partial<PersonRowLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ObjectRowPart, string>> | undefined",
+    "required": false,
+    "description": "LpObjectRow's parts, handed to it as they are."
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "meta",
+    "type": "any",
+    "description": "Beside the name: role chips, a status."
+   },
+   {
+    "name": "sub",
+    "type": "any",
+    "description": "In place of the handle line."
+   },
+   {
+    "name": "trailing",
+    "type": "any"
+   },
+   {
+    "name": "actions",
+    "type": "any"
+   }
+  ]
  },
  "LpPhoneInput": {
   "props": [
@@ -14547,6 +15297,12 @@
     ]
    },
    {
+    "name": "weekStartsOn",
+    "type": "0 | 3 | 1 | 2 | 4 | 5 | 6 | undefined",
+    "required": false,
+    "description": "First column of the grid: 0 Sunday … 6 Saturday. Defaults to lpConfig's `time.weekStart`, else Sunday."
+   },
+   {
     "name": "labels",
     "type": "Partial<CalendarLabels> | undefined",
     "required": false
@@ -14842,6 +15598,75 @@
     "empty",
     "fill",
     "text"
+   ]
+  }
+ },
+ "LpRatingSummary": {
+  "props": [
+   {
+    "name": "counts",
+    "type": "number[] | Record<number, number>",
+    "required": true,
+    "description": "How many ratings each score got, by score: `{ 5: 41, 4: 12, … }`, or an array from the top score down."
+   },
+   {
+    "name": "max",
+    "type": "number | undefined",
+    "required": false,
+    "default": "5",
+    "description": "The highest score."
+   },
+   {
+    "name": "average",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The average as the server has it; worked out from `counts` when unset."
+   },
+   {
+    "name": "delta",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "Change against the previous period (a number is signed)."
+   },
+   {
+    "name": "selected",
+    "type": "number | null | undefined",
+    "required": false,
+    "default": "null",
+    "description": "The score marked as picked (the reviews are filtered to it)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<RatingSummaryLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<RatingSummaryPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, score (the left block), average, stars, total, bars, bar, track, fill, count."
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[score: number]"
+   }
+  ],
+  "slots": [],
+  "ui": {
+   "key": "ratingSummary",
+   "parts": [
+    "root",
+    "score",
+    "average",
+    "stars",
+    "total",
+    "bars",
+    "bar",
+    "track",
+    "fill",
+    "count"
    ]
   }
  },
@@ -16124,16 +16949,23 @@
    },
    {
     "name": "level",
-    "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | undefined",
+    "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | \"eyebrow\" | undefined",
     "required": false,
     "default": "\"md\"",
-    "description": "Visual size. Independent of `as`, see the note above.",
+    "description": "Visual size. Independent of `as`, see the note above. `eyebrow` is the\nsmall capitals label over a group (12px, 0.08em tracking, a 14px icon):\nLpStatGroup's heading, a list's group name, a settings group.",
     "choices": [
      "md",
      "sm",
      "lg",
-     "xl"
+     "xl",
+     "eyebrow"
     ]
+   },
+   {
+    "name": "count",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "A count after the title, muted: how many rows the group holds. Numbers\nare grouped in the locale and roll when they change. The `meta` slot\ntakes anything richer (a badge, a status dot)."
    },
    {
     "name": "as",
@@ -16153,7 +16985,7 @@
     "name": "ui",
     "type": "Partial<Record<SectionPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, title, description, actions."
+    "description": "Classes for the parts: root, title, description, actions, count."
    }
   ],
   "events": [],
@@ -16185,7 +17017,8 @@
     "root",
     "title",
     "description",
-    "actions"
+    "actions",
+    "count"
    ]
   }
  },
@@ -17454,6 +18287,12 @@
     "description": "Icons only (v-model:compact): each row's name, count and the pages under\nit move into a card beside the icon. With `resizable` the person decides,\nand the choice is remembered under `persist`."
    },
    {
+    "name": "compactLabels",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "With `compact`: each row is a tile, its icon over a short label, in an\n84px rail (the labelled rail), instead of a bare icon with its name in a\ncard. For a nav of ten to twenty sections where icons alone make people\nhover to find their way. Labels truncate; keep them to a word."
+   },
+   {
     "name": "resizable",
     "type": "boolean | undefined",
     "required": false,
@@ -17635,6 +18474,12 @@
     "description": "Icons only, each row's name in a card beside it."
    },
    {
+    "name": "labelled",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "With `compact`: each row a tile, its icon over a short label (the labelled rail)."
+   },
+   {
     "name": "pinnable",
     "type": "boolean | undefined",
     "required": false,
@@ -17724,6 +18569,12 @@
     "name": "compact",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "labelled",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "With `compact`: a tile, the icon over a short label, instead of the icon alone."
    },
    {
     "name": "group",
@@ -18902,6 +19753,17 @@
     ]
    },
    {
+    "name": "variant",
+    "type": "\"tile\" | \"plain\" | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "`plain` (the default outside a group): a caps label over a mono figure,\nno surface of its own. `tile`: a block on the inset fill with the tile's\ncorner, the label in sentence case at 12px (icon beside it), the figure\nat 28px in the UI font with tabular digits, the delta under the figure\nand the hint under that. Inside an LpStatGroup the default is `tile`.",
+    "choices": [
+     "tile",
+     "plain"
+    ]
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<StatPart, string>> | undefined",
     "required": false,
@@ -18940,6 +19802,84 @@
     "delta",
     "trend",
     "hint"
+   ]
+  }
+ },
+ "LpStatGroup": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The eyebrow over the tiles (written as given; shown in capitals)."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Iconify name before the title."
+   },
+   {
+    "name": "description",
+    "type": "string | undefined",
+    "required": false,
+    "description": "One quiet line under the title: the period, the scope."
+   },
+   {
+    "name": "columns",
+    "type": "3 | 1 | 2 | 4 | undefined",
+    "required": false,
+    "description": "Tiles per row when the group is wide enough: 2, 3 or 4. Unset, as many\nas there are tiles, up to 4 (one row of three is three columns, not four\nwith a gap). Measured on the group's own width (a container query), so a\nnarrow group stacks two to a row, then one, wherever it sits."
+   },
+   {
+    "name": "surface",
+    "type": "\"none\" | \"card\" | undefined",
+    "required": false,
+    "default": "\"card\"",
+    "description": "`card`: the group on its own raised card; `none`: just the heading and the grid.",
+    "choices": [
+     "none",
+     "card"
+    ]
+   },
+   {
+    "name": "as",
+    "type": "\"h2\" | \"h3\" | \"h4\" | \"p\" | undefined",
+    "required": false,
+    "default": "\"h3\"",
+    "description": "The heading element (the outline), as on LpSection.",
+    "choices": [
+     "h2",
+     "h3",
+     "h4",
+     "p"
+    ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<StatGroupPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, grid."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "any",
+    "description": "The stats (LpStat), tiles by default."
+   },
+   {
+    "name": "actions",
+    "type": "any",
+    "description": "Beside the heading, on the right: a period switch, a link."
+   }
+  ],
+  "ui": {
+   "key": "statGroup",
+   "parts": [
+    "root",
+    "grid"
    ]
   }
  },
@@ -20242,6 +21182,22 @@
     "required": false,
     "default": "false",
     "description": "Every tab can be closed (or set `closable` on a tab): its right-click\nmenu (also Shift+F10 / the menu key) gains Close, Close others and\nClose to the right, beside the tab's own `menu`, and each emits `close`\nonce per tab, which the app removes. Words: scope \"menu\"."
+   },
+   {
+    "name": "overflow",
+    "type": "\"scroll\" | \"more\" | undefined",
+    "required": false,
+    "default": "\"scroll\"",
+    "description": "What happens when the tabs do not fit. `scroll` (the default): the row\nscrolls sideways. `more`: the tabs that do not fit move, in order, into a\n\"More\" button at the end of the row, with their labels; when the open\ntab is one of them the button wears its name and the marker. Reach for\nthis before `compact`: a row of bare icons makes people guess. The tabs\ntake the width they are given (in a flex row, give them `flex-1 min-w-0`).",
+    "choices": [
+     "scroll",
+     "more"
+    ]
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TabsLabels> | undefined",
+    "required": false
    }
   ],
   "events": [
@@ -21422,8 +22378,8 @@
     "name": "hourCycle",
     "type": "12 | 24 | undefined",
     "required": false,
-    "default": "24",
-    "description": "24 or 12-hour clock, independent of the browser locale."
+    "default": "undefined",
+    "description": "24 or 12-hour clock, independent of the browser locale. Defaults to lpConfig's `time.hourCycle`, else 24."
    },
    {
     "name": "locale",
@@ -21539,8 +22495,8 @@
     "name": "hourCycle",
     "type": "12 | 24 | undefined",
     "required": false,
-    "default": "24",
-    "description": "24 or 12-hour clock for the readout, independent of the browser locale."
+    "default": "undefined",
+    "description": "24 or 12-hour clock for the readout, independent of the browser locale. Defaults to lpConfig's `time.hourCycle`, else 24."
    },
    {
     "name": "locale",
