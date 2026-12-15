@@ -615,7 +615,9 @@ The page structure it was drawn with, usable under any look:
 - `LpTabs overflow="more"`: tabs without room go into "More", which wears the
   open tab's name.
 - `LpObjectRow` / `LpPersonRow`: rows instead of table lines; `you` and
-  `pinned` keep the reader's own row in view while the list scrolls.
+  `pinned` keep the reader's own row in view while the list scrolls; `menu` opens
+  the row's own menu on a right click anywhere on it, and tooltips in `#meta`
+  answer the pointer above the row's link.
 - `LpFilterBar`: search, up to two inline filters, a "Filters" menu with the
   rest, chips with a cross and Reset.
 - `LpInsight`: a conclusion with its one action.

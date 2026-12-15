@@ -169,3 +169,16 @@ test("hints: news with `when` false leaves no dot on its page until it turns tru
   await page.getByTestId("owner").check()
   await expect(dot("Owner page")).toHaveCount(1)
 })
+
+test("row: a mark in the meta shows its tooltip, a click on it opens the row, a right click anywhere opens the row's menu", async ({ page }) => {
+  const mark = page.getByTestId("row-mark")
+  await mark.hover()
+  await expect(page.getByText("Possible double staff").first()).toBeVisible()
+  await mark.click()
+  await expect(page.getByTestId("row-opened")).toHaveText("1")
+  await page.mouse.move(0, 0)
+  await page.keyboard.press("Escape")
+  await page.getByTestId("rows").locator("[data-lp-person-row]").click({ button: "right", position: { x: 300, y: 20 } })
+  await page.getByRole("menuitem", { name: "Open card" }).click()
+  await expect(page.getByTestId("row-menu")).toHaveText("card")
+})

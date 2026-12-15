@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpChatMessage, LpChatThread, LpDiff, LpFileChips, LpInput, LpMarkdown, LpSelectionActions, LpSidebar, LpTextarea, LpThinkingTrace, createHintSystem, type SelectionActionEvent, type SelectionReplaceEvent } from "../../src"
+import { LpChatMessage, LpChatThread, LpPersonRow, LpTooltip, LpIcon, LpDiff, LpFileChips, LpInput, LpMarkdown, LpSelectionActions, LpSidebar, LpTextarea, LpThinkingTrace, createHintSystem, type SelectionActionEvent, type SelectionReplaceEvent } from "../../src"
+
+const rowOpened = ref(0)
+const rowMenu = ref("")
 
 /* Selection actions inside fields. */
 const note = ref("Pistachio holds the top slot all weekend. Churn it first thing Saturday.")
@@ -85,6 +88,16 @@ const sentFiles = [
       <button type="button" @click="feed(SOURCE.length)">feed-all</button>
       <LpMarkdown :text="streamed" :streaming="streaming" data-testid="md" />
       <LpMarkdown text="[bad](javascript:alert(1)) and <b>not html</b>" data-testid="md-safe" />
+    </section>
+
+    <section data-testid="rows">
+      <LpPersonRow name="Row person" handle="@row" identicon="7" interactive :menu="[{ label: 'Open card', onSelect: () => (rowMenu = 'card') }]" @select="rowOpened++">
+        <template #meta>
+          <LpTooltip content="Possible double staff"><LpIcon name="lucide:triangle-alert" data-testid="row-mark" /></LpTooltip>
+        </template>
+      </LpPersonRow>
+      <p data-testid="row-opened">{{ rowOpened }}</p>
+      <p data-testid="row-menu">{{ rowMenu }}</p>
     </section>
 
     <section>

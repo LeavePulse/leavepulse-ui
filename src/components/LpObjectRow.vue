@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The row's parts, for its `ui` prop, `lpConfig({ ui: { objectRow } })` and `[data-part]` CSS. */
-export type ObjectRowPart = "root" | "leading" | "body" | "title" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "link"
+export type ObjectRowPart = "root" | "leading" | "body" | "title" | "meta" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "link"
 </script>
 
 <script setup lang="ts">
@@ -42,10 +42,12 @@ export type ObjectRowPart = "root" | "leading" | "body" | "title" | "sub" | "con
  *     <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
  *   </LpObjectRow>
  */
-import { computed, getCurrentInstance } from "vue"
+import { computed, defineComponent, getCurrentInstance } from "vue"
+import { isHTMLElement } from "../composables/realm"
 import { useLinkComponent } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import PressSurface from "./PressSurface.vue"
@@ -83,6 +85,10 @@ const props = withDefaults(
     loading?: boolean
     /** Accessible name of the row's link or button, when the title alone does not say what opens. */
     label?: string
+    /** The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button. */
+    menu?: ContextMenuItemDef[]
+    /** Heading of that menu; the title by default. */
+    menuTitle?: string
     /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
@@ -100,7 +106,7 @@ const slots = defineSlots<{
   /** In place of the icon chip: an avatar, a thumbnail. */
   leading?: () => unknown
   title?: () => unknown
-  /** After the title on its line: chips, a badge. */
+  /** After the title on its line: chips, a badge. It sits above the row's link, so its tooltips answer the pointer; a click on it still opens the row. */
   meta?: () => unknown
   sub?: () => unknown
   /** In place of the value: a ring, a status, anything right-aligned. */
@@ -110,6 +116,20 @@ const slots = defineSlots<{
 }>()
 
 const linkComponent = useLinkComponent()
+
+/* Without a menu the row is not wrapped at all: a context-menu root per row of a long list costs for nothing. */
+const Bare = defineComponent({ setup: (_, { slots: inner }) => () => inner.default?.() })
+const shell = computed(() => (props.menu ? LpContextMenu : Bare))
+const shellProps = computed(() => (props.menu ? { items: props.menu, title: props.menuTitle ?? props.title } : {}))
+
+/* A click on the meta (above the link, for its tooltips) opens the row the way the link would, unless it landed on a control of its own. */
+function metaClick(event: MouseEvent) {
+  const target = event.target as Element | null
+  if (!target || target.closest("button, a, input, select, textarea, [role='button']")) return
+  const row = (event.currentTarget as Element).closest("[data-lp-object-row]")
+  const surface = row ? Array.from(row.children).find((child) => child.getAttribute("data-part") === "link") : null
+  if (isHTMLElement(surface)) surface.click()
+}
 const link = computed(() => (props.disabled ? null : resolveLink(linkComponent.value, { to: props.to, href: props.href })))
 const instance = getCurrentInstance()
 const pressable = computed(() => !props.disabled && !link.value && (props.interactive || !!instance?.vnode.props?.onSelect))
@@ -129,6 +149,7 @@ const ui = useUi<ObjectRowPart>(
     leading: "relative flex shrink-0 items-center",
     body: "min-w-0 flex-1",
     title: "flex min-w-0 items-center gap-2 text-sm font-medium text-ink",
+    meta: "relative z-[2] inline-flex min-w-0 shrink-0 items-center gap-2",
     sub: "mt-0.5 truncate text-xs text-muted",
     content: `${props.title || slots.title || props.sub || slots.sub ? "mt-1 " : ""}whitespace-pre-line break-words text-sm text-muted-strong`,
     trailing: "flex shrink-0 flex-col items-end text-right",
@@ -147,6 +168,7 @@ const chip = computed(() => {
 </script>
 
 <template>
+  <component :is="shell" v-bind="shellProps">
   <div
     v-bind="rest"
     :class="rootClass"
@@ -180,7 +202,7 @@ const chip = computed(() => {
       <template v-else>
         <div v-if="title || $slots.title || $slots.meta || !$slots.default" :class="ui.title" data-part="title">
           <span class="min-w-0 truncate"><slot name="title">{{ title }}</slot></span>
-          <slot name="meta" />
+          <span v-if="$slots.meta" :class="ui.meta" data-part="meta" @click="metaClick"><slot name="meta" /></span>
         </div>
         <p v-if="sub || $slots.sub" :class="ui.sub" data-part="sub">
           <slot name="sub">{{ sub }}</slot>
@@ -200,4 +222,5 @@ const chip = computed(() => {
       <slot name="actions" />
     </div>
   </div>
+  </component>
 </template>

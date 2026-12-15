@@ -28,6 +28,7 @@ import { computed, getCurrentInstance, useAttrs } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import type { UiOverrides } from "../composables/useUi"
 import LpAvatar from "./LpAvatar.vue"
+import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpObjectRow, { type ObjectRowPart } from "./LpObjectRow.vue"
 import type { LinkTarget } from "./link"
 import type { ToneName } from "./tone"
@@ -59,6 +60,10 @@ const props = withDefaults(
     size?: "sm" | "md" | "lg"
     loading?: boolean
     labels?: Partial<PersonRowLabels>
+    /** The row's own right-click menu (long-press on touch), opened anywhere on the row. */
+    menu?: ContextMenuItemDef[]
+    /** Heading of that menu; the name by default. */
+    menuTitle?: string
     /** LpObjectRow's parts, handed to it as they are. */
     /* lp-ui: none — the row is LpObjectRow, whose parts this `ui` reaches */
     ui?: UiOverrides<ObjectRowPart>
@@ -103,6 +108,8 @@ const hasSelect = computed(() => !!instance?.vnode.props?.onSelect)
     :size="size"
     :loading="loading"
     :ui="ui"
+    :menu="menu"
+    :menu-title="menuTitle"
     :data-you="you || undefined"
     data-lp-person-row
     @select="emit('select')"
