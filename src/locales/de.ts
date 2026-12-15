@@ -652,6 +652,7 @@ export const de: KitLabels = {
   thinkingTrace: {
     thinking: "Denkt nach",
     thoughtFor: "{time} nachgedacht",
+    steps: "Schritte: {count}",
     show: "Schritte zeigen",
     hide: "Schritte ausblenden",
     copy: "Schritte kopieren",
@@ -664,6 +665,7 @@ export const de: KitLabels = {
     full: "Dateilimit erreicht: {limit}",
     overLimit: "Dateilimit ist {limit}: {n} darüber",
   },
+  chatThread: { jumpToLatest: "Zu den neuesten", loadingOlder: "Ältere Nachrichten werden geladen", thread: "Nachrichten" },
   chatComposer: {
     placeholder: "Nachricht …",
     send: "Senden",
@@ -888,7 +890,7 @@ export const de: KitLabels = {
     studio: "Design-Editor",
     openStudio: "Design-Editor …",
   },
-  time: { d: "T", h: "Std.", m: "Min.", s: "s" },
+  time: { d: "T", h: "Std.", m: "Min.", s: "s", ms: "ms" },
   toast: { dismiss: "Schließen", copy: "Nachricht kopieren", copied: "Kopiert" },
   editor: {
     placeholder: "/ für Blöcke eingeben",

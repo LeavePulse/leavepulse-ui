@@ -15,7 +15,8 @@ const props = defineProps<NodeViewProps>()
 const id = computed(() => String(props.node.attrs.id))
 const host = computed(() => storageOf(props.editor)?.host().value ?? null)
 const file = computed(() => host.value?.file(id.value))
-const chip = ref<InstanceType<typeof FileChip> | null>(null)
+/* FileChip is generic over its file, so its instance type is spelled out: what it exposes. */
+const chip = ref<{ el: HTMLElement | null; open: () => void; openMenu: () => void } | null>(null)
 
 // The chip as drawn, for the ghost it leaves when it is deleted from the text.
 watch(

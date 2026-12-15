@@ -96,3 +96,44 @@ describe("news and a newcomer", () => {
     ])).toBe("2026-10-01")
   })
 })
+
+describe("news for some people only", () => {
+  const records = () => ({ [hintKey.page("news-page")]: { state: "seen" as const, dismissed: false, count: 0, updatedAt: "2026-11-01T10:00:00Z" } })
+
+  test("an item whose `when` is false is not unread, not shown, not listed, and stays unread through readNews", async () => {
+    let owner = false
+    const items: HintNews[] = [
+      { id: "n.all", date: "2026-12-01", page: "news-page", text: "For everyone." },
+      { id: "n.owner", date: "2026-12-02", page: "news-page", text: "Owner page.", when: () => owner },
+    ]
+    const s = createHintSystem({ features: {}, news: items, page: () => "news-page", storage: { load: records, save: () => {} } })
+    await s.load()
+    expect(s.unreadNews().map((n) => n.id)).toEqual(["n.all"])
+    expect(s.unreadNews("news-page").map((n) => n.id)).toEqual(["n.all"])
+    expect(s.newsItem("n.owner")).toBeUndefined()
+    expect(s.visibleNews().map((n) => n.id)).toEqual(["n.all"])
+    expect(await s.showNews("n.owner")).toBe("unknown")
+    s.readNews("news-page")
+    expect(s.state.records.has(hintKey.news("n.all"))).toBe(true)
+    expect(s.state.records.has(hintKey.news("n.owner"))).toBe(false)
+    owner = true
+    expect(s.unreadNews().map((n) => n.id)).toEqual(["n.owner"])
+    expect(s.visibleNews().map((n) => n.id)).toEqual(["n.owner", "n.all"])
+    expect(s.newsItem("n.owner")?.text).toBe("Owner page.")
+  })
+
+  test("`newsVisible` applies to every item, beside each item's own `when`", async () => {
+    const reach = new Set(["open"])
+    const items: HintNews[] = [
+      { id: "n.open", date: "2026-12-01", page: "open", text: "Open page." },
+      { id: "n.closed", date: "2026-12-02", page: "closed", text: "Closed page." },
+      { id: "n.off", date: "2026-12-03", page: "open", text: "Switched off.", when: () => false },
+    ]
+    const s = createHintSystem({ features: {}, news: items, page: () => "open", storage: { load: records, save: () => {} }, newsVisible: (n) => reach.has(n.page) })
+    await s.load()
+    expect(s.unreadNews().map((n) => n.id)).toEqual(["n.open"])
+    expect(s.unreadNews("closed")).toEqual([])
+    reach.add("closed")
+    expect(s.unreadNews("closed").map((n) => n.id)).toEqual(["n.closed"])
+  })
+})

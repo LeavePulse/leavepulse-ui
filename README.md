@@ -609,7 +609,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-231 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+235 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (48)</summary>
@@ -798,12 +798,16 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>AI</b> (6)</summary>
+<summary><b>AI</b> (10)</summary>
 
 - `LpAgentStatus`: What an assistant is up to, as a mark and a line: thinking, searching, writing, waiting on the person, done or failed.
 - `LpChatComposer`: Where a message to an assistant (or a person) is written: a box that grows with the text, files attached by the clip, a paste or a drop, and a send button that turns into stop while the answer is c…
+- `LpChatMessage`: One turn of a chat: the person's own on one side, the assistant's or someone else's on the other, with who wrote it, when, the files sent with it, and room for its actions, status and the assistant…
+- `LpChatThread`: A chat's turns in a column that keeps the newest in view: put LpChatMessage turns (or anything) in it, and give it a height.
 - `LpContextMeter`: How full an AI chat's context window is, and with what: a field of dots, one per `per` tokens (20 × 10 by default), where each kind of content (system prompt, tools, messages, files) fills its own…
+- `LpFileChips`: Files that were sent, shown with the same chips the composer and the textarea show while they are attached: a sent message's files, a ticket's attachments, a document's uploads.
 - `LpGhostInput`: A field that offers the rest of the line as you type, greyed after the caret: a search that knows the common queries, a commit message, a command, a prompt to an assistant.
+- `LpMarkdown`: Markdown for chat text, safe to feed while it streams in: an assistant's answer drawn as it arrives, a message from history, a short help text.
 - `LpSelectionActions`: AI actions on selected text: select a phrase and a small pill appears under it (above it when there is no room below) with what can be done to it, Explain, Improve, and more behind a chevron.
 - `LpThinkingTrace`: How an assistant got to its answer, step by step, then out of the way.
 

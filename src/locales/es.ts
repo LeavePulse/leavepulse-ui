@@ -652,6 +652,7 @@ export const es: KitLabels = {
   thinkingTrace: {
     thinking: "Pensando",
     thoughtFor: "Pensó durante {time}",
+    steps: "Pasos: {count}",
     show: "Mostrar pasos",
     hide: "Ocultar pasos",
     copy: "Copiar pasos",
@@ -664,6 +665,7 @@ export const es: KitLabels = {
     full: "Límite de archivos alcanzado: {limit}",
     overLimit: "El límite de archivos es {limit}: sobran {n}",
   },
+  chatThread: { jumpToLatest: "Ir a lo último", loadingOlder: "Cargando mensajes anteriores", thread: "Mensajes" },
   chatComposer: {
     placeholder: "Mensaje…",
     send: "Enviar",
@@ -888,7 +890,7 @@ export const es: KitLabels = {
     studio: "Editor de temas",
     openStudio: "Editor de temas…",
   },
-  time: { d: "d", h: "h", m: "min", s: "s" },
+  time: { d: "d", h: "h", m: "min", s: "s", ms: "ms" },
   toast: { dismiss: "Cerrar", copy: "Copiar mensaje", copied: "Copiado" },
   editor: {
     placeholder: "Escribe / para ver los bloques",

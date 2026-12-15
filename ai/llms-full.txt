@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.123.0
+# @leavepulse/ui 0.124.1
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -1713,6 +1713,117 @@ Example (ChatComposer):
 </div>
 ```
 
+## LpChatMessage
+
+import { LpChatMessage } from "@leavepulse/ui"
+
+Section: AI
+
+One turn of a chat: the person's own on one side, the assistant's or
+someone else's on the other, with who wrote it, when, the files sent with
+it, and room for its actions, status and the assistant's reasoning.
+
+  <LpChatMessage side="mine" :text="draft.text" :files="draft.files" :time="sentAt" />
+  <LpChatMessage side="assistant" :author="bot" :text="answer" :streaming="!done">
+    <template #trace><LpThinkingTrace :steps="steps" live :done="done" /></template>
+    <template #actions><LpCopyButton :value="answer" /></template>
+  </LpChatMessage>
+
+- `mine` sits at the end in a brand-tinted bubble, without an avatar;
+  `assistant` reads full width as page text, beside its mark; `other` is a
+  bubble at the start with the person's avatar and name.
+- The text is Markdown (LpMarkdown, `streaming` passed on) unless `plain`;
+  the default slot draws the body yourself. Files show as LpFileChips.
+- `continued` (the same author's next turn) drops the avatar and the name,
+  keeping the column, so a run of turns reads as one.
+- `#trace` sits above the body (LpThinkingTrace), `#status` under it ("Sent",
+  "Failed, retry"), `#actions` in a row under the turn, shown on hover and
+  focus for finished turns and always on touch; `#avatar`, `#name` and
+  `#time` replace those.
+- The time is the clock, in the app's zone and hour cycle (`lpConfig({ time })`),
+  with the full date on hover.
+- A new turn rises and fades in on mount (none under reduced motion).
+
+Props:
+- side?: ChatMessageSide = "other" — Whose turn: the reader's own, the assistant's, or another person's.
+- author?: ChatAuthor = undefined — Who wrote it: name and picture. Not shown on `mine`.
+- text?: string = "" — The message, as Markdown (or plain text with `plain`).
+- streaming?: boolean = false — The text is still arriving (LpMarkdown's `streaming`): caret, partial marks read as meant, actions held back.
+- plain?: boolean = false — Draw the text as it is, without Markdown.
+- files?: readonly ChipFile[] = [] — Files sent with it: Files in hand or sent ones (`{ name, size?, type?, url? }`).
+- time?: string | number | Date = undefined — When it was sent: a Date, an ISO string or epoch ms.
+- continued?: boolean = false — The same author's next turn: no avatar and name, the column kept.
+- failed?: boolean = false — Something went wrong with it (not sent, the answer failed): the bubble takes the danger tone.
+- ui?: Partial<Record<ChatMessagePart, string>> — Classes for the parts: root, avatar, column, meta, name, time, bubble, body, files, actions, status.
+
+Slots: #avatar { author: ChatAuthor | undefined; }; #name { author: ChatAuthor | undefined; }; #time { time: number; clock: string; }; #trace; #default; #status; #actions
+
+Parts (`ui` prop, lpConfig({ ui: { chatMessage } }), [data-part]): root, avatar, column, meta, name, time, bubble, body, files, actions, status
+
+Example (ChatMessage):
+```vue
+<div class="flex w-[36rem] max-w-full flex-col gap-4">
+  <LpChatMessage side="mine" text="Who covers Saturday, and what do we churn first?" :files="files" :time="Date.now() - 120000" />
+  <LpChatMessage side="assistant" :author="{ name: 'Helper', icon: 'lucide:sparkles' }" :text="answer" :streaming="streaming" :time="Date.now() - 60000">
+    <template #trace><LpThinkingTrace :steps="steps" done :seconds="streaming ? undefined : null" /></template>
+    <template #actions><LpCopyButton :value="answer" size="xs" /></template>
+  </LpChatMessage>
+  <LpChatMessage side="other" :author="{ name: 'Mira' }" text="I can take the morning." :time="Date.now()" />
+  <LpChatMessage side="other" :author="{ name: 'Mira' }" text="Back by noon." continued />
+  <div><LpButton size="xs" variant="soft" :disabled="streaming" @click="replay()">Stream the answer again</LpButton></div>
+</div>
+```
+
+## LpChatThread
+
+import { LpChatThread } from "@leavepulse/ui"
+
+Section: AI
+
+A chat's turns in a column that keeps the newest in view: put LpChatMessage
+turns (or anything) in it, and give it a height.
+
+  <LpChatThread class="h-[60vh]" :has-older="more" :load-older="fetchEarlier">
+    <LpChatMessage v-for="m in messages" :key="m.id" v-bind="m" />
+  </LpChatThread>
+
+- It sticks to the bottom: while an answer streams in (the content grows)
+  it follows the last line. Scrolling up, even a little past `threshold`,
+  lets go, so a reader going back is not pulled down; reaching the bottom
+  again sticks once more.
+- Let go, a "Jump to latest" button rises over the bottom edge and scrolls
+  down smoothly (End does the same with focus in the thread).
+- `loadOlder` is called when the reader nears the top while `hasOlder`;
+  the turns it adds above are kept out of the way: what was on screen
+  stays where it was. A loader shows above while it works.
+- Opens at the bottom. `scrollToBottom()` and `stuck` are exposed.
+- The list is a `log` region (`aria-live` polite): new turns are read out,
+  streaming ones once their text settles (LpChatMessage is `aria-busy`).
+
+Props:
+- hasOlder?: boolean = false — More turns exist above the first one shown.
+- loadOlder?: (() => unknown) = undefined — Fetch and add the turns above; the thread waits for it and keeps the reader's place.
+- threshold?: number = 48 — Px from the bottom that still counts as at the bottom, 0..400.
+- olderAt?: number = 160 — Px from the top where `loadOlder` is called, 0..2000.
+- labels?: Partial<ChatThreadLabels>
+- ui?: Partial<Record<ChatThreadPart, string>> — Classes for the parts: root, scroller, list, older (the loader on top), jump (the button).
+
+Events: stuck [stuck: boolean]
+
+Slots: #default
+
+Parts (`ui` prop, lpConfig({ ui: { chatThread } }), [data-part]): root, scroller, list, older, jump
+
+Example (ChatThread):
+```vue
+<div class="flex w-[34rem] max-w-full flex-col gap-3">
+  <LpChatThread class="h-80 rounded-card border border-line" :has-older="hasOlder" :load-older="loadOlder">
+    <LpChatMessage v-for="t in turns" :key="t.id" :side="t.side" :text="t.text" :streaming="t.streaming" :author="t.side === 'assistant' ? { name: 'Helper', icon: 'lucide:sparkles' } : undefined" />
+  </LpChatThread>
+  <div><LpButton size="xs" variant="soft" :disabled="busy" @click="ask()">Ask (streams an answer)</LpButton></div>
+</div>
+```
+
 ## LpCheckbox
 
 import { LpCheckbox } from "@leavepulse/ui"
@@ -2998,6 +3109,12 @@ after an edit, a config in the audit log, a migration's preview before Apply.
   A screen reader hears each line's change as "added" / "removed".
 - Unfolded lines and a switch of view fade in. The right-click menu copies
   either side, shows every line, and switches the view.
+- `prose` is for text people wrote rather than code (a form field, a task's
+  description): the body font, and long lines wrap at word boundaries
+  instead of scrolling sideways. `wrap` sets the wrapping on its own; code
+  keeps one line per row and scrolls, as an editor shows it.
+
+  <LpDiff :before="saved.description" :after="draft.description" prose />
 
 Props:
 - before: string
@@ -3009,6 +3126,8 @@ Props:
 - sideLabels?: boolean = false — Name the two sides, apart from the title: over each column in split view, and as a − / + legend in unified view. "Before" and "After" from the labels unless `beforeLabel` / `afterLabel` say what they are ("Saved", "Draft"); giving either turns this on.
 - beforeLabel?: string = undefined
 - afterLabel?: string = undefined
+- prose?: boolean = false — Text people wrote, not code: the body font, and long lines wrap (unless `wrap` is false).
+- wrap?: boolean = undefined — Long lines wrap instead of scrolling sideways. Default: on with `prose`, off for code.
 - labels?: Partial<DiffLabels>
 - ui?: Partial<Record<DiffPart, string>> — Classes per part: root, header (the bar on top), title, summary (the +/− counts), toggle (the unified / split switch), body (the scrolling code), legend (which mark is which side), table, sides (the split view's side names), row, gutter (a line number), mark (the + or −), line (a line's text), gap (the button that unfolds unchanged lines).
 
@@ -3016,7 +3135,10 @@ Parts (`ui` prop, lpConfig({ ui: { diff } }), [data-part]): root, header, title,
 
 Example (Diff):
 ```vue
-<LpDiff :before="before" :after="after" title="server.properties" toggle :context="1" class="w-[40rem] max-w-full" />
+<div class="flex w-[40rem] max-w-full flex-col gap-4">
+  <LpDiff :before="before" :after="after" title="server.properties" toggle :context="1" />
+  <LpDiff :before="proseBefore" :after="proseAfter" title="Task description" prose side-labels before-label="Saved" after-label="Draft" />
+</div>
 ```
 
 ## LpDisclosure
@@ -3731,6 +3853,42 @@ Props:
 - ui?: Partial<Record<FieldNoticePart, string>> — Classes for the note's parts: root (the floating box), icon, message.
 
 Parts (`ui` prop, lpConfig({ ui: { fieldNotice } }), [data-part]): root, icon, message
+
+## LpFileChips
+
+import { LpFileChips } from "@leavepulse/ui"
+
+Section: AI
+
+Files that were sent, shown with the same chips the composer and the
+textarea show while they are attached: a sent message's files, a ticket's
+attachments, a document's uploads.
+
+  <LpFileChips :files="message.files" />
+  <LpFileChips :files="[{ name: 'shot.png', type: 'image/png', size: 48213, url }]" />
+
+- A file is a `File` in hand or a sent one, `{ name, size?, type?, url?, key? }`.
+  A picture shows its thumbnail (an object URL made and let go here for a
+  File, its `url` for a sent one); anything else shows the file icon.
+- Read-only: no remove button and no edit. Click, Enter or Space opens a
+  picture large, paging through the row's pictures; right-click (or
+  Shift+F10) opens, copies the picture and downloads (a sent file through
+  its `url`).
+- `preview(file)` gives the thumbnail URL instead, for a server that keeps a
+  small copy apart from the original.
+- Chips fade and scale in as files are added to the row, the row folds open
+  with its first one (so streamed attachments ease in).
+
+Props:
+- files: readonly ChipFile[] — The files, in order.
+- preview?: ((file: ChipFile) => string | undefined) — The thumbnail's URL for a file; by default its own picture (none for a file that is not one).
+- labels?: Partial<FileChipsLabels>
+- ui?: Partial<Record<FileChipPart, string>> — Classes for the parts: files (the row), file (one chip), thumb, fileIcon, fileName, fileSize, remove.
+
+Example (FileChips):
+```vue
+<LpFileChips :files="files" class="w-[30rem] max-w-full" />
+```
 
 ## LpFileTree
 
@@ -4490,7 +4648,7 @@ It must never cost the page itself. Any error thrown inside (a tour step's
 off for the session and is logged once; the page under it keeps working.
 
 Props:
-- system: { state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; news: ({ id: string; date: string; page: string; text: string; feature?: string | undefined; } | null)[]; page: string; }; offer: { kind: "tour" | "assigned"; page: string; } | { kind: "news"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: "nudge"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: "tip"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => Promise<HintNewsShown>; newsItem: (id: string) => HintNews | undefined; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: "show" | "later" | "never"): void; }
+- system: { state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; news: ({ id: string; date: string; page: string; text: string; feature?: string | undefined; when?: (() => boolean) | undefined; } | null)[]; page: string; }; offer: { kind: "tour" | "assigned"; page: string; } | { kind: "news"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; when?: (() => boolean) | undefined; }[]; } | { kind: "nudge"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: "tip"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: "top" | "bottom" | "left" | "right" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => Promise<HintNewsShown>; newsItem: (id: string) => HintNews | undefined; visibleNews: (page?: string | undefined) => HintNews[]; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: "show" | "later" | "never"): void; }
 - labels?: Partial<HintsLabels>
 
 Example (Hints):
@@ -5902,6 +6060,57 @@ Example (MapPicker):
 <div class="w-full max-w-xl">
   <LpMapPicker v-model="point" :zoom="14" height="18rem" />
   <p class="mt-2 text-xs text-muted">{{ point.lat.toFixed(5) }}, {{ point.lon.toFixed(5) }}</p>
+</div>
+```
+
+## LpMarkdown
+
+import { LpMarkdown } from "@leavepulse/ui"
+
+Section: AI
+
+Markdown for chat text, safe to feed while it streams in: an assistant's
+answer drawn as it arrives, a message from history, a short help text.
+
+  <LpMarkdown :text="answer" :streaming="!finished" />
+  <LpMarkdown :text="message">
+    <template #mention="{ text }"><LpPersonChip :name="text.slice(1)" /></template>
+    <template #link="{ href, text }"><RouterLink :to="href">{{ text }}</RouterLink></template>
+  </LpMarkdown>
+
+- Paragraphs, headings, lists (nested), quotes, fenced code, rules; bold,
+  italic, struck, inline code, links, bare URLs and @mentions. No HTML: the
+  text is drawn as text, so nothing in it can become markup, and a link
+  that is not http(s), mailto, tel or a path is drawn as its words only.
+- `streaming`: the end of a text still arriving is read as meant (a fence
+  not yet closed is a code block, `**bol` is already bold, a half-written
+  link shows its words), a caret blinks after the last word, and each new
+  block fades in. The same text, finished, reads as Markdown does.
+- `#` is drawn as h3 by default (`headingLevel`): a message is part of a
+  page, and h1 and h2 belong to the page. Deeper ones follow, down to h6.
+- Code blocks are LpCodeBlock (highlighted when the kit knows the language,
+  with a copy button); `#code` draws them yourself.
+- `#link` and `#mention` draw links and mentions your way (a router link,
+  a person's chip); `mention` sets what a mention looks like.
+
+Props:
+- text: string — The Markdown source.
+- streaming?: boolean = false — The text is still arriving: read its end as meant, show the caret, fade new blocks in.
+- headingLevel?: number = 3 — The element `#` is drawn as: 1..6, 3 by default; deeper headings follow, capped at h6.
+- breaks?: boolean = true — A single line break inside a paragraph breaks the line (chat). Off, it is a space (documents).
+- mention?: false | RegExp = undefined — What a mention looks like, matched where a word starts. False: no mentions. Default `@name`.
+- linkTarget?: "_blank" | "_self" = undefined — Where links open. Default a new tab for addresses with a scheme, the same tab for paths.
+- ui?: Partial<Record<MarkdownPart, string>> — Classes for the parts: root, paragraph, heading, list, item, quote, code (a fenced block's frame), inlineCode, link, mention, rule, caret.
+
+Slots: #link MarkdownLinkSlot; #mention MarkdownMentionSlot; #code MarkdownCodeSlot
+
+Parts (`ui` prop, lpConfig({ ui: { markdown } }), [data-part]): root, paragraph, heading, list, item, quote, code, inlineCode, link, mention, rule, caret
+
+Example (Markdown):
+```vue
+<div class="flex w-[34rem] max-w-full flex-col gap-3">
+  <div><LpButton size="xs" variant="soft" :disabled="streaming" @click="stream()">Stream it in</LpButton></div>
+  <LpMarkdown :text="text" :streaming="streaming" />
 </div>
 ```
 
@@ -9411,6 +9620,12 @@ Explain, Improve, and more behind a chevron.
   pill; ← → move between actions, Enter or Space runs one, Escape closes the
   pill (aborting an action at work) and gives focus and the selection back.
 - Right-click on the selection (Shift+F10): the same actions, and Copy.
+- Text fields inside the host (LpTextarea, LpInput, any textarea or text
+  input) work too: the pill sits at the selected words, measured from a
+  mirror of the field, and the new text replaces just that fragment as
+  typing would (on the field's undo stack, with an `input` event, so its
+  v-model hears it), left selected. The events carry `from`, `to` and the
+  `field`, so an app can also do the replacing itself.
 - The pill is placed with floating-ui and grows into its new shape (more
   actions, the note) with the kit's medium duration; under reduced motion
   everything lands at once.
@@ -9439,6 +9654,10 @@ Example (SelectionActions):
 <div class="flex w-96 flex-col gap-3">
   <p class="text-xs text-muted">Select a few words below.</p>
   <LpSelectionActions v-model:text="text" :actions="actions" :think="think" :stagger="stagger" class="text-sm leading-6 text-ink" />
+  <p class="text-xs text-muted">Or select words in a field.</p>
+  <LpSelectionActions :actions="actions" :think="think">
+    <LpTextarea v-model="draft" label="Task description" :rows="3" />
+  </LpSelectionActions>
 </div>
 ```
 
@@ -12274,6 +12493,7 @@ How an assistant got to its answer, step by step, then out of the way.
 
   <LpThinkingTrace :steps="['Reading the question', 'Checking the calendar', 'Drafting a reply']" />
   <LpThinkingTrace :steps="live" live :done="finished" />      steps fed as they come
+  <LpThinkingTrace :steps="saved" done :seconds="null" />       restored: "Steps: 3"
 
 - Steps arrive one at a time on a rail of bullets, `interval` ms apart
   (1100 by default): each fades and rises into place, the newest one's
@@ -12292,7 +12512,7 @@ Props:
 - interval?: number = 1100 — Ms between two steps arriving when the trace paces itself, 500..2400. Ignored with `live`.
 - live?: boolean = false — The caller feeds the steps as they happen: each shows when it is in `steps`, and `done` ends the run.
 - done?: boolean = false — The run is over: show every step and fold. Without `live` the run also ends by itself, one interval after the last step.
-- seconds?: number — The run's length in seconds for "Thought for", 0..3600. Default: measured from mount (or `replay()`) to the end.
+- seconds?: number | null — The run's length in seconds for "Thought for", 0..3600. Default: measured from mount (or `replay()`) to the end. `null`: the length is not known (a turn restored from history), and the folded line counts the steps instead ("Steps: 4").
 - foldOnDone?: boolean = true — Fold into the one line when the run ends. Off, the steps stay open.
 - labels?: Partial<ThinkingTraceLabels>
 - ui?: Partial<Record<Part, string>>
@@ -12314,6 +12534,7 @@ Example (ThinkingTrace):
     <div><LpButton size="xs" variant="soft" :disabled="feeding" @click="feed()">Feed steps live</LpButton></div>
   </div>
   <LpThinkingTrace :steps="['Read the thread', 'Found the policy']" done :seconds="14" />
+  <LpThinkingTrace :steps="['Read the thread', 'Found the policy', 'Wrote the reply']" done :seconds="null" />
 </div>
 ```
 

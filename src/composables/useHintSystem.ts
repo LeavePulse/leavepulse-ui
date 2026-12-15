@@ -79,6 +79,14 @@ export interface HintNews {
   page: string
   text: string
   feature?: string
+  /**
+   * Whether this person should hear about it, read reactively: news about an
+   * owner-only page is not news to someone who cannot open it. False keeps
+   * the item out of `unreadNews` (so out of the offer and the page bar's dot),
+   * `showNews`, `newsItem` and `readNews`; it stays unread, and turns up if
+   * the answer later becomes true.
+   */
+  when?: () => boolean
 }
 
 export interface HintNudge {
@@ -108,6 +116,12 @@ export interface HintSystemOptions {
   page: () => string
   sessionKey?: string
   timing?: Partial<HintTiming>
+  /**
+   * One visibility rule for every news item, beside each item's own `when`
+   * (both must agree): the app's page reach, for one, so the news list needs
+   * no condition per item. Read reactively.
+   */
+  newsVisible?: (item: HintNews) => boolean
 }
 
 /**
@@ -117,7 +131,7 @@ export interface HintSystemOptions {
  *              text itself (a notification whose body opens in place);
  *   timeout  — its feature never appeared within `timing.newsWait`;
  *   replaced — another `showNews` took over before this one could show;
- *   unknown  — no news item has this id.
+ *   unknown  — no news item has this id, or it is not for this person (`when`, `newsVisible`).
  * Every outcome but `unknown` marks the item read. For anything but `tour`,
  * the text was not shown, and the app can show `item.text` where it is.
  */
@@ -325,8 +339,10 @@ export function createHintSystem(options: HintSystemOptions) {
   // yet it is today. Decided on read, nothing is written.
   let firstSeen = ""
 
+  const visibleNews = (n: HintNews) => (n.when?.() ?? true) && (options.newsVisible?.(n) ?? true)
+
   const unread = (page?: string) =>
-    news.filter((n) => (!page || n.page === page) && n.date >= firstSeen && !state.records.has(newsKey(n.id)) && (!page || !n.feature || showable(n.feature)))
+    news.filter((n) => visibleNews(n) && (!page || n.page === page) && n.date >= firstSeen && !state.records.has(newsKey(n.id)) && (!page || !n.feature || showable(n.feature)))
 
   function readNews(page: string): void {
     for (const n of unread(page)) record(newsKey(n.id), { state: "explained" })
@@ -341,7 +357,7 @@ export function createHintSystem(options: HintSystemOptions) {
 
   function showNews(id: string): Promise<HintNewsShown> {
     const item = news.find((n) => n.id === id)
-    if (!item) return Promise.resolve("unknown")
+    if (!item || !visibleNews(item)) return Promise.resolve("unknown")
     record(newsKey(item.id), { state: "explained" })
     const feature = item.feature
     if (!feature) return Promise.resolve("text")
@@ -523,8 +539,11 @@ export function createHintSystem(options: HintSystemOptions) {
      * LpNotificationFeed does by opening a cut body.
      */
     showNews,
-    /** A news item by id, to show its text where the app is (a feed row). */
-    newsItem: (id: string): HintNews | undefined => news.find((n) => n.id === id),
+    /** A news item by id, to show its text where the app is (a feed row); none when it is not for this person (`when`, `newsVisible`). */
+    newsItem: (id: string): HintNews | undefined => news.find((n) => n.id === id && visibleNews(n)),
+    /** Every news item this person may see (`when`, `newsVisible`), read or not, newest first: a "What's new" list of the app's own. */
+    visibleNews: (page?: string): HintNews[] =>
+      news.filter((n) => visibleNews(n) && (!page || n.page === page)).sort((a, b) => b.date.localeCompare(a.date)),
     pageTitle: (page: string) => pages[page]?.title ?? page,
     readFresh(id: string): void {
       record(featureKey(id), { state: "explained" })

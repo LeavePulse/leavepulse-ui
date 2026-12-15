@@ -50,6 +50,11 @@ export interface SelectionActionEvent {
   action: SelectionAction
   /** The selected text. */
   text: string
+  /** Where it starts and ends: offsets in the field's value, or in the host's text. */
+  from: number
+  to: number
+  /** The text field the selection is in (a textarea or input inside the host); none for selected page text. */
+  field?: HTMLTextAreaElement | HTMLInputElement
   /** Hand the new text (or a promise of it) back: it replaces the selection, as a `run` would. */
   replace: (next: string | Promise<string | null | undefined>) => void
   /** Open the pill into the note (the `#note` slot) instead. */
@@ -63,6 +68,8 @@ export interface SelectionReplaceEvent {
   after: string
   from: number
   to: number
+  /** The text field whose value changed, when the selection was in one. */
+  field?: HTMLTextAreaElement | HTMLInputElement
 }
 </script>
 
@@ -88,6 +95,12 @@ export interface SelectionReplaceEvent {
  *   pill; ← → move between actions, Enter or Space runs one, Escape closes the
  *   pill (aborting an action at work) and gives focus and the selection back.
  * - Right-click on the selection (Shift+F10): the same actions, and Copy.
+ * - Text fields inside the host (LpTextarea, LpInput, any textarea or text
+ *   input) work too: the pill sits at the selected words, measured from a
+ *   mirror of the field, and the new text replaces just that fragment as
+ *   typing would (on the field's undo stack, with an `input` event, so its
+ *   v-model hears it), left selected. The events carry `from`, `to` and the
+ *   `field`, so an app can also do the replacing itself.
  * - The pill is placed with floating-ui and grows into its new shape (more
  *   actions, the note) with the kit's medium duration; under reduced motion
  *   everything lands at once.
@@ -103,6 +116,7 @@ import { useRovingFocus } from "../composables/useRovingFocus"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { isHTMLElement, nodeWindow, usePortalTarget } from "../composables/useView"
 import { useSound } from "../sound/useSound"
+import { fieldSelectionOf, fieldSelectionRect, isTextField, replaceInField, type FieldSelection } from "./fieldSelection"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
@@ -199,6 +213,9 @@ const sound = useSound()
 
 /* The selection the pill is for, kept while focus is in the pill or an action works. */
 let saved: Range | null = null
+/* The same for a selection inside a text field: offsets in its value. */
+let savedField: FieldSelection | null = null
+let dismissedField: FieldSelection | null = null
 const selText = ref("")
 let dismissed: Range | null = null
 let pointerDown = false
@@ -229,8 +246,37 @@ function hostSelection(): Range | null {
   return range
 }
 
+/* A selection inside a text field in the host, if there is a usable one. */
+function fieldSelection(): FieldSelection | null {
+  const active = doc()?.activeElement
+  if (!isTextField(active) || !host.value?.contains(active)) return null
+  return fieldSelectionOf(active)
+}
+const sameField = (a: FieldSelection | null, b: FieldSelection | null) => !!a && !!b && a.field === b.field && a.from === b.from && a.to === b.to
+
 function readSelection() {
   if (props.disabled || phase.value === "thinking" || phase.value === "note" || focusInPill() || rewrite.value) return
+  const inField = fieldSelection()
+  if (inField) {
+    if (pointerDown || sameField(inField, dismissedField)) return
+    dismissedField = null
+    saved = null
+    savedField = inField
+    selText.value = inField.text
+    place?.()
+    if (phase.value !== "actions") {
+      expanded.value = false
+      phase.value = "actions"
+      announce.say(labels.value.hint.replace("{keys}", props.shortcut))
+    }
+    return
+  }
+  const active = doc()?.activeElement
+  if (isTextField(active) && host.value?.contains(active)) {
+    dismissedField = null
+    if (phase.value === "actions") close()
+    return
+  }
   const range = hostSelection()
   if (!range) {
     dismissed = null
@@ -240,6 +286,7 @@ function readSelection() {
   if (pointerDown) return
   if (sameRange(range, dismissed)) return
   dismissed = null
+  savedField = null
   saved = range.cloneRange()
   selText.value = range.toString()
   place?.()
@@ -260,11 +307,17 @@ function dismiss() {
   controller?.abort()
   controller = null
   const range = saved
+  const inField = savedField
   close()
   dismissed = range
+  dismissedField = inField
   const target = restoreTo
   restoreTo = null
   if (target?.isConnected) target.focus({ preventScroll: true })
+  if (inField?.field.isConnected) {
+    inField.field.focus({ preventScroll: true })
+    inField.field.setSelectionRange(inField.from, inField.to)
+  }
   if (range && range.startContainer.isConnected) {
     const sel = doc()?.getSelection()
     sel?.removeAllRanges()
@@ -293,12 +346,15 @@ function enterPill() {
 
 function onDocKeydown(event: KeyboardEvent) {
   if (props.disabled || event.defaultPrevented) return
-  if (matchesCombo(event, props.shortcut) && !focusInPill() && hostSelection()) {
+  if (matchesCombo(event, props.shortcut) && !focusInPill() && (fieldSelection() || hostSelection())) {
     event.preventDefault()
     enterPill()
   } else if (event.key === "Escape" && phase.value === "actions" && !focusInPill()) {
     dismiss()
   }
+}
+function onDocKeyup(event: KeyboardEvent) {
+  if (isTextField(event.target)) readSelection()
 }
 function onPillKeydown(event: KeyboardEvent) {
   if (event.key !== "Escape") return
@@ -322,14 +378,20 @@ function onDocPointerup() {
 onMounted(() => {
   const d = doc()
   if (!d) return
-  d.addEventListener("selectionchange", readSelection)
+  // A field's selection: "selectionchange" is fired at the field itself in newer engines (heard here in
+  // capture), "select" by every engine after a selection in a field, and keyup covers Shift+arrows elsewhere.
+  d.addEventListener("selectionchange", readSelection, true)
+  d.addEventListener("select", readSelection, true)
+  d.addEventListener("keyup", onDocKeyup, true)
   d.addEventListener("keydown", onDocKeydown)
   d.addEventListener("pointerdown", onDocPointerdown, true)
   d.addEventListener("pointerup", onDocPointerup, true)
 })
 onBeforeUnmount(() => {
   const d = doc()
-  d?.removeEventListener("selectionchange", readSelection)
+  d?.removeEventListener("selectionchange", readSelection, true)
+  d?.removeEventListener("select", readSelection, true)
+  d?.removeEventListener("keyup", onDocKeyup, true)
   d?.removeEventListener("keydown", onDocKeydown)
   d?.removeEventListener("pointerdown", onDocPointerdown, true)
   d?.removeEventListener("pointerup", onDocPointerup, true)
@@ -339,7 +401,10 @@ onBeforeUnmount(() => {
 
 /* Placing: floating-ui against the selection's box. */
 const virtual = {
-  getBoundingClientRect: () => saved?.getBoundingClientRect() ?? new DOMRect(),
+  getBoundingClientRect: () =>
+    savedField?.field.isConnected
+      ? fieldSelectionRect(savedField.field, savedField.from, savedField.to)
+      : (saved?.getBoundingClientRect() ?? new DOMRect()),
   get contextElement() {
     return host.value ?? undefined
   },
@@ -412,11 +477,13 @@ function offsetIn(node: Node, at: number) {
 async function choose(id: string) {
   const action = allActions.value.find((a) => a.id === id)
   const range = saved?.cloneRange()
-  if (!action || action.disabled || !range) return
+  const inField = savedField
+  if (!action || action.disabled || (!range && !inField)) return
   const text = selText.value
   let given: string | Promise<string | null | undefined> | null | undefined
   let wantsNote = !!action.note
-  emit("action", { action, text, replace: (next) => (given = next), openNote: () => (wantsNote = true) })
+  const from = inField ? inField.from : range ? offsetIn(range.startContainer, range.startOffset) : 0
+  emit("action", { action, text, from, to: from + text.length, field: inField?.field, replace: (next) => (given = next), openNote: () => (wantsNote = true) })
   controller?.abort()
   const mine = new AbortController()
   controller = mine
@@ -447,13 +514,28 @@ async function choose(id: string) {
   }
   if (!result) return finish()
   finish()
-  rewriteRange(range, text, result, action)
+  if (inField) rewriteField(inField, result, action)
+  else if (range) rewriteRange(range, text, result, action)
+}
+
+/* In a field: the new text in place of the old, selected, as typing would put it (no reveal: a field draws its own text). */
+function rewriteField(at: FieldSelection, text: string, action: SelectionAction) {
+  const { field, from, to } = at
+  if (!field.isConnected || field.value.slice(from, to) !== at.text) return
+  replaceInField(field, from, to, text)
+  const now = { field, from, to: from + text.length, text }
+  dismissedField = now
+  savedField = null
+  emit("replace", { action, before: at.text, after: text, from, to: from + text.length, field })
+  announce.say(labels.value.rewritten)
+  sound.play("done")
 }
 
 /* Done with the pill: closed, focus back where it came from. */
 function finish() {
   close()
   dismissed = saved
+  dismissedField = savedField
   const target = restoreTo
   restoreTo = null
   if (target?.isConnected && focusInPill()) target.focus({ preventScroll: true })

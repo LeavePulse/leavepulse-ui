@@ -103,6 +103,7 @@ import type { AgentStatusLabels } from "../components/LpAgentStatus.vue"
 import type { ThinkingTraceLabels } from "../components/LpThinkingTrace.vue"
 import type { ChatComposerLabels } from "../components/LpChatComposer.vue"
 import type { FileChipsLabels } from "../components/FileChips.vue"
+import type { ChatThreadLabels } from "../components/LpChatThread.vue"
 import type { FileRefusalsLabels } from "../components/FileRefusals.vue"
 import type { TextareaLabels } from "../components/LpTextarea.vue"
 import type { GhostInputLabels } from "../components/LpGhostInput.vue"
@@ -245,6 +246,7 @@ export type KitLabels = {
   thinkingTrace: FullLabels<ThinkingTraceLabels>
   chatComposer: FullLabels<ChatComposerLabels>
   fileChips: FullLabels<FileChipsLabels>
+  chatThread: FullLabels<ChatThreadLabels>
   fileRefusals: FullLabels<FileRefusalsLabels>
   textarea: FullLabels<TextareaLabels>
   ghostInput: FullLabels<GhostInputLabels>
@@ -949,6 +951,7 @@ export const uk: KitLabels = {
   thinkingTrace: {
     thinking: "Думає",
     thoughtFor: "Думав {time}",
+    steps: "Кроків: {count}",
     show: "Показати кроки",
     hide: "Сховати кроки",
     copy: "Копіювати кроки",
@@ -961,6 +964,7 @@ export const uk: KitLabels = {
     full: "Досягнуто ліміту файлів: {limit}",
     overLimit: "Ліміт файлів — {limit}, зайвих: {n}",
   },
+  chatThread: { jumpToLatest: "До останніх", loadingOlder: "Завантажуються давніші повідомлення", thread: "Повідомлення" },
   chatComposer: {
     placeholder: "Повідомлення…",
     send: "Надіслати",
@@ -1184,7 +1188,7 @@ export const uk: KitLabels = {
     studio: "Редактор теми",
     openStudio: "Редактор теми…",
   },
-  time: { d: "д", h: "год", m: "хв", s: "с" },
+  time: { d: "д", h: "год", m: "хв", s: "с", ms: "мс" },
   toast: { dismiss: "Закрити", copy: "Копіювати повідомлення", copied: "Скопійовано" },
   editor: {
     placeholder: "Введіть / для блоків",

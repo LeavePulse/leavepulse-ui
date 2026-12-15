@@ -42,6 +42,12 @@ export type DiffLabels = {
  *   A screen reader hears each line's change as "added" / "removed".
  * - Unfolded lines and a switch of view fade in. The right-click menu copies
  *   either side, shows every line, and switches the view.
+ * - `prose` is for text people wrote rather than code (a form field, a task's
+ *   description): the body font, and long lines wrap at word boundaries
+ *   instead of scrolling sideways. `wrap` sets the wrapping on its own; code
+ *   keeps one line per row and scrolls, as an editor shows it.
+ *
+ *   <LpDiff :before="saved.description" :after="draft.description" prose />
  */
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import { computed, ref, watch } from "vue"
@@ -72,6 +78,10 @@ const props = withDefaults(
     sideLabels?: boolean
     beforeLabel?: string
     afterLabel?: string
+    /** Text people wrote, not code: the body font, and long lines wrap (unless `wrap` is false). */
+    prose?: boolean
+    /** Long lines wrap instead of scrolling sideways. Default: on with `prose`, off for code. */
+    wrap?: boolean
     labels?: Partial<DiffLabels>
     /**
      * Classes per part: root, header (the bar on top), title, summary (the
@@ -82,7 +92,7 @@ const props = withDefaults(
      */
     ui?: UiOverrides<DiffPart>
   }>(),
-  { mode: "unified", toggle: false, context: 3, sideLabels: false, beforeLabel: undefined, afterLabel: undefined },
+  { mode: "unified", toggle: false, context: 3, sideLabels: false, beforeLabel: undefined, afterLabel: undefined, prose: false, wrap: undefined },
 )
 const labels = useLabels<DiffLabels>(
   "diff",
@@ -150,6 +160,11 @@ const hasGap = computed(() => rows.value.some((r) => r.op === "gap"))
 const bodyStop = computed(() => !props.toggle && !hasGap.value)
 const summaryText = computed(() => labels.value.summary.replace("{added}", String(added.value)).replace("{removed}", String(removed.value)))
 
+const wraps = computed(() => props.wrap ?? props.prose)
+/* A wrapped line breaks at words, and inside a word only when the word alone is wider than the column (a URL). */
+const lineFlow = computed(() => (wraps.value ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre"))
+const splitFlow = computed(() => (wraps.value ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre-wrap break-all"))
+
 const open = (at: number) => (opened.value = new Set([...opened.value, at]))
 const tint = (op?: string) => (op === "add" ? "bg-action/10" : op === "remove" ? "bg-danger/10" : "")
 const mark = (op?: string) => (op === "add" ? "+" : op === "remove" ? "−" : " ")
@@ -166,7 +181,7 @@ const ui = useUi<DiffPart>(
     title: "truncate font-mono font-medium text-ink",
     summary: "text-muted",
     toggle: "ms-auto",
-    body: "overflow-x-auto font-mono leading-5",
+    body: props.prose ? "overflow-x-auto font-sans text-sm leading-6" : "overflow-x-auto font-mono leading-5",
     legend: "flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-surface px-3 py-1 font-sans text-muted",
     table: "w-full border-collapse",
     sides: "border-b border-line bg-surface font-sans text-muted",
@@ -182,7 +197,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-diff data-part="root" :data-mode="shownMode" @contextmenu="forwardContextMenu">
+  <div ref="keep" v-bind="rest" :class="rootClass" data-lp-diff data-part="root" :data-mode="shownMode" :data-wrap="wraps ? '' : undefined" @contextmenu="forwardContextMenu">
     <!-- The menu inside the root, so the component stays one element (a Transition, v-show and $el work on it). -->
     <LpContextMenu :items="menu" :title="title">
     <div class="contents">
@@ -232,17 +247,19 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <span data-side="before"><span class="me-1 text-danger" aria-hidden="true">−</span>{{ sides.before }}</span>
         <span data-side="after"><span class="me-1 text-action" aria-hidden="true">+</span>{{ sides.after }}</span>
       </div>
-      <table v-if="shownMode === 'unified'" :class="ui.table" data-part="table">
+      <table v-if="shownMode === 'unified'" :class="[ui.table, wraps ? 'table-fixed' : '']" data-part="table">
+        <!-- Wrapped, the text column takes what the numbers and the mark leave, so a long line breaks instead of widening the table. -->
+        <colgroup v-if="wraps"><col class="w-10"><col class="w-10"><col class="w-4"><col></colgroup>
         <tbody>
           <tr v-for="(r, i) in rows" :key="i" data-part="row" :class="[ui.row, r.op === 'gap' ? '' : tint(r.op), 'fresh' in r ? 'animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] motion-reduce:animate-none' : '']" :data-op="r.op">
             <td v-if="r.op === 'gap'" colspan="4" class="p-0">
               <button type="button" :class="[ui.gap, 'focus-visible:outline-2 focus-visible:outline-ring']" data-part="gap" @click="open(r.at)">⋯ {{ labels.expand.replace("{n}", String(r.count)) }}</button>
             </td>
             <template v-else>
-              <td :class="ui.gutter" data-part="gutter">{{ r.a }}</td>
-              <td :class="ui.gutter" data-part="gutter">{{ r.b }}</td>
-              <td :class="[ui.mark, r.op === 'add' ? 'text-action' : 'text-danger']" aria-hidden="true" data-part="mark">{{ mark(r.op) }}</td>
-              <td :class="['whitespace-pre pe-3', ui.line]" data-part="line"><span v-if="said(r.op)" class="sr-only">{{ said(r.op) }}: </span>{{ r.text }}</td>
+              <td :class="[ui.gutter, wraps ? 'align-top' : '']" data-part="gutter">{{ r.a }}</td>
+              <td :class="[ui.gutter, wraps ? 'align-top' : '']" data-part="gutter">{{ r.b }}</td>
+              <td :class="[ui.mark, r.op === 'add' ? 'text-action' : 'text-danger', wraps ? 'align-top' : '']" aria-hidden="true" data-part="mark">{{ mark(r.op) }}</td>
+              <td :class="[lineFlow, 'pe-3', ui.line]" data-part="line"><span v-if="said(r.op)" class="sr-only">{{ said(r.op) }}: </span>{{ r.text }}</td>
             </template>
           </tr>
         </tbody>
@@ -263,9 +280,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             </td>
             <template v-else>
               <td :class="[ui.gutter, 'align-top', tint(p.left?.op === 'same' ? '' : p.left?.op)]" data-part="gutter">{{ p.left?.a }}</td>
-              <td :class="['whitespace-pre-wrap break-all border-e border-line pe-2', ui.line, tint(p.left?.op === 'same' ? '' : p.left?.op)]" data-part="line"><span v-if="p.left && p.left.op !== 'same'" class="sr-only">{{ labels.removed }}: </span>{{ p.left?.text }}</td>
+              <td :class="[splitFlow, 'border-e border-line pe-2', ui.line, tint(p.left?.op === 'same' ? '' : p.left?.op)]" data-part="line"><span v-if="p.left && p.left.op !== 'same'" class="sr-only">{{ labels.removed }}: </span>{{ p.left?.text }}</td>
               <td :class="[ui.gutter, 'align-top', tint(p.right?.op === 'same' ? '' : p.right?.op)]" data-part="gutter">{{ p.right?.b }}</td>
-              <td :class="['whitespace-pre-wrap break-all pe-2', ui.line, tint(p.right?.op === 'same' ? '' : p.right?.op)]" data-part="line"><span v-if="p.right && p.right.op !== 'same'" class="sr-only">{{ labels.added }}: </span>{{ p.right?.text }}</td>
+              <td :class="[splitFlow, 'pe-2', ui.line, tint(p.right?.op === 'same' ? '' : p.right?.op)]" data-part="line"><span v-if="p.right && p.right.op !== 'same'" class="sr-only">{{ labels.added }}: </span>{{ p.right?.text }}</td>
             </template>
           </tr>
         </tbody>

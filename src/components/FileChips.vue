@@ -1,9 +1,9 @@
 <script lang="ts">
 export { FILE_CHIPS_UI } from "./FileChip.vue"
-export type { FileChipPart, FileChipsLabels } from "./FileChip.vue"
+export type { ChipFile, FileChipPart, FileChipsLabels, SentFile } from "./FileChip.vue"
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="F extends ChipFile = File">
 /*
  * The row of files attached to something being written: one FileChip per
  * file (open, edit, copy, download, remove; see there). Internal; the host
@@ -20,19 +20,19 @@ export type { FileChipPart, FileChipsLabels } from "./FileChip.vue"
  */
 import { computed } from "vue"
 import FileChip, { type FileChipPart, type FileChipsLabels } from "./FileChip.vue"
+import { chipFileKey, type ChipFile } from "./chipFile"
 import LpCollapse from "./LpCollapse.vue"
 import { chipLeave } from "./chipLeave"
-import { attachmentKey } from "../composables/useAttachments"
 
 // Several roots underneath (the fold, its list): the host's class and markers go on the list.
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
-    files: File[]
+    files: F[]
     ui: Record<FileChipPart, string>
     /** An image's preview URL, or nothing for a file shown by its icon. */
-    preview: (file: File) => string | undefined
+    preview: (file: F) => string | undefined
     /** The remove button's label, "{name}" standing for the file's name. */
     removeLabel: string
     labels?: Partial<FileChipsLabels>
@@ -40,10 +40,13 @@ const props = withDefaults(
     limit?: number
     /** The row is in place; off, it folds away though files stay attached. */
     shown?: boolean
+    /** No remove or edit: files already sent (LpFileChips). */
+    readonly?: boolean
   }>(),
-  { labels: undefined, limit: Infinity, shown: true },
+  { labels: undefined, limit: Infinity, shown: true, readonly: false },
 )
-const emit = defineEmits<{ (e: "remove", file: File): void; (e: "replace", file: File, next: File): void }>()
+const emit = defineEmits<{ (e: "remove", file: F): void; (e: "replace", file: F, next: File): void }>()
+
 
 const open = computed(() => props.shown && props.files.length > 0)
 
@@ -76,7 +79,7 @@ const moveClass = computed(() => (props.shown ? MOVE : "lp-no-move"))
     >
       <FileChip
         v-for="(file, i) in files"
-        :key="attachmentKey(file)"
+        :key="chipFileKey(file)"
         :file="file"
         :ui="ui"
         :preview="preview"
@@ -84,8 +87,9 @@ const moveClass = computed(() => (props.shown ? MOVE : "lp-no-move"))
         :labels="labels"
         :gallery="files"
         :over="i >= limit"
+        :readonly="readonly"
         @remove="emit('remove', $event)"
-        @replace="(a: File, b: File) => emit('replace', a, b)"
+        @replace="(a: F, b: File) => emit('replace', a, b)"
       />
     </TransitionGroup>
   </LpCollapse>

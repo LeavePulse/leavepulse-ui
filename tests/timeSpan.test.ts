@@ -9,6 +9,7 @@ import {
   timeParts,
   toEpoch,
 } from "../src/components/timeSpan"
+import { de, es, pl, ru, uk } from "../src/locales"
 
 const S = 1000
 const M = 60 * S
@@ -76,6 +77,12 @@ describe("formatElapsed", () => {
     expect(formatElapsed(72 * S)).toBe("1m 12s")
     expect(formatElapsed(H + 3 * M + 9 * S)).toBe("1h 3m")
     expect(formatElapsed(-1)).toBe("")
+  })
+  test("the unit under a second comes from the labels, like the others", () => {
+    expect(formatElapsed(850, uk.time)).toBe("850мс")
+    expect(formatElapsed(42 * S, uk.time)).toBe("42с")
+    expect(formatElapsed(850, { d: "d", h: "h", m: "m", s: "s" })).toBe("850ms")
+    for (const pack of [uk, ru, pl, de, es]) expect(pack.time.ms).toBeTruthy()
   })
 })
 

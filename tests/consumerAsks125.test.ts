@@ -1,0 +1,110 @@
+import { describe, expect, test } from "bun:test"
+import { codeLangOf, inline, inlineText, parseMarkdown, safeHref, type MdBlock } from "../src/components/markdown"
+import { chipFileKey, isPictureFile } from "../src/components/chipFile"
+import { isTextField } from "../src/components/fieldSelection"
+
+const para = (b: MdBlock | undefined) => (b && b.t === "p" ? b.c : [])
+
+describe("markdown blocks", () => {
+  test("headings, paragraphs, quotes, rules and fences", () => {
+    const out = parseMarkdown("# Title\n\nText\nnext line\n\n> quoted\n\n---\n\n```ts\nconst a = 1\n```")
+    expect(out.map((b) => b.t)).toEqual(["h", "p", "quote", "hr", "code"])
+    expect(out[0]).toMatchObject({ t: "h", level: 1 })
+    expect(para(out[1]).map((n) => n.t)).toEqual(["text", "br", "text"])
+    expect(out[4]).toEqual({ t: "code", lang: "ts", v: "const a = 1", open: false })
+  })
+  test("lists nest, ordered lists keep their start, loose lists are told apart", () => {
+    const [ul, ol] = parseMarkdown("- a\n- b\n  - c\n\n3. x\n4. y")
+    expect(ul).toMatchObject({ t: "list", ordered: false, tight: true })
+    if (ul?.t !== "list") throw new Error("list")
+    expect(ul.items[1]!.map((b) => b.t)).toEqual(["p", "list"])
+    expect(ol).toMatchObject({ t: "list", ordered: true, start: 3 })
+    const loose = parseMarkdown("- a\n\n- b")[0]
+    expect(loose).toMatchObject({ t: "list", tight: false })
+  })
+  test("breaks off joins lines with a space", () => {
+    expect(inlineText(para(parseMarkdown("a\nb", { breaks: false })[0]))).toBe("a b")
+  })
+})
+
+describe("markdown inline", () => {
+  test("marks, code, links, bare URLs and mentions", () => {
+    const nodes = inline("**b** *i* ~~s~~ `c` [l](https://x.y/a_(b)) https://e.com/p. @mira snake_case_word 2 * 3")
+    expect(nodes.filter((n) => n.t !== "text").map((n) => n.t)).toEqual(["strong", "em", "del", "code", "link", "link", "mention"])
+    expect(nodes.find((n) => n.t === "link")).toMatchObject({ href: "https://x.y/a_(b)" })
+    expect(inlineText(nodes)).toContain("snake_case_word 2 * 3")
+    expect(inlineText(nodes)).toContain("https://e.com/p.")
+  })
+  test("a custom mention pattern, or none", () => {
+    expect(inline("hi <@123>", { mention: /<@\d+>/ }).at(-1)).toEqual({ t: "mention", v: "<@123>" })
+    expect(inline("hi @bob", { mention: false }).every((n) => n.t === "text")).toBe(true)
+  })
+  test("escapes stay literal", () => {
+    expect(inlineText(inline("\\*not\\*"))).toBe("*not*")
+  })
+})
+
+describe("markdown while streaming", () => {
+  test("an unclosed fence is a code block so far", () => {
+    expect(parseMarkdown("```py\nprint(1", { streaming: true })[0]).toEqual({ t: "code", lang: "py", v: "print(1", open: true })
+  })
+  test("unclosed bold, italic and code at the end read as meant; finished, they are literal", () => {
+    expect(para(parseMarkdown("go **bol", { streaming: true })[0]).at(-1)).toMatchObject({ t: "strong" })
+    expect(para(parseMarkdown("go *it", { streaming: true })[0]).at(-1)).toMatchObject({ t: "em" })
+    expect(para(parseMarkdown("go `co", { streaming: true })[0]).at(-1)).toEqual({ t: "code", v: "co" })
+    expect(inlineText(para(parseMarkdown("go **bol")[0]))).toBe("go **bol")
+  })
+  test("a half-written link shows its words without brackets", () => {
+    expect(inlineText(para(parseMarkdown("see [the doc](htt", { streaming: true })[0]))).toBe("see the doc")
+    expect(inlineText(para(parseMarkdown("see [the d", { streaming: true })[0]))).toBe("see the d")
+  })
+  test("only the end is read leniently: an unclosed mark in an earlier block stays literal", () => {
+    const out = parseMarkdown("one **open\n\nsecond", { streaming: true })
+    expect(inlineText(para(out[0]))).toBe("one **open")
+  })
+  test("a lone star at the end opens nothing", () => {
+    expect(inlineText(para(parseMarkdown("2 *", { streaming: true })[0]))).toBe("2 *")
+  })
+  test("every prefix of a document parses without throwing", () => {
+    const doc = "## Plan\n\n- **a** and `b`\n  1. [c](https://c.d)\n\n> q *e*\n\n```js\nx()\n```\n@m ~~s~~"
+    for (let i = 0; i <= doc.length; i++) expect(() => parseMarkdown(doc.slice(0, i), { streaming: true })).not.toThrow()
+  })
+})
+
+describe("markdown helpers", () => {
+  test("safe links", () => {
+    expect(safeHref("https://a.b")).toBe("https://a.b")
+    expect(safeHref("/docs")).toBe("/docs")
+    expect(safeHref("javascript:alert(1)")).toBeNull()
+    expect(safeHref("data:text/html,x")).toBeNull()
+  })
+  test("fence languages map onto the highlighter's", () => {
+    expect(codeLangOf("typescript")).toBe("ts")
+    expect(codeLangOf("sh")).toBe("bash")
+    expect(codeLangOf("cobol")).toBeUndefined()
+    expect(codeLangOf("")).toBeUndefined()
+  })
+})
+
+describe("file chips for sent files", () => {
+  test("a picture by type or by name, and a key without bytes", () => {
+    expect(isPictureFile({ name: "a.bin", type: "image/png" })).toBe(true)
+    expect(isPictureFile({ name: "shot.JPG" })).toBe(true)
+    expect(isPictureFile({ name: "plan.pdf" })).toBe(false)
+    expect(chipFileKey({ name: "a", url: "u" })).toBe("u")
+    expect(chipFileKey({ name: "a", key: "k", url: "u" })).toBe("k")
+    expect(chipFileKey(new File(["x"], "f.txt", { lastModified: 5 }))).toBe("f.txt:1:5")
+  })
+})
+
+describe("text fields for selection actions", () => {
+  test("textareas and text inputs, not passwords or numbers", () => {
+    const el = (tagName: string, type?: string) => ({ tagName, getAttribute: () => type ?? null })
+    expect(isTextField(el("TEXTAREA"))).toBe(true)
+    expect(isTextField(el("INPUT"))).toBe(true)
+    expect(isTextField(el("INPUT", "search"))).toBe(true)
+    expect(isTextField(el("INPUT", "password"))).toBe(false)
+    expect(isTextField(el("INPUT", "number"))).toBe(false)
+    expect(isTextField(el("DIV"))).toBe(false)
+  })
+})

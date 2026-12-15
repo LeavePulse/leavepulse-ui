@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.123.0
+# @leavepulse/ui 0.124.1
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -166,8 +166,12 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 
 - LpAgentStatus: What an assistant or a background agent is up to, as a mark and a line: thinking, searching, writing, waiting on the person, done or failed.
 - LpChatComposer: Where a message to an assistant (or a person) is written.
+- LpChatMessage: One turn of a chat: the person's own on one side, the assistant's or someone else's on the other, with who wrote it, when, the files sent with it, and room for actions, status and the assistant's reas
+- LpChatThread: A chat's turns in a column that keeps the newest in view; give it a height and put LpChatMessage turns in it.
 - LpContextMeter: How full an AI chat's context window is, and with what: a field of dots, one per 1k tokens (20 × 10), each kind of content in its own band and tone, or the same as one bar.
+- LpFileChips: Files that were sent, shown with the same chips the composer and the textarea show while attaching: a sent message's files, a ticket's attachments.
 - LpGhostInput: A field that offers the rest of the line greyed after the caret: a search that knows the common queries, a command, a prompt.
+- LpMarkdown: Markdown for chat text, safe to feed while it streams in: an assistant's answer drawn as it arrives, a message from history, a short help text.
 - LpSelectionActions: AI actions on selected text: select a phrase and a small pill appears under it (above it when there is no room) with what can be done to it.
 - LpThinkingTrace: How an assistant got to its answer, step by step, then out of the way.
 

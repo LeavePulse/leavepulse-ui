@@ -19,10 +19,13 @@ export interface TimeSplit {
 
 export type TimeUnit = "d" | "h" | "m" | "s"
 
-/** Unit suffixes, so an app can write "2 j 3 h" without reformatting. */
-export type TimeUnitLabels = Record<TimeUnit, string>
+/**
+ * Unit suffixes, so an app can write "2 j 3 h" without reformatting. `ms` is
+ * the suffix under a second in `formatElapsed` ("850ms"); left out, "ms".
+ */
+export type TimeUnitLabels = Record<TimeUnit, string> & { ms?: string }
 
-export const DEFAULT_UNIT_LABELS: TimeUnitLabels = { d: "d", h: "h", m: "m", s: "s" }
+export const DEFAULT_UNIT_LABELS: TimeUnitLabels = { d: "d", h: "h", m: "m", s: "s", ms: "ms" }
 
 /**
  * How a span is written.
@@ -132,11 +135,12 @@ export function formatTime(
 /**
  * Time a job took, as a CI log writes it: "850ms" under a second (a step that
  * fast is still worth telling apart from one that took nothing), then "42s",
- * "1m 12s", "1h 3m".
+ * "1m 12s", "1h 3m". Every suffix comes from `labels` (the kit's `time`
+ * scope), the one under a second too ("850мс").
  */
 export function formatElapsed(ms: number, labels: TimeUnitLabels = DEFAULT_UNIT_LABELS): string {
   if (!Number.isFinite(ms) || ms < 0) return ""
-  if (ms < SECOND) return `${Math.round(ms)}ms`
+  if (ms < SECOND) return `${Math.round(ms)}${labels.ms ?? DEFAULT_UNIT_LABELS.ms}`
   return formatTime(ms, "units", labels)
 }
 

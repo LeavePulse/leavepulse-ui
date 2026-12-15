@@ -656,6 +656,7 @@ export const ru: KitLabels = {
   thinkingTrace: {
     thinking: "Думает",
     thoughtFor: "Думал {time}",
+    steps: "Шагов: {count}",
     show: "Показать шаги",
     hide: "Скрыть шаги",
     copy: "Копировать шаги",
@@ -668,6 +669,7 @@ export const ru: KitLabels = {
     full: "Достигнут лимит файлов: {limit}",
     overLimit: "Лимит файлов — {limit}, лишних: {n}",
   },
+  chatThread: { jumpToLatest: "К последним", loadingOlder: "Загружаются более ранние сообщения", thread: "Сообщения" },
   chatComposer: {
     placeholder: "Сообщение…",
     send: "Отправить",
@@ -892,7 +894,7 @@ export const ru: KitLabels = {
     studio: "Редактор темы",
     openStudio: "Редактор темы…",
   },
-  time: { d: "д", h: "ч", m: "мин", s: "с" },
+  time: { d: "д", h: "ч", m: "мин", s: "с", ms: "мс" },
   toast: { dismiss: "Закрыть", copy: "Копировать сообщение", copied: "Скопировано" },
   editor: {
     placeholder: "Введите / для блоков",

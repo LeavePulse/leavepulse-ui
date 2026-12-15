@@ -3436,6 +3436,196 @@
    ]
   }
  },
+ "LpChatMessage": {
+  "props": [
+   {
+    "name": "side",
+    "type": "ChatMessageSide | undefined",
+    "required": false,
+    "default": "\"other\"",
+    "description": "Whose turn: the reader's own, the assistant's, or another person's.",
+    "choices": [
+     "mine",
+     "assistant",
+     "other"
+    ]
+   },
+   {
+    "name": "author",
+    "type": "ChatAuthor | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Who wrote it: name and picture. Not shown on `mine`."
+   },
+   {
+    "name": "text",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\"",
+    "description": "The message, as Markdown (or plain text with `plain`)."
+   },
+   {
+    "name": "streaming",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The text is still arriving (LpMarkdown's `streaming`): caret, partial marks read as meant, actions held back."
+   },
+   {
+    "name": "plain",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Draw the text as it is, without Markdown."
+   },
+   {
+    "name": "files",
+    "type": "readonly ChipFile[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Files sent with it: Files in hand or sent ones (`{ name, size?, type?, url? }`)."
+   },
+   {
+    "name": "time",
+    "type": "string | number | Date | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "When it was sent: a Date, an ISO string or epoch ms."
+   },
+   {
+    "name": "continued",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The same author's next turn: no avatar and name, the column kept."
+   },
+   {
+    "name": "failed",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Something went wrong with it (not sent, the answer failed): the bubble takes the danger tone."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ChatMessagePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, avatar, column, meta, name, time, bubble, body, files, actions, status."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "avatar",
+    "type": "{ author: ChatAuthor | undefined; }"
+   },
+   {
+    "name": "name",
+    "type": "{ author: ChatAuthor | undefined; }"
+   },
+   {
+    "name": "time",
+    "type": "{ time: number; clock: string; }"
+   },
+   {
+    "name": "trace",
+    "type": "{}"
+   },
+   {
+    "name": "default",
+    "type": "{}"
+   },
+   {
+    "name": "status",
+    "type": "{}"
+   },
+   {
+    "name": "actions",
+    "type": "{}"
+   }
+  ],
+  "ui": {
+   "key": "chatMessage",
+   "parts": [
+    "root",
+    "avatar",
+    "column",
+    "meta",
+    "name",
+    "time",
+    "bubble",
+    "body",
+    "files",
+    "actions",
+    "status"
+   ]
+  }
+ },
+ "LpChatThread": {
+  "props": [
+   {
+    "name": "hasOlder",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "More turns exist above the first one shown."
+   },
+   {
+    "name": "loadOlder",
+    "type": "(() => unknown) | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Fetch and add the turns above; the thread waits for it and keeps the reader's place."
+   },
+   {
+    "name": "threshold",
+    "type": "number | undefined",
+    "required": false,
+    "default": "48",
+    "description": "Px from the bottom that still counts as at the bottom, 0..400."
+   },
+   {
+    "name": "olderAt",
+    "type": "number | undefined",
+    "required": false,
+    "default": "160",
+    "description": "Px from the top where `loadOlder` is called, 0..2000."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<ChatThreadLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ChatThreadPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, scroller, list, older (the loader on top), jump (the button)."
+   }
+  ],
+  "events": [
+   {
+    "name": "stuck",
+    "type": "[stuck: boolean]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ],
+  "ui": {
+   "key": "chatThread",
+   "parts": [
+    "root",
+    "scroller",
+    "list",
+    "older",
+    "jump"
+   ]
+  }
+ },
  "LpCheckbox": {
   "props": [
    {
@@ -6022,6 +6212,20 @@
     "default": "undefined"
    },
    {
+    "name": "prose",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Text people wrote, not code: the body font, and long lines wrap (unless `wrap` is false)."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Long lines wrap instead of scrolling sideways. Default: on with `prose`, off for code."
+   },
+   {
     "name": "labels",
     "type": "Partial<DiffLabels> | undefined",
     "required": false
@@ -7398,6 +7602,35 @@
    ]
   }
  },
+ "LpFileChips": {
+  "props": [
+   {
+    "name": "files",
+    "type": "readonly ChipFile[]",
+    "required": true,
+    "description": "The files, in order."
+   },
+   {
+    "name": "preview",
+    "type": "((file: ChipFile) => string | undefined) | undefined",
+    "required": false,
+    "description": "The thumbnail's URL for a file; by default its own picture (none for a file that is not one)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<FileChipsLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<FileChipPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: files (the row), file (one chip), thumb, fileIcon, fileName, fileSize, remove."
+   }
+  ],
+  "events": [],
+  "slots": []
+ },
  "LpFileTree": {
   "props": [
    {
@@ -8771,7 +9004,7 @@
   "props": [
    {
     "name": "system",
-    "type": "{ state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; news: ({ id: string; date: string; page: string; text: string; feature?: string | undefined; } | null)[]; page: string; }; offer: { kind: \"tour\" | \"assigned\"; page: string; } | { kind: \"news\"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; }[]; } | { kind: \"nudge\"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: \"tip\"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => Promise<HintNewsShown>; newsItem: (id: string) => HintNews | undefined; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: \"show\" | \"later\" | \"never\"): void; }",
+    "type": "{ state: { records: Map<string, { state: HintLevel; dismissed: boolean; count: number; assigned?: boolean | undefined; updatedAt: string; }> & Omit<Map<string, HintRecord>, keyof Map<any, any>>; loaded: boolean; page: string; overlay: string | null; tour: { open: boolean; step: number; steps: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; }[]; ids: string[]; news: ({ id: string; date: string; page: string; text: string; feature?: string | undefined; when?: (() => boolean) | undefined; } | null)[]; page: string; }; offer: { kind: \"tour\" | \"assigned\"; page: string; } | { kind: \"news\"; page: string; items: { id: string; date: string; page: string; text: string; feature?: string | undefined; when?: (() => boolean) | undefined; }[]; } | { kind: \"nudge\"; page: string; nudge: { id: string; feature: string; text: string; }; } | { kind: \"tip\"; page: string; tip: { id: string; title: string; text: string; keys?: string | undefined; max?: number | undefined; when: (count: (signal: string) => number) => boolean; step?: (() => TourStep | null) | undefined; }; step: { target?: string | Element | (() => Element | null) | undefined; title: string; text?: string | undefined; keys?: string | undefined; side?: \"top\" | \"bottom\" | \"left\" | \"right\" | undefined; try?: boolean | undefined; perform?: (() => void | Promise<void>) | undefined; example?: boolean | undefined; hint?: string | undefined; enter?: ((context: TourContext) => void | Promise<void>) | undefined; } | null; } | null; candidate: { id: string; feature: string; text: string; page: string; } | null; settledAt: number; intent: boolean; }; fresh: ComputedRef<string[]>; notes: ComputedRef<Record<string, HintNote>>; start: () => void; stop: () => void; hasTour: (page?: string) => boolean; startTour: (page?: string, only?: string[] | undefined) => void; load(): Promise<void>; nudge(n: HintNudge): void; overlay(page: string | null): void; count: (name: string) => number; markIntent(): void; unreadNews: (page?: string | undefined) => HintNews[]; readNews: (page: string) => void; showNews: (id: string) => Promise<HintNewsShown>; newsItem: (id: string) => HintNews | undefined; visibleNews: (page?: string | undefined) => HintNews[]; pageTitle: (page: string) => string; readFresh(id: string): void; tourShown(index: number): void; tourEnded(finished: boolean): void; answer(choice: \"show\" | \"later\" | \"never\"): void; }",
     "required": true
    },
    {
@@ -11288,6 +11521,93 @@
     "loader",
     "attribution",
     "control"
+   ]
+  }
+ },
+ "LpMarkdown": {
+  "props": [
+   {
+    "name": "text",
+    "type": "string",
+    "required": true,
+    "description": "The Markdown source."
+   },
+   {
+    "name": "streaming",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The text is still arriving: read its end as meant, show the caret, fade new blocks in."
+   },
+   {
+    "name": "headingLevel",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3",
+    "description": "The element `#` is drawn as: 1..6, 3 by default; deeper headings follow, capped at h6."
+   },
+   {
+    "name": "breaks",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "A single line break inside a paragraph breaks the line (chat). Off, it is a space (documents)."
+   },
+   {
+    "name": "mention",
+    "type": "false | RegExp | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What a mention looks like, matched where a word starts. False: no mentions. Default `@name`."
+   },
+   {
+    "name": "linkTarget",
+    "type": "\"_blank\" | \"_self\" | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Where links open. Default a new tab for addresses with a scheme, the same tab for paths.",
+    "choices": [
+     "_blank",
+     "_self"
+    ]
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<MarkdownPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, paragraph, heading, list, item, quote, code\n(a fenced block's frame), inlineCode, link, mention, rule, caret."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "link",
+    "type": "MarkdownLinkSlot"
+   },
+   {
+    "name": "mention",
+    "type": "MarkdownMentionSlot"
+   },
+   {
+    "name": "code",
+    "type": "MarkdownCodeSlot"
+   }
+  ],
+  "ui": {
+   "key": "markdown",
+   "parts": [
+    "root",
+    "paragraph",
+    "heading",
+    "list",
+    "item",
+    "quote",
+    "code",
+    "inlineCode",
+    "link",
+    "mention",
+    "rule",
+    "caret"
    ]
   }
  },
@@ -22219,9 +22539,9 @@
    },
    {
     "name": "seconds",
-    "type": "number | undefined",
+    "type": "number | null | undefined",
     "required": false,
-    "description": "The run's length in seconds for \"Thought for\", 0..3600. Default: measured from mount (or `replay()`) to the end."
+    "description": "The run's length in seconds for \"Thought for\", 0..3600. Default: measured\nfrom mount (or `replay()`) to the end. `null`: the length is not known\n(a turn restored from history), and the folded line counts the steps\ninstead (\"Steps: 4\")."
    },
    {
     "name": "foldOnDone",

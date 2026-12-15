@@ -8,12 +8,17 @@ export interface ThinkingStep {
   detail?: string
 }
 
-/** Wording of LpThinkingTrace. `{time}` is the run's length, written with the kit's `time` units ("6s"). */
+/**
+ * Wording of LpThinkingTrace. `{time}` is the run's length, written with the
+ * kit's `time` units ("6s"); `{count}` is the number of steps, in either line.
+ */
 export type ThinkingTraceLabels = {
   /** The header while the steps are still arriving. */
   thinking: string
   /** The header once the run is over, folded into one line. */
   thoughtFor: string
+  /** The folded header when the run's length is not known (`seconds: null`, a turn restored from history). */
+  steps: string
   /** Context menu: open the folded steps. */
   show: string
   /** Context menu: fold the steps away. */
@@ -29,6 +34,7 @@ export type ThinkingTraceLabels = {
  *
  *   <LpThinkingTrace :steps="['Reading the question', 'Checking the calendar', 'Drafting a reply']" />
  *   <LpThinkingTrace :steps="live" live :done="finished" />      steps fed as they come
+ *   <LpThinkingTrace :steps="saved" done :seconds="null" />       restored: "Steps: 3"
  *
  * - Steps arrive one at a time on a rail of bullets, `interval` ms apart
  *   (1100 by default): each fades and rises into place, the newest one's
@@ -68,8 +74,13 @@ const props = withDefaults(
     live?: boolean
     /** The run is over: show every step and fold. Without `live` the run also ends by itself, one interval after the last step. */
     done?: boolean
-    /** The run's length in seconds for "Thought for", 0..3600. Default: measured from mount (or `replay()`) to the end. */
-    seconds?: number
+    /**
+     * The run's length in seconds for "Thought for", 0..3600. Default: measured
+     * from mount (or `replay()`) to the end. `null`: the length is not known
+     * (a turn restored from history), and the folded line counts the steps
+     * instead ("Steps: 4").
+     */
+    seconds?: number | null
     /** Fold into the one line when the run ends. Off, the steps stay open. */
     foldOnDone?: boolean
     labels?: Partial<ThinkingTraceLabels>
@@ -79,7 +90,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  /** The run ended, after `seconds` of thinking. */
+  /** The run ended, after `seconds` of thinking (0 when `seconds` is null). */
   (e: "done", seconds: number): void
 }>()
 
@@ -88,7 +99,7 @@ const open = defineModel<boolean>("open", { default: true })
 
 const text = useLabels<ThinkingTraceLabels>(
   "thinkingTrace",
-  { thinking: "Thinking", thoughtFor: "Thought for {time}", show: "Show steps", hide: "Hide steps", copy: "Copy steps" },
+  { thinking: "Thinking", thoughtFor: "Thought for {time}", steps: "Steps: {count}", show: "Show steps", hide: "Hide steps", copy: "Copy steps" },
   () => props.labels,
 )
 const units = useLabels<TimeUnitLabels>("time", DEFAULT_UNIT_LABELS)
@@ -109,12 +120,19 @@ const stop = () => {
 
 const visible = computed(() => all.value.slice(0, props.live || finished.value ? all.value.length : shown.value))
 
+const unknownLength = computed(() => props.seconds === null)
 const spent = computed(() =>
-  props.seconds !== undefined
+  typeof props.seconds === "number"
     ? Math.max(0, props.seconds)
-    : Math.max(1, Math.round(((endedAt.value || Date.now()) - startedAt.value) / 1000)),
+    : unknownLength.value
+      ? 0
+      : Math.max(1, Math.round(((endedAt.value || Date.now()) - startedAt.value) / 1000)),
 )
-const thought = computed(() => text.value.thoughtFor.replace("{time}", formatElapsed(spent.value * 1000, units.value)))
+const thought = computed(() =>
+  (unknownLength.value ? text.value.steps : text.value.thoughtFor)
+    .replace("{time}", formatElapsed(spent.value * 1000, units.value))
+    .replace("{count}", String(all.value.length)),
+)
 const head = computed(() => (finished.value ? thought.value : text.value.thinking))
 
 const live = useAnnounce()

@@ -1,4 +1,6 @@
 <script lang="ts">
+export { chipFileKey, isFileObject, isPictureFile, type ChipFile, type SentFile } from "./chipFile"
+
 /** The parts of an attached file's chip, which a host names among its own. */
 export type FileChipPart = "files" | "file" | "thumb" | "fileIcon" | "fileName" | "fileSize" | "remove"
 
@@ -44,7 +46,7 @@ export const FILE_CHIP_INLINE_UI: Record<FileChipPart, string> = {
 }
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="F extends ChipFile = File">
 /*
  * One attached file: a thumbnail for an image or a file icon, the name, the
  * size and a remove button. Internal; FileChips lists them under or inside a
@@ -76,13 +78,14 @@ import LpImageEditor from "./LpImageEditor.vue"
 import LpLightbox from "./LpLightbox.vue"
 import LpModal from "./LpModal.vue"
 import LpSwap from "./LpSwap.vue"
-import { downloadFile } from "./exportData"
+import { clickLink, downloadFile } from "./exportData"
+import { isFileObject, type ChipFile } from "./chipFile"
 import { formatBytes } from "./format"
 
 const props = defineProps<{
-  file: File
+  file: F
   /** An image's preview URL, or nothing for a file shown by its icon. */
-  preview: (file: File) => string | undefined
+  preview: (file: F) => string | undefined
   /** The remove button's label, "{name}" standing for the file's name. */
   removeLabel: string
   /** The resolved part classes; by default the kit's, the inline ones with `inline`. */
@@ -90,14 +93,14 @@ const props = defineProps<{
   /** Sits in a line of text: compact, on the baseline, not a Tab stop of its own. */
   inline?: boolean
   /** The files the lightbox pages through (the pictures among them); by default this one alone. */
-  gallery?: File[]
+  gallery?: F[]
   /** No remove button or action (a read-only document). */
   readonly?: boolean
   /** Past the host's `maxFiles`: marked in the danger tone, "over the limit" in place of its size. */
   over?: boolean
   labels?: Partial<FileChipsLabels>
 }>()
-const emit = defineEmits<{ (e: "remove", file: File): void; (e: "replace", file: File, next: File): void }>()
+const emit = defineEmits<{ (e: "remove", file: F): void; (e: "replace", file: F, next: File): void }>()
 
 const text = useLabels<FileChipsLabels>(
   "fileChips",
@@ -110,7 +113,10 @@ const removeText = computed(() => props.removeLabel.replace("{name}", props.file
 
 /* The pictures to page through, for the lightbox, mounted on the first open. */
 const pictures = computed(() => (props.gallery ?? [props.file]).filter((f) => !!props.preview(f)))
-const items = computed(() => pictures.value.map((f) => ({ src: props.preview(f)!, title: f.name, description: formatBytes(f.size), filename: f.name })))
+const sizeText = (f: F) => (f.size === undefined ? "" : formatBytes(f.size))
+const items = computed(() => pictures.value.map((f) => ({ src: props.preview(f)!, title: f.name, description: sizeText(f) || undefined, filename: f.name })))
+/* Only a File in hand can be edited; a sent one is shown as it was sent. */
+const editable = computed(() => !props.readonly && isFileObject(props.file))
 const viewing = ref(false)
 const seen = ref(false)
 const at = ref(0)
@@ -127,12 +133,31 @@ const editing = ref(false)
 const editor = ref<InstanceType<typeof LpImageEditor> | null>(null)
 async function finishEdit() {
   const file = props.file
+  if (!isFileObject(file)) return
   const blob = await editor.value?.export()
   if (blob) emit("replace", file, new File([blob], file.name, { type: blob.type || file.type, lastModified: Date.now() }))
   editing.value = false
 }
 
 const { copy } = useClipboard()
+/* A sent file's bytes are behind its URL: copied by fetching them, downloaded by following the link. */
+async function copyPicture() {
+  const file = props.file
+  if (isFileObject(file)) return void copy(file)
+  if (!file.url) return
+  try {
+    const blob = await (await fetch(file.url)).blob()
+    void copy(blob)
+  } catch {
+    /* A copy that cannot happen is a disappointment, not an exception. */
+  }
+}
+function download() {
+  const file = props.file
+  if (isFileObject(file)) return downloadFile(file.name, file, file.type || "application/octet-stream")
+  const doc = chip.value?.ownerDocument ?? (typeof document === "undefined" ? undefined : document)
+  if (file.url && doc) clickLink(doc, { href: file.url, download: file.name, rel: "noopener" })
+}
 const remove = () => !props.readonly && emit("remove", props.file)
 function onKey(event: KeyboardEvent) {
   if (event.target !== event.currentTarget) return
@@ -148,11 +173,11 @@ const menu = computed<ContextMenuItemDef[]>(() => [
   ...(url.value
     ? [
         { label: text.value.open, icon: "lucide:maximize-2", onSelect: open },
-        ...(props.readonly ? [] : [{ label: text.value.edit, icon: "lucide:crop", onSelect: () => (editing.value = true) }]),
-        { label: text.value.copy, icon: "lucide:copy", onSelect: () => void copy(props.file) },
+        ...(editable.value ? [{ label: text.value.edit, icon: "lucide:crop", onSelect: () => (editing.value = true) }] : []),
+        { label: text.value.copy, icon: "lucide:copy", onSelect: () => void copyPicture() },
       ]
     : []),
-  { label: text.value.download, icon: "lucide:download", onSelect: () => downloadFile(props.file.name, props.file, props.file.type || "application/octet-stream") },
+  ...(isFileObject(props.file) || props.file.url ? [{ label: text.value.download, icon: "lucide:download", onSelect: download }] : []),
   ...(props.readonly ? [] : [{ label: removeText.value, icon: "lucide:x", danger: true, separatorBefore: true, onSelect: remove }]),
 ])
 
@@ -177,7 +202,7 @@ defineExpose({ open, openMenu, el: chip })
         data-part="file"
         :tabindex="inline ? undefined : 0"
         :role="inline ? 'img' : undefined"
-        :aria-label="`${file.name}, ${formatBytes(file.size)}${over ? `, ${text.over}` : ''}`"
+        :aria-label="[file.name, sizeText(file), over ? text.over : ''].filter(Boolean).join(', ')"
         :data-over="over ? '' : undefined"
         :data-openable="url ? '' : undefined"
         :data-inline="inline ? '' : undefined"
@@ -197,16 +222,16 @@ defineExpose({ open, openMenu, el: chip })
                and narrows instead of jumping. Kept on one line: while the
                width catches up, "over the limit" must not wrap to two. -->
           <LpSwap :swap-key="over ? 'over' : 'size'" axis="width" :ui="{ content: 'whitespace-nowrap' }">
-            <span :class="cls.fileSize" data-part="fileSize">{{ over ? text.over : formatBytes(file.size) }}</span>
+            <span v-if="over || file.size !== undefined" :class="cls.fileSize" data-part="fileSize">{{ over ? text.over : sizeText(file) }}</span>
           </LpSwap>
         </span>
-        <span v-if="inline" :class="cls.fileSize" data-part="fileSize">{{ formatBytes(file.size) }}</span>
+        <span v-if="inline && file.size !== undefined" :class="cls.fileSize" data-part="fileSize">{{ sizeText(file) }}</span>
         <IconCloseButton v-if="!readonly" :class="cls.remove" data-part="remove" :label="removeText" :tabindex="inline ? -1 : undefined" @click.stop="remove" />
       </span>
     </LpContextMenu>
     <LpLightbox v-if="seen && items.length" v-model:open="viewing" v-model:index="at" :items="items" />
     <LpModal :open="editing" :title="file.name" size="lg" @update:open="(o: boolean) => !o && (editing = false)">
-      <LpImageEditor v-if="editing" ref="editor" :file="file" />
+      <LpImageEditor v-if="editing && isFileObject(file)" ref="editor" :file="file" />
       <template #footer>
         <LpButton variant="ghost" @click="editing = false">{{ text.cancel }}</LpButton>
         <LpButton @click="finishEdit">{{ text.save }}</LpButton>
