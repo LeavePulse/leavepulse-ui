@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures"
 
-test("the queue uploads a few at a time; a failure can be retried, a stuck one canceled and removed", async ({ page }) => {
+test("the queue uploads a few at a time; a failure can be retried, a stuck one canceled and removed", { tag: "@timing" }, async ({ page }) => {
   await page.goto("/tests/browser/?scenario=upload-bits")
   await page.getByRole("button", { name: "Add files" }).click()
   const row = (name: string) => page.locator("[data-lp-upload-list] [data-part=row]").filter({ hasText: name })

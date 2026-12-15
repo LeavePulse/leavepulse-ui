@@ -273,7 +273,7 @@ test.describe("file tree: a big folder and sweeping ticks", () => {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   }
 
-  test("opening a folder of 1000 files keeps the frames coming, and every row arrives", async ({ page }) => {
+  test("opening a folder of 1000 files keeps the frames coming, and every row arrives", { tag: "@timing" }, async ({ page }) => {
     await page.goto(big())
     await expect(row(page, "big")).toBeVisible()
     const result = await page.evaluate(

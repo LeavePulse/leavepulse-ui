@@ -58,7 +58,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/tests/browser/?scenario=jelly-pill")
 })
 
-test("segmented: the jelly pill stretches over the old and new segment, then lands on the new one", async ({ page }) => {
+test("segmented: the jelly pill stretches over the old and new segment, then lands on the new one", { tag: "@timing" }, async ({ page }) => {
   const seg = page.locator('[data-test="seg"]')
   const from = await boxOf(seg.getByText("Alpha").locator(".."))
   const to = await boxOf(seg.getByText("Charlie").locator(".."))
@@ -136,7 +136,7 @@ test("tabs: arrow keys move the jelly marker with the selection", async ({ page 
   expect(Math.abs(pill.r - to.r)).toBeLessThan(1.5)
 })
 
-test("bottom nav: the picked page opens its label and the tile follows it there", async ({ page }) => {
+test("bottom nav: the picked page opens its label and the tile follows it there", { tag: "@timing" }, async ({ page }) => {
   const nav = page.locator('[data-test="nav"]')
   const label = (name: string) => nav.locator("[data-part=item]").filter({ hasText: name }).locator("[data-lp-tab-label]")
   const width = async (name: string) => (await label(name).boundingBox())?.width ?? 0

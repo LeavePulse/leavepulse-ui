@@ -186,7 +186,7 @@ async function sampleClose(page: Page, close: () => Promise<void>) {
 
 for (const look of ["", "soft", "pixel"]) {
   for (const drawer of [false, true]) {
-    test(`a closing window leaves in one piece (look ${look || "default"}${drawer ? ", as a drawer" : ""})`, async ({ page }) => {
+    test(`a closing window leaves in one piece (look ${look || "default"}${drawer ? ", as a drawer" : ""})`, { tag: "@timing" }, async ({ page }) => {
       const query = [look && `look=${look}`, drawer && "drawer"].filter(Boolean).join("&")
       await open(page, query ? `&${query}` : "")
       const paths: [string, () => Promise<void>][] = [

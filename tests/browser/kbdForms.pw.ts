@@ -809,7 +809,7 @@ test.describe("LpLiquidToggle", () => {
 /* ───────────────────────── LpWheelPicker ───────────────────────── */
 
 test.describe("LpWheelPicker", () => {
-  test("↑ ↓ step, Page Up/Down move a screen, Home/End jump, and the value stays once the drum settles", async ({ page }) => {
+  test("↑ ↓ step, Page Up/Down move a screen, Home/End jump, and the value stays once the drum settles", { tag: "@timing" }, async ({ page }) => {
     await go(page, "wheel")
     const wheel = page.getByRole("listbox", { name: "Hour" })
     await tab(page, wheel)

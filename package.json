@@ -71,7 +71,7 @@
     "prepublishOnly": "npm run build && node scripts/gen-preview-meta.mjs && node scripts/gen-llms.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "bun test",
-    "test:browser": "playwright test",
+    "test:browser": "playwright test --grep-invert @timing && playwright test --grep @timing --workers=1",
     "release": "npm version patch -m \"chore: release v%s\" && git push --follow-tags",
     "release:minor": "npm version minor -m \"chore: release v%s\" && git push --follow-tags",
     "release:major": "npm version major -m \"chore: release v%s\" && git push --follow-tags",

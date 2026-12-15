@@ -53,7 +53,7 @@ test("an input step validates before executing and keeps the query separate", as
 
 test("a completed async action offers its declared undo", async ({ page }) => {
   const input = await open(page, "Create snapshot")
-  await input.press("Enter")
+  await expect(page.getByRole("option", { name: /Create snapshot/ }).first()).toHaveAttribute("aria-selected", "true")
   await input.press("Enter")
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page.getByRole("status", { name: "Snapshot count" })).toHaveText("1")

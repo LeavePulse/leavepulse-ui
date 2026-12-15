@@ -41,7 +41,7 @@ test("image compare: a press moves the divider, arrows step it", async ({ page }
   await expect(page.getByTestId("split")).toHaveText("0.00")
 })
 
-test("image compare: a flick carries the divider on to the edge it was thrown at", async ({ page }) => {
+test("image compare: a flick carries the divider on to the edge it was thrown at", { tag: "@timing" }, async ({ page }) => {
   // The throw is played inside the page, one move a frame, so a slow machine
   // can't stretch it into a gentle drag that rightly stops where it is let go.
   await page.locator("[data-lp-image-compare]").evaluate(async (el) => {
