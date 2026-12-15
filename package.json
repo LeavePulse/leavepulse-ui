@@ -85,7 +85,8 @@
     "gen:icons": "node scripts/gen-kit-icons.mjs && node scripts/gen-pixel-look.mjs",
     "gen:meta": "node scripts/gen-preview-meta.mjs",
     "gen:readme": "node scripts/readme-catalogue.mjs",
-    "gen:ai": "node scripts/gen-llms.mjs"
+    "gen:ai": "node scripts/gen-llms.mjs",
+    "version": "npm run gen:ai && git add ai"
   },
   "peerDependencies": {
     "@iconify-json/lucide": "^1.2.0",
