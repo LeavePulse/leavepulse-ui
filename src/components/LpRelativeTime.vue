@@ -22,6 +22,7 @@ import { computed } from "vue"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLocale } from "../composables/useLocale"
+import { intlHourCycle, useTimeConfig } from "../composables/useTimeConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useNow } from "../composables/useNow"
@@ -63,6 +64,7 @@ const props = withDefaults(
 )
 
 const locale = useLocale(() => props.locale)
+const time = useTimeConfig()
 const at = computed(() => toEpoch(props.date))
 const options = computed(() => ({ locale: locale.value, style: props.format, nowWithin: props.nowWithin }))
 
@@ -80,7 +82,9 @@ const reading = computed(() => formatRelativeTime(at.value, now.value, options.v
 
 const exact = computed(() => {
   if (!Number.isFinite(at.value)) return ""
-  return new Intl.DateTimeFormat(locale.value, props.absolute ?? { dateStyle: "full", timeStyle: "short" }).format(at.value)
+  const { zoned, timeZone, hourCycle } = time.value
+  const zone = zoned ? { timeZone } : {}
+  return new Intl.DateTimeFormat(locale.value, { ...zone, ...intlHourCycle(hourCycle), ...(props.absolute ?? { dateStyle: "full", timeStyle: "short" }) }).format(at.value)
 })
 const iso = computed(() => (Number.isFinite(at.value) ? new Date(at.value).toISOString() : undefined))
 

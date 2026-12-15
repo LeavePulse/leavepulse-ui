@@ -51,6 +51,8 @@ export type TimeScrubberPart = "root" | "readout" | "ruler" | "tick" | "tickLabe
  *   face does: later is always to the right.
  * - Reduced motion: every move lands at once.
  */
+import { useTimeConfig } from "../composables/useTimeConfig"
+import { useLocale } from "../composables/useLocale"
 import { computed, ref, watch } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useSpring } from "../composables/useSpring"
@@ -83,7 +85,7 @@ const props = withDefaults(
     maxCoast?: number
     /** Ruler scale, px per minute, 1..6. */
     pxPerMinute?: number
-    /** 24 or 12-hour clock for the readout, independent of the browser locale. */
+    /** 24 or 12-hour clock for the readout, independent of the browser locale. Defaults to lpConfig's `time.hourCycle`, else 24. */
     hourCycle?: 12 | 24
     /** Locale for the AM/PM marker in 12-hour mode. */
     locale?: string
@@ -98,7 +100,7 @@ const props = withDefaults(
      */
     ui?: UiOverrides<TimeScrubberPart>
   }>(),
-  { ui: undefined, step: 15, min: "00:00", max: "23:59", maxCoast: 180, pxPerMinute: 2, hourCycle: 24, disabled: false, hideReadout: false },
+  { ui: undefined, step: 15, min: "00:00", max: "23:59", maxCoast: 180, pxPerMinute: 2, hourCycle: undefined, disabled: false, hideReadout: false },
 )
 
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>()
@@ -184,7 +186,9 @@ watch(
 
 /* The readout and the slider's value: the step under the mark. */
 const shown = computed(() => snap(position.value))
-const text = (m: number) => displayTimeOfDay(m, props.hourCycle, props.locale)
+const time = useTimeConfig()
+const locale = useLocale(() => props.locale)
+const text = (m: number) => displayTimeOfDay(m, props.hourCycle ?? time.value.hourCycle ?? 24, locale.value)
 
 /*
  * Throw → landing. The coast is the kit's momentum distance for the release

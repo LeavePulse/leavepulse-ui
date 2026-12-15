@@ -25,14 +25,19 @@
 /*
  * The focus ring for focus we MOVED rather than the user walking to it.
  *
- * `:focus-visible` is the browser's own heuristic and deliberately excludes
- * programmatic focus: a dialog opened by mouse focuses its first field, the
- * pseudo-class does not match, and no ring is drawn — so the keyboard looks
- * dead while working perfectly. Components that place focus themselves set this
- * attribute and drop it on blur, leaving focus-visible in charge everywhere
- * else. Mirrors `focus-visible:ring-2 ring-ring`.
+ * `:focus-visible` is the browser's own heuristic, and it is the kit's rule
+ * for the ring: drawn for the keyboard, not after a click. A dialog's initial
+ * focus is left to it (a dialog opened from the keyboard shows the ring, one
+ * opened by a click does not). Only a controller (useGamepadNav), where focus
+ * is the only cursor there is, moves focus by code and marks it with this
+ * attribute, dropped on blur. Mirrors `focus-visible:ring-2 ring-ring`.
+ *
+ * One ring per control: a field whose shell draws the ring itself on
+ * `focus-within` (`data-lp-ring-owner`: LpInput, LpSelect, LpTextarea's frame,
+ * LpTimeField...) keeps any ring off the element inside it, or the value sits
+ * in a frame within the frame.
  */
-[data-lp-focus-ring] {
+[data-lp-focus-ring]:not([data-lp-ring-owner] *) {
   outline: none;
   box-shadow: 0 0 0 2px var(--color-ring);
 }
@@ -41,8 +46,9 @@
  * Driven by a controller (useGamepadNav), focus is the only cursor there is,
  * often seen from a sofa: the ring is thicker and stands off the control.
  */
-:root[data-input="gamepad"] [data-lp-focus-ring],
-:root[data-input="gamepad"] :focus-visible {
+:root[data-input="gamepad"] [data-lp-focus-ring]:not([data-lp-ring-owner] *),
+:root[data-input="gamepad"] :focus-visible:not([data-lp-ring-owner] *),
+:root[data-input="gamepad"] [data-lp-ring-owner]:focus-within {
   outline: 3px solid var(--color-ring);
   outline-offset: 2px;
   box-shadow: none;
@@ -282,4 +288,48 @@
 [data-lp-hold-menu] :is(input, textarea, [contenteditable="true"], [contenteditable=""]) {
   -webkit-user-select: text;
   user-select: text;
+}
+
+/*
+ * The one way in and out for every centred window (LpModal and the confirm
+ * dialog, LpCommandPalette, LpShortcutsDialog) and the scrim behind any
+ * window, LpDrawer's included. Keyed off reka's `data-state`, so naming the
+ * class is all a window does. The panel rises a few pixels into place and
+ * drops back out, shorter and on an accelerating curve: a dismissal should not
+ * be savoured. Translate and fade only, no scale: a panel with a max-height
+ * and its own scroll regions re-runs its layout on every scaled frame.
+ *
+ * Under prefers-reduced-motion nothing travels; the fade stays, since it
+ * moves nothing. In the components layer, so a window's own `animate-[…]`
+ * through its `ui` still wins.
+ */
+@layer components {
+  .lp-dialog-motion[data-state="open"] {
+    animation: rise-in var(--duration-medium) var(--ease-emphasized);
+  }
+  .lp-dialog-motion[data-state="closed"] {
+    animation: rise-out 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  .lp-scrim-motion[data-state="open"] {
+    animation: fade-in var(--duration-medium) var(--ease-emphasized);
+  }
+  .lp-scrim-motion[data-state="closed"] {
+    animation: fade-out 120ms ease forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp-dialog-motion[data-state="open"] {
+      animation-name: fade-in;
+    }
+    .lp-dialog-motion[data-state="closed"] {
+      animation-name: fade-out;
+    }
+  }
+}
+
+/*
+ * A window that has handed its exit to a frozen copy of itself (leaveAsOne in
+ * overlayMotion.ts) finishes leaving unseen: the copy is what is on screen.
+ */
+[data-lp-left] {
+  visibility: hidden !important;
 }

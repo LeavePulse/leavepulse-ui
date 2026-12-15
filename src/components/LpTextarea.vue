@@ -387,6 +387,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       <div
         :class="ui.frame"
         data-part="frame"
+        data-lp-ring-owner
         @contextmenu="menuHost.onContextMenu"
         @dragenter="attach.onDragOver"
         @dragover="attach.onDragOver"

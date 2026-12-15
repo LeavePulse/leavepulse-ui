@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 
 export default {
   name: "Modal",
-  description: "Dialog with an overlay, a title and a footer; long content scrolls inside.\n\n- Size: `size`=sm…xl|2xl|3xl|full, or `width`=\"…\".\n- A body that arrives late resizes the panel smoothly instead of snapping (the second example).\n- Guard: `guard` asks before closing when something would be lost (`:guard=\"form.dirty\"`, or a function for the app's own question), and also warns on leaving the page. The footer and body slots get a `close` that goes through the guard, for the app's own Cancel button (Drawer has the same).\n- `:dismissible=\"false\"` keeps Escape and the scrim from closing a step the user must finish on purpose.\n- Glass: `glass` trades the solid panel for frosted glass over a lighter scrim (also on Drawer, CommandPalette and the dialogs built on Modal; the third example). Unset, it follows `provideGlass()` from an ancestor, so an app that wants every overlay frosted says it once at its root; an explicit `:glass=\"false\"` still wins.\n- Without a title, `aria-label` names the dialog (Drawer and Popover take it too).\n- Stack: a custom overlay joins the same stack with `useModalLayer()`, and page-level hotkeys stay quiet while a modal covers them unless they set `overLayers` (the bottom of the example).",
+  description: "Dialog with an overlay, a title and a footer; long content scrolls inside.\n\n- Size: `size`=sm…xl|2xl|3xl|full, or `width`=\"…\".\n- A body that arrives late resizes the panel smoothly instead of snapping (the second example).\n- Guard: `guard` asks before closing when something would be lost (`:guard=\"form.dirty\"`, or a function for the app's own question), and also warns on leaving the page. The footer and body slots get a `close` that goes through the guard, for the app's own Cancel button (Drawer has the same).\n- `:dismissible=\"false\"` keeps Escape and the scrim from closing a step the user must finish on purpose.\n- Glass: `glass` trades the solid panel for frosted glass over a lighter scrim (also on Drawer, CommandPalette and the dialogs built on Modal; the third example). Unset, it follows `provideGlass()` from an ancestor, so an app that wants every overlay frosted says it once at its root; an explicit `:glass=\"false\"` still wins.\n- Without a title, `aria-label` names the dialog (Drawer and Popover take it too).\n- Focus (one policy for every window): a new, empty form opens on its first field and Enter in a one-line field presses the primary action (`data-lp-primary`, a submit button, or the one filled footer button), Ctrl/Cmd+Enter from a textarea too; a form being edited or a view opens on the window itself, no ring, and Tab goes to the first control; the close button never takes the first focus; focus goes back to the opener on close. `initialFocus` (\"primary\", \"first-field\", \"none\", a selector, element or ref) overrides it, `enterSubmits` turns Enter off (the \"New board\" and \"Details\" examples).\n- Exit: the window leaves as one piece, even when the app clears its content in the same tick it closes it (\"Details\" does).\n- Stack: a custom overlay joins the same stack with `useModalLayer()`, and page-level hotkeys stay quiet while a modal covers them unless they set `overLayers` (the bottom of the example).",
   components: { LpModal, LpButton, CustomSheet, LayerKeys, LpIcon },
   state: () => {
     const s = reactive({
@@ -19,6 +19,11 @@ export default {
       lazy: false,
       guarded: false,
       draft: "",
+      board: false,
+      boardName: "",
+      boardNote: "",
+      boards: [] as string[],
+      detail: null as null | { title: string; text: string },
       loading: true,
       openLazy() {
         s.loading = true
@@ -35,6 +40,27 @@ export default {
   <LpButton variant="outline" @click="openLazy()">Open with late content</LpButton>
   <LpButton variant="outline" @click="frosted = true">Open glass</LpButton>
   <LpButton variant="outline" @click="draft = ''; guarded = true">Open with a guard</LpButton>
+  <LpButton variant="outline" @click="boardName = ''; boardNote = ''; board = true">New board</LpButton>
+  <LpButton variant="outline" @click="detail = { title: 'Weekly report', text: 'Read-only details: focus lands on the window, Tab walks from the first control.' }">Details</LpButton>
+  <span v-if="boards.length" class="self-center text-xs text-muted">Created: {{ boards.join(", ") }}</span>
+
+  <LpModal v-model:open="board" title="New board" description="Type a name and press Enter.">
+    <div class="flex flex-col gap-2">
+      <input v-model="boardName" aria-label="Name" placeholder="Name" class="rounded-control border border-line bg-surface-soft px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      <textarea v-model="boardNote" aria-label="Note" rows="2" placeholder="Note (Ctrl+Enter creates)" class="rounded-control border border-line bg-surface-soft px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+    </div>
+    <template #footer="{ close }">
+      <LpButton variant="ghost" @click="close">Cancel</LpButton>
+      <LpButton variant="solid" @click="boards.push(boardName || 'Untitled'); board = false">Create</LpButton>
+    </template>
+  </LpModal>
+
+  <LpModal :open="!!detail" :title="detail ? detail.title : ''" @update:open="(v) => { if (!v) detail = null }">
+    <p v-if="detail">{{ detail.text }}</p>
+    <template #footer>
+      <LpButton variant="ghost" @click="detail = null">Close</LpButton>
+    </template>
+  </LpModal>
 
   <LpModal v-model:open="guarded" title="Edit note" :guard="draft.trim() !== ''">
     <textarea v-model="draft" rows="3" class="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink outline-none" placeholder="Type something, then press Escape" />

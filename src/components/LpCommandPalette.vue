@@ -102,6 +102,7 @@ import { usePaletteHistory } from "./paletteHistory"
 import { usePalettePane } from "./palettePane"
 import { usePaletteViewport } from "./paletteViewport"
 import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../composables/useView"
+import { DIALOG_MOTION, SCRIM_MOTION, leaveAsOne } from "./overlayMotion"
 
 // The public types live in commandPaletteTypes.ts; re-exported so imports from the SFC keep working.
 
@@ -252,7 +253,7 @@ const props = withDefaults(
 const ui = useUi<CommandPalettePart>(
   "commandPalette",
   () => ({
-    dialog: "lp-cmd-dialog fixed left-1/2 top-[12vh] flex max-h-[76dvh] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-line shadow-panel outline-none data-[state=open]:animate-[pop-in_160ms_var(--ease-emphasized)] data-[state=closed]:animate-[pop-out_130ms_ease]",
+    dialog: "lp-cmd-dialog fixed left-1/2 top-[12vh] flex max-h-[76dvh] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-line shadow-panel outline-none",
     search: "relative flex shrink-0 items-center gap-2.5 border-b border-line px-4",
     input: "lp-entry h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted",
     list: "p-2",
@@ -274,6 +275,7 @@ const dialogClass = computed(() =>
   // One merge, the consumer's class last (the surface was appended outside it).
   mergeClass(
     ui.value.dialog,
+    DIALOG_MOTION,
     frosted.value ? (layer.value.nested ? "lp-glass-overlay lp-glass-overlay--nested" : "lp-glass-overlay") : "bg-surface-raised",
     props.previewPane ? "lp-cmd-split" : "",
     attrs.class as string | undefined,
@@ -310,6 +312,20 @@ const inputQuery = computed({ get: () => promptCommand.value ? promptValue.value
 const frosted = useGlass(() => props.glass)
 const contentRef = ref<{ $el: HTMLElement } | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => contentRef.value?.$el })
+// Leaves as it was, in one piece: the query and list it is about to reset stay on the exiting copy.
+let restoreExit = () => {}
+watch(
+  () => !!props.open,
+  (open, was) => {
+    if (open) {
+      restoreExit()
+      restoreExit = () => {}
+    } else if (was) {
+      restoreExit = leaveAsOne(contentRef.value?.$el)
+    }
+  },
+  { flush: "sync" },
+)
 
 const DEFAULT_LABELS: Required<PaletteLabels> = {
   ...Object.fromEntries(Object.entries(PALETTE_MODES).map(([key, mode]) => [key, mode.label])) as Record<PaletteMode, string>,
@@ -1207,8 +1223,8 @@ const guardOutside = useOutsideGuard()
   <DialogRoot :open="open" @update:open="(v) => emit('update:open', v)">
     <DialogPortal :to="portalTo">
       <DialogOverlay
-        :class="{ 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }"
-        class="lp-scrim fixed inset-0 data-[state=open]:animate-[fade-in_150ms_ease] data-[state=closed]:animate-[fade-out_130ms_ease]"
+        :class="[SCRIM_MOTION, { 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }]"
+        class="lp-scrim fixed inset-0"
         :style="{ zIndex: layer.scrim }"
       />
       <DialogContent

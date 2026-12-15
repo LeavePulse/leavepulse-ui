@@ -35,7 +35,8 @@ export type EventCalendarLabels = {
  *
  *   <LpEventCalendar v-model:month="month" :events="schedule" @select="open" @select-day="plan" />
  *
- * - Weeks start on the locale's first day; days outside the month are dimmed.
+ * - Weeks start on lpConfig's `time.weekStart`, else the locale's first day;
+ *   days outside the month are dimmed.
  *   Each day shows up to `maxPerDay` events in their tone, then "+N more"
  *   (which selects the day).
  * - `select` with an event, `select-day` with a Date. Arrows in the header
@@ -50,6 +51,7 @@ import { CALENDAR_LABELS, CALENDAR_NAV } from "./calendar"
 import { computed, nextTick, ref, watch } from "vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
+import { useTimeConfig } from "../composables/useTimeConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useNow } from "../composables/useNow"
@@ -93,7 +95,9 @@ const startOfDay = (v: Date | string | number) => {
   const d = new Date(v)
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
 }
+const time = useTimeConfig()
 const firstDay = computed(() => {
+  if (time.value.weekStart !== undefined) return time.value.weekStart
   try {
     const info = (new Intl.Locale(locale.value ?? "en") as unknown as { weekInfo?: { firstDay: number }; getWeekInfo?: () => { firstDay: number } })
     const fd = info.getWeekInfo?.().firstDay ?? info.weekInfo?.firstDay ?? 1

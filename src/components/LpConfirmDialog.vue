@@ -70,10 +70,17 @@ const props = withDefaults(
     action?: () => unknown
     /**
      * Text the person must type, exactly, before the confirm button works:
-     * the name of what is destroyed. Enter in the field confirms once it
-     * matches. For what cannot be undone only.
+     * the name of what is destroyed. The dialog opens on the field, and Enter
+     * in it confirms once it matches. For what cannot be undone only.
      */
     requireText?: string
+    /**
+     * The confirm button has to be held (LpButton `confirm="hold"`): a press,
+     * or Enter or Space, kept down while the fill crosses it. A plain click or
+     * a short Enter only says to hold. For what cannot be undone, when typing
+     * a name would be too much.
+     */
+    hold?: boolean
     /** Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset. */
     glass?: boolean
     /** Browser history for the dialog, passed to LpModal. Follows `provideOverlayHistory` when unset. */
@@ -244,7 +251,6 @@ function dismiss(open: boolean) {
         spellcheck="false"
         :disabled="busy"
         :ui="{ input: 'font-mono' }"
-        @keydown.enter.prevent="confirm"
       />
     </label>
     <p v-if="error" role="alert" :class="ui.error" data-part="error">{{ error }}</p>
@@ -256,7 +262,9 @@ function dismiss(open: boolean) {
         :variant="danger ? 'danger' : 'solid'"
         :disabled="busy || !matches"
         :class="ui.confirm || undefined"
+        :confirm="hold ? 'hold' : undefined"
         data-part="confirm"
+        data-lp-primary
         @click="confirm"
       >
         {{ busy ? (loadingLabel ?? text.loading) : (confirmLabel ?? text.confirm) }}

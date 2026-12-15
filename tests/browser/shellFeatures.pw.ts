@@ -122,7 +122,8 @@ test.describe("scrolling the document", () => {
     // Under the dialog main is aria-hidden, so it is found by its tag.
     expect(await page.locator("main").evaluate((el) => el.getBoundingClientRect().width)).toBe(width)
     await page.keyboard.press("Escape")
-    await expect(page.getByRole("dialog")).toHaveCount(0)
+    // Gone from the DOM, not only hidden: the scroll lock lasts until the exit ends.
+    await expect(page.locator("[role=dialog]")).toHaveCount(0)
     await page.mouse.wheel(0, 300)
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500)
   })
@@ -134,6 +135,53 @@ test.describe("scrolling the document", () => {
     await page.keyboard.press("Tab")
     expect(await page.evaluate(() => scrollY)).toBe(1200)
   })
+})
+
+/* The lowest opacity each header part reached over the next half second, by part. */
+const headerOpacityDuring = (page: Page, change: () => Promise<void>) =>
+  page
+    .evaluate(() => {
+      const w = window as unknown as { __low: Record<string, number>; __watch: boolean }
+      w.__low = {}
+      w.__watch = true
+      const tick = () => {
+        if (!w.__watch) return
+        const parts = document.querySelectorAll<HTMLElement>("header[data-part=header] > :not(button)")
+        parts.forEach((el, i) => {
+          const name = el.querySelector("[data-part=title]") ? "title" : (el.getAttribute("data-part") ?? `part${i}`)
+          w.__low[name] = Math.min(w.__low[name] ?? 1, Number(getComputedStyle(el).opacity))
+        })
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    .then(change)
+    .then(() => page.waitForTimeout(500))
+    .then(() =>
+      page.evaluate(() => {
+        const w = window as unknown as { __low: Record<string, number>; __watch: boolean }
+        w.__watch = false
+        return w.__low
+      }),
+    )
+
+test("a new path with the same title leaves the header still", async ({ page }) => {
+  await open(page, "fade")
+  await goTo(page, "/b")
+  await expect(page.getByText("Page /b")).toBeVisible()
+  await page.waitForTimeout(500)
+  const low = await headerOpacityDuring(page, () => goTo(page, "/b/sub"))
+  await expect(page.getByText("Page /b/sub")).toBeVisible()
+  expect(Object.keys(low).length).toBeGreaterThan(0)
+  for (const [part, value] of Object.entries(low)) expect(value, part).toBe(1)
+})
+
+test("a new title fades the title only, the actions stay", async ({ page }) => {
+  await open(page, "fade")
+  await page.waitForTimeout(300)
+  const low = await headerOpacityDuring(page, () => goTo(page, "/b"))
+  expect(low.title).toBeLessThan(1)
+  expect(low.actions).toBe(1)
 })
 
 test("under reduced motion a new path does not animate", async ({ page }) => {

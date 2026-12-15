@@ -28,7 +28,7 @@ export type RangeChange = { via: "pick" | "drag" | "keyboard" | "menu" }
  * fine-tunes instead of closing on the first nudge.
  */
 import { HOLD_TO_DRAG_MS, TOUCH_SLOP } from "../composables/gesture"
-import { type DateValue, getLocalTimeZone, today } from "@internationalized/date"
+import { type DateValue, today } from "@internationalized/date"
 import {
   type DateRange as RekaRange,
   RangeCalendarCell,
@@ -52,6 +52,7 @@ import { CALENDAR_FRAME, CALENDAR_LABELS, CALENDAR_NAV } from "./calendar"
 import { allowedRange, type DateRange, formatRange, monthOf, normalizeRange, parseIsoDay, reshapeRange, sameRange, todayIso, weekOf } from "./dateRange"
 import LpIcon from "./LpIcon.vue"
 import { useLocale } from "../composables/useLocale"
+import { useTimeConfig } from "../composables/useTimeConfig"
 import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
 import { joinMenus } from "./menuText"
 import type { UseMenuItems } from "./menuItems"
@@ -73,6 +74,8 @@ const props = withDefaults(
     maximumDays?: number
     locale?: string
     weekdayFormat?: "narrow" | "short" | "long"
+    /** First column of the grid: 0 Sunday … 6 Saturday. Defaults to lpConfig's `time.weekStart`, else Sunday. */
+    weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
     labels?: Partial<RangeCalendarLabels>
     /**
      * Class overrides per part: root (the card), header (the month row), nav (the
@@ -113,7 +116,8 @@ watch(
   },
 )
 
-const placeholder = shallowRef<DateValue>(draft.value.start ?? today(getLocalTimeZone()))
+const time = useTimeConfig()
+const placeholder = shallowRef<DateValue>(draft.value.start ?? today(time.value.timeZone))
 
 function onUpdate(v: RekaRange | null) {
   draft.value = v ?? { start: undefined, end: undefined }
@@ -276,7 +280,7 @@ function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
   const set = (range: DateRange | undefined) => range && emit("update:modelValue", range, { via: "menu" })
   // Today's week or month, under the same rules as a range picked by hand.
   const around = (label: string, icon: string, of: (iso: string) => DateRange | undefined): ContextMenuItemDef => {
-    const range = of(todayIso())
+    const range = of(todayIso(time.value.timeZone))
     const allowed = range && allowedRange(range, rules)
     return { label, icon, disabled: !allowed || sameRange(allowed, committed.value), onSelect: () => set(allowed) }
   }
@@ -361,6 +365,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     :maximum-days="maximumDays"
     :locale="locale"
     :weekday-format="weekdayFormat"
+    :week-starts-on="weekStartsOn ?? time.weekStart"
     prevent-deselect
     paged-navigation
     fixed-weeks

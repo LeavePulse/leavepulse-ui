@@ -7,7 +7,7 @@ JSON token sets), and a composable block-layout canvas.
 ## Contents
 
 - [Install](#install) and [Usage](#usage)
-- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, right-click menus and the browser's, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
+- [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, window focus and Enter, time and zone, right-click menus and the browser's, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
 - [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, clipboard, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
@@ -313,6 +313,75 @@ overlay as a visit to the page it is already on (guards and `afterEach` run
 again, nothing remounts). A Forward onto a kit entry still reaches it that
 way, because the entry it starts from belongs to the router. Plain
 `pushState` and `popstate` only, so WebKit (Safari, WebKitGTK) works too.
+
+### Window focus and Enter
+
+Every window the kit draws (`LpModal`, `LpDrawer`, `confirm()` and
+`LpConfirmDialog`, and what is built on them) follows one focus policy, so
+the keyboard lands where a person expects without the app placing it:
+
+| Window | Lands on | Enter |
+| --- | --- | --- |
+| A confirmation (`confirm()`, an `alertdialog`) | the confirm button | confirms |
+| …with `requireText` | the text field | confirms once the text matches |
+| …with `hold` (`confirm="hold"` on the button) | the confirm button | has to be held while the fill crosses it |
+| A new, empty form (creating) | its first field | in a one-line field: the primary action |
+| A form with something filled in (editing, settings) | the window itself, no ring | in a one-line field: the primary action |
+| A view (details, a report, a gallery) | the window itself, no ring | nothing |
+
+- The close button (×) never takes the first focus. From the window itself,
+  Tab goes to the first control of the body.
+- Ctrl/Cmd+Enter presses the primary action from anywhere in the window, a
+  textarea included; plain Enter in a textarea is a new line. An open list
+  (a select, an autocomplete) keeps Enter for its own pick, and a field opts
+  out with `data-lp-no-enter-submit`.
+- The primary action is the element marked `data-lp-primary`, else a submit
+  button, else the one filled button (`solid`, `action` or `danger` LpButton)
+  in the window's footer. The press is the button's own click: a disabled,
+  busy or `confirm="hold"` button refuses it as it refuses a pointer.
+- On close, focus goes back to the element that opened the window.
+- The ring is the browser's `:focus-visible`: shown when the window was opened
+  from the keyboard, not after a click, and one per control (a field whose
+  shell draws the ring, `data-lp-ring-owner`, keeps it off the input inside).
+
+`initialFocus` on LpModal and LpDrawer overrides the guess: `"primary"`,
+`"first-field"`, `"none"` (the window itself), a CSS selector, an element, a
+ref or a getter. An element inside marked `data-lp-autofocus` wins under the
+default `"auto"`. `enterSubmits={false}` turns the Enter press off. A window
+of the app's own gets the same behaviour from `useDialogFocus()`.
+
+```vue
+<LpModal v-model:open="open" title="New board">
+  <LpInput v-model="name" label="Name" />   <!-- focused; Enter creates -->
+  <template #footer="{ close }">
+    <LpButton variant="ghost" @click="close">Cancel</LpButton>
+    <LpButton :action="create">Create</LpButton>   <!-- the one filled button: primary -->
+  </template>
+</LpModal>
+```
+
+Windows open and close on one motion (`.lp-dialog-motion`, `.lp-scrim-motion`)
+and leave as one piece: an app that clears what a window shows in the same
+tick it closes it still sees the whole window go, not its footer alone.
+
+### Time and zone
+
+`lpConfig({ time })` sets how the kit writes and counts time, for every
+component at once:
+
+```ts
+app.use(lpConfig({ time: { locale: "uk", timeZone: "Europe/Kyiv", hourCycle: 24, weekStart: 1 } }))
+```
+
+- `locale`: dates and times in that language, under a component's own
+  `locale` and over reka's ConfigProvider and the browser's.
+- `timeZone`: "today" in the calendars and date pickers, and LpRelativeTime's
+  absolute time, in that IANA zone rather than the browser's.
+- `hourCycle`: 12 or 24, the default of LpTimeField and LpTimeScrubber (24
+  when unset) and of written times.
+- `weekStart`: 0 (Sunday) or 1 (Monday), the first column of LpCalendar,
+  LpRangeCalendar (and the pickers on them) and LpEventCalendar. A
+  calendar's own `weekStartsOn` wins.
 
 ### Right-click menus everywhere: the browser's menu on or off
 

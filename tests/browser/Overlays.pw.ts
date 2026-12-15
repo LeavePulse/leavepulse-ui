@@ -10,20 +10,21 @@ test("modal autofocus in a frame stops at the first field", async ({ page }) => 
   await expect(frame.getByLabel("First")).toBeFocused()
 })
 
-test("modal autofocus lands in a contenteditable editor", async ({ page }) => {
+test("a modal with a filled-in editor opens on itself, and Tab reaches the editor", async ({ page }) => {
   await page.goto(scenario("modal-editor"))
   await page.getByRole("button", { name: "Open", exact: true }).click()
+  await expect(page.getByRole("dialog")).toBeFocused()
+  await page.keyboard.press("Tab")
   await expect(page.getByLabel("Editor")).toBeFocused()
 })
 
-test("the autofocus ring does not outlive a field hidden while focused", async ({ page }) => {
+test("the initial focus ring is the browser's own focus-visible, not a marker", async ({ page }) => {
   await page.goto(scenario("modal-ring"))
   await page.getByRole("button", { name: "Open", exact: true }).click()
   const field = page.getByLabel("Field")
-  await expect(field).toHaveAttribute("data-lp-focus-ring", "")
-  await field.evaluate((el) => ((el as HTMLElement).style.display = "none"))
-  await expect.poll(() => field.evaluate((el) => el.ownerDocument.activeElement === el)).toBe(false)
+  await expect(field).toBeFocused()
   await expect(field).not.toHaveAttribute("data-lp-focus-ring", "")
+  expect(await field.evaluate((el) => el.matches(":focus-visible"))).toBe(true)
 })
 
 test("the dropdown hands focus back to its trigger", async ({ page }) => {

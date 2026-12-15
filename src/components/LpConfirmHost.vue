@@ -54,6 +54,7 @@ function onOpen(value: boolean) {
     :loading-label="current.loadingLabel"
     :action="current.action"
     :require-text="current.requireText"
+    :hold="current.hold"
     @confirm="answer(true)"
     @cancel="answer(false)"
     @update:open="onOpen"

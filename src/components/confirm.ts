@@ -23,6 +23,11 @@ export interface ConfirmOptions {
    */
   requireText?: string
   /**
+   * The confirm button has to be held down (pointer, Enter or Space) while a
+   * fill crosses it; a click or a short Enter only says to hold.
+   */
+  hold?: boolean
+  /**
    * Work to run on confirm. The dialog stays open with a loading state while it
    * runs and shows the error's message if it rejects; the promise from
    * `confirm()` resolves true only once it succeeded.
@@ -44,7 +49,14 @@ const state = (g[STATE_KEY] ??= { queue: reactive<ConfirmRequest[]>([]), nextId:
 
 export const confirmQueue = state.queue
 
-/** Ask for confirmation. Resolves false when the user cancels or dismisses. */
+/**
+ * Ask for confirmation. Resolves false when the user cancels or dismisses.
+ *
+ * The dialog opens on its confirm button, so Enter confirms; with
+ * `requireText` it opens on the field instead, and Enter confirms only once
+ * the text matches; with `hold` Enter has to be held. On close, focus goes
+ * back to what was focused when it was asked.
+ */
 export function confirm(options: ConfirmOptions): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false)
   return new Promise((resolve) => {

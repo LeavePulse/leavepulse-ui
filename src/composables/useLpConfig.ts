@@ -16,6 +16,7 @@ import { mergeUiConfig, type UiParts } from "./useUi"
 import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
 import type { DraftsConfig } from "./draftStorage"
 import type { NativeMenuPolicy } from "./menuRoot"
+import type { TimeConfig } from "./useTimeConfig"
 
 /*
  * App-wide kit configuration, said once at the root instead of on every call
@@ -74,6 +75,13 @@ export interface LpConfig {
    * browser's never shows. See `NativeMenuPolicy` and `isEmbedded`.
    */
   nativeMenu?: NativeMenuPolicy
+  /**
+   * How time is written across the kit: `{ locale, timeZone, hourCycle,
+   * weekStart }`. Read by the calendars and date pickers (today, first day of
+   * the week), LpRelativeTime's absolute time and the time fields' hour cycle.
+   * See `TimeConfig`.
+   */
+  time?: TimeConfig
 }
 
 /**
@@ -135,6 +143,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     pseudoLocale: inner.pseudoLocale ?? outer.pseudoLocale,
     look: inner.look ?? outer.look,
     sound: outer.sound || inner.sound ? { ...outer.sound, ...inner.sound } : undefined,
+    time: outer.time || inner.time ? { ...outer.time, ...inner.time } : undefined,
     ui: mergeUiConfig(outer.ui, inner.ui),
     labels,
   }

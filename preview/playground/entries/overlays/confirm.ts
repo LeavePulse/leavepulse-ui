@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "ConfirmDialog",
   description:
-    "Confirm/cancel dialog over Modal. Pass `action` and the dialog runs it: the button shows a loading state, a rejection keeps the dialog open with the error's message, and it closes only on success. `require-text` asks the person to type a name before confirming, for what cannot be undone: the button stays off until it matches, and Enter in the field confirms. For a one-off question there is `confirm()`: `if (await confirm({ title }))` with one LpConfirmHost mounted next to LpToaster.",
+    "Confirm/cancel dialog over Modal. Pass `action` and the dialog runs it: the button shows a loading state, a rejection keeps the dialog open with the error's message, and it closes only on success. `require-text` asks the person to type a name before confirming, for what cannot be undone: the button stays off until it matches, and Enter in the field confirms. `hold` makes the confirm button a held press (Enter held too). Focus: the dialog opens on its confirm button so Enter confirms (on the field with `require-text`), never on Cancel or the close button, and goes back to the button that asked on close. For a one-off question there is `confirm()`: `if (await confirm({ title }))` with one LpConfirmHost mounted next to LpToaster.",
   components: { LpConfirmDialog, LpButton },
   state: () => {
     const s = reactive({
@@ -31,6 +31,10 @@ export default {
         })
         s.answer = ok ? "discarded" : "kept"
       },
+      async askHold() {
+        const ok = await confirm({ title: "Wipe the world?", description: "Hold the button (or Enter) until it fills.", confirmLabel: "Wipe", danger: true, hold: true })
+        s.answer = ok ? "wiped" : "kept"
+      },
       async askWithAction() {
         const ok = await confirm({ title: "Rotate the API key?", confirmLabel: "Rotate", action: () => s.restart() })
         s.answer = ok ? "rotated" : "cancelled"
@@ -44,6 +48,7 @@ export default {
     <LpButton variant="outline" @click="withAction = true">Restart (with action)</LpButton>
     <LpButton variant="outline" @click="ask">await confirm()</LpButton>
     <LpButton variant="outline" @click="askWithAction">confirm() with action</LpButton>
+    <LpButton variant="outline" @click="askHold">confirm() with hold</LpButton>
   </div>
   <p class="text-xs text-muted">Answer: {{ answer }} · the first run of an action fails, the next one succeeds</p>
   <LpConfirmDialog v-model:open="open" danger title="Delete server?" description="This cannot be undone." confirmLabel="Delete" require-text="web-01">

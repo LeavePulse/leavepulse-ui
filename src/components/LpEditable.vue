@@ -351,6 +351,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <span v-else class="inline-flex max-w-full items-baseline gap-1.5">
       <span
         data-part="box"
+        data-lp-ring-owner
         :class="[ui.box, notice.tone.value === 'danger' && notice.message.value ? 'border-danger' : 'border-brand']"
       >
         <span

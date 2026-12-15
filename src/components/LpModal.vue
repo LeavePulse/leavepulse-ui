@@ -33,6 +33,8 @@ import { useGlass } from "../composables/useGlass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { useLabels } from "../composables/useLpConfig"
 import { useShift } from "../composables/useShift"
+import { useDialogFocus, type DialogInitialFocus } from "../composables/dialogFocus"
+import { DIALOG_MOTION, SCRIM_MOTION, leaveAsOne } from "./overlayMotion"
 import { MODAL_MAX_HEIGHT, useModalLayer } from "./modalDepth"
 import { CLOSE_ICON } from "./dropdown"
 import LpIcon from "./LpIcon.vue"
@@ -84,17 +86,30 @@ const props = withDefaults(
      */
     fillBody?: boolean
     /**
-     * Where the keyboard lands when the dialog opens. Default `"auto"` picks
-     * the first meaningful control in the body — a field to type in, or failing
-     * that the primary action — instead of the close button, which is what
-     * happens if the DOM order is left to decide.
-     *
-     * `"none"` leaves reka's own behaviour alone; pass a CSS selector to name
-     * the element yourself. A custom control the list cannot recognise (a
-     * canvas editor, a composite widget) marks its entry point with
-     * `data-lp-autofocus` and a tabindex.
+     * Where the keyboard lands when the dialog opens, by the kit's one window
+     * focus policy (see `DialogInitialFocus`). `"auto"` (default): a new, empty
+     * form lands on its first field, a form being edited or a window that
+     * shows something on the dialog itself (no ring; Tab goes to the first
+     * control), a window with a declared primary action (`data-lp-primary`, a
+     * submit button) on that action. `"primary"`, `"first-field"`, `"none"`
+     * (the dialog itself), or a selector, element, ref or getter to name it.
+     * The close button is never where it lands.
      */
-    autoFocus?: "auto" | "none" | string
+    initialFocus?: DialogInitialFocus
+    /**
+     * @deprecated Use `initialFocus`: `"auto"` and `"none"` mean the same there
+     * (`"none"` now lands on the dialog itself rather than the close button),
+     * and a selector still works.
+     */
+    autoFocus?: "auto" | "none" | (string & {})
+    /**
+     * Enter in a one-line field presses the primary action, and Ctrl/Cmd+Enter
+     * presses it from anywhere in the dialog, a textarea included. The primary
+     * action is the element marked `data-lp-primary`, a submit button, or the
+     * one filled button (solid, action, danger) in the footer. On by default;
+     * a single field opts out with `data-lp-no-enter-submit`.
+     */
+    enterSubmits?: boolean
     /**
      * Frosted glass instead of a solid panel: the page shows through,
      * blurred, under a lighter scrim (.lp-glass-overlay, .lp-scrim--light).
@@ -146,7 +161,7 @@ const props = withDefaults(
      */
     drawerBelow?: number | "sm" | "md" | "lg"
   }>(),
-  { size: "md", autoFocus: "auto", glass: undefined, dismissible: true, guard: undefined, history: undefined, closable: true },
+  { size: "md", initialFocus: undefined, autoFocus: undefined, enterSubmits: true, glass: undefined, dismissible: true, guard: undefined, history: undefined, closable: true },
 )
 
 const text = useLabels<ModalLabels>("modal", { close: "Close" }, () => props.labels)
@@ -310,74 +325,33 @@ const panelClass = computed(() =>
  * scroll area exactly as before. A panel whose size never moves is pinned once
  * and never transitions.
  */
-/**
- * Controls that are worth landing on when the dialog opens, in order of
- * preference. A field the user is going to type in wins over a button, since
- * typing is the reason most dialogs exist.
- */
-const AUTO_FOCUS_ORDER = [
-  "input:not([type=hidden]):not([disabled]):not([readonly]):not([tabindex='-1'])",
-  "textarea:not([disabled]):not([readonly])",
-  "select:not([disabled])",
-  "[contenteditable]:not([contenteditable='false'])",
-  "[role='textbox']",
-  "[data-lp-autofocus]",
-  "button:not([disabled]):not([data-lp-dialog-close])",
-  "[href]",
-  "[tabindex]:not([tabindex='-1'])",
-]
+const dialogFocus = useDialogFocus({
+  panel: () => panelRef.value,
+  container: () => panelRef.value?.parentElement,
+  open: () => !!props.open && !asDrawer.value,
+  initialFocus: () => props.initialFocus ?? props.autoFocus,
+  enterSubmits: () => props.enterSubmits,
+  alert: () => props.role === "alertdialog",
+})
 
-/**
- * reka focuses the first tabbable node, which in this layout is the close
- * button in the header — the one control nobody opens a dialog to press. Worse,
- * a dialog opened by mouse gets a programmatic focus, and `:focus-visible` does
- * not match programmatic focus, so the ring never drew and the keyboard looked
- * dead even though it worked.
- *
- * Both are fixed here: pick a meaningful target, and mark it so the ring shows.
+/*
+ * The dialog leaves as it was, in one piece: an app that clears what it shows
+ * in the same tick it closes it would otherwise leave the footer alone on
+ * screen for the exit. Sync, so the copy is taken before that render lands.
  */
-/**
- * Whether a candidate can actually take focus: reka renders hidden form inputs
- * for its switches and checkboxes, and a control hidden at this breakpoint
- * (`lg:hidden`) is in the DOM but not on screen.
- */
-function focusable(el: HTMLElement): boolean {
-  if (el.hasAttribute("disabled") || el.getAttribute("tabindex") === "-1") return false
-  if (el.closest("[aria-hidden='true'], [data-hidden], [inert]")) return false
-  if (typeof el.checkVisibility === "function") return el.checkVisibility({ visibilityProperty: true })
-  return el.getClientRects().length > 0
-}
-
-function onOpenAutoFocus(event: Event) {
-  if (props.autoFocus === "none") return
-  const panel = panelRef.value
-  if (!panel) return
-
-  const selectors =
-    props.autoFocus === "auto" ? AUTO_FOCUS_ORDER : [props.autoFocus]
-  for (const selector of selectors) {
-    for (const target of panel.querySelectorAll<HTMLElement>(selector)) {
-      if (!focusable(target)) continue
-      target.focus()
-      // Only once focus really landed: a prevented auto-focus that failed would
-      // leave the keyboard on the page behind the dialog.
-      if (target.ownerDocument.activeElement !== target) continue
-      event.preventDefault()
-      // `focus-visible` is the browser's own heuristic and cannot be forced, so
-      // the ring is driven off an attribute the kit owns. Skipped for a control
-      // whose own shell already draws a ring on focus-within.
-      if (!target.closest("[data-lp-ring-owner]")) {
-        target.setAttribute("data-lp-focus-ring", "")
-        target.addEventListener(
-          "blur",
-          () => target.removeAttribute("data-lp-focus-ring"),
-          { once: true },
-        )
-      }
-      return
+let restore = () => {}
+watch(
+  () => !!props.open,
+  (open, was) => {
+    if (open) {
+      restore()
+      restore = () => {}
+    } else if (was && !asDrawer.value) {
+      restore = leaveAsOne(panelRef.value?.parentElement)
     }
-  }
-}
+  },
+  { flush: "sync" },
+)
 // The panel's height eases between content-derived sizes — see
 // `useShift`, which owns the measure/pin/tween mechanism and is shared
 // with LpShift. Gated on `open`, because the panel is portalled and remounts
@@ -421,6 +395,8 @@ const guardOutside = useOutsideGuard()
     :closable="closable"
     :glass="glass"
     :draft="draft"
+    :initial-focus="initialFocus ?? autoFocus"
+    :enter-submits="enterSubmits"
     v-bind="$attrs"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
@@ -433,8 +409,8 @@ const guardOutside = useOutsideGuard()
   <DialogRoot v-else :open="open" @update:open="onOpenChange">
     <DialogPortal :to="portalTo">
       <DialogOverlay
-        :class="{ 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }"
-        class="lp-scrim fixed inset-0 data-[state=open]:animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[fade-out_120ms_ease]"
+        :class="[SCRIM_MOTION, { 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }]"
+        class="lp-scrim fixed inset-0"
         :style="{ zIndex: layer.scrim }"
       />
       <!-- Centred by a full-screen flex wrapper rather than by translating the
@@ -486,10 +462,13 @@ const guardOutside = useOutsideGuard()
            ABSENT `aria-describedby`; a caller that passes a description keeps
            the link to DialogDescription. -->
       <DialogContent
-        class="pointer-events-auto flex min-h-0 max-w-[calc(100vw-1rem)] items-start outline-none data-[state=open]:animate-[rise-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[rise-out_120ms_cubic-bezier(0.4,0,1,1)]"
+        class="pointer-events-auto flex min-h-0 max-w-[calc(100vw-1rem)] items-start outline-none"
+        :class="DIALOG_MOTION"
         :style="{ maxHeight: MODAL_MAX_HEIGHT }"
         v-bind="describedByAttrs"
-        @open-auto-focus="onOpenAutoFocus"
+        @open-auto-focus="dialogFocus.onOpenAutoFocus"
+        @close-auto-focus="dialogFocus.onCloseAutoFocus"
+        @keydown="dialogFocus.onKeydown"
         @interact-outside="onInteractOutside"
         @pointer-down-outside="onInteractOutside"
         @escape-key-down="onEscape"
@@ -533,8 +512,8 @@ const guardOutside = useOutsideGuard()
           <div v-if="$slots.actions" :class="ui.actions" data-part="actions">
             <slot name="actions" />
           </div>
-          <!-- Marked so the auto-focus pass skips it: it is first in the DOM
-               and last in usefulness. Still reachable by Tab and Escape. -->
+          <!-- Marked so the focus policy never lands on it: it is first in the
+               DOM and last in usefulness. Still reachable by Tab and Escape. -->
           <DialogClose
             v-if="closable"
             data-lp-dialog-close

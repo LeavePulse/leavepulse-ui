@@ -653,6 +653,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
   >
     <ComboboxAnchor
       :data-lp-field-part="partId"
+      data-lp-ring-owner
       @focusout="onFocusOut"
       @contextmenu="menuHost.onContextMenu"
       data-part="trigger"

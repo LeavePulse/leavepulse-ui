@@ -22,7 +22,7 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * It exists because the native input is painted by the browser in the user's
  * system locale — a 24-hour app shows "--:-- --" with an AM/PM segment, in the
  * browser's chrome rather than the kit's. Here the clock is fixed by
- * `hourCycle` (24 by default) and the segments are themed like every other
+ * `hourCycle` (lpConfig's `time.hourCycle`, else 24) and the segments are themed like every other
  * field.
  *
  * The wheel over the focused segment steps it, as LpNumberField's does: a
@@ -33,6 +33,8 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
 import { Time } from "@internationalized/date"
 import { TimeFieldInput, TimeFieldRoot } from "reka-ui"
 import { computed } from "vue"
+import { useTimeConfig } from "../composables/useTimeConfig"
+import { useLocale } from "../composables/useLocale"
 import { focusLeft, useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useWheelValue } from "../composables/useWheelValue"
@@ -54,7 +56,7 @@ const props = withDefaults(
     /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
     error?: string
     size?: "sm" | "md" | "lg"
-    /** 24 or 12-hour clock, independent of the browser locale. */
+    /** 24 or 12-hour clock, independent of the browser locale. Defaults to lpConfig's `time.hourCycle`, else 24. */
     hourCycle?: 12 | 24
     /** Locale for segment order and the AM/PM marker in 12-hour mode. */
     locale?: string
@@ -74,8 +76,10 @@ const props = withDefaults(
     /** The app's own items, below the field's. */
     menuItems?: ContextMenuItemDef[]
   }>(),
-  { palette: undefined, size: "md", hourCycle: 24, icon: true, ui: undefined, menu: true },
+  { palette: undefined, size: "md", hourCycle: undefined, icon: true, ui: undefined, menu: true },
 )
+const time = useTimeConfig()
+const shownLocale = useLocale(() => props.locale)
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: string | undefined): void
@@ -201,8 +205,8 @@ function passEscape(event: KeyboardEvent) {
     v-slot="{ segments }"
     @keydown.capture="passEscape"
     :model-value="value"
-    :hour-cycle="hourCycle"
-    :locale="locale"
+    :hour-cycle="hourCycle ?? time.hourCycle ?? 24"
+    :locale="shownLocale"
     granularity="minute"
     :disabled="field.disabled"
     :required="field.required"
@@ -210,6 +214,7 @@ function passEscape(event: KeyboardEvent) {
     :aria-labelledby="field.labelId"
     :class="rootClass"
     data-lp-time-field
+    data-lp-ring-owner
     data-part="root"
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"

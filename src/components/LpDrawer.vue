@@ -55,6 +55,8 @@ import { prefersReducedMotion } from "../composables/easing"
 import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
 import { useGlass } from "../composables/useGlass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
+import { useDialogFocus, type DialogInitialFocus } from "../composables/dialogFocus"
+import { SCRIM_MOTION, leaveAsOne } from "./overlayMotion"
 import { useLabels } from "../composables/useLpConfig"
 import { usePersisted } from "../composables/usePersisted"
 import LpCollapse from "./LpCollapse.vue"
@@ -187,11 +189,27 @@ const props = withDefaults(
     draft?: DraftNoticeModel | null
     /** Show the close button in the header (the default). */
     closable?: boolean
+    /**
+     * Where the keyboard lands when the drawer opens, by the kit's one window
+     * focus policy (see `DialogInitialFocus`): `"auto"` (default) puts a new,
+     * empty form on its first field, a form being edited or a view on the
+     * drawer itself (no ring; Tab goes to the first control), a declared
+     * primary action on that action. Never the close button.
+     */
+    initialFocus?: DialogInitialFocus
+    /**
+     * Enter in a one-line field presses the primary action, Ctrl/Cmd+Enter
+     * presses it from anywhere in the drawer. On by default; a field opts out
+     * with `data-lp-no-enter-submit`.
+     */
+    enterSubmits?: boolean
     /** Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer. */
     ui?: UiOverrides<DrawerPart>
   }>(),
   {
     closable: true,
+    initialFocus: undefined,
+    enterSubmits: true,
     history: undefined,
     side: "right",
     size: "sm",
@@ -235,6 +253,32 @@ const full = computed(() => props.size === "full")
 const contentRef = ref<{ $el: HTMLElement } | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => contentRef.value?.$el })
 watch(() => props.open, (open) => (open ? claim() : release()), { immediate: true })
+
+const dialogFocus = useDialogFocus({
+  panel: () => contentRef.value?.$el,
+  open: () => !!props.open,
+  initialFocus: () => props.initialFocus,
+  enterSubmits: () => props.enterSubmits,
+})
+
+/*
+ * The drawer leaves as it was, in one piece, however the app empties it in
+ * the tick it closes it (see leaveAsOne). The copy carries vaul's attributes,
+ * so it slides out on vaul's own keyframes.
+ */
+let restore = () => {}
+watch(
+  () => !!props.open,
+  (open, was) => {
+    if (open) {
+      restore()
+      restore = () => {}
+    } else if (was) {
+      restore = leaveAsOne(contentRef.value?.$el)
+    }
+  },
+  { flush: "sync" },
+)
 const sound = useSound()
 // Immediate: one mounted already open (by useOverlay, behind a v-if) opens with its sound too.
 watch(() => props.open, (open, was) => {
@@ -734,12 +778,15 @@ const guardOutside = useOutsideGuard()
         v-bind="scrimSwipe.handlers"
         :style="[{ zIndex: layer.scrim }, scrimStyle]"
         @click="guarded && requestClose()"
-        class="lp-scrim fixed inset-0 z-(--z-overlay) touch-none data-[state=open]:animate-[fade-in_150ms_ease] data-[state=closed]:animate-[fade-out_130ms_ease]"
-        :class="{ 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }"
+        class="lp-scrim fixed inset-0 z-(--z-overlay) touch-none"
+        :class="{ [SCRIM_MOTION]: true, 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }"
       />
       <DrawerContent
         @interact-outside="guardOutside"
         @escape-key-down="guardOutside"
+        @open-auto-focus="dialogFocus.onOpenAutoFocus"
+        @close-auto-focus="dialogFocus.onCloseAutoFocus"
+        @keydown="dialogFocus.onKeydown"
         ref="contentRef"
         v-bind="{ ...panelAttrs, ...(description || $slots.description ? {} : { 'aria-describedby': undefined }), ...panelSwipe.handlers }"
         :class="panelClass"
@@ -790,6 +837,7 @@ const guardOutside = useOutsideGuard()
           </slot>
           <DrawerClose
             v-if="closable"
+            data-lp-dialog-close
             :class="ui.close"
             data-part="close"
             :aria-label="text.close"

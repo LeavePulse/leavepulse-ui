@@ -515,15 +515,42 @@ const pageClass = computed(() =>
 // action arrives with the render that brought the page.
 const headerEl = ref<HTMLElement | null>(null)
 const bleedEl = ref<HTMLElement | null>(null)
+
+/*
+ * Only what the new page changed fades. The whole bar used to fade from 0 on
+ * every path, so a search box, a bell, a theme switch or a title that stayed
+ * the same blinked on each tab. A part of the bar is compared by what it
+ * shows: its text and the shape of what is in it (tags, parts, labels), not
+ * its classes, which hover and state move on their own.
+ */
+function headerParts(): HTMLElement[] {
+  return [...(headerEl.value?.querySelectorAll<HTMLElement>(":scope > :not(button)") ?? [])]
+}
+function shownAs(el: HTMLElement): string {
+  const shape = [...el.querySelectorAll("*")]
+    .map((node) => `${node.tagName}:${node.getAttribute("data-part") ?? ""}:${node.getAttribute("aria-label") ?? ""}`)
+    .join("|")
+  return `${el.textContent ?? ""}\u0000${shape}`
+}
+let headerBefore = new Map<HTMLElement, string>()
 watch(
   () => props.path,
   () => {
+    headerBefore = new Map(headerParts().map((el) => [el, shownAs(el)]))
+  },
+  { flush: "pre" },
+)
+watch(
+  () => props.path,
+  () => {
+    const before = headerBefore
+    headerBefore = new Map()
     const content = bleeding.value ? bleedEl.value : documentScroll ? pageEl.value : scrollArea.value?.viewportEl
     if (!props.pageTransition || !content || prefersReducedMotion(nodeWindow(content))) return
     const timing = { duration: durationToken("duration-medium", undefined, content), easing: easingToken("ease-settle", undefined, content) }
-    // Title and actions; the burger is the frame, not the page.
-    const header = headerEl.value?.querySelectorAll(":scope > :not(button)") ?? []
-    for (const el of [content, ...header]) el.animate({ opacity: [0, 1] }, timing)
+    // Title and actions that changed; the burger is the frame, not the page.
+    const changed = headerParts().filter((el) => before.get(el) !== shownAs(el))
+    for (const el of [content, ...changed]) el.animate({ opacity: [0, 1] }, timing)
   },
   { flush: "post" },
 )

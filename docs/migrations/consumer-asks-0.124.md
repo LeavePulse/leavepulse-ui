@@ -1,0 +1,133 @@
+# Behaviour to check in 0.124.0
+
+No API was removed. Windows now place focus and answer Enter by one policy,
+leave the screen as one piece, and open and close on one motion; the app
+shell no longer blinks parts of its header that did not change; an opening
+fold follows content that grows under it; and
+`lpConfig({ time })` sets locale, zone, hour cycle and week start kit-wide.
+What changes on its own, and what to check, is listed below.
+
+## One focus policy for every window
+
+LpModal, LpDrawer, `confirm()` / LpConfirmDialog, LpShortcutsDialog and
+anything built on them place the first focus by the same rules
+(`useDialogFocus`, exported for a window of the app's own):
+
+- A confirmation (`role="alertdialog"`, every `confirm()`) opens on its
+  confirm button, so Enter confirms. Before, it opened on Cancel, and Enter
+  cancelled.
+- With `requireText` it opens on the field; Enter there confirms only once the
+  text matches. With the new `hold` (on `ConfirmOptions` and LpConfirmDialog)
+  the confirm button is `confirm="hold"`: a short Enter only says to hold.
+- A form whose text fields are all empty (creating something) opens on its
+  first field. A form with something filled in (editing, settings) and a
+  window that shows something (details, a report with pictures) open on the
+  window itself: no ring, Enter does nothing by surprise, and Tab goes to the
+  first control of the body. Before, a view landed on its first button, often
+  the first picture of a gallery.
+- The close button never takes the first focus (LpDrawer's could before; it
+  is now marked `data-lp-dialog-close` like LpModal's).
+- On close, focus goes back to the element that opened the window. Before,
+  a window opened from `open` (not from a reka trigger) left focus on
+  `<body>`.
+
+What to check: a dialog that relied on landing on its first button (a list of
+choices as buttons) now lands on the window; Tab or `initialFocus` brings
+the keyboard where it was. Mark the control with `data-lp-autofocus`, or pass
+`initialFocus`.
+
+### Enter presses the primary action
+
+- Enter in a one-line field of a window presses its primary action;
+  Ctrl/Cmd+Enter presses it from anywhere in the window, a textarea included
+  (plain Enter there stays a new line). An open list (select, autocomplete,
+  tags with a highlighted suggestion) keeps Enter for its pick, and IME
+  composition is left alone.
+- The primary action is `[data-lp-primary]`, else a submit button, else the
+  one filled LpButton (`solid`, `action`, `danger`) in the window's footer.
+  With two filled buttons in a footer there is no guess: mark one. The press
+  is the button's own click, so `disabled`, `loading`, a running `action` and
+  `confirm="hold"` refuse it.
+- LpButton now carries `data-variant` on its root, which the guess reads.
+- Off for a window: `enterSubmits={false}` on LpModal / LpDrawer; for one
+  field: `data-lp-no-enter-submit` on it or around it.
+
+What to check: a form that handled Enter itself in a field without
+`preventDefault()` now also presses the primary action. Call
+`preventDefault()` in that handler, or mark the field.
+
+### New props
+
+- `initialFocus` on LpModal and LpDrawer: `"auto"` (default), `"primary"`,
+  `"first-field"`, `"none"` (the window itself), a CSS selector, an element, a
+  ref or a getter.
+- `enterSubmits` on LpModal and LpDrawer (default true).
+- LpModal's `autoFocus` is deprecated and maps onto `initialFocus`. Its
+  `"none"` used to leave reka's behaviour (the close button); it now lands on
+  the window itself.
+- `hold` on `ConfirmOptions` and LpConfirmDialog.
+
+### One focus ring, only from the keyboard
+
+A window no longer forces the ring onto its first focus with
+`data-lp-focus-ring`: the browser's `:focus-visible` decides, so a window
+opened by a click shows no ring and one opened from the keyboard does.
+Controls whose shell draws the ring on `focus-within` carry
+`data-lp-ring-owner`, now also LpSelect (the searchable one drew a frame
+inside its frame), LpTimeField, LpTextarea's attachment frame, LpChatComposer
+and LpEditable; a ring marker set inside such a shell (useGamepadNav) is no
+longer drawn twice.
+
+## Windows leave as one piece, on one motion
+
+- An app that clears what a window shows in the same tick it closes it
+  (`@update:open="v => { if (!v) task = null }"`) emptied the title and body
+  mid-exit, and the footer was left alone on screen for the exit. A frozen
+  copy of the window now plays the exit (`leaveAsOne`, exported), for
+  LpModal, LpDrawer and LpCommandPalette. The live element finishes leaving
+  under `visibility: hidden`: a test that waits for `getByRole("dialog")` to be
+  gone now passes at the start of the exit; wait for
+  `locator("[role=dialog]")` to have count 0 where the page must be unlocked.
+- Every centred window and every scrim use one motion, `.lp-dialog-motion`
+  and `.lp-scrim-motion` (`DIALOG_MOTION`, `SCRIM_MOTION`). LpCommandPalette
+  had its own pop, which with the palette's centring translate jumped
+  sideways as it opened; LpDrawer's and LpLightbox's scrims had their own
+  timing. Under reduced motion the windows fade without travelling. Drawers
+  keep vaul's slide and popovers (the theme studio included) keep the popover
+  drift: one motion per kind. The `pop-in` / `pop-out` keyframes stay
+  published for apps that name them.
+
+## A fold that is opening follows its content
+
+LpCollapse (and LpDisclosure, LpAccordion and everything folding on it)
+aimed an open at the content's height as it was when the fold started. A
+body that grew a moment later (a lazy code block replacing its placeholder,
+an image loading, an async component) stayed clipped at the placeholder's
+height until the fold ended, then jumped. The content is now watched while
+the fold opens, and a size change turns the fold toward the new size at once,
+from wherever the box is.
+
+## The app shell fades only what a new page changed
+
+With `pageTransition`, LpAppShell faded the page and every part of the header
+on each path change, so a search box, a bell, a theme switch or an unchanged
+title blinked on every tab. Now a header part fades only when what it shows
+changed (its text, or the controls in it); the page content still fades on
+each path.
+
+## Time and zone: `lpConfig({ time })`
+
+`time: { locale?, timeZone?, hourCycle?: 12 | 24, weekStart?: 0 | 1 }`:
+
+- `locale` is read by every component that writes dates (`useLocale`), under
+  a component's own `locale` and over reka's ConfigProvider.
+- `timeZone`: "today" of LpCalendar, LpRangeCalendar and LpDatePicker's
+  presets, and LpRelativeTime's absolute time (its tooltip).
+- `hourCycle`: the default of LpTimeField and LpTimeScrubber (their
+  `hourCycle` prop now defaults to it, then 24) and of LpRelativeTime's
+  absolute time.
+- `weekStart`: the first column of LpCalendar and LpRangeCalendar (and the
+  pickers on them) and of LpEventCalendar. LpCalendar and LpRangeCalendar take
+  `weekStartsOn` too, which wins.
+- `useTimeConfig()` and `intlHourCycle()` are exported for an app's own
+  formatting.

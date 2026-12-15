@@ -20,7 +20,7 @@ export type CalendarPart = "root" | "header" | "nav" | "heading" | "months" | "g
  * months, locale, labels), so switching a form between one day and a range
  * changes the component, not what can be said to it.
  */
-import { type DateValue, parseDate, today, getLocalTimeZone } from "@internationalized/date"
+import { type DateValue, parseDate, today } from "@internationalized/date"
 import {
   CalendarCell,
   CalendarCellTrigger,
@@ -43,6 +43,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { CALENDAR_FRAME, CALENDAR_LABELS, CALENDAR_NAV, type CalendarLabels } from "./calendar"
 import { dayAllowed, dayFromText, formatDay, todayIso } from "./dateRange"
 import { useLocale } from "../composables/useLocale"
+import { useTimeConfig } from "../composables/useTimeConfig"
 import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
 import { joinMenus } from "./menuText"
 import type { UseMenuItems } from "./menuItems"
@@ -62,9 +63,11 @@ const props = withDefaults(
     isDateUnavailable?: (iso: string) => boolean
     /** Months shown side by side. */
     months?: number
-    /** Locale of the heading and weekdays; defaults to reka's ConfigProvider, then the browser. */
+    /** Locale of the heading and weekdays; defaults to lpConfig's `time.locale`, reka's ConfigProvider, then the browser. */
     locale?: string
     weekdayFormat?: "narrow" | "short" | "long"
+    /** First column of the grid: 0 Sunday … 6 Saturday. Defaults to lpConfig's `time.weekStart`, else Sunday. */
+    weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
     labels?: Partial<CalendarLabels>
     /**
      * Class overrides per part: root (the card), header (the month row), nav (the
@@ -107,7 +110,8 @@ const maxValue = computed(() => toDate(props.max))
  * was a computed of the value, so reka's month buttons wrote into nothing.
  * reka itself moves the view to a value set from outside (a preset, a reset).
  */
-const placeholder = shallowRef<DateValue>(value.value ?? today(getLocalTimeZone()))
+const time = useTimeConfig()
+const placeholder = shallowRef<DateValue>(value.value ?? today(time.value.timeZone))
 
 const text = useLabels<CalendarLabels>("calendar", CALENDAR_LABELS, () => props.labels)
 
@@ -121,7 +125,7 @@ function disabledFor(date: DateValue): boolean {
 
 const locale = useLocale(() => props.locale)
 function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
-  const now = todayIso()
+  const now = todayIso(time.value.timeZone)
   const pick = (iso: string | null) => iso && dayAllowed(iso, props) && emit("update:modelValue", iso)
   return m.dayItems({
     shown: props.modelValue ? formatDay(props.modelValue, locale.value) : "",
@@ -174,6 +178,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     :max-value="maxValue"
     v-model:placeholder="placeholder"
     :weekday-format="weekdayFormat"
+    :week-starts-on="weekStartsOn ?? time.weekStart"
     :is-date-disabled="disabledFor"
     :is-date-unavailable="unavailableFor"
     :number-of-months="months"

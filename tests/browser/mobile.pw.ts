@@ -350,7 +350,8 @@ test.describe("side drawer swipes", () => {
     await expect(state(page)).toHaveText("open")
     await gesture(page, [{ x: 250, y }], [{ x: 40, y: y + 5 }])
     await expect(state(page)).toHaveText("closed")
-    await expect(panel(page)).toHaveCount(0)
+    // Gone from the DOM, not only hidden behind the copy that plays its exit.
+    await expect(page.locator("[data-lp-drawer]")).toHaveCount(0)
     await gesture(page, [{ x: 40, y }], [{ x: 300, y: y + 5 }])
     await expect(state(page)).toHaveText("open")
     await page.waitForTimeout(500)

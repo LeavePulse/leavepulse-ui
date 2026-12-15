@@ -210,9 +210,9 @@ export function allowedRange(range: DateRange, rules: RangeRules = {}): DateRang
   )
 }
 
-/** Today in the local zone, as the calendars write a day. */
-export function todayIso(): string {
-  return today(getLocalTimeZone()).toString()
+/** Today in `zone` (the browser's by default), as the calendars write a day. */
+export function todayIso(zone: string = getLocalTimeZone()): string {
+  return today(zone).toString()
 }
 
 function isoDay(year: number, month: number, day: number): string | null {

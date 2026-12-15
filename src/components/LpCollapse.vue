@@ -102,9 +102,67 @@ function frame(size: Size): Keyframe {
   return out
 }
 
+const watchers = new WeakMap<Element, ResizeObserver>()
+
+function stopWatching(box: Element) {
+  watchers.get(box)?.disconnect()
+  watchers.delete(box)
+}
+
+/*
+ * An open aims at the content's height as it is when the fold starts. Content
+ * that grows on its own a moment later (a lazy code block replacing its
+ * placeholder, an image loading, an async component) used to stay clipped at
+ * the old target until the fold ended, then jump. While opening, the
+ * content's own boxes are watched, and a size change turns the fold toward
+ * the new size from wherever the box is, at once.
+ */
+function watchContent(box: HTMLElement, done: () => void) {
+  const win = nodeWindow(box)
+  if (typeof win.ResizeObserver === "undefined") return
+  stopWatching(box)
+  let target = natural(box)
+  const observer = new win.ResizeObserver(() => {
+    const animation = running.get(box)
+    if (!animation) return stopWatching(box)
+    const next = natural(box)
+    const moved = (props.axis !== "width" && Math.abs(next.height - target.height) > 0.5) || (props.axis !== "height" && Math.abs(next.width - target.width) > 0.5)
+    if (!moved) return
+    target = next
+    play(box, current(box), next, true, done)
+  })
+  for (const child of box.children) observer.observe(child)
+  watchers.set(box, observer)
+}
+
+function play(box: HTMLElement, from: Size, to: Size, opening: boolean, done: () => void): Animation {
+  running.get(box)?.cancel()
+  box.style.overflow = "hidden"
+  const animation = box.animate([frame(from), frame(to)], {
+    duration: props.duration ?? durationToken("duration-medium", undefined, box),
+    easing: easingToken("ease-emphasized", undefined, box),
+    // Closing holds the folded frame until Vue hides the element, so it never flashes back open.
+    fill: opening ? "backwards" : "forwards",
+  })
+  running.set(box, animation)
+  animation.onfinish = () => {
+    if (running.get(box) !== animation) return
+    running.delete(box)
+    stopWatching(box)
+    box.style.overflow = ""
+    done()
+    if (!opening) animation.cancel()
+  }
+  animation.oncancel = () => {
+    if (running.get(box) === animation) running.delete(box)
+  }
+  return animation
+}
+
 function fold(el: Element, opening: boolean, done: () => void) {
   const box = el as HTMLElement
   const previous = running.get(box)
+  stopWatching(box)
   if (prefersReducedMotion(box.ownerDocument.defaultView ?? undefined) || typeof box.animate !== "function") {
     previous?.cancel()
     done()
@@ -114,14 +172,7 @@ function fold(el: Element, opening: boolean, done: () => void) {
   const from = previous ? current(box) : opening ? ZERO : natural(box)
   previous?.cancel()
   const to = opening ? natural(box) : ZERO
-  box.style.overflow = "hidden"
-  const animation = box.animate([frame(from), frame(to)], {
-    duration: props.duration ?? durationToken("duration-medium", undefined, box),
-    easing: easingToken("ease-emphasized", undefined, box),
-    // Closing holds the folded frame until Vue hides the element, so it never flashes back open.
-    fill: opening ? "backwards" : "forwards",
-  })
-  running.set(box, animation)
+  const animation = play(box, from, to, opening, done)
   /*
    * An open usually mounts its content in the same task, and a heavy body (a
    * list of rows with chips and menus) makes that task long. The frame that
@@ -138,16 +189,7 @@ function fold(el: Element, opening: boolean, done: () => void) {
       const now = win.performance.now()
       if (now - frameTime > LATE_FRAME_MS && running.get(box) === animation) animation.startTime = now
     })
-  }
-  animation.onfinish = () => {
-    if (running.get(box) !== animation) return
-    running.delete(box)
-    box.style.overflow = ""
-    done()
-    if (!opening) animation.cancel()
-  }
-  animation.oncancel = () => {
-    if (running.get(box) === animation) running.delete(box)
+    watchContent(box, done)
   }
 }
 

@@ -280,6 +280,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <LpContextMenu :items="draftMenu" :touch="false" no-hint>
     <div
       data-part="box"
+      data-lp-ring-owner
       :class="[ui.box, over ? 'border-danger' : 'border-line', disabled ? 'opacity-60' : '']"
       @dragenter="attach.onDragOver"
       @dragover="attach.onDragOver"

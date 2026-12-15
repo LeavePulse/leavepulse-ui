@@ -597,7 +597,7 @@ const ARROW =
 const ui = useUi<LightboxPart>(
   "lightbox",
   () => ({
-    overlay: "lp-scrim fixed inset-0 data-[state=open]:animate-[fade-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[fade-out_120ms_ease]",
+    overlay: "lp-scrim lp-scrim-motion fixed inset-0",
     panel: "fixed inset-0 flex flex-col pt-[var(--lp-safe-top)] pr-[var(--lp-safe-right)] pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)] outline-none data-[state=open]:animate-[lightbox-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[lightbox-out_140ms_cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none",
     toolbar: "flex shrink-0 items-center gap-1 p-3 text-sm text-white/70 [--chrome-from:-8px] animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_60ms_both] motion-reduce:animate-none",
     counter: "px-2 tabular-nums",

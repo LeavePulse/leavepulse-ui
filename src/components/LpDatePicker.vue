@@ -40,6 +40,7 @@ import FieldWrapper from "./FieldWrapper.vue"
 import { computed, ref, useAttrs } from "vue"
 import { useOwnField } from "../composables/useField"
 import { useLocale } from "../composables/useLocale"
+import { useTimeConfig } from "../composables/useTimeConfig"
 import { useLabels } from "../composables/useLpConfig"
 import { pickerFieldUi, useCloseAfterPick, type CalendarLabels, type PickerFieldProps } from "./calendar"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -116,6 +117,7 @@ const minute = computed(() => {
 })
 
 const locale = useLocale(() => props.locale)
+const time = useTimeConfig()
 const display = computed(() => {
   if (!props.modelValue) return ""
   // Parse as local midnight so the formatted day can't drift across a timezone.
@@ -204,7 +206,7 @@ const presetOptions = computed(() => presetList.value.map((preset) => ({
 })))
 
 function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
-  const now = todayIso()
+  const now = todayIso(time.value.timeZone)
   const pick = (iso: string | null) => iso && dayAllowed(iso, props) && onPick(iso)
   return m.dayItems({
     shown: display.value,
