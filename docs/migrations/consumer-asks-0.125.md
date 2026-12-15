@@ -66,3 +66,17 @@ those instead of returning text.
   `visibleNews(page?)` lists every visible item, newest first, for an app's own
   "What's new" list. A panel that filtered its bell by page reach can pass the
   same rule as `newsVisible` and drop the filter.
+
+## Page snapshots for assistants
+
+New, nothing to migrate: `pageSnapshot(root?, { limits, exclude, bounds })`
+builds the page as a tree of `UiNode { id, role, name, value?, states, bounds?, children }`,
+`renderSnapshot(tree)` writes it one line per element in the shape of
+Playwright's ARIA snapshot (`- button "Save" [focused] #e7`),
+`pickElement(tree, { role, name, nth? } | { id })` finds one element (exact
+name ignoring case, then the only one containing it, else an error listing
+the close names), and `actOn(target, "click" | "fill" | "select" | "check" | "focus" | "open_menu", value?)`
+acts on it with the events a person's input makes. Ids are stable for the
+element's lifetime (`elementOf(id)`). `[data-lp-private]`, the `exclude`
+selector (a panel passes its stream guard) and password values never reach
+the tree. See README, "Page snapshots for assistants".

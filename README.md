@@ -1308,6 +1308,49 @@ well as the Tab menu, including an Actions button on phones.
 place, values become skeletons; empty item lists receive placeholder rows.
 Try the complete example at `/component/context-palette` in the preview.
 
+### Page snapshots for assistants
+
+An assistant that works in the app reads the page as a tree of roles and
+names, the way a screen reader does, and acts on an element by meaning ("the
+button named Save") rather than by a point on a screenshot. The text form is
+the shape of Playwright's ARIA snapshot: a few kilobytes where a screenshot is
+a megabyte.
+
+```ts
+import { actOn, pageSnapshot, pickElement, renderSnapshot } from "@leavepulse/ui"
+
+const tree = pageSnapshot(document.body, { exclude: "[data-stream-guard]" })
+renderSnapshot(tree)
+// - document "Panel"
+//   - heading "Account" #e2
+//   - textbox "Display name" = "THEROER" [focused] @0.41,0.18 #e3
+//   - button "Save" @0.40,0.31 #e7
+await actOn(pickElement(tree, { role: "button", name: "save" }), "click")
+await actOn(pickElement(tree, { id: "e3" }), "fill", "Mira")
+```
+
+- A node is `{ id, role, name, value?, states, bounds?, children }`. Roles
+  come from `role` or the tag's implicit one; names from aria-labelledby,
+  aria-label, a field's label, placeholder, alt, the text inside (buttons,
+  links, tabs, options, headings…) or title. States: `disabled`, `focused`,
+  `selected`, `checked`, `mixed`, `pressed`, `expanded`, `collapsed`,
+  `offscreen` (and `truncated` on the root when `limits` cut the walk).
+  `bounds` are fractions of the viewport; the line prints the centre.
+- Plain boxes are lifted away and a nameless group with one child is folded
+  into it, so a deep Vue tree reads as its controls.
+- Left out: hidden elements, anything inside `[data-lp-private]` or the
+  `exclude` selector, and a password field's value (the field is listed).
+- Ids (`#e7`) stay with their element as long as it exists, so an id from an
+  earlier snapshot still works; `elementOf(id)` gives the element back.
+- `pickElement(tree, { role, name, nth? })` matches the name exactly ignoring
+  case, then the only name that contains it; a miss throws an error naming the
+  elements it could have meant, for the model's next try.
+- `actOn(target, action, value?)`: `click` (the full pointer, mouse and click
+  sequence, so triggers that open on pointerdown work), `fill` (through the
+  native setter, so v-model hears it), `select` (a native select, or a
+  combobox opened and its option chosen by name), `check` (`"false"`
+  unchecks), `focus`, `open_menu` (the element's right-click menu).
+
 ## Develop
 
 ```bash
