@@ -330,6 +330,6 @@
  * A window that has handed its exit to a frozen copy of itself (leaveAsOne in
  * overlayMotion.ts) finishes leaving unseen: the copy is what is on screen.
  */
-[data-lp-left] {
+[data-lp-exit-source] {
   visibility: hidden !important;
 }

@@ -39,8 +39,13 @@ test("the filter bar: inline filter, the Filters menu, a chip that removes it, t
   await expect(out).toContainText('"scope":"tracked"')
   await expect(page.locator("[data-lp-filter][data-key=scope]")).toContainText("Channels: Counted")
   await expect(page.locator("[data-lp-filter-bar] [data-part=chip]")).toHaveCount(0)
+  // The inline menu has finished leaving (its focus hand-back included) before the next one opens.
+  const menus = page.locator("[data-lp-dropdown-menu]")
+  await expect(menus).toHaveCount(0)
 
   await page.locator("[data-lp-filter-menu]").click()
+  await expect(menus).toHaveCount(1)
+  await expect(menus).toHaveAttribute("data-state", "open")
   await page.getByRole("menuitem", { name: "Branch" }).click()
   await page.getByRole("menuitemcheckbox", { name: "Support" }).click()
   await page.keyboard.press("Escape")

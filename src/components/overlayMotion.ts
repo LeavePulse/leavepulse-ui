@@ -16,7 +16,7 @@ export const DIALOG_MOTION = "lp-dialog-motion"
 export const SCRIM_MOTION = "lp-scrim-motion"
 
 const GHOST_ATTR = "data-lp-exit-ghost"
-const LEFT_ATTR = "data-lp-left"
+const LEFT_ATTR = "data-lp-exit-source"
 
 function copyLiveState(from: HTMLElement, to: HTMLElement) {
   const sources = from.querySelectorAll<HTMLElement>("input, textarea, select, canvas")
