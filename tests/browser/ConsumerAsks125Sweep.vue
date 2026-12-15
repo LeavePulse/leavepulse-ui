@@ -31,6 +31,8 @@ void target
 const rowPresses = ref(0)
 const rowActions = ref(0)
 const statOn = ref(false)
+const nestedPresses = ref(0)
+const nestedActions = ref(0)
 const selectOpen = ref(false)
 const modalOpen = ref(false)
 const modalSelectOpen = ref(false)
@@ -120,15 +122,6 @@ const tagRemoved = ref(0)
         <LpButton size="sm" variant="outline" data-testid="card-action" @click="cardActions++">Duplicate</LpButton>
       </LpCard>
       <span data-testid="card-presses">{{ cardPresses }}:{{ cardActions }}</span>
-      <LpCard href="https://example.com/" external label="Example" data-testid="card-external">Example</LpCard>
-      <LpButton size="sm" data-testid="open-select" @click="selectOpen = true">Pick a fruit</LpButton>
-      <LpSelect v-model="fruit" v-model:open="selectOpen" :options="[{ value: 'a', label: 'Apple' }, { value: 'p', label: 'Pear' }]" data-testid="select" />
-      <span data-testid="select-open">{{ selectOpen }}</span>
-      <LpButton size="sm" data-testid="open-modal-select" @click="modalOpen = true">Pick in a window</LpButton>
-      <LpModal v-model:open="modalOpen" title="Fruit">
-        <LpSelect v-model="fruit" v-model:open="modalSelectOpen" searchable :options="[{ value: 'a', label: 'Apple' }, { value: 'p', label: 'Pear' }]" />
-      </LpModal>
-      <LpStat label="On vacation" :value="3" variant="tile" :pressed="statOn" data-testid="stat" @select="statOn = !statOn" />
     </section>
 
     <section class="flex w-[28rem] flex-col gap-2">
@@ -177,6 +170,24 @@ const tagRemoved = ref(0)
         <span data-testid="chips">{{ roleOn }}:{{ tagPresses }}:{{ tagRemoved }}</span>
       </div>
       <LpBadge wrap class="w-40" data-testid="wrap-chip">A role name long enough to need a second line</LpBadge>
+    </section>
+    <section class="flex w-96 flex-col gap-2">
+      <LpCard href="https://example.com/" external label="Example" data-testid="card-external">Example</LpCard>
+      <LpCard label="Linked poster" data-testid="card-nested" @select="nestedPresses++">
+        <div class="flex items-center gap-2">
+          <span>Linked poster</span>
+          <LpButton size="sm" variant="outline" data-testid="card-nested-action" @click="nestedActions++">Copy</LpButton>
+        </div>
+      </LpCard>
+      <span data-testid="card-nested-presses">{{ nestedPresses }}:{{ nestedActions }}</span>
+      <LpButton size="sm" data-testid="open-select" @click="selectOpen = true">Pick a fruit</LpButton>
+      <LpSelect v-model="fruit" v-model:open="selectOpen" :options="[{ value: 'a', label: 'Apple' }, { value: 'p', label: 'Pear' }]" data-testid="select" />
+      <span data-testid="select-open">{{ selectOpen }}</span>
+      <LpButton size="sm" data-testid="open-modal-select" @click="modalOpen = true">Pick in a window</LpButton>
+      <LpModal v-model:open="modalOpen" title="Fruit">
+        <LpSelect v-model="fruit" v-model:open="modalSelectOpen" searchable :options="[{ value: 'a', label: 'Apple' }, { value: 'p', label: 'Pear' }]" />
+      </LpModal>
+      <LpStat label="On vacation" :value="3" variant="tile" :pressed="statOn" data-testid="stat" @select="statOn = !statOn" />
     </section>
   </div>
 </template>

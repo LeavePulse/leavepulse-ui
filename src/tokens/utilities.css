@@ -340,11 +340,18 @@
  * content, and every control inside is lifted above that link, so a press on
  * a button, a link or a field inside is its own and a press anywhere else
  * opens the card. The press surface is the `[data-part=link]` child itself,
- * on layer 2: a raised card's children already sit on layer 1 above its skin
- * (`.lp-skin-panel > *`). In the components layer, so a control placed with
- * `absolute` keeps it.
+ * on layer 2. A raised card lifts its children above its skin with
+ * `.lp-skin-panel > *` (z-index 1); in a press host they drop back to
+ * `z-index: auto`, still painted over the skin by tree order, so they make no
+ * stacking context of their own and a control nested in a wrapper still rises
+ * over the link. In the components layer, so a control placed with `absolute`
+ * keeps it.
  */
 @layer components {
+  .lp-press-host.lp-skin-panel > * {
+    z-index: auto;
+  }
+
   .lp-press-host :where(a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="menuitem"], [tabindex]:not([tabindex="-1"])):not([data-part="link"]) {
     position: relative;
     z-index: 3;

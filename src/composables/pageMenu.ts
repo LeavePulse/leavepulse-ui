@@ -86,6 +86,42 @@ export function pageMenuContext(target: Element | null): PageMenuContext {
  */
 const STEP_ASIDE = "[data-lp-context-menu-panel], [data-lp-native-menu]"
 
+const OPEN_MENU = "[data-lp-context-menu-panel], [role='menu'][data-state='open']"
+
+/*
+ * A right-click while another menu is open: the menu library makes the page
+ * `pointer-events: none` for as long as its menu is up, so the click lands on
+ * the root element instead of the row under the pointer, and the page menu
+ * would open in place of that row's own. The element under the pointer is
+ * found with the page briefly hit-testable again, and the click is handed to
+ * it once the open menu has closed, as a desktop does.
+ */
+function passOn(event: MouseEvent, target: Element): boolean {
+  const doc = target.ownerDocument
+  if (target !== doc.documentElement && target !== doc.body) return false
+  if (!doc.querySelector(OPEN_MENU)) return false
+  const body = doc.body
+  const before = body.style.pointerEvents
+  body.style.pointerEvents = "auto"
+  const real = doc.elementFromPoint(event.clientX, event.clientY)
+  body.style.pointerEvents = before
+  if (!real || real === doc.documentElement || real === body || real.closest(OPEN_MENU)) return false
+  event.preventDefault()
+  const view = doc.defaultView ?? window
+  const init: MouseEventInit = {
+    bubbles: true, cancelable: true, composed: true, button: 2, buttons: 2,
+    clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY,
+    ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey,
+  }
+  let frames = 0
+  const handOver = () => {
+    if (doc.querySelector(OPEN_MENU) && frames++ < 20) return view.requestAnimationFrame(handOver)
+    if (real.isConnected) real.dispatchEvent(new view.MouseEvent("contextmenu", init))
+  }
+  view.requestAnimationFrame(handOver)
+  return true
+}
+
 /**
  * Installs the policy on the window and answers the right-clicks nothing else
  * took. `opener.wanted` mounts the lazy menu; `context` says what was hit.
@@ -107,6 +143,7 @@ export function usePageMenu(options: PageMenuOptions): PageMenu {
     const policy = toValue(options.policy)
     if (policy === "allow" || event.defaultPrevented) return
     const target = isElement(event.target) ? event.target : null
+    if (target && passOn(event, target)) return
     if (target?.closest(STEP_ASIDE)) {
       if (policy === "off" && !target.closest("[data-lp-native-menu]")) event.preventDefault()
       return

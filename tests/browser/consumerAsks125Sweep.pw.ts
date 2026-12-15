@@ -190,3 +190,10 @@ test("select: opened through v-model:open inside a window stays open", async ({ 
   await page.waitForTimeout(400)
   await expect(page.getByRole("option", { name: "Apple" })).toBeVisible()
 })
+
+test("card: a control inside a wrapper of a raised pressable card stays its own", async ({ page }) => {
+  await page.getByTestId("card-nested-action").click()
+  await expect(page.getByTestId("card-nested-presses")).toHaveText("0:1")
+  await pressOn(page, page.getByTestId("card-nested").getByText("Linked poster"))
+  await expect(page.getByTestId("card-nested-presses")).toHaveText("1:1")
+})

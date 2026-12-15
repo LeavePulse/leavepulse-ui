@@ -133,3 +133,13 @@ test("LpAppShell's nativeMenu mounts the page menu with its pageMenuItems", asyn
   await expect(item(page, "Open palette")).toBeVisible()
   expect(await browserMenuShown(page)).toBe(false)
 })
+
+test("a right-click while another menu is open goes to the element under the pointer, not the page", async ({ page }) => {
+  await open(page, "off")
+  await rightClick(page, page.locator("#own"))
+  await expect(menu(page).getByText("Own action")).toBeVisible()
+  const box = (await page.locator("#other").boundingBox())!
+  await page.mouse.click(box.x + 10, box.y + box.height / 2, { button: "right" })
+  await expect(menu(page).getByText("Other action")).toBeVisible()
+  await expect(page.getByText("Reload")).toHaveCount(0)
+})
