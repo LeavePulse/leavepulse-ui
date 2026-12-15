@@ -129,3 +129,16 @@ entry is deleted, not ticked: the commit says what changed.
   component with fixed row height, a `total`, a slot per row and an
   "unloaded row" slot would cover it. LpSelect also renders every option (1000
   account options open fine, but there is no windowing either).
+- **`ai/catalog.json` lags one release**: in 0.125.5 it still says 0.125.4 and
+  lacks the new LpObjectRow `menu`/`menuTitle` props. `gen:ai` runs before
+  `npm version`; the release script should regenerate after the bump (or the
+  catalogue read the version at build time).
+- **No "elapsed since" / staleness helper**: a long wait (server creation,
+  a job) counts seconds by hand and decides "taking longer than usual" itself.
+  A composable with elapsed time, formatted label and a stale threshold would
+  cover every live wait.
+- **LpInsight has no quiet secondary disclosure**: copyable support details
+  ("Copy details for support") spend its one action. A small secondary slot
+  (disclosure or copy) beside the main action would keep the rule of one action.
+- **LpObjectRow lists used as a picker** have no radio-group semantics: only
+  `selected`, no `role="radio"`/arrow keys across rows.
