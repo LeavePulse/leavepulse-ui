@@ -9,7 +9,7 @@ export type BadgeLabels = {
 }
 
 /** The badge's parts, for its `ui` prop, `lpConfig({ ui: { badge } })` and `[data-part]` CSS. */
-export type BadgePart = "root" | "frame" | "content" | "dot" | "remove" | "press"
+export type BadgePart = "root" | "frame" | "content" | "dot" | "icon" | "remove" | "press"
 </script>
 
 <script setup lang="ts">
@@ -99,13 +99,19 @@ const props = withDefaults(defineProps<{
   /** `sm` is the one that does not disturb a text-sm line it sits on. */
   size?: BadgeVariants["size"]
   dot?: boolean
+  /**
+   * An icon before the words (any LpIcon name), drawn at the badge's text size
+   * and in its tone's colour: a clock beside "2h", a shield beside a role. The
+   * `leading` slot takes markup of your own in the same place.
+   */
+  icon?: string
   /** A ✕ after the content that emits `remove`: a tag, a filter chip. */
   removable?: boolean
   /** Accessible name of the ✕, e.g. "Remove tag alpha". */
   removeLabel?: string
   /**
    * Classes for the parts: root (the chip), frame (the box that eases its
-   * width), content (the row of dot and text), dot, remove (the ✕ button),
+   * width), content (the row of dot, icon and text), dot, icon, remove (the ✕ button),
    * press (the words' button on a chip that is both pressable and removable).
    */
   ui?: UiOverrides<BadgePart>
@@ -148,6 +154,8 @@ const emit = defineEmits<{
 
 defineSlots<{
   default?: () => unknown
+  /** Before the words, in place of `icon`: an avatar, a flag, a custom mark. */
+  leading?: () => unknown
   /** Replaces the ✕ (with `removable`), for a chip whose remove control is another primitive's. */
   remove?: () => unknown
 }>()
@@ -170,6 +178,7 @@ const pressAttrs = computed(() =>
     : {},
 )
 
+const slots = useSlots()
 const ui = useUi<BadgePart>(
   "badge",
   () => ({
@@ -182,17 +191,26 @@ const ui = useUi<BadgePart>(
       wrap: props.wrap,
     }),
     frame: "min-w-0",
-    content: `inline-flex max-w-full items-center gap-1.5 ${props.wrap ? "whitespace-normal break-words" : "whitespace-nowrap"}`,
+    /*
+     * With an icon first, the row's baseline would be the glyph's bottom edge,
+     * and the frame's line grew under it: the chip stood 2px taller than a
+     * plain one. Top-aligned, the row is exactly its line.
+     */
+    content: `inline-flex max-w-full items-center gap-1.5 ${props.wrap ? "whitespace-normal break-words" : "whitespace-nowrap"}${props.icon || slots.leading ? " align-top" : ""}`,
     press: "lp-tap -mx-1 min-w-0 cursor-pointer rounded-[inherit] px-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
     dot: "size-1.5 shrink-0 rounded-full bg-current",
+    icon: "inline-flex shrink-0 items-center justify-center",
     remove: BADGE_REMOVE,
   }),
   () => props.ui,
 )
 const classes = useMergedClass(() => ui.value.root)
 
+/* The icon matches the words' size: 11px text takes an 11px glyph, and so on. */
+const ICON_SIZE = { sm: 11, md: 12, lg: 14 } as const
+const iconSize = computed(() => ICON_SIZE[props.size ?? "md"])
+
 // Plain words roll to the new ones; richer content only eases its width.
-const slots = useSlots()
 const plainText = () => slotText(slots.default)
 
 const { host, tabindex, mark, ring } = useReadingMenu<string>({
@@ -220,6 +238,9 @@ const { host, tabindex, mark, ring } = useReadingMenu<string>({
       <LpShift axis="width" :class="ui.frame" data-part="frame">
         <span :class="ui.content" data-part="content">
           <span v-if="dot" :class="ui.dot" data-part="dot" />
+          <span v-if="icon || $slots.leading" :class="ui.icon" data-part="icon" aria-hidden="true">
+            <slot name="leading"><LpIcon :name="icon!" :size="iconSize" /></slot>
+          </span>
           <LpRollingText v-if="!wrap && plainText() !== null" :value="plainText()!" align="start" />
           <slot v-else />
         </span>
@@ -230,6 +251,9 @@ const { host, tabindex, mark, ring } = useReadingMenu<string>({
     <LpShift v-else axis="width" :class="ui.frame" data-part="frame">
       <span :class="ui.content" data-part="content">
         <span v-if="dot" :class="ui.dot" data-part="dot" />
+        <span v-if="icon || $slots.leading" :class="ui.icon" data-part="icon" aria-hidden="true">
+          <slot name="leading"><LpIcon :name="icon!" :size="iconSize" /></slot>
+        </span>
         <LpRollingText v-if="!wrap && plainText() !== null" :value="plainText()!" align="start" />
         <slot v-else />
       </span>

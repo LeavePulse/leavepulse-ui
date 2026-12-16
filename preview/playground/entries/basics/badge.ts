@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Badge",
   description:
-    "Status pills in tonal variants.\n\n- Pressable: `interactive` makes the chip a button (`to`/`href` a link), `pressed` a toggle chip with `aria-pressed`. Put one in a dropdown's trigger for a role that opens its menu. With `removable` too, the words are the button (`@press`) and the ✕ sits beside it.\n- `wrap` lets long words (a role name) wrap and the chip grow to their height.",
+    "Status pills in tonal variants.\n\n- Pressable: `interactive` makes the chip a button (`to`/`href` a link), `pressed` a toggle chip with `aria-pressed`. Put one in a dropdown's trigger for a role that opens its menu. With `removable` too, the words are the button (`@press`) and the ✕ sits beside it.\n- `icon` puts any LpIcon before the words, sized to the badge's text and in its tone; the `leading` slot takes markup of your own there instead.\n- `wrap` lets long words (a role name) wrap and the chip grow to their height.",
   components: { LpBadge },
   state: () => reactive({ on: ["Events"], pressed: 0 }),
   template: `<div class="flex flex-wrap gap-2">
@@ -15,6 +15,12 @@ export default {
   <LpBadge tone="success" dot>Success</LpBadge>
   <LpBadge tone="outline">Outline</LpBadge>
   <LpBadge tone="danger" dot>Error</LpBadge>
+  <div class="flex w-full flex-wrap items-center gap-2">
+    <LpBadge size="sm" icon="lucide:clock">2h</LpBadge>
+    <LpBadge tone="brand" icon="lucide:shield">Moderator</LpBadge>
+    <LpBadge tone="success" icon="lucide:check" size="lg">Verified</LpBadge>
+    <LpBadge tone="warning" icon="lucide:triangle-alert" removable>Degraded</LpBadge>
+  </div>
   <div class="flex w-full flex-wrap items-center gap-2">
     <LpBadge
       v-for="t in ['Events', 'Moderation', 'Support']"
