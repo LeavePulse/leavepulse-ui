@@ -88,7 +88,9 @@ for (const name of ["qr", "qr-logo", "qr-paper"]) {
       const img = new Image()
       img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`
       await img.decode()
-      const { decodeQrImage } = (await import("/src/index.ts")) as typeof import("../../src")
+      // The dev server serves the kit's source by its path; a non-literal keeps tsc from resolving it on disk.
+      const kit = "/src/index.ts"
+      const { decodeQrImage } = (await import(kit)) as typeof import("../../src")
       const out: string[] = []
       for (const [turn, side] of [[0, 260], [0.35, 300], [-1.2, 420]] as const) {
         const canvas = document.createElement("canvas")
