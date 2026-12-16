@@ -95,7 +95,7 @@ function go(e: MouseEvent, id: string) {
       <header class="flex max-w-3xl flex-col gap-3">
         <h1 class="text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">{{ entry.name }}</h1>
         <p class="text-lg leading-relaxed text-muted-strong">{{ leadLine }}</p>
-        <LpCodeBlock v-if="importLine" :model-value="importLine" lang="ts" copyable class="mt-1 self-start" />
+        <LpCodeBlock v-if="importLine" :model-value="importLine" lang="ts" copyable class="mt-1 max-w-full self-start" />
       </header>
 
       <!-- The example as an app would use it leads: it shows the most at once. Its code folds under it. -->
