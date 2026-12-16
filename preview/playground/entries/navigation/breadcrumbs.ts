@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Breadcrumbs",
   description:
-    "Hierarchical navigation trail, an ordered list with the last crumb marked as the current page. A crumb with `to` (or an app-relative `href`) renders the link component from `provideLpConfig`, so it navigates client-side: here that is the preview's own router, standing in for RouterLink or NuxtLink.",
+    "Hierarchical navigation trail, an ordered list with the last crumb marked as the current page. A crumb with `to` (or an app-relative `href`) renders the link component from `provideLpConfig`, so it navigates client-side: here that is the preview's own router, standing in for RouterLink or NuxtLink. Short of room the parent crumbs fold first, down to an ellipsis each (their name in a tooltip), and only then is the current crumb cut; LpAppShell takes a trail as `breadcrumbs` and keeps the page's name whole on a phone.",
   components: { LpBreadcrumbs },
   state: () =>
     reactive({

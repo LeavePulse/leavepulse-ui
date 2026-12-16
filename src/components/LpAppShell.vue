@@ -89,6 +89,7 @@ import type { NativeMenuPolicy } from "../composables/menuRoot"
 import type { PageMenuItems } from "../composables/pageMenu"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpShift from "./LpShift.vue"
+import LpBreadcrumbs, { type Crumb } from "./LpBreadcrumbs.vue"
 import LpSidebar from "./LpSidebar.vue"
 import type { AppContext, SidebarItem, SidebarSection } from "./sidebar"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
@@ -138,6 +139,13 @@ const props = withDefaults(
     isActive?: (item: SidebarItem) => boolean
     /** Override the header title. Falls back to the active item's label. */
     title?: string
+    /**
+     * A trail in the header in place of the title, its last crumb the page
+     * (which also names the page heading). Short of room on a phone the
+     * header's actions give way first (they scroll), then the parent crumbs
+     * (down to an ellipsis each), and only then is the page's own name cut.
+     */
+    breadcrumbs?: Crumb[]
     /** Tailwind breakpoint below which the rail becomes a drawer. */
     mobileBreakpoint?: "sm" | "md" | "lg" | "xl"
     /** Show the brand/header divider in the rail. */
@@ -559,6 +567,36 @@ const pageClass = computed(() =>
 // Fades on one clock, read from the page's own tokens. Post flush: a teleported
 // action arrives with the render that brought the page.
 const headerEl = ref<HTMLElement | null>(null)
+/*
+ * Below md a trail keeps room for the page's whole name and its parents
+ * folded to an ellipsis each (up to 60% of the bar); the actions scroll in
+ * what is left. Without it the actions held two thirds and the page read
+ * "Forms > S".
+ */
+const crumbFloor = ref(0)
+function measureCrumbs() {
+  const header = headerEl.value
+  const items = [...(header?.querySelectorAll<HTMLElement>("[data-part=breadcrumbs] [data-part=item]") ?? [])]
+  const last = items.at(-1)
+  if (!header || !last || nodeWindow(header).matchMedia("(min-width: 48rem)").matches) {
+    crumbFloor.value = 0
+    return
+  }
+  const view = nodeWindow(header)
+  const folded = items.slice(0, -1).reduce((sum, item) => sum + (parseFloat(view.getComputedStyle(item).minWidth) || 0), 0)
+  const gap = parseFloat(view.getComputedStyle(last.parentElement!).columnGap) || 0
+  const cut = [...last.querySelectorAll<HTMLElement>("*")].reduce((most, el) => Math.max(most, el.scrollWidth - el.clientWidth), 0)
+  const need = folded + last.getBoundingClientRect().width + cut + gap * (items.length - 1) + 2
+  crumbFloor.value = Math.ceil(Math.min(need, header.clientWidth * 0.6))
+}
+useResizeObserver(headerEl, measureCrumbs)
+let crumbFonts: FontFaceSet | null = null
+onMounted(() => {
+  crumbFonts = headerEl.value ? nodeWindow(headerEl.value).document.fonts ?? null : null
+  crumbFonts?.addEventListener("loadingdone", measureCrumbs)
+})
+onBeforeUnmount(() => crumbFonts?.removeEventListener("loadingdone", measureCrumbs))
+watch(() => props.breadcrumbs?.map((c) => c.label).join("\u0000"), () => void nextTick(() => requestAnimationFrame(measureCrumbs)), { immediate: true, flush: "post" })
 const bleedEl = ref<HTMLElement | null>(null)
 
 /*
@@ -1024,9 +1062,13 @@ const backToTopClass = computed(() =>
              translation that wraps a long title onto a second line, otherwise
              re-lays the whole bar in one frame. Width is left free so the
              truncation still resolves against the space actually available. -->
-        <LpShift axis="height" presence class="flex min-w-0 flex-1 items-center">
+        <LpShift axis="height" presence class="flex min-w-0 flex-1 items-center" :style="crumbFloor ? { minWidth: `${crumbFloor}px` } : undefined">
           <slot name="header-title">
-            <h1 v-if="layout !== 'topbar'" :class="ui.title" data-part="title">{{ pageTitle }}</h1>
+            <template v-if="breadcrumbs?.length">
+              <h1 class="sr-only">{{ breadcrumbs[breadcrumbs.length - 1]!.label }}</h1>
+              <LpBreadcrumbs :items="breadcrumbs" class="min-w-0" data-part="breadcrumbs" />
+            </template>
+            <h1 v-else-if="layout !== 'topbar'" :class="ui.title" data-part="title">{{ pageTitle }}</h1>
           </slot>
         </LpShift>
 
@@ -1042,8 +1084,10 @@ const backToTopClass = computed(() =>
              fit a title and three buttons on one line, and an unshrinkable box
              resolved that by pushing its own contents past the right edge —
              where there is nothing to scroll to and nothing to press. The
-             actions now cap at two thirds of the bar and scroll within it, so
-             the title keeps a third and every button stays reachable. -->
+             actions now cap at two thirds of the bar and scroll within it,
+             so the title keeps a third and every button stays reachable; a
+             trail below md holds room for its folded parents and the page's
+             whole name, up to 60% of the bar. -->
         <LpShift
           ref="headerActions"
           axis="width"

@@ -151,6 +151,10 @@ const navSections = computed<SidebarSection[]>(() => [
   },
 ])
 const activeNav = computed(() => href(route.value))
+const headerCrumbs = computed(() => [
+  ...(sectionTitle.value && crumb.value && !notFound.value ? [{ label: sectionTitle.value }] : []),
+  { label: notFound.value ? "Nothing here" : crumb.value ?? "Overview" },
+])
 const sectionTitle = computed(() => (componentEntry.value ? sectionOf.get(componentEntry.value.id)?.title : pageId.value ? "Pages" : null))
 const fullBleed = computed(() => !notFound.value && (pageId.value === "layout" || pageId.value === "infra"))
 
@@ -261,6 +265,7 @@ const SITE_KEYS: ShortcutGroup[] = [
 <template>
   <LpCommandScope id="preview" label="LeavePulse UI" :discover="false" :theme="studio">
   <LpAppShell
+    :breadcrumbs="headerCrumbs"
     :model-value="activeNav"
     :sections="navSections"
     :full-bleed="fullBleed"
@@ -276,14 +281,6 @@ const SITE_KEYS: ShortcutGroup[] = [
         </span>
         <span v-if="!compact" class="truncate">LeavePulse UI</span>
       </a>
-    </template>
-
-    <template #header-title>
-      <div class="flex min-w-0 items-center gap-2 text-sm">
-        <span v-if="sectionTitle" class="shrink-0 text-muted">{{ sectionTitle }}</span>
-        <LpIcon v-if="sectionTitle && crumb" name="lucide:chevron-right" :size="14" class="shrink-0 text-muted" />
-        <h1 class="min-w-0 truncate font-semibold text-ink">{{ notFound ? "Nothing here" : crumb ?? "Overview" }}</h1>
-      </div>
     </template>
 
     <template #header-actions>

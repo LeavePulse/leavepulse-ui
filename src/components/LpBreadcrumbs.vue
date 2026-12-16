@@ -172,9 +172,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 </script>
 
 <template>
-  <!-- One line however long the labels: the earlier crumbs keep their size
-       and the current one gives way with an ellipsis. Wrapping, a long name
-       pushed the trail onto three lines over whatever bar held it.
+  <!-- One line however long the labels. Short of room the parent crumbs
+       give way first, down to an ellipsis each (they shrink a thousand times
+       faster than the current one), and only then does the current crumb cut
+       its own label: on a phone the page you are on stays readable rather
+       than "Forms > S". Wrapping, a long name pushed the trail onto three
+       lines over whatever bar held it.
 
        A trail that changes depth reads as motion rather than a redraw: crumbs
        fade and slide in or out with their separator, the row eases to its new
@@ -207,7 +210,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
         <li
           v-for="({ item, last, link }, i) in crumbs"
           :key="i"
-          :class="[ui.item, last ? 'shrink' : 'shrink-0']"
+          :class="[ui.item, last ? 'shrink' : i === 0 ? 'min-w-[1.25em] shrink-[1000] overflow-hidden' : 'min-w-[calc(1.25em+14px+0.375rem)] shrink-[1000] overflow-hidden']"
+          :title="last ? undefined : item.label"
           data-part="item"
           :data-lp-crumb="i"
         >
