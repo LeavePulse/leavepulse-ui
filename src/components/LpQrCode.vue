@@ -25,7 +25,8 @@ export type QrCodeLabels = {
  *
  * Colours come from the theme: the modules in ink on the surface. A scanner
  * wants dark modules on a light ground, so under a dark theme `palette="auto"`
- * (the default) swaps the two tokens rather than drawing a negative; `theme`
+ * (the default) swaps the two tokens rather than drawing a negative (it reads
+ * the theme's mode from the `data-theme-mode` hint on the root); `theme`
  * keeps ink on surface as they are, `paper` is black on white whatever the
  * theme (for a code that will be photographed off a dim screen or printed).
  *

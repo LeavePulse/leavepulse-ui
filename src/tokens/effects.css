@@ -206,20 +206,25 @@
 /*
  * LpQrCode's two colours. A scanner wants dark modules on a light ground, so
  * `palette="auto"` takes whichever of ink and surface is the darker for the
- * modules (light-dark() follows the theme's color-scheme); where light-dark()
- * is unknown it stays ink on surface, as `theme` does. `paper` is black on white.
+ * modules. The kit's own tokens are a dark theme, so by default the two swap;
+ * a light theme (the `data-theme-mode="light"` hint applyTheme sets on the
+ * root) keeps ink on surface. `theme` is ink on surface always, `paper` black
+ * on white.
  */
 .lp-qr {
   --lp-qr-dark: var(--color-ink);
   --lp-qr-light: var(--color-surface);
 }
-@supports (color: light-dark(#000, #fff)) {
-  .lp-qr[data-palette="auto"] {
-    --lp-qr-dark: light-dark(var(--color-ink), var(--color-surface));
-    --lp-qr-light: light-dark(var(--color-surface), var(--color-ink));
-  }
+.lp-qr[data-palette="auto"] {
+  --lp-qr-dark: var(--color-surface);
+  --lp-qr-light: var(--color-ink);
+}
+:root[data-theme-mode="light"] .lp-qr[data-palette="auto"] {
+  --lp-qr-dark: var(--color-ink);
+  --lp-qr-light: var(--color-surface);
 }
 .lp-qr[data-palette="paper"] {
   --lp-qr-dark: #000;
   --lp-qr-light: #fff;
 }
+

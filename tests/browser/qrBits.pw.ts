@@ -22,8 +22,8 @@ test("draws a crisp SVG of the asked size with an accessible name", async ({ pag
   expect((await svg.locator("[data-part=modules]").getAttribute("d"))!.length).toBeGreaterThan(100)
 })
 
-for (const theme of ["dark", "light", "graphite", "graphiteLight", "paper", "paperDark"]) {
-  test(`auto palette under ${theme}: dark modules on a light ground`, async ({ page }) => {
+for (const theme of ["", "dark", "light", "graphite", "graphiteLight", "paper", "paperDark"]) {
+  test(`auto palette under ${theme || "the default tokens"}: dark modules on a light ground`, async ({ page }) => {
     const lum = (c: string) => {
       const m = c.match(/[\d.]+/g)!.map(Number)
       return 0.2126 * m[0]! + 0.7152 * m[1]! + 0.0722 * m[2]!
@@ -71,3 +71,45 @@ test("a new value redraws the code; Download saves an SVG", async ({ page }) => 
   const [download] = await Promise.all([page.waitForEvent("download"), el(page, "qr").getByRole("button", { name: "Download" }).click()])
   expect(download.suggestedFilename()).toBe("qr-code.svg")
 })
+
+for (const name of ["qr", "qr-logo", "qr-paper"]) {
+  test(`${name}: what LpQrCode draws, the kit's reader reads back (also turned and scaled)`, async ({ page }) => {
+    await expect(el(page, name).locator("svg[data-part=code]")).toBeVisible()
+    await expect(el(page, name).locator("[data-part=logo] svg")).toHaveCount(name === "qr-logo" ? 1 : 0, { timeout: 15_000 })
+    const read = await page.evaluate(async (test) => {
+      const host = document.querySelector(`[data-test=${test}]`)!
+      const frame = host.querySelector("[data-part=frame]") as HTMLElement
+      const svg = frame.querySelector("svg[data-part=code]") as SVGSVGElement
+      // Bake the theme's colours into a copy, so it draws the same outside the page.
+      const copy = svg.cloneNode(true) as SVGSVGElement
+      copy.setAttribute("xmlns", "http://www.w3.org/2000/svg")
+      copy.querySelector("rect")!.setAttribute("style", `fill:${getComputedStyle(svg.querySelector("rect")!).fill}`)
+      copy.querySelector("path")!.setAttribute("style", `fill:${getComputedStyle(svg.querySelector("path")!).fill}`)
+      const img = new Image()
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`
+      await img.decode()
+      const { decodeQrImage } = (await import("/src/index.ts")) as typeof import("../../src")
+      const out: string[] = []
+      for (const [turn, side] of [[0, 260], [0.35, 300], [-1.2, 420]] as const) {
+        const canvas = document.createElement("canvas")
+        canvas.width = canvas.height = 480
+        const ctx = canvas.getContext("2d")!
+        ctx.fillStyle = "#777"
+        ctx.fillRect(0, 0, 480, 480)
+        ctx.translate(240, 240)
+        ctx.rotate(turn)
+        ctx.drawImage(img, -side / 2, -side / 2, side, side)
+        // The logo is HTML over the code: paint a plain square where it sits.
+        const logo = host.querySelector("[data-part=logo]") as HTMLElement | null
+        if (logo) {
+          const k = side / frame.clientWidth
+          ctx.fillStyle = "#fff"
+          ctx.fillRect((-logo.offsetWidth / 2) * k, (-logo.offsetHeight / 2) * k, logo.offsetWidth * k, logo.offsetHeight * k)
+        }
+        out.push(decodeQrImage(ctx.getImageData(0, 0, 480, 480))?.text ?? "")
+      }
+      return out
+    }, name)
+    expect(read).toEqual(Array(3).fill("https://leavepulse.dev/invite/nevery"))
+  })
+}
