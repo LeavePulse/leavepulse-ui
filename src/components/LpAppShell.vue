@@ -608,7 +608,9 @@ onMounted(() => {
   crumbFonts?.addEventListener("loadingdone", measureCrumbs)
 })
 onBeforeUnmount(() => crumbFonts?.removeEventListener("loadingdone", measureCrumbs))
-watch(() => props.breadcrumbs?.map((c) => c.label).join("\u0000"), () => void nextTick(() => requestAnimationFrame(measureCrumbs)), { immediate: true, flush: "post" })
+watch(() => props.breadcrumbs?.map((c) => c.label).join("\u0000"), () => {
+  if (typeof window !== "undefined") void nextTick(() => requestAnimationFrame(measureCrumbs))
+}, { immediate: true, flush: "post" })
 const bleedEl = ref<HTMLElement | null>(null)
 
 /*
