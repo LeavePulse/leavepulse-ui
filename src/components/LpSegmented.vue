@@ -5,13 +5,14 @@
 export default { inheritAttrs: false }
 
 /** LpSegmented's parts, for its `ui` prop, `lpConfig({ ui: { segmented } })` and `[data-part]` CSS. */
-export type SegmentedPart = "root" | "item" | "pill" | "icon" | "label"
+export type SegmentedPart = "root" | "strip" | "item" | "pill" | "icon" | "label"
 </script>
 
 <script setup lang="ts" generic="Multiple extends boolean = false">
 import FieldWrapper from "./FieldWrapper.vue"
 import { CONTROL_SIZE } from "./controlSize"
 import { isHTMLElement } from "../composables/useView"
+import { nodeWindow } from "../composables/realm"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 /*
  * Segmented control — a compact bar of mutually-exclusive options with a sliding
@@ -28,10 +29,18 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * one that stretches over the old and the new segment as it moves, its front
  * edge first, then lands with a small wobble (useJellyPill). Keys, hover and
  * reduced motion behave the same either way.
+ *
+ * A bar wider than its container fits itself in two steps, the way LpTabs'
+ * row does: first each label gives up width to an ellipsis, down to a floor
+ * (a short label keeps its whole width), and past that the row scrolls
+ * sideways inside the bar (LpScrollStrip: wheel, drag, faded edges) with the
+ * segment that is on kept in view. A bar that fits looks exactly as before.
  */
 import { Motion } from "motion-v"
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui"
-import { computed, ref, useId } from "vue"
+import { computed, nextTick, onMounted, ref, useId, watch } from "vue"
+import { useResizeObserver } from "../composables/useResizeObserver"
+import LpScrollStrip from "./LpScrollStrip.vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -88,7 +97,7 @@ const props = withDefaults(
      * the look (`Look.pill`; jelly under the soft look), else "slide".
      */
     pill?: PillMode
-    /** Classes for the parts: root, item, pill, icon, label. */
+    /** Classes for the parts: root (the bar), strip (the row that scrolls when the bar has no room), item, pill, icon, label. */
     ui?: UiOverrides<SegmentedPart>
     /**
      * The right-click menu (also Shift+F10 / the menu key): the options as
@@ -135,17 +144,17 @@ const ui = useUi<SegmentedPart>(
   "segmented",
   () => ({
     root: [
-      fill.value ? "inline-flex items-center gap-1 rounded-control border border-transparent bg-surface-inset p-1" : "inline-flex items-center gap-1 rounded-control border border-line bg-surface-soft p-1",
+      fill.value ? "inline-flex min-w-0 max-w-full items-center rounded-control border border-transparent bg-surface-inset p-1" : "inline-flex min-w-0 max-w-full items-center rounded-control border border-line bg-surface-soft p-1",
       sizeCls[props.size],
       // `w-fit`, not left to the parent: in a column a flex item stretches, and
       // the options sat on the left of an empty bar (the theme studio met it).
       props.block ? "flex w-full" : "w-fit",
-      jelly.value ? "relative" : "",
     ].join(" "),
-    item: "lp-tap relative inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap rounded-inner font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
+    strip: "h-full min-w-0",
+    item: "lp-tap relative inline-flex h-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-inner font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
     pill: fill.value ? "absolute inset-0 z-0 rounded-inner border border-transparent bg-selected" : "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
     icon: "relative z-10 inline-flex shrink-0",
-    label: "relative z-10",
+    label: "relative z-10 min-w-0 truncate",
   }),
   () => props.ui,
 )
@@ -171,13 +180,13 @@ function pillUnder(value: string): boolean {
 }
 
 // The jelly pill is one element for the whole bar, under the same segment.
-const rootRef = ref<{ $el: HTMLElement } | null>(null)
+const strip = ref<InstanceType<typeof LpScrollStrip> | null>(null)
 const jellyKey = computed(() => {
   if (!jelly.value) return null
   const key = hovered.value ?? (typeof props.modelValue === "string" ? props.modelValue : null)
   return props.options.some((opt) => opt.value === key && !opt.disabled) ? key : null
 })
-const jellyPill = useJellyPill({ container: () => rootRef.value?.$el, key: () => jellyKey.value, enabled: () => jelly.value })
+const jellyPill = useJellyPill({ container: () => strip.value?.scroller, key: () => jellyKey.value, enabled: () => jelly.value })
 const jellyTone = computed(() => {
   const opt = props.options.find((o) => o.value === jellyKey.value)
   return opt && isOn(opt.value) ? tonePill(opt) : ""
@@ -221,13 +230,57 @@ const menuHost = useMenuHost(
   (m) => joinMenus(menuFor(m), props.menuItems),
 )
 
+/*
+ * The floor each segment shrinks to: its padding, icon and dot, plus its label
+ * up to LABEL_FLOOR px (a label shorter than that keeps all of it). Summed
+ * from the parts rather than read off the segment, whose own width is
+ * stretched by `block` and by the floor already set (measuring that fed the
+ * floor back into itself). `scrollWidth` is the whole label even while cut.
+ */
+const LABEL_FLOOR = 56
+const floors = ref<Record<string, number>>({})
+function measureFloors() {
+  const row = strip.value?.scroller
+  if (!row) return
+  const next: Record<string, number> = {}
+  for (const item of row.querySelectorAll<HTMLElement>("[data-pill-key]")) {
+    const label = item.querySelector<HTMLElement>(":scope > [data-part=label]")
+    if (!label) continue
+    const view = nodeWindow(item)
+    const style = view.getComputedStyle(item)
+    const flow = [...item.children].filter((child) => view.getComputedStyle(child).position !== "absolute")
+    const others = flow.filter((child) => child !== label).reduce((sum, child) => sum + child.getBoundingClientRect().width, 0)
+    const gaps = (parseFloat(style.columnGap) || 0) * Math.max(0, flow.length - 1)
+    const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+    next[item.dataset.pillKey!] = Math.ceil(pad + others + gaps + Math.min(label.scrollWidth, LABEL_FLOOR))
+  }
+  floors.value = next
+}
+const floorStyle = (value: string) => (floors.value[value] ? { minWidth: `${floors.value[value]}px` } : undefined)
+
+/* The segment that is on stays in view when the row scrolls: on a pick (eased) and on a resize (at once). */
+function revealOn(smooth: boolean) {
+  const value = props.modelValue
+  if (typeof value !== "string" || !strip.value?.overflowing) return
+  strip.value.reveal(strip.value.scroller?.querySelector(`[data-pill-key="${CSS.escape(value)}"]`), { smooth })
+}
+watch(() => props.modelValue, () => void nextTick(() => revealOn(true)))
+watch(() => [props.options.map((o) => `${o.value}|${o.label ?? ""}|${o.icon ?? ""}`).join(","), props.size], () => void nextTick(measureFloors))
+onMounted(() => {
+  measureFloors()
+  requestAnimationFrame(() => revealOn(false))
+})
+useResizeObserver(() => strip.value?.scroller, () => {
+  measureFloors()
+  revealOn(false)
+})
+
 usePaletteControl({ disabled: () => field.value.disabled })
 </script>
 
 <template>
   <FieldWrapper v-bind="wrapper">
   <ToggleGroupRoot
-    ref="rootRef"
     :model-value="isMultiple ? (Array.isArray(modelValue) ? modelValue : []) : modelValue"
     :type="isMultiple ? 'multiple' : 'single'"
     :disabled="field.disabled"
@@ -241,7 +294,15 @@ usePaletteControl({ disabled: () => field.value.disabled })
     @pointerleave="hovered = null"
     @contextmenu="menuHost.onContextMenu"
   >
-    <!-- The jelly pill: one box for the bar, its edges on two springs. -->
+    <LpScrollStrip
+      ref="strip"
+      :inline="!block"
+      :buttons="false"
+      :class="mergeClass(ui.strip, block ? 'flex-1' : '')"
+      :content-class="mergeClass('h-full items-center gap-1', jelly ? 'relative' : '')"
+      data-part="strip"
+    >
+    <!-- The jelly pill: one box for the row, its edges on two springs. -->
     <span
       v-if="jelly && jellyPill.shown.value"
       class="pointer-events-none absolute z-0"
@@ -259,6 +320,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :aria-label="opt.ariaLabel ?? (opt.label ? undefined : opt.value)"
       :data-pill-key="opt.value"
       :class="mergeClass(ui.item, block ? 'flex-1' : '', size === 'lg' ? 'px-4' : 'px-3', hovered === opt.value ? 'text-ink' : '', isOn(opt.value) ? toneText(opt) : '')"
+      :style="floorStyle(opt.value)"
       data-part="item"
       @pointerenter="onEnter(opt)"
       @pointerup="releaseFocusAfterPointer"
@@ -285,6 +347,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       <span v-if="opt.label" :class="ui.label" data-part="label">{{ opt.label }}</span>
       <AttentionDot v-if="opt.dot && opt.label" class="mt-1.5" />
     </ToggleGroupItem>
+    </LpScrollStrip>
     <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </ToggleGroupRoot>
   </FieldWrapper>

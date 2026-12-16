@@ -749,9 +749,10 @@ Props:
 - tone?: "danger" | "action" | "brand" | "ok" | "warning" | "neutral" | "error" | "info" | "success" | "muted" | "accent" | "outline"
 - size?: "md" | "sm" | "lg" — `sm` is the one that does not disturb a text-sm line it sits on.
 - dot?: boolean
+- icon?: string — An icon before the words (any LpIcon name), drawn at the badge's text size and in its tone's colour: a clock beside "2h", a shield beside a role. The `leading` slot takes markup of your own in the same place.
 - removable?: boolean — A ✕ after the content that emits `remove`: a tag, a filter chip.
 - removeLabel?: string — Accessible name of the ✕, e.g. "Remove tag alpha".
-- ui?: Partial<Record<BadgePart, string>> — Classes for the parts: root (the chip), frame (the box that eases its width), content (the row of dot and text), dot, remove (the ✕ button), press (the words' button on a chip that is both pressable and removable).
+- ui?: Partial<Record<BadgePart, string>> — Classes for the parts: root (the chip), frame (the box that eases its width), content (the row of dot, icon and text), dot, icon, remove (the ✕ button), press (the words' button on a chip that is both pressable and removable).
 - menu?: boolean = true — Right-click menu (Copy text, then `menuItems`). Default on; false leaves the browser's own. Inside a row or a card that has a menu, the badge leaves the right-click to it unless `menuItems` are given.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the built-in Copy. Given, the badge also becomes a Tab stop, so Shift+F10 reaches them; without, a badge is no stop.
 - interactive?: boolean — The chip is a button (or a link, with `to`/`href`): a filter that toggles, a role that opens its menu (put it in LpDropdownMenu's trigger). Its `@click` is the press. With `removable` the words are the button and the ✕ sits beside it, so the two never nest.
@@ -763,9 +764,9 @@ Props:
 
 Events: remove []; press [event: MouseEvent]
 
-Slots: #default any; #remove any
+Slots: #default any; #leading any; #remove any
 
-Parts (`ui` prop, lpConfig({ ui: { badge } }), [data-part]): root, frame, content, dot, remove, press
+Parts (`ui` prop, lpConfig({ ui: { badge } }), [data-part]): root, frame, content, dot, icon, remove, press
 
 Example (Badge):
 ```vue
@@ -776,6 +777,12 @@ Example (Badge):
   <LpBadge tone="success" dot>Success</LpBadge>
   <LpBadge tone="outline">Outline</LpBadge>
   <LpBadge tone="danger" dot>Error</LpBadge>
+  <div class="flex w-full flex-wrap items-center gap-2">
+    <LpBadge size="sm" icon="lucide:clock">2h</LpBadge>
+    <LpBadge tone="brand" icon="lucide:shield">Moderator</LpBadge>
+    <LpBadge tone="success" icon="lucide:check" size="lg">Verified</LpBadge>
+    <LpBadge tone="warning" icon="lucide:triangle-alert" removable>Degraded</LpBadge>
+  </div>
   <div class="flex w-full flex-wrap items-center gap-2">
     <LpBadge
       v-for="t in ['Events', 'Moderation', 'Support']"
@@ -9652,14 +9659,14 @@ Props:
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - hoverFollow?: boolean = true — The pill glides under the hovered segment and springs back on leave (the default, as in LpTabs). False pins it to the selected segment and hover only tints the label.
 - pill?: PillMode = undefined — How the single-choice pill moves: "slide" flies it to the new segment, "jelly" stretches it over both and lands with a wobble. Unset follows the look (`Look.pill`; jelly under the soft look), else "slide".
-- ui?: Partial<Record<SegmentedPart, string>> — Classes for the parts: root, item, pill, icon, label.
+- ui?: Partial<Record<SegmentedPart, string>> — Classes for the parts: root (the bar), strip (the row that scrolls when the bar has no room), item, pill, icon, label.
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): the options as one-of items (tick-boxes with `multiple`), Reset to default. False leaves the browser's own menu. Words: scope "menu".
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the bar's.
 - defaultValue?: (Multiple extends true ? string[] : string) = undefined — What the menu's "Reset to default" puts back.
 
 Events: update:modelValue [Multiple extends true ? string[] : string]
 
-Parts (`ui` prop, lpConfig({ ui: { segmented } }), [data-part]): root, item, pill, icon, label
+Parts (`ui` prop, lpConfig({ ui: { segmented } }), [data-part]): root, strip, item, pill, icon, label
 
 Example (Segmented):
 ```vue
@@ -9669,6 +9676,9 @@ Example (Segmented):
   <LpSegmented v-model="view" :options="viewOpts" block class="w-80" />
   <LpSegmented v-model="inbox" :options="inboxOpts" size="lg" />
   <LpSegmented v-model="inbox" :options="inboxOpts" :hover-follow="false" />
+  <p class="mt-2 text-xs text-muted">In a narrow box: labels ellipsize, then the row scrolls</p>
+  <div class="w-56 rounded-control border border-dashed border-line p-1"><LpSegmented v-model="density" :options="densityOpts" /></div>
+  <div class="w-40 rounded-control border border-dashed border-line p-1"><LpSegmented v-model="view" :options="viewOpts" /></div>
   <p class="mt-2 text-xs text-muted">`pill="jelly"`: the pill stretches across, then wobbles into place</p>
   <LpSegmented v-model="density" :options="densityOpts" pill="jelly" />
   <p class="mt-2 text-xs text-muted">`multiple`: independent toggles, v-model is an array ({{ levels.join(", ") || "none" }})</p>

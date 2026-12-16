@@ -1609,6 +1609,12 @@
     "required": false
    },
    {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "An icon before the words (any LpIcon name), drawn at the badge's text size\nand in its tone's colour: a clock beside \"2h\", a shield beside a role. The\n`leading` slot takes markup of your own in the same place."
+   },
+   {
     "name": "removable",
     "type": "boolean | undefined",
     "required": false,
@@ -1624,7 +1630,7 @@
     "name": "ui",
     "type": "Partial<Record<BadgePart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root (the chip), frame (the box that eases its\nwidth), content (the row of dot and text), dot, remove (the ✕ button),\npress (the words' button on a chip that is both pressable and removable)."
+    "description": "Classes for the parts: root (the chip), frame (the box that eases its\nwidth), content (the row of dot, icon and text), dot, icon, remove (the ✕ button),\npress (the words' button on a chip that is both pressable and removable)."
    },
    {
     "name": "menu",
@@ -1693,6 +1699,11 @@
     "type": "any"
    },
    {
+    "name": "leading",
+    "type": "any",
+    "description": "Before the words, in place of `icon`: an avatar, a flag, a custom mark."
+   },
+   {
     "name": "remove",
     "type": "any",
     "description": "Replaces the ✕ (with `removable`), for a chip whose remove control is another primitive's."
@@ -1705,6 +1716,7 @@
     "frame",
     "content",
     "dot",
+    "icon",
     "remove",
     "press"
    ]
@@ -17719,7 +17731,7 @@
     "name": "ui",
     "type": "Partial<Record<SegmentedPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, item, pill, icon, label."
+    "description": "Classes for the parts: root (the bar), strip (the row that scrolls when the bar has no room), item, pill, icon, label."
    },
    {
     "name": "menu",
@@ -17753,6 +17765,7 @@
    "key": "segmented",
    "parts": [
     "root",
+    "strip",
     "item",
     "pill",
     "icon",
