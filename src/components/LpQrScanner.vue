@@ -4,7 +4,7 @@
 export default { inheritAttrs: false }
 
 /** LpQrScanner's parts, for its `ui` prop, `lpConfig({ ui: { qrScanner } })` and `[data-part]` CSS. */
-export type QrScannerPart = "root" | "viewport" | "video" | "frame" | "line" | "lock" | "controls" | "control" | "state" | "manual"
+export type QrScannerPart = "root" | "viewport" | "video" | "frame" | "line" | "lock" | "hint" | "controls" | "control" | "state" | "manual"
 
 /** Where the scanner is: what it shows and what it can do next. */
 export type QrScannerState = "idle" | "asking" | "scanning" | "detected" | "paused" | "denied" | "no-camera" | "busy" | "unsupported"
@@ -93,7 +93,7 @@ const props = withDefaults(
     /** Start the camera on mount (default). False waits for `start()`. */
     autostart?: boolean
     labels?: Partial<QrScannerLabels>
-    /** Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box). */
+    /** Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), hint (the aiming pill over the picture), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box). */
     ui?: UiOverrides<QrScannerPart>
   }>(),
   { paused: false, facing: "environment", reader: "auto", interval: 150, continuous: false, hold: 1500, autostart: true },
@@ -496,8 +496,9 @@ const ui = useUi<QrScannerPart>(
     frame: "fill-none stroke-white/90 [stroke-linecap:round] [stroke-width:3.5] drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)] transition-opacity duration-medium",
     line: "lp-qr-scan-line pointer-events-none absolute h-0.5 rounded-full bg-[linear-gradient(90deg,transparent,var(--color-brand),transparent)] shadow-[0_0_12px_var(--color-brand)]",
     lock: "fill-[color-mix(in_oklab,var(--color-action)_22%,transparent)] stroke-(--color-action) [stroke-linejoin:round] [stroke-width:3]",
-    controls: "absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-gradient-to-t from-black/45 to-transparent p-3",
-    control: "bg-black/40 text-white backdrop-blur-sm hover:bg-black/55",
+    hint: "pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-full border border-line bg-surface-raised/90 px-3 py-1 text-center text-xs font-medium text-ink shadow-sm backdrop-blur-sm",
+    controls: "pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 p-3",
+    control: "pointer-events-auto border border-line bg-surface-raised/90 text-ink shadow-sm backdrop-blur-sm hover:bg-surface-raised",
     state: "absolute inset-0 grid place-content-center justify-items-center gap-2 p-6 text-center",
     manual: "flex flex-col gap-2",
   }),
@@ -530,7 +531,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           aria-hidden="true"
           data-part="line"
         />
-        <p v-if="state === 'scanning'" class="pointer-events-none absolute inset-x-0 top-3 text-center text-xs font-medium text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]">{{ text.aim }}</p>
+        <p v-if="state === 'scanning'" :class="ui.hint" data-part="hint">{{ text.aim }}</p>
         <div v-if="state === 'asking'" :class="ui.state" data-part="state">
           <LpIcon name="lucide:camera" :size="28" class="text-muted" />
           <p class="text-sm font-medium">{{ text.asking }}</p>

@@ -151,3 +151,43 @@ test("unmounting lets go of the camera", async ({ page }) => {
   await page.evaluate(() => (document.querySelector("#app") as unknown as { __vue_app__: { unmount(): void } }).__vue_app__.unmount())
   expect(await page.evaluate(() => (window as unknown as { __tracks: MediaStreamTrack[] }).__tracks.map((t) => t.readyState))).toEqual(["ended"])
 })
+
+/*
+ * What sits over the live picture reads on any frame: its text against its own
+ * backdrop laid over the frame (here a white one), backdrops composited from
+ * the element up to the viewport.
+ */
+const contrastOver = (page: Page, selector: string, frame: [number, number, number]) =>
+  page.locator(selector).first().evaluate((node, ground) => {
+    const rgba = (value: string) => {
+      const m = value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]
+      return [m[0] ?? 0, m[1] ?? 0, m[2] ?? 0, m[3] ?? 1] as [number, number, number, number]
+    }
+    const layers: [number, number, number, number][] = []
+    for (let at: Element | null = node; at && !at.matches("[data-part=viewport]"); at = at.parentElement) layers.push(rgba(getComputedStyle(at).backgroundColor))
+    let back = ground
+    for (const [r, g, b, a] of layers.reverse()) back = [r * a + back[0] * (1 - a), g * a + back[1] * (1 - a), b * a + back[2] * (1 - a)]
+    const [r, g, b, a] = rgba(getComputedStyle(node).color)
+    const ink = [r * a + back[0] * (1 - a), g * a + back[1] * (1 - a), b * a + back[2] * (1 - a)]
+    const lum = (c: number[]) => {
+      const [x, y, z] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!
+    }
+    const [hi, lo] = [lum(ink), lum(back)].sort((p, q) => q - p)
+    return (hi! + 0.05) / (lo! + 0.05)
+  }, frame)
+
+for (const [name, ground, rgb] of [["white", "%23ffffff", [255, 255, 255]], ["black", "%23000000", [0, 0, 0]]] as const) {
+  test(`over a ${name} frame the hint and the controls are legible`, async ({ page }) => {
+    await open(page, "later", `&ground=${ground}`)
+    await expect(scanner(page)).toHaveAttribute("data-state", "scanning")
+    const hint = scanner(page).locator("[data-part=hint]")
+    await expect(hint).toHaveText("Point the camera at a QR code")
+    expect(await contrastOver(page, "[data-test=scanner] [data-part=hint]", [...rgb])).toBeGreaterThanOrEqual(4.5)
+    const controls = scanner(page).locator("[data-part=control]")
+    await expect(controls.first()).toBeVisible()
+    for (let i = 0; i < (await controls.count()); i++) {
+      expect(await contrastOver(page, `[data-test=scanner] [data-part=control] >> nth=${i}`, [...rgb])).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+}

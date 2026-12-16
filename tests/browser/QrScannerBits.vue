@@ -10,6 +10,7 @@ import { LpInput, LpQrScanner, encodeQr, type QrScanResult, type QrScannerState 
 const params = new URLSearchParams(location.search)
 const camera = params.get("camera") ?? "code"
 const codeText = params.get("text") ?? "https://leavepulse.dev/join/qr-scan"
+const ground = params.get("ground") ?? "#8a8f96"
 const named = (name: string) => new DOMException(name, name)
 
 const canvas = document.createElement("canvas")
@@ -19,7 +20,7 @@ let showing = camera === "code"
 const stubbed = camera === "later" ? "code" : camera
 function paint() {
   const ctx = canvas.getContext("2d")!
-  ctx.fillStyle = "#8a8f96"
+  ctx.fillStyle = ground
   ctx.fillRect(0, 0, 640, 480)
   if (!showing) return
   const qr = encodeQr(codeText, { ecc: "M" })
