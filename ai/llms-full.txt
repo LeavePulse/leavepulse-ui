@@ -1425,6 +1425,7 @@ Props:
 - tags?: string[]
 - maxTags?: number = 3 — How many tags to show before "+n". Default 3.
 - tagLabel?: ((value: string) => string) — Show a tag as written by the source ("kitchen-sink") through this.
+- lines?: 1 | 2 = 1 — Lines the title may take before its ellipsis: 1 (default) or 2, as on LpObjectRow. On two the byline moves under the title when they do not fit side by side.
 - variant?: "row" | "card" = "row" — `row` (a line in a list) or `card` (a tile in a grid).
 - selectable?: boolean = true — Draw the Add / Added toggle (default true). Off, `#actions` is all there is.
 - selected?: boolean = false — It is picked: the toggle reads "Added" and is pressed.

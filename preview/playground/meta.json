@@ -2858,6 +2858,13 @@
     "description": "Show a tag as written by the source (\"kitchen-sink\") through this."
    },
    {
+    "name": "lines",
+    "type": "1 | 2 | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Lines the title may take before its ellipsis: 1 (default) or 2, as on\nLpObjectRow. On two the byline moves under the title when they do not\nfit side by side."
+   },
+   {
     "name": "variant",
     "type": "\"row\" | \"card\" | undefined",
     "required": false,
