@@ -20,6 +20,7 @@ const fitValue = ref("b")
 const shrinkValue = ref("players")
 const scrollValue = ref("overview")
 const jellyValue = ref("overview")
+const aboveClicks = ref(0)
 </script>
 
 <template>
@@ -35,7 +36,8 @@ const jellyValue = ref("overview")
       <LpBadge data-test="badge-plain">Plain</LpBadge>
     </div>
     <div class="w-[40rem]" data-test="box-fit"><LpSegmented v-model="fitValue" data-test="seg-fit" :options="short" aria-label="Fit" /></div>
-    <div class="w-[30rem]" data-test="box-shrink"><LpSegmented v-model="shrinkValue" data-test="seg-shrink" :options="long" aria-label="Shrink" /></div>
+    <button data-test="above" class="h-6 text-xs" @click="aboveClicks++">above {{ aboveClicks }}</button>
+    <div class="-mt-3 w-[30rem]" data-test="box-shrink"><LpSegmented v-model="shrinkValue" data-test="seg-shrink" :options="long" aria-label="Shrink" /></div>
     <div class="w-[12rem]" data-test="box-scroll"><LpSegmented v-model="scrollValue" data-test="seg-scroll" :options="long" aria-label="Scroll" /></div>
     <div class="w-[12rem]" data-test="box-jelly"><LpSegmented v-model="jellyValue" data-test="seg-jelly" :options="long" pill="jelly" aria-label="Jelly" /></div>
     <div class="w-[14rem]" data-test="box-block"><LpSegmented v-model="scrollValue" data-test="seg-block" :options="long" block aria-label="Block" /></div>

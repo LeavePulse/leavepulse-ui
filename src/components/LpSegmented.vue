@@ -35,6 +35,11 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * (a short label keeps its whole width), and past that the row scrolls
  * sideways inside the bar (LpScrollStrip: wheel, drag, faded edges) with the
  * segment that is on kept in view. A bar that fits looks exactly as before.
+ * The scrolling row reaches 12px above and below the bar (padding taken back
+ * by a negative margin): a scroller clips what it holds, and the segments'
+ * thumb-sized hit areas reach past their edges. The row itself lets presses
+ * through (only the segments take them), so that strip over the neighbours
+ * above and below never swallows a click meant for them.
  */
 import { Motion } from "motion-v"
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui"
@@ -151,7 +156,7 @@ const ui = useUi<SegmentedPart>(
       props.block ? "flex w-full" : "w-fit",
     ].join(" "),
     strip: "h-full min-w-0",
-    item: "lp-tap relative inline-flex h-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-inner font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
+    item: "lp-tap pointer-events-auto relative inline-flex h-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-inner font-medium outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring data-[state=on]:text-ink data-[state=off]:text-muted data-[state=off]:hover:text-ink disabled:cursor-not-allowed disabled:opacity-55",
     pill: fill.value ? "absolute inset-0 z-0 rounded-inner border border-transparent bg-selected" : "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
     icon: "relative z-10 inline-flex shrink-0",
     label: "relative z-10 min-w-0 truncate",
@@ -299,7 +304,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :inline="!block"
       :buttons="false"
       :class="mergeClass(ui.strip, block ? 'flex-1' : '')"
-      :content-class="mergeClass('h-full items-center gap-1', jelly ? 'relative' : '')"
+      :content-class="mergeClass('pointer-events-none -my-3 box-content h-full items-center gap-1 py-3', jelly ? 'relative' : '')"
       data-part="strip"
     >
     <!-- The jelly pill: one box for the row, its edges on two springs. -->

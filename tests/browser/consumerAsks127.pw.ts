@@ -97,6 +97,16 @@ test.describe("segmented overflow", () => {
     })
   }
 
+  test("the row's room for thumb-sized hit areas does not swallow a click on what sits just above", async ({ page }) => {
+    const above = el(page, "above")
+    const b = await box(above)
+    const seg = await box(el(page, "seg-shrink"))
+    // The button's lower edge sits within the row's 12px of reach above the bar.
+    expect(seg.y - (b.y + b.height)).toBeLessThan(12)
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height - 2)
+    await expect(above).toHaveText("above 1")
+  })
+
   test("picking a segment off to the side brings it and its pill into view", async ({ page }) => {
     const seg = el(page, "seg-scroll")
     const row = seg.locator("[data-part=row]")
