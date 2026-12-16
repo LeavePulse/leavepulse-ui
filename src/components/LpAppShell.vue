@@ -63,6 +63,7 @@ import { easingToken, durationToken, prefersReducedMotion } from "../composables
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink } from "./link"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { useMediaQuery } from "../composables/useMediaQuery"
 import { useScrollMemory } from "../composables/scrollMemory"
 import { useScrollStrip } from "../composables/useScrollStrip"
 import { isHTMLElement, nodeWindow, useView, viewWindow } from "../composables/useView"
@@ -104,7 +105,9 @@ const BACK_TO_TOP_AFTER_PX = 600
 // The header actions scroll sideways on a narrow bar; a mouse reaches the ones
 // past the edge with the wheel or a drag, and the clipped edge fades.
 const headerActions = ref<{ $el: HTMLElement } | null>(null)
-const actionStrip = useScrollStrip(() => headerActions.value?.$el)
+/* From md the actions overflow visibly (a badge hangs over the bar's edge) and never scroll: no fade, wheel or drag there. */
+const actionsScroll = useMediaQuery("(max-width: 47.99rem)")
+const actionStrip = useScrollStrip(() => (actionsScroll.value ? headerActions.value?.$el : null))
 
 const props = withDefaults(
   defineProps<{
@@ -1103,8 +1106,8 @@ const backToTopClass = computed(() =>
           presence
           :class="ui.actions"
           data-part="actions"
-          :data-lp-more-start="actionStrip.overflowing.value && !actionStrip.atStart.value ? '' : undefined"
-          :data-lp-more-end="actionStrip.overflowing.value && !actionStrip.atEnd.value ? '' : undefined"
+          :data-lp-more-start="actionsScroll && actionStrip.overflowing.value && !actionStrip.atStart.value ? '' : undefined"
+          :data-lp-more-end="actionsScroll && actionStrip.overflowing.value && !actionStrip.atEnd.value ? '' : undefined"
         >
           <slot name="header-actions" />
         </LpShift>
