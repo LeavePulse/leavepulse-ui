@@ -45,6 +45,7 @@ import type { CalloutLabels } from "../editor/callout"
 import type { ImageLabels } from "../editor/image"
 import type { RichEditorLabels } from "../editor/LpRichEditor.vue"
 import type { BadgeLabels } from "../components/LpBadge.vue"
+import type { QrCodeLabels } from "../components/LpQrCode.vue"
 import type { BottomNavLabels } from "../components/LpBottomNav.vue"
 import type { BreadcrumbsLabels } from "../components/LpBreadcrumbs.vue"
 import type { ButtonLabels } from "../components/LpButton.vue"
@@ -170,6 +171,7 @@ export type KitLabels = {
   appShell: FullLabels<AppShellLabels>
   autocomplete: FullLabels<AutocompleteLabels>
   badge: FullLabels<BadgeLabels>
+  qrCode: FullLabels<QrCodeLabels>
   bottomNav: FullLabels<BottomNavLabels>
   breadcrumbs: FullLabels<BreadcrumbsLabels>
   button: FullLabels<ButtonLabels>
@@ -344,6 +346,7 @@ export const uk: KitLabels = {
   },
   autocomplete: { clear: "Очистити", placeholder: "Почніть вводити…", empty: "Немає пропозицій", loading: "Пошук…" },
   badge: { remove: "Прибрати" },
+  qrCode: { code: "QR-код", copy: "Копіювати текст", download: "Завантажити", tooLong: "Задовгий текст для QR-коду" },
   bottomNav: { nav: "Головне", more: "Ще" },
   breadcrumbs: { nav: "Навігаційний ланцюжок" },
   button: {

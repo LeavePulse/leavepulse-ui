@@ -15498,6 +15498,106 @@
    ]
   }
  },
+ "LpQrCode": {
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "description": "The text to encode (a link, a code, any UTF-8)."
+   },
+   {
+    "name": "size",
+    "type": "number | undefined",
+    "required": false,
+    "default": "192",
+    "description": "Width and height in px, quiet zone included."
+   },
+   {
+    "name": "margin",
+    "type": "number | undefined",
+    "required": false,
+    "default": "4",
+    "description": "Quiet zone around the code, in modules. 4 is the standard's; 2 reads on most phones."
+   },
+   {
+    "name": "ecc",
+    "type": "QrEcc | undefined",
+    "required": false,
+    "default": "\"M\"",
+    "description": "Error-correction level (L, M, Q, H). Raised for free while the code stays the same size, and to H under a logo."
+   },
+   {
+    "name": "palette",
+    "type": "\"auto\" | \"theme\" | \"paper\" | undefined",
+    "required": false,
+    "default": "\"auto\"",
+    "description": "`auto`: dark modules on a light ground in every theme. `theme`: ink on surface as they are. `paper`: black on white.",
+    "choices": [
+     "auto",
+     "theme",
+     "paper"
+    ]
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false,
+    "description": "An icon in the middle (any LpIcon name); the `logo` slot takes markup instead."
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The picture's accessible name. Unset: the \"QR code\" label and the text."
+   },
+   {
+    "name": "actions",
+    "type": "boolean | (\"copy\" | \"download\")[] | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Copy and Download buttons under the code: true for both, or a list."
+   },
+   {
+    "name": "filename",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"qr-code.svg\"",
+    "description": "The downloaded file's name."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<QrCodeLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<QrCodePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, frame (the box of code and logo), code (the svg), modules (the dark path), logo, actions, error."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "logo",
+    "type": "any",
+    "description": "Markup in the middle of the code (a brand mark); raises the error correction to H."
+   }
+  ],
+  "ui": {
+   "key": "qrCode",
+   "parts": [
+    "root",
+    "frame",
+    "code",
+    "modules",
+    "logo",
+    "actions",
+    "error"
+   ]
+  }
+ },
  "LpQuota": {
   "props": [
    {

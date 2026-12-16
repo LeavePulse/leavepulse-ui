@@ -47,6 +47,7 @@ export const ru: KitLabels = {
   },
   autocomplete: { clear: "Очистить", placeholder: "Начните вводить…", empty: "Нет вариантов", loading: "Поиск…" },
   badge: { remove: "Убрать" },
+  qrCode: { code: "QR-код", copy: "Копировать текст", download: "Скачать", tooLong: "Слишком длинный текст для QR-кода" },
   bottomNav: { nav: "Главное", more: "Ещё" },
   breadcrumbs: { nav: "Навигационная цепочка" },
   button: {

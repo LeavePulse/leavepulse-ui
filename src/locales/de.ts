@@ -44,6 +44,7 @@ export const de: KitLabels = {
   },
   autocomplete: { clear: "Leeren", placeholder: "Tippen zum Suchen …", empty: "Keine Vorschläge", loading: "Suche …" },
   badge: { remove: "Entfernen" },
+  qrCode: { code: "QR-Code", copy: "Text kopieren", download: "Herunterladen", tooLong: "Zu lang für einen QR-Code" },
   bottomNav: { nav: "Hauptnavigation", more: "Mehr" },
   breadcrumbs: { nav: "Brotkrümelnavigation" },
   button: {

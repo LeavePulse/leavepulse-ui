@@ -146,6 +146,7 @@ export const COMPONENT_NAMES = [
   "LpProgress",
   "LpProgressiveBlur",
   "LpPullToRefresh",
+  "LpQrCode",
   "LpQuota",
   "LpRadialMenu",
   "LpRadio",

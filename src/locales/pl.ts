@@ -46,6 +46,7 @@ export const pl: KitLabels = {
   },
   autocomplete: { clear: "Wyczyść", placeholder: "Zacznij pisać…", empty: "Brak podpowiedzi", loading: "Wyszukiwanie…" },
   badge: { remove: "Usuń" },
+  qrCode: { code: "Kod QR", copy: "Kopiuj tekst", download: "Pobierz", tooLong: "Za długi tekst na kod QR" },
   bottomNav: { nav: "Główne", more: "Więcej" },
   breadcrumbs: { nav: "Ścieżka nawigacji" },
   button: {
