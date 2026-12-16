@@ -58,7 +58,7 @@ import { TONES, toneOf, type ToneName } from "./tone"
 const props = withDefaults(
   defineProps<{
     title?: string
-    /** One line under the title: who, when, how. */
+    /** One line under the title: who, when, how. Ellipsized at its end (see `lines`); the `sub` slot is laid out as it is. */
     sub?: string
     /** Iconify name in the leading chip (a status, a kind). The `leading` slot takes anything else. */
     icon?: string
@@ -91,6 +91,13 @@ const props = withDefaults(
     disabled?: boolean
     /** Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list. */
     size?: "sm" | "md" | "lg"
+    /**
+     * Lines the title and the plain `sub` text may take before they end in an
+     * ellipsis: 1 (default) keeps the row one even line, 2 lets a long name or
+     * a long line about it wrap once (a narrow column, a phone) and the row
+     * grows to fit. The `sub` slot's content is not clamped.
+     */
+    lines?: 1 | 2
     loading?: boolean
     /** Accessible name of the row's link or button, when the title alone does not say what opens. */
     label?: string
@@ -101,7 +108,7 @@ const props = withDefaults(
     /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { size: "md", interactive: false, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
+  { size: "md", lines: 1, interactive: false, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
 )
 
 const emit = defineEmits<{
@@ -117,6 +124,7 @@ const slots = defineSlots<{
   title?: () => unknown
   /** After the title on its line: chips, a badge. It sits above the row's link, so its tooltips answer the pointer; a click on it still opens the row. */
   meta?: () => unknown
+  /** In place of the `sub` text: badges, a line with a progress bar. Laid out as it is (a block of its own takes the body's width), not clipped to one line. */
   sub?: () => unknown
   /** In place of the value: a ring, a status, anything right-aligned. */
   trailing?: () => unknown
@@ -146,6 +154,9 @@ const pressable = computed(() => !props.disabled && !link.value && (props.intera
 const quiet = computed(() => props.selectedLook === "quiet")
 const quietSelected = computed(() => quiet.value && props.selected)
 
+/* The plain text's ellipsis; slot content is left to lay itself out. */
+const CLAMP = { 1: "truncate", 2: "line-clamp-2 break-words" } as const
+
 const HEIGHT = { sm: "min-h-11 py-1.5", md: "min-h-14 py-2", lg: "min-h-16 py-2.5" } as const
 
 const ui = useUi<ObjectRowPart>(
@@ -165,7 +176,7 @@ const ui = useUi<ObjectRowPart>(
     body: "min-w-0 flex-1",
     title: `flex min-w-0 items-center gap-2 text-sm font-medium transition-colors duration-(--duration-medium) motion-reduce:transition-none ${quietSelected.value ? "text-brand" : "text-ink"}`,
     meta: "relative z-[2] inline-flex min-w-0 shrink-0 items-center gap-2",
-    sub: "mt-0.5 truncate text-xs text-muted",
+    sub: `mt-0.5 min-w-0 text-xs text-muted ${slots.sub ? "" : CLAMP[props.lines]}`,
     content: `${props.title || slots.title || props.sub || slots.sub ? "mt-1 " : ""}whitespace-pre-line break-words text-sm text-muted-strong`,
     trailing: "flex shrink-0 flex-col items-end text-right",
     value: `text-sm font-medium tabular-nums ${props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
@@ -216,12 +227,12 @@ const chip = computed(() => {
       </template>
       <template v-else>
         <div v-if="title || $slots.title || $slots.meta || !$slots.default" :class="ui.title" data-part="title">
-          <span class="min-w-0 truncate"><slot name="title">{{ title }}</slot></span>
+          <span :class="['min-w-0', CLAMP[lines]]"><slot name="title">{{ title }}</slot></span>
           <span v-if="$slots.meta" :class="ui.meta" data-part="meta" @click="metaClick"><slot name="meta" /></span>
         </div>
-        <p v-if="sub || $slots.sub" :class="ui.sub" data-part="sub">
+        <div v-if="sub || $slots.sub" :class="ui.sub" data-part="sub">
           <slot name="sub">{{ sub }}</slot>
-        </p>
+        </div>
         <div v-if="$slots.default" :class="ui.content" data-part="content">
           <slot />
         </div>

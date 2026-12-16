@@ -24,6 +24,9 @@ export type InsightPart = "root" | "icon" | "body" | "title" | "detail" | "actio
  * that asks for three things asks for none. `busy` runs the button's spinner
  * while the action is under way; a changed `title` rolls over rather than
  * cutting, so a live insight that recomputes reads as updated.
+ *
+ * In a narrow column (a side panel, a phone) the action drops under the text;
+ * the icon stays on the title's line at any width.
  */
 import { computed } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -86,7 +89,7 @@ const ui = useUi<InsightPart>(
   () => ({
     root: `flex flex-wrap items-center gap-x-4 gap-y-3 ${SURFACE[props.surface]}`,
     icon: `grid size-10 shrink-0 place-items-center rounded-tile ${look.value.softBg} ${look.value.text}`,
-    body: "min-w-0 flex-1 basis-56",
+    body: "min-w-[min(14rem,calc(100%_-_3.5rem))] flex-1 basis-0",
     title: "text-base font-medium text-ink [overflow-wrap:anywhere]",
     detail: "mt-0.5 text-sm text-muted [overflow-wrap:anywhere]",
     actions: "flex shrink-0 items-center gap-2",

@@ -28,10 +28,15 @@ export function pickTab(items: readonly TabChoice[], current: string | undefined
 /*
  * A phone's bottom bar, shared by LpTabs (`variant="bottom"`, sections of a
  * page) and LpBottomNav (pages of an app), so the two never drift apart.
+ * The bar sits in from the screen's sides (past the safe area) and its items
+ * are equal columns with no side padding of their own (the bar's is the
+ * room at the ends, the label is centred in its column): the end items stand in
+ * by the same, and five long labels ("Приложения", "Статистика") fit whole
+ * on a 390px phone; a label that cannot fit still ends in an ellipsis.
  */
 export const BOTTOM_BAR =
-  "grid w-full auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)] pr-[var(--lp-safe-right)]"
-export const BOTTOM_ITEM = "min-h-14 min-w-0 flex-col gap-0.5 px-1 py-1.5 text-[11px] font-medium focus-visible:ring-inset"
+  "grid w-full auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[var(--lp-safe-bottom)] pl-[calc(var(--lp-safe-left)+0.375rem)] pr-[calc(var(--lp-safe-right)+0.375rem)]"
+export const BOTTOM_ITEM = "min-h-14 min-w-0 flex-col gap-0.5 px-0 py-1.5 text-[11px] font-medium focus-visible:ring-inset"
 export const BOTTOM_MARKER = "absolute inset-x-[22%] top-0 z-0 h-0.5 rounded-b-full"
 
 /**

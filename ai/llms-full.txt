@@ -5315,6 +5315,9 @@ that asks for three things asks for none. `busy` runs the button's spinner
 while the action is under way; a changed `title` rolls over rather than
 cutting, so a live insight that recomputes reads as updated.
 
+In a narrow column (a side panel, a phone) the action drops under the text;
+the icon stays on the title's line at any width.
+
 Props:
 - title?: string — The conclusion, in one line.
 - detail?: string — The second line: why, or when is best.
@@ -6998,7 +7001,7 @@ row's link: a control of its own goes in `actions`.
 
 Props:
 - title?: string
-- sub?: string — One line under the title: who, when, how.
+- sub?: string — One line under the title: who, when, how. Ellipsized at its end (see `lines`); the `sub` slot is laid out as it is.
 - icon?: string — Iconify name in the leading chip (a status, a kind). The `leading` slot takes anything else.
 - iconTone?: ToneName — Colour of the leading chip.
 - value?: string | number — The value on the right: a time, an amount, a count.
@@ -7013,6 +7016,7 @@ Props:
 - pinned?: boolean = false — Stays in view while the list scrolls, stuck to whichever edge it would leave by.
 - disabled?: boolean = false
 - size?: "md" | "sm" | "lg" = "md" — Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list.
+- lines?: 1 | 2 = 1 — Lines the title and the plain `sub` text may take before they end in an ellipsis: 1 (default) keeps the row one even line, 2 lets a long name or a long line about it wrap once (a narrow column, a phone) and the row grows to fit. The `sub` slot's content is not clamped.
 - loading?: boolean = false
 - label?: string — Accessible name of the row's link or button, when the title alone does not say what opens.
 - menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button.
@@ -7811,6 +7815,7 @@ Props:
 - selectedLook?: "fill" | "quiet" — How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour).
 - disabled?: boolean = false
 - size?: "md" | "sm" | "lg" = "md"
+- lines?: 1 | 2 = 1 — Lines the name and the handle may take before their ellipsis: 1 (default) or 2 for a long name in a narrow column.
 - loading?: boolean = false
 - labels?: Partial<PersonRowLabels>
 - menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch), opened anywhere on the row.

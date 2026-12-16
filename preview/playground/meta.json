@@ -13295,7 +13295,7 @@
     "name": "sub",
     "type": "string | undefined",
     "required": false,
-    "description": "One line under the title: who, when, how."
+    "description": "One line under the title: who, when, how. Ellipsized at its end (see `lines`); the `sub` slot is laid out as it is."
    },
    {
     "name": "icon",
@@ -13395,6 +13395,13 @@
     ]
    },
    {
+    "name": "lines",
+    "type": "1 | 2 | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Lines the title and the plain `sub` text may take before they end in an\nellipsis: 1 (default) keeps the row one even line, 2 lets a long name or\na long line about it wrap once (a narrow column, a phone) and the row\ngrows to fit. The `sub` slot's content is not clamped."
+   },
+   {
     "name": "loading",
     "type": "boolean | undefined",
     "required": false,
@@ -13453,7 +13460,8 @@
    },
    {
     "name": "sub",
-    "type": "any"
+    "type": "any",
+    "description": "In place of the `sub` text: badges, a line with a progress bar. Laid out as it is (a block of its own takes the body's width), not clipped to one line."
    },
    {
     "name": "trailing",
@@ -14568,6 +14576,13 @@
     ]
    },
    {
+    "name": "lines",
+    "type": "1 | 2 | undefined",
+    "required": false,
+    "default": "1",
+    "description": "Lines the name and the handle may take before their ellipsis: 1 (default) or 2 for a long name in a narrow column."
+   },
+   {
     "name": "loading",
     "type": "boolean | undefined",
     "required": false,
@@ -14612,7 +14627,7 @@
    {
     "name": "sub",
     "type": "any",
-    "description": "In place of the handle line."
+    "description": "In place of the handle line: chips, a status, laid out as they are (not clipped to one line)."
    },
    {
     "name": "trailing",

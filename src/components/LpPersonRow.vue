@@ -60,6 +60,8 @@ const props = withDefaults(
     selectedLook?: "fill" | "quiet"
     disabled?: boolean
     size?: "sm" | "md" | "lg"
+    /** Lines the name and the handle may take before their ellipsis: 1 (default) or 2 for a long name in a narrow column. */
+    lines?: 1 | 2
     loading?: boolean
     labels?: Partial<PersonRowLabels>
     /** The row's own right-click menu (long-press on touch), opened anywhere on the row. */
@@ -70,7 +72,7 @@ const props = withDefaults(
     /* lp-ui: none — the row is LpObjectRow, whose parts this `ui` reaches */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { you: false, pinned: false, interactive: false, selected: false, disabled: false, size: "md", loading: false },
+  { you: false, pinned: false, interactive: false, selected: false, disabled: false, size: "md", lines: 1, loading: false },
 )
 
 const emit = defineEmits<{
@@ -80,7 +82,7 @@ const emit = defineEmits<{
 defineSlots<{
   /** Beside the name: role chips, a status. */
   meta?: () => unknown
-  /** In place of the handle line. */
+  /** In place of the handle line: chips, a status, laid out as they are (not clipped to one line). */
   sub?: () => unknown
   trailing?: () => unknown
   actions?: () => unknown
@@ -109,6 +111,7 @@ const hasSelect = computed(() => !!instance?.vnode.props?.onSelect)
     :pinned="pinned"
     :disabled="disabled"
     :size="size"
+    :lines="lines"
     :loading="loading"
     :ui="ui"
     :menu="menu"
