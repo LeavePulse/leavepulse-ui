@@ -347,18 +347,20 @@ onUpdated(() => {
 })
 
 defineExpose({ resizing })
+// Template (here, not as an HTML comment at the template's root: in dev that
+// makes the root a fragment, so a parent's ref $el missed the element):
+// `overflow: clip` only while a tween owns the size: the box is briefly
+// smaller than the content it already holds, and without the clip that
+// content spills past the easing edge. Dropped once settled, so nothing
+// that legitimately overflows — a dropdown, a focus ring — is clipped at
+// rest. `clip` rather than `hidden`: a hidden box is a scroll container,
+// whose baseline drops to its bottom edge, so a title eased inside a
+// baseline-aligned row grew by its descenders for the whole tween.
+// The classes are put on in script (`applyShiftClasses`), so a
+// tween starting or ending never renders the content again.
 </script>
 
 <template>
-  <!-- `overflow: clip` only while a tween owns the size: the box is briefly
-       smaller than the content it already holds, and without the clip that
-       content spills past the easing edge. Dropped once settled, so nothing
-       that legitimately overflows — a dropdown, a focus ring — is clipped at
-       rest. `clip` rather than `hidden`: a hidden box is a scroll container,
-       whose baseline drops to its bottom edge, so a title eased inside a
-       baseline-aligned row grew by its descenders for the whole tween.
-       The classes are put on in script (`applyShiftClasses`), so a
-       tween starting or ending never renders the content again. -->
   <div ref="el" :class="ui.root" data-lp-shift data-part="root">
     <slot />
   </div>
