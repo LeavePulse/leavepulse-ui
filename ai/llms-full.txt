@@ -557,6 +557,7 @@ Props:
 - hash?: string — The current route hash (`route.hash`). With `path` it lands a page on its anchor; a new hash on the same path glides there, after a dialog that started the jump has closed.
 - isActive?: ((item: SidebarItem) => boolean) — Custom active test (router-driven nav). Overrides `path`/`modelValue`.
 - title?: string — Override the header title. Falls back to the active item's label.
+- breadcrumbs?: Crumb[] — A trail in the header in place of the title, its last crumb the page (which also names the page heading). Short of room on a phone the header's actions give way first (they scroll), then the parent crumbs (down to an ellipsis each), and only then is the page's own name cut.
 - mobileBreakpoint?: "md" | "sm" | "lg" | "xl" = "lg" — Tailwind breakpoint below which the rail becomes a drawer.
 - divider?: boolean = true — Show the brand/header divider in the rail.
 - layout?: ShellLayout = "sidebar" — How the frame is arranged (see shellLayout.ts): `sidebar` (the rail beside everything, the default), `header-first` (the header across the whole width, the rail under it), `topbar` (no rail: the items are links in the header, and the drawer on a phone).
@@ -8471,13 +8472,13 @@ Props:
 - hold?: number = 1500 — How long the lock holds on a found code before reading goes on (with `continuous`), in ms.
 - autostart?: boolean = true — Start the camera on mount (default). False waits for `start()`.
 - labels?: Partial<QrScannerLabels>
-- ui?: Partial<Record<QrScannerPart, string>> — Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box).
+- ui?: Partial<Record<QrScannerPart, string>> — Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), hint (the aiming pill over the picture), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box).
 
 Events: state [state: QrScannerState]; detect [result: QrScanResult]
 
 Slots: #manual any
 
-Parts (`ui` prop, lpConfig({ ui: { qrScanner } }), [data-part]): root, viewport, video, frame, line, lock, controls, control, state, manual
+Parts (`ui` prop, lpConfig({ ui: { qrScanner } }), [data-part]): root, viewport, video, frame, line, lock, hint, controls, control, state, manual
 
 Example (QrScanner):
 ```vue
@@ -9796,7 +9797,7 @@ Example (Segmented):
   <LpSegmented v-model="view" :options="viewOpts" block class="w-80" />
   <LpSegmented v-model="inbox" :options="inboxOpts" size="lg" />
   <LpSegmented v-model="inbox" :options="inboxOpts" :hover-follow="false" />
-  <p class="mt-2 text-xs text-muted">In a narrow box: labels ellipsize, then the row scrolls</p>
+  <p class="mt-2 text-xs text-muted">In a narrow box: labels ellipsize, icon segments go icon-only, then the row scrolls</p>
   <div class="w-56 rounded-control border border-dashed border-line p-1"><LpSegmented v-model="density" :options="densityOpts" /></div>
   <div class="w-40 rounded-control border border-dashed border-line p-1"><LpSegmented v-model="view" :options="viewOpts" /></div>
   <p class="mt-2 text-xs text-muted">`pill="jelly"`: the pill stretches across, then wobbles into place</p>

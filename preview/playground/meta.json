@@ -896,6 +896,12 @@
     "description": "Override the header title. Falls back to the active item's label."
    },
    {
+    "name": "breadcrumbs",
+    "type": "Crumb[] | undefined",
+    "required": false,
+    "description": "A trail in the header in place of the title, its last crumb the page\n(which also names the page heading). Short of room on a phone the\nheader's actions give way first (they scroll), then the parent crumbs\n(down to an ellipsis each), and only then is the page's own name cut."
+   },
+   {
     "name": "mobileBreakpoint",
     "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | undefined",
     "required": false,
@@ -15673,7 +15679,7 @@
     "name": "ui",
     "type": "Partial<Record<QrScannerPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box)."
+    "description": "Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), hint (the aiming pill over the picture), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box)."
    }
   ],
   "events": [
@@ -15702,6 +15708,7 @@
     "frame",
     "line",
     "lock",
+    "hint",
     "controls",
     "control",
     "state",
