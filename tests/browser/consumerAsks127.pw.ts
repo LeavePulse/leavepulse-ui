@@ -146,6 +146,81 @@ test.describe("segmented overflow", () => {
   })
 })
 
+test.describe("segmented in a narrow box at 390 px", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 1400 })
+  })
+  const items = (seg: Locator) => seg.locator("[data-part=item]")
+  /* A label is whole, or its cut keeps at least three letters and the ellipsis. */
+  const readable = (label: Locator) =>
+    label.evaluate((node) => {
+      if (node.scrollWidth <= node.clientWidth + 1) return true
+      const probe = document.createElement("span")
+      probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap"
+      probe.textContent = `${[...(node.textContent ?? "")].slice(0, 3).join("")}\u2026`
+      node.appendChild(probe)
+      const stub = probe.getBoundingClientRect().width
+      probe.remove()
+      return node.clientWidth >= stub - 0.5
+    })
+
+  for (const name of ["seg-icons", "seg-icons-wide", "seg-density", "seg-scroll", "seg-shrink"]) {
+    test(`${name}: no label is cut to a stub of one or two letters`, async ({ page }) => {
+      await expect(el(page, name).locator("[data-part=item]").first()).toBeVisible()
+      await page.waitForTimeout(200)
+      const labels = el(page, name).locator("[data-part=label]:not(.sr-only)")
+      for (let i = 0; i < (await labels.count()); i++) expect(await readable(labels.nth(i))).toBe(true)
+    })
+  }
+
+  test("with room for the labels, icon segments keep them whole", async ({ page }) => {
+    const seg = el(page, "seg-icons-wide")
+    const labels = seg.locator("[data-part=label]")
+    await expect(labels).toHaveText(["List", "Grid", "Board"])
+    for (let i = 0; i < 3; i++) await expect(labels.nth(i)).not.toHaveClass(/sr-only/)
+    const row = seg.locator("[data-part=row]")
+    expect(await row.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  })
+
+  test("icon segments that cannot fit their labels go icon-only before the row scrolls", async ({ page }) => {
+    const seg = el(page, "seg-icons")
+    const parent = await box(el(page, "box-icons"))
+    const b = await box(seg)
+    expect(b.x + b.width).toBeLessThanOrEqual(parent.x + parent.width + 0.5)
+    const row = seg.locator("[data-part=row]")
+    expect(await row.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+    for (const [i, name] of ["List", "Grid", "Board"].entries()) {
+      const item = items(seg).nth(i)
+      await expect(item).toHaveAttribute("aria-label", name)
+      await expect(item).toHaveAccessibleName(name)
+      expect((await box(item.locator("[data-part=label]"))).width).toBeLessThanOrEqual(1)
+    }
+    await items(seg).nth(1).hover()
+    await expect(page.locator("[data-lp-tooltip] [data-part=body]")).toHaveText("Grid")
+  })
+
+  test("icon-only and still too wide: the row scrolls with a faded edge", async ({ page }) => {
+    const seg = el(page, "seg-icons-tight")
+    await expect(items(seg).first()).toHaveAttribute("aria-label", "List")
+    const row = seg.locator("[data-part=row]")
+    expect(await row.evaluate((node) => node.scrollWidth > node.clientWidth + 1)).toBe(true)
+    await expect(row).toHaveAttribute("data-lp-more-end", "")
+  })
+
+  test("a row cut at its edge fades over more than a letter or two", async ({ page }) => {
+    const row = el(page, "seg-density").locator("[data-part=row]")
+    await expect(row).toHaveAttribute("data-lp-more-end", "")
+    await page.waitForTimeout(400)
+    const [fade, font, mask] = await row.evaluate((node) => {
+      const s = getComputedStyle(node)
+      const item = node.querySelector("[data-part=item]")!
+      return [parseFloat(s.getPropertyValue("--lp-strip-fade-end")), parseFloat(getComputedStyle(item).fontSize), s.maskImage || s.webkitMaskImage]
+    })
+    expect(mask).toContain("gradient")
+    expect(fade).toBeGreaterThanOrEqual(font * 2.5 - 0.5)
+  })
+})
+
 test.describe("catalog item at 390 px", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 })
