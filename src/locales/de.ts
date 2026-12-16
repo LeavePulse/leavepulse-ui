@@ -248,6 +248,7 @@ export const de: KitLabels = {
     empty: "Das Protokoll ist noch leer",
     frozen: "Angehalten: Strg loslassen, um fortzufahren",
     noMatch: "Keine passenden Zeilen",
+    showAllLevels: "Alle Stufen zeigen",
     loadingOlder: "ältere werden geladen …",
     copyMessage: "Nachricht kopieren",
     copyLine: "Zeile kopieren",

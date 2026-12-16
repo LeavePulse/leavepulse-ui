@@ -251,6 +251,7 @@ export const pl: KitLabels = {
     empty: "Dziennik jest jeszcze pusty",
     frozen: "Wstrzymano: puść Ctrl, aby kontynuować",
     noMatch: "Brak pasujących wierszy",
+    showAllLevels: "Pokaż wszystkie poziomy",
     loadingOlder: "ładowanie starszych…",
     copyMessage: "Kopiuj wiadomość",
     copyLine: "Kopiuj wiersz",

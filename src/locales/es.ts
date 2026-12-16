@@ -248,6 +248,7 @@ export const es: KitLabels = {
     empty: "El registro aún está vacío",
     frozen: "En pausa: suelta Ctrl para continuar",
     noMatch: "Ninguna línea coincide",
+    showAllLevels: "Mostrar todos los niveles",
     loadingOlder: "cargando anteriores…",
     copyMessage: "Copiar mensaje",
     copyLine: "Copiar línea",

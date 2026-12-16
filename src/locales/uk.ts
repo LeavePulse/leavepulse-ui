@@ -553,6 +553,7 @@ export const uk: KitLabels = {
     empty: "Журнал поки порожній",
     frozen: "Призупинено: відпустіть Ctrl, щоб продовжити",
     noMatch: "Немає відповідних рядків",
+    showAllLevels: "Показати всі рівні",
     loadingOlder: "завантаження старіших…",
     copyMessage: "Копіювати повідомлення",
     copyLine: "Копіювати рядок",

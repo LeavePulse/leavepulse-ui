@@ -124,7 +124,7 @@ defineExpose({ focus: () => searchEl.value?.focus() })
       >
         <span class="size-1.5 rounded-full" :class="logLevelLook(level).rail" aria-hidden="true" />
         {{ level }}
-        <span class="font-normal tabular-nums text-muted">{{ levelCounts.get(level) }}</span>
+        <span class="font-normal tabular-nums text-muted">{{ levelCounts.get(level) ?? 0 }}</span>
       </button>
     </div>
     <template v-if="tools">

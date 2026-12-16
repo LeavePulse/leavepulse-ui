@@ -36,6 +36,7 @@ import LpBadge from "./LpBadge.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
+import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpTruncate from "./LpTruncate.vue"
 import LpLoader from "./LpLoader.vue"
@@ -282,6 +283,7 @@ const text = useLabels<LogViewerLabels>(
     empty: "No logs yet",
     frozen: "Held — release Ctrl to resume",
     noMatch: "No lines match",
+    showAllLevels: "Show all levels",
     loadingOlder: "loading older…",
     copyMessage: "Copy message",
     copyLine: "Copy line",
@@ -421,7 +423,13 @@ function lineKey(n: number): number {
 // ── toolbar: level chips and match navigation ───────────────────────
 const levelCounts = computed(() => countLevels<LogLevel>(entries.value.flatMap((entry) => (entry.line.gap ? [] : [entry.line])), "info"))
 const hasInput = computed(() => hideInput.value || parsedLines.value.some((line) => line.origin === "input"))
-const presentLevels = computed(() => LOG_LEVEL_ORDER.filter((l) => levelCounts.value.has(l)))
+/*
+ * The chips: the levels on screen, plus any level the filter holds. A choice
+ * remembered through `persist` (or passed in) can name a level no line has
+ * now; without its chip, a busy console read "No lines match" with no way
+ * to undo the filter that emptied it.
+ */
+const presentLevels = computed(() => LOG_LEVEL_ORDER.filter((l) => levelCounts.value.has(l) || levels.value.includes(l)))
 const presentSources = computed(() => [...new Set(parsedLines.value.flatMap((l) => (l.source ? [l.source] : [])))].sort())
 
 const matches = computed(() => {
@@ -869,7 +877,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         :title="filteredEmpty ? text.noMatch : (emptyLabel ?? text.empty)"
         :description="filteredEmpty && term ? `“${term}”` : undefined"
         class="h-full justify-center px-4"
-      />
+      >
+        <LpButton v-if="filteredEmpty && levels.length" size="sm" variant="soft" icon="lucide:list-restart" data-lp-log-all-levels @click="levels = []">
+          {{ text.showAllLevels }}
+        </LpButton>
+      </LpEmptyState>
 
       <template v-else>
         <!-- Older-history loading row, pinned at the top while a scroll-back page

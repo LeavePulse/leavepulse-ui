@@ -10,6 +10,8 @@ export interface LogViewerLabels {
   empty: string
   frozen: string
   noMatch: string
+  /** The way out of a level filter that hides every line. */
+  showAllLevels: string
   loadingOlder: string
   copyMessage: string
   copyLine: string

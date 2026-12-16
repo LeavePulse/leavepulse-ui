@@ -252,6 +252,7 @@ export const ru: KitLabels = {
     empty: "Журнал пока пуст",
     frozen: "Приостановлено: отпустите Ctrl, чтобы продолжить",
     noMatch: "Нет подходящих строк",
+    showAllLevels: "Показать все уровни",
     loadingOlder: "загрузка более старых…",
     copyMessage: "Копировать сообщение",
     copyLine: "Копировать строку",
