@@ -135,3 +135,37 @@ test.describe("segmented overflow", () => {
     expect(Math.abs(after.x - movedItem.x)).toBeLessThanOrEqual(2)
   })
 })
+
+test.describe("catalog item at 390 px", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+  })
+  const title = (page: Page, name: string) => el(page, name).locator("[data-part=title]")
+  const cut = (loc: Locator) => loc.evaluate((node) => node.scrollWidth > node.clientWidth + 1)
+
+  test("a title that fits is whole; the byline gives way first", async ({ page }) => {
+    const t = title(page, "cat-via")
+    await expect(t).toHaveText("ViaVersion")
+    expect(await cut(t)).toBe(false)
+    const byline = t.locator("xpath=following-sibling::span")
+    const room = (await box(t.locator(".."))).width
+    expect((await box(t)).width + (await box(byline)).width).toBeLessThanOrEqual(room + 1)
+  })
+
+  test("a title longer than its line ellipsizes at the line's end, not before", async ({ page }) => {
+    const t = title(page, "cat-long")
+    expect(await cut(t)).toBe(true)
+    const line = await box(t.locator(".."))
+    expect((await box(t)).width).toBeGreaterThan(line.width - 2)
+  })
+
+  test("lines=2 lets the title wrap once and puts the byline under it", async ({ page }) => {
+    const t = title(page, "cat-two")
+    const lh = await t.evaluate((node) => parseFloat(getComputedStyle(node).lineHeight))
+    const h = (await box(t)).height
+    expect(h).toBeGreaterThan(lh * 1.5)
+    expect(h).toBeLessThan(lh * 2.5)
+    const byline = t.locator("xpath=following-sibling::span")
+    expect((await box(byline)).y).toBeGreaterThanOrEqual((await box(t)).y + h - 1)
+  })
+})

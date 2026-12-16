@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpBadge, LpSegmented } from "../../src"
+import { LpBadge, LpCatalogItem, LpSegmented } from "../../src"
 
 const sizes = ["sm", "md", "lg"] as const
 const tones = ["neutral", "brand", "success", "warning", "danger", "outline"] as const
@@ -39,5 +39,10 @@ const jellyValue = ref("overview")
     <div class="w-[12rem]" data-test="box-scroll"><LpSegmented v-model="scrollValue" data-test="seg-scroll" :options="long" aria-label="Scroll" /></div>
     <div class="w-[12rem]" data-test="box-jelly"><LpSegmented v-model="jellyValue" data-test="seg-jelly" :options="long" pill="jelly" aria-label="Jelly" /></div>
     <div class="w-[14rem]" data-test="box-block"><LpSegmented v-model="scrollValue" data-test="seg-block" :options="long" block aria-label="Block" /></div>
+    <div class="flex w-[358px] flex-col" data-test="catalog">
+      <LpCatalogItem data-test="cat-via" title="ViaVersion" byline="ViaVersion team and contributors" summary="Lets newer clients join older servers." :stats="[{ icon: 'lucide:download', value: 1840000, label: '{count} installs' }]" :tags="['protocol', 'compat']" />
+      <LpCatalogItem data-test="cat-long" title="Simple Voice Chat Proximity Addon" byline="henkelmax" summary="Talk to players near you." />
+      <LpCatalogItem data-test="cat-two" :lines="2" title="Simple Voice Chat Proximity Addon Extended Edition" byline="henkelmax" summary="Talk to players near you." />
+    </div>
   </div>
 </template>

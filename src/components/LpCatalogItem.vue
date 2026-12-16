@@ -75,6 +75,12 @@ const props = withDefaults(
     maxTags?: number
     /** Show a tag as written by the source ("kitchen-sink") through this. */
     tagLabel?: (value: string) => string
+    /**
+     * Lines the title may take before its ellipsis: 1 (default) or 2, as on
+     * LpObjectRow. On two the byline moves under the title when they do not
+     * fit side by side.
+     */
+    lines?: 1 | 2
     /** `row` (a line in a list) or `card` (a tile in a grid). */
     variant?: "row" | "card"
     /** Draw the Add / Added toggle (default true). Off, `#actions` is all there is. */
@@ -95,7 +101,7 @@ const props = withDefaults(
     /** Classes for the parts: root, image, title, summary, meta, tags, actions. */
     ui?: UiOverrides<CatalogItemPart>
   }>(),
-  { variant: "row", selectable: true, selected: false, busy: false, maxTags: 3, menu: true },
+  { variant: "row", lines: 1, selectable: true, selected: false, busy: false, maxTags: 3, menu: true },
 )
 
 const emit = defineEmits<{
@@ -207,7 +213,13 @@ const ui = useUi<CatalogItemPart>(
       props.selected ? "border-brand/40 bg-brand-soft/40 hover:bg-brand-soft/60" : "",
     ].join(" "),
     image: props.variant === "card" ? "size-12" : "size-11",
-    title: "truncate text-sm font-semibold text-ink",
+    /*
+     * The title keeps its whole width and the byline gives way first: both used
+     * to shrink together, so at 390px "ViaVersion" read "ViaVersi…" beside a
+     * still-visible "by …". Capped at the line, the title ellipsizes only when
+     * it alone is wider than that.
+     */
+    title: `min-w-0 max-w-full shrink-0 text-sm font-semibold text-ink ${props.lines === 2 ? "line-clamp-2 break-words" : "truncate"}`,
     summary: "mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-strong",
     meta: "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted",
     tags: "flex flex-wrap items-center gap-1",
@@ -234,9 +246,9 @@ const ui = useUi<CatalogItemPart>(
     <LpAvatar :class="ui.image" shape="soft" :src="image" :alt="title" data-part="image" />
 
     <div class="min-w-0 flex-1">
-      <div class="flex min-w-0 items-baseline gap-1.5">
+      <div :class="['flex min-w-0 items-baseline gap-x-1.5', lines === 2 ? 'flex-wrap' : '']">
         <h3 :class="ui.title" data-part="title">{{ title }}</h3>
-        <span v-if="byline" class="min-w-0 shrink truncate text-xs text-muted">{{ fillLabel(l.by, { author: byline }) }}</span>
+        <span v-if="byline" :class="['min-w-0 truncate text-xs text-muted', lines === 2 ? 'shrink' : 'flex-1 basis-0']">{{ fillLabel(l.by, { author: byline }) }}</span>
       </div>
       <p v-if="summary" :class="ui.summary" data-part="summary">{{ summary }}</p>
       <div :class="ui.meta" data-part="meta">
