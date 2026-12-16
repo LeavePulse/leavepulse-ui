@@ -46,6 +46,7 @@ import type { ImageLabels } from "../editor/image"
 import type { RichEditorLabels } from "../editor/LpRichEditor.vue"
 import type { BadgeLabels } from "../components/LpBadge.vue"
 import type { QrCodeLabels } from "../components/LpQrCode.vue"
+import type { QrScannerLabels } from "../components/LpQrScanner.vue"
 import type { BottomNavLabels } from "../components/LpBottomNav.vue"
 import type { BreadcrumbsLabels } from "../components/LpBreadcrumbs.vue"
 import type { ButtonLabels } from "../components/LpButton.vue"
@@ -172,6 +173,7 @@ export type KitLabels = {
   autocomplete: FullLabels<AutocompleteLabels>
   badge: FullLabels<BadgeLabels>
   qrCode: FullLabels<QrCodeLabels>
+  qrScanner: FullLabels<QrScannerLabels>
   bottomNav: FullLabels<BottomNavLabels>
   breadcrumbs: FullLabels<BreadcrumbsLabels>
   button: FullLabels<ButtonLabels>
@@ -347,6 +349,7 @@ export const uk: KitLabels = {
   autocomplete: { clear: "Очистити", placeholder: "Почніть вводити…", empty: "Немає пропозицій", loading: "Пошук…" },
   badge: { remove: "Прибрати" },
   qrCode: { code: "QR-код", copy: "Копіювати текст", download: "Завантажити", tooLong: "Задовгий текст для QR-коду" },
+  qrScanner: { viewfinder: "Сканер QR-кодів", asking: "Чекаємо на камеру", askingHint: "Дозвольте доступ до камери у запиті браузера.", denied: "Доступ до камери заблоковано", deniedHint: "Дозвольте камеру для цього сайту в налаштуваннях сайту (значок ліворуч від адреси), потім спробуйте ще раз.", noCamera: "Камеру не знайдено", noCameraHint: "Під'єднайте камеру або введіть код вручну.", busy: "Камера зайнята", busyHint: "Її використовує інша програма чи вкладка. Закрийте її і спробуйте ще раз.", unsupported: "Цей браузер не може використати камеру тут", unsupportedHint: "Відкрийте сторінку через https у сучасному браузері або введіть код вручну.", retry: "Спробувати ще раз", pause: "Пауза", resume: "Продовжити", switchCamera: "Змінити камеру", torchOn: "Увімкнути ліхтарик", torchOff: "Вимкнути ліхтарик", found: "Код знайдено: {text}", aim: "Наведіть камеру на QR-код" },
   bottomNav: { nav: "Головне", more: "Ще" },
   breadcrumbs: { nav: "Навігаційний ланцюжок" },
   button: {

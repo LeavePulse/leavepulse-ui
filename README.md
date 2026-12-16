@@ -635,10 +635,10 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-236 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+237 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
-<summary><b>Basics</b> (49)</summary>
+<summary><b>Basics</b> (50)</summary>
 
 - `LpAccordion`: Sections that fold, as a set: a settings page in groups, a FAQ, the steps of a long form.
 - `LpAlert`: A notice in the page's flow: info, success, warning or danger, easing between them when it changes.
@@ -669,6 +669,7 @@ from the comment that opens the component.
 - `LpPattern`: A quiet pattern behind a section: dots, a grid, diagonal lines.
 - `LpPopover`: A floating panel anchored to a trigger, for content that is more than a tip.
 - `LpQrCode`: A QR code for a string, drawn as crisp SVG from the kit's own encoder (qrcode.ts): no canvas, no network, no dependency.
+- `LpQrScanner`: A QR scanner of the kit's own, not the system's: a live viewfinder from the camera (the rear one first), a calm frame with a scan line drawn in the theme's tokens, and, on a read, the frame flying…
 - `LpReactions`: Reactions under a message, a post, a changelog entry: a pill per emoji with its count, the viewer's own ones lit, and a button to add one from a short palette.
 - `LpRelativeTime`: A date said the way people say it ("3 min ago", "in 2 h"), kept true as time passes, with the exact date one hover away.
 - `LpScrollArea`: Drawn overlay scrollbar (reka ScrollArea).

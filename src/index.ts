@@ -758,6 +758,7 @@ export { default as LpIdenticon, type IdenticonPart } from "./components/LpIdent
 export { hashString, identicon, identiconRects, identiconSvg } from "./components/identicon"
 export type { Identicon, IdenticonOptions, IdenticonSvgOptions } from "./components/identicon"
 export { default as LpQrCode, type QrCodePart, type QrCodeLabels } from "./components/LpQrCode.vue"
+export { default as LpQrScanner, type QrScannerPart, type QrScannerLabels, type QrScannerState, type QrScanResult } from "./components/LpQrScanner.vue"
 export { encodeQr, qrCapacity, qrPath, qrSvg } from "./components/qrcode"
 export type { QrEcc, QrEncodeOptions, QrMatrix, QrSvgOptions } from "./components/qrcode"
 export { decodeQrMatrix } from "./components/qrDecode"

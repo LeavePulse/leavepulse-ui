@@ -228,3 +228,28 @@
   --lp-qr-light: #fff;
 }
 
+/*
+ * LpQrScanner's scan line: it sweeps down the aiming square and back, easing
+ * at the ends, and holds still in the middle under reduced motion.
+ */
+@keyframes lp-qr-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(var(--lp-scan-span, 0));
+    opacity: 1;
+  }
+}
+.lp-qr-scan-line {
+  animation: lp-qr-scan 2.6s var(--ease-emphasized, ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-qr-scan-line {
+    animation: none;
+    transform: translateY(calc(var(--lp-scan-span, 0) / 2));
+    opacity: 0.8;
+  }
+}

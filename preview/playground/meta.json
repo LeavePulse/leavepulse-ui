@@ -15598,6 +15598,110 @@
    ]
   }
  },
+ "LpQrScanner": {
+  "props": [
+   {
+    "name": "paused",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Stop reading (and hold the picture) without letting go of the camera."
+   },
+   {
+    "name": "facing",
+    "type": "\"environment\" | \"user\" | undefined",
+    "required": false,
+    "default": "\"environment\"",
+    "description": "The camera to start with: the rear (`environment`) or the selfie one (`user`).",
+    "choices": [
+     "environment",
+     "user"
+    ]
+   },
+   {
+    "name": "reader",
+    "type": "\"auto\" | \"kit\" | undefined",
+    "required": false,
+    "default": "\"auto\"",
+    "description": "`auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's.",
+    "choices": [
+     "auto",
+     "kit"
+    ]
+   },
+   {
+    "name": "interval",
+    "type": "number | undefined",
+    "required": false,
+    "default": "150",
+    "description": "The least time between two reads, in ms."
+   },
+   {
+    "name": "continuous",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Keep reading after a code: `detect` fires again for a different code, or the same one after `hold`."
+   },
+   {
+    "name": "hold",
+    "type": "number | undefined",
+    "required": false,
+    "default": "1500",
+    "description": "How long the lock holds on a found code before reading goes on (with `continuous`), in ms."
+   },
+   {
+    "name": "autostart",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Start the camera on mount (default). False waits for `start()`."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<QrScannerLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<QrScannerPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box)."
+   }
+  ],
+  "events": [
+   {
+    "name": "state",
+    "type": "[state: QrScannerState]"
+   },
+   {
+    "name": "detect",
+    "type": "[result: QrScanResult]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "manual",
+    "type": "any",
+    "description": "A way in without the camera: typically an input for the code, shown under the viewfinder and in every state where the camera cannot run."
+   }
+  ],
+  "ui": {
+   "key": "qrScanner",
+   "parts": [
+    "root",
+    "viewport",
+    "video",
+    "frame",
+    "line",
+    "lock",
+    "controls",
+    "control",
+    "state",
+    "manual"
+   ]
+  }
+ },
  "LpQuota": {
   "props": [
    {

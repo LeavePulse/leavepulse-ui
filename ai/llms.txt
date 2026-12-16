@@ -35,6 +35,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpPattern: A quiet pattern behind a section: dots, a grid, diagonal lines, a cross grid. For a hero, an empty state, a login or a splash, where a shader backdrop would be too much or too heavy.
 - LpPopover: Anchored overlays. Popover takes side/align, `side-offset`, `panel-class` (width/padding/overflow, merged so `w-72 p-0` replaces the default width and padding) and a controllable `v-model:open`; left 
 - LpQrCode: A QR code for any text as crisp SVG, from the kit's own encoder: no canvas, no network, no dependency. Byte mode with UTF-8 (Cyrillic and emoji are fine), versions 1 to 40, levels L, M, Q and H (raise
+- LpQrScanner: A QR scanner of the kit's own: a live viewfinder from the camera (the rear one first), a calm frame and scan line in the theme's tokens, and on a read the frame flies to the code's corners and `detect
 - LpReactions: Reactions under a message or a post: a pill per emoji with its count, the viewer's own lit. Controlled: a press emits `toggle(emoji, on)` and the app updates `items`. A new pill pops in, counts roll, 
 - LpRelativeTime: A date said the way people say it ("3 minutes ago", "in 2 hours") that keeps itself true: every instance shares one clock, and each sleeps until its own text would change, so a page of two hundred tim
 - LpScrollArea: Drawn overlay scrollbar, themed, that grows on hover.

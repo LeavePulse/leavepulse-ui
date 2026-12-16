@@ -8393,7 +8393,8 @@ rectangles with `crispEdges`, so it stays sharp at any size and zoom.
 
 Colours come from the theme: the modules in ink on the surface. A scanner
 wants dark modules on a light ground, so under a dark theme `palette="auto"`
-(the default) swaps the two tokens rather than drawing a negative; `theme`
+(the default) swaps the two tokens rather than drawing a negative (it reads
+the theme's mode from the `data-theme-mode` hint on the root); `theme`
 keeps ink on surface as they are, `paper` is black on white whatever the
 theme (for a code that will be photographed off a dim screen or printed).
 
@@ -8430,6 +8431,71 @@ Example (QrCode):
     <LpQrCode :value="text" :palette="palette" :ecc="ecc" actions />
     <LpQrCode :value="text" :palette="palette" icon="lucide:zap" :size="160" />
     <LpQrCode :value="text" :palette="palette" :size="120" :margin="2" />
+  </div>
+</div>
+```
+
+## LpQrScanner
+
+import { LpQrScanner } from "@leavepulse/ui"
+
+Section: Basics
+
+A QR scanner of the kit's own, not the system's: a live viewfinder from the
+camera (the rear one first), a calm frame with a scan line drawn in the
+theme's tokens, and, on a read, the frame flying to the code's own corners
+and holding there while `detect` goes out with the text.
+
+Reading uses the browser's BarcodeDetector where it has one with QR, else
+the kit's own decoder (qrLocate.ts) on a frame scaled down to 480 px, at most
+every `interval` ms and when the main thread is idle, alternating plain and
+negative codes, so a frame costs ~10 ms of an idle moment. No network.
+
+Every way the camera can be missing is its own state with words that say
+what to do: asking (the browser's prompt is up), denied (how to allow it),
+no camera, camera busy (another app holds it), unsupported (no camera API,
+or an insecure page). The `manual` slot is the fallback a person can always
+use instead: a field to type the code in.
+
+Torch shows where the camera track says it can, the switch where there is
+more than one camera. Reduced motion stills the scan line and lands the lock
+at once. The camera stops when the scanner unmounts or the tab is hidden.
+
+Props:
+- paused?: boolean = false — Stop reading (and hold the picture) without letting go of the camera.
+- facing?: "environment" | "user" = "environment" — The camera to start with: the rear (`environment`) or the selfie one (`user`).
+- reader?: "auto" | "kit" = "auto" — `auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's.
+- interval?: number = 150 — The least time between two reads, in ms.
+- continuous?: boolean = false — Keep reading after a code: `detect` fires again for a different code, or the same one after `hold`.
+- hold?: number = 1500 — How long the lock holds on a found code before reading goes on (with `continuous`), in ms.
+- autostart?: boolean = true — Start the camera on mount (default). False waits for `start()`.
+- labels?: Partial<QrScannerLabels>
+- ui?: Partial<Record<QrScannerPart, string>> — Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box).
+
+Events: state [state: QrScannerState]; detect [result: QrScanResult]
+
+Slots: #manual any
+
+Parts (`ui` prop, lpConfig({ ui: { qrScanner } }), [data-part]): root, viewport, video, frame, line, lock, controls, control, state, manual
+
+Example (QrScanner):
+```vue
+<div class="flex flex-wrap items-start gap-6">
+  <div class="flex w-80 flex-col gap-3">
+    <LpQrScanner :continuous="continuous" @detect="found.unshift($event.text)" @state="state = $event">
+      <template #manual><LpInput v-model="typed" placeholder="Or type the code" @keydown.enter="typed && (found.unshift(typed), (typed = ''))" /></template>
+    </LpQrScanner>
+    <div class="flex items-center justify-between gap-2">
+      <LpSwitch v-model="continuous" label="Continuous" />
+      <LpBadge size="sm" :tone="state === 'detected' ? 'success' : state === 'scanning' ? 'brand' : 'neutral'" dot>{{ state }}</LpBadge>
+    </div>
+    <ul class="flex flex-col gap-1 text-sm">
+      <li v-for="(f, i) in found.slice(0, 5)" :key="i + f" class="truncate rounded-inner bg-surface-soft px-2 py-1">{{ f }}</li>
+    </ul>
+  </div>
+  <div class="flex flex-col items-center gap-2 text-xs text-muted">
+    <LpQrCode value="https://leavepulse.dev/ui" palette="paper" :size="200" />
+    A code to scan
   </div>
 </div>
 ```

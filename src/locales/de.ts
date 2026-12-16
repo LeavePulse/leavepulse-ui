@@ -45,6 +45,7 @@ export const de: KitLabels = {
   autocomplete: { clear: "Leeren", placeholder: "Tippen zum Suchen …", empty: "Keine Vorschläge", loading: "Suche …" },
   badge: { remove: "Entfernen" },
   qrCode: { code: "QR-Code", copy: "Text kopieren", download: "Herunterladen", tooLong: "Zu lang für einen QR-Code" },
+  qrScanner: { viewfinder: "QR-Code-Scanner", asking: "Warte auf die Kamera", askingHint: "Erlaube den Kamerazugriff in der Abfrage des Browsers.", denied: "Kamerazugriff ist blockiert", deniedHint: "Erlaube die Kamera für diese Seite in den Website-Einstellungen (Symbol links neben der Adresse) und versuche es erneut.", noCamera: "Keine Kamera gefunden", noCameraHint: "Schließe eine Kamera an oder gib den Code von Hand ein.", busy: "Die Kamera ist belegt", busyHint: "Eine andere App oder ein anderer Tab nutzt sie. Schließe sie und versuche es erneut.", unsupported: "Dieser Browser kann die Kamera hier nicht nutzen", unsupportedHint: "Öffne die Seite über https in einem aktuellen Browser oder gib den Code von Hand ein.", retry: "Erneut versuchen", pause: "Pause", resume: "Fortsetzen", switchCamera: "Kamera wechseln", torchOn: "Licht einschalten", torchOff: "Licht ausschalten", found: "Code gefunden: {text}", aim: "Richte die Kamera auf einen QR-Code" },
   bottomNav: { nav: "Hauptnavigation", more: "Mehr" },
   breadcrumbs: { nav: "Brotkrümelnavigation" },
   button: {
