@@ -11,6 +11,43 @@ const crumbs = (page: Page) => page.locator("header [data-part=breadcrumbs] [dat
 const cut = (loc: Locator) => loc.evaluate((node) => node.scrollWidth > node.clientWidth + 1)
 const label = (item: Locator) => item.locator("[data-part=current], [data-part=link]").first()
 
+for (const name of ["Segmented", "QrScanner Inputs"]) {
+  test(`at 390px beside the preview's actions, "${name}" shows whole`, async ({ page }) => {
+    await open(page, name)
+    const last = label(crumbs(page).last())
+    await expect(last).toHaveText(name)
+    for (const node of await last.locator("*").all()) expect(await cut(node)).toBe(false)
+  })
+}
+
+test("actions that do not fit scroll under a faded edge rather than a hard cut", async ({ page }) => {
+  await open(page, "QrScanner Inputs")
+  const strip = page.locator("header [data-part=actions]")
+  expect(await strip.evaluate((node) => node.scrollWidth > node.clientWidth + 1)).toBe(true)
+  await expect(strip).toHaveAttribute("data-lp-more-end", "")
+  const mask = await strip.evaluate((node) => getComputedStyle(node).maskImage || getComputedStyle(node).webkitMaskImage)
+  expect(mask).toContain("gradient")
+})
+
+for (const path of ["segmented", "qr-scanner"]) {
+  test(`the preview at 390px: /component/${path} shows the page's crumb whole and no action cut at the edge`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/component/${path}`)
+    const header = page.locator("header[data-part=header]").first()
+    const last = header.locator("[data-part=breadcrumbs] [data-part=item]").last()
+    await expect(last).toBeVisible()
+    await page.waitForTimeout(600)
+    for (const node of await last.locator("*").all()) expect(await cut(node)).toBe(false)
+    const strip = header.locator(":scope > [data-part=actions]")
+    expect(await strip.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+    const edge = (await strip.boundingBox())!
+    for (const child of await strip.locator(":scope > *").all()) {
+      const b = await child.boundingBox()
+      if (b) expect(b.x + b.width).toBeLessThanOrEqual(Math.min(edge.x + edge.width, 390) + 0.5)
+    }
+  })
+}
+
 test("at 390px the page's own crumb is whole; the parents give way first", async ({ page }) => {
   await open(page, "Segmented")
   const last = label(crumbs(page).last())

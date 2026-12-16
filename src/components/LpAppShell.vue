@@ -568,12 +568,13 @@ const pageClass = computed(() =>
 // action arrives with the render that brought the page.
 const headerEl = ref<HTMLElement | null>(null)
 /*
- * Below md a trail keeps room for the page's whole name and its parents
- * folded to an ellipsis each (up to 60% of the bar); the actions scroll in
+ * Below md a trail keeps room for itself whole, up to 60% of the bar (past
+ * that its parents fold, then the page's name is cut); the actions scroll in
  * what is left. Without it the actions held two thirds and the page read
  * "Forms > S".
  */
 const crumbFloor = ref(0)
+let crumbRuler: HTMLCanvasElement | null = null
 function measureCrumbs() {
   const header = headerEl.value
   const items = [...(header?.querySelectorAll<HTMLElement>("[data-part=breadcrumbs] [data-part=item]") ?? [])]
@@ -583,10 +584,18 @@ function measureCrumbs() {
     return
   }
   const view = nodeWindow(header)
-  const folded = items.slice(0, -1).reduce((sum, item) => sum + (parseFloat(view.getComputedStyle(item).minWidth) || 0), 0)
   const gap = parseFloat(view.getComputedStyle(last.parentElement!).columnGap) || 0
-  const cut = [...last.querySelectorAll<HTMLElement>("*")].reduce((most, el) => Math.max(most, el.scrollWidth - el.clientWidth), 0)
-  const need = folded + last.getBoundingClientRect().width + cut + gap * (items.length - 1) + 2
+  crumbRuler ??= view.document.createElement("canvas")
+  const ctx = crumbRuler.getContext("2d")
+  if (!ctx) return
+  const whole = (item: HTMLElement, label: string) => {
+    const text = item.querySelector<HTMLElement>("[data-lp-rolling-text]") ?? item
+    const s = view.getComputedStyle(text)
+    ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
+    return text.getBoundingClientRect().left - item.getBoundingClientRect().left + ctx.measureText(label).width
+  }
+  const trail = items.reduce((sum, item, i) => sum + whole(item, props.breadcrumbs?.[i]?.label ?? ""), 0)
+  const need = trail + gap * (items.length - 1) + 4
   crumbFloor.value = Math.ceil(Math.min(need, header.clientWidth * 0.6))
 }
 useResizeObserver(headerEl, measureCrumbs)
@@ -1086,8 +1095,7 @@ const backToTopClass = computed(() =>
              where there is nothing to scroll to and nothing to press. The
              actions now cap at two thirds of the bar and scroll within it,
              so the title keeps a third and every button stays reachable; a
-             trail below md holds room for its folded parents and the page's
-             whole name, up to 60% of the bar. -->
+             trail below md holds room for itself whole, up to 60% of the bar. -->
         <LpShift
           ref="headerActions"
           axis="width"

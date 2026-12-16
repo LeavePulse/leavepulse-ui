@@ -20,6 +20,8 @@ import {
   presets,
   useThemeStudio,
   LpSoundToggle,
+  LpPopover,
+  useMediaQuery,
   LpThemeSwitcher,
   useHotkeys,
   type PresetName,
@@ -151,6 +153,7 @@ const navSections = computed<SidebarSection[]>(() => [
   },
 ])
 const activeNav = computed(() => href(route.value))
+const phone = useMediaQuery("(max-width: 639px)")
 const headerCrumbs = computed(() => [
   ...(sectionTitle.value && crumb.value && !notFound.value ? [{ label: sectionTitle.value }] : []),
   { label: notFound.value ? "Nothing here" : crumb.value ?? "Overview" },
@@ -290,9 +293,20 @@ const SITE_KEYS: ShortcutGroup[] = [
         <span class="max-sm:hidden">Search</span>
         <LpKeys combo="Ctrl+K" class="max-sm:hidden" />
       </LpButton>
-      <LookSwitcher />
-      <LpSoundToggle />
-      <LpThemeSwitcher studio variant="pill" :system="{ light: 'Light', dark: 'Dark' }" />
+      <!-- A phone has room for the trail and two buttons: look, sound and theme share one menu. -->
+      <LpPopover v-if="phone" align="end" panel-class="flex flex-col items-stretch gap-2 p-2" aria-label="Display">
+        <template #trigger>
+          <LpButton variant="ghost" size="sm" icon="lucide:ellipsis" aria-label="Look, sound and theme" />
+        </template>
+        <LookSwitcher />
+        <LpSoundToggle />
+        <LpThemeSwitcher studio variant="pill" :system="{ light: 'Light', dark: 'Dark' }" />
+      </LpPopover>
+      <template v-else>
+        <LookSwitcher />
+        <LpSoundToggle />
+        <LpThemeSwitcher studio variant="pill" :system="{ light: 'Light', dark: 'Dark' }" />
+      </template>
     </template>
 
     <Layout v-if="!notFound && pageId === 'layout'" class="h-full w-full" />
