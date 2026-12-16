@@ -635,15 +635,17 @@ const portalTo = usePortalTarget()
 const guardOutside = useOutsideGuard()
 
 usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.value.invalid, editorProps: () => ({ selected: props.multiple ? modelList.value.map((value, index) => shown(value, index)) : current.value }) })
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// reset-search-term-on-{select,blur}: reka writes the chosen value into the
+// search box, and with no displayValue that is the raw value — an id, not a
+// label. Here the trigger shows the selection and the box only filters, so
+// the seeding left the list pinned to one option until it was cleared by
+// hand. Both flags default true and reach the same writer, so both must go:
+// we own the term (`query`) and reka must not write to it.
 </script>
 
 <template>
-  <!-- reset-search-term-on-{select,blur}: reka writes the chosen value into the
-       search box, and with no displayValue that is the raw value — an id, not a
-       label. Here the trigger shows the selection and the box only filters, so
-       the seeding left the list pinned to one option until it was cleared by
-       hand. Both flags default true and reach the same writer, so both must go:
-       we own the term (`query`) and reka must not write to it. -->
   <FieldWrapper v-bind="wrapper">
   <ComboboxRoot
     :model-value="comboModel"

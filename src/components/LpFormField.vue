@@ -116,14 +116,16 @@ function focusControl() {
   first?.focus()
 }
 
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// `gap` covers label→control only; the message carries its own spacing.
+// min-w-0 because a field is laid out by a form grid, whose children default
+// to `min-width: auto` and so refuse to go narrower than the widest label or
+// placeholder inside them — which is how a two-column form ended up wider
+// than the phone holding it.
 </script>
 
 <template>
-  <!-- `gap` covers label→control only; the message carries its own spacing.
-       min-w-0 because a field is laid out by a form grid, whose children default
-       to `min-width: auto` and so refuse to go narrower than the widest label or
-       placeholder inside them — which is how a two-column form ended up wider
-       than the phone holding it. -->
   <div
     :class="rootClass"
     :data-layout="layout"

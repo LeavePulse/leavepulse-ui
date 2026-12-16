@@ -339,10 +339,12 @@ const triggerLabel = computed(
 )
 
 usePaletteTheme(() => tuner ?? undefined, { hide: props.studioHide })
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// The studio opens by the trigger, from the last item of its menu.
 </script>
 
 <template>
-  <!-- The studio opens by the trigger, from the last item of its menu. -->
   <PopoverRoot v-model:open="studioOpen">
     <PopoverAnchor as-child>
       <span :data-lp-theme-trigger="anchorId" :class="ui.root" data-lp-theme-switcher data-part="root">

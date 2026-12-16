@@ -76,10 +76,12 @@ onBeforeUnmount(() => {
   scrollerEl.removeEventListener("scroll", bar.onScroll)
   scrollerEl.classList.remove("lp-scrollbar-none")
 })
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// A strip of no height, pinned to the top of the scrolling panel; its own margins cancel out.
 </script>
 
 <template>
-  <!-- A strip of no height, pinned to the top of the scrolling panel; its own margins cancel out. -->
   <div
     ref="hostEl"
     aria-hidden="true"

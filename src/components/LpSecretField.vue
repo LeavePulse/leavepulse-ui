@@ -237,10 +237,14 @@ const ui = useUi<SecretFieldPart>(
 )
 
 suppressPaletteDiscovery()
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// Input form: LpPasswordInput itself, with the copy button beside its eye.
+//
+// Display form.
 </script>
 
 <template>
-  <!-- Input form: LpPasswordInput itself, with the copy button beside its eye. -->
   <LpPasswordInput
     v-if="input"
     ref="field"
@@ -290,7 +294,6 @@ suppressPaletteDiscovery()
     </template>
   </LpPasswordInput>
 
-  <!-- Display form. -->
   <FieldWrapper
     v-else
     :wrapped="!!(label || hint || error)"

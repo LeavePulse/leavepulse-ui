@@ -158,11 +158,13 @@ const menuHeading = computed(() => props.menuTitle ?? props.alt)
 onMounted(() => {
   mounted.value = true
 })
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// The menu wraps the avatar only when it has items, so a directive the
+// app puts on the avatar reaches its element: see menuWhen.ts.
 </script>
 
 <template>
-  <!-- The menu wraps the avatar only when it has items, so a directive the
-       app puts on the avatar reaches its element: see menuWhen.ts. -->
   <MenuWhen
     :items="menuItems"
     :title="menuHeading || undefined"

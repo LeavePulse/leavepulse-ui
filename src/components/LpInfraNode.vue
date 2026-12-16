@@ -184,18 +184,18 @@ const lost = computed(() => state.value === "down" || state.value === "offline")
 const stateColor = computed(() =>
   state.value ? `color-mix(in srgb, ${TONE_COLOR[STATUS_LOOK[state.value].tone]} 50%, transparent)` : undefined,
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// An offline host is drawn offline, not merely faded.
+//
+// Opacity alone was the only signal the frame carried, and at 0.5 on a dark
+// canvas it is nearly invisible: a machine that had not reported for minutes
+// sat in a role-coloured frame that read as healthy, contradicted only by a
+// 7px dot. Offline now takes the frame and the role bar as well, so the three
+// signals on a node agree instead of arguing.
 </script>
 
 <template>
-  <!--
-    An offline host is drawn offline, not merely faded.
-
-    Opacity alone was the only signal the frame carried, and at 0.5 on a dark
-    canvas it is nearly invisible: a machine that had not reported for minutes
-    sat in a role-coloured frame that read as healthy, contradicted only by a
-    7px dot. Offline now takes the frame and the role bar as well, so the three
-    signals on a node agree instead of arguing.
-  -->
   <div
     data-lp-infra-node
     data-part="root"

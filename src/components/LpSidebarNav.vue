@@ -235,12 +235,17 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
   }),
   () => props.ui,
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// Loading skeleton: an optional identity row + a run of item rows, as an
+// LpSkeleton wrapper so it pulses in phase with every other placeholder
+// on the page and stops under reduced motion.
+//
+// min-h-full keeps the content as tall as the viewport so the #actions
+// block's mt-auto can still pin it to the bottom.
 </script>
 
 <template>
-  <!-- Loading skeleton: an optional identity row + a run of item rows, as an
-       LpSkeleton wrapper so it pulses in phase with every other placeholder
-       on the page and stops under reduced motion. -->
   <LpSkeleton v-if="loading"
     :class="[rootClass, 'overflow-hidden']"
     v-bind="rest">
@@ -268,8 +273,6 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
     </div>
   </LpSkeleton>
 
-  <!-- min-h-full keeps the content as tall as the viewport so the #actions
-       block's mt-auto can still pin it to the bottom. -->
   <LpScrollArea
     v-else
     class="min-h-0 flex-1"

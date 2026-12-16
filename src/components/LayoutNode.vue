@@ -136,10 +136,14 @@ function startSplitter(ev: PointerEvent, parent: Split, index: number) {
 
 /* The canvas's wording: LpLayoutCanvas's `labels` reach here through the config scope "layoutCanvas". */
 const text = useLabels<{ closeTab: string }>("layoutCanvas", { closeTab: "Close {title}" })
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// Container: children + splitters between them
+//
+// Leaf: a tab stack. Header (tabs) + the active block's content.
 </script>
 
 <template>
-  <!-- Container: children + splitters between them -->
   <div
     v-if="node.kind === 'split'"
     class="flex min-h-0 min-w-0 flex-1"
@@ -187,7 +191,6 @@ const text = useLabels<{ closeTab: string }>("layoutCanvas", { closeTab: "Close 
     </template>
   </div>
 
-  <!-- Leaf: a tab stack. Header (tabs) + the active block's content. -->
   <Motion
     v-else-if="leaf"
     :layout="true"

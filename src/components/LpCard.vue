@@ -251,11 +251,13 @@ const accentStyle = computed(() =>
       }
     : undefined,
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// The menu wraps the card only when it has items, so a directive the app
+// puts on the card (`v-hint`) reaches its element: see menuWhen.ts.
 </script>
 
 <template>
-  <!-- The menu wraps the card only when it has items, so a directive the app
-       puts on the card (`v-hint`) reaches its element: see menuWhen.ts. -->
   <MenuWhen :items="allMenuItems" :title="menuTitle" :subtitle="menuSubtitle">
     <component
       :is="as"

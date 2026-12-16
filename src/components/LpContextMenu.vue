@@ -267,13 +267,15 @@ const TOUCH_DEFAULT = { WebkitTouchCallout: "default" }
 // LpPopover's, as-child) lost its id, ARIA state and click, and its popover
 // never opened. They go to the trigger, which merges them onto the slot's element.
 defineOptions({ inheritAttrs: false })
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// One tree whether or not there are items: swapping between a bare slot and
+// the reka trigger remounted the wrapped content whenever items arrived
+// late, losing its state and focus. A disabled trigger leaves the browser's
+// own menu in place.
 </script>
 
 <template>
-  <!-- One tree whether or not there are items: swapping between a bare slot and
-       the reka trigger remounted the wrapped content whenever items arrived
-       late, losing its state and focus. A disabled trigger leaves the browser's
-       own menu in place. -->
   <ContextMenuRoot :press-open-delay="touch ? undefined : NEVER_MS" @update:open="opened">
     <ContextMenuTrigger
       ref="trigger"

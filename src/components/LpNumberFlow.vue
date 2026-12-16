@@ -460,11 +460,13 @@ const ui = useUi<NumberFlowPart>(
   }),
   () => props.ui,
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// One accessible reading of the real value; the moving parts are hidden
+// from assistive tech, which would otherwise announce every frame.
 </script>
 
 <template>
-  <!-- One accessible reading of the real value; the moving parts are hidden
-       from assistive tech, which would otherwise announce every frame. -->
   <span
     ref="revealAnchor"
     :class="[ui.root, popping && ['lp-nf--pop', `lp-nf--pop-${popDir}`]]"

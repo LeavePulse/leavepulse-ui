@@ -324,6 +324,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => (bareBar.value ? 
 const staticCaption = computed(() =>
   typeof props.label === "string" ? props.label : null,
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// Wrapped only when there is a header to carry. A bare bar stays the single
+// element it has always been, so an existing caller's layout is untouched.
 </script>
 
 <template>
@@ -433,8 +437,6 @@ const staticCaption = computed(() =>
     <span v-if="captionText" :class="ui.caption" data-part="caption">{{ captionText }}</span>
   </ProgressRoot>
 
-  <!-- Wrapped only when there is a header to carry. A bare bar stays the single
-       element it has always been, so an existing caller's layout is untouched. -->
   <div v-else-if="title || captionText" :class="rootClass" data-lp-progress data-part="root" v-bind="rest">
     <div :class="ui.header" data-part="header">
       <span :class="ui.title" data-part="title">{{ title }}</span>

@@ -2024,11 +2024,13 @@ usePaletteCommands(() => {
     ],
   }]
 }, { automatic: true })
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// No top fade: a sticky header sits in the masked band and would be dimmed
+// by it. The bottom edge is left crisp with it for symmetry.
 </script>
 
 <template>
-  <!-- No top fade: a sticky header sits in the masked band and would be dimmed
-       by it. The bottom edge is left crisp with it for symmetry. -->
   <div ref="frameEl" :class="rootClass" data-lp-table data-part="root">
   <!-- What the table is showing right now: the filters in force, each one
        a chip that clears it, the row count, and what is selected with room

@@ -322,15 +322,15 @@ const ui = useUi<SparklinePart>(
 )
 
 const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// A cross-fade, not LpSwap: both states are exactly width × height, so there
+// is no size to ease, and LpSwap's block wrapper would break a sparkline that
+// sits inline in a row of text. Attributes fall through to whichever element
+// is showing, as they did before.
 </script>
 
 <template>
-  <!--
-    A cross-fade, not LpSwap: both states are exactly width × height, so there
-    is no size to ease, and LpSwap's block wrapper would break a sparkline that
-    sits inline in a row of text. Attributes fall through to whichever element
-    is showing, as they did before.
-  -->
   <Transition
     mode="out-in"
     enter-from-class="opacity-0"

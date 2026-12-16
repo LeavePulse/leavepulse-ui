@@ -1449,6 +1449,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => mergeClass(ui.val
 /* The caller's class and attributes land on whichever root is showing, not only the loading one. */
 const { class: mainClass } = useMergedAttrs(() => ui.value.root)
 const { class: emptyClass } = useMergedAttrs(() => ui.value.empty)
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// h-full so the tree fills whatever box the caller gave it and the scroll
+// area below gets a bounded height; without it the rows just grow past the
+// container and nothing ever scrolls. min-w-0/w-full for the same reason
+// sideways: a long path must truncate inside the box rather than widen it.
 </script>
 
 <template>
@@ -1477,10 +1483,6 @@ const { class: emptyClass } = useMergedAttrs(() => ui.value.empty)
     v-on="fileDropEvents"
   />
 
-  <!-- h-full so the tree fills whatever box the caller gave it and the scroll
-       area below gets a bounded height; without it the rows just grow past the
-       container and nothing ever scrolls. min-w-0/w-full for the same reason
-       sideways: a long path must truncate inside the box rather than widen it. -->
   <div v-else :class="[mainClass, FILE_DROP_ROOT]" v-bind="rest" data-lp-file-tree data-part="root" v-on="fileDropEvents">
     <LpInput
       v-if="searchable"

@@ -226,15 +226,17 @@ useResizeObserver(root, (_, el) => setHeight(el.getBoundingClientRect().height),
 
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// Teleported so the bar is pinned to the VIEWPORT rather than to whatever
+// container it was declared in: a `position: fixed` element inside an
+// ancestor that has a transform, filter or backdrop-filter anchors to that
+// ancestor instead, and the kit is full of such ancestors (any panel with a
+// blur). Declaring it next to the form it belongs to should not decide
+// where on screen it lands.
 </script>
 
 <template>
-  <!-- Teleported so the bar is pinned to the VIEWPORT rather than to whatever
-       container it was declared in: a `position: fixed` element inside an
-       ancestor that has a transform, filter or backdrop-filter anchors to that
-       ancestor instead, and the kit is full of such ancestors (any panel with a
-       blur). Declaring it next to the form it belongs to should not decide
-       where on screen it lands. -->
   <Teleport :to="portalTo">
     <!-- `forwards` on the way out, because the leave animation finishing is not
          the same moment as the element leaving. `rise-out` is a bare `to {}`, so

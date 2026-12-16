@@ -98,10 +98,12 @@ const ui = useUi<PageScrollbarPart>(
   }),
   () => props.ui,
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// Always in the DOM, so it can be measured; drawn only where the kit owns the bar.
 </script>
 
 <template>
-  <!-- Always in the DOM, so it can be measured; drawn only where the kit owns the bar. -->
   <div
     ref="barEl"
     aria-hidden="true"

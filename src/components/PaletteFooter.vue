@@ -29,11 +29,13 @@ const emit = defineEmits<{
   (e: "actions"): void
   (e: "pin"): void
 }>()
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// Keyboard-only, so a touch screen without a keyboard gets the row back
+// for results.
 </script>
 
 <template>
-  <!-- Keyboard-only, so a touch screen without a keyboard gets the row back
-       for results. -->
   <div
     :class="mergeClass('flex shrink-0 items-center gap-4 border-t border-line px-4 py-2.5 text-[11px] text-muted [@media(hover:none)_and_(pointer:coarse)]:hidden', $attrs.class as string | undefined)"
   >

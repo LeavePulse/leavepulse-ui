@@ -36,11 +36,13 @@ const rowClass = computed(() =>
 )
 
 const image = computed(() => imageOf(props.command))
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// tabindex -1: the rows are reached with the arrows from the box,
+// so Tab should not walk through every one of them.
 </script>
 
 <template>
-  <!-- tabindex -1: the rows are reached with the arrows from the box,
-       so Tab should not walk through every one of them. -->
   <component
     :is="href ? 'a' : 'button'"
     :href="command.disabled ? undefined : href"

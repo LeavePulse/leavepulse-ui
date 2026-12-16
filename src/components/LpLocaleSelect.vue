@@ -30,10 +30,12 @@ const options = computed<SelectOption[]>(
 const menu = computed<ContextMenuItemDef[]>(() =>
   options.value.map((o) => ({ label: o.label, selected: model.value === o.value, disabled: o.disabled, onSelect: () => (model.value = String(o.value)) })),
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// One element at the root (a Transition and v-show work on it); the menu is inside.
 </script>
 
 <template>
-  <!-- One element at the root (a Transition and v-show work on it); the menu is inside. -->
   <div class="contents" data-lp-locale-select>
     <LpContextMenu :items="menu">
       <!-- The language list is this menu; the select's own (copy, reset) would cover it. -->

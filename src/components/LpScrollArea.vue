@@ -296,15 +296,17 @@ function onThumbPointerDown(event: PointerEvent) {
   win.addEventListener("pointercancel", stop)
   win.addEventListener("lostpointercapture", stop)
 }
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// A flex column, not a plain block: the viewport below sizes itself with
+// `flex-1 min-h-0` rather than `height:100%`. A percentage height resolves
+// against the root's own height, which in the common case — a root stretched
+// by `flex-1` inside a capped panel — is itself content-derived, so the
+// viewport grew to the full content height and scrolled nothing while the
+// root clipped the overflow.
 </script>
 
 <template>
-  <!-- A flex column, not a plain block: the viewport below sizes itself with
-       `flex-1 min-h-0` rather than `height:100%`. A percentage height resolves
-       against the root's own height, which in the common case — a root stretched
-       by `flex-1` inside a capped panel — is itself content-derived, so the
-       viewport grew to the full content height and scrolled nothing while the
-       root clipped the overflow. -->
   <ScrollAreaRoot
     :class="[ui.root, dragging ? 'select-none' : undefined]"
     data-lp-scroll-area

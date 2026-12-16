@@ -169,32 +169,34 @@ function liftLeaving(el: Element) {
 const { class: rootClass, attrs: rest } = useMergedAttrs(
   "flex min-w-0 items-center gap-1.5 text-sm",
 )
+// Template notes (here, not as HTML comments at the template's root: in dev
+// those make the root a fragment, so a parent's ref $el is a text node):
+// One line however long the labels. Short of room the parent crumbs
+// give way first, down to an ellipsis each (they shrink a thousand times
+// faster than the current one; a fraction of a pixel taken from the
+// current one would already draw its ellipsis), and only then does the current crumb cut
+// its own label: on a phone the page you are on stays readable rather
+// than "Forms > S". Wrapping, a long name pushed the trail onto three
+// lines over whatever bar held it.
+//
+// A trail that changes depth reads as motion rather than a redraw: crumbs
+// fade and slide in or out with their separator, the row eases to its new
+// width (LpShift) so whatever sits beside or centres it glides, and a
+// crumb whose label changes in place rolls to the new one.
+//
+// The nav is a flex row so the LpShift box is sized to the trail rather
+// than to the bar, and is held to the bar by shrinking (`min-w-0`), not
+// by a `max-width`: LpShift measures with any max-* lifted, so a clamped
+// trail never matched its settled size and re-tweened on every render.
+//
+// Keyed by depth: the crumb at depth 2 renamed is the same crumb with a
+// new name, not a new crumb. Crumbs therefore only ever join or leave at
+// the end, and there is no move class: a FLIP offset measured against
+// the row's new width fought LpShift holding it at the old one, and the
+// trail lurched sideways for a frame before gliding back.
 </script>
 
 <template>
-  <!-- One line however long the labels. Short of room the parent crumbs
-       give way first, down to an ellipsis each (they shrink a thousand times
-       faster than the current one; a fraction of a pixel taken from the
-       current one would already draw its ellipsis), and only then does the current crumb cut
-       its own label: on a phone the page you are on stays readable rather
-       than "Forms > S". Wrapping, a long name pushed the trail onto three
-       lines over whatever bar held it.
-
-       A trail that changes depth reads as motion rather than a redraw: crumbs
-       fade and slide in or out with their separator, the row eases to its new
-       width (LpShift) so whatever sits beside or centres it glides, and a
-       crumb whose label changes in place rolls to the new one.
-
-       The nav is a flex row so the LpShift box is sized to the trail rather
-       than to the bar, and is held to the bar by shrinking (`min-w-0`), not
-       by a `max-width`: LpShift measures with any max-* lifted, so a clamped
-       trail never matched its settled size and re-tweened on every render.
-
-       Keyed by depth: the crumb at depth 2 renamed is the same crumb with a
-       new name, not a new crumb. Crumbs therefore only ever join or leave at
-       the end, and there is no move class: a FLIP offset measured against
-       the row's new width fought LpShift holding it at the old one, and the
-       trail lurched sideways for a frame before gliding back. -->
   <nav :aria-label="text.nav" class="flex min-w-0" v-bind="rest" @contextmenu="crumbMenu.onContextMenu">
     <LpShift axis="width" class="min-w-0">
       <TransitionGroup
