@@ -29,6 +29,7 @@ export type MarqueeLabels = {
  *   content that moves for longer than five seconds must be stoppable by
  *   keyboard too (WCAG 2.2.2), even when nothing in it is focusable.
  */
+import { useAmbientLoop } from "../composables/ambient"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -64,10 +65,14 @@ const ui = useUi<MarqueePart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+// The tracks run only on screen and while the window is not idle; the items' own motion is theirs.
+const { el, attrs: loop } = useAmbientLoop({ self: true })
 </script>
 
 <template>
   <div
+    ref="el"
     v-bind="rest"
     :class="rootClass"
     :style="{ '--lp-marquee-gap': gap, '--lp-marquee-duration': `${duration}s` }"
@@ -80,7 +85,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     data-lp-marquee
     data-part="root"
   >
-    <div v-for="copy in 2" :key="copy" :class="ui.track" data-part="track" :aria-hidden="copy === 2 ? 'true' : undefined" :inert="copy === 2 || undefined">
+    <div v-for="copy in 2" :key="copy" :class="ui.track" data-part="track" :aria-hidden="copy === 2 ? 'true' : undefined" :inert="copy === 2 || undefined" v-bind="loop">
       <slot />
     </div>
   </div>

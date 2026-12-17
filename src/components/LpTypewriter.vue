@@ -210,6 +210,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         v-if="caret"
         :class="[ui.caret, idle ? 'lp-typewriter__caret--blink' : '']"
         data-part="caret"
+        data-lp-ambient
     /></span>
     <template v-if="reserve">
       <span v-for="(s, i) in strings" :key="i" aria-hidden="true" :class="['invisible', ui.text]"

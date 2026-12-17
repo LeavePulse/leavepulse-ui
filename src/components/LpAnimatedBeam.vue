@@ -32,6 +32,7 @@ export interface Beam {
  * - Decoration only (hidden from screen readers); under reduced motion the
  *   lines stay and the light does not run.
  */
+import { useAmbientLoop } from "../composables/ambient"
 import { onBeforeUnmount, onMounted, ref } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -96,11 +97,14 @@ const ui = useUi<AnimatedBeamPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+
+// The pulses run only on screen and while the window is not idle: each one repaints its path every frame.
+const { attrs: loop } = useAmbientLoop({ el: root })
 </script>
 
 <template>
   <div ref="root" v-bind="rest" :class="rootClass" data-lp-animated-beam data-part="root">
-    <svg :class="ui.canvas" data-part="canvas" :width="size.w" :height="size.h" aria-hidden="true">
+    <svg :class="ui.canvas" data-part="canvas" v-bind="loop" :width="size.w" :height="size.h" aria-hidden="true">
       <g v-for="p in paths" :key="p.key">
         <path :d="p.d" :class="ui.line" data-part="line" fill="none" stroke="var(--color-line-strong)" stroke-width="1.5" />
         <path

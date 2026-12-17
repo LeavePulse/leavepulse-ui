@@ -231,12 +231,7 @@ const { el: spotlightEl } = useSpotlight({ disabled: () => !props.spotlight })
 
 // The glow ring turns only on screen and while the window is not idle; the
 // card's content (a loader) is not its to pause, so only the ring is marked.
-const { el: glowEl, attrs: glowAttrs } = useAmbientLoop({ self: true, active: () => props.glow })
-watch(
-  () => (props.glow ? spotlightEl.value : null),
-  (node) => (glowEl.value = node),
-  { immediate: true },
-)
+const { attrs: glowAttrs } = useAmbientLoop({ self: true, active: () => props.glow, el: spotlightEl })
 
 // Remembers that this card has been through a loading state, so the swap
 // wrapper stays once content arrives instead of being torn down (which would

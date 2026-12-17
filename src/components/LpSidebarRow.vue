@@ -226,6 +226,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
                 v-if="compact && hasBadge"
                 class="absolute -right-1 -top-1 size-2 rounded-full bg-brand ring-2 ring-surface-raised"
                 :class="bumped ? 'animate-pulse' : ''"
+                data-lp-ambient
               />
             </span>
             <span v-else-if="compact" class="relative z-10 text-xs font-semibold uppercase">{{ initials }}</span>
@@ -246,7 +247,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
               />
               <span v-if="hasBadge && item.badge == null" class="relative z-10 size-2 shrink-0 rounded-full bg-brand" />
               <LpBadge v-if="item.badge != null" :tone="active ? 'brand' : 'neutral'" :class="ui.badge" data-part="badge">
-                <span v-if="bumped" class="absolute inset-0 animate-ping rounded-pill bg-brand/30" />
+                <span v-if="bumped" class="absolute inset-0 animate-ping rounded-pill bg-brand/30" data-lp-ambient />
                 <LpNumberFlow v-if="typeof item.badge === 'number'" :value="item.badge" grouped :locale="locale" :animate-on-mount="false" />
                 <template v-else>{{ item.badge }}</template>
               </LpBadge>

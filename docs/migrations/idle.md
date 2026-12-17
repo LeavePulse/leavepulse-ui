@@ -52,3 +52,12 @@ by minimising: a minimised WebKitGTK window keeps painting.
   the window is not idle (`data-lp-ambient="self"`, `data-lp-paused="self"`:
   the ring pauses, the wrapped content does not). The value `self` on either
   attribute is available to apps for the same case.
+- `LpMarquee` and `LpAnimatedBeam` run only on screen and while awake.
+- Marked `data-lp-ambient` (pause on idle): LpShinyText, LpTypewriter's
+  caret, LpMarkdown's streaming caret, LpTerminal's cursor, LpAgentStatus's
+  mark, LpThinkingTrace's current bullet, LpSkeleton, LpActivityLine's and
+  LpTaskList's shimmer, LpStepMark's running halo, the pipeline connector's
+  sweep, LpTimeline's pending ping, LpSidebarRow's bump, LpHintLayer's pulse,
+  LpTour's try ring and LpQrScanner's scan line. LpLoader and the progress
+  sweep of LpLoader `bar` and LpActivityLine keep running until the window is
+  hidden or minimised.

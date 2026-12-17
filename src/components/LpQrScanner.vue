@@ -530,6 +530,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           :style="{ left: `${aim.x + aim.side * 0.08}px`, width: `${aim.side * 0.84}px`, top: `${aim.y}px`, '--lp-scan-span': `${aim.side}px` }"
           aria-hidden="true"
           data-part="line"
+          data-lp-ambient
         />
         <p v-if="state === 'scanning'" :class="ui.hint" data-part="hint">{{ text.aim }}</p>
         <div v-if="state === 'asking'" :class="ui.state" data-part="state">

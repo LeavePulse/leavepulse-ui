@@ -262,6 +262,7 @@ const { host, tabindex, mark: menuMark, ring } = useReadingMenu({
     <span
       ref="orb"
       data-part="mark"
+      data-lp-ambient
       :class="[ui.mark, ORB[size], TONE[state], mark === 'orb' ? 'lp-agent-orb' : 'lp-agent-mark']"
       :data-state="state"
       :data-paused="inView ? undefined : ''"

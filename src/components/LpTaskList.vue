@@ -191,6 +191,7 @@ const empty = computed(() => !props.items.length)
             aria-hidden="true"
             data-part="fill"
             :class="[ui.fill, 'inset-x-0 w-full lp-task-shimmer']"
+            data-lp-ambient
           />
           <Transition
             mode="out-in"

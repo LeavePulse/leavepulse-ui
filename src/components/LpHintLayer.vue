@@ -161,7 +161,7 @@ const guardOutside = useOutsideGuard()
       @click="reveal(spot.id)"
     >
       <span class="relative flex size-2">
-        <span :class="ui.pulse" data-part="pulse" />
+        <span :class="ui.pulse" data-part="pulse" data-lp-ambient />
         <span :class="ui.dot" data-part="dot" />
       </span>
     </button>

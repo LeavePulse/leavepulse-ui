@@ -71,7 +71,7 @@ const style = computed(() => {
 </script>
 
 <template>
-  <component :is="as" ref="el" :class="rootClass" :style="style" data-lp-shiny-text data-part="root" v-bind="rest">
+  <component :is="as" ref="el" :class="rootClass" :style="style" data-lp-shiny-text data-lp-ambient="self" data-part="root" v-bind="rest">
     <slot />
   </component>
 </template>

@@ -121,7 +121,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     data-part="root"
     v-bind="rest"
   >
-    <span v-if="status === 'running'" :class="ui.halo" data-part="halo" />
+    <span v-if="status === 'running'" :class="ui.halo" data-part="halo" data-lp-ambient />
     <LpRollingText mode="flip" :duration="260" :value="glyph" :class="ui.glyph || undefined" data-part="glyph">
       <template #default="{ value }">
         <LpLoader

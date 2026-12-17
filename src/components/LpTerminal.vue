@@ -166,7 +166,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <div :class="ui.body" aria-hidden="true" data-part="body">
       <div v-for="(line, i) in lines.slice(0, shownLines + 1)" :key="i" :class="[ui.line, i === shownLines && line.type === 'output' ? 'hidden' : '']" data-part="line">
         <template v-if="line.type === 'command'">
-          <span :class="ui.prompt" data-part="prompt">{{ prompt }}</span><span :class="ui.command || undefined" data-part="command">{{ i < shownLines ? line.text : line.text.slice(0, typed) }}</span><span v-if="i === shownLines" :class="ui.cursor" data-part="cursor" />
+          <span :class="ui.prompt" data-part="prompt">{{ prompt }}</span><span :class="ui.command || undefined" data-part="command">{{ i < shownLines ? line.text : line.text.slice(0, typed) }}</span><span v-if="i === shownLines" :class="ui.cursor" data-part="cursor" data-lp-ambient />
         </template>
         <span v-else :class="mergeClass(toneText(line.tone), ui.output)" data-part="output">{{ line.text }}</span>
       </div>

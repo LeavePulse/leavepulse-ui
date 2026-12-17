@@ -160,7 +160,7 @@ function renderInline(nodes: readonly MdInline[]): VNodeChild[] {
 }
 
 /* The caret goes after the last words of the last block that has words, while the text streams. */
-const caret = () => h("span", { class: ui.value.caret, "data-part": "caret", "aria-hidden": "true" })
+const caret = () => h("span", { class: ui.value.caret, "data-part": "caret", "data-lp-ambient": "", "aria-hidden": "true" })
 
 function renderBlocks(list: readonly MdBlock[], last: boolean): VNodeChild[] {
   return list.map((b, i) => renderBlock(b, last && i === list.length - 1, i))

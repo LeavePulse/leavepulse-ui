@@ -47,6 +47,7 @@ const { class: trackClass, attrs: rest } = useMergedAttrs(() =>
     />
     <span
       v-if="flowing"
+      data-lp-ambient
       class="lp-sweep absolute from-transparent via-brand to-transparent [--sweep-to:200%]"
       :class="across ? 'inset-y-0 left-0 w-1/2 bg-linear-to-r' : 'lp-sweep--y inset-x-0 top-0 h-1/2 bg-linear-to-b'"
     />

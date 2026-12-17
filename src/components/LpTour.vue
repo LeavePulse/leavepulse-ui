@@ -511,6 +511,7 @@ const portalTo = usePortalTarget()
       <div
         v-if="hole"
         data-part="ring"
+        data-lp-ambient
         :class="[
           ui.ring,
           gliding && 'transition-[transform,width,height] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none',
