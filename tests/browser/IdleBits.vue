@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue"
 import LpStatus from "../../src/components/LpStatus.vue"
+import LpGlowBorder from "../../src/components/LpGlowBorder.vue"
+import LpCard from "../../src/components/LpCard.vue"
 import type { StatusKind } from "../../src/components/status"
 import { bindWindowIdle, useLpIdle } from "../../src/composables/idle"
 import { useInView } from "../../src/composables/useInView"
@@ -32,8 +34,12 @@ onBeforeUnmount(unbind)
       <button type="button" @click="server = 'online'">Up</button>
       <button type="button" @click="server = 'down'">Fail</button>
     </div>
+    <LpGlowBorder data-testid="glow"><LpCard>Recommended <span data-testid="inner" class="idle-spin inline-block size-3 bg-brand" /></LpCard></LpGlowBorder>
+    <LpCard glow data-testid="card-glow">Glowing card</LpCard>
     <span ref="watched" data-testid="watched">{{ inView ? "in view" : "out of view" }}</span>
     <span ref="loading" data-testid="loading">{{ loadingSeen ? "in view" : "out of view" }}</span>
+    <div class="h-[150vh]" />
+    <LpGlowBorder data-testid="glow-below"><LpCard>Below the fold</LpCard></LpGlowBorder>
   </div>
 </template>
 

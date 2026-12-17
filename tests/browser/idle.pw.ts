@@ -82,3 +82,21 @@ test("under reduced motion no status light pulses, arriving included", async ({ 
   expect(await haloTiming(page)).toEqual([])
   await expect(halo(page)).toHaveCSS("opacity", "0")
 })
+
+const ring = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => (a as CSSAnimation).animationName === "lp-glow-spin").map((a) => a.playState))
+
+test("a glow ring turns only on screen and while awake; what it wraps keeps moving", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=idle")
+  await expect.poll(() => ring(page, "glow")).toEqual(["running"])
+  await expect.poll(() => ring(page, "card-glow")).toEqual(["running"])
+  await expect.poll(() => ring(page, "glow-below")).toEqual(["paused"])
+  await page.getByTestId("glow-below").scrollIntoViewIfNeeded()
+  await expect.poll(() => ring(page, "glow-below")).toEqual(["running"])
+  await expect.poll(() => ring(page, "glow")).toEqual(["paused"])
+  await page.getByTestId("glow").scrollIntoViewIfNeeded()
+  await page.getByRole("button", { name: "Save power" }).click()
+  await expect.poll(() => ring(page, "glow")).toEqual(["paused"])
+  await expect.poll(() => ring(page, "card-glow")).toEqual(["paused"])
+  expect(await playState(page, "inner")).toBe("running")
+})

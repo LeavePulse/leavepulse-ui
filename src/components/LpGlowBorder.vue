@@ -21,8 +21,14 @@ export default { inheritAttrs: false }
  * motion stops it the same way. The ring takes no layout space: it sits just
  * outside the wrapped element's edge, following `rounded-card` by default —
  * pass a radius class matching the child if it is not a card.
+ *
+ * The turning gradient is repainted every frame (it cannot ride on a layer's
+ * transform: the ring is a mask, and a masked layer is redrawn whole in
+ * WebKitGTK), so it turns only while on screen and the window is not idle.
+ * Only the ring pauses: the wrapped content keeps its own motion.
  */
 import { computed } from "vue"
+import { useAmbientLoop } from "../composables/ambient"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
@@ -52,6 +58,8 @@ const props = withDefaults(
 const ui = useUi<GlowBorderPart>("glowBorder", () => ({ root: "lp-glow-border rounded-card" }), () => props.ui)
 const { class: classes, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
+// The ring repaints every frame it turns: it turns only on screen and while the window is not idle.
+const { el, attrs: loop } = useAmbientLoop({ self: true, active: () => props.active })
 const style = computed(() => ({
   "--lp-glow-width": `${props.width}px`,
   "--lp-glow-speed": `${props.speed}s`,
@@ -61,7 +69,7 @@ const style = computed(() => ({
 </script>
 
 <template>
-  <component :is="as" :class="classes" :style="style" data-lp-glow-border data-part="root" :data-lp-glow-off="active ? undefined : ''" v-bind="rest">
+  <component :is="as" ref="el" :class="classes" :style="style" data-lp-glow-border data-part="root" :data-lp-glow-off="active ? undefined : ''" v-bind="{ ...loop, ...rest }">
     <slot />
   </component>
 </template>

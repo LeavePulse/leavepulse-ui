@@ -18,6 +18,7 @@ import { MenuWhen } from "./menuWhen"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpSwap from "./LpSwap.vue"
 import { useSpotlight } from "../composables/useSpotlight"
+import { useAmbientLoop } from "../composables/ambient"
 
 const card = tv({
   // break-words: a card is where text with no spaces in it ends up (a
@@ -228,6 +229,15 @@ const allMenuItems = computed<ContextMenuItemDef[] | undefined>(() => {
 
 const { el: spotlightEl } = useSpotlight({ disabled: () => !props.spotlight })
 
+// The glow ring turns only on screen and while the window is not idle; the
+// card's content (a loader) is not its to pause, so only the ring is marked.
+const { el: glowEl, attrs: glowAttrs } = useAmbientLoop({ self: true, active: () => props.glow })
+watch(
+  () => (props.glow ? spotlightEl.value : null),
+  (node) => (glowEl.value = node),
+  { immediate: true },
+)
+
 // Remembers that this card has been through a loading state, so the swap
 // wrapper stays once content arrives instead of being torn down (which would
 // remount the content right after it faded in).
@@ -269,7 +279,7 @@ const accentStyle = computed(() =>
       :tabindex="menuStop ? 0 : undefined"
       :role="menuStop && as === 'div' && menuTitle ? 'group' : undefined"
       :aria-label="menuStop && as === 'div' && menuTitle ? menuTitle : undefined"
-      v-bind="rest"
+      v-bind="{ ...glowAttrs, ...rest }"
     >
       <PressSurface
         v-if="pressHost"

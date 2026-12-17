@@ -48,3 +48,7 @@ by minimising: a minimised WebKitGTK window keeps painting.
   gains `arrive` (pulses on arrival); `pulse: true` on the component still
   forces the endless pulse, `pulse: false` drops the arrival too. The halo is
   `data-lp-ambient`.
+- `LpGlowBorder` and `LpCard` `glow`: the ring turns only on screen and while
+  the window is not idle (`data-lp-ambient="self"`, `data-lp-paused="self"`:
+  the ring pauses, the wrapped content does not). The value `self` on either
+  attribute is available to apps for the same case.

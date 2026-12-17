@@ -4492,6 +4492,11 @@ motion stops it the same way. The ring takes no layout space: it sits just
 outside the wrapped element's edge, following `rounded-card` by default —
 pass a radius class matching the child if it is not a card.
 
+The turning gradient is repainted every frame (it cannot ride on a layer's
+transform: the ring is a mask, and a masked layer is redrawn whole in
+WebKitGTK), so it turns only while on screen and the window is not idle.
+Only the ring pauses: the wrapped content keeps its own motion.
+
 Props:
 - from?: string — Leading colour of the gradient. Defaults to the brand colour.
 - to?: string — Trailing colour of the gradient. Defaults to the action colour.
