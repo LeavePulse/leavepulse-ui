@@ -70,7 +70,11 @@ test("a steady online light is still; starting and down pulse; arriving at onlin
   await expect.poll(() => haloTiming(page)).toEqual([])
   await page.getByRole("button", { name: "Fail" }).click()
   await expect.poll(() => haloTiming(page)).toEqual([{ state: "running", iterations: Infinity }])
+  // `down` says something is wrong: progress, it keeps pulsing on a power save and pauses only when nobody can see it.
   await page.getByRole("button", { name: "Save power" }).click()
+  await page.waitForTimeout(100)
+  expect(await haloTiming(page)).toEqual([{ state: "running", iterations: Infinity }])
+  await page.getByRole("button", { name: "Minimise" }).click()
   await expect.poll(() => haloTiming(page)).toEqual([{ state: "paused", iterations: Infinity }])
 })
 

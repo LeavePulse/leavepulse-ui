@@ -83,7 +83,7 @@ const ui = useUi<SkeletonPart>(
     aria-hidden="true"
     :class="ui.root"
     data-lp-skeleton
-    data-lp-ambient
+    data-lp-progress
     data-part="root"
   >
     <slot />

@@ -166,7 +166,7 @@ const fadeDelay = computed(() => (phase.value === "finishing" ? "var(--duration-
       data-part="fill"
       :style="{ transform: `scaleX(${fraction})`, backgroundColor: 'var(--lp-al-color)' }"
     >
-      <span v-if="determinate && phase === 'running'" :class="ui.shimmer" data-part="shimmer" data-lp-ambient />
+      <span v-if="determinate && phase === 'running'" :class="ui.shimmer" data-part="shimmer" data-lp-progress />
     </span>
   </span>
 </template>

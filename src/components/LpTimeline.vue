@@ -136,7 +136,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     </li>
     <li v-if="pending" key="lp-timeline-pending" :class="ui.pending" data-part="pending">
       <span class="relative z-[1] -mt-0.5 grid size-6 shrink-0 place-items-center" aria-hidden="true">
-        <span class="absolute size-2.5 animate-ping rounded-full bg-brand/60 motion-reduce:animate-none" data-lp-ambient />
+        <span class="absolute size-2.5 animate-ping rounded-full bg-brand/60 motion-reduce:animate-none" data-lp-progress />
         <span class="size-2.5 rounded-full bg-brand" />
       </span>
       <p class="m-0 text-sm text-muted">{{ pending }}</p>

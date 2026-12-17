@@ -7,6 +7,7 @@ import LpSkeleton from "../../src/components/LpSkeleton.vue"
 import LpStepMark from "../../src/components/LpStepMark.vue"
 import LpTimeline from "../../src/components/LpTimeline.vue"
 import LpLoader from "../../src/components/LpLoader.vue"
+import LpAgentStatus from "../../src/components/LpAgentStatus.vue"
 
 const { setIdle } = useLpIdle()
 </script>
@@ -27,6 +28,7 @@ const { setIdle } = useLpIdle()
     <LpStepMark status="running" />
     <LpTimeline :items="[{ id: '1', title: 'Built' }]" pending="Deploying" />
     <LpLoader :delay="0" data-testid="loader" />
+    <LpAgentStatus state="thinking" data-testid="agent" />
     <div class="h-[150vh]" />
     <LpMarquee data-testid="marquee-below"><span>Below</span></LpMarquee>
     <LpAnimatedBeam :beams="[{ from: 'c', to: 'd' }]" data-testid="beam-below">

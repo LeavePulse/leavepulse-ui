@@ -213,7 +213,7 @@ const ICON = { sm: 10, md: 12, lg: 16 } as const
 const RAYS = 8
 
 /* The mark only moves while it can be seen. */
-const { el: orb, inView } = useInView()
+const { el: orb, inView } = useInView({ idle: false })
 const TEXT = { sm: "text-xs", md: "text-sm", lg: "text-base" } as const
 const PILL = { sm: "px-2.5 py-1", md: "px-3 py-1.5", lg: "px-4 py-2" } as const
 
@@ -262,7 +262,7 @@ const { host, tabindex, mark: menuMark, ring } = useReadingMenu({
     <span
       ref="orb"
       data-part="mark"
-      data-lp-ambient
+      data-lp-progress
       :class="[ui.mark, ORB[size], TONE[state], mark === 'orb' ? 'lp-agent-orb' : 'lp-agent-mark']"
       :data-state="state"
       :data-paused="inView ? undefined : ''"

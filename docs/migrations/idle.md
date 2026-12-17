@@ -32,13 +32,18 @@ by minimising: a minimised WebKitGTK window keeps painting.
 
 ## What idle does
 
-- Elements marked `data-lp-ambient` (and everything inside) pause their CSS
-  animations for any reason. Mark your own decorative loops the same way.
-- `hidden` and `minimized` pause every CSS animation, loaders of real work
-  too. While the window is merely unfocused, those keep running.
+- Two markers, chosen per animation:
+  - `data-lp-ambient`: pure decoration. Pauses for any reason, an unfocused
+    window (`blur`) and `user` included. Mark your own decorative loops so.
+  - `data-lp-progress`: tells the person something is happening. Keeps running
+    while the window can be seen, unfocused on a second monitor included, and
+    pauses only on `hidden` and `minimized`. Unmarked animations behave the same
+    way; the marker records the choice.
+- `hidden` and `minimized` pause every CSS animation.
 - `data-lp-paused` pauses a subtree for a component's own reason.
 - `useInView` reports out of view while idle. `useInView({ idle: false })`
-  only counts a hidden page (LpResultList's load-more sentinel uses it).
+  only counts a window nobody can see, hidden or minimised (LpResultList's
+  load-more sentinel and LpAgentStatus use it).
 
 ## Defaults that changed
 
@@ -46,21 +51,26 @@ by minimising: a minimised WebKitGTK window keeps painting.
   another state gives three pulses, then the light rests; a status mounted
   already online is still. `starting` and `down` keep pulsing. `STATUS_LOOK`
   gains `arrive` (pulses on arrival); `pulse: true` on the component still
-  forces the endless pulse, `pulse: false` drops the arrival too. The halo is
-  `data-lp-ambient`.
+  forces the endless pulse, `pulse: false` drops the arrival too. The endless
+  pulse is progress (runs while the window is seen), the arrival decoration.
 - `LpGlowBorder` and `LpCard` `glow`: the ring turns only on screen and while
   the window is not idle (`data-lp-ambient="self"`, `data-lp-paused="self"`:
   the ring pauses, the wrapped content does not). The value `self` on either
   attribute is available to apps for the same case.
 - `LpMarquee` and `LpAnimatedBeam` run only on screen and while awake.
-- Marked `data-lp-ambient` (pause on idle): LpShinyText, LpTypewriter's
-  caret, LpMarkdown's streaming caret, LpTerminal's cursor, LpAgentStatus's
-  mark, LpThinkingTrace's current bullet, LpSkeleton, LpActivityLine's and
-  LpTaskList's shimmer, LpStepMark's running halo, the pipeline connector's
-  sweep, LpTimeline's pending ping, LpSidebarRow's bump, LpHintLayer's pulse,
-  LpTour's try ring and LpQrScanner's scan line. LpLoader and the progress
-  sweep of LpLoader `bar` and LpActivityLine keep running until the window is
-  hidden or minimised.
+- How the kit's own loops are marked:
+  - Decoration, `data-lp-ambient` (pauses on blur and `user`): LpGlowBorder
+    and LpCard `glow`, LpMarquee, LpAnimatedBeam, LpShinyText, LpTypewriter's
+    caret, LpTerminal's cursor (a scripted demo), LpStatus's three pulses on
+    arriving at `online`, LpHintLayer's pulse, LpSidebarRow's bump, LpTour's
+    try ring.
+  - Progress, `data-lp-progress` (pauses only when hidden or minimised):
+    LpLoader and every loader mark, LpSkeleton, LpStatus's `starting` and
+    `down` pulse, LpThinkingTrace's current bullet, LpAgentStatus's mark (its
+    `useInView` now ignores blur and `user`), LpActivityLine's and
+    LpTaskList's running shimmer, LpStepMark's running halo, the pipeline
+    connector's sweep, LpTimeline's pending ping, LpMarkdown's streaming caret,
+    LpQrScanner's scan line.
 - The sound engine suspends its AudioContext 3 s after the last sound ends
   (`SOUND_SLEEP_MS`) and at once when the window goes idle; the next sound
   resumes it and still plays.

@@ -559,11 +559,15 @@
 /*
  * Idle (composables/idle.ts): nobody is looking, so nothing loops.
  *
- * A decorative endless animation is marked `data-lp-ambient` (on itself or an
- * ancestor) and pauses for any reason: an unfocused window still shows it, but
- * nobody is watching a sheen. Loaders of real work are not marked, they keep
- * running while the window is on screen, and pause with everything else only
- * when it is hidden or minimised. `data-lp-paused` pauses a subtree for a
+ * Two kinds of endless animation, marked on the element (or an ancestor):
+ * - `data-lp-ambient`: pure decoration (a glow, a marquee, a sheen, a hint's
+ *   ping). Pauses for any reason, an unfocused window included.
+ * - `data-lp-progress`: says something is happening (a loader, a skeleton, a
+ *   working agent, a running step, a streaming caret). Keeps running while the
+ *   window can be seen, even unfocused on a second monitor, and pauses only
+ *   when it is hidden or minimised, as every animation does then. The marker
+ *   documents the choice; unmarked animations behave the same way.
+ * `data-lp-paused` pauses a subtree for a
  * component's own reason (scrolled out of view). The value `self` limits either
  * to the element and its pseudo-elements, for a wrapper whose own ring loops
  * but whose content (a loader in a card) is not its to pause. A pause keeps

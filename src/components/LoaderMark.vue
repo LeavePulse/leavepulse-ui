@@ -26,7 +26,7 @@ const CELL_GAP = { inline: "gap-[0.08em]", sm: "gap-px", md: "gap-0.5", lg: "gap
 </script>
 
 <template>
-  <span role="status" data-lp-loader data-part="root">
+  <span role="status" data-lp-loader data-lp-progress data-part="root">
     <template v-if="variant === 'bar'">
       <span v-if="label" :class="ui.label" data-part="label">{{ label }}</span>
       <span :class="[ui.track, BAR[size]]" aria-hidden="true" data-part="track">

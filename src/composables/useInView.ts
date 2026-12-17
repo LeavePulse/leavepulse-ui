@@ -1,6 +1,6 @@
 import { nodeWindow } from "./realm"
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue"
-import { lpIdle, useLpIdle } from "./idle"
+import { lpIdle, lpUnseen } from "./idle"
 
 /*
  * "Is this element on screen RIGHT NOW, in a tab someone is looking at?"
@@ -13,8 +13,10 @@ import { lpIdle, useLpIdle } from "./idle"
  *
  * The window going idle (composables/idle.ts: hidden, minimised, unfocused
  * for a while, or the app's power saving) counts as out of view too, unless
- * `idle: false`: then only a hidden page does, for work that is not a show
- * (loading the next page of a list).
+ * `idle: false`: then only a window nobody can see (hidden or minimised)
+ * does, for what shows work under way or is not a show at all (an agent's
+ * mark, loading the next page of a list). Someone may watch it from a second
+ * monitor while another window has the focus.
  *
  * Without IntersectionObserver (old WebKitGTK, tests) the element counts as on
  * screen: better a loop that runs than one that never starts.
@@ -29,8 +31,7 @@ export interface UseInView {
 export function useInView(options: { rootMargin?: string; threshold?: number; idle?: boolean } = {}): UseInView {
   const el = ref<Element | null>(null)
   const intersecting = ref(typeof IntersectionObserver === "undefined")
-  const { reasons } = useLpIdle()
-  const resting = computed(() => (options.idle === false ? reasons.value.has("hidden") : lpIdle()))
+  const resting = computed(() => (options.idle === false ? lpUnseen() : lpIdle()))
   const inView = ref(false)
   let observer: IntersectionObserver | null = null
 

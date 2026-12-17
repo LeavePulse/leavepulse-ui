@@ -171,7 +171,8 @@ const chipUi = computed(() => ({
         :key="arrivals"
         :class="[ui.halo, haloClass]"
         data-part="halo"
-        data-lp-ambient
+        :data-lp-progress="pulsing ? '' : undefined"
+        :data-lp-ambient="pulsing ? undefined : ''"
         :style="{ backgroundColor: TONE_COLOR[tone], '--lp-status-arrive': arriveCount }"
         @animationend="arriving = false"
       />
