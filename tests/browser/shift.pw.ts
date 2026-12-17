@@ -142,6 +142,39 @@ test("text ticking inside the box does not move it once the box has eased to fit
   expect(heights).toHaveLength(1)
 })
 
+test("a box whose rounded height reads a pixel apart each time does not start a tween on every retune", async ({ page }) => {
+  await page.addInitScript(() => {
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")!
+    let flip = false
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.dataset.testid !== "box") return own.get!.call(this)
+        flip = !flip
+        const exact = this.getBoundingClientRect().height
+        return flip ? Math.floor(exact) : Math.ceil(exact)
+      },
+    })
+  })
+  await page.goto("/tests/browser/?scenario=shift-subpixel")
+  const box = page.getByTestId("box")
+  await expect(box).toBeVisible()
+  await page.waitForTimeout(500)
+  const pins = await box.evaluate(async (el) => {
+    let writes = 0
+    const watch = new MutationObserver(() => { writes++ })
+    watch.observe(el, { attributes: true, attributeFilter: ["style"] })
+    const retune = (window as unknown as { shiftRetune: () => void }).shiftRetune
+    for (let i = 0; i < 6; i++) {
+      retune()
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+    watch.disconnect()
+    return writes
+  })
+  expect(pins).toBe(0)
+})
+
 test("the shell's header actions keep their row; the eased box takes the layout the shell gives it", async ({ page }) => {
   await page.goto("/page/appshell")
   const header = page.locator("header").nth(1)

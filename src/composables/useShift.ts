@@ -100,6 +100,8 @@ const TWEEN_MS = 160
  * followed. Two frames at 60Hz, with room to spare for a slow one.
  */
 const RETARGET_AFTER_MS = 40
+/** Size differences this small are rounding, not movement (see `retune`). */
+const SUBPIXEL = 1
 
 export function useShift(
   options: UseShiftOptions = {},
@@ -233,9 +235,16 @@ export function useShift(
     // dropped it, so content vanishing still snapped. A zero FROM is the
     // different thing it was meant to catch: the box was not in the layout yet,
     // so there is no size to ease out of.
+    //
+    // A difference of a pixel or less is not a move. Sizes are read rounded
+    // while layout keeps fractions (text scaled by 1.25, a zoomed page), so a
+    // box whose natural height is 100.4px reads 100 once and 101 the next time;
+    // with a strict comparison each settle started another tween and the box
+    // never came to rest (about a thousand 160ms tweens a minute, a core at
+    // 97% in WebKit). Nothing that small is worth easing.
     const movesHeight =
-      wantsHeight() && (fromHeight !== 0 || wasLaidOut) && toHeight !== fromHeight
-    const movesWidth = wantsWidth() && (fromWidth !== 0 || wasLaidOut) && toWidth !== fromWidth
+      wantsHeight() && (fromHeight !== 0 || wasLaidOut) && Math.abs(toHeight - fromHeight) > SUBPIXEL
+    const movesWidth = wantsWidth() && (fromWidth !== 0 || wasLaidOut) && Math.abs(toWidth - fromWidth) > SUBPIXEL
     if (!movesHeight && !movesWidth) return
 
     if (movesHeight) node.style.height = `${fromHeight}px`
