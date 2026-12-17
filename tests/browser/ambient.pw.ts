@@ -39,3 +39,27 @@ test("idle pauses decoration and keeps progress moving; hidden pauses both", asy
   await page.getByRole("button", { name: "Hide" }).click()
   await expect.poll(async () => (await loops(page)).filter((l) => l.endsWith(":running"))).toEqual([])
 })
+
+test("a page that binds no window adapter never goes idle on blur; only a hidden page does", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=ambient")
+  await expect.poll(() => states(page.getByTestId("marquee"))).toEqual(["running"])
+  await page.evaluate(() => {
+    document.hasFocus = () => false
+    window.dispatchEvent(new Event("blur"))
+  })
+  await page.waitForTimeout(2500)
+  await expect(page.locator("html")).not.toHaveAttribute("data-lp-idle")
+  expect(await states(page.getByTestId("marquee"))).toEqual(["running"])
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" })
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+  await expect(page.locator("html")).toHaveAttribute("data-lp-idle", "hidden")
+  await expect.poll(() => states(page.getByTestId("marquee"))).toEqual(["paused"])
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" })
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+  await expect(page.locator("html")).not.toHaveAttribute("data-lp-idle")
+  await expect.poll(() => states(page.getByTestId("marquee"))).toEqual(["running"])
+})

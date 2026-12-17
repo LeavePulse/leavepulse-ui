@@ -18,7 +18,10 @@ looking", and its own loops stop on it.
 - `useLpIdle()` gives `idle` (any reason on), `reasons` and `setIdle(reason,
   on)`. `setLpIdle`, `lpIdle()` and `lpUnseen()` (hidden or minimised) are the
   same outside a component.
-- `hidden` follows `visibilitychange` by itself.
+- `hidden` follows `visibilitychange` by itself. That is all an app gets
+  without an adapter: a web app that never calls `bindTauriIdle` or
+  `bindWindowIdle` never goes idle on blur, and behaves as before apart from
+  the still `online` light.
 - `bindTauriIdle(getCurrentWindow())` follows a Tauri window: `blur` 1.5 s
   after focus leaves (`LP_IDLE_BLUR_DELAY_MS`), dropped at once on return;
   `minimized` at once from `onResized` + `isMinimized()`. Typed structurally,
