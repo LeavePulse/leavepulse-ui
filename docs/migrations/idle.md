@@ -25,6 +25,11 @@ looking", and its own loops stop on it.
   the kit does not depend on `@tauri-apps/api`. Without a window it falls back
   to `bindWindowIdle()`, which does the same from the browser window's
   `focus`/`blur`. Both return an unbind function.
+- `blur` cannot stick after a lost focus event: any pointer, key or wheel
+  input in the document clears it at once (and starts the delay over if the
+  window still lacks the focus), so does the page becoming visible with the
+  focus, and while it is on, `document.hasFocus()` is checked every 2 s
+  (`LP_IDLE_FOCUS_CHECK_MS`).
 - `user` is the app's own power saving switch: `setIdle("user", true)`.
 
 Desktop apps: close to the tray with `hide()` (or destroy the webview), never

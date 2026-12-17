@@ -104,3 +104,33 @@ test("a glow ring turns only on screen and while awake; what it wraps keeps movi
   await expect.poll(() => ring(page, "card-glow")).toEqual(["paused"])
   expect(await playState(page, "inner")).toBe("running")
 })
+
+test("idle cannot stick when the focus comes back without a focus event", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=idle")
+  // The window really has the focus; only the blur event arrives, its focus never does.
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")))
+  await expect(page.getByTestId("reasons")).toHaveText("blur")
+  const since = Date.now()
+  await expect(page.getByTestId("idle")).toHaveText("awake", { timeout: 3000 })
+  expect(Date.now() - since).toBeLessThan(2600)
+})
+
+test("any input wakes a blurred window at once; still unfocused, it goes idle again after the delay", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=idle")
+  await page.evaluate(() => {
+    document.hasFocus = () => false
+    window.dispatchEvent(new Event("blur"))
+  })
+  await expect(page.getByTestId("reasons")).toHaveText("blur")
+  await page.mouse.move(40, 40)
+  await expect(page.getByTestId("idle")).toHaveText("awake", { timeout: 100 })
+  await expect(page.getByTestId("reasons")).toHaveText("blur", { timeout: 2500 })
+  await page.keyboard.press("Shift")
+  await expect(page.getByTestId("idle")).toHaveText("awake", { timeout: 100 })
+  await expect(page.getByTestId("reasons")).toHaveText("blur", { timeout: 2500 })
+  // The focus is back, its event lost: the periodic look notices.
+  await page.evaluate(() => (document.hasFocus = () => true))
+  await expect(page.getByTestId("idle")).toHaveText("awake", { timeout: 2500 })
+  await page.waitForTimeout(2000)
+  await expect(page.getByTestId("idle")).toHaveText("awake")
+})

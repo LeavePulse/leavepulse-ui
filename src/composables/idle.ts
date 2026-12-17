@@ -89,18 +89,57 @@ export function useLpIdle(): UseLpIdle {
   return { idle: readonly(idle), reasons: readonly(reasons) as Readonly<Ref<ReadonlySet<LpIdleReason>>>, setIdle: setLpIdle }
 }
 
-/* Focus that leaves for longer than the delay counts; any return is at once. */
+/** How often a window marked unfocused checks whether it has the focus back after all. */
+export const LP_IDLE_FOCUS_CHECK_MS = 2000
+const INPUT = ["pointerdown", "pointermove", "keydown", "wheel"] as const
+
+/*
+ * Focus that leaves for longer than the delay counts; any return is at once.
+ * Idle must never stick when a focus event goes missing (a shell that does
+ * not send one, a dialog of the system in between), so three more ways back:
+ * any input in the document (someone is plainly here; if the window still
+ * lacks the focus, the delay starts over), the page becoming visible, and,
+ * while `blur` is on, a look at `document.hasFocus()` every 2 s.
+ */
 function focusFollower() {
   let timer: ReturnType<typeof setTimeout> | undefined
+  let check: ReturnType<typeof setInterval> | undefined
+  const hasFocus = () => typeof document !== "undefined" && document.hasFocus()
+  const away = () => {
+    clearInterval(check)
+    check = undefined
+    setLpIdle("blur", true)
+    check = setInterval(() => hasFocus() && focused(true), LP_IDLE_FOCUS_CHECK_MS)
+  }
+  function focused(on: boolean) {
+    clearTimeout(timer)
+    timer = undefined
+    if (on) {
+      clearInterval(check)
+      check = undefined
+      setLpIdle("blur", false)
+    } else timer = setTimeout(away, LP_IDLE_BLUR_DELAY_MS)
+  }
+  const onInput = () => {
+    if (!reasons.value.has("blur") && !timer) return
+    focused(true)
+    if (!hasFocus()) focused(false)
+  }
+  const onVisible = () => document.visibilityState === "visible" && hasFocus() && focused(true)
+  if (typeof document !== "undefined") {
+    for (const type of INPUT) document.addEventListener(type, onInput, { capture: true, passive: true })
+    document.addEventListener("visibilitychange", onVisible)
+  }
   return {
-    focused(on: boolean) {
-      clearTimeout(timer)
-      timer = undefined
-      if (on) setLpIdle("blur", false)
-      else timer = setTimeout(() => setLpIdle("blur", true), LP_IDLE_BLUR_DELAY_MS)
-    },
+    focused,
     stop() {
       clearTimeout(timer)
+      clearInterval(check)
+      timer = check = undefined
+      if (typeof document !== "undefined") {
+        for (const type of INPUT) document.removeEventListener(type, onInput, { capture: true })
+        document.removeEventListener("visibilitychange", onVisible)
+      }
       setLpIdle("blur", false)
     },
   }
