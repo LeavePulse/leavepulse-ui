@@ -61,3 +61,6 @@ by minimising: a minimised WebKitGTK window keeps painting.
   LpTour's try ring and LpQrScanner's scan line. LpLoader and the progress
   sweep of LpLoader `bar` and LpActivityLine keep running until the window is
   hidden or minimised.
+- The sound engine suspends its AudioContext 3 s after the last sound ends
+  (`SOUND_SLEEP_MS`) and at once when the window goes idle; the next sound
+  resumes it and still plays.

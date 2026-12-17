@@ -1,3 +1,5 @@
+import { watch } from "vue"
+import { lpIdle } from "../composables/idle"
 import type { PackSound, Voice } from "./patches"
 
 /*
@@ -10,11 +12,36 @@ import type { PackSound, Voice } from "./patches"
  * with no space around it reads as a click in the ear, not as an object), a
  * gentle lowpass that takes the edge off, and a compressor that keeps sounds
  * landing on top of each other from clipping.
+ *
+ * A running context keeps an audio thread awake (about 20 wakeups a second
+ * in WebKitGTK) even in silence, so it is suspended a few seconds after the
+ * last sound ends, and at once when the window goes idle; the next sound
+ * resumes it.
  */
 let ctx: AudioContext | null = null
 let noise: AudioBuffer | null = null
 let room: AudioBuffer | null = null
 const buses = new Map<string, AudioNode>()
+
+/** Silence after the last sound before the context is suspended. */
+export const SOUND_SLEEP_MS = 3000
+let sleepTimer: ReturnType<typeof setTimeout> | undefined
+let quietAt = 0
+/* Suspended by us rather than waiting for a gesture: resuming is quick, so a sound asked for meanwhile still plays. */
+let asleep = false
+
+function sleep() {
+  clearTimeout(sleepTimer)
+  if (ctx?.state !== "running") return
+  asleep = true
+  void ctx.suspend().catch(() => {})
+}
+
+function sleepAfter(c: AudioContext, endsAt: number) {
+  quietAt = Math.max(quietAt, endsAt)
+  clearTimeout(sleepTimer)
+  sleepTimer = setTimeout(sleep, Math.max(0, quietAt - c.currentTime) * 1000 + SOUND_SLEEP_MS)
+}
 
 function context(): AudioContext | null {
   if (ctx) return ctx
@@ -30,9 +57,11 @@ function context(): AudioContext | null {
   }
   // A context made before any gesture starts suspended: the first press or key wakes it, so the sound that press makes is heard.
   const wake = () => {
-    if (ctx?.state === "suspended") void ctx.resume().catch(() => {})
+    const c = ctx
+    if (c?.state === "suspended") void c.resume().then(() => sleepAfter(c, c.currentTime), () => {})
   }
   for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, wake, { capture: true, once: true, passive: true })
+  watch(lpIdle, (idle) => idle && sleep())
   return ctx
 }
 
@@ -107,7 +136,7 @@ function periodic(c: AudioContext, harmonics: readonly number[]): PeriodicWave {
   return wave
 }
 
-function voiceAt(c: AudioContext, out: AudioNode, voice: Voice, start: number, level: number) {
+function voiceAt(c: AudioContext, out: AudioNode, voice: Voice, start: number, level: number): number {
   const at = start + (voice.at ?? 0) / 1000
   const end = at + voice.dur / 1000
   const attack = Math.min((voice.attack ?? 8) / 1000, voice.dur / 2000)
@@ -167,6 +196,7 @@ function voiceAt(c: AudioContext, out: AudioNode, voice: Voice, start: number, l
   } else amp.connect(out)
   source.start(at)
   source.stop(end + 0.02)
+  return end + 0.02
 }
 
 /**
@@ -181,7 +211,9 @@ export function playPatch(sound: PackSound, volume: number): boolean {
     const out = bus(c, sound)
     const level = volume * volume * sound.level
     const start = c.currentTime + 0.005
-    for (const voice of sound.patch) voiceAt(c, out, voice, start, level)
+    let ends = start
+    for (const voice of sound.patch) ends = Math.max(ends, voiceAt(c, out, voice, start, level))
+    sleepAfter(c, ends)
   }
   // Not running yet: wake it and play once it is, if that is soon. Scheduling
   // on the stopped clock made voices go off together on the first click; and
@@ -190,10 +222,12 @@ export function playPatch(sound: PackSound, volume: number): boolean {
   if (c.state !== "running") {
     if (c.state !== "suspended") return false
     const asked = performance.now()
+    const late = asleep ? 500 : 150
     void c
       .resume()
       .then(() => {
-        if (performance.now() - asked < 150) schedule()
+        asleep = false
+        if (performance.now() - asked < late) schedule()
       })
       .catch(() => {})
     return false

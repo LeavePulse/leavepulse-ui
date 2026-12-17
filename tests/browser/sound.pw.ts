@@ -3,16 +3,18 @@ import { expect, test } from "./fixtures"
 /* A stand-in AudioContext that counts the voices started, so the test hears without speakers. */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { __voices: number }
+    const w = window as unknown as { __voices: number; __audio: { state: string } }
     w.__voices = 0
     const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
     const node = () => ({ connect() {}, disconnect() {} })
     class FakeContext {
       state = "running"
       currentTime = 0
+      constructor() { w.__audio = this }
+      suspend() { this.state = "suspended"; return Promise.resolve() }
       sampleRate = 8000
       destination = node()
-      resume() { return Promise.resolve() }
+      resume() { this.state = "running"; return Promise.resolve() }
       createOscillator() { return { ...node(), type: "sine", frequency: param(), setPeriodicWave() {}, start() { w.__voices++ }, stop() {} } }
       createBufferSource() { return { ...node(), buffer: null, start() { w.__voices++ }, stop() {} } }
       createBuffer(_c: number, n: number) { return { sampleRate: 8000, getChannelData: () => new Float32Array(n) } }
@@ -131,4 +133,26 @@ test("one action makes one sound: the same sound twice within 100 ms plays once"
   const mid = await voices(page)
   await page.getByRole("switch", { name: "Wi-Fi" }).click()
   await expect.poll(() => voices(page)).toBe(mid + one)
+})
+
+const audioState = (page: import("@playwright/test").Page) => page.evaluate(() => (window as unknown as { __audio?: { state: string } }).__audio?.state)
+
+test("the audio context sleeps a few seconds after the last sound, and the next sound wakes it and plays", async ({ page }) => {
+  await page.getByRole("button", { name: "Preview" }).click()
+  await expect.poll(() => voices(page)).toBeGreaterThan(0)
+  expect(await audioState(page)).toBe("running")
+  await page.waitForTimeout(1500)
+  expect(await audioState(page)).toBe("running")
+  await expect.poll(() => audioState(page), { timeout: 6000 }).toBe("suspended")
+  const before = await voices(page)
+  await page.getByRole("button", { name: "Preview" }).click()
+  await expect.poll(() => voices(page)).toBeGreaterThan(before)
+  expect(await audioState(page)).toBe("running")
+})
+
+test("the audio context sleeps at once when the window goes idle", async ({ page }) => {
+  await page.getByRole("button", { name: "Preview" }).click()
+  await expect.poll(() => voices(page)).toBeGreaterThan(0)
+  await page.getByRole("button", { name: "Save power" }).click()
+  await expect.poll(() => audioState(page), { timeout: 500 }).toBe("suspended")
 })
