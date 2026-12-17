@@ -214,6 +214,10 @@ Every shape reads one corner setting, the theme's `radiusControl`:
   or the pill under a look with `shape: "pill"` (graphite, soft), so a field
   matches the buttons beside it; `lpConfig` puts `data-lp-shape` on the
   document, a subtree with its own look sets it on its wrapper.
+- `--radius-field-wrap` (`rounded-field-wrap`): a field that wraps onto more
+  lines as it fills (LpTagsInput). It is `--radius-field` capped at half a
+  single line's height: a pill while it is one line, rounded corners once it
+  grows, never an oval.
 - `--radius-inner`, `--radius-tile` and `--radius-card` derive from the same
   control and card radii. A look or an app writes `rounded-pill` for a
   capsule, never `rounded-full`, which stays round whatever the theme says

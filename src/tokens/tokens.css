@@ -81,6 +81,11 @@
      fields): the control radius, or a pill under a look whose `shape` is
      "pill" (graphite, soft), so a field matches the buttons beside it. */
   --radius-field: var(--lp-field-radius, var(--radius-control));
+  /* A field that wraps onto more lines as it fills (tags input): round like a
+     single-line field while it is one line, but never more than half that
+     line's height, so a pill does not turn a tall field into an oval that
+     clips its own corners. */
+  --radius-field-wrap: min(var(--radius-field), calc(var(--size-control-md) / 2));
   /* Nested shapes derive from the control radius instead of fixing pixels: a
      row inside a menu, a segment, a small icon button. They match the old 6px
      and 4px at the default 8px, and follow a theme down to 0 when it squares
@@ -241,6 +246,7 @@
 [data-lp-shape="pill"] {
   --lp-field-radius: var(--radius-pill);
   --radius-field: var(--radius-pill);
+  --radius-field-wrap: min(var(--radius-pill), calc(var(--size-control-md) / 2));
 }
 
 /* ── safe areas ──────────────────────────────────

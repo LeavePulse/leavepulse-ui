@@ -129,6 +129,7 @@ const DERIVED_VARS: readonly (readonly [string, string])[] = [
   ["--radius-tile", "max(4px, calc(var(--radius-card) - 8px))"],
   ["--radius-pill", "min(var(--radius-pill-max), max(var(--radius-control), calc((var(--radius-control) - 5px) * 9999)))"],
   ["--radius-field", "var(--lp-field-radius, var(--radius-control))"],
+  ["--radius-field-wrap", "min(var(--radius-field), calc(var(--size-control-md) / 2))"],
   ["--color-node-compute", "var(--color-action)"],
   ["--color-node-transit", "var(--color-accent)"],
   ["--color-node-edge", "var(--color-brand)"],
