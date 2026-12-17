@@ -66,3 +66,18 @@ by minimising: a minimised WebKitGTK window keeps painting.
   resumes it and still plays.
 - `LpMcText` runs its 90 ms timer only while it holds obfuscated text, on
   screen, with the window awake (it ran for every instance, always).
+
+## The kit's own loops
+
+- `lpFrame(fn)`: one shared requestAnimationFrame for every endless loop,
+  stopped while idle. `lpEvery(ms, fn, { whenIdle })`: a timer that stops
+  while idle (`stop`, default), keeps its pace (`run`) or slows to a number of
+  ms. `lpFollow(measure)`: keeps something placed over a thing that can move,
+  every frame while `measure()` reports a change, four looks a second once it
+  is still, `wake()` on a scroll or resize. All return a stop function.
+- On them: LpHintLayer's dots (which also stopped re-rendering every frame),
+  the glass wallpaper of `setGlassBackdrop`, LpTour's target tracking (and its
+  viewport no longer re-renders the tour every frame), `useGamepadNav` (polled
+  only while a pad is connected and the window has focus), `useHintSystem`'s
+  1 s offer check. `useAppUpdate` retries its reload only while a version is
+  waiting, and tries at once when the window goes idle.

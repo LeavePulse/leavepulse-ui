@@ -1,3 +1,4 @@
+import { lpFollow } from "../composables/scheduler"
 /*
  * backdrop-filter capability detection.
  *
@@ -62,28 +63,40 @@ export function detectBackdropFilter(
  *
  * The copy is placed by the panel's position on screen, which overlays animate
  * and drawers drag, so while any glass panel is mounted its offset is kept in
- * CSS variables (`--lp-gx`, `--lp-gy`) once a frame. Nothing runs where the
- * real blur works or no backdrop was given.
+ * CSS variables (`--lp-gx`, `--lp-gy`): every frame while a panel moves,
+ * four looks a second while they all sit still (lpFollow), nothing while the
+ * window is idle. Nothing runs where the real blur works or no backdrop was
+ * given.
  */
 export const GLASS_BACKDROP_ATTR = "data-lp-glass-backdrop"
 
-let tracking = 0
 let observer: MutationObserver | undefined
 
-function trackPanels() {
+/* Places every panel's copy; says whether one moved, and stops when no panel is left. */
+function placePanels(): boolean {
   const panels = document.querySelectorAll<HTMLElement>(".lp-glass-overlay")
+  let moved = false
   for (const panel of panels) {
     const rect = panel.getBoundingClientRect()
     const x = `${Math.round(rect.left)}px`
     const y = `${Math.round(rect.top)}px`
-    if (panel.style.getPropertyValue("--lp-gx") !== x) panel.style.setProperty("--lp-gx", x)
-    if (panel.style.getPropertyValue("--lp-gy") !== y) panel.style.setProperty("--lp-gy", y)
+    if (panel.style.getPropertyValue("--lp-gx") !== x) {
+      panel.style.setProperty("--lp-gx", x)
+      moved = true
+    }
+    if (panel.style.getPropertyValue("--lp-gy") !== y) {
+      panel.style.setProperty("--lp-gy", y)
+      moved = true
+    }
   }
-  tracking = panels.length ? requestAnimationFrame(trackPanels) : 0
+  if (!panels.length) follower.stop()
+  return moved
 }
 
+const follower = lpFollow(placePanels)
+
 function startTracking() {
-  if (!tracking && document.querySelector(".lp-glass-overlay")) tracking = requestAnimationFrame(trackPanels)
+  if (document.querySelector(".lp-glass-overlay")) follower.wake()
 }
 
 /**
@@ -105,6 +118,7 @@ export function setGlassBackdrop(
     root.style.removeProperty("--lp-glass-backdrop-filter")
     observer?.disconnect()
     observer = undefined
+    follower.stop()
     return
   }
   root.setAttribute(GLASS_BACKDROP_ATTR, "")

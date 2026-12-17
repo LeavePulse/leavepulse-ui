@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, type MaybeRefOrGetter, toValue } from "vue"
 import { focusableIn, nextInDirection, type Direction } from "./spatialNav"
 import { scrollParent } from "./scroll"
+import { lpFrame } from "./scheduler"
 
 /*
  * A game controller driving the interface: the D-pad and the left stick move
@@ -13,6 +14,10 @@ import { scrollParent } from "./scroll"
  * While a controller is in use the root carries `data-input="gamepad"`, so
  * focus can be drawn more boldly than for a mouse; touching the mouse, the
  * screen or the keyboard takes it off again.
+ *
+ * The pad is read every frame only while one is connected and the window has
+ * focus (the browser hands a pad's input to the focused window alone), on the
+ * kit's shared frame, so it also stops while the window is idle.
  */
 
 export interface UseGamepadNavOptions {
@@ -42,7 +47,8 @@ const OPEN_DIALOG = "[role=dialog][data-state=open], [role=alertdialog][data-sta
 export function useGamepadNav(options: UseGamepadNavOptions = {}) {
   /** A controller is connected. */
   const connected = ref(false)
-  let frame = 0
+  let stopPolling: (() => void) | undefined
+  let focused = false
   const held = new Map<string, number>()
 
   function enabled() {
@@ -129,7 +135,6 @@ export function useGamepadNav(options: UseGamepadNavOptions = {}) {
   }
 
   function poll(now: number) {
-    frame = requestAnimationFrame(poll)
     if (!enabled() || document.hidden) return
     const pad = [...navigator.getGamepads()].find((entry) => entry?.connected && entry.mapping === "standard")
     if (!pad) return
@@ -151,10 +156,27 @@ export function useGamepadNav(options: UseGamepadNavOptions = {}) {
     if (held.size > before || scrollX || scrollY) markGamepad()
   }
 
+  function sync() {
+    const want = connected.value && focused
+    if (want) stopPolling ??= lpFrame(poll)
+    else {
+      stopPolling?.()
+      stopPolling = undefined
+    }
+  }
+
   function onConnect() {
     connected.value = [...navigator.getGamepads()].some((entry) => entry?.connected)
-    cancelAnimationFrame(frame)
-    if (connected.value) frame = requestAnimationFrame(poll)
+    sync()
+  }
+
+  const onFocus = () => {
+    focused = true
+    sync()
+  }
+  const onBlur = () => {
+    focused = false
+    sync()
   }
 
   function onOtherInput(event: Event) {
@@ -167,15 +189,21 @@ export function useGamepadNav(options: UseGamepadNavOptions = {}) {
     if (typeof navigator === "undefined" || !("getGamepads" in navigator)) return
     window.addEventListener("gamepadconnected", onConnect)
     window.addEventListener("gamepaddisconnected", onConnect)
+    window.addEventListener("focus", onFocus)
+    window.addEventListener("blur", onBlur)
+    focused = document.hasFocus()
     window.addEventListener("pointerdown", onOtherInput, { capture: true, passive: true })
     window.addEventListener("keydown", onOtherInput, { capture: true, passive: true })
     onConnect()
   })
 
   onBeforeUnmount(() => {
-    cancelAnimationFrame(frame)
+    stopPolling?.()
+    stopPolling = undefined
     window.removeEventListener("gamepadconnected", onConnect)
     window.removeEventListener("gamepaddisconnected", onConnect)
+    window.removeEventListener("focus", onFocus)
+    window.removeEventListener("blur", onBlur)
     window.removeEventListener("pointerdown", onOtherInput, { capture: true })
     window.removeEventListener("keydown", onOtherInput, { capture: true })
   })

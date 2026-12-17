@@ -71,6 +71,7 @@ import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { durationToken, prefersReducedMotion } from "../composables/easing"
 import { hints } from "../composables/useHints"
+import { lpFrame } from "../composables/scheduler"
 import { useHotkeys } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -157,7 +158,7 @@ const ready = ref(false)
 const gliding = ref(false)
 const cleanups: (() => void)[] = []
 const leaving: (() => void)[] = []
-let frame = 0
+let stopTracking: (() => void) | undefined
 let token = 0
 let glide = 0
 let direction = 1
@@ -283,7 +284,10 @@ function glideTo(el: Element | null) {
 let shownRaw: TourStep["target"] = undefined
 
 function measure() {
-  viewport.value = { width: win().innerWidth, height: win().innerHeight }
+  const width = win().innerWidth
+  const height = win().innerHeight
+  // Replaced only on a change: a new object every frame re-rendered the tour 60 times a second.
+  if (viewport.value.width !== width || viewport.value.height !== height) viewport.value = { width, height }
   const el = target.value
   if (!el) {
     box.value = null
@@ -301,9 +305,9 @@ function measure() {
   }
 }
 
+// Follows the target every frame while the tour is open, on the kit's shared frame (stops while the window is idle).
 function track() {
-  measure()
-  frame = requestAnimationFrame(track)
+  stopTracking ??= lpFrame(measure)
 }
 
 async function show(): Promise<void> {
@@ -389,8 +393,8 @@ function leave() {
 function end() {
   token++
   leave()
-  cancelAnimationFrame(frame)
-  frame = 0
+  stopTracking?.()
+  stopTracking = undefined
   clearTimeout(glide)
   sampled.value = false
   target.value = null
@@ -424,7 +428,7 @@ watch(
       radius.value = controlRadius()
       doc().addEventListener("click", onTargetClick, true)
       doc().addEventListener("contextmenu", onTargetClick, true)
-      frame ||= requestAnimationFrame(track)
+      track()
       void show()
     } else {
       doc().removeEventListener("click", onTargetClick, true)

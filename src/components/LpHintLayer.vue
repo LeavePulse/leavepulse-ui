@@ -21,6 +21,7 @@ export interface HintNote {
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui"
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { hints } from "../composables/useHints"
+import { lpFollow } from "../composables/scheduler"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { PANEL_FIT, PANEL_SURFACE, POPOVER_ANIM } from "./dropdown"
@@ -77,23 +78,41 @@ const shown = computed(() => props.fresh.filter((id) => hints.present(id) && pro
 const spots = ref<{ id: string; x: number; y: number }[]>([])
 const openId = ref<string | null>(null)
 const anchor = shallowRef<Element | null>(null)
-let frame = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
-function place() {
-  spots.value = shown.value.flatMap((id) => {
+/*
+ * The dots follow their controls (lpFollow): every frame while things move,
+ * a scroll or a resize wakes it, and over a still page a look four times a
+ * second, nothing while the window is idle. Spots are replaced only when one
+ * moved, so a still frame renders nothing.
+ */
+function measure(): boolean {
+  const next = shown.value.flatMap((id) => {
     const el = hints.element(id)
     if (!el) return []
     const r = el.getBoundingClientRect()
     return r.width || r.height ? [{ id, x: r.right, y: r.top }] : []
   })
-  frame = shown.value.length ? requestAnimationFrame(place) : 0
+  const now = spots.value
+  if (next.length === now.length && next.every((s, i) => s.id === now[i]!.id && s.x === now[i]!.x && s.y === now[i]!.y)) return false
+  spots.value = next
+  return true
 }
+
+const follower = lpFollow(measure)
+const follow = () => shown.value.length && follower.wake()
+const halt = follower.stop
 
 watch(
   shown,
   (ids) => {
-    if (ids.length && !frame) frame = requestAnimationFrame(place)
+    if (ids.length) {
+      measure()
+      follow()
+    } else {
+      halt()
+      spots.value = []
+    }
     if (openId.value && !ids.includes(openId.value)) openId.value = null
   },
   { immediate: true },
@@ -116,7 +135,11 @@ function read() {
 
 let off: (() => void)[] = []
 onMounted(() => {
+  window.addEventListener("scroll", follow, { capture: true, passive: true })
+  window.addEventListener("resize", follow, { passive: true })
   off = [
+    () => window.removeEventListener("scroll", follow, { capture: true }),
+    () => window.removeEventListener("resize", follow),
     hints.on("hover", (id) => {
       if (shown.value.includes(id)) reveal(id)
     }),
@@ -130,7 +153,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  cancelAnimationFrame(frame)
+  halt()
   clearTimeout(timer)
   for (const stop of off) stop()
 })

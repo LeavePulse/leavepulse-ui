@@ -1,5 +1,7 @@
-import { onScopeDispose, readonly, ref, type Ref } from "vue"
+import { onScopeDispose, readonly, ref, watch, type Ref } from "vue"
 import { prefersReducedMotion } from "./easing"
+import { lpIdle } from "./idle"
+import { lpEvery } from "./scheduler"
 
 /*
  * A new build is out and every open tab should run it, without anyone losing
@@ -163,13 +165,22 @@ export function useAppUpdate(options: AppUpdateOptions): AppUpdate {
   for (const name of INPUT_EVENTS) window.addEventListener(name, onInput, { passive: true, capture: true })
   document.addEventListener("visibilitychange", onVisibility)
   const every = options.everyMs ?? 5 * 60_000
-  const tick = setInterval(attempt, 5_000)
+  // Retrying the reload only matters once a version is waiting; the window
+  // going idle is a good moment for it, so the retry keeps its pace then.
+  let stopTick: (() => void) | undefined
+  const stopPending = watch(pending, (on) => {
+    stopTick?.()
+    stopTick = on ? lpEvery(5_000, attempt, { whenIdle: "run" }) : undefined
+  })
+  const stopIdle = watch(lpIdle, (idle) => idle && attempt())
   if (every > 0) timer = setInterval(() => void check(), every)
 
   onScopeDispose(() => {
     for (const name of INPUT_EVENTS) window.removeEventListener(name, onInput, { capture: true })
     document.removeEventListener("visibilitychange", onVisibility)
-    clearInterval(tick)
+    stopPending()
+    stopIdle()
+    stopTick?.()
     if (timer) clearInterval(timer)
   })
 

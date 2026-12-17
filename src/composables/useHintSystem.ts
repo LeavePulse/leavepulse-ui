@@ -7,6 +7,7 @@ import { RANK, hintKey, localHintStorage, mergeHintRecord, type HintDelta, type 
 import type { HintTip } from "./hintTips"
 import { isTextEntry } from "./textEntry"
 import { hints } from "./useHints"
+import { lpEvery } from "./scheduler"
 
 // The system's parts live beside it; re-exported so this stays the one import.
 export { HINT_SIGNALS, noteContextTarget, noteDropzone, noteHotkeyTarget } from "./hintSignals"
@@ -467,14 +468,15 @@ export function createHintSystem(options: HintSystemOptions) {
     const stopNavigate = watch(options.page, (page, previous) => {
       if (previous !== undefined && page !== previous) record(signalKey(HINT_SIGNALS.navigate), { add: 1 })
     })
-    const poll = setInterval(() => {
+    // Offers wait for someone to see them: the check stops while the window is idle.
+    const stopPoll = lpEvery(1000, () => {
       try {
         considerOffer()
       } catch (error) {
         console.warn("[hints] disabled after an error:", error)
         stop()
       }
-    }, 1000)
+    })
     window.addEventListener("pagehide", flushOnLeave)
     stops = [
       stopPage,
@@ -483,7 +485,7 @@ export function createHintSystem(options: HintSystemOptions) {
         if (features[id]) record(featureKey(id), { state: "used", add: 1 })
         if (id.startsWith("lp.") || !features[id]) record(signalKey(id), { add: 1 })
       }),
-      () => clearInterval(poll),
+      stopPoll,
       () => window.removeEventListener("pagehide", flushOnLeave),
     ]
   }
