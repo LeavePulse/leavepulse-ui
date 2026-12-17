@@ -64,3 +64,5 @@ by minimising: a minimised WebKitGTK window keeps painting.
 - The sound engine suspends its AudioContext 3 s after the last sound ends
   (`SOUND_SLEEP_MS`) and at once when the window goes idle; the next sound
   resumes it and still plays.
+- `LpMcText` runs its 90 ms timer only while it holds obfuscated text, on
+  screen, with the window awake (it ran for every instance, always).

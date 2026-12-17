@@ -17,7 +17,8 @@ export type McTextPart = "root" | "run" | "raw"
  * `surface` gives it the game's dark backdrop. Obfuscated text holds still
  * under reduced motion.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { useInView } from "../composables/useInView"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { readMcText, type McMarkup, type McRun } from "./mcText"
 
@@ -59,16 +60,22 @@ function styleOf(r: McRun): Record<string, string> {
 }
 
 // Obfuscated runs: every character changes a few times a second, as in game.
+// The timer runs only while there is such a run on screen and the window is
+// not idle: text without one has nothing to change.
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$%&?@"
 const tick = ref(0)
 const hasObfuscated = computed(() => runs.value.some((r) => r.style.obfuscated))
+const { el: root, inView } = useInView()
+const still = ref(true)
+onMounted(() => (still.value = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches))
 let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
-  timer = setInterval(() => {
-    if (hasObfuscated.value) tick.value++
-  }, 90)
-})
+watch(
+  () => hasObfuscated.value && inView.value && !still.value,
+  (run) => {
+    clearInterval(timer)
+    timer = run ? setInterval(() => tick.value++, 90) : undefined
+  },
+)
 onBeforeUnmount(() => clearInterval(timer))
 function shown(r: McRun): string {
   if (!r.style.obfuscated) return r.text
@@ -78,5 +85,5 @@ function shown(r: McRun): string {
 </script>
 
 <template>
-  <span :class="ui.root" data-part="root"><template v-for="(r, i) in runs" :key="i"><span v-if="r.raw" :class="ui.raw" :title="r.text" data-part="raw">{{ r.text }}</span><span v-else :class="ui.run" :style="styleOf(r)" :aria-hidden="r.style.obfuscated ? 'true' : undefined" data-part="run">{{ shown(r) }}</span></template></span>
+  <span ref="root" :class="ui.root" data-part="root"><template v-for="(r, i) in runs" :key="i"><span v-if="r.raw" :class="ui.raw" :title="r.text" data-part="raw">{{ r.text }}</span><span v-else :class="ui.run" :style="styleOf(r)" :aria-hidden="r.style.obfuscated ? 'true' : undefined" data-part="run">{{ shown(r) }}</span></template></span>
 </template>
