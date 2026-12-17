@@ -250,7 +250,7 @@ function onSearchKeydown(event: KeyboardEvent) {
 }
 
 /* --- more --- */
-const { el: sentinel, inView } = useInView({ rootMargin: "240px" })
+const { el: sentinel, inView } = useInView({ rootMargin: "240px", idle: false })
 const canLoadMore = computed(() => props.hasMore && !props.loading && !props.loadingMore && !props.error)
 watch([inView, canLoadMore], ([seen, can]) => {
   if (props.infinite && seen && can) emit("loadMore")

@@ -781,6 +781,8 @@ export { useScramble } from "./composables/useScramble"
 export type { UseScramble, UseScrambleOptions } from "./composables/useScramble"
 export { useInView } from "./composables/useInView"
 export type { UseInView } from "./composables/useInView"
+export { bindTauriIdle, bindWindowIdle, LP_IDLE_BLUR_DELAY_MS, lpIdle, lpUnseen, setLpIdle, useLpIdle } from "./composables/idle"
+export type { LpIdleReason, TauriIdleWindow, UseLpIdle } from "./composables/idle"
 export {
   graphemes,
   planScramble,

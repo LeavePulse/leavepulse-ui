@@ -1,0 +1,41 @@
+# Idle: nothing loops while nobody is looking
+
+No API was removed. What changes on its own is listed under "Defaults that
+changed"; the rest is new and opt-in.
+
+## Why
+
+WebKitGTK on Wayland keeps a minimised or unfocused window `visible`, so every
+endless animation keeps the compositor at the frame rate: one 8px pulse costs
+about 4% of a core and 450 wakeups a second across the web and UI processes.
+A browser only stops a hidden tab. The kit now has one switch for "nobody is
+looking", and its own loops stop on it.
+
+## The switch
+
+- `html[data-lp-idle]` lists the reasons on: `hidden`, `blur`, `minimized`,
+  `user`. The kit sets it; apps read it, they do not write it.
+- `useLpIdle()` gives `idle` (any reason on), `reasons` and `setIdle(reason,
+  on)`. `setLpIdle`, `lpIdle()` and `lpUnseen()` (hidden or minimised) are the
+  same outside a component.
+- `hidden` follows `visibilitychange` by itself.
+- `bindTauriIdle(getCurrentWindow())` follows a Tauri window: `blur` 1.5 s
+  after focus leaves (`LP_IDLE_BLUR_DELAY_MS`), dropped at once on return;
+  `minimized` at once from `onResized` + `isMinimized()`. Typed structurally,
+  the kit does not depend on `@tauri-apps/api`. Without a window it falls back
+  to `bindWindowIdle()`, which does the same from the browser window's
+  `focus`/`blur`. Both return an unbind function.
+- `user` is the app's own power saving switch: `setIdle("user", true)`.
+
+Desktop apps: close to the tray with `hide()` (or destroy the webview), never
+by minimising: a minimised WebKitGTK window keeps painting.
+
+## What idle does
+
+- Elements marked `data-lp-ambient` (and everything inside) pause their CSS
+  animations for any reason. Mark your own decorative loops the same way.
+- `hidden` and `minimized` pause every CSS animation, loaders of real work
+  too. While the window is merely unfocused, those keep running.
+- `data-lp-paused` pauses a subtree for a component's own reason.
+- `useInView` reports out of view while idle. `useInView({ idle: false })`
+  only counts a hidden page (LpResultList's load-more sentinel uses it).

@@ -1,5 +1,6 @@
 import { nodeWindow } from "./realm"
-import { onBeforeUnmount, ref, watch, type Ref } from "vue"
+import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue"
+import { lpIdle, useLpIdle } from "./idle"
 
 /*
  * "Is this element on screen RIGHT NOW, in a tab someone is looking at?"
@@ -9,6 +10,11 @@ import { onBeforeUnmount, ref, watch, type Ref } from "vue"
  * or a typewriter cycling in a background tab spends frames and battery on
  * nothing, and on a dashboard of them that adds up. So this flips both ways,
  * and the loop pauses while it is false.
+ *
+ * The window going idle (composables/idle.ts: hidden, minimised, unfocused
+ * for a while, or the app's power saving) counts as out of view too, unless
+ * `idle: false`: then only a hidden page does, for work that is not a show
+ * (loading the next page of a list).
  *
  * Without IntersectionObserver (old WebKitGTK, tests) the element counts as on
  * screen: better a loop that runs than one that never starts.
@@ -20,20 +26,16 @@ export interface UseInView {
   inView: Ref<boolean>
 }
 
-export function useInView(options: { rootMargin?: string; threshold?: number } = {}): UseInView {
+export function useInView(options: { rootMargin?: string; threshold?: number; idle?: boolean } = {}): UseInView {
   const el = ref<Element | null>(null)
   const intersecting = ref(typeof IntersectionObserver === "undefined")
-  const pageVisible = ref(typeof document === "undefined" || document.visibilityState === "visible")
+  const { reasons } = useLpIdle()
+  const resting = computed(() => (options.idle === false ? reasons.value.has("hidden") : lpIdle()))
   const inView = ref(false)
   let observer: IntersectionObserver | null = null
 
-  const sync = () => (inView.value = intersecting.value && pageVisible.value)
-  const onVisibility = () => {
-    pageVisible.value = document.visibilityState === "visible"
-    sync()
-  }
-
-  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility)
+  const sync = () => (inView.value = intersecting.value && !resting.value)
+  watch(resting, sync)
 
   watch(
     el,
@@ -53,10 +55,7 @@ export function useInView(options: { rootMargin?: string; threshold?: number } =
     { immediate: true, flush: "post" },
   )
 
-  onBeforeUnmount(() => {
-    observer?.disconnect()
-    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility)
-  })
+  onBeforeUnmount(() => observer?.disconnect())
 
   return { el, inView }
 }

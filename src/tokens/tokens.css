@@ -557,6 +557,38 @@
 }
 
 /*
+ * Idle (composables/idle.ts): nobody is looking, so nothing loops.
+ *
+ * A decorative endless animation is marked `data-lp-ambient` (on itself or an
+ * ancestor) and pauses for any reason: an unfocused window still shows it, but
+ * nobody is watching a sheen. Loaders of real work are not marked, they keep
+ * running while the window is on screen, and pause with everything else only
+ * when it is hidden or minimised. `data-lp-paused` pauses a subtree for a
+ * component's own reason (scrolled out of view). Paused keeps the phase, and
+ * animations share the document's clock, so pulses resume in step.
+ */
+:root[data-lp-idle] [data-lp-ambient],
+:root[data-lp-idle] [data-lp-ambient]::before,
+:root[data-lp-idle] [data-lp-ambient]::after,
+:root[data-lp-idle] [data-lp-ambient] *,
+:root[data-lp-idle] [data-lp-ambient] *::before,
+:root[data-lp-idle] [data-lp-ambient] *::after,
+[data-lp-paused],
+[data-lp-paused]::before,
+[data-lp-paused]::after,
+[data-lp-paused] *,
+[data-lp-paused] *::before,
+[data-lp-paused] *::after,
+:root[data-lp-idle~="hidden"] *,
+:root[data-lp-idle~="hidden"] *::before,
+:root[data-lp-idle~="hidden"] *::after,
+:root[data-lp-idle~="minimized"] *,
+:root[data-lp-idle~="minimized"] *::before,
+:root[data-lp-idle~="minimized"] *::after {
+  animation-play-state: paused !important;
+}
+
+/*
  * Lightbox. The image grows in from slightly under full size so opening reads as
  * the picture coming toward you rather than a panel appearing; the exit is
  * shorter and on an accelerating curve, since a dismissal shouldn't be savoured.
