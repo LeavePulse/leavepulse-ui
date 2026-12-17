@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from "vue"
+import { onBeforeUnmount, ref } from "vue"
+import LpStatus from "../../src/components/LpStatus.vue"
+import type { StatusKind } from "../../src/components/status"
 import { bindWindowIdle, useLpIdle } from "../../src/composables/idle"
 import { useInView } from "../../src/composables/useInView"
 
@@ -7,6 +9,7 @@ const { idle, reasons, setIdle } = useLpIdle()
 const { el: watched, inView } = useInView()
 const { el: loading, inView: loadingSeen } = useInView({ idle: false })
 const unbind = bindWindowIdle()
+const server = ref<StatusKind>("online")
 onBeforeUnmount(unbind)
 </script>
 
@@ -23,6 +26,12 @@ onBeforeUnmount(unbind)
     <span data-lp-ambient data-testid="ambient" class="idle-spin inline-block size-4 bg-brand" />
     <span data-testid="work" class="idle-spin inline-block size-4 bg-brand" />
     <span data-lp-paused data-testid="held" class="idle-spin inline-block size-4 bg-brand" />
+    <div class="flex items-center gap-2">
+      <LpStatus :state="server" data-testid="status" />
+      <button type="button" @click="server = 'starting'">Start</button>
+      <button type="button" @click="server = 'online'">Up</button>
+      <button type="button" @click="server = 'down'">Fail</button>
+    </div>
     <span ref="watched" data-testid="watched">{{ inView ? "in view" : "out of view" }}</span>
     <span ref="loading" data-testid="loading">{{ loadingSeen ? "in view" : "out of view" }}</span>
   </div>

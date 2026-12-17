@@ -20799,7 +20799,7 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "undefined",
-    "description": "Overrides whether the light pulses."
+    "description": "Overrides whether the light keeps pulsing. By default `starting` and\n`down` do, and arriving at `online` gives three pulses, then rest;\n`false` also drops those."
    },
    {
     "name": "variant",

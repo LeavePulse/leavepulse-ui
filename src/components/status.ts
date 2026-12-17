@@ -17,16 +17,22 @@ export type StatusKind =
 export interface StatusLook {
   tone: MeterTone
   /**
-   * Whether the light breathes. Reserved for states that are LIVE (online:
-   * something is answering right now) or IN MOTION (starting: it will not stay
-   * like this) or demand attention (down). A pulse on every row would make the
-   * pulse mean nothing, so steady states stay still.
+   * Whether the light keeps breathing. Reserved for states IN MOTION
+   * (starting: it will not stay like this) or that demand attention (down).
+   * A pulse on every row would make the pulse mean nothing, so steady states
+   * stay still, online included: it is where things are meant to rest.
    */
   pulse: boolean
+  /**
+   * Pulses given on arriving at this state from another one, then rest:
+   * "it just came up" is news, "it is up" is not. Not on mount, so a page of
+   * servers that are simply online loads still.
+   */
+  arrive?: number
 }
 
 export const STATUS_LOOK: Record<StatusKind, StatusLook> = {
-  online: { tone: "ok", pulse: true },
+  online: { tone: "ok", pulse: false, arrive: 3 },
   offline: { tone: "neutral", pulse: false },
   degraded: { tone: "warning", pulse: false },
   down: { tone: "danger", pulse: true },

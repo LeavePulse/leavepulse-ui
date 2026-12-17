@@ -19,7 +19,7 @@ export type StatusPart = "root" | "light" | "halo" | "dot" | "label"
  * a change of state (starting → online) reads as one thing changing: the light
  * crossfades, the word rolls, the pulse starts or stops.
  */
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -38,7 +38,11 @@ const props = withDefaults(
     label?: string
     /** Overrides the state's tone, for an app whose "offline" is an alarm rather than a rest state. */
     tone?: MeterTone
-    /** Overrides whether the light pulses. */
+    /**
+     * Overrides whether the light keeps pulsing. By default `starting` and
+     * `down` do, and arriving at `online` gives three pulses, then rest;
+     * `false` also drops those.
+     */
     pulse?: boolean
     /**
      * `inline` (default) is a light and a word in running text or a table cell;
@@ -78,6 +82,24 @@ const names = useLabels<Record<StatusKind, string>>("status", STATUS_LABELS, () 
 const look = computed(() => STATUS_LOOK[props.state] ?? STATUS_LOOK.unknown)
 const tone = computed(() => props.tone ?? look.value.tone)
 const pulsing = computed(() => props.pulse ?? look.value.pulse)
+
+/*
+ * Arriving at a state with `arrive` pulses (online) plays them once, then the
+ * light rests: an endless pulse keeps a desktop window drawing every frame.
+ * A fresh halo (by key) for each arrival restarts the count.
+ */
+const arrivals = ref(0)
+const arriving = ref(false)
+watch(
+  () => props.state,
+  (now, before) => {
+    if (now === before || props.pulse === false) return
+    arriving.value = !!STATUS_LOOK[now]?.arrive
+    if (arriving.value) arrivals.value++
+  },
+)
+const haloClass = computed(() => (pulsing.value ? "lp-status-halo--on" : arriving.value ? "lp-status-halo--arrive" : "opacity-0"))
+const arriveCount = computed(() => look.value.arrive ?? 0)
 const word = computed(() => props.label ?? names.value[props.state] ?? props.state)
 
 const { host, tabindex, mark, ring } = useReadingMenu({
@@ -146,9 +168,12 @@ const chipUi = computed(() => ({
       <!-- The halo is the same colour as the light and scales out from it, so
            it stays in step with a tone change instead of lagging a beat. -->
       <span
-        :class="[ui.halo, pulsing ? 'lp-status-halo--on' : 'opacity-0']"
+        :key="arrivals"
+        :class="[ui.halo, haloClass]"
         data-part="halo"
-        :style="{ backgroundColor: TONE_COLOR[tone] }"
+        data-lp-ambient
+        :style="{ backgroundColor: TONE_COLOR[tone], '--lp-status-arrive': arriveCount }"
+        @animationend="arriving = false"
       />
       <span
         :class="ui.dot"
@@ -182,9 +207,14 @@ const chipUi = computed(() => ({
 .lp-status-halo--on {
   animation: lp-halo 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
+/* Holds the last frame (scale out, opacity 0), so the halo rests unseen. */
+.lp-status-halo--arrive {
+  animation: lp-halo 2s cubic-bezier(0, 0, 0.2, 1) var(--lp-status-arrive, 3) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-status-halo--on {
+  .lp-status-halo--on,
+  .lp-status-halo--arrive {
     animation: none;
     opacity: 0;
   }

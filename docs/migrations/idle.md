@@ -39,3 +39,12 @@ by minimising: a minimised WebKitGTK window keeps painting.
 - `data-lp-paused` pauses a subtree for a component's own reason.
 - `useInView` reports out of view while idle. `useInView({ idle: false })`
   only counts a hidden page (LpResultList's load-more sentinel uses it).
+
+## Defaults that changed
+
+- `LpStatus` `online` no longer pulses forever. Arriving at `online` from
+  another state gives three pulses, then the light rests; a status mounted
+  already online is still. `starting` and `down` keep pulsing. `STATUS_LOOK`
+  gains `arrive` (pulses on arrival); `pulse: true` on the component still
+  forces the endless pulse, `pulse: false` drops the arrival too. The halo is
+  `data-lp-ambient`.

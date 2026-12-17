@@ -11565,7 +11565,7 @@ Props:
 - state: StatusKind
 - label?: string — The word shown, when the state's own name is not the right one ("Ready", "In a match").
 - tone?: MeterTone — Overrides the state's tone, for an app whose "offline" is an alarm rather than a rest state.
-- pulse?: boolean = undefined — Overrides whether the light pulses.
+- pulse?: boolean = undefined — Overrides whether the light keeps pulsing. By default `starting` and `down` do, and arriving at `online` gives three pulses, then rest; `false` also drops those.
 - variant?: "inline" | "pill" = "inline" — `inline` (default) is a light and a word in running text or a table cell; `pill` puts them on a chip, which is LpBadge's own: the chip is the badge, the state (light, word, pulse, tone) is what this adds to it.
 - size?: "md" | "sm" = "md"
 - hideLabel?: boolean = false — Light only. The word is still there for screen readers and as a native hint on hover, so a dense list can drop it visually without going silent.

@@ -54,3 +54,31 @@ test("a quick trip to another window does not go idle", async ({ page }) => {
   await page.waitForTimeout(1600)
   await expect(page.getByTestId("idle")).toHaveText("awake")
 })
+
+const halo = (page: Page) => page.getByTestId("status").locator('[data-part="halo"]')
+const haloTiming = (page: Page) =>
+  halo(page).evaluate((el) => el.getAnimations().map((a) => ({ state: a.playState, iterations: a.effect?.getComputedTiming().iterations })))
+
+test("a steady online light is still; starting and down pulse; arriving at online pulses three times, then rests", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=idle")
+  expect(await haloTiming(page)).toEqual([])
+  await page.getByRole("button", { name: "Start" }).click()
+  await expect.poll(() => haloTiming(page)).toEqual([{ state: "running", iterations: Infinity }])
+  await page.getByRole("button", { name: "Up" }).click()
+  await expect.poll(() => haloTiming(page)).toEqual([{ state: "running", iterations: 3 }])
+  await halo(page).evaluate((el) => el.getAnimations().forEach((a) => a.finish()))
+  await expect.poll(() => haloTiming(page)).toEqual([])
+  await page.getByRole("button", { name: "Fail" }).click()
+  await expect.poll(() => haloTiming(page)).toEqual([{ state: "running", iterations: Infinity }])
+  await page.getByRole("button", { name: "Save power" }).click()
+  await expect.poll(() => haloTiming(page)).toEqual([{ state: "paused", iterations: Infinity }])
+})
+
+test("under reduced motion no status light pulses, arriving included", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/tests/browser/?scenario=idle")
+  await page.getByRole("button", { name: "Start" }).click()
+  await page.getByRole("button", { name: "Up" }).click()
+  expect(await haloTiming(page)).toEqual([])
+  await expect(halo(page)).toHaveCSS("opacity", "0")
+})
