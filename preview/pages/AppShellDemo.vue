@@ -125,6 +125,21 @@ const layouts = [
   { value: "header-first", label: "Header first" },
   { value: "topbar", label: "Top bar" },
 ]
+/*
+ * A page without the chrome (onboarding, sign-in): the rail, header and bottom
+ * bar slide off their edges and come back. The header can also stay off on
+ * phones only, where pages carry their own title; and on Android the drawer
+ * opens from a sideways pan anywhere, clear of the system's Back gesture.
+ */
+const bare = ref(false)
+const header = ref<"on" | "desktop" | "off">("on")
+const headers = [
+  { value: "on", label: "Header" },
+  { value: "desktop", label: "Desktop only" },
+  { value: "off", label: "No header" },
+]
+const headerProp = computed(() => (header.value === "on" ? true : header.value === "off" ? false : "desktop"))
+const pullAnywhere = ref(false)
 const sides = [
   { value: "left", label: "Left" },
   { value: "right", label: "Right" },
@@ -137,9 +152,12 @@ const sides = [
       <LpSegmented v-model="layout" :options="layouts" size="sm" aria-label="Layout" />
       <LpSegmented v-model="side" :options="sides" size="sm" aria-label="Rail side" :disabled="layout === 'topbar'" />
       <LpSwitch v-model="inset" label="Inset" :disabled="layout === 'topbar'" />
+      <LpSegmented v-model="header" :options="headers" size="sm" aria-label="Header" />
+      <LpSwitch v-model="bare" label="Bare page" />
+      <LpSwitch v-model="pullAnywhere" label="Pull from anywhere" />
     </div>
     <div class="h-[640px] overflow-hidden rounded-card border border-line [&>div]:h-full">
-      <LpAppShell v-model="active" v-model:open="drawer" v-model:context="datacentre" scroll="region" :layout="layout" :side="side" :inset="inset" :contexts="datacentres" :full-bleed="bleed" :sections="sections" resizable pinnable persist="appshell-demo" :compact-hotkey="false" environment="staging" bottom-nav>
+      <LpAppShell v-model="active" v-model:open="drawer" v-model:context="datacentre" scroll="region" :layout="layout" :side="side" :inset="inset" :contexts="datacentres" :full-bleed="bleed" :bare="bare" :header="headerProp" :pull-from="pullAnywhere ? 'anywhere' : 'edge'" :sections="sections" resizable pinnable persist="appshell-demo" :compact-hotkey="false" environment="staging" bottom-nav>
         <template #logo="{ compact, context }">
           <span class="flex min-w-0 items-center gap-2 font-semibold text-ink">
             <LpIcon name="lucide:activity" :size="20" class="shrink-0 text-brand" />
@@ -188,7 +206,13 @@ const sides = [
         </template>
 
         <!-- Page body -->
-        <div class="flex flex-col gap-6">
+        <div v-if="bare" class="flex min-h-[560px] flex-col items-center justify-center gap-4 text-center">
+          <LpIcon name="lucide:qr-code" :size="96" class="text-brand" />
+          <h2 class="text-xl font-semibold text-ink">Pair a device</h2>
+          <p class="max-w-sm text-sm text-muted">A page with none of the shell's chrome: no rail, header or bottom bar, the safe area kept.</p>
+          <LpButton @click="bare = false">Done</LpButton>
+        </div>
+        <div v-else class="flex flex-col gap-6">
           <LpCard>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>

@@ -1297,6 +1297,26 @@ if (await canTranscodeVideo()) {
 Re-encoding never raises the bitrate above the source's, and the sound is kept
 (AAC, or Opus where the browser has no AAC encoder).
 
+### App shell: pages without its chrome
+
+A screen that must not show the app's frame (onboarding, sign-in, a pairing or
+QR screen, a full-screen editor) stays inside LpAppShell with `bare`: the rail,
+header, row of sub-pages, bottom bar and aside slide off their edges and fade
+while the page widens into the room, and come back the same way, with nothing
+remounted. The page keeps clear of the safe area on every side. The shell does
+not read the router, so the route decides:
+
+```vue
+<LpAppShell :items="items" :path="route.path" :bare="!!route.meta.bare" bottom-nav>
+  <RouterView />
+</LpAppShell>
+```
+
+A phone app whose pages carry their own large title drops the header below
+`mobileBreakpoint` with `header="desktop"` (`false` drops it everywhere);
+`--lp-shell-top` loses it there too. The bottom bar shows More only when the
+drawer behind it holds something the bar does not (`bottomMore` forces it).
+
 ### Gestures and sideways rows
 
 Every drag, swipe, pinch and long press in the kit runs on one engine, so they
@@ -1335,6 +1355,14 @@ useGesture(card, {
   edge opens one, with the panel's edge under the finger; a swipe on the panel or
   on the scrim closes it. Both complete past a share of the panel or on a flick
   and spring back otherwise.
+- Android's gesture navigation owns the screen's edges: a swipe starting there
+  is the system's Back, not the drawer. A native wrapper that knows the
+  system's strip sets `--lp-gesture-inset-left` / `--lp-gesture-inset-right`
+  and the edge zone starts past it. `pullFrom="anywhere"` (LpDrawer, LpSidebar,
+  LpAppShell) leaves the edge altogether: a clearly sideways pan anywhere on
+  the page opens the drawer, except on something that moves sideways itself (a
+  scrolling row, a carousel, a slider, a swipe deck, a field,
+  `[data-lp-no-edge-pull]`) or while the page is still scrolling.
 
 `LpScrollStrip` is the row that scrolls sideways (tabs, chips, branch pills, a
 filmstrip) with its scrollbar hidden and still reachable with a mouse: a
