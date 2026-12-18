@@ -6,13 +6,14 @@ const params = new URLSearchParams(location.search)
 const path = ref("/a")
 const modes = ref<NavMode[]>([])
 const dialog = ref(false)
+const bare = ref(params.has("bare"))
 const items: SidebarItem[] = params.has("flat")
   ? [{ id: "/a", label: "Alpha" }, { id: "/b", label: "Beta" }]
   : [
       { id: "/a", label: "Alpha", children: [{ id: "/a/one", label: "One" }, { id: "/a/two", label: "Two" }] },
       { id: "/b", label: "Beta" },
     ]
-Object.assign(window, { shellFeatures: { path } })
+Object.assign(window, { shellFeatures: { path, bare } })
 </script>
 
 <template>
@@ -24,6 +25,7 @@ Object.assign(window, { shellFeatures: { path } })
     :density="params.has('density') ? 'compact' : undefined"
     :page-transition="params.has('fade')"
     :safe-area="params.has('safe')"
+    :bare="bare"
     :header="params.get('header') === 'desktop' ? 'desktop' : params.get('header') === 'off' ? false : undefined"
     :bottom-nav="params.has('bottom')"
     :adaptive-nav="params.has('adaptive') ? { compactBelow: 'xl', contextNav: true } : undefined"

@@ -188,6 +188,16 @@ const props = withDefaults(
      */
     fullBleed?: boolean
     /**
+     * The page takes the whole window: no rail, header, row of sub-pages,
+     * bottom bar or aside, for onboarding, sign-in, a pairing or QR screen, a
+     * full-screen editor. The page keeps clear of the safe area on every side.
+     * Switched, the chrome slides off its edges and fades, and back; nothing
+     * is remounted. The shell does not read the router: pass it from the
+     * route, `:bare="!!route.meta.bare"`. With `fullBleed` the page also loses
+     * its padding.
+     */
+    bare?: boolean
+    /**
      * What scrolls. `"document"` (the default): the window, with the rail,
      * header and bottom bar sticky; a page that filled main with `h-full`
      * grows with its content now, so a page meant to fill the screen asks for
@@ -481,6 +491,11 @@ const SAFE_TOP_BELOW: Record<NonNullable<typeof props.mobileBreakpoint>, string>
   lg: "pt-(--lp-safe-top) lg:pt-0",
   xl: "pt-(--lp-safe-top) xl:pt-0",
 }
+/* A bare page keeps clear of the safe area on every side; the padding eases with the chrome. */
+const mainSafe = computed(() => [
+  bareSeen.value && "transition-[padding] duration-(--duration-medium) ease-(--ease-settle) motion-reduce:transition-none",
+  props.bare ? "pt-(--lp-safe-top) pr-(--lp-safe-right) pb-(--lp-safe-bottom) pl-(--lp-safe-left)" : mainSafeTop.value,
+])
 const mainSafeTop = computed(() => {
   if (!props.safeArea || props.header === true) return undefined
   return props.header === false ? "pt-(--lp-safe-top)" : SAFE_TOP_BELOW[props.mobileBreakpoint]
@@ -687,6 +702,93 @@ watch(
 )
 
 const slots = useSlots()
+
+/*
+ * `bare`: the chrome leaves by sliding off its own edge. Each part pulls a
+ * negative margin as large as itself on the side it stands on, so its grid
+ * track narrows to nothing and the page widens into the room on the same
+ * clock, then it is hidden (v-show). Back, it is shown and the margin runs the
+ * other way. A switch mid-way starts from where the margin and fade are.
+ */
+const away = ref(!!props.bare)
+const bareSeen = ref(!!props.bare)
+const railEl = ref<HTMLElement | null>(null)
+const asideEl = ref<HTMLElement | null>(null)
+type ChromeEdge = "marginTop" | "marginBottom" | "marginInlineStart" | "marginInlineEnd"
+const CSS_EDGE: Record<ChromeEdge, string> = {
+  marginTop: "margin-top",
+  marginBottom: "margin-bottom",
+  marginInlineStart: "margin-inline-start",
+  marginInlineEnd: "margin-inline-end",
+}
+function chromeParts(): [HTMLElement, ChromeEdge, number][] {
+  const parts: [HTMLElement | null | undefined, ChromeEdge, "w" | "h"][] = [
+    [railEl.value, props.side === "right" ? "marginInlineEnd" : "marginInlineStart", "w"],
+    [headerEl.value, "marginTop", "h"],
+    [contextRowEl.value, "marginTop", "h"],
+    [bottomBarEl.value?.$el?.nodeType === 1 ? bottomBarEl.value.$el : null, "marginBottom", "h"],
+    [asideEl.value, "marginInlineEnd", "w"],
+  ]
+  return parts.flatMap(([el, edge, axis]) => {
+    if (!el) return []
+    const size = axis === "w" ? el.offsetWidth : el.offsetHeight
+    return size > 0 ? [[el, edge, size] as [HTMLElement, ChromeEdge, number]] : []
+  })
+}
+let chromeRun: Animation[] = []
+let chromeTurn = 0
+async function slideChrome(leaving: boolean) {
+  const turn = ++chromeTurn
+  const root = mainEl.value
+  const still = !root || !mounted.value || prefersReducedMotion(nodeWindow(root))
+  const from = new Map(
+    chromeRun.map((run) => {
+      const el = (run.effect as KeyframeEffect).target as HTMLElement
+      const style = nodeWindow(el).getComputedStyle(el)
+      return [el, { margin: style.getPropertyValue(CSS_EDGE[run.id as ChromeEdge]), opacity: style.opacity }]
+    }),
+  )
+  for (const run of chromeRun) run.cancel()
+  chromeRun = []
+  if (leaving) {
+    const focused = root?.ownerDocument.activeElement
+    if (focused && chromeParts().some(([el]) => el.contains(focused))) root?.focus()
+    drawerOpen.value = false
+  } else {
+    away.value = false
+    await nextTick()
+    if (turn !== chromeTurn) return
+  }
+  if (still) {
+    away.value = leaving
+    return
+  }
+  const timing = { duration: durationToken("duration-medium", undefined, root), easing: easingToken("ease-settle", undefined, root) }
+  chromeRun = chromeParts().map(([el, edge, size]) => {
+    const gone = { [edge]: `${-size}px`, opacity: 0 }
+    const here = { [edge]: "0px", opacity: 1 }
+    const start = from.get(el)
+    const first = start ? { [edge]: start.margin, opacity: Number(start.opacity) } : leaving ? here : gone
+    const run = el.animate([first, leaving ? gone : here], { ...timing, fill: leaving ? "forwards" : "none" })
+    run.id = edge
+    return run
+  })
+  if (!leaving) return
+  await Promise.all(chromeRun.map((run) => run.finished.catch(() => undefined)))
+  if (turn !== chromeTurn) return
+  away.value = true
+  await nextTick()
+  if (turn !== chromeTurn) return
+  for (const run of chromeRun) run.cancel()
+  chromeRun = []
+}
+watch(
+  () => !!props.bare,
+  (bare) => {
+    if (bare) bareSeen.value = true
+    void slideChrome(bare)
+  },
+)
 const hasAside = computed(() => !!slots.aside)
 const ASIDE_VISIBLE: Record<NavBreakpoint, string> = {
   sm: "hidden sm:flex",
@@ -790,7 +892,10 @@ function onCompact(value: boolean) {
 
 const contextItems = computed(() => (props.adaptiveNav?.contextNav ? contextNavItems(topItems.value, activeTest.value) : []))
 const contextVisible = computed(
-  () => (navMode.value === "bottom" || navMode.value === "drawer") && (contextItems.value.length > 0 || (!!slots["context-nav"] && !!props.adaptiveNav?.contextNav)),
+  () =>
+    !away.value &&
+    (navMode.value === "bottom" || navMode.value === "drawer") &&
+    (contextItems.value.length > 0 || (!!slots["context-nav"] && !!props.adaptiveNav?.contextNav)),
 )
 // The row is the app's own slot or the shell's, so it is found where it renders: right after the header.
 watch(
@@ -899,13 +1004,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
  * bar). Both are 0px where the page scrolls in its own region or is full bleed.
  */
 const STICKY = "sticky z-(--z-sticky)"
-const shellHeader = computed(() => (headerHidden.value || !headerShown.value ? "0px" : headerHeight.value))
+const shellHeader = computed(() => (headerHidden.value || !headerShown.value || props.bare ? "0px" : headerHeight.value))
 const shellVars = computed(() =>
   windowScrolls.value
     ? {
         "--lp-shell-header": shellHeader.value,
         "--lp-shell-top": `calc(${shellHeader.value} + ${contextRowHeight.value}px)`,
-        "--lp-shell-bottom": `${bottomBarHeight.value}px`,
+        "--lp-shell-bottom": props.bare ? "0px" : `${bottomBarHeight.value}px`,
       }
     : { "--lp-shell-header": "0px", "--lp-shell-top": "0px", "--lp-shell-bottom": "0px" },
 )
@@ -918,7 +1023,7 @@ const BACK_TO_TOP_ABOVE_BAR: Record<NavBreakpoint, string> = {
 }
 const backToTopClass = computed(() =>
   windowScrolls.value
-    ? ["fixed right-6 z-(--z-sticky)", props.bottomNav ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+var(--lp-safe-bottom))]"]
+    ? ["fixed right-6 z-(--z-sticky)", props.bottomNav && !props.bare ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+var(--lp-safe-bottom))]"]
     : "absolute bottom-[calc(1rem+var(--lp-safe-bottom))] right-6",
 )
 </script>
@@ -943,7 +1048,7 @@ const backToTopClass = computed(() =>
     <!-- The rail's own box: a viewport-tall sticky column while the window
          scrolls the page, and no box at all (contents) in the region frame,
          where the rail is the frame's full height already. -->
-    <div :class="ui.rail" style="grid-area: sidebar" data-part="rail">
+    <div v-show="!away" ref="railEl" :class="ui.rail" :inert="bare || undefined" style="grid-area: sidebar" data-part="rail">
     <!-- #sidebar is the app's own rail, in place of LpSidebar; it is given
          the drawer's state for a phone. -->
     <slot name="sidebar" :open="drawerOpen" :set-open="(v: boolean) => (drawerOpen = v)" :compact="railCompact" :is-active="activeTest">
@@ -1015,7 +1120,9 @@ const backToTopClass = computed(() =>
            59 px off centre with two actions and 77 px with three, which reads
            as the navigation drifting rather than the page changing. -->
       <header
+        v-show="!away"
         ref="headerEl"
+        :inert="bare || undefined"
         :class="ui.header"
         style="grid-area: header"
         data-part="header"
@@ -1177,7 +1284,7 @@ const backToTopClass = computed(() =>
           />
         </slot>
       </template>
-      <main ref="mainEl" :id="mainId" tabindex="-1" :data-lp-density="density" :class="['flex min-h-0 min-w-0 flex-col outline-none', backToTop && 'relative', inset?.main, mainSafeTop]" style="grid-area: main">
+      <main ref="mainEl" :id="mainId" tabindex="-1" :data-lp-density="density" :class="['flex min-h-0 min-w-0 flex-col outline-none', backToTop && 'relative', inset?.main, mainSafe]" style="grid-area: main">
         <!-- LpBanner's place: across the whole content region under the header,
              outside the page's scroll, so it stays in view and the page
              slides down under it as it folds open. -->
@@ -1213,7 +1320,7 @@ const backToTopClass = computed(() =>
           <LpIcon name="lucide:arrow-up" :size="16" />
         </LpButton>
       </main>
-      <aside v-if="hasAside" :aria-label="text.aside" :class="ui.aside" style="grid-area: aside" data-part="aside">
+      <aside v-if="hasAside" v-show="!away" ref="asideEl" :inert="bare || undefined" :aria-label="text.aside" :class="ui.aside" style="grid-area: aside" data-part="aside">
         <LpScrollArea ref="asideArea" class="min-h-0 flex-1" content-class="p-4">
           <slot name="aside" />
         </LpScrollArea>
@@ -1221,7 +1328,9 @@ const backToTopClass = computed(() =>
       <LpPageScrollbar v-if="windowScrolls && pageScrollbar" top="var(--lp-shell-top)" bottom="var(--lp-shell-bottom)" />
       <LpBottomNav
         v-if="bottomNav"
+        v-show="!away"
         ref="bottomBarEl"
+        :inert="bare || undefined"
         :class="[burgerHidden[mobileBreakpoint], windowScrolls && `${STICKY} bottom-0`]"
         style="grid-area: bottom"
         :items="bottomItems"

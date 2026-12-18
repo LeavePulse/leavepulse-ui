@@ -207,6 +207,70 @@ test("the bottom bar offers More only when the drawer holds something the bar do
   await expect(bar.getByRole("button", { name: "More" })).toBeVisible()
 })
 
+test.describe("a bare page", () => {
+  const setBare = (page: Page, on: boolean) =>
+    page.evaluate((value) => {
+      ;(window as unknown as { shellFeatures: { bare: { value: boolean } } }).shellFeatures.bare.value = value
+    }, on)
+  const pageBox = (page: Page) => page.getByRole("main").evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { left: Math.round(r.left), top: Math.round(r.top) }
+  })
+  const marginAnimations = (page: Page) =>
+    page.evaluate(() => document.getAnimations().filter((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[0] ?? {}).some((k) => k.startsWith("margin"))).length)
+
+  test("the chrome slides away and back, and the page takes the window", async ({ page }) => {
+    await page.setViewportSize({ width: 1300, height: 700 })
+    await open(page, "aside")
+    const rail = page.locator("[data-lp-app-shell] > [data-part=rail]")
+    await expect(rail).toBeVisible()
+    expect((await pageBox(page)).left).toBeGreaterThan(100)
+    await setBare(page, true)
+    await expect.poll(() => marginAnimations(page)).toBeGreaterThanOrEqual(3)
+    await expect(rail).toBeHidden()
+    await expect(page.locator("header")).toBeHidden()
+    await expect(page.getByRole("complementary")).toBeHidden()
+    await expect.poll(() => pageBox(page)).toEqual({ left: 0, top: 0 })
+    await expect.poll(() => page.locator("[data-test-sticky]").evaluate((el) => getComputedStyle(el).top)).toBe("0px")
+    await setBare(page, false)
+    await expect(rail).toBeVisible()
+    await expect.poll(() => marginAnimations(page)).toBeGreaterThanOrEqual(3)
+    await expect(page.locator("header")).toBeVisible()
+    await expect.poll(() => marginAnimations(page)).toBe(0)
+    expect((await pageBox(page)).top).toBe(64)
+  })
+
+  test("on a phone the bottom bar leaves too", async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 700 })
+    await open(page, "bottom")
+    const bar = page.getByRole("navigation", { name: "Main" })
+    await expect(bar).toBeVisible()
+    await setBare(page, true)
+    await expect(bar).toBeHidden()
+    await expect.poll(() => page.locator("[data-test-foot]").evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(700)
+  })
+
+  test("a page that starts bare shows no chrome and plays nothing", async ({ page }) => {
+    await page.setViewportSize({ width: 1300, height: 700 })
+    await open(page, "bare&safe")
+    await expect(page.locator("[data-lp-app-shell] > [data-part=rail]")).toBeHidden()
+    await expect(page.locator("header")).toBeHidden()
+    expect(await marginAnimations(page)).toBe(0)
+    expect(await pageBox(page)).toEqual({ left: 0, top: 0 })
+    await page.locator("html").evaluate((el) => el.style.setProperty("--lp-safe-top", "30px"))
+    await expect.poll(() => page.getByRole("main").evaluate((el) => getComputedStyle(el).paddingTop)).toBe("30px")
+  })
+
+  test("the hidden chrome takes no focus", async ({ page }) => {
+    await page.setViewportSize({ width: 1300, height: 700 })
+    await open(page, "")
+    await page.getByRole("button", { name: "Save" }).focus()
+    await setBare(page, true)
+    await expect(page.getByRole("main")).toBeFocused()
+    await expect(page.locator("header")).toHaveAttribute("inert", "")
+  })
+})
+
 test("the aside is gone below its breakpoint", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 700 })
   await open(page, "aside")
