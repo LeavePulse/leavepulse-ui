@@ -27,6 +27,7 @@ import LpInput from "./LpInput.vue"
 import LpTooltip from "./LpTooltip.vue"
 import LpSidebarNav from "./LpSidebarNav.vue"
 import type { SidebarItem, SidebarSection } from "./sidebar"
+import type { PullFrom } from "./drawerPull"
 
 export type { SidebarItem, SidebarSection } from "./sidebar"
 
@@ -93,6 +94,8 @@ const props = withDefaults(
     mobileBreakpoint?: "sm" | "md" | "lg" | "xl"
     /** Let a pull from the left screen edge drag the mobile drawer open. */
     edgeOpen?: boolean
+    /** Where that pull may start: the edge, or anywhere on the page (Android); see LpDrawer's `pullFrom`. */
+    pullFrom?: PullFrom
     /**
      * Draw a hairline rule between the #header (logo) and the nav. On by
      * default — it visually anchors the brand above the items. Pass false for a
@@ -716,6 +719,7 @@ const searchField = computed(() => ({
     :direction="side === 'right' ? 'right' : 'left'"
     size="sm"
     :edge-open="edgeOpen"
+    :pull-from="pullFrom"
     :edge-breakpoint="mobileBreakpoint"
     @update:open="(v) => emit('update:open', v)"
   >

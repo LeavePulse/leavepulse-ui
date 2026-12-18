@@ -88,6 +88,7 @@ import LpPopover from "./LpPopover.vue"
 import LpPageMenu from "./LpPageMenu.vue"
 import LpPageScrollbar from "./LpPageScrollbar.vue"
 import type { NativeMenuPolicy } from "../composables/menuRoot"
+import type { PullFrom } from "./drawerPull"
 import type { PageMenuItems } from "../composables/pageMenu"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpShift from "./LpShift.vue"
@@ -301,6 +302,12 @@ const props = withDefaults(
      * (`viewport-fit=cover`). The bottom bar always does.
      */
     safeArea?: boolean
+    /**
+     * Where a pull that opens the phone drawer may start: `"edge"` (the
+     * default) or `"anywhere"`, recommended on Android, whose Back gesture owns
+     * the screen's edge. Forwarded to LpSidebar's drawer; see LpDrawer.
+     */
+    pullFrom?: PullFrom
     /** Tailwind breakpoint below which the #aside region is hidden. Defaults to `mobileBreakpoint`. */
     asideBreakpoint?: NavBreakpoint
     /**
@@ -1060,6 +1067,7 @@ const backToTopClass = computed(() =>
       :open="drawerOpen"
       responsive
       edge-open
+      :pull-from="pullFrom"
       :mobile-breakpoint="mobileBreakpoint"
       :divider="divider"
       :loading="loading"

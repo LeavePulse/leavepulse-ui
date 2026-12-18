@@ -159,6 +159,7 @@ export { default as LpDisclosure, type DisclosurePart } from "./components/LpDis
 export { default as LpDivider, type DividerPart } from "./components/LpDivider.vue"
 export { default as LpDrawer } from "./components/LpDrawer.vue"
 export type { DrawerLabels, DrawerPart } from "./components/LpDrawer.vue"
+export type { PullFrom } from "./components/drawerPull"
 export { default as LpDropdownMenu } from "./components/LpDropdownMenu.vue"
 export type { MenuItem, DropdownMenuPart } from "./components/LpDropdownMenu.vue"
 export { default as LpDropzone, type DropzonePart } from "./components/LpDropzone.vue"

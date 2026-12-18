@@ -271,6 +271,24 @@ test.describe("a bare page", () => {
   })
 })
 
+test.describe("on an Android phone", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 400, height: 700 } })
+  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
+
+  test("pullFrom anywhere opens the drawer from the middle of the page", async ({ page }) => {
+    await open(page, "pull")
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: 400 }] })
+    await touch("touchStart", 150)
+    for (let x = 160; x <= 380; x += 20) {
+      await touch("touchMove", x)
+      await page.waitForTimeout(16)
+    }
+    await touch("touchEnd", 380)
+    await expect(page.getByRole("dialog")).toBeVisible()
+  })
+})
+
 test("the aside is gone below its breakpoint", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 700 })
   await open(page, "aside")

@@ -67,6 +67,7 @@ import LpScrollArea from "./LpScrollArea.vue"
 import { anyModalOpen, useModalLayer } from "./modalDepth"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { createDragSession, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSession } from "../composables/gesture"
+import { anywhereLock, cssPx, ownsSideways, pullStarts, type PullFrom } from "./drawerPull"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
 import { isElement, nodeWindow, useOutsideGuard, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
 
@@ -121,15 +122,29 @@ const props = withDefaults(
      */
     edgeOpen?: boolean
     /**
+     * Where the `edgeOpen` pull may start. `"edge"`: within `edgeSize` of the
+     * screen edge. Android's gesture navigation owns that edge, and a swipe
+     * starting there is the system's Back, not the drawer. `"anywhere"`
+     * (recommended on Android): a clearly sideways pan from any point of the
+     * page, except on something that moves sideways itself (a carousel, a
+     * scrolling row, a slider, a swipe deck, a field) or inside
+     * `[data-lp-no-edge-pull]`, and never while the page is still scrolling.
+     * Both start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right`
+     * (0 unless a native wrapper sets them to the system's strip).
+     */
+    pullFrom?: PullFrom
+    /**
      * Tailwind breakpoint at and above which the edge pull is ignored. Pass the
      * same breakpoint at which the host switches to the drawer (LpSidebar
      * does), so a wide touch screen with the rail visible doesn't pull it too.
      */
     edgeBreakpoint?: "sm" | "md" | "lg" | "xl"
     /**
-     * Distance (px) from the edge within which a touch can start a pull. Wide
-     * enough to start a thumb's width in, clear of the system's back gesture
-     * along the very edge.
+     * Distance (px) from the edge within which a touch can start a pull,
+     * counted from the end of the system's gesture strip
+     * (`--lp-gesture-inset-left` / `-right`). Wide enough to start a thumb's
+     * width in; on Android the system's Back may still take a pull this close
+     * to the edge, which is what `pullFrom="anywhere"` is for.
      */
     edgeSize?: number
     /** Fraction (0–1) of the panel width the pull must reach to open on release. */
@@ -216,6 +231,7 @@ const props = withDefaults(
     dismissible: true,
     noDragControls: true,
     edgeSize: 72,
+    pullFrom: "edge",
     edgeOpenThreshold: 0.3,
     minSize: "22rem",
     maxSize: "96vw",
@@ -531,7 +547,35 @@ function edgeEnabled(): boolean {
   return bp === null || edgeWindow().innerWidth < bp
 }
 
-let track: { id: number; session: DragSession } | null = null
+let track: { id: number; session: DragSession | null; x: number; y: number; time: number } | null = null
+/*
+ * `anywhere`: when the page last scrolled. A pan that starts while it is still
+ * moving (momentum), or during which it moves, is a scroll and never a pull.
+ */
+const SCROLL_REST_MS = 120
+let scrolledAt = -Infinity
+const onAnyScroll = (e: Event) => (scrolledAt = e.timeStamp)
+
+/* Something under the finger that moves sideways itself wins over an `anywhere` pull. */
+function claimsSideways(target: EventTarget | null): boolean {
+  let el = isElement(target) ? target : null
+  const body = el?.ownerDocument.body
+  while (el && el !== body) {
+    if (el.closest(EDGE_IGNORE) === el || el.getAttribute("role") === "slider") return true
+    const style = nodeWindow(el).getComputedStyle(el)
+    if (ownsSideways(style.touchAction)) return true
+    if (el.scrollWidth > el.clientWidth && (style.overflowX === "auto" || style.overflowX === "scroll")) return true
+    el = el.parentElement
+  }
+  return false
+}
+
+/* The system's gesture strip along the drawer's edge, px. */
+function gestureInset(): number {
+  const root = edgeWindow().document.documentElement
+  const style = edgeWindow().getComputedStyle(root)
+  return cssPx(style.getPropertyValue(dir.value === "right" ? "--lp-gesture-inset-right" : "--lp-gesture-inset-left"), Number.parseFloat(style.fontSize) || 16)
+}
 const owner = Symbol("edge-pull")
 
 // A horizontally scrollable ancestor that can still move the way the finger
@@ -565,14 +609,28 @@ function onTouchStart(e: TouchEvent) {
   if (track) dropTrack()
   if (e.touches.length !== 1 || !edgeEnabled() || anyModalOpen() || edgeOwner.value) return
   const t = e.touches[0]!
-  if (inward(t.clientX) > props.edgeSize || scrollsWithPull(e.target, true)) return
-  track = { id: t.identifier, session: createDragSession({ x: t.clientX, y: t.clientY }, e.timeStamp, { slop: TOUCH_SLOP, axis: "x" }) }
+  if (!pullStarts(props.pullFrom, inward(t.clientX), props.edgeSize, gestureInset())) return
+  const start = { id: t.identifier, x: t.clientX, y: t.clientY, time: e.timeStamp }
+  if (props.pullFrom === "anywhere") {
+    if (e.timeStamp - scrolledAt < SCROLL_REST_MS || claimsSideways(e.target)) return
+    track = { ...start, session: null }
+    return
+  }
+  if (scrollsWithPull(e.target, true)) return
+  track = { ...start, session: createDragSession({ x: t.clientX, y: t.clientY }, e.timeStamp, { slop: TOUCH_SLOP, axis: "x" }) }
 }
 
 function onTouchMove(e: TouchEvent) {
   if (!track) return
   const t = Array.from(e.changedTouches).find((x) => x.identifier === track!.id)
   if (!t) return
+  // `anywhere`: the session starts once the pan is clearly sideways, from where the finger came down.
+  if (!track.session) {
+    const lock = scrolledAt > track.time ? "reject" : anywhereLock({ x: t.clientX - track.x, y: t.clientY - track.y })
+    if (lock === "reject") return dropTrack()
+    if (lock === "wait") return
+    track.session = createDragSession({ x: track.x, y: track.y }, track.time, { slop: 0 })
+  }
   const frame = track.session.move({ x: t.clientX, y: t.clientY }, e.timeStamp)
   if (frame.phase === "rejected" || (frame.first && opening(frame.movement.x) <= 0)) {
     dropTrack()
@@ -588,7 +646,9 @@ function onTouchMove(e: TouchEvent) {
     peeking.value = true
   }
   if (e.cancelable) e.preventDefault()
-  peek.value = clamp(inward(t.clientX) / panelPx(), 0, 1)
+  // From the edge the panel's edge is under the finger; from anywhere it follows the finger's travel.
+  const reach = props.pullFrom === "anywhere" ? opening(frame.movement.x) : inward(t.clientX)
+  peek.value = clamp(reach / panelPx(), 0, 1)
 }
 
 function dropTrack() {
@@ -607,7 +667,7 @@ function cancelPull() {
 
 function settle(e: TouchEvent) {
   const t = track && Array.from(e.changedTouches).find((x) => x.identifier === track!.id)
-  const end = track && t ? track.session.end({ x: t.clientX, y: t.clientY }, e.timeStamp) : null
+  const end = track?.session && t ? track.session.end({ x: t.clientX, y: t.clientY }, e.timeStamp) : null
   dropTrack()
   if (!peeking.value) return
   peeking.value = false
@@ -703,11 +763,13 @@ if (typeof document !== "undefined") {
       doc.addEventListener("touchmove", onTouchMove, { passive: false, capture: true })
       doc.addEventListener("touchend", onTouchEnd, passive)
       doc.addEventListener("touchcancel", cancelPull, passive)
+      doc.addEventListener("scroll", onAnyScroll, passive)
       onCleanup(() => {
         doc.removeEventListener("touchstart", onTouchStart, true)
         doc.removeEventListener("touchmove", onTouchMove, true)
         doc.removeEventListener("touchend", onTouchEnd, true)
         doc.removeEventListener("touchcancel", cancelPull, true)
+        doc.removeEventListener("scroll", onAnyScroll, true)
         cancelPull()
       })
     },

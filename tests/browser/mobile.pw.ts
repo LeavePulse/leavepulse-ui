@@ -312,19 +312,51 @@ test.describe("side drawer swipes", () => {
   const state = (page: import("@playwright/test").Page) => page.getByTestId("edge-state")
   const panel = (page: import("@playwright/test").Page) => page.getByRole("dialog", { name: "Edge drawer" })
   // A height where a finger near the left edge lands on the page, not on a field.
-  const quiet = (page: import("@playwright/test").Page) =>
-    page.evaluate(() => {
+  const quiet = (page: import("@playwright/test").Page, xs = [40, 150]) =>
+    page.evaluate((xs) => {
       for (let y = 120; y < innerHeight - 60; y += 10) {
-        const hit = [40, 150].flatMap((x) => [-24, 0, 24].map((dy) => document.elementFromPoint(x, y + dy)))
+        const hit = xs.flatMap((x) => [-24, 0, 24].map((dy) => document.elementFromPoint(x, y + dy)))
         if (hit.every((el) => el && !el.closest("input, textarea, select, button, a, [contenteditable], [role=slider], [role=application]"))) return y
       }
       return 400
-    })
+    }, xs)
 
   test("a pull from near the edge follows the finger and opens past the threshold", async ({ page }) => {
     await page.goto("/tests/browser/?scenario=mobile")
     const y = await quiet(page)
     await gesture(page, [{ x: 40, y }], [{ x: 300, y: y + 5 }])
+    await expect(state(page)).toHaveText("open")
+    await expect(panel(page)).toBeVisible()
+  })
+
+  test("the edge zone starts past the system's gesture strip", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=mobile")
+    await page.locator("html").evaluate((el) => el.style.setProperty("--lp-gesture-inset-left", "40px"))
+    const y = await quiet(page, [20, 60, 150])
+    await gesture(page, [{ x: 20, y }], [{ x: 300, y: y + 5 }])
+    await page.waitForTimeout(300)
+    await expect(state(page)).toHaveText("closed")
+    await gesture(page, [{ x: 60, y }], [{ x: 330, y: y + 5 }])
+    await expect(state(page)).toHaveText("open")
+  })
+
+  test("from anywhere a sideways pan in the middle of the page opens it, a scroll and a scrolling row do not", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=mobile&pull=anywhere")
+    const y = await quiet(page)
+    await gesture(page, [{ x: 150, y: y + 60 }], [{ x: 170, y: y - 200 }])
+    await page.waitForTimeout(300)
+    await expect(state(page)).toHaveText("closed")
+    const strip = page.getByTestId("side-strip")
+    await strip.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }))
+    await page.waitForTimeout(300)
+    const box = (await strip.boundingBox())!
+    await gesture(page, [{ x: 120, y: box.y + box.height / 2 }], [{ x: 360, y: box.y + box.height / 2 }])
+    await page.waitForTimeout(300)
+    await expect(state(page)).toHaveText("closed")
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }))
+    await page.waitForTimeout(300)
+    const at = await quiet(page)
+    await gesture(page, [{ x: 150, y: at }], [{ x: 380, y: at + 6 }])
     await expect(state(page)).toHaveText("open")
     await expect(panel(page)).toBeVisible()
   })
