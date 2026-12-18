@@ -25,9 +25,9 @@ const AppList = defineComponent({
   <div ref="list">
     <div v-if="rows.range.value.before" :style="{ height: rows.range.value.before + 'px' }" />
     <LpObjectRow
-      v-for="(app, at) in apps.slice(rows.range.value.start, rows.range.value.end)"
+      v-for="{ i, app } in rows.rows.value.map((i) => ({ i, app: apps[i] }))"
       :key="app.id"
-      v-bind="rows.rowAttrs(rows.range.value.start + at)"
+      v-bind="rows.rowAttrs(i)"
       :icon="app.icon"
       :title="app.name"
       :sub="app.size"
@@ -44,7 +44,7 @@ const AppList = defineComponent({
 export default {
   name: "Virtual rows",
   description:
-    "Long lists draw only the rows in view, with spacers for the rest: a thousand rows cost what a screen of them costs. The same props on LpTable (its `table` and `list` layouts), LpDataList and LpChecklist:\n\n- `virtual-row-height`: every row is exactly this tall in px. Nothing is measured.\n- `virtual-estimate`: rows are about this tall and are measured as they are drawn (a ResizeObserver), remembered by key, so a removed row does not hand its height to another. While rows above the view settle to their real height the scroll position moves with them, so the row you look at stays put.\n- `virtual-overscan`: rows drawn beyond each edge of the view (6).\n\nThe list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box) or the page; LpTable's `table` layout keeps its own scroll area. Rows do not fade in or slide while windowed. LpChecklist turns into one Tab stop with arrow keys, Home and End, which bring the next step into view.\n\nFor a list of your own, `useVirtualRows({ count, key, rowHeight | estimate, list })` gives `range` (`start`, `end`, `before`, `after`), `rowAttrs(index)` for each drawn row and `scrollToIndex(index)`: the 240 apps below are LpObjectRow lines with a switch.",
+    "Long lists draw only the rows in view, with spacers for the rest: a thousand rows cost what a screen of them costs. The same props on LpTable (its `table` and `list` layouts), LpDataList and LpChecklist:\n\n- `virtual-row-height`: every row is exactly this tall in px. Nothing is measured.\n- `virtual-estimate`: rows are about this tall and are measured as they are drawn (a ResizeObserver), remembered by key, so a removed row does not hand its height to another. While rows above the view settle to their real height the scroll position moves with them, so the row you look at stays put.\n- `virtual-overscan`: rows drawn beyond each edge of the view (6).\n\nThe list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box) or the page; LpTable's `table` layout keeps its own scroll area. Rows do not fade in or slide while windowed. LpChecklist turns into one Tab stop with arrow keys, Home and End, which bring the next step into view.\n\nFor a list of your own, `useVirtualRows({ count, key, rowHeight | estimate, list })` gives `rows` (the indices to draw: the window and the row holding focus, which stays drawn when scrolled away), `range` (`before` and `after` for the spacers), `rowAttrs(index)` for each drawn row and `scrollToIndex(index)`: the 240 apps below are LpObjectRow lines with a switch.",
   components: { LpChecklist, LpDataList, LpScrollArea, LpTable, AppList },
   state: () =>
     reactive({

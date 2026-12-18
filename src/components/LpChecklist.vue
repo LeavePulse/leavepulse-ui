@@ -139,6 +139,7 @@ watch([allDone, () => props.items.length], ([now, count], [before, countBefore])
 })
 
 const listEl = ref<HTMLElement | null>(null)
+const activeId = ref<string | null>(null)
 const virtual = useVirtualRows({
   count: () => props.items.length,
   key: (index) => props.items[index]?.id ?? String(index),
@@ -146,17 +147,14 @@ const virtual = useVirtualRows({
   estimate: () => props.virtualEstimate,
   overscan: () => props.virtualOverscan,
   list: listEl,
+  keep: () => (activeId.value === null ? undefined : props.items.findIndex((item) => item.id === activeId.value)),
 })
-const shown = computed(() => {
-  const { start, end } = virtual.range.value
-  return props.items.slice(start, end).map((item, at) => ({ item, i: start + at }))
-})
+const shown = computed(() => virtual.rows.value.map((i) => ({ item: props.items[i]!, i })))
 
-const activeId = ref<string | null>(null)
 const tabStop = computed(() => {
   if (!virtual.on.value) return null
-  const ids = shown.value.map(({ item }) => item.id)
-  return activeId.value && ids.includes(activeId.value) ? activeId.value : (ids[0] ?? null)
+  if (activeId.value && props.items.some((item) => item.id === activeId.value)) return activeId.value
+  return shown.value[0]?.item.id ?? null
 })
 const STEP_KEYS: Record<string, (i: number, last: number) => number> = {
   ArrowDown: (i, last) => Math.min(last, i + 1),

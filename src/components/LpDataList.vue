@@ -162,10 +162,7 @@ useResizeObserver(listEl, (_, el) => {
   listWidth = width
   labelWidth.value = 0
 })
-const shown = computed(() => {
-  const { start, end } = virtual.range.value
-  return props.items.slice(start, end).map((item, at) => ({ item, i: start + at }))
-})
+const shown = computed(() => virtual.rows.value.map((i) => ({ item: props.items[i]!, i })))
 const isEmpty = (value: DataListItem["value"]) => value === null || value === undefined || value === ""
 // Long text wraps; rolling a paragraph would clip it to one line.
 const rolls = (value: DataListItem["value"]) => !isEmpty(value) && String(value).length <= 48

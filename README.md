@@ -1269,13 +1269,13 @@ const rows = useVirtualRows({ count: () => apps.length, key: (i) => apps[i].id, 
     <div ref="list">
       <div v-if="rows.range.value.before" :style="{ height: `${rows.range.value.before}px` }" />
       <LpObjectRow
-        v-for="(app, at) in apps.slice(rows.range.value.start, rows.range.value.end)"
-        :key="app.id"
-        v-bind="rows.rowAttrs(rows.range.value.start + at)"
-        :icon="app.icon"
-        :title="app.name"
+        v-for="i in rows.rows.value"
+        :key="apps[i].id"
+        v-bind="rows.rowAttrs(i)"
+        :icon="apps[i].icon"
+        :title="apps[i].name"
       >
-        <template #trailing><LpSwitch v-model="app.on" :aria-label="app.name" /></template>
+        <template #trailing><LpSwitch v-model="apps[i].on" :aria-label="apps[i].name" /></template>
       </LpObjectRow>
       <div v-if="rows.range.value.after" :style="{ height: `${rows.range.value.after}px` }" />
     </div>
@@ -1284,7 +1284,10 @@ const rows = useVirtualRows({ count: () => apps.length, key: (i) => apps[i].id, 
 ```
 
 `estimate` in place of `rowHeight` measures the rows; `scrollToIndex(index)`
-brings a row in and resolves once it is drawn. The window maths alone are
+brings a row in and resolves once it is drawn. `rows` is the window plus the
+row holding focus, which stays drawn when the wheel takes it out of view (so
+the arrow keys go on from it), and `keep` keeps one more, a roving tab stop.
+LpTable, LpDataList, LpChecklist and LpFileTree all do this. The window maths alone are
 exported too: `rowWindow` (fixed rows), `rowOffsets`, `rowAt` and
 `measuredWindow` (measured rows).
 

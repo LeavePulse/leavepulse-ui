@@ -1881,10 +1881,12 @@ const virtual = useVirtualRows({
   scroller: () => (headerless.value ? null : rowsEl.value?.closest<HTMLElement>(VIEWPORT)),
 })
 const rowWindowed = computed(() => (virtual.on.value ? virtual.range.value : null))
-const viewEntries = computed(() =>
-  rowWindowed.value ? allEntries.value.slice(rowWindowed.value.start, rowWindowed.value.end) : allEntries.value,
-)
-const entryIndex = (entry: ViewEntry) => (rowWindowed.value?.start ?? 0) + viewEntries.value.indexOf(entry)
+const viewIndexes = computed(() => (virtual.on.value ? virtual.rows.value : null))
+const viewEntries = computed(() => viewIndexes.value?.map((index) => allEntries.value[index]!) ?? allEntries.value)
+const entryIndex = (entry: ViewEntry) => {
+  const at = viewEntries.value.indexOf(entry)
+  return viewIndexes.value ? (viewIndexes.value[at] ?? at) : at
+}
 /* The row's place among all of them, for assistive tech: the header is row 1. */
 const rowOffset = (entry: ViewEntry) => entryIndex(entry) + 2
 const rowMeasure = (entry: ViewEntry) => (virtual.on.value ? virtual.rowAttrs(entryIndex(entry)) : undefined)

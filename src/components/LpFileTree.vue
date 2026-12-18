@@ -669,17 +669,11 @@ const windowed = useVirtualRows({
   rowHeight: () => (props.virtual ? props.rowHeight : undefined),
   overscan: OVERSCAN_ROWS,
   list: () => root.value,
+  keep: () => rows.value.findIndex((row) => row.node.id === focusedId.value),
 })
 
-/** The rows to mount. The focused one stays out of view too: it holds the tab stop. */
-const mountedRows = computed(() => {
-  const { start, end } = windowed.range.value
-  const mounted: { row: (typeof rows.value)[number]; index: number }[] = []
-  for (let index = start; index < end; index++) mounted.push({ row: rows.value[index], index })
-  const focused = rows.value.findIndex((row) => row.node.id === focusedId.value)
-  if (focused >= 0 && (focused < start || focused >= end)) mounted.push({ row: rows.value[focused], index: focused })
-  return mounted
-})
+/** The rows to mount; the focused one stays mounted out of view too, since it holds the tab stop. */
+const mountedRows = computed(() => windowed.rows.value.map((index) => ({ row: rows.value[index]!, index })))
 
 function setExpanded(next: Set<string>) {
   openIds.value = next

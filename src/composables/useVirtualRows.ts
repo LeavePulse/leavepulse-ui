@@ -37,10 +37,15 @@ import { useResizeObserver } from "./useResizeObserver"
  * row in) are instant, also in a `scroll-behavior: smooth` scroller such as
  * LpScrollArea's, where a smooth move would lag behind the rows.
  *
- * Rows the caller draws carry `rowAttrs(index)`; the spacers are elements
- * the caller draws too (a `<tr>`, a `<li>`, a grid cell spanning the columns),
- * `before` and `after` px tall, left out when zero. A gap between rows (flex or
- * grid `row-gap` on `list`) is read and accounted for.
+ * The caller draws `rows` (indices) between two spacers, elements of its own
+ * (a `<tr>`, a `<li>`, a grid cell spanning the columns) `before` and `after`
+ * px tall, left out when zero; each row carries `rowAttrs(index)`. A gap
+ * between rows (flex or grid `row-gap` on `list`) is read and accounted for.
+ *
+ * The row holding focus stays drawn when the wheel takes it out of the window,
+ * just outside it, with its height taken off the spacer: unmounted, it would
+ * drop the focus to the page and the arrow keys would stop where they were.
+ * `keep` keeps one more (a roving tab stop that is not focused right now).
  */
 
 /** Row tops from row heights: `offsets[i]` is where row `i` starts, `offsets[count]` is the end. */
@@ -98,13 +103,24 @@ export interface VirtualRowsOptions {
   list: MaybeRefOrGetter<HTMLElement | null | undefined>
   /** The element that scrolls, when it is not the nearest scrolling ancestor of `list`. */
   scroller?: MaybeRefOrGetter<HTMLElement | null | undefined>
+  /**
+   * A row to draw even out of the window: the one holding a roving tab stop,
+   * so Tab still lands on it. The row holding focus is kept without this.
+   */
+  keep?: MaybeRefOrGetter<number | null | undefined>
 }
 
 export interface VirtualRows {
   /** Windowing is on (a `rowHeight` or an `estimate` is given). */
   on: ComputedRef<boolean>
-  /** The rows to draw and the spacers' heights; every row and no spacers when off. */
+  /** The window and the spacers' heights; every row and no spacers when off. */
   range: ComputedRef<RowWindow>
+  /**
+   * The indices to draw, in order: the window, plus a kept row out of it (the
+   * focused one, `keep`) just before or after it. Draw these between the
+   * spacers; a kept row's height is already taken off its spacer.
+   */
+  rows: ComputedRef<number[]>
   /** Attributes for the drawn row at `index`: its key for measuring, and its height when fixed. */
   rowAttrs: (index: number) => { "data-lp-virtual-row": string; style?: { height: string } }
   /** Scroll so the row at `index` is in view; resolves once it is drawn. */
@@ -142,7 +158,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     return rowOffsets(list, gap.value)
   })
 
-  const range = computed<RowWindow>(() => {
+  const found = computed<RowWindow>(() => {
     const n = count.value
     if (!on.value) return { start: 0, end: n, before: 0, after: 0 }
     const height = fixed.value
@@ -156,6 +172,46 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
       }
     }
     return measuredWindow(scrollTop.value, viewport.value, offsets.value, overscan.value, gap.value)
+  })
+
+  const focusedKey = ref<string | null>(null)
+  let focusedAt = -1
+  function indexOf(key: string) {
+    if (focusedAt >= 0 && focusedAt < count.value && options.key(focusedAt) === key) return focusedAt
+    for (let i = 0; i < count.value; i++) if (options.key(i) === key) return (focusedAt = i)
+    return -1
+  }
+  const kept = computed(() => {
+    if (!on.value) return []
+    const { start, end } = found.value
+    const wanted = new Set<number>()
+    const asked = toValue(options.keep)
+    if (asked != null && asked >= 0 && asked < count.value) wanted.add(asked)
+    if (focusedKey.value !== null) {
+      const at = indexOf(focusedKey.value)
+      if (at >= 0) wanted.add(at)
+    }
+    return [...wanted].filter((i) => i < start || i >= end).sort((a, b) => a - b)
+  })
+  const heightOf = (index: number) => (fixed.value ?? offsets.value[index + 1]! - offsets.value[index]! - gap.value) + gap.value
+
+  const range = computed<RowWindow>(() => {
+    const window = found.value
+    let { before, after } = window
+    for (const index of kept.value) {
+      if (index < window.start) before = Math.max(0, before - heightOf(index))
+      else after = Math.max(0, after - heightOf(index))
+    }
+    return { ...window, before, after }
+  })
+
+  const rows = computed(() => {
+    const { start, end } = found.value
+    const list: number[] = []
+    for (const index of kept.value) if (index < start) list.push(index)
+    for (let index = start; index < end; index++) list.push(index)
+    for (const index of kept.value) if (index >= end) list.push(index)
+    return list
   })
 
   const listEl = computed(() => (on.value ? (toValue(options.list) ?? null) : null))
@@ -254,8 +310,20 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
       if (pageScrolls.value) nodeWindow(list).addEventListener("resize", schedule, { passive: true })
       gap.value = Number.parseFloat(nodeWindow(list).getComputedStyle(list).rowGap) || 0
       list.style.overflowAnchor = "none"
+      const onFocusIn = (event: FocusEvent) => {
+        const row = (event.target as Element | null)?.closest?.(`[${ROW_ATTR}]`)
+        focusedKey.value = row && list.contains(row) ? row.getAttribute(ROW_ATTR) : null
+      }
+      const onFocusOut = (event: FocusEvent) => {
+        const next = event.relatedTarget as Node | null
+        if (!next || !list.contains(next)) focusedKey.value = null
+      }
+      list.addEventListener("focusin", onFocusIn)
+      list.addEventListener("focusout", onFocusOut)
       read()
       onCleanup(() => {
+        list.removeEventListener("focusin", onFocusIn)
+        list.removeEventListener("focusout", onFocusOut)
         list.style.overflowAnchor = ""
         target.removeEventListener("scroll", schedule)
         nodeWindow(list).removeEventListener("resize", schedule)
@@ -265,7 +333,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
   )
   useResizeObserver(scrollerEl, schedule)
 
-  let rows: ResizeObserver | undefined
+  let observer: ResizeObserver | undefined
   function onMeasure(entries: ResizeObserverEntry[]) {
     let changed = false
     for (const entry of entries) {
@@ -289,18 +357,18 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
   watch(
     [listEl, estimate, fixed, range],
     ([list, guess, exact]) => {
-      rows?.disconnect()
-      rows = undefined
+      observer?.disconnect()
+      observer = undefined
       if (!list || !guess || exact || typeof ResizeObserver === "undefined") return
-      rows = new (nodeWindow(list).ResizeObserver)(onMeasure)
-      for (const el of list.querySelectorAll<HTMLElement>(`[${ROW_ATTR}]`)) rows.observe(el)
+      observer = new (nodeWindow(list).ResizeObserver)(onMeasure)
+      for (const el of list.querySelectorAll<HTMLElement>(`[${ROW_ATTR}]`)) observer.observe(el)
     },
     { flush: "post" },
   )
   watch([range, () => toValue(options.count)], hold, { flush: "post" })
 
   onScopeDispose(() => {
-    rows?.disconnect()
+    observer?.disconnect()
     if (frame && listEl.value) nodeWindow(listEl.value).cancelAnimationFrame(frame)
   })
 
@@ -341,5 +409,5 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     }
   }
 
-  return { on, range, rowAttrs: rowAttrs as VirtualRows["rowAttrs"], scrollToIndex }
+  return { on, range, rows, rowAttrs: rowAttrs as VirtualRows["rowAttrs"], scrollToIndex }
 }
