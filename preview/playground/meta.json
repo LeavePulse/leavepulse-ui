@@ -4606,13 +4606,13 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"start\" | \"end\" | undefined",
+    "type": "\"center\" | \"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"start\"",
     "choices": [
      "center",
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {
@@ -6774,6 +6774,7 @@
     "name": "handle",
     "type": "boolean | undefined",
     "required": false,
+    "default": "undefined",
     "description": "Show the drag handle (auto-on for bottom/top sheets)."
    },
    {
@@ -6792,7 +6793,7 @@
     "name": "closeThreshold",
     "type": "number | undefined",
     "required": false,
-    "description": "Drag fraction (0–1) past which a release dismisses."
+    "description": "Drag fraction (0–1) past which a release dismisses. Default 0.25; a\nflick toward the edge closes from any distance."
    },
    {
     "name": "noDragControls",
@@ -7040,14 +7041,14 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"start\" | \"end\" | undefined",
+    "type": "\"center\" | \"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"end\"",
     "description": "How it lines up with the trigger: its end (the default, for a row's \"…\"), centre or start.",
     "choices": [
      "center",
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {
@@ -9289,13 +9290,13 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"start\" | \"end\" | undefined",
+    "type": "\"center\" | \"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"center\"",
     "choices": [
      "center",
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {
@@ -10717,6 +10718,7 @@
     "name": "filmstrip",
     "type": "boolean | undefined",
     "required": false,
+    "default": "undefined",
     "description": "Thumbnail strip along the bottom. Defaults on when there's more than one."
    },
    {
@@ -12600,13 +12602,13 @@
    },
    {
     "name": "navSide",
-    "type": "\"start\" | \"end\" | undefined",
+    "type": "\"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"start\"",
     "description": "Stand the rail to the right of the dialog instead of the left.",
     "choices": [
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {
@@ -15278,13 +15280,13 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"start\" | \"end\" | undefined",
+    "type": "\"center\" | \"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"center\"",
     "choices": [
      "center",
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {
@@ -15385,6 +15387,7 @@
     "name": "caption",
     "type": "string | boolean | undefined",
     "required": false,
+    "default": "undefined",
     "description": "Bar only: the reading, printed opposite `title`. `true` prints the\nrounded percentage; a string says it in the units that matter\n(\"23 GB / 64 GB\"), which a percentage alone cannot."
    },
    {
@@ -17422,14 +17425,14 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"start\" | \"end\" | undefined",
+    "type": "\"center\" | \"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"center\"",
     "description": "Alignment inside the clipped box, for when the two values differ in\nwidth — a value that grows shouldn't shove its neighbours.",
     "choices": [
      "center",
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {
@@ -18878,13 +18881,13 @@
    },
    {
     "name": "anchor",
-    "type": "\"start\" | \"end\" | undefined",
+    "type": "\"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"start\"",
     "description": "Which edge the content holds to while the box catches up, for a flex\nrow. A box pinned to the right (`ml-auto`) grows leftwards, and content\nlaid out from its left edge throws every unchanged control to the right\nfor the first frame and slides it back: the controls that did not change\nare the ones that jump. `\"end\"` keeps them where they are and lets the\nnew one come in from the free side.",
     "choices": [
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {
@@ -21627,13 +21630,13 @@
    },
    {
     "name": "labelPosition",
-    "type": "\"start\" | \"end\" | undefined",
+    "type": "\"end\" | \"start\" | undefined",
     "required": false,
     "default": "\"end\"",
     "description": "Where the text sits. `end` (default) reads like LpCheckbox: switch, then\ntext. `start` is the settings-row shape: text on the left, the switch\npushed to the right edge of the row.",
     "choices": [
-     "start",
-     "end"
+     "end",
+     "start"
     ]
    },
    {

@@ -2349,7 +2349,7 @@ Props:
 - selected?: boolean = true — The swatch is the current choice. False draws it as "any colour" (a colour wheel), for when the value came from presets beside it.
 - ariaLabel?: string — Accessible name for the trigger when it carries no visible text.
 - side?: "top" | "bottom" | "left" | "right" = "bottom" — Popover side, as LpPopover.
-- align?: "center" | "start" | "end" = "start"
+- align?: "center" | "end" | "start" = "start"
 - menu?: "default" | "none" — Right-click menu on the trigger. Copy-as-hex/rgb/hsl and paste are built in — the thing a person actually wants from a colour swatch is to take the value somewhere else, and reading it off the trigger by hand is how a hex ends up mistyped. These come first; `menuItems` is appended below a separator. Pass `menu="none"` to drop the built-ins and keep only yours.
 - menuItems?: ContextMenuItemDef[] — Extra right-click items, appended after the built-in ones.
 - recent?: boolean = false — Remember the colours picked here and offer them back as a "Recent" row. A person who tints one tag reaches for the same colour on the next one, and the presets cannot know it. Off by default: history is a per-person convenience, and a component that wrote to storage uninvited would be a surprise in a form that is meant to be stateless.
@@ -3439,10 +3439,10 @@ Props:
 - width?: string — Explicit size override (any CSS length), wins over `size`.
 - dismissible?: boolean = true — Drag-to-dismiss + click-outside. Set false to force a controlled close.
 - snapPoints?: (string | number)[] — Fractions (0–1) or px strings the drawer snaps between, nearest edge first.
-- handle?: boolean — Show the drag handle (auto-on for bottom/top sheets).
+- handle?: boolean = undefined — Show the drag handle (auto-on for bottom/top sheets).
 - handleOnly?: boolean — Only the handle initiates a drag — frees inner content to scroll.
 - scaleBackground?: boolean — Scale the [vaul-drawer-wrapper] background while open.
-- closeThreshold?: number — Drag fraction (0–1) past which a release dismisses.
+- closeThreshold?: number — Drag fraction (0–1) past which a release dismisses. Default 0.25; a flick toward the edge closes from any distance.
 - noDragControls?: boolean = true — Auto-tag interactive descendants (input, textarea, select, button, links, [contenteditable]) with data-vaul-no-drag so a drag can't start on them — you can select text / use controls without dragging the drawer. On by default; the drawer still drags from empty space, the handle and header.
 - noDragContent?: boolean — Mark the entire body as non-draggable: the drawer then only drags from the handle/header. Stronger than noDragControls — use for form-heavy drawers.
 - edgeOpen?: boolean — Open by dragging in from the screen edge (Discord-style). A touch that starts within `edgeSize` of the edge and travels inward drags a preview of the panel (with its content) under the finger; a release past `edgeOpenThreshold`, or a quick flick, opens the drawer. Nothing is laid over the edge, so taps there still reach the page. Left/right drawers only.
@@ -3495,8 +3495,8 @@ Example (Drawer):
   </LpDrawer>
 
   <!-- Mobile-style bottom sheet with a handle. -->
-  <LpDrawer v-model:open="sheet" direction="bottom" size="sm" handle title="Bottom sheet">
-    <p class="text-sm text-muted">Drag the handle down to dismiss.</p>
+  <LpDrawer v-model:open="sheet" direction="bottom" size="sm" title="Bottom sheet">
+    <p class="text-sm text-muted">Drag it down a quarter of the way, or flick it, to dismiss.</p>
   </LpDrawer>
 
   <!-- Multi-position sheet: snaps between 30% / 60% / 95%. -->
@@ -3530,7 +3530,7 @@ Props:
 - titleImage?: string
 - rightClickToo?: boolean — The same items are also on a right click (a row's "…" next to its context menu). Opening it then counts toward the hint system's right-click tip.
 - side?: "top" | "bottom" | "left" | "right" = "bottom" — Which side of the trigger the menu opens on; it flips when there is no room.
-- align?: "center" | "start" | "end" = "end" — How it lines up with the trigger: its end (the default, for a row's "…"), centre or start.
+- align?: "center" | "end" | "start" = "end" — How it lines up with the trigger: its end (the default, for a row's "…"), centre or start.
 - sideOffset?: number = 6
 - ui?: Partial<Record<DropdownMenuPart, string>> — Classes for the parts: panel, item.
 
@@ -4839,7 +4839,7 @@ Behaviour, built on reka's HoverCard:
 
 Props:
 - side?: "top" | "bottom" | "left" | "right" = "bottom"
-- align?: "center" | "start" | "end" = "center"
+- align?: "center" | "end" | "start" = "center"
 - sideOffset?: number = 8
 - openDelay?: number = 500 — Milliseconds the pointer rests before the card opens. Longer than a tooltip's on purpose: a card is big, and one that opens while the pointer is only passing by covers what the reader was heading for.
 - closeDelay?: number = 200 — Milliseconds after the pointer leaves before it closes: room to cross the gap to the card.
@@ -5584,7 +5584,7 @@ Props:
 - open?: boolean = false
 - items: LightboxItem[] — Images to page through.
 - index?: number = 0 — Index of the visible image (v-model:index).
-- filmstrip?: boolean — Thumbnail strip along the bottom. Defaults on when there's more than one.
+- filmstrip?: boolean = undefined — Thumbnail strip along the bottom. Defaults on when there's more than one.
 - rotatable?: boolean = true — Show the rotate control.
 - downloadable?: boolean = true — Show the download control.
 - copyable?: boolean = false — Show "copy image" — needs a same-origin or CORS-readable source.
@@ -6664,7 +6664,7 @@ Props:
 - loading?: boolean — Skeleton rows in place of the nav while the sections load.
 - mobileBreakpoint?: Breakpoint = "lg" — Breakpoint below which the rail becomes a drawer.
 - navLabel?: string — Label for the button that opens that drawer.
-- navSide?: "start" | "end" = "start" — Stand the rail to the right of the dialog instead of the left.
+- navSide?: "end" | "start" = "start" — Stand the rail to the right of the dialog instead of the left.
 - fillBody?: boolean — Let the body fill the height instead of scrolling itself. Off by default, as in a plain modal: it existed here to make the rail a full-height column inside the body, and the rail is no longer in the body.
 - glass?: boolean = undefined — Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset.
 - ui?: Partial<Record<ModalNavPart, string>> — Classes for the parts: the modal's own (panel, header, title, description, actions, close, body, footer, aside), and rail (the wrapper beside the dialog), nav (the section list's panel), heading (the title row), navButton (the button that opens the drawer on a narrow screen).
@@ -8183,7 +8183,7 @@ Section: Basics
 
 Props:
 - side?: "top" | "bottom" | "left" | "right" = "bottom"
-- align?: "center" | "start" | "end" = "center"
+- align?: "center" | "end" | "start" = "center"
 - sideOffset?: number = 6
 - panelClass?: string — Extra classes for the floating panel (width, padding, overflow).
 - ariaLabel?: string — Accessible name of the panel, which reka exposes as a dialog. Without one the trigger names it. A heading inside the panel names it better: pass `aria-labelledby` with its id.
@@ -8247,7 +8247,7 @@ Props:
 - warnAt?: number = 0.8 — `auto` tone: the fill fraction, 0–1, where the bar turns accent.
 - dangerAt?: number = 0.9 — `auto` tone: the fill fraction, 0–1, where it turns danger.
 - title?: string — Bar only: a name for what is being measured, printed above the bar. With `caption` it forms the "CPU … 42%" header a usage row wants.
-- caption?: string | boolean — Bar only: the reading, printed opposite `title`. `true` prints the rounded percentage; a string says it in the units that matter ("23 GB / 64 GB"), which a percentage alone cannot.
+- caption?: string | boolean = undefined — Bar only: the reading, printed opposite `title`. `true` prints the rounded percentage; a string says it in the units that matter ("23 GB / 64 GB"), which a percentage alone cannot.
 - variant?: "ring" | "bar" | "ascii" — `bar` (default) fills horizontally; `ring` draws a dial; `ascii` prints the bar as monospace block characters, `████▌░░░`, for terminal-styled pages and logs where a drawn bar would look out of place.
 - cells?: number = 20 — Ascii only: how many character cells the bar is wide.
 - size?: number = 44 — Ring only: outer diameter in px.
@@ -9430,7 +9430,7 @@ Props:
 - mode?: "slide" | "flip" = "slide"
 - direction?: "up" | "down" = "up" — Which way "slide" travels. `up` moves the old text up and out.
 - duration?: number = 320
-- align?: "center" | "start" | "end" = "center" — Alignment inside the clipped box, for when the two values differ in width — a value that grows shouldn't shove its neighbours.
+- align?: "center" | "end" | "start" = "center" — Alignment inside the clipped box, for when the two values differ in width — a value that grows shouldn't shove its neighbours.
 - wrap?: boolean — Wrap to the available width instead of keeping a single line.
 - stagger?: number — Roll per character: only the characters that changed move, each this many ms after the changed one to its right. 0 rolls the changed run as one piece. Ignored with a slot or `wrap`.
 - ui?: Partial<Record<RollingTextPart, string>> — Classes per part: root (the clipped box), column (a rolling column of a per-character or partial roll), text (the text that rolls in and out).
@@ -10433,7 +10433,7 @@ Props:
 - axis?: ShiftAxis = "height" — Which dimension eases. `"width"` for a row that gains/loses controls, `"height"` for a stack whose content grows, `"both"` when either can.
 - duration?: number — Tween length in ms. Defaults to the kit's `--duration-fast`.
 - disabled?: boolean = false — Turn the easing off entirely — the wrapper stays, the box resizes instantly. For a box that is being driven by something else (a drag, a canvas), where a tween would fight the thing already animating it.
-- anchor?: "start" | "end" = "start" — Which edge the content holds to while the box catches up, for a flex row. A box pinned to the right (`ml-auto`) grows leftwards, and content laid out from its left edge throws every unchanged control to the right for the first frame and slides it back: the controls that did not change are the ones that jump. `"end"` keeps them where they are and lets the new one come in from the free side.
+- anchor?: "end" | "start" = "start" — Which edge the content holds to while the box catches up, for a flex row. A box pinned to the right (`ml-auto`) grows leftwards, and content laid out from its left edge throws every unchanged control to the right for the first frame and slides it back: the controls that did not change are the ones that jump. `"end"` keeps them where they are and lets the new one come in from the free side.
 - presence?: boolean = false — Fade the box's own children in and out as they come and go. Without it the box glides but a control still pops into being as the edge uncovers it, and one that leaves is gone in a frame while its space closes up. Anything that takes room counts, at any depth, since controls often arrive by teleport into a wrapper inside the box; an absolutely placed overlay (a tab's marker) does not, it moves nothing and animates itself. Markup put back unchanged by a re-render is not animated either.
 - ui?: Partial<Record<"root", string>> — Classes for the parts: root (the easing box; it has no look of its own).
 
@@ -12216,7 +12216,7 @@ Props:
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - label?: string
 - description?: string — Secondary line under the label.
-- labelPosition?: "start" | "end" = "end" — Where the text sits. `end` (default) reads like LpCheckbox: switch, then text. `start` is the settings-row shape: text on the left, the switch pushed to the right edge of the row.
+- labelPosition?: "end" | "start" = "end" — Where the text sits. `end` (default) reads like LpCheckbox: switch, then text. `start` is the settings-row shape: text on the left, the switch pushed to the right edge of the row.
 - action?: ((value: boolean) => unknown) — Saves the new state. The switch flips at once and shows a spinner in its thumb while this runs; if it fails, the switch flips back and the error becomes a toast (or the `error` event, when the app listens). A setting stored on a server needs no busy flag or rollback of its own.
 - ui?: Partial<Record<SwitchPart, string>> — Classes for the parts: root (the label row, when there is text; bare, the track is the root), track (the rail), thumb (the knob), loader (the spinner in the thumb while `action` runs), label (the text column), description.
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to default. False leaves the browser's own menu. Inside something with a menu of its own (a table row) the switch leaves it to that one.
