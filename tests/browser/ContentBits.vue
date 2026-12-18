@@ -3,6 +3,9 @@ import { ref } from "vue"
 import { LpCarousel, LpRating, LpSignaturePad, type SignatureStroke } from "../../src"
 
 const slide = ref(0)
+const step = ref(0)
+const limit = ref(1)
+const limited = new URLSearchParams(location.search).has("limit")
 const items = ["One", "Two", "Three", "Four", "Five"]
 const score = ref(0)
 const half = ref(0)
@@ -16,6 +19,16 @@ const strokes = ref<SignatureStroke[]>([])
       <template #default="{ item }"><div class="grid h-24 place-items-center rounded-card bg-surface-raised">{{ item }}</div></template>
     </LpCarousel>
     <p data-testid="slide">{{ slide }}</p>
+    <template v-if="limited">
+    <LpCarousel v-model="step" :items="items" :limit="limit" label="Steps">
+      <template #default="{ item }"><div class="grid h-24 place-items-center rounded-card bg-surface-raised">{{ item }}</div></template>
+    </LpCarousel>
+    <p data-testid="step">{{ step }}</p>
+    <div class="flex gap-2">
+      <button data-testid="limit-up" @click="limit++">Unlock</button>
+      <button data-testid="limit-down" @click="limit = 0">Lock</button>
+    </div>
+    </template>
     <LpRating v-model="score" :texts="['Awful', 'Bad', 'Fine', 'Good', 'Great']" label="Score" />
     <p data-testid="score">{{ score }}</p>
     <LpRating v-model="half" half label="Half" />

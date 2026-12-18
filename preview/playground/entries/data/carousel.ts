@@ -1,5 +1,5 @@
 import { reactive } from "vue"
-import { LpBadge, LpCarousel } from "../../../../src"
+import { LpBadge, LpButton, LpCarousel } from "../../../../src"
 import type { EntryDef } from "../shared"
 
 const RELEASES = [
@@ -14,9 +14,9 @@ const RELEASES = [
 export default {
   name: "Carousel",
   description:
-    "Slides seen a few at a time: screenshots of a release, plans side by side, onboarding cards.\n\n- The browser's own scrolling moves it, snapping slide by slide: a finger swipes, a trackpad slides, a mouse drags or turns the wheel. Arrows step (`step=\"page\"` for a view's worth), dots jump.\n- `perView` slides at once; a fraction (1.2) lets the next peek in. `gap` between them. `v-model` is the first in view.\n- `autoplay` (ms, or true for 5s) moves on and rewinds; it pauses under the pointer, with focus inside, off screen or in a hidden tab, never starts under reduced motion, and the active dot fills as its time runs. A pause button stops it for good.\n- A region named a carousel, each slide a group \"3 of 8\"; arrows and Home/End move it while focus is inside, and the slide reached is announced.",
-  components: { LpCarousel, LpBadge },
-  state: () => reactive({ slide: 0, releases: RELEASES }),
+    "Slides seen a few at a time: screenshots of a release, plans side by side, onboarding cards.\n\n- The browser's own scrolling moves it, snapping slide by slide: a finger swipes, a trackpad slides, a mouse drags or turns the wheel. Arrows step (`step=\"page\"` for a view's worth), dots jump.\n- `perView` slides at once; a fraction (1.2) lets the next peek in. `gap` between them. `v-model` is the first in view.\n- `autoplay` (ms, or true for 5s) moves on and rewinds; it pauses under the pointer, with focus inside, off screen or in a hidden tab, never starts under reduced motion, and the active dot fills as its time runs. A pause button stops it for good.\n- `limit` is the last slide the person may reach: swipes, arrows, keys and autoplay stop there, and the later dots stay, dimmed and disabled. Raise it once a step is answered; lowered under the slide in view, it glides back.\n- A region named a carousel, each slide a group \"3 of 8\"; arrows and Home/End move it while focus is inside, and the slide reached is announced.",
+  components: { LpCarousel, LpBadge, LpButton },
+  state: () => reactive({ slide: 0, releases: RELEASES, step: 0, answered: 0, steps: ["Welcome", "Pick a name", "Allow notifications", "All set"] }),
   template: `<div class="flex w-[40rem] max-w-full flex-col gap-8">
   <LpCarousel v-model="slide" :items="releases" :per-view="1.2" autoplay label="What's new">
     <template #default="{ item, active }">
@@ -34,6 +34,16 @@ export default {
   <LpCarousel :items="releases" :per-view="3" :gap="12" step="page" label="Three at a time">
     <template #default="{ item }">
       <div class="grid h-24 place-items-center rounded-card border border-line bg-surface-raised p-3 text-center text-sm">{{ item.title }}</div>
+    </template>
+  </LpCarousel>
+  <LpCarousel v-model="step" :items="steps" :limit="answered + 1" label="Onboarding">
+    <template #default="{ item, index }">
+      <div class="flex h-40 flex-col items-center justify-center gap-3 rounded-card border border-line bg-surface-raised p-5">
+        <p class="text-lg font-semibold text-ink">{{ item }}</p>
+        <LpButton v-if="index > 0 && index < steps.length - 1" size="sm" :variant="answered >= index ? 'outline' : 'solid'" @click="answered = Math.max(answered, index)">
+          {{ answered >= index ? "Answered" : "Answer this step" }}
+        </LpButton>
+      </div>
     </template>
   </LpCarousel>
 </div>`,

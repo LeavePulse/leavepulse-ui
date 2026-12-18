@@ -38,6 +38,10 @@ export type CarouselLabels = {
  *   focus, while it is off screen or the tab hidden, and does not start under
  *   reduced motion. The active dot fills as the time runs, and a pause button
  *   stops it for good (WCAG 2.2.2).
+ * - `limit` holds the person back from the slides after it: a step of an
+ *   onboarding or a wizard that has to be answered before the next opens.
+ *   Swipes, arrows, keys and autoplay stop there; the dots still show every
+ *   slide, the later ones dimmed and inert.
  * - A region named a carousel, each slide a group "3 of 8". The track takes
  *   focus (a scrolling region the keyboard can reach); arrows move it while
  *   focus is in it (not in a field), and the slide reached is announced
@@ -74,6 +78,13 @@ const props = withDefaults(
     autoplay?: boolean | number
     arrows?: boolean
     dots?: boolean
+    /**
+     * The last slide (by index, as `v-model`) the person may reach; the ones
+     * after it are not shown and their dots are dimmed and disabled. Raised,
+     * the next slides open; lowered under the slide in view, the carousel
+     * glides back to the new last one and `v-model` follows. Unset: all.
+     */
+    limit?: number
     /** Accessible name of the carousel. */
     label?: string
     labels?: Partial<CarouselLabels>
@@ -107,10 +118,20 @@ const labels = useLabels<CarouselLabels>(
 const track = ref<HTMLElement | null>(null)
 const strip = useScrollStrip(track, { wheel: () => true, drag: () => true })
 
-/* The last slide that can be first in view: past it the row has nothing more to show. */
-const lastStart = computed(() => Math.max(0, Math.ceil(props.items.length - props.perView)))
+/* How many slides from the start `limit` lets the person see. */
+const open = computed(() => (props.limit == null ? props.items.length : Math.max(1, Math.min(props.items.length, Math.floor(props.limit) + 1))))
+/*
+ * The slides on the track. It follows `open` at once when the limit rises; when
+ * it falls under the slide in view, only once the glide back has come to rest,
+ * or the browser would clamp the scroll and the row would jump.
+ */
+const shown = ref(open.value)
+/* The last slide that can be first in view among `count`: past it the row has nothing more to show. */
+const lastOf = (count: number) => Math.max(0, Math.ceil(count - props.perView))
+const lastStart = computed(() => lastOf(Math.min(shown.value, open.value)))
 const stepBy = computed(() => (props.step === "page" ? Math.max(1, Math.floor(props.perView)) : 1))
-const pages = computed(() => Array.from({ length: lastStart.value + 1 }, (_, i) => i))
+/* A dot per place a slide can start, locked ones included. */
+const pages = computed(() => Array.from({ length: lastOf(props.items.length) + 1 }, (_, i) => i))
 
 function slides(): HTMLElement[] {
   return [...(track.value?.querySelectorAll<HTMLElement>(":scope > [data-lp-carousel-slide]") ?? [])]
@@ -143,7 +164,33 @@ function readIndex() {
   }
 }
 let scrollFrame = 0
+/* Run once the track has stopped moving (no scroll for a while). */
+const STILL_MS = 150
+let stillTimer = 0
+let whenStill: (() => void) | null = null
+function armStill() {
+  window.clearTimeout(stillTimer)
+  if (whenStill) stillTimer = window.setTimeout(() => {
+    const run = whenStill
+    whenStill = null
+    run?.()
+  }, STILL_MS)
+}
+watch(open, (count) => {
+  if (count >= shown.value) {
+    shown.value = count
+    return
+  }
+  if (index.value <= lastOf(count)) {
+    shown.value = count
+    return
+  }
+  whenStill = () => (shown.value = open.value)
+  goTo(lastOf(count))
+  armStill()
+})
 function onScroll() {
+  armStill()
   if (!scrollFrame) {
     scrollFrame = requestAnimationFrame(() => {
       scrollFrame = 0
@@ -228,6 +275,7 @@ watch([playing, index], arm)
 onMounted(arm)
 onBeforeUnmount(() => {
   window.clearTimeout(timer)
+  window.clearTimeout(stillTimer)
   cancelAnimationFrame(scrollFrame)
 })
 
@@ -252,7 +300,7 @@ const ui = useUi<CarouselPart>(
     arrow: "absolute top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised/90 text-ink shadow-md backdrop-blur outline-none lp-press hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/carousel:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100",
     footer: "flex items-center justify-center gap-3",
     dots: "flex items-center gap-1.5",
-    dot: "relative h-1.5 overflow-hidden rounded-full outline-none transition-[width,background-color] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring",
+    dot: "relative h-1.5 overflow-hidden rounded-full outline-none transition-[width,background-color,opacity] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-40",
     dotFill: "absolute inset-y-0 start-0 rounded-full bg-ink",
     play: "size-6 rounded-full text-muted hover:text-ink",
   }),
@@ -290,6 +338,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       >
         <div
           v-for="(item, i) in items"
+          v-show="i < shown"
           :key="i"
           role="group"
           aria-roledescription="slide"
@@ -351,10 +400,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           :key="p"
           type="button"
           data-part="dot"
-          :class="[ui.dot, p === index ? 'w-6 bg-ink/20' : 'w-1.5 bg-ink/20 hover:bg-ink/40']"
+          :class="[ui.dot, p === index ? 'w-6 bg-ink/20' : p > lastStart ? 'w-1.5 bg-ink/20' : 'w-1.5 bg-ink/20 hover:bg-ink/40']"
           :aria-label="labels.goTo.replace('{n}', String(p + 1))"
           :aria-current="p === index ? 'true' : undefined"
-          @click="goTo(p, { announce: true })"
+          :aria-disabled="p > lastStart ? 'true' : undefined"
+          @click="p <= lastStart && goTo(p, { announce: true })"
         >
           <span
             v-if="p === index"
