@@ -335,6 +335,41 @@ test.describe("bottom sheet swipes", () => {
     await expect(state(page)).toHaveText("closed")
   })
 
+  async function bodyDrag(page: import("@playwright/test").Page, share: number, end: "touchEnd" | "touchCancel" | "lost") {
+    const box = await openSheet(page)
+    if (end === "lost") {
+      await page.getByText("Your device is paired.").evaluate((el) => el.addEventListener("pointerup", (e) => e.stopPropagation()))
+    }
+    const text = (await page.getByText("Your device is paired.").boundingBox())!
+    const x = text.x + 20
+    const y = text.y + text.height / 2
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", at?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at, id: 0 }] })
+    await touch("touchStart", y)
+    for (let s = 1; s <= 12; s++) {
+      await touch("touchMove", y + (box.height * share * s) / 12)
+      await page.waitForTimeout(50)
+    }
+    await page.waitForTimeout(150)
+    await touch(end === "lost" ? "touchEnd" : end)
+    await cdp.detach()
+  }
+
+  for (const end of ["touchEnd", "touchCancel", "lost"] as const) {
+    test(`a slow drag on the body past the threshold closes it (${end === "lost" ? "vaul misses the release" : end})`, async ({ page }) => {
+      await bodyDrag(page, 0.35, end)
+      await expect(state(page)).toHaveText("closed")
+    })
+
+    test(`a slow drag on the body short of the threshold returns it fully open (${end === "lost" ? "vaul misses the release" : end})`, async ({ page }) => {
+      await bodyDrag(page, 0.15, end)
+      const sheet = page.getByRole("dialog", { name: "Plain sheet" })
+      await expect.poll(() => sheet.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBe(0)
+      await expect(state(page)).toHaveText("open")
+    })
+  }
+
   test("a drag that rests and then flicks closes it short of the threshold", async ({ page }) => {
     const box = await openSheet(page)
     const x = box.x + box.width / 2

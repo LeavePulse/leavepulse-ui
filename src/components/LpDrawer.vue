@@ -722,29 +722,51 @@ const closeSwipe = {
     shut.value = 0
   },
 }
-// vaul drags a top or bottom sheet itself, but judges the release by the
-// average speed since the press, so a drag that rested and then flicked sprang
-// back; and a touch the browser cancels never reaches its release, leaving the
-// sheet hanging where the finger was. The kit follows the same pointer, closes
-// the sheet when the release says so, and settles a cancelled drag.
+// vaul drags a top or bottom sheet itself, but its release is not one rule:
+// it judges a flick by the average speed since the press, so a drag that
+// rested and then flicked sprang back; it skips the release when it thinks
+// the content under the finger scrolls, leaving the sheet where the finger
+// let go (a slow drag on the body on Android); and a touch the browser
+// cancels never reaches it. The kit follows the same pointer and decides
+// every release itself from how far the sheet moved and how fast the finger
+// was going as it let go: past `closeThreshold` or flung, it closes;
+// otherwise it ends fully open, whatever vaul did.
+const SHEET_SETTLE = "transform 0.5s cubic-bezier(0.32, 0.72, 0, 1)"
+const SHEET_SETTLED_MS = 700
 const sheetSpeed = createVelocityTracker()
 let sheetDrag: { id: number; from: number; y: number; target: EventTarget | null } | null = null
+function sheetShift(panel: HTMLElement): number {
+  const transform = nodeWindow(panel).getComputedStyle(panel).transform
+  if (!transform || transform === "none") return 0
+  return new (nodeWindow(panel).DOMMatrixReadOnly)(transform).m42
+}
 function settleSheet(event: PointerEvent, cancelled: boolean) {
   const drag = sheetDrag
   if (!drag || drag.id !== event.pointerId) return
   sheetDrag = null
   const panel = contentRef.value?.$el
-  if (!panel?.classList.contains("vaul-dragging") || !isSheet.value) return
-  const to = cancelled ? drag.y : event.clientY
+  if (!panel || !isSheet.value) return
+  const shift = sheetShift(panel)
+  if (!panel.classList.contains("vaul-dragging") && Math.abs(shift) <= 0.5) return
+  const finger = cancelled ? drag.y : event.clientY
+  const to = Math.abs(shift) > 0.5 ? drag.from + shift : finger
   const size = panel.getBoundingClientRect().height
   const velocity = sheetSpeed.velocity(event.timeStamp).y
-  if (props.dismissible && !guarded.value && sheetCloses({ direction: dir.value as "top" | "bottom", from: drag.from, to, velocity, size, ratio: props.closeThreshold })) {
-    emit("update:open", false)
-  }
+  const closes = props.dismissible && !guarded.value && sheetCloses({ direction: dir.value as "top" | "bottom", from: drag.from, to, velocity, size, ratio: props.closeThreshold })
+  if (closes) emit("update:open", false)
+  const view = nodeWindow(panel)
   if (cancelled && isElement(drag.target)) {
-    const view = nodeWindow(drag.target)
-    drag.target.dispatchEvent(new view.PointerEvent("pointerup", { bubbles: true, clientX: event.clientX, clientY: to, pointerId: event.pointerId, pointerType: event.pointerType }))
+    drag.target.dispatchEvent(new view.PointerEvent("pointerup", { bubbles: true, clientX: event.clientX, clientY: finger, pointerId: event.pointerId, pointerType: event.pointerType }))
   }
+  if (closes) return
+  const settle = (unless: () => boolean) => {
+    if (sheetDrag || panel.dataset.state !== "open" || unless() || Math.abs(sheetShift(panel)) <= 0.5) return
+    panel.classList.remove("vaul-dragging")
+    panel.style.transition = SHEET_SETTLE
+    panel.style.transform = "translate3d(0, 0, 0)"
+  }
+  view.setTimeout(() => settle(() => panel.style.transition.includes("transform")))
+  view.setTimeout(() => settle(() => false), SHEET_SETTLED_MS)
 }
 const sheetRelease = {
   onPointerdownCapture(event: PointerEvent) {
