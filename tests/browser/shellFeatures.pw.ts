@@ -297,6 +297,27 @@ test.describe("the shell's variables for a page's own sticky parts", () => {
     await expect.poll(() => top(page, "[data-test-foot]")).toBe(await bar.evaluate((el) => Math.round(el.getBoundingClientRect().top)))
   })
 
+  test("header desktop: no bar on a phone and the page's top is the window's, the bar from the breakpoint up", async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 700 })
+    await open(page, "header=desktop&bottom")
+    await expect(page.locator("header")).toBeHidden()
+    await scrollDoc(page, 1200)
+    await expect.poll(() => top(page, "[data-test-sticky]")).toBe(0)
+    await page.setViewportSize({ width: 1300, height: 700 })
+    await expect(page.locator("header")).toBeVisible()
+    await expect.poll(() => top(page, "[data-test-sticky]")).toBe(64)
+  })
+
+  test("header off: no bar at any width, and with safeArea the page keeps clear of the notch", async ({ page }) => {
+    await page.setViewportSize({ width: 1300, height: 700 })
+    await open(page, "header=off&safe")
+    await page.locator("html").evaluate((el) => el.style.setProperty("--lp-safe-top", "30px"))
+    await expect(page.locator("header")).toBeHidden()
+    await expect.poll(() => page.getByRole("main").evaluate((el) => getComputedStyle(el).paddingTop)).toBe("30px")
+    await scrollDoc(page, 1200)
+    await expect.poll(() => top(page, "[data-test-sticky]")).toBe(0)
+  })
+
   test("in its own scroll region nothing of the shell lies over the page", async ({ page }) => {
     await open(page, "region")
     const value = await page.locator("[data-test-sticky]").evaluate((el) => getComputedStyle(el).top)

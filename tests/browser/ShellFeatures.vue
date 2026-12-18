@@ -24,6 +24,7 @@ Object.assign(window, { shellFeatures: { path } })
     :density="params.has('density') ? 'compact' : undefined"
     :page-transition="params.has('fade')"
     :safe-area="params.has('safe')"
+    :header="params.get('header') === 'desktop' ? 'desktop' : params.get('header') === 'off' ? false : undefined"
     :bottom-nav="params.has('bottom')"
     :adaptive-nav="params.has('adaptive') ? { compactBelow: 'xl', contextNav: true } : undefined"
     :scroll="params.has('region') ? 'region' : undefined"

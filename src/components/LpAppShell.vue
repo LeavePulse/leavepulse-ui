@@ -152,6 +152,15 @@ const props = withDefaults(
     breadcrumbs?: Crumb[]
     /** Tailwind breakpoint below which the rail becomes a drawer. */
     mobileBreakpoint?: "sm" | "md" | "lg" | "xl"
+    /**
+     * The header bar. `"desktop"`: only from `mobileBreakpoint` up, for a phone
+     * app whose pages carry their own large title and whose navigation is the
+     * bottom bar. `false`: never. Where it is gone `--lp-shell-top` drops it,
+     * the burger and the derived title go with it (a page names itself; the
+     * drawer still opens from the edge, the bottom bar's More or
+     * `openDrawer()`), and with `safeArea` the page keeps clear of the notch.
+     */
+    header?: boolean | "desktop"
     /** Show the brand/header divider in the rail. */
     divider?: boolean
     /**
@@ -307,6 +316,7 @@ const props = withDefaults(
   }>(),
   {
     mobileBreakpoint: "lg",
+    header: true,
     divider: true,
     layout: "sidebar",
     side: "left",
@@ -462,6 +472,19 @@ function onWindowScroll() {
 }
 
 const headerHidden = computed(() => headerCollapsed.value && !bleeding.value)
+/* The bar is there at this width at all (`header`); before mount, the wide answer, as the rail. */
+const headerShown = computed(() => props.header === true || (props.header === "desktop" && navMode.value !== "bottom" && navMode.value !== "drawer"))
+/* Where the bar is gone, the page's top keeps clear of a notch itself. */
+const SAFE_TOP_BELOW: Record<NonNullable<typeof props.mobileBreakpoint>, string> = {
+  sm: "pt-(--lp-safe-top) sm:pt-0",
+  md: "pt-(--lp-safe-top) md:pt-0",
+  lg: "pt-(--lp-safe-top) lg:pt-0",
+  xl: "pt-(--lp-safe-top) xl:pt-0",
+}
+const mainSafeTop = computed(() => {
+  if (!props.safeArea || props.header === true) return undefined
+  return props.header === false ? "pt-(--lp-safe-top)" : SAFE_TOP_BELOW[props.mobileBreakpoint]
+})
 const HEADER_HEIGHT = "4rem"
 const headerHeight = computed(() => (props.safeArea ? `calc(${HEADER_HEIGHT} + var(--lp-safe-top))` : HEADER_HEIGHT))
 
@@ -564,6 +587,8 @@ const headerClass = computed(() =>
     windowScrolls.value && `${STICKY} top-0`,
     props.headerCollapse &&
       (windowScrolls.value ? "transition-transform" : "transition-[margin-top]") + " duration-[var(--duration-medium)] ease-[var(--ease-settle)]",
+    props.header === false && "hidden",
+    props.header === "desktop" && NAV_VISIBLE[props.mobileBreakpoint],
     props.safeArea &&
       "h-[calc(4rem+var(--lp-safe-top))] pt-[var(--lp-safe-top)] pl-[max(1rem,var(--lp-safe-left))] pr-[max(1rem,var(--lp-safe-right))] md:pl-[max(1.5rem,var(--lp-safe-left))] md:pr-[max(1.5rem,var(--lp-safe-right))]",
   ),
@@ -874,7 +899,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
  * bar). Both are 0px where the page scrolls in its own region or is full bleed.
  */
 const STICKY = "sticky z-(--z-sticky)"
-const shellHeader = computed(() => (headerHidden.value ? "0px" : headerHeight.value))
+const shellHeader = computed(() => (headerHidden.value || !headerShown.value ? "0px" : headerHeight.value))
 const shellVars = computed(() =>
   windowScrolls.value
     ? {
@@ -1152,7 +1177,7 @@ const backToTopClass = computed(() =>
           />
         </slot>
       </template>
-      <main ref="mainEl" :id="mainId" tabindex="-1" :data-lp-density="density" :class="['flex min-h-0 min-w-0 flex-col outline-none', backToTop && 'relative', inset?.main]" style="grid-area: main">
+      <main ref="mainEl" :id="mainId" tabindex="-1" :data-lp-density="density" :class="['flex min-h-0 min-w-0 flex-col outline-none', backToTop && 'relative', inset?.main, mainSafeTop]" style="grid-area: main">
         <!-- LpBanner's place: across the whole content region under the header,
              outside the page's scroll, so it stays in view and the page
              slides down under it as it folds open. -->
