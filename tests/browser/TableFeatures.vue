@@ -41,6 +41,19 @@ const pinned: TableColumn<Row>[] = [
 
 const wideRows = base.map((row) => ({ ...row, ...Object.fromEntries(wide.map((col) => [col.key, "a long value that will not wrap"])) }))
 
+const cutColumns: TableColumn<Row>[] = [
+  { key: "name", label: "Name", truncate: true },
+  { key: "site", label: "Site", nowrap: true },
+]
+const cutTwo: TableColumn<Row>[] = [
+  { key: "name", label: "Name", truncate: true },
+  { key: "path", label: "Path", truncate: true },
+  { key: "site", label: "Site", nowrap: true },
+]
+const longName = (i: number) => `com.example.${i === 1 ? "short" : "a.very.long.package.name.that.never.fits.on.a.phone"}.${i}`
+const cut: Row[] = Array.from({ length: 3 }, (_, i) => ({ id: i, name: longName(i), path: `/storage/emulated/0/Android/data/${longName(i)}`, site: "europe-west", load: i }))
+const cutMany: Row[] = Array.from({ length: 1000 }, (_, i) => ({ id: i, name: longName(i), site: "europe-west", load: i }))
+const cutWidths = ref<Record<string, number>>({})
 const many: Row[] = Array.from({ length: 5000 }, (_, i) => ({ id: i, name: `row ${i}`, site: "x", load: i }))
 
 const edits = ref<TableCellEdit<Row>[]>([])
@@ -100,6 +113,13 @@ const token = ref<TableSelectionToken | null>(null)
       <LpTable v-model:sorts="sorts" :columns="columns" :rows="base" row-key="id" multi-sort aria-label="Sorted" />
       <output aria-label="Sorts">{{ sortsText }}</output>
     </template>
+    <div v-else-if="part === 'truncate'" class="flex w-[360px] flex-col gap-4">
+      <LpTable :columns="cutColumns" :rows="cut" row-key="id" aria-label="Cut" />
+      <LpTable v-model:column-widths="cutWidths" :columns="cutColumns" :rows="cut" row-key="id" resizable-columns aria-label="Cut resized" />
+      <LpTable :columns="cutColumns" :rows="cut" row-key="id" layout="list" aria-label="Cut list" />
+      <LpTable :columns="cutTwo" :rows="cut" row-key="id" aria-label="Cut two" />
+      <LpTable :columns="cutColumns" :rows="cutMany" row-key="id" :virtual-row-height="44" style="max-height: 200px" aria-label="Cut virtual" />
+    </div>
     <template v-else-if="part === 'resize'">
       <LpTable v-model:column-widths="widths" :columns="columns" :rows="base" row-key="id" resizable-columns aria-label="Resized" />
       <output aria-label="Widths">{{ JSON.stringify(widths) }}</output>

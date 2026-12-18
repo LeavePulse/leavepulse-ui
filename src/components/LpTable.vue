@@ -54,6 +54,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { isHTMLElement, nodeWindow } from "../composables/useView"
 import { prefersReducedMotion } from "../composables/easing"
 import LpButton from "./LpButton.vue"
+import LpTruncate from "./LpTruncate.vue"
 import { downloadFile, fileStem, toCsv, type CsvOptions } from "./exportData"
 import {
   fromHiddenSets,
@@ -85,6 +86,15 @@ export interface TableColumn<Row> {
    * the table scrolls sideways instead.
    */
   nowrap?: boolean
+  /**
+   * Take the width the other columns leave and cut long text with an ellipsis
+   * instead of widening the table: a name beside narrow action columns on a
+   * phone, package names, paths, emails. The whole value shows in a tip when
+   * something was cut (LpTruncate). A `#cell-*` slot is cut by the cell too;
+   * an LpTruncate of its own gives it the tip. Several such columns share the
+   * room. In a list line and a card the value is cut the same way.
+   */
+  truncate?: boolean
   /** Allow clicking the header to sort by this column. */
   sortable?: boolean
   /** The value this column sorts by, when the cell holds something else. */
@@ -680,6 +690,7 @@ const isBlank = (value: unknown) => value === null || value === undefined || val
 function CellValue(p: { col: TableColumn<T>; row: T }) {
   const value = p.row[p.col.key]
   const placeholder = p.col.emptyCell ?? props.emptyCell
+  if (p.col.truncate && !isBlank(value)) return h(LpTruncate, { text: toDisplayString(value) })
   if (!isBlank(value) || !placeholder) return toDisplayString(value)
   return h("span", { class: ui.value.emptyCell, "data-part": "emptyCell" }, placeholder)
 }
@@ -1058,9 +1069,20 @@ const PIN_HEAD = "sticky z-[11] bg-surface-soft"
 const PIN_CELL = "sticky z-[1] bg-surface"
 const pinStyle = (col: TableColumn<T>) => (col.pin ? { [col.pin]: `${pinOffset.value[col.key] ?? 0}px` } : undefined)
 
+/*
+ * A truncating column fills the room left over: no width of its own pushes
+ * the table wider (max-width 0 is how a table cell gives up its content's
+ * width), and a share of 100% hands it what the other columns leave, split
+ * evenly between such columns. Once the columns are resized the widths are
+ * fixed and the cell simply cuts.
+ */
+const fills = (col: TableColumn<T>) => !!col.truncate && !fixedLayout.value && !col.width
+const fillCount = computed(() => shownColumns.value.filter(fills).length)
+const fillClass = (col: TableColumn<T>, cut = "") => [cut, fills(col) ? "lp-cell-fill" : ""].filter(Boolean).join(" ")
+
 function headStyle(col: TableColumn<T>) {
   const width = (props.resizableColumns ? widths.value[col.key] : undefined)
-  const size = width != null ? `${width}px` : col.width
+  const size = width != null ? `${width}px` : fills(col) ? `${100 / fillCount.value}%` : col.width
   if (!size && !col.pin) return undefined
   return { ...(size ? { width: size } : {}), ...pinStyle(col) }
 }
@@ -2251,7 +2273,7 @@ usePaletteCommands(() => {
             v-for="col in shownColumns"
             :key="col.key"
             :style="headStyle(col)"
-            :class="[ui.headCell, alignClass(col.align), col.pin ? PIN_HEAD : '', canResize(col) && !col.pin ? 'relative' : '', col.headerClass]"
+            :class="[ui.headCell, alignClass(col.align), col.pin ? PIN_HEAD : '', canResize(col) && !col.pin ? 'relative' : '', col.truncate ? fillClass(col) : '', col.headerClass]"
             data-part="headCell"
             :data-lp-col="measuredCol(col)"
             :aria-sort="
@@ -2481,7 +2503,7 @@ usePaletteCommands(() => {
             <td
               v-for="col in shownColumns"
               :key="col.key"
-              :class="mergeClass(alignClass(col.align), col.nowrap ? 'whitespace-nowrap' : '', col.pin ? PIN_CELL : '', ui.cell, col.class)"
+              :class="mergeClass(alignClass(col.align), col.nowrap ? 'whitespace-nowrap' : '', col.truncate ? fillClass(col, 'lp-cell-cut') : '', col.pin ? PIN_CELL : '', ui.cell, col.class)"
               data-part="cell"
               :style="pinStyle(col)"
             >
@@ -2689,7 +2711,7 @@ usePaletteCommands(() => {
                   <template v-for="col in lineColumns" :key="col.key">
                   <span v-if="lineMode(col, entry.row) !== false" class="lp-line-field min-w-0 truncate" :title="col.label">
                     <span v-if="lineMode(col, entry.row) === 'label'" class="lp-line-label">{{ `${col.label} ` }}</span>
-                    <span class="lp-line-value"><slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu">{{ entry.row[col.key] }}</slot></span>
+                    <span class="lp-line-value"><slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu"><LpTruncate v-if="col.truncate && !isBlank(entry.row[col.key])" :text="String(entry.row[col.key])" /><template v-else>{{ entry.row[col.key] }}</template></slot></span>
                   </span>
                   </template>
                 </div>
@@ -2725,6 +2747,14 @@ usePaletteCommands(() => {
 </template>
 
 <style scoped>
+.lp-cell-fill {
+  max-width: 0;
+}
+.lp-cell-cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /*
  * A list line's facts, one dot between each two that are there. Every field
  * carries its own dot before it; the row sits one dot to the left inside a

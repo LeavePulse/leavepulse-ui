@@ -344,3 +344,40 @@ test("a framed table's content is cut at its border's inner curve, not past it",
   expect(await radius(viewport)).toBe("0px")
   expect(await frame.evaluate((e) => getComputedStyle(e).overflow)).toBe("hidden")
 })
+
+test("a truncating column takes the room left over and cuts, in every layout, with the whole value in a tip", async ({ page }) => {
+  await page.goto(open("truncate"))
+  const cut = (label: string) => page.locator(`[aria-label="${label}"]`)
+  const fits = (label: string) =>
+    cut(label).evaluate((el) => {
+      const frame = el.closest("[data-reka-scroll-area-viewport]") ?? el
+      return frame.scrollWidth <= frame.clientWidth + 1
+    })
+  const cutBoxes = (label: string) =>
+    cut(label).evaluate((el) =>
+      [...el.querySelectorAll<HTMLElement>("[data-lp-truncate] [data-part=text]")].map((box) => box.scrollWidth > box.clientWidth),
+    )
+  for (const label of ["Cut", "Cut list", "Cut virtual"]) {
+    expect(await fits(label)).toBe(true)
+    const boxes = await cutBoxes(label)
+    expect(boxes.length).toBeGreaterThan(2)
+    expect(boxes.slice(0, 3)).toEqual([true, false, true])
+  }
+
+  expect(await fits("Cut two")).toBe(true)
+  const shares = await cut("Cut two").evaluate((el) =>
+    [...el.querySelectorAll<HTMLElement>("tbody tr:first-child td")].slice(0, 2).map((td) => td.offsetWidth),
+  )
+  expect(Math.abs(shares[0]! - shares[1]!)).toBeLessThan(4)
+  expect(shares[0]).toBeGreaterThan(60)
+
+  const handle = cut("Cut resized").getByRole("separator", { name: "Resize Name" })
+  await handle.focus()
+  await page.keyboard.press("ArrowLeft")
+  await expect.poll(() => cutBoxes("Cut resized")).toEqual([true, false, true])
+  expect(await fits("Cut resized")).toBe(true)
+
+  const first = cut("Cut").locator("[data-lp-truncate] [data-part=text]").first()
+  await first.hover()
+  await expect(page.locator("[data-lp-tooltip]", { hasText: "com.example.a.very.long.package.name.that.never.fits.on.a.phone.0" })).toBeVisible()
+})

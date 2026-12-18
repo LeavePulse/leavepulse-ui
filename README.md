@@ -1212,6 +1212,20 @@ inside: the values in order, or a compare on two values.
 />
 ```
 
+A column with `truncate` takes the width the other columns leave and cuts long
+text with an ellipsis instead of widening the table: a name or a path beside
+narrow action columns on a phone. Cut values show whole in a tip (LpTruncate),
+in the `table` layout, a list line and a card alike, also with virtual rows and
+after the columns are resized. A `#cell-*` slot is cut by the cell; put an
+LpTruncate in it for the tip.
+
+```ts
+const columns = [
+  { key: "package", label: "App", truncate: true },
+  { key: "actions", label: "", nowrap: true },
+]
+```
+
 Column headers read in spaced capitals by default. `headerCase="none"` writes
 them as given, at normal letter spacing (`"upper"` asks for capitals). Unset, the
 theme decides: set `--lp-table-header-transform: none` and
