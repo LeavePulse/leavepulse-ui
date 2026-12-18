@@ -9,7 +9,7 @@ JSON token sets), and a composable block-layout canvas.
 - [Install](#install) and [Usage](#usage)
 - [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, window focus and Enter, time and zone, right-click menus and the browser's, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
-- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, clipboard, mentions and the file picker, pressable rows and cards, video, gestures and sideways rows, command palette
+- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, long lists (virtual rows), clipboard, mentions and the file picker, pressable rows and cards, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
 - [Develop](#develop) and [Releasing](#releasing)
 
@@ -1162,6 +1162,59 @@ theme decides: set `--lp-table-header-transform: none` and
 `--lp-table-header-tracking: normal` on `:root` or a wrapper to change every
 table below it, and the prop still wins per table. LpTableOfContents does the
 same for its heading with `headingCase` and `--lp-toc-heading-*`.
+
+### Long lists: virtual rows
+
+LpTable (its `table` and `list` layouts), LpDataList and LpChecklist draw only
+the rows in view when given one of two props, with spacers standing in for the
+rest, so a thousand rows cost what a screen of them costs:
+
+- `virtualRowHeight`: every row is exactly this tall in px; nothing is measured.
+- `virtualEstimate`: rows are about this tall; each drawn row is measured and
+  remembered by its key (a removed row does not hand its height to another).
+- `virtualOverscan`: rows drawn beyond each edge of the view (6).
+
+The rows scroll in the nearest scrolling ancestor of the list (an
+LpScrollArea, any `overflow: auto` box, the component given a `max-height` and
+`overflow-y-auto`) or the page; LpTable's `table` layout keeps its own scroll
+area. The first row wholly in view is held in place while rows above it are
+measured or change, so the text being read does not jump, in Chromium and
+WebKitGTK alike (the browser's own scroll anchoring is off on the list).
+Windowed rows do not fade in or slide; LpChecklist becomes one Tab stop whose
+arrow keys, Home and End reach every step and scroll it into view.
+
+For a list of your own, such as LpObjectRow lines with a switch,
+`useVirtualRows` is the same machinery:
+
+```vue
+<script setup lang="ts">
+const list = ref<HTMLElement | null>(null)
+const rows = useVirtualRows({ count: () => apps.length, key: (i) => apps[i].id, rowHeight: 56, list })
+</script>
+
+<template>
+  <div class="h-96 overflow-y-auto">
+    <div ref="list">
+      <div v-if="rows.range.value.before" :style="{ height: `${rows.range.value.before}px` }" />
+      <LpObjectRow
+        v-for="(app, at) in apps.slice(rows.range.value.start, rows.range.value.end)"
+        :key="app.id"
+        v-bind="rows.rowAttrs(rows.range.value.start + at)"
+        :icon="app.icon"
+        :title="app.name"
+      >
+        <template #trailing><LpSwitch v-model="app.on" :aria-label="app.name" /></template>
+      </LpObjectRow>
+      <div v-if="rows.range.value.after" :style="{ height: `${rows.range.value.after}px` }" />
+    </div>
+  </div>
+</template>
+```
+
+`estimate` in place of `rowHeight` measures the rows; `scrollToIndex(index)`
+brings a row in and resolves once it is drawn. The window maths alone are
+exported too: `rowWindow` (fixed rows), `rowOffsets`, `rowAt` and
+`measuredWindow` (measured rows).
 
 ### Clipboard feedback
 

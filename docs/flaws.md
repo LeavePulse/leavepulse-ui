@@ -122,13 +122,16 @@ entry is deleted, not ticked: the commit says what changed.
 - **Call the viewer back to a hidden tab** (`useAttention`): a system
   notification when permission is granted plus a flashing tab title until the
   tab regains focus, nothing while it is focused. Apps hand-roll it today; any app with a live wait wants it.
-- **No windowed list outside LpTable** (`LpVirtualList`): only the `rowWindow`
-  maths is exported, and LpTable with `virtualRowHeight` is a paged table, not a
-  list with infinite load. An inbox of thousands of dialogs builds its list on
-  `rowWindow` and draws skeleton rows for the unloaded tail by hand; a list
-  component with fixed row height, a `total`, a slot per row and an
-  "unloaded row" slot would cover it. LpSelect also renders every option (1000
-  account options open fine, but there is no windowing either).
+- **No windowed list with an unloaded tail**: `useVirtualRows` and the
+  `virtual*` props window rows that are there, but a list that knows its
+  `total` before the rows arrive (an inbox of thousands of dialogs) still draws
+  skeleton rows for the unloaded tail by hand; a `total` and an "unloaded row"
+  slot on top of `useVirtualRows` would cover it. LpSelect also renders every
+  option (1000 account options open fine, but there is no windowing either).
+- **A windowed row loses focus when scrolled away**: the wheel takes the
+  focused row out of the window, it is unmounted and focus falls to the body.
+  Keeping the focused row drawn (pinned outside the window, `aria-hidden` off)
+  would let arrow keys carry on where they were.
 - **No "elapsed since" / staleness helper**: a long wait (server creation,
   a job) counts seconds by hand and decides "taking longer than usual" itself.
   A composable with elapsed time, formatted label and a stale threshold would

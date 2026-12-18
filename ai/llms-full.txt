@@ -2034,8 +2034,8 @@ with a new server, a release's steps, an account's setup.
   the label fades back. When the last one is done the list says so,
   `celebrate` bursts confetti from it, and it plays the success sound when
   sound is on.
-- A list of checkboxes to the keyboard and a screen reader; the progress is
-  a labelled progress bar.
+- A list of checkboxes to the keyboard and a screen reader (arrow keys, Home
+  and End move between steps); the progress is a labelled progress bar.
 
 Props:
 - items: ChecklistItem[]
@@ -2043,6 +2043,9 @@ Props:
 - celebrate?: boolean = false — Confetti from the list when the last step is done.
 - labels?: Partial<ChecklistLabels>
 - ui?: Partial<Record<ChecklistPart, string>> — Classes for the parts: root (the card), header, title, count (the "2 of 5 done" line), progress (the bar), list, item (one step's row), check (its round tick box), text (the column of label and description), label, description, go (the step's link).
+- virtualRowHeight?: number — Draw only the steps in view, for a long list, each exactly this tall in px. The list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box, the card given a `max-height` and `overflow-y-auto`) or the page. The list is then one Tab stop: arrow keys, Home and End move between steps and bring the next one into view.
+- virtualEstimate?: number — As `virtualRowHeight`, for steps of different heights (a description, a long label): about this tall in px, each drawn step measured.
+- virtualOverscan?: number — Steps drawn beyond each edge of the view.
 - modelValue?: string[] = []
 
 Events: update:modelValue [value: string[]]; complete []
@@ -2918,6 +2921,9 @@ Props:
 - ui?: Partial<Record<DataListPart, string>> — Classes per part: root (the sized box), list (the <dl> grid), row, label (the <dt>), hint (its info button), value (the <dd>), text (the value's own text), empty (the placeholder), copy (the copy button).
 - menu?: boolean = true — Right-click menu: over a row, Copy value and Copy with label ("Region: Frankfurt"); always Copy all (every row, a line each); then `menuItems`. Default on; false leaves the browser's own.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them.
+- virtualRowHeight?: number — Draw only the rows in view, for a list of hundreds or thousands, each exactly this tall in px. The list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box) or the page. Rows fade in and slide only when the list is drawn whole, and the label column is as wide as the labels drawn.
+- virtualEstimate?: number — As `virtualRowHeight`, for rows of different heights (labels or values that wrap): about this tall in px, each drawn row measured.
+- virtualOverscan?: number — Rows drawn beyond each edge of the view.
 
 Slots: #value { item: DataListItem; value: string | number | null | undefined; }; #label { item: DataListItem; }
 
@@ -12047,7 +12053,8 @@ Props:
 - collapsedGroups?: string[] = undefined — Collapsed group ids, `String(value)` (v-model:collapsedGroups).
 - expandable?: boolean | ((row: T) => boolean) — Rows open a panel beneath them, drawn by the `expanded` slot. A function says which rows can. Ignored with `virtualRowHeight`.
 - expanded?: RowKey[] = undefined — Open row keys (v-model:expanded).
-- virtualRowHeight?: number = undefined — Draw only the rows in view, for thousands of them, at this height in px. Give the table a `max-height`, or a limited parent: with room for every row, every row is in view and all of them are drawn. The price of drawing a window: - Every row, group heading included, must be exactly this tall: keep cells on one line (`nowrap`). A taller row drifts the scroll position. - Row enter, leave and move animations are off. - `expandable` is ignored: a panel has no fixed height. - Arrow keys and typeahead reach the rows drawn, not the whole list. - Sweeping ticks reaches the rows drawn; Ctrl+A and the header tick do cover all of them. - Find in page sees the rows drawn. `stickyHeader`, pins and the row menu work as usual.
+- virtualRowHeight?: number = undefined — Draw only the rows in view, for thousands of them, at this height in px. In the `table` layout give the table a `max-height`, or a limited parent: with room for every row, every row is in view and all of them are drawn. The `list` layout scrolls in its nearest scrolling ancestor, or the page. `cards` are never windowed. The price of drawing a window: - Every row, group heading included, must be exactly this tall: keep cells on one line (`nowrap`). A taller row drifts the scroll position. Rows that are not all one height take `virtualEstimate` instead. - Row enter, leave and move animations are off. - `expandable` is ignored: a panel has no fixed height. - Arrow keys and typeahead reach the rows drawn, not the whole list. - Sweeping ticks reaches the rows drawn; Ctrl+A and the header tick do cover all of them. - Find in page sees the rows drawn. `stickyHeader`, pins and the row menu work as usual.
+- virtualEstimate?: number = undefined — Draw only the rows in view, as `virtualRowHeight` does, for rows of different heights: about this tall in px. Each drawn row is measured and remembered by its key, and the scroll position is held while rows above the view settle to their real height. `expandable` works. Ignored when `virtualRowHeight` is given.
 - virtualOverscan?: number = 6 — Rows drawn beyond each edge of the view.
 - layout?: TableLayout = undefined — How the rows are drawn (v-model:layout): `table`, `cards` or `list`. Left unset the table keeps the choice itself, remembered with `persist`.
 - layouts?: readonly TableLayout[] = undefined — The layouts the user can switch between, offered as a switch in the bar above the rows. One layout, or none given, means no switch.

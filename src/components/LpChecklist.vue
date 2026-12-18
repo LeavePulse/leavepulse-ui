@@ -42,17 +42,18 @@ export type ChecklistPart = "root" | "header" | "title" | "count" | "progress" |
  *   the label fades back. When the last one is done the list says so,
  *   `celebrate` bursts confetti from it, and it plays the success sound when
  *   sound is on.
- * - A list of checkboxes to the keyboard and a screen reader; the progress is
- *   a labelled progress bar.
+ * - A list of checkboxes to the keyboard and a screen reader (arrow keys, Home
+ *   and End move between steps); the progress is a labelled progress bar.
  */
 import { useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink } from "./link"
 import LpProgress from "./LpProgress.vue"
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onMounted, ref, watch } from "vue"
 import { confetti } from "../composables/confetti"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useVirtualRows } from "../composables/useVirtualRows"
 import { useSound } from "../sound/useSound"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
@@ -73,6 +74,19 @@ const props = withDefaults(
      * description, go (the step's link).
      */
     ui?: UiOverrides<ChecklistPart>
+    /**
+     * Draw only the steps in view, for a long list, each exactly this tall in
+     * px. The list scrolls in its nearest scrolling ancestor (an
+     * LpScrollArea, any `overflow: auto` box, the card given a `max-height`
+     * and `overflow-y-auto`) or the page. The list is then one Tab stop:
+     * arrow keys, Home and End move between steps and bring the next one into
+     * view.
+     */
+    virtualRowHeight?: number
+    /** As `virtualRowHeight`, for steps of different heights (a description, a long label): about this tall in px, each drawn step measured. */
+    virtualEstimate?: number
+    /** Steps drawn beyond each edge of the view. */
+    virtualOverscan?: number
   }>(),
   { celebrate: false },
 )
@@ -124,6 +138,44 @@ watch([allDone, () => props.items.length], ([now, count], [before, countBefore])
   if (props.celebrate && root.value) confetti({ from: root.value, count: 80, spread: 100 })
 })
 
+const listEl = ref<HTMLElement | null>(null)
+const virtual = useVirtualRows({
+  count: () => props.items.length,
+  key: (index) => props.items[index]?.id ?? String(index),
+  rowHeight: () => props.virtualRowHeight,
+  estimate: () => props.virtualEstimate,
+  overscan: () => props.virtualOverscan,
+  list: listEl,
+})
+const shown = computed(() => {
+  const { start, end } = virtual.range.value
+  return props.items.slice(start, end).map((item, at) => ({ item, i: start + at }))
+})
+
+const activeId = ref<string | null>(null)
+const tabStop = computed(() => {
+  if (!virtual.on.value) return null
+  const ids = shown.value.map(({ item }) => item.id)
+  return activeId.value && ids.includes(activeId.value) ? activeId.value : (ids[0] ?? null)
+})
+const STEP_KEYS: Record<string, (i: number, last: number) => number> = {
+  ArrowDown: (i, last) => Math.min(last, i + 1),
+  ArrowUp: (i) => Math.max(0, i - 1),
+  Home: () => 0,
+  End: (_, last) => last,
+}
+async function onStepKey(event: KeyboardEvent, index: number) {
+  const move = STEP_KEYS[event.key]
+  if (!move || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  event.preventDefault()
+  const target = props.items[move(index, props.items.length - 1)]
+  if (!target) return
+  activeId.value = target.id
+  await virtual.scrollToIndex(props.items.indexOf(target))
+  await nextTick()
+  root.value?.querySelector<HTMLElement>(`[data-step="${CSS.escape(target.id)}"] [data-part=check]`)?.focus()
+}
+
 const ui = useUi<ChecklistPart>(
   "checklist",
   () => ({
@@ -173,18 +225,30 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :aria-label="labels.progress.replace('{done}', String(count)).replace('{total}', String(total))"
       />
     </header>
-    <ul :class="ui.list" data-part="list">
-      <LpContextMenu v-for="item in items" :key="item.id" :items="rowMenu(item)" :title="item.label">
-      <li :class="ui.item" data-part="item" :data-done="isDone(item) ? '' : undefined">
+    <ul ref="listEl" :class="ui.list" data-part="list">
+      <li v-if="virtual.range.value.before" role="presentation" aria-hidden="true" :style="{ height: `${virtual.range.value.before}px` }" />
+      <LpContextMenu v-for="{ item, i } in shown" :key="item.id" :items="rowMenu(item)" :title="item.label">
+      <li
+        :class="ui.item"
+        data-part="item"
+        :data-step="item.id"
+        :data-done="isDone(item) ? '' : undefined"
+        v-bind="virtual.on.value ? virtual.rowAttrs(i) : undefined"
+        :aria-setsize="virtual.on.value ? items.length : undefined"
+        :aria-posinset="virtual.on.value ? i + 1 : undefined"
+      >
         <button
           type="button"
           role="checkbox"
+          :tabindex="tabStop === null ? undefined : tabStop === item.id ? 0 : -1"
           :aria-checked="isDone(item) ? 'true' : 'false'"
           :aria-label="item.label"
           :aria-disabled="item.auto ? 'true' : undefined"
           data-part="check"
           :class="[ui.check, isDone(item) ? 'scale-100 border-action bg-action text-ink-inverse' : 'border-line-strong hover:border-brand', item.auto ? 'cursor-default' : 'active:scale-90']"
           @click="toggle(item)"
+          @focus="activeId = item.id"
+          @keydown="onStepKey($event, i)"
         >
           <!-- The tick draws itself: a stroke that runs along its own length. -->
           <svg viewBox="0 0 16 16" class="size-3" aria-hidden="true">
@@ -223,6 +287,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         </component>
       </li>
       </LpContextMenu>
+      <li v-if="virtual.range.value.after" role="presentation" aria-hidden="true" :style="{ height: `${virtual.range.value.after}px` }" />
     </ul>
   </section>
 </template>

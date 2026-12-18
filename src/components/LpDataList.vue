@@ -47,12 +47,15 @@ export interface DataListLabels extends Record<string, string> {
  * Values are watched things — a player count, a status — so a short value
  * that changes rolls to the new one (LpRollingText) instead of flicking.
  */
-import { computed, useSlots } from "vue"
+import { computed, ref, shallowRef, TransitionGroup, useSlots, watch } from "vue"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useResizeObserver } from "../composables/useResizeObserver"
+import { isHTMLElement } from "../composables/useView"
+import { useVirtualRows } from "../composables/useVirtualRows"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
@@ -86,6 +89,18 @@ const props = withDefaults(
     menu?: boolean
     /** The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them. */
     menuItems?: ContextMenuItemDef[]
+    /**
+     * Draw only the rows in view, for a list of hundreds or thousands, each
+     * exactly this tall in px. The list scrolls in its nearest scrolling
+     * ancestor (an LpScrollArea, any `overflow: auto` box) or the page. Rows
+     * fade in and slide only when the list is drawn whole, and the label
+     * column is as wide as the labels drawn.
+     */
+    virtualRowHeight?: number
+    /** As `virtualRowHeight`, for rows of different heights (labels or values that wrap): about this tall in px, each drawn row measured. */
+    virtualEstimate?: number
+    /** Rows drawn beyond each edge of the view. */
+    virtualOverscan?: number
   }>(),
   { layout: "auto", size: "md", monoLabels: false, menu: true },
 )
@@ -105,6 +120,51 @@ const rowKeys = computed(() => {
     uses.set(key, use + 1)
     return use ? `${key}#${use}` : key
   })
+})
+const listEl = shallowRef<HTMLElement | null>(null)
+const setList = (el: unknown) => (listEl.value = isHTMLElement(el) ? el : ((el as { $el?: HTMLElement } | null)?.$el ?? null))
+/* Rows fade in and slide while the list is drawn whole. Windowed, rows come and go as it scrolls: a plain <dl>, nothing measured for a move. */
+const MOTION = {
+  tag: "dl",
+  moveClass: "transition-transform duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
+  enterActiveClass: "transition-opacity duration-(--duration-medium) motion-reduce:transition-none",
+  enterFromClass: "opacity-0",
+  leaveActiveClass: "hidden",
+}
+const virtual = useVirtualRows({
+  count: () => props.items.length,
+  key: (index) => rowKeys.value[index] ?? String(index),
+  rowHeight: () => props.virtualRowHeight,
+  estimate: () => props.virtualEstimate,
+  overscan: () => props.virtualOverscan,
+  list: listEl,
+})
+/*
+ * The label column fits the labels drawn, and windowed those change as the
+ * list scrolls: the column would breathe and values beside it rewrap under
+ * the reader. It only widens instead, to the widest label met, until the
+ * list itself changes width.
+ */
+const labelWidth = ref(0)
+let listWidth = 0
+watch(
+  () => virtual.range.value,
+  () => {
+    const label = virtual.on.value ? listEl.value?.querySelector("[data-part=label]") : null
+    const width = label?.getBoundingClientRect().width ?? 0
+    if (width > labelWidth.value + 0.5) labelWidth.value = width
+  },
+  { flush: "post" },
+)
+useResizeObserver(listEl, (_, el) => {
+  const width = el.getBoundingClientRect().width
+  if (Math.abs(width - listWidth) < 0.5) return
+  listWidth = width
+  labelWidth.value = 0
+})
+const shown = computed(() => {
+  const { start, end } = virtual.range.value
+  return props.items.slice(start, end).map((item, at) => ({ item, i: start + at }))
 })
 const isEmpty = (value: DataListItem["value"]) => value === null || value === undefined || value === ""
 // Long text wraps; rolling a paragraph would clip it to one line.
@@ -178,24 +238,25 @@ const { host, tabindex, mark, ring } = useReadingMenu<{ item?: DataListItem; tex
     data-part="root"
     @contextmenu="host.onContextMenu"
   >
-    <TransitionGroup
-      tag="dl"
+    <component
+      :is="virtual.on.value ? 'dl' : TransitionGroup"
+      :ref="setList"
+      v-bind="virtual.on.value ? undefined : MOTION"
       :class="[ui.list, GRID[layout]]"
       data-part="list"
-      move-class="transition-transform duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none"
-      enter-active-class="transition-opacity duration-(--duration-medium) motion-reduce:transition-none"
-      enter-from-class="opacity-0"
-      leave-active-class="hidden"
     >
+      <div v-if="virtual.range.value.before" key="lp-virtual-before" class="col-span-full" aria-hidden="true" :style="{ height: `${virtual.range.value.before}px` }" />
       <div
-        v-for="(item, i) in items"
+        v-for="{ item, i } in shown"
         :key="rowKeys[i]"
         :class="[ui.row, ROW[layout], pad, divided && i > 0 ? 'border-t border-line' : '']"
         :data-lp-data-row="i"
         data-part="row"
+        v-bind="virtual.on.value ? virtual.rowAttrs(i) : undefined"
       >
         <dt
           :class="[ui.label, (item.monoLabel ?? monoLabels) ? 'font-mono' : '']"
+          :style="labelWidth ? { minWidth: `${labelWidth}px` } : undefined"
           data-part="label"
         >
           <slot :name="`label-${keyOf(item)}`" :item="item">
@@ -235,7 +296,8 @@ const { host, tabindex, mark, ring } = useReadingMenu<{ item?: DataListItem; tex
           />
         </dd>
       </div>
-    </TransitionGroup>
+      <div v-if="virtual.range.value.after" key="lp-virtual-after" class="col-span-full" aria-hidden="true" :style="{ height: `${virtual.range.value.after}px` }" />
+    </component>
     <LazyMenu v-if="host.wanted.value" v-bind="host.props" />
   </div>
 </template>

@@ -34,6 +34,7 @@ import { usePaintSelect } from "../composables/usePaintSelect"
 import { useRovingFocus } from "../composables/useRovingFocus"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { useVirtualRows } from "../composables/useVirtualRows"
 import {
   clampColumnWidth,
   groupRows,
@@ -42,7 +43,6 @@ import {
   pinOffsets,
   presetHidden,
   rowChanges,
-  rowWindow,
   sortByKeys,
   type ColumnPin,
   type ColumnPreset,
@@ -483,12 +483,15 @@ const props = withDefaults(
     expanded?: RowKey[]
     /**
      * Draw only the rows in view, for thousands of them, at this height in px.
-     * Give the table a `max-height`, or a limited parent: with room for every
-     * row, every row is in view and all of them are drawn.
+     * In the `table` layout give the table a `max-height`, or a limited parent:
+     * with room for every row, every row is in view and all of them are drawn.
+     * The `list` layout scrolls in its nearest scrolling ancestor, or the page.
+     * `cards` are never windowed.
      *
      * The price of drawing a window:
      * - Every row, group heading included, must be exactly this tall: keep cells
-     *   on one line (`nowrap`). A taller row drifts the scroll position.
+     *   on one line (`nowrap`). A taller row drifts the scroll position. Rows
+     *   that are not all one height take `virtualEstimate` instead.
      * - Row enter, leave and move animations are off.
      * - `expandable` is ignored: a panel has no fixed height.
      * - Arrow keys and typeahead reach the rows drawn, not the whole list.
@@ -498,6 +501,14 @@ const props = withDefaults(
      * `stickyHeader`, pins and the row menu work as usual.
      */
     virtualRowHeight?: number
+    /**
+     * Draw only the rows in view, as `virtualRowHeight` does, for rows of
+     * different heights: about this tall in px. Each drawn row is measured and
+     * remembered by its key, and the scroll position is held while rows above
+     * the view settle to their real height. `expandable` works. Ignored when
+     * `virtualRowHeight` is given.
+     */
+    virtualEstimate?: number
     /** Rows drawn beyond each edge of the view. */
     virtualOverscan?: number
     /**
@@ -561,6 +572,7 @@ const props = withDefaults(
     collapsedGroups: undefined,
     expanded: undefined,
     virtualRowHeight: undefined,
+    virtualEstimate: undefined,
     virtualOverscan: 6,
     layout: undefined,
     layouts: undefined,
@@ -1835,31 +1847,25 @@ const allEntries = computed<ViewEntry[]>(() => {
   return entries
 })
 
-const viewportEl = shallowRef<HTMLElement | null>(null)
-const scrollTop = ref(0)
-const viewportHeight = ref(0)
-const onViewportScroll = () => (scrollTop.value = viewportEl.value?.scrollTop ?? 0)
-onMounted(() => {
-  if (props.virtualRowHeight) viewportEl.value = frameEl.value?.querySelector<HTMLElement>(VIEWPORT) ?? null
+const rowsEl = shallowRef<HTMLElement | null>(null)
+const virtual = useVirtualRows({
+  count: () => allEntries.value.length,
+  key: (index) => allEntries.value[index]?.id ?? String(index),
+  rowHeight: () => (activeLayout.value === "cards" ? undefined : props.virtualRowHeight),
+  estimate: () => (activeLayout.value === "cards" ? undefined : props.virtualEstimate),
+  overscan: () => props.virtualOverscan,
+  list: () => rowsEl.value,
+  scroller: () => (headerless.value ? null : rowsEl.value?.closest<HTMLElement>(VIEWPORT)),
 })
-watch(viewportEl, (el, _, onCleanup) => {
-  if (!el) return
-  el.addEventListener("scroll", onViewportScroll, { passive: true })
-  onCleanup(() => el.removeEventListener("scroll", onViewportScroll))
-})
-useResizeObserver(viewportEl, (_, el) => (viewportHeight.value = el.clientHeight), { immediate: true })
-
-const rowWindowed = computed(() =>
-  props.virtualRowHeight && !headerless.value
-    ? rowWindow(scrollTop.value, viewportHeight.value, props.virtualRowHeight, allEntries.value.length, props.virtualOverscan)
-    : null,
-)
+const rowWindowed = computed(() => (virtual.on.value ? virtual.range.value : null))
 const viewEntries = computed(() =>
   rowWindowed.value ? allEntries.value.slice(rowWindowed.value.start, rowWindowed.value.end) : allEntries.value,
 )
+const entryIndex = (entry: ViewEntry) => (rowWindowed.value?.start ?? 0) + viewEntries.value.indexOf(entry)
 /* The row's place among all of them, for assistive tech: the header is row 1. */
-const rowOffset = (entry: ViewEntry) => (rowWindowed.value?.start ?? 0) + viewEntries.value.indexOf(entry) + 2
-const rowStyle = computed(() => (props.virtualRowHeight ? { height: `${props.virtualRowHeight}px` } : undefined))
+const rowOffset = (entry: ViewEntry) => entryIndex(entry) + 2
+const rowMeasure = (entry: ViewEntry) => (virtual.on.value ? virtual.rowAttrs(entryIndex(entry)) : undefined)
+const rowStyle = computed(() => (virtual.on.value && props.virtualRowHeight ? { height: `${props.virtualRowHeight}px` } : undefined))
 
 function isEditable(col: TableColumn<T>, row: T): boolean {
   return typeof col.editable === "function" ? col.editable(row) : !!col.editable
@@ -1920,13 +1926,12 @@ const roving = useRovingFocus(rovingItems, {
  * the ones that only slide aside to close a gap do not count.
  */
 const ROW_MOTION_LIMIT = 12
-const rowsEl = shallowRef<HTMLElement | null>(null)
 function setRowsEl(el: unknown) {
   const node = (el as { $el?: HTMLElement } | null)?.$el ?? null
   rowsEl.value = node
   roving.setContainer(node)
 }
-const motionIds = computed(() => (headerless.value ? allEntries.value : viewEntries.value).map((entry) => entry.id))
+const motionIds = computed(() => viewEntries.value.map((entry) => entry.id))
 /* The rows on screen, written after each render: what the next change is measured against. */
 let shownIds: readonly string[] = []
 const bigSwap = computed(() => rowChanges(shownIds, motionIds.value) > ROW_MOTION_LIMIT)
@@ -1940,15 +1945,15 @@ let settleFlip = false
  * reads for a switch that, after a big swap, was off already. A computed whose
  * value does not change does not re-render anything.
  */
-const rowMotion = computed(() => animating.value && !props.virtualRowHeight && !bigSwap.value)
-const cardMotion = computed(() => animating.value && !bigSwap.value)
+const rowMotion = computed(() => animating.value && !virtual.on.value && !bigSwap.value)
+const cardMotion = computed(() => animating.value && !virtual.on.value && !bigSwap.value)
 watch(
   motionIds,
   (ids) => {
     const eased = bigSwap.value && shownIds.length > 0 && ids.length > 0
     shownIds = ids
     const body = rowsEl.value
-    if (!eased || !body || props.virtualRowHeight || prefersReducedMotion(nodeWindow(body))) return
+    if (!eased || !body || virtual.on.value || prefersReducedMotion(nodeWindow(body))) return
     // Two names for one animation: switching between them restarts it without
     // the reflow that taking a class off and putting it back would need.
     settleFlip = !settleFlip
@@ -2186,7 +2191,7 @@ usePaletteCommands(() => {
        eases. A virtual table owns its own height and stays out. -->
   <!-- flex-auto, not flex-1: a zero basis overrides the height LpShift sets
        while it eases, and the box jumped to its new size regardless. -->
-  <LpShift :disabled="!!virtualRowHeight" class="flex min-h-0 flex-auto flex-col">
+  <LpShift :disabled="virtual.on.value" class="flex min-h-0 flex-auto flex-col">
   <LpScrollArea
     v-bind="scrollAttrs"
     :fade="false"
@@ -2213,7 +2218,7 @@ usePaletteCommands(() => {
       class="w-full border-collapse text-sm"
       :class="fixedLayout ? 'table-fixed' : ''"
       :style="tableStyle"
-      :aria-rowcount="virtualRowHeight ? allEntries.length + 1 : undefined"
+      :aria-rowcount="virtual.on.value ? allEntries.length + 1 : undefined"
       @contextmenu.capture="clearMenuRow"
     >
       <!-- The background belongs on `thead` itself, not only on its row:
@@ -2349,7 +2354,7 @@ usePaletteCommands(() => {
         tag="tbody"
         name="lp-row"
         :css="rowMotion"
-        :move-class="bigSwap ? 'lp-row-still' : undefined"
+        :move-class="bigSwap || virtual.on.value ? 'lp-row-still' : undefined"
         :class="busy && displayRows.length ? 'opacity-60 transition-opacity' : 'transition-opacity'"
         :aria-busy="busy || undefined"
         :ref="setRowsEl"
@@ -2407,7 +2412,7 @@ usePaletteCommands(() => {
         <!-- One keyed fragment per entry: TransitionGroup reads through it to
              the row, so the rows animate as they always did. -->
         <template v-for="entry in viewEntries" :key="entry.id">
-          <tr v-if="entry.kind === 'group'" class="border-b border-line/60 bg-surface-soft/60" :style="rowStyle">
+          <tr v-if="entry.kind === 'group'" class="border-b border-line/60 bg-surface-soft/60" :style="rowStyle" v-bind="rowMeasure(entry)">
             <td :colspan="colSpan" class="px-4 text-xs font-medium text-muted" :class="cellY">
               <slot name="group" :value="entry.value" :rows="entry.rows" :label="entry.label" :collapsed="entry.collapsed" :toggle="() => toggleGroup(entry.group)">
                 <button
@@ -2423,7 +2428,7 @@ usePaletteCommands(() => {
               </slot>
             </td>
           </tr>
-          <tr v-else-if="entry.kind === 'detail'" class="border-b border-line/60 last:border-0" data-lp-row-detail>
+          <tr v-else-if="entry.kind === 'detail'" class="border-b border-line/60 last:border-0" data-lp-row-detail v-bind="rowMeasure(entry)">
             <td :colspan="colSpan" class="px-4 py-3">
               <slot name="expanded" :row="entry.row" :close="() => toggleExpanded(keyFor(entry.row, entry.index))" />
             </td>
@@ -2437,8 +2442,8 @@ usePaletteCommands(() => {
             :class="mergeClass(ui.row, rowClass?.(entry.row, entry.index), isSelected(keyFor(entry.row, entry.index)) ? 'bg-brand-soft/40' : '')"
             data-part="row"
             :style="rowStyle"
-            :aria-rowindex="virtualRowHeight ? rowOffset(entry) : undefined"
-            v-bind="roving.itemProps(String(keyFor(entry.row, entry.index)))"
+            :aria-rowindex="virtual.on.value ? rowOffset(entry) : undefined"
+            v-bind="{ ...roving.itemProps(String(keyFor(entry.row, entry.index))), ...rowMeasure(entry) }"
             :data-paint-key="selectable ? String(keyFor(entry.row, entry.index)) : undefined"
             :data-lp-context-row="rowMenu || menu ? '' : undefined"
             @click="onRowClick(entry.row, keyFor(entry.row, entry.index))"
@@ -2521,7 +2526,7 @@ usePaletteCommands(() => {
       @contextmenu.capture="clearMenuRow"
       name="lp-row"
       :css="cardMotion"
-      :move-class="bigSwap ? 'lp-row-still' : undefined"
+      :move-class="bigSwap || virtual.on.value ? 'lp-row-still' : undefined"
       v-bind="scrollAttrs"
       class="min-h-0 transition-opacity"
       :class="[
@@ -2567,9 +2572,11 @@ usePaletteCommands(() => {
         </slot>
         </div>
       </div>
-      <template v-for="entry in allEntries" :key="entry.id">
+      <div v-if="rowWindowed?.before" key="lp-virtual-before" aria-hidden="true" :style="{ height: `${rowWindowed.before}px` }" />
+      <template v-for="entry in viewEntries" :key="entry.id">
         <div
           v-if="entry.kind === 'group'"
+          v-bind="rowMeasure(entry)"
           class="text-xs font-medium text-muted"
           :class="activeLayout === 'cards' ? 'col-span-full pt-2' : ['border-b border-line/60 bg-surface-soft/60 px-4', cellY]"
         >
@@ -2591,6 +2598,7 @@ usePaletteCommands(() => {
           class="px-4 py-3"
           :class="activeLayout === 'cards' ? 'col-span-full' : 'border-b border-line/60 last:border-0'"
           data-lp-row-detail
+          v-bind="rowMeasure(entry)"
         >
           <slot name="expanded" :row="entry.row" :close="() => toggleExpanded(keyFor(entry.row, entry.index))" />
         </div>
@@ -2602,7 +2610,7 @@ usePaletteCommands(() => {
               ? ['flex min-w-0 flex-col overflow-hidden rounded-card border bg-surface hover:border-line-strong focus-visible:ring-offset-0', isSelected(keyFor(entry.row, entry.index)) ? 'border-brand bg-brand-soft/30' : 'border-line']
               : ['flex min-w-0 items-center gap-3 border-b border-line/60 px-4 last:border-0 hover:bg-surface-soft/60 focus-visible:ring-inset data-[active]:bg-surface-soft/40', cellY, isSelected(keyFor(entry.row, entry.index)) ? 'bg-brand-soft/40' : ''],
           ]"
-          v-bind="roving.itemProps(String(keyFor(entry.row, entry.index)))"
+          v-bind="{ ...roving.itemProps(String(keyFor(entry.row, entry.index))), ...rowMeasure(entry) }"
           :data-paint-key="selectable ? String(keyFor(entry.row, entry.index)) : undefined"
           :data-lp-context-row="rowMenu || menu ? '' : undefined"
           @contextmenu="onRowContextMenu(entry.row, $event)"
@@ -2704,6 +2712,7 @@ usePaletteCommands(() => {
           </button>
         </div>
       </template>
+      <div v-if="rowWindowed?.after" key="lp-virtual-after" aria-hidden="true" :style="{ height: `${rowWindowed.after}px` }" />
     </TransitionGroup>
   </LpContextMenu>
   </LpShift>

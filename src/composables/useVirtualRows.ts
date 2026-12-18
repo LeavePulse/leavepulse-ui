@@ -1,0 +1,345 @@
+import { computed, nextTick, onScopeDispose, ref, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue"
+import { rowWindow, type RowWindow } from "../components/tableFeatures"
+import { nodeWindow } from "./realm"
+import { scrollParent } from "./scroll"
+import { useResizeObserver } from "./useResizeObserver"
+
+/*
+ * Windowed rows: only the rows in view are drawn, with a spacer before and
+ * after standing in for the rest, so a list of thousands costs what a screen
+ * of it costs. One implementation for every list in the kit (LpTable, its list
+ * layout, LpDataList, LpChecklist) and for an app's own list.
+ *
+ * Two ways to size the rows:
+ * - `rowHeight`: every row is exactly this tall. Nothing is measured and the
+ *   maths is `rowWindow`.
+ * - `estimate`: rows are about this tall. Each drawn row is measured (a
+ *   ResizeObserver), the height is kept by the row's key, so a row removed or
+ *   reordered does not hand its height to another, and rows not yet seen count
+ *   as the estimate.
+ *
+ * With `estimate`, the first row wholly in view is held in place: when rows
+ * drawn above it turn out taller or shorter than estimated, or the rows
+ * change, the view moves by as much before the frame is painted, so what the
+ * person reads does not jump. It is read from the rows themselves rather than
+ * worked out from the heights, so it holds whatever moved them (a label column
+ * that widened, a row that rewrapped). The browser's own scroll anchoring is
+ * off on `list` (`overflow-anchor: none`): Chromium would move the view a
+ * second time, or chase the growing spacer, and WebKit has none, so both
+ * behave alike. Rows of a fixed height never move what is in view, so nothing
+ * is held for them and a scroll the page starts itself runs on undisturbed.
+ *
+ * The scroller is the nearest scrolling ancestor of `list` (an LpScrollArea's
+ * viewport, any `overflow: auto` box, the list itself when it scrolls), or the
+ * page when there is none. It is looked up again when the row count changes,
+ * since a list with no rows scrolls nothing. Scroll reads are passive and
+ * gathered into one per frame. Its own moves (holding the view, bringing a
+ * row in) are instant, also in a `scroll-behavior: smooth` scroller such as
+ * LpScrollArea's, where a smooth move would lag behind the rows.
+ *
+ * Rows the caller draws carry `rowAttrs(index)`; the spacers are elements
+ * the caller draws too (a `<tr>`, a `<li>`, a grid cell spanning the columns),
+ * `before` and `after` px tall, left out when zero. A gap between rows (flex or
+ * grid `row-gap` on `list`) is read and accounted for.
+ */
+
+/** Row tops from row heights: `offsets[i]` is where row `i` starts, `offsets[count]` is the end. */
+export function rowOffsets(heights: readonly number[], gap = 0): number[] {
+  const offsets = new Array<number>(heights.length + 1)
+  offsets[0] = 0
+  for (let i = 0; i < heights.length; i++) offsets[i + 1] = offsets[i]! + heights[i]! + gap
+  return offsets
+}
+
+/** The row at `y` from the list's top: the last row starting at or above it. */
+export function rowAt(offsets: readonly number[], y: number): number {
+  const count = offsets.length - 1
+  if (count <= 0) return 0
+  let low = 0
+  let high = count - 1
+  while (low < high) {
+    const mid = (low + high + 1) >> 1
+    if (offsets[mid]! <= y) low = mid
+    else high = mid - 1
+  }
+  return low
+}
+
+/** `rowWindow` for rows of different heights, given their `rowOffsets`. Spacers leave out the gap beside them. */
+export function measuredWindow(scrollTop: number, viewport: number, offsets: readonly number[], overscan: number, gap = 0): RowWindow {
+  const count = offsets.length - 1
+  if (count <= 0) return { start: 0, end: 0, before: 0, after: 0 }
+  const total = offsets[count]!
+  const top = Math.min(Math.max(0, scrollTop), Math.max(0, total - viewport))
+  const start = Math.max(0, rowAt(offsets, top) - overscan)
+  const bottom = top + Math.max(0, viewport)
+  const last = rowAt(offsets, bottom)
+  const end = Math.min(count, (last > 0 && offsets[last]! >= bottom ? last : last + 1) + overscan)
+  return {
+    start,
+    end,
+    before: start > 0 ? Math.max(0, offsets[start]! - gap) : 0,
+    after: end < count ? Math.max(0, total - offsets[end]! - gap) : 0,
+  }
+}
+
+export interface VirtualRowsOptions {
+  /** How many rows there are. */
+  count: MaybeRefOrGetter<number>
+  /** The key of the row at an index: what a measured height is kept by. */
+  key: (index: number) => string
+  /** Every row is exactly this tall, in px. Turns windowing on. */
+  rowHeight?: MaybeRefOrGetter<number | undefined>
+  /** Rows are about this tall, in px, and are measured. Turns windowing on; `rowHeight` wins when both are given. */
+  estimate?: MaybeRefOrGetter<number | undefined>
+  /** Rows drawn beyond each edge of the view. Default 6. */
+  overscan?: MaybeRefOrGetter<number | undefined>
+  /** The element the rows and spacers are drawn in. */
+  list: MaybeRefOrGetter<HTMLElement | null | undefined>
+  /** The element that scrolls, when it is not the nearest scrolling ancestor of `list`. */
+  scroller?: MaybeRefOrGetter<HTMLElement | null | undefined>
+}
+
+export interface VirtualRows {
+  /** Windowing is on (a `rowHeight` or an `estimate` is given). */
+  on: ComputedRef<boolean>
+  /** The rows to draw and the spacers' heights; every row and no spacers when off. */
+  range: ComputedRef<RowWindow>
+  /** Attributes for the drawn row at `index`: its key for measuring, and its height when fixed. */
+  rowAttrs: (index: number) => { "data-lp-virtual-row": string; style?: { height: string } }
+  /** Scroll so the row at `index` is in view; resolves once it is drawn. */
+  scrollToIndex: (index: number, block?: "nearest" | "start" | "center") => Promise<void>
+}
+
+const DEFAULT_OVERSCAN = 6
+const ROW_ATTR = "data-lp-virtual-row"
+
+export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
+  const count = computed(() => Math.max(0, toValue(options.count)))
+  const fixed = computed(() => {
+    const value = toValue(options.rowHeight)
+    return value && value > 0 ? value : undefined
+  })
+  const estimate = computed(() => {
+    const value = toValue(options.estimate)
+    return value && value > 0 ? value : undefined
+  })
+  const on = computed(() => !!(fixed.value ?? estimate.value))
+  const measuring = computed(() => !fixed.value && !!estimate.value)
+  const overscan = computed(() => toValue(options.overscan) ?? DEFAULT_OVERSCAN)
+
+  const scrollTop = ref(0)
+  const viewport = ref(0)
+  const gap = ref(0)
+  const measured = ref(0)
+  const heights = new Map<string, number>()
+
+  const offsets = computed(() => {
+    void measured.value
+    const guess = estimate.value ?? 0
+    const list: number[] = new Array(count.value)
+    for (let i = 0; i < count.value; i++) list[i] = heights.get(options.key(i)) ?? guess
+    return rowOffsets(list, gap.value)
+  })
+
+  const range = computed<RowWindow>(() => {
+    const n = count.value
+    if (!on.value) return { start: 0, end: n, before: 0, after: 0 }
+    const height = fixed.value
+    if (height) {
+      const stride = height + gap.value
+      const found = rowWindow(scrollTop.value, viewport.value, stride, n, overscan.value)
+      return {
+        ...found,
+        before: found.start > 0 ? Math.max(0, found.before - gap.value) : 0,
+        after: found.end < n ? Math.max(0, found.after - gap.value) : 0,
+      }
+    }
+    return measuredWindow(scrollTop.value, viewport.value, offsets.value, overscan.value, gap.value)
+  })
+
+  const listEl = computed(() => (on.value ? (toValue(options.list) ?? null) : null))
+  const scrollerEl = shallowRef<HTMLElement | null>(null)
+  const pageScrolls = shallowRef(false)
+
+  function findScroller() {
+    const list = listEl.value
+    if (!list) {
+      scrollerEl.value = null
+      pageScrolls.value = false
+      return
+    }
+    const given = toValue(options.scroller) ?? scrollParent(list, { self: true })
+    scrollerEl.value = given
+    pageScrolls.value = !given
+  }
+
+  function edge() {
+    const scroller = scrollerEl.value
+    return scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0
+  }
+
+  function position() {
+    const scroller = scrollerEl.value
+    if (scroller) return scroller.scrollTop
+    return listEl.value ? nodeWindow(listEl.value).scrollY : 0
+  }
+
+  let anchor: { key: string; top: number; at: number } | null = null
+  function save() {
+    anchor = null
+    const list = listEl.value
+    if (!list || !measuring.value) return
+    const from = edge()
+    for (const el of list.querySelectorAll<HTMLElement>(`[${ROW_ATTR}]`)) {
+      const top = el.getBoundingClientRect().top - from
+      if (top < -0.5) continue
+      anchor = { key: el.getAttribute(ROW_ATTR)!, top, at: position() }
+      return
+    }
+  }
+
+  function hold() {
+    const list = listEl.value
+    if (!list || !measuring.value || !anchor || Math.abs(position() - anchor.at) > 0.5) return save()
+    const el = list.querySelector<HTMLElement>(`[${ROW_ATTR}="${nodeWindow(list).CSS.escape(anchor.key)}"]`)
+    const moved = el ? el.getBoundingClientRect().top - edge() - anchor.top : 0
+    if (Math.abs(moved) >= 0.5) scrollBy(moved)
+    save()
+  }
+
+  function read() {
+    const list = listEl.value
+    if (!list) return
+    save()
+    const win = nodeWindow(list)
+    const scroller = scrollerEl.value
+    if (scroller === list) {
+      scrollTop.value = list.scrollTop
+      viewport.value = list.clientHeight
+    } else if (scroller) {
+      scrollTop.value = edge() - list.getBoundingClientRect().top
+      viewport.value = scroller.clientHeight
+    } else {
+      scrollTop.value = -list.getBoundingClientRect().top
+      viewport.value = win.innerHeight
+    }
+  }
+
+  let frame = 0
+  function schedule() {
+    const list = listEl.value
+    if (!list || frame) return
+    frame = nodeWindow(list).requestAnimationFrame(() => {
+      frame = 0
+      read()
+    })
+  }
+
+  function scrollBy(delta: number) {
+    if (!delta) return
+    const scroller = scrollerEl.value
+    const by = { top: delta, behavior: "instant" as ScrollBehavior }
+    if (scroller) scroller.scrollBy(by)
+    else if (listEl.value) nodeWindow(listEl.value).scrollBy(by)
+  }
+
+  watch(
+    [listEl, count, () => toValue(options.scroller)],
+    ([list], _, onCleanup) => {
+      findScroller()
+      if (!list) return
+      const target: EventTarget = scrollerEl.value ?? nodeWindow(list)
+      target.addEventListener("scroll", schedule, { passive: true })
+      if (pageScrolls.value) nodeWindow(list).addEventListener("resize", schedule, { passive: true })
+      gap.value = Number.parseFloat(nodeWindow(list).getComputedStyle(list).rowGap) || 0
+      list.style.overflowAnchor = "none"
+      read()
+      onCleanup(() => {
+        list.style.overflowAnchor = ""
+        target.removeEventListener("scroll", schedule)
+        nodeWindow(list).removeEventListener("resize", schedule)
+      })
+    },
+    { flush: "post", immediate: true },
+  )
+  useResizeObserver(scrollerEl, schedule)
+
+  let rows: ResizeObserver | undefined
+  function onMeasure(entries: ResizeObserverEntry[]) {
+    let changed = false
+    for (const entry of entries) {
+      const el = entry.target as HTMLElement
+      const key = el.getAttribute(ROW_ATTR)
+      if (key === null || !el.isConnected) continue
+      const size = entry.borderBoxSize?.[0]?.blockSize ?? el.getBoundingClientRect().height
+      if (!size || Math.abs((heights.get(key) ?? -1) - size) < 0.5) continue
+      heights.set(key, size)
+      changed = true
+    }
+    if (!changed) return
+    if (heights.size > count.value * 2 + 64) {
+      const live = new Set(Array.from({ length: count.value }, (_, i) => options.key(i)))
+      for (const key of heights.keys()) if (!live.has(key)) heights.delete(key)
+    }
+    measured.value++
+    void nextTick(hold)
+  }
+
+  watch(
+    [listEl, estimate, fixed, range],
+    ([list, guess, exact]) => {
+      rows?.disconnect()
+      rows = undefined
+      if (!list || !guess || exact || typeof ResizeObserver === "undefined") return
+      rows = new (nodeWindow(list).ResizeObserver)(onMeasure)
+      for (const el of list.querySelectorAll<HTMLElement>(`[${ROW_ATTR}]`)) rows.observe(el)
+    },
+    { flush: "post" },
+  )
+  watch([range, () => toValue(options.count)], hold, { flush: "post" })
+
+  onScopeDispose(() => {
+    rows?.disconnect()
+    if (frame && listEl.value) nodeWindow(listEl.value).cancelAnimationFrame(frame)
+  })
+
+  function rowAttrs(index: number) {
+    const key = options.key(index)
+    return fixed.value ? { [ROW_ATTR]: key, style: { height: `${fixed.value}px` } } : { [ROW_ATTR]: key }
+  }
+
+  function shift(top: number, height: number, from: number, view: number, block: "nearest" | "start" | "center") {
+    if (block === "start") return top - from
+    if (block === "center") return top + height / 2 - from - view / 2
+    if (top < from) return top - from
+    if (top + height > from + view) return Math.min(top - from, top + height - from - view)
+    return 0
+  }
+
+  async function scrollToIndex(index: number, block: "nearest" | "start" | "center" = "nearest") {
+    const list = listEl.value
+    if (!on.value || !list || index < 0 || index >= count.value) return
+    read()
+    const stride = fixed.value ? fixed.value + gap.value : 0
+    const top = stride ? index * stride : offsets.value[index]!
+    const height = stride ? fixed.value! : offsets.value[index + 1]! - top - gap.value
+    const guess = shift(top, height, scrollTop.value, viewport.value, block)
+    if (guess) {
+      scrollTop.value += guess
+      scrollBy(guess)
+    }
+    await nextTick()
+    const el = list.querySelector<HTMLElement>(`[${ROW_ATTR}="${nodeWindow(list).CSS.escape(options.key(index))}"]`)
+    if (!el) return
+    const box = el.getBoundingClientRect()
+    const exact = shift(box.top - edge(), box.height, 0, viewport.value, block)
+    if (Math.abs(exact) >= 0.5) {
+      scrollTop.value += exact
+      scrollBy(exact)
+      await nextTick()
+    }
+  }
+
+  return { on, range, rowAttrs: rowAttrs as VirtualRows["rowAttrs"], scrollToIndex }
+}
