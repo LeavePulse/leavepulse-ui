@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { contextNavItems, DENSITY_CLASS, headerCollapsedAfter, resolveNavMode, type NavBreakpoint } from "../src/components/appShell"
+import { bottomMoreShown, contextNavItems, DENSITY_CLASS, headerCollapsedAfter, resolveNavMode, type NavBreakpoint } from "../src/components/appShell"
 
 const wide = (...reached: NavBreakpoint[]) => (breakpoint: NavBreakpoint) => reached.includes(breakpoint)
 const options = { mobileBreakpoint: "lg" as const, bottomNav: false }
@@ -49,4 +49,14 @@ test("sub-pages come from the page in view or from its parent", () => {
 
 test("the unset density is the shell's own padding", () => {
   expect(DENSITY_CLASS.comfortable).toBe("px-4 py-6 md:px-6")
+})
+
+test("More shows only when the drawer holds something the bar does not", () => {
+  const a = { id: "/a", label: "A" }
+  const b = { id: "/b", label: "B" }
+  expect(bottomMoreShown("auto", [a, b], [a, b], false)).toBe(false)
+  expect(bottomMoreShown("auto", [a, b], [a], false)).toBe(true)
+  expect(bottomMoreShown("auto", [a, b], [a, b], true)).toBe(true)
+  expect(bottomMoreShown(true, [a], [a], false)).toBe(true)
+  expect(bottomMoreShown(false, [a, b], [a], true)).toBe(false)
 })

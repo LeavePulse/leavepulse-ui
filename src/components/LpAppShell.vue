@@ -69,6 +69,7 @@ import { useScrollStrip } from "../composables/useScrollStrip"
 import { isHTMLElement, nodeWindow, useView, viewWindow } from "../composables/useView"
 import AppShellContextNav from "./AppShellContextNav.vue"
 import {
+  bottomMoreShown,
   contextNavItems,
   DENSITY_CLASS,
   headerCollapsedAfter,
@@ -253,6 +254,13 @@ const props = withDefaults(
      */
     bottomNav?: boolean | number | string[]
     /**
+     * The bottom bar's "More", which opens the drawer. `"auto"`: only when the
+     * drawer holds something the bar does not: a page or sub-page left out of
+     * it, or the #sidebar-footer, #sidebar-actions, the context switcher or an
+     * app's own #sidebar. `true` or `false` forces it.
+     */
+    bottomMore?: boolean | "auto"
+    /**
      * The header leaves as the page scrolls down and returns on the way up,
      * giving a small screen its height back. A keyboard user tabbing into it
      * brings it back too. A full-bleed page owns its scrolling, so the header
@@ -304,6 +312,7 @@ const props = withDefaults(
     side: "left",
     scroll: "document",
     pageScrollbar: true,
+    bottomMore: "auto",
     // Unset, not false: an absent boolean would hand the sidebar "expanded"
     // and override the state it remembers.
     compact: undefined,
@@ -808,6 +817,9 @@ const moreActive = computed(() => {
   const shown = new Set(bottomItems.value.map((i) => i.id))
   return flatItems.value.some((i) => !shown.has(i.id) && activeTest.value(i)) && !bottomItems.value.some((i) => activeTest.value(i))
 })
+const moreShown = computed(() =>
+  bottomMoreShown(props.bottomMore, flatItems.value, bottomItems.value, !!(slots["sidebar-footer"] || slots["sidebar-actions"] || slots.sidebar) || switching.value),
+)
 function onBottom(item: SidebarItem) {
   onModel(item.id)
   onSelect(item)
@@ -1189,7 +1201,7 @@ const backToTopClass = computed(() =>
         style="grid-area: bottom"
         :items="bottomItems"
         :is-active="activeTest"
-        more
+        :more="moreShown"
         :more-active="moreActive"
         :more-expanded="drawerOpen"
         @select="onBottom"

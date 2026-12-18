@@ -72,3 +72,21 @@ export function headerCollapsedAfter(
 export function contextNavItems(items: SidebarItem[], isActive: (item: SidebarItem) => boolean): SidebarItem[] {
   return items.find((item) => item.children?.length && (isActive(item) || item.children.some(isActive)))?.children ?? []
 }
+
+/**
+ * Whether the bottom bar needs its "More": only when the drawer it opens holds
+ * something the bar does not, a page (or sub-page) left out of the bar or
+ * content only the drawer shows (a footer, actions, the context switcher, an
+ * app's own rail). `true` and `false` force it.
+ */
+export function bottomMoreShown(
+  want: boolean | "auto",
+  pages: readonly SidebarItem[],
+  inBar: readonly SidebarItem[],
+  drawerOnly: boolean,
+): boolean {
+  if (want !== "auto") return want
+  if (drawerOnly) return true
+  const shown = new Set(inBar.map((item) => item.id))
+  return pages.some((item) => !shown.has(item.id))
+}

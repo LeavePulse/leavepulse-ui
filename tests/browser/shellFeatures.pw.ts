@@ -192,6 +192,21 @@ test("under reduced motion a new path does not animate", async ({ page }) => {
   expect(await opacityAnimations(page)).toBe(0)
 })
 
+test("the bottom bar offers More only when the drawer holds something the bar does not", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 700 })
+  const bar = page.getByRole("navigation", { name: "Main" })
+  // Every page is in the bar: the drawer would repeat it.
+  await open(page, "bottom&flat")
+  await expect(bar.getByRole("link", { name: "Beta" }).or(bar.getByRole("button", { name: "Beta" }))).toBeVisible()
+  await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0)
+  // A drawer-only footer (an account block) is worth the way in.
+  await open(page, "bottom&flat&footer")
+  await expect(bar.getByRole("button", { name: "More" })).toBeVisible()
+  // So are sub-pages the bar has no room for.
+  await open(page, "bottom")
+  await expect(bar.getByRole("button", { name: "More" })).toBeVisible()
+})
+
 test("the aside is gone below its breakpoint", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 700 })
   await open(page, "aside")

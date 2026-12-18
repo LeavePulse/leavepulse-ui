@@ -6,10 +6,12 @@ const params = new URLSearchParams(location.search)
 const path = ref("/a")
 const modes = ref<NavMode[]>([])
 const dialog = ref(false)
-const items: SidebarItem[] = [
-  { id: "/a", label: "Alpha", children: [{ id: "/a/one", label: "One" }, { id: "/a/two", label: "Two" }] },
-  { id: "/b", label: "Beta" },
-]
+const items: SidebarItem[] = params.has("flat")
+  ? [{ id: "/a", label: "Alpha" }, { id: "/b", label: "Beta" }]
+  : [
+      { id: "/a", label: "Alpha", children: [{ id: "/a/one", label: "One" }, { id: "/a/two", label: "Two" }] },
+      { id: "/b", label: "Beta" },
+    ]
 Object.assign(window, { shellFeatures: { path } })
 </script>
 
@@ -45,6 +47,9 @@ Object.assign(window, { shellFeatures: { path } })
       <output aria-label="Modes">{{ modes.join(",") }}</output>
     </div>
     <LpModal v-model:open="dialog" title="Dialog"><p>Dialog body</p></LpModal>
+    <template v-if="params.has('footer')" #sidebar-footer>
+      <p>Account</p>
+    </template>
     <template v-if="params.has('aside')" #aside>
       <div data-test-aside style="height: 2000px">Side panel</div>
     </template>
