@@ -957,7 +957,7 @@ const moreActive = computed(() => {
   return flatItems.value.some((i) => !shown.has(i.id) && activeTest.value(i)) && !bottomItems.value.some((i) => activeTest.value(i))
 })
 const moreShown = computed(() =>
-  bottomMoreShown(props.bottomMore, flatItems.value, bottomItems.value, !!(slots["sidebar-footer"] || slots["sidebar-actions"] || slots.sidebar) || switching.value),
+  bottomMoreShown(props.bottomMore, flatItems.value, bottomItems.value, !!(slots["sidebar-top"] || slots["sidebar-footer"] || slots["sidebar-actions"] || slots.sidebar) || switching.value),
 )
 function onBottom(item: SidebarItem) {
   onModel(item.id)
