@@ -13,4 +13,10 @@ describe("mergeConfig", () => {
       lightbox: { previous: "Back" },
     })
   })
+
+  test("the app's identity refines the outer one: a nested config can give the name and keep the icon", () => {
+    const merged = mergeConfig({ app: { name: "Pulse", icon: "lucide:shield" } }, { app: { name: "Pulse VPN" } })
+    expect(merged.app).toEqual({ name: "Pulse VPN", icon: "lucide:shield" })
+    expect(mergeConfig({}, {}).app).toBeUndefined()
+  })
 })

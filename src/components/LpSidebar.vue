@@ -14,25 +14,26 @@
  * the static <nav> it always has — existing call sites are unaffected.
  */
 import { clamp } from "../composables/clamp"
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId } from "vue"
+import { computed, nextTick, onBeforeUnmount, provide, ref, useAttrs, useId } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { mergeClass } from "../composables/useMergedClass"
 import { parseCombo, useHotkeys } from "../composables/useHotkeys"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { usePersisted } from "../composables/usePersisted"
-import { useLabels } from "../composables/useLpConfig"
+import { useLabels, useLpConfig } from "../composables/useLpConfig"
 import LpDrawer from "./LpDrawer.vue"
 import LpIcon from "./LpIcon.vue"
 import LpInput from "./LpInput.vue"
 import LpTooltip from "./LpTooltip.vue"
 import LpSidebarNav from "./LpSidebarNav.vue"
-import type { SidebarItem, SidebarSection } from "./sidebar"
+import SidebarScope from "./SidebarScope.vue"
+import { SIDEBAR_SCOPE, type SidebarItem, type SidebarSection, type SidebarSize } from "./sidebar"
 import type { PullFrom } from "./drawerPull"
 
-export type { SidebarItem, SidebarSection } from "./sidebar"
+export type { SidebarItem, SidebarSection, SidebarSectionAction, SidebarSize } from "./sidebar"
 
 /** The sidebar's parts, for its `ui` prop, `lpConfig({ ui: { sidebar } })` and `[data-part]` CSS. */
-export type SidebarPart = "rail" | "header" | "actions" | "footer" | "section" | "group" | "row" | "pill"
+export type SidebarPart = "rail" | "header" | "title" | "top" | "actions" | "footer" | "section" | "group" | "row" | "pill"
 
 /** Wording of the sidebar's landmark and controls. */
 export type SidebarLabels = {
@@ -117,7 +118,7 @@ const props = withDefaults(
     variant?: "rail" | "panel"
     /** The side of the page it stands on: its border, its resize edge and its phone drawer follow. */
     side?: "left" | "right"
-    /** Classes for the sidebar's parts: rail, header, actions, footer, and the nav's section (a group's heading), row and pill (the active marker). */
+    /** Classes for the sidebar's parts: rail, header, title (the app's name standing in for a logo), top, actions, footer, and the nav's section (a group's heading), row and pill (the active marker). */
     ui?: UiOverrides<SidebarPart>
     /**
      * Rail width. A plain `class` cannot set it — the component's own `w-60`
@@ -201,6 +202,14 @@ const props = withDefaults(
      * then mark unread news on it with a dot, with nothing for the app to wire.
      */
     hints?: { unreadNews: (page?: string) => readonly unknown[] }
+    /**
+     * The app's name in the header when there is no #header: unset, the name
+     * from `lpConfig({ app })` (with its icon); an empty string shows nothing,
+     * as before.
+     */
+    title?: string
+    /** Row size: `lg` for a short nav that should fill the rail, `sm` for a long one. See `SidebarSize`. */
+    size?: SidebarSize
   }>(),
   {
     skeletonRows: 6,
@@ -216,6 +225,7 @@ const props = withDefaults(
     maxWidth: 420,
     compactHotkey: "Ctrl+B",
     previewDelay: 900,
+    size: "md",
   },
 )
 
@@ -232,6 +242,12 @@ const emit = defineEmits<{
 defineSlots<{
   /** The brand; `compact` says the rail is down to icons. */
   header?: (props: { compact?: boolean }) => unknown
+  /**
+   * Between the header and the nav, outside its scroll: a status, a plan or
+   * the current object (LpSidebarCard). Kept out of #header, whose height
+   * lines up with the app's header bar.
+   */
+  top?: (props: { compact?: boolean }) => unknown
   actions?: (props: { compact?: boolean }) => unknown
   footer?: (props: { compact?: boolean }) => unknown
   item?: (props: { item: SidebarItem; active: boolean }) => unknown
@@ -255,6 +271,15 @@ const text = useLabels<SidebarLabels>(
   () => props.labels,
 )
 const placeholder = computed(() => props.searchPlaceholder ?? text.value.search)
+
+const config = useLpConfig()
+/* What stands in for a logo: the `title`, else the app's name and icon from the config. */
+const brand = computed(() => {
+  if (props.title !== undefined) return props.title ? { name: props.title, icon: undefined } : null
+  const app = config.value.app
+  return app?.name ? { name: app.name, icon: app.icon } : null
+})
+const brandInitial = computed(() => [...(brand.value?.name ?? "")][0] ?? "")
 
 function withNews(item: SidebarItem): SidebarItem {
   const children = item.children?.map(withNews)
@@ -385,6 +410,7 @@ function setCompact(value: boolean) {
   if (props.compact === undefined) ownCompact.value = value
   emit("update:compact", value)
 }
+provide(SIDEBAR_SCOPE, { compact: isCompact, labelled: computed(() => isCompact.value && !!props.compactLabels) })
 
 const ENV_TONE = {
   warning: "bg-accent text-ink-inverse",
@@ -546,6 +572,8 @@ const ui = useUi<SidebarPart>(
       props.variant === "panel" ? "pb-3" : isCompact.value ? "-mx-2 -mt-3 h-16 overflow-hidden" : "-mx-3 -mt-3 h-16 px-3",
       props.divider ? "border-b border-line" : "",
     ),
+    title: "flex min-w-0 items-center gap-2.5 text-base font-semibold text-ink",
+    top: "mb-2 flex shrink-0 flex-col gap-2",
     actions: "mt-2 flex shrink-0 flex-col gap-2",
     footer: "mt-2 shrink-0 overflow-hidden border-t border-line pt-3",
     // The nav's own (LpSidebarNav reads them from this same `ui`); empty here so they merge over the nav's.
@@ -582,6 +610,7 @@ const navBinds = computed(() => ({
   skeletonHeader: props.skeletonHeader,
   collapsedKeys: collapsedKeys.value,
   hoverFollow: props.hoverFollow,
+  size: props.size,
   ui: props.ui,
   onActivate: activate,
   onToggleSection: toggleSection,
@@ -628,6 +657,27 @@ const searchField = computed(() => ({
         <slot name="header" :compact="true" />
       </div>
       <slot v-else name="header" :compact="false" />
+    </div>
+    <!-- No logo: the app's name, its tile staying where the compact rail
+         centres it while the name fades with the width. -->
+    <div v-else-if="brand" :class="ui.header" data-part="header">
+      <div
+        :class="[ui.title, 'transition-[padding] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none', isCompact ? (compactLabels ? 'pl-[1.625rem]' : 'pl-4') : '']"
+        data-part="title"
+      >
+        <span class="grid size-8 shrink-0 place-items-center rounded-control bg-brand text-sm text-ink-inverse" aria-hidden="true">
+          <LpIcon v-if="brand.icon" :name="brand.icon" :size="17" />
+          <template v-else>{{ brandInitial }}</template>
+        </span>
+        <span
+          class="truncate transition-opacity duration-(--duration-fast) motion-reduce:transition-none"
+          :class="isCompact ? 'opacity-0' : ''"
+        >{{ brand.name }}</span>
+      </div>
+    </div>
+
+    <div v-if="$slots.top" :class="[ui.top, isCompact ? 'items-center' : '']" data-part="top">
+      <slot name="top" :compact="isCompact" />
     </div>
 
     <!-- The filter sits between the brand and the nav: it belongs to the list,
@@ -685,11 +735,12 @@ const searchField = computed(() => ({
       <slot name="actions" :compact="isCompact" />
     </div>
 
+    <!-- One render for both widths: content that eases between them (an
+         LpSidebarAccount) is not remounted when the rail folds. -->
     <div v-if="$slots.footer" :class="ui.footer" data-part="footer">
-      <div v-if="isCompact" class="flex justify-center" :class="compactLabels ? 'w-full' : 'w-12'">
-        <slot name="footer" :compact="true" />
+      <div :class="isCompact ? ['flex flex-col items-center gap-1', compactLabels ? 'w-full' : 'w-12'] : ''">
+        <slot name="footer" :compact="isCompact" />
       </div>
-      <slot v-else name="footer" :compact="false" />
     </div>
 
     <!-- The edge itself is the handle: a few pixels either side of the
@@ -723,6 +774,7 @@ const searchField = computed(() => ({
     :edge-breakpoint="mobileBreakpoint"
     @update:open="(v) => emit('update:open', v)"
   >
+    <SidebarScope :compact="false">
     <nav class="flex h-full flex-col gap-1" :aria-label="text.nav">
       <div
         v-if="$slots.header"
@@ -730,6 +782,23 @@ const searchField = computed(() => ({
         :class="divider ? 'mb-3 border-b border-line pb-3' : 'mb-2'"
       >
         <slot name="header" />
+      </div>
+      <div
+        v-else-if="brand"
+        class="shrink-0"
+        :class="divider ? 'mb-3 border-b border-line pb-3' : 'mb-2'"
+      >
+        <div :class="ui.title">
+          <span class="grid size-8 shrink-0 place-items-center rounded-control bg-brand text-sm text-ink-inverse" aria-hidden="true">
+            <LpIcon v-if="brand.icon" :name="brand.icon" :size="17" />
+            <template v-else>{{ brandInitial }}</template>
+          </span>
+          <span class="truncate">{{ brand.name }}</span>
+        </div>
+      </div>
+
+      <div v-if="$slots.top" :class="ui.top">
+        <slot name="top" :compact="false" />
       </div>
 
       <!-- The filter sits between the brand and the nav: it belongs to the list,
@@ -760,5 +829,6 @@ const searchField = computed(() => ({
         <slot name="footer" />
       </div>
     </nav>
+    </SidebarScope>
   </LpDrawer>
 </template>

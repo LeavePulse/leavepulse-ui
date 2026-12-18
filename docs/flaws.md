@@ -115,8 +115,6 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Ideas
 
-- **Context switcher in the rail header**: server, workspace or machine, which
-  every app now draws in the header slot itself.
 - **Reorder pins** by dragging within the pinned block, and pin by dragging a
   row into it.
 - **Call the viewer back to a hidden tab** (`useAttention`): a system

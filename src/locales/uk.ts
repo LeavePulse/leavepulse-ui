@@ -140,6 +140,8 @@ import type { MarqueeLabels } from "../components/LpMarquee.vue"
 import type { BarListLabels } from "../components/LpBarList.vue"
 import type { SlideConfirmLabels } from "../components/LpSlideConfirm.vue"
 import type { SidebarLabels } from "../components/LpSidebar.vue"
+import type { SidebarAccountLabels } from "../components/LpSidebarAccount.vue"
+import type { SidebarMetaLabels } from "../components/sidebar"
 import type { SparklineLabels } from "../components/LpSparkline.vue"
 import type { TableLabels } from "../components/LpTable.vue"
 import type { TableOfContentsLabels } from "../components/LpTableOfContents.vue"
@@ -240,6 +242,8 @@ export type KitLabels = {
   select: FullLabels<SelectLabels>
   shortcuts: FullLabels<ShortcutsLabels>
   sidebar: FullLabels<SidebarLabels>
+  sidebarAccount: FullLabels<SidebarAccountLabels>
+  sidebarMeta: FullLabels<SidebarMetaLabels>
   avatarGroup: FullLabels<AvatarGroupLabels>
   imageCompare: FullLabels<ImageCompareLabels>
   reactions: FullLabels<ReactionsLabels>
@@ -1105,6 +1109,8 @@ export const uk: KitLabels = {
     expandRail: "Розгорнути бічну панель",
     resize: "Перетягніть, щоб змінити розмір; подвійне клацання скидає",
   },
+  sidebarAccount: { menu: "Обліковий запис: {name}", signOut: "Вийти" },
+  sidebarMeta: { version: "Версія {version}", update: "Оновлення готове", restart: "Перезапустити й оновити", help: "Довідка" },
   sparkline: { empty: "Немає даних", up: "зростає", down: "спадає", flat: "без змін", latest: "останнє", loading: "Завантаження" },
   status: {
     online: "У мережі",

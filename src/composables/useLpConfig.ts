@@ -82,6 +82,18 @@ export interface LpConfig {
    * See `TimeConfig`.
    */
   time?: TimeConfig
+  /**
+   * The app itself: its `name`, and an `icon` (any LpIcon name) beside it.
+   * LpSidebar shows them in its header when the app gives no logo, so a small
+   * app's rail is not headed by an empty band.
+   */
+  app?: AppIdentity
+}
+
+/** The app's name and icon, as `lpConfig({ app })` gives them. */
+export interface AppIdentity {
+  name?: string
+  icon?: string
 }
 
 /**
@@ -147,6 +159,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     look: inner.look ?? outer.look,
     sound: outer.sound || inner.sound ? { ...outer.sound, ...inner.sound } : undefined,
     time: outer.time || inner.time ? { ...outer.time, ...inner.time } : undefined,
+    app: outer.app || inner.app ? { ...outer.app, ...inner.app } : undefined,
     ui: mergeUiConfig(outer.ui, inner.ui),
     labels,
   }

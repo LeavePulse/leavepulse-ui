@@ -915,6 +915,13 @@
     ]
    },
    {
+    "name": "header",
+    "type": "boolean | \"desktop\" | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The header bar. `\"desktop\"`: only from `mobileBreakpoint` up, for a phone\napp whose pages carry their own large title and whose navigation is the\nbottom bar. `false`: never. Where it is gone `--lp-shell-top` drops it,\nthe burger and the derived title go with it (a page names itself; the\ndrawer still opens from the edge, the bottom bar's More or\n`openDrawer()`), and with `safeArea` the page keeps clear of the notch."
+   },
+   {
     "name": "divider",
     "type": "boolean | undefined",
     "required": false,
@@ -952,6 +959,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Full-bleed main: render the page slot directly into main with NO\nscroll-area wrapper and NO padding, so the page owns the whole region\n(for a canvas / map / graph that fills the viewport and pans internally)."
+   },
+   {
+    "name": "bare",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The page takes the whole window: no rail, header, row of sub-pages,\nbottom bar or aside, for onboarding, sign-in, a pairing or QR screen, a\nfull-screen editor. The page keeps clear of the safe area on every side.\nSwitched, the chrome slides off its edges and fades, and back; nothing\nis remounted. The shell does not read the router: pass it from the\nroute, `:bare=\"!!route.meta.bare\"`. With `fullBleed` the page also loses\nits padding."
    },
    {
     "name": "scroll",
@@ -995,6 +1008,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "The folded rail labels its icons: each row a tile, icon over a short\nlabel, 84px wide. With `compact` (or `adaptiveNav` folding it) this is\nthe labelled rail. Forwarded to LpSidebar as `compactLabels`."
+   },
+   {
+    "name": "railSize",
+    "type": "SidebarSize | undefined",
+    "required": false,
+    "description": "The rail's row size; `lg` for a short nav. Forwarded to LpSidebar as `size`."
    },
    {
     "name": "resizable",
@@ -1061,6 +1080,13 @@
     "description": "On phones, the main pages along the bottom instead of the burger, with\n\"More\" for the rest (it opens the drawer). `true` takes the first four\npages, a number that many, a list of ids those pages. Top-level pages\nonly: an id from `children` is ignored, and such a page stays behind \"More\"."
    },
    {
+    "name": "bottomMore",
+    "type": "boolean | \"auto\" | undefined",
+    "required": false,
+    "default": "\"auto\"",
+    "description": "The bottom bar's \"More\", which opens the drawer. `\"auto\"`: only when the\ndrawer holds something the bar does not: a page or sub-page left out of\nit, or the #sidebar-footer, #sidebar-actions, the context switcher or an\napp's own #sidebar. `true` or `false` forces it."
+   },
+   {
     "name": "headerCollapse",
     "type": "boolean | undefined",
     "required": false,
@@ -1089,6 +1115,12 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Keep the header and the page's end clear of a notch and a home bar\n(`viewport-fit=cover`). The bottom bar always does."
+   },
+   {
+    "name": "pullFrom",
+    "type": "PullFrom | undefined",
+    "required": false,
+    "description": "Where a pull that opens the phone drawer may start: `\"edge\"` (the\ndefault) or `\"anywhere\"`, recommended on Android, whose Back gesture owns\nthe screen's edge. Forwarded to LpSidebar's drawer; see LpDrawer."
    },
    {
     "name": "asideBreakpoint",
@@ -1169,6 +1201,10 @@
    {
     "name": "logo",
     "type": "{ compact: boolean | undefined; context: AppContext; }"
+   },
+   {
+    "name": "sidebar-top",
+    "type": "{ compact: boolean | undefined; }"
    },
    {
     "name": "sidebar-actions",
@@ -2757,6 +2793,12 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "true"
+   },
+   {
+    "name": "limit",
+    "type": "number | undefined",
+    "required": false,
+    "description": "The last slide (by index, as `v-model`) the person may reach; the ones\nafter it are not shown and their dots are dimmed and disabled. Raised,\nthe next slides open; lowered under the slide in view, the carousel\nglides back to the new last one and `v-model` follows. Unset: all."
    },
    {
     "name": "label",
@@ -4564,13 +4606,13 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"end\" | \"start\" | undefined",
+    "type": "\"center\" | \"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"start\"",
     "choices": [
      "center",
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {
@@ -6772,6 +6814,13 @@
     "description": "Open by dragging in from the screen edge (Discord-style). A touch that\nstarts within `edgeSize` of the edge and travels inward drags a preview of\nthe panel (with its content) under the finger; a release past\n`edgeOpenThreshold`, or a quick flick, opens the drawer. Nothing is laid\nover the edge, so taps there still reach the page. Left/right drawers only."
    },
    {
+    "name": "pullFrom",
+    "type": "PullFrom | undefined",
+    "required": false,
+    "default": "\"edge\"",
+    "description": "Where the `edgeOpen` pull may start. `\"edge\"`: within `edgeSize` of the\nscreen edge. Android's gesture navigation owns that edge, and a swipe\nstarting there is the system's Back, not the drawer. `\"anywhere\"`\n(recommended on Android): a clearly sideways pan from any point of the\npage, except on something that moves sideways itself (a carousel, a\nscrolling row, a slider, a swipe deck, a field) or inside\n`[data-lp-no-edge-pull]`, and never while the page is still scrolling.\nBoth start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right`\n(0 unless a native wrapper sets them to the system's strip)."
+   },
+   {
     "name": "edgeBreakpoint",
     "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | undefined",
     "required": false,
@@ -6788,7 +6837,7 @@
     "type": "number | undefined",
     "required": false,
     "default": "72",
-    "description": "Distance (px) from the edge within which a touch can start a pull. Wide\nenough to start a thumb's width in, clear of the system's back gesture\nalong the very edge."
+    "description": "Distance (px) from the edge within which a touch can start a pull,\ncounted from the end of the system's gesture strip\n(`--lp-gesture-inset-left` / `-right`). Wide enough to start a thumb's\nwidth in; on Android the system's Back may still take a pull this close\nto the edge, which is what `pullFrom=\"anywhere\"` is for."
    },
    {
     "name": "edgeOpenThreshold",
@@ -6991,14 +7040,14 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"end\" | \"start\" | undefined",
+    "type": "\"center\" | \"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"end\"",
     "description": "How it lines up with the trigger: its end (the default, for a row's \"…\"), centre or start.",
     "choices": [
      "center",
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {
@@ -9240,13 +9289,13 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"end\" | \"start\" | undefined",
+    "type": "\"center\" | \"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"center\"",
     "choices": [
      "center",
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {
@@ -12551,13 +12600,13 @@
    },
    {
     "name": "navSide",
-    "type": "\"end\" | \"start\" | undefined",
+    "type": "\"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"start\"",
     "description": "Stand the rail to the right of the dialog instead of the left.",
     "choices": [
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {
@@ -15229,13 +15278,13 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"end\" | \"start\" | undefined",
+    "type": "\"center\" | \"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"center\"",
     "choices": [
      "center",
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {
@@ -17373,14 +17422,14 @@
    },
    {
     "name": "align",
-    "type": "\"center\" | \"end\" | \"start\" | undefined",
+    "type": "\"center\" | \"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"center\"",
     "description": "Alignment inside the clipped box, for when the two values differ in\nwidth — a value that grows shouldn't shove its neighbours.",
     "choices": [
      "center",
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {
@@ -18829,13 +18878,13 @@
    },
    {
     "name": "anchor",
-    "type": "\"end\" | \"start\" | undefined",
+    "type": "\"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"start\"",
     "description": "Which edge the content holds to while the box catches up, for a flex\nrow. A box pinned to the right (`ml-auto`) grows leftwards, and content\nlaid out from its left edge throws every unchanged control to the right\nfor the first frame and slides it back: the controls that did not change\nare the ones that jump. `\"end\"` keeps them where they are and lets the\nnew one come in from the free side.",
     "choices": [
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {
@@ -19110,6 +19159,12 @@
     "description": "Let a pull from the left screen edge drag the mobile drawer open."
    },
    {
+    "name": "pullFrom",
+    "type": "PullFrom | undefined",
+    "required": false,
+    "description": "Where that pull may start: the edge, or anywhere on the page (Android); see LpDrawer's `pullFrom`."
+   },
+   {
     "name": "divider",
     "type": "boolean | undefined",
     "required": false,
@@ -19141,7 +19196,7 @@
     "name": "ui",
     "type": "Partial<Record<SidebarPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the sidebar's parts: rail, header, actions, footer, and the nav's section (a group's heading), row and pill (the active marker)."
+    "description": "Classes for the sidebar's parts: rail, header, title (the app's name standing in for a logo), top, actions, footer, and the nav's section (a group's heading), row and pill (the active marker)."
    },
    {
     "name": "width",
@@ -19243,6 +19298,19 @@
     "type": "{ unreadNews: (page?: string | undefined) => readonly unknown[]; } | undefined",
     "required": false,
     "description": "The app's hint system (createHintSystem). Rows that name a `hintPage`\nthen mark unread news on it with a dot, with nothing for the app to wire."
+   },
+   {
+    "name": "title",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The app's name in the header when there is no #header: unset, the name\nfrom `lpConfig({ app })` (with its icon); an empty string shows nothing,\nas before."
+   },
+   {
+    "name": "size",
+    "type": "SidebarSize | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "description": "Row size: `lg` for a short nav that should fill the rail, `sm` for a long one. See `SidebarSize`."
    }
   ],
   "events": [
@@ -19282,6 +19350,11 @@
     "description": "The brand; `compact` says the rail is down to icons."
    },
    {
+    "name": "top",
+    "type": "{ compact?: boolean | undefined; }",
+    "description": "Between the header and the nav, outside its scroll: a status, a plan or\nthe current object (LpSidebarCard). Kept out of #header, whose height\nlines up with the app's header bar."
+   },
+   {
     "name": "actions",
     "type": "{ compact?: boolean | undefined; }"
    },
@@ -19304,12 +19377,290 @@
    "parts": [
     "rail",
     "header",
+    "title",
+    "top",
     "actions",
     "footer",
     "section",
     "group",
     "row",
     "pill"
+   ]
+  }
+ },
+ "LpSidebarAccount": {
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "sub",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The line under the name: a plan, \"until 12 May\", an email."
+   },
+   {
+    "name": "avatar",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The avatar's picture; without one, initials from `name` (or an identicon)."
+   },
+   {
+    "name": "identicon",
+    "type": "string | boolean | undefined",
+    "required": false,
+    "description": "Draw an identicon while there is no picture (LpAvatar's `identicon`)."
+   },
+   {
+    "name": "items",
+    "type": "ContextMenuItemDef[] | undefined",
+    "required": false,
+    "description": "The app's own items, first in the menu: Account, Settings, Billing."
+   },
+   {
+    "name": "version",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The app's version, written at the foot of the menu."
+   },
+   {
+    "name": "update",
+    "type": "AppUpdate | undefined",
+    "required": false,
+    "description": "`useAppUpdate()`'s result: while an update waits, a dot on the avatar and \"Restart to update\" in the menu."
+   },
+   {
+    "name": "help",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The help centre's address, opened in a new tab from the menu."
+   },
+   {
+    "name": "compact",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Avatar only, the name in a tooltip. Unset, it follows the sidebar it is in."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SidebarAccountPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: trigger (the button), avatar, body, name, sub, chevron, version (the line at the menu's foot)."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SidebarAccountLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "metaLabels",
+    "type": "Partial<SidebarMetaLabels> | undefined",
+    "required": false,
+    "description": "The words shared with LpSidebarMeta: help, restart, version."
+   },
+   {
+    "name": "onSignOut",
+    "type": "(() => void) | undefined",
+    "required": false,
+    "description": "Listening to `sign-out` puts Sign out last in the menu (a prop, so the menu can tell someone listens)."
+   },
+   {
+    "name": "onHelp",
+    "type": "(() => void) | undefined",
+    "required": false,
+    "description": "Listening to `help` puts Help in the menu and runs it in place of opening `help`: a help panel of the app's own."
+   }
+  ],
+  "events": [],
+  "slots": [],
+  "ui": {
+   "key": "sidebarAccount",
+   "parts": [
+    "trigger",
+    "avatar",
+    "body",
+    "name",
+    "sub",
+    "chevron",
+    "version"
+   ]
+  }
+ },
+ "LpSidebarCard": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true
+   },
+   {
+    "name": "sub",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The line under the title: a server and its ping, a plan's renewal date."
+   },
+   {
+    "name": "icon",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "iconTone",
+    "type": "ToneName | undefined",
+    "required": false,
+    "default": "\"brand\"",
+    "description": "The icon tile's tone."
+   },
+   {
+    "name": "status",
+    "type": "StatusKind | undefined",
+    "required": false,
+    "description": "A status light on the icon's corner (LpStatus's states); its word is spoken and in the compact tooltip."
+   },
+   {
+    "name": "statusLabel",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The status's word, when the state's own name is not the right one (\"Protected\")."
+   },
+   {
+    "name": "statusTone",
+    "type": "MeterTone | undefined",
+    "required": false,
+    "description": "Overrides the status's tone."
+   },
+   {
+    "name": "to",
+    "type": "LinkTarget | undefined",
+    "required": false
+   },
+   {
+    "name": "href",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "external",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The link opens in a new tab."
+   },
+   {
+    "name": "interactive",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "A button without a `select` listener of its own (one bound through `v-on`)."
+   },
+   {
+    "name": "compact",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Icon only, the rest in a tooltip. Unset, it follows the sidebar it is in."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SidebarCardPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, leading (the icon's box), icon (the tile), body, title, sub, trailing (the control's box), link (the press surface)."
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "leading",
+    "type": "any",
+    "description": "In place of the icon tile: an avatar, a flag."
+   },
+   {
+    "name": "sub",
+    "type": "any",
+    "description": "In place of the `sub` text: a meter, a line with a badge."
+   },
+   {
+    "name": "trailing",
+    "type": "any",
+    "description": "One control at the end, above the card's own surface: a switch, a button. Hidden in the icon rail."
+   }
+  ],
+  "ui": {
+   "key": "sidebarCard",
+   "parts": [
+    "root",
+    "leading",
+    "icon",
+    "body",
+    "title",
+    "sub",
+    "trailing",
+    "link"
+   ]
+  }
+ },
+ "LpSidebarMeta": {
+  "props": [
+   {
+    "name": "version",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The app's version (\"2.4.1\"), as written."
+   },
+   {
+    "name": "update",
+    "type": "AppUpdate | undefined",
+    "required": false,
+    "description": "`useAppUpdate()`'s result: \"Update ready\" shows while a build waits."
+   },
+   {
+    "name": "help",
+    "type": "LinkTarget | undefined",
+    "required": false,
+    "description": "Where help is: an app path or route (through the router), or a web address (a new tab)."
+   },
+   {
+    "name": "compact",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Icons standing in a column, the version in their tooltips. Unset, it follows the sidebar it is in."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<SidebarMetaLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<SidebarMetaPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the row), version, update (the chip), help (the button)."
+   },
+   {
+    "name": "onHelp",
+    "type": "(() => void) | undefined",
+    "required": false,
+    "description": "Listening to `help` makes Help a button that runs it (a prop, so the row can tell someone listens)."
+   }
+  ],
+  "events": [],
+  "slots": [],
+  "ui": {
+   "key": "sidebarMeta",
+   "parts": [
+    "root",
+    "version",
+    "update",
+    "help"
    ]
   }
  },
@@ -19399,6 +19750,13 @@
     "required": true
    },
    {
+    "name": "size",
+    "type": "SidebarSize | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "description": "Row size; see SidebarSize."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<\"pill\" | \"section\" | \"row\", string>> | undefined",
     "required": false,
@@ -19483,6 +19841,13 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "A page under another: indented, a size smaller."
+   },
+   {
+    "name": "size",
+    "type": "SidebarSize | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "description": "Row size; see SidebarSize. A compact row keeps its square either way."
    },
    {
     "name": "menu",
@@ -21262,13 +21627,13 @@
    },
    {
     "name": "labelPosition",
-    "type": "\"end\" | \"start\" | undefined",
+    "type": "\"start\" | \"end\" | undefined",
     "required": false,
     "default": "\"end\"",
     "description": "Where the text sits. `end` (default) reads like LpCheckbox: switch, then\ntext. `start` is the settings-row shape: text on the left, the switch\npushed to the right edge of the row.",
     "choices": [
-     "end",
-     "start"
+     "start",
+     "end"
     ]
    },
    {

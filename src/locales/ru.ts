@@ -805,6 +805,8 @@ export const ru: KitLabels = {
     expandRail: "Развернуть боковую панель",
     resize: "Перетащите, чтобы изменить размер; двойной щелчок сбрасывает",
   },
+  sidebarAccount: { menu: "Аккаунт: {name}", signOut: "Выйти" },
+  sidebarMeta: { version: "Версия {version}", update: "Обновление готово", restart: "Перезапустить для обновления", help: "Справка" },
   sparkline: { empty: "Нет данных", up: "растёт", down: "снижается", flat: "без изменений", latest: "последнее", loading: "Загрузка" },
   status: {
     online: "В сети",

@@ -20,7 +20,10 @@ import LpIcon from "./LpIcon.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpSidebarRow from "./LpSidebarRow.vue"
-import { waiting, type SidebarItem, type SidebarSection } from "./sidebar"
+import LpTooltip from "./LpTooltip.vue"
+import { resolveLink } from "./link"
+import { waiting, type SidebarItem, type SidebarSection, type SidebarSectionAction, type SidebarSize } from "./sidebar"
+import { useLinkComponent } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
@@ -58,10 +61,12 @@ const props = withDefaults(
     pinned?: SidebarItem[]
     previewDelay?: number
     labels: { pinned: string; pin: string; unpin: string; expand: string }
+    /** Row size; see SidebarSize. */
+    size?: SidebarSize
     /** LpSidebar's `ui`: this reads its section, row and pill. */
     ui?: UiOverrides<"section" | "row" | "pill">
   }>(),
-  { skeletonRows: 6, skeletonHeader: false, collapsedKeys: () => [], hoverFollow: false, pinned: () => [], previewDelay: 900 },
+  { skeletonRows: 6, skeletonHeader: false, collapsedKeys: () => [], hoverFollow: false, pinned: () => [], previewDelay: 900, size: "md" },
 )
 
 const emit = defineEmits<{
@@ -206,8 +211,20 @@ function sectionItem(section: SidebarSection): SidebarItem {
     id: `${SECTION}${sectionKey(section)}`,
     label: section.title ?? "",
     icon,
+    badge: section.badge,
     children: section.items,
   }
+}
+
+/* A heading's action: a link through the app's link component, else a button. */
+const linkComponent = useLinkComponent()
+function actionOf(action: SidebarSectionAction) {
+  return (
+    resolveLink(linkComponent.value, { to: action.to, href: action.href }) ?? {
+      is: "button",
+      props: { type: "button" },
+    }
+  )
 }
 
 function activate(item: SidebarItem) {
@@ -222,6 +239,16 @@ const SKELETON_WIDTHS = ["55%", "70%", "45%", "62%", "50%", "68%"]
 const { class: rootClass, attrs: rest } = useMergedAttrs(
   "flex min-h-0 flex-1 flex-col gap-4",
 )
+
+/* The space between groups and between rows, by size. */
+const GROUP_GAP: Record<SidebarSize, string> = { sm: "gap-3", md: "gap-4", lg: "gap-5" }
+const ROW_GAP: Record<SidebarSize, string> = { sm: "gap-px", md: "gap-0.5", lg: "gap-1" }
+const rowGap = computed(() => ROW_GAP[props.size])
+
+const ACTION =
+  "lp-tap grid size-6 shrink-0 place-items-center rounded-small text-muted outline-none transition-[color,background-color,opacity] duration-(--duration-fast) hover:bg-ink/[0.06] hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/heading:opacity-100 group-focus-within/heading:opacity-100 opacity-0 [@media(hover:none)]:opacity-100"
+const COMPACT_ACTION =
+  "lp-tap ml-1 grid size-10 shrink-0 place-items-center rounded-control border border-dashed border-line text-muted outline-none transition-colors duration-(--duration-fast) hover:border-ink/30 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
 
 /* The nav's parts live in the sidebar's `ui` (and lpConfig's `ui.sidebar`). */
 const ui = useUi<"section" | "group" | "row" | "pill">(
@@ -276,7 +303,7 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
   <LpScrollArea
     v-else
     class="min-h-0 flex-1"
-    :content-class="compact ? 'flex min-h-full flex-col gap-1' : 'flex min-h-full flex-col gap-4'"
+    :content-class="compact ? 'flex min-h-full flex-col gap-1' : `flex min-h-full flex-col ${GROUP_GAP[size]}`"
     @pointerleave="hovered = null"
   >
     <!-- `contents`: no box of its own, only somewhere for the rows' keys to bubble to. -->
@@ -297,6 +324,7 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
         :pill-id="pillId"
         :compact="compact"
         :labelled="labelled"
+        :size="size"
         :menu="menuOf(item)"
         :preview-delay="previewDelay"
         :item-active="itemActive"
@@ -311,7 +339,7 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
     <!-- Compact, a group that folds is one icon: its pages open in the card
          beside it, as a page's own pages do. A hundred initials in a column
          would be no nav at all. -->
-    <div v-if="compact && section.collapsible && section.title" class="flex flex-col gap-0.5">
+    <div v-if="compact && section.collapsible && section.title" class="flex flex-col" :class="rowGap">
       <LpSidebarRow
         :item="sectionItem(section)"
         :active="false"
@@ -325,11 +353,23 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
         :item-active="itemActive"
         @activate="activate"
       />
+      <LpTooltip v-if="section.action" :content="section.action.label" label side="right">
+        <component
+          :is="actionOf(section.action).is"
+          v-bind="actionOf(section.action).props"
+          :class="COMPACT_ACTION"
+          data-lp-section-action
+          @click="section.action.onSelect?.()"
+        >
+          <LpIcon :name="section.action.icon ?? 'lucide:plus'" :size="16" />
+        </component>
+      </LpTooltip>
     </div>
     <CollapsibleRoot
       v-else
       as="div"
-      class="flex flex-col gap-0.5"
+      class="flex flex-col"
+      :class="rowGap"
       :open="isOpen(section)"
       :disabled="!section.collapsible || !section.title"
       @update:open="(o: boolean) => emit('toggle-section', sectionKey(section), !o)"
@@ -337,10 +377,13 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
       <!-- A plain heading while the group is fixed; a control once it folds,
            because a thing that reacts to a click must look like one. -->
       <div v-if="compact && (si > 0 || pinned.length)" class="mx-3 mb-1 border-t border-line" />
+      <!-- The heading and its action side by side: the action is a control of
+           its own, never inside the fold button. -->
+      <div v-else-if="!compact && section.title" class="group/heading flex items-end gap-1">
       <CollapsibleTrigger
-        v-else-if="!compact && section.title && section.collapsible"
+        v-if="section.collapsible"
         data-lp-nav-row
-        :class="ui.group"
+        :class="[ui.group, 'min-w-0 flex-1']"
         data-part="group"
       >
         <LpIcon
@@ -361,7 +404,10 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
           class="size-1.5 shrink-0 rounded-full bg-brand transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
           :class="isOpen(section) ? 'opacity-0' : 'opacity-100'"
         />
+        <!-- The group's own badge stays in view, folded or not, in place of the count. -->
+        <LpBadge v-if="section.badge != null" tone="neutral" size="sm" class="shrink-0 normal-case tracking-normal">{{ section.badge }}</LpBadge>
         <LpBadge
+          v-else
           tone="neutral"
           class="shrink-0 transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none"
           :class="isOpen(section) ? 'opacity-0' : 'opacity-100'"
@@ -376,15 +422,29 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
         />
       </CollapsibleTrigger>
       <p
-        v-else-if="!compact && section.title"
-        :class="ui.section"
+        v-else
+        :class="[ui.section, 'flex min-w-0 flex-1 items-center gap-2']"
         data-part="section"
       >
-        <slot name="section" :section="section" :open="true">{{ section.title }}</slot>
+        <span class="min-w-0 flex-1 truncate"><slot name="section" :section="section" :open="true">{{ section.title }}</slot></span>
+        <LpBadge v-if="section.badge != null" tone="neutral" size="sm" class="shrink-0 normal-case tracking-normal">{{ section.badge }}</LpBadge>
       </p>
+      <LpTooltip v-if="section.action" :content="section.action.label" label>
+        <component
+          :is="actionOf(section.action).is"
+          v-bind="actionOf(section.action).props"
+          :class="ACTION"
+          data-lp-section-action
+          @click="section.action.onSelect?.()"
+        >
+          <LpIcon :name="section.action.icon ?? 'lucide:plus'" :size="14" />
+        </component>
+      </LpTooltip>
+      </div>
 
       <CollapsibleContent
-        class="flex flex-col gap-0.5 overflow-hidden data-[state=open]:animate-[collapsible-down_260ms_var(--ease-emphasized)] data-[state=closed]:animate-[collapsible-up_200ms_var(--ease-emphasized)] motion-reduce:animate-none"
+        :class="rowGap"
+        class="flex flex-col overflow-hidden data-[state=open]:animate-[collapsible-down_260ms_var(--ease-emphasized)] data-[state=closed]:animate-[collapsible-up_200ms_var(--ease-emphasized)] motion-reduce:animate-none"
       >
       <template v-for="item in section.items" :key="item.id">
         <LpSidebarRow
@@ -393,7 +453,8 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
           :pill="pillUnder(item)"
           :pill-id="pillId"
           :compact="compact"
-        :labelled="labelled"
+          :labelled="labelled"
+          :size="size"
           :menu="menuOf(item)"
           :expandable="!compact && !!item.children?.length"
           :expanded="expanded(item)"
@@ -418,6 +479,7 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
               v-for="child in item.children"
               :key="child.id"
               nested
+              :size="size"
               :item="child"
               :active="itemActive(child)"
               :pill="pillUnder(child)"
@@ -437,6 +499,17 @@ const ui = useUi<"section" | "group" | "row" | "pill">(
         </CollapsibleRoot>
       </template>
       </CollapsibleContent>
+      <LpTooltip v-if="compact && section.action" :content="section.action.label" label side="right">
+        <component
+          :is="actionOf(section.action).is"
+          v-bind="actionOf(section.action).props"
+          :class="COMPACT_ACTION"
+          data-lp-section-action
+          @click="section.action.onSelect?.()"
+        >
+          <LpIcon :name="section.action.icon ?? 'lucide:plus'" :size="16" />
+        </component>
+      </LpTooltip>
     </CollapsibleRoot>
     </template>
     </div>

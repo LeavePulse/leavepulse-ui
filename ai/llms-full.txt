@@ -537,7 +537,7 @@ tab, and every label is translated, so their measurements move under the
 user. Without the easing each change re-lays the bar in a single frame.
 
 Everything product-specific goes through slots: #logo (brand in the rail
-header), #sidebar-actions / #sidebar-footer (pass-through to LpSidebar),
+header), #sidebar-top / #sidebar-actions / #sidebar-footer (pass-through to LpSidebar),
 #header-actions (right side of the top bar — bell, search, theme switch),
 #header-title (override the computed title), and the default slot (page body).
 Overlays that aren't part of the frame (command palette, toaster) live in the
@@ -559,18 +559,21 @@ Props:
 - title?: string — Override the header title. Falls back to the active item's label.
 - breadcrumbs?: Crumb[] — A trail in the header in place of the title, its last crumb the page (which also names the page heading). Short of room on a phone the header's actions give way first (they scroll), then the parent crumbs (down to an ellipsis each), and only then is the page's own name cut.
 - mobileBreakpoint?: "md" | "sm" | "lg" | "xl" = "lg" — Tailwind breakpoint below which the rail becomes a drawer.
+- header?: boolean | "desktop" = true — The header bar. `"desktop"`: only from `mobileBreakpoint` up, for a phone app whose pages carry their own large title and whose navigation is the bottom bar. `false`: never. Where it is gone `--lp-shell-top` drops it, the burger and the derived title go with it (a page names itself; the drawer still opens from the edge, the bottom bar's More or `openDrawer()`), and with `safeArea` the page keeps clear of the notch.
 - divider?: boolean = true — Show the brand/header divider in the rail.
 - layout?: ShellLayout = "sidebar" — How the frame is arranged (see shellLayout.ts): `sidebar` (the rail beside everything, the default), `header-first` (the header across the whole width, the rail under it), `topbar` (no rail: the items are links in the header, and the drawer on a phone).
 - side?: ShellSide = "left" — The side the rail stands on.
 - inset?: boolean — The page as a raised card beside the rail, the header its top edge.
 - ui?: Partial<Record<AppShellPart, string>> — Classes for the shell's parts: root, rail, header, title, actions, nav (the header's links in `topbar`), page (the page's box: its width, `mx-auto w-full max-w-6xl` by default, and padding) and aside (its width above all).
 - fullBleed?: boolean — Full-bleed main: render the page slot directly into main with NO scroll-area wrapper and NO padding, so the page owns the whole region (for a canvas / map / graph that fills the viewport and pans internally).
+- bare?: boolean — The page takes the whole window: no rail, header, row of sub-pages, bottom bar or aside, for onboarding, sign-in, a pairing or QR screen, a full-screen editor. The page keeps clear of the safe area on every side. Switched, the chrome slides off its edges and fades, and back; nothing is remounted. The shell does not read the router: pass it from the route, `:bare="!!route.meta.bare"`. With `fullBleed` the page also loses its padding.
 - scroll?: "document" | "region" = "document" — What scrolls. `"document"` (the default): the window, with the rail, header and bottom bar sticky; a page that filled main with `h-full` grows with its content now, so a page meant to fill the screen asks for `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is the viewport and the page scrolls inside main. Read once: changing it remounts the page. A page's own sticky parts keep clear of the shell's with two variables set inside it: `--lp-shell-top`, how much of the window's top the shell covers (the header, 0 while `headerCollapse` has it away, plus the sub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom bar). Both change as those do, and are 0px in `"region"` and on a `fullBleed` page, where nothing of the shell's lies over the page: `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky layers under `--z-sticky`, the shell's. A page that fills the window rather than growing with its content (a console, a map) sizes itself with two more: `--lp-page-height`, the height left to the page (the dynamic viewport less the header, sub-page row, banner and bottom bar, or the region's height), and `--lp-content-height`, the same inside the page's padding: `class="h-(--lp-content-height)"`. Inside LpPage, `--lp-body-height` is what is left under its header, tabs and toolbar.
 - pageScrollbar?: boolean = true — While the document scrolls, draw the kit's overlay bar for it (LpPageScrollbar) under the header and above the bottom bar, in place of the browser's, which takes width from the page. `false` keeps the browser's. Where the browser's bars float anyway (phones) it draws none.
 - loading?: boolean — Loading skeleton for the nav.
 - labels?: Partial<AppShellLabels> — Text overrides: the burger's name and the skip link.
 - compact?: boolean = undefined — Icon-only rail (v-model:compact). Forwarded to LpSidebar.
 - compactLabels?: boolean — The folded rail labels its icons: each row a tile, icon over a short label, 84px wide. With `compact` (or `adaptiveNav` folding it) this is the labelled rail. Forwarded to LpSidebar as `compactLabels`.
+- railSize?: SidebarSize — The rail's row size; `lg` for a short nav. Forwarded to LpSidebar as `size`.
 - resizable?: boolean — The person sizes the rail and folds it to icons. Forwarded to LpSidebar.
 - pinnable?: boolean — Rows can be pinned to the top (v-model:pinned). Forwarded to LpSidebar.
 - pinned?: string[]
@@ -582,11 +585,13 @@ Props:
 - environment?: string | { label: string; tone?: "danger" | "action" | "brand" | "warning" | undefined; } — Marks a non-production copy along the top of the rail. Forwarded to LpSidebar.
 - hints?: { unreadNews: (page?: string | undefined) => readonly unknown[]; } — The app's hint system; rows with a `hintPage` show unread news as a dot. Forwarded to LpSidebar.
 - bottomNav?: number | boolean | string[] — On phones, the main pages along the bottom instead of the burger, with "More" for the rest (it opens the drawer). `true` takes the first four pages, a number that many, a list of ids those pages. Top-level pages only: an id from `children` is ignored, and such a page stays behind "More".
+- bottomMore?: boolean | "auto" = "auto" — The bottom bar's "More", which opens the drawer. `"auto"`: only when the drawer holds something the bar does not: a page or sub-page left out of it, or the #sidebar-footer, #sidebar-actions, the context switcher or an app's own #sidebar. `true` or `false` forces it.
 - headerCollapse?: boolean — The header leaves as the page scrolls down and returns on the way up, giving a small screen its height back. A keyboard user tabbing into it brings it back too. A full-bleed page owns its scrolling, so the header stays there.
 - backToTop?: number | boolean — A button back to the top of a long page; a number sets how far down it appears, in px.
 - density?: ShellDensity — How tight the page sits in main. Unset keeps the shell's own padding.
 - pageTransition?: boolean — A new `path` fades the page and the header's title and actions in as one, on the same clock, so actions arriving by teleport do not land apart from their page. Nothing is remounted. Skipped under reduced motion.
 - safeArea?: boolean — Keep the header and the page's end clear of a notch and a home bar (`viewport-fit=cover`). The bottom bar always does.
+- pullFrom?: PullFrom — Where a pull that opens the phone drawer may start: `"edge"` (the default) or `"anywhere"`, recommended on Android, whose Back gesture owns the screen's edge. Forwarded to LpSidebar's drawer; see LpDrawer.
 - asideBreakpoint?: NavBreakpoint — Tailwind breakpoint below which the #aside region is hidden. Defaults to `mobileBreakpoint`.
 - adaptiveNav?: AdaptiveNav — One model for the navigation across widths; see `NavMode`. Below `mobileBreakpoint` it is `bottomNav` or the drawer, as ever; this adds the fold to icons in between and the row of sub-pages where the rail is gone. A `compact` the app controls wins, and a person folding the rail by hand holds until the width crosses into another mode.
 - nativeMenu?: NativeMenuPolicy — How far the browser's own right-click menu gets through; see `NativeMenuPolicy`. Unset: `lpConfig({ nativeMenu })`, else "allow" (nothing changes). "fallback" and "off" mount LpPageMenu: Back, Forward, Reload, Copy page link and `pageMenuItems` where nothing else has a menu. "off" is for an app embedded in another (a Discord activity).
@@ -596,7 +601,7 @@ Props:
 
 Events: update:modelValue [id: string]; update:open [value: boolean]; select [item: SidebarItem]; update:collapsed [keys: string[]]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:context [id: string]; nav-mode [mode: NavMode]
 
-Slots: #sidebar { open: boolean; setOpen: (v: boolean) => boolean; compact: boolean | undefined; isActive: (item: SidebarItem) => boolean; }; #logo { compact: boolean | undefined; context: AppContext; }; #sidebar-actions; #sidebar-footer { compact: boolean | undefined; }; #sidebar-item { item: SidebarItem; active: boolean; }; #header { openMenu: () => boolean; title: string; }; #header-start; #header-title; #header-actions; #header-center; #context-nav { items: SidebarItem[]; mode: NavMode; }; #banner; #default; #aside; #overlays
+Slots: #sidebar { open: boolean; setOpen: (v: boolean) => boolean; compact: boolean | undefined; isActive: (item: SidebarItem) => boolean; }; #logo { compact: boolean | undefined; context: AppContext; }; #sidebar-top { compact: boolean | undefined; }; #sidebar-actions; #sidebar-footer { compact: boolean | undefined; }; #sidebar-item { item: SidebarItem; active: boolean; }; #header { openMenu: () => boolean; title: string; }; #header-start; #header-title; #header-actions; #header-center; #context-nav { items: SidebarItem[]; mode: NavMode; }; #banner; #default; #aside; #overlays
 
 Parts (`ui` prop, lpConfig({ ui: { appShell } }), [data-part]): root, rail, header, title, actions, nav, page, aside, banner
 
@@ -1362,6 +1367,10 @@ by side, a gallery of servers, onboarding cards.
   focus, while it is off screen or the tab hidden, and does not start under
   reduced motion. The active dot fills as the time runs, and a pause button
   stops it for good (WCAG 2.2.2).
+- `limit` holds the person back from the slides after it: a step of an
+  onboarding or a wizard that has to be answered before the next opens.
+  Swipes, arrows, keys and autoplay stop there; the dots still show every
+  slide, the later ones dimmed and inert.
 - A region named a carousel, each slide a group "3 of 8". The track takes
   focus (a scrolling region the keyboard can reach); arrows move it while
   focus is in it (not in a field), and the slide reached is announced
@@ -1375,6 +1384,7 @@ Props:
 - autoplay?: number | boolean = false — Move on by itself every so many ms (true: 5000).
 - arrows?: boolean = true
 - dots?: boolean = true
+- limit?: number — The last slide (by index, as `v-model`) the person may reach; the ones after it are not shown and their dots are dimmed and disabled. Raised, the next slides open; lowered under the slide in view, the carousel glides back to the new last one and `v-model` follows. Unset: all.
 - label?: string — Accessible name of the carousel.
 - labels?: Partial<CarouselLabels>
 - ui?: Partial<Record<CarouselPart, string>> — Classes per part: root, frame (the box around the track and arrows), track (the scrolling row), slide, arrow (the previous / next buttons), footer (the row under it), dots (their group), dot (a page's button), dotFill (the active dot's filling bar), play (the play / pause button).
@@ -1405,6 +1415,16 @@ Example (Carousel):
   <LpCarousel :items="releases" :per-view="3" :gap="12" step="page" label="Three at a time">
     <template #default="{ item }">
       <div class="grid h-24 place-items-center rounded-card border border-line bg-surface-raised p-3 text-center text-sm">{{ item.title }}</div>
+    </template>
+  </LpCarousel>
+  <LpCarousel v-model="step" :items="steps" :limit="answered + 1" label="Onboarding">
+    <template #default="{ item, index }">
+      <div class="flex h-40 flex-col items-center justify-center gap-3 rounded-card border border-line bg-surface-raised p-5">
+        <p class="text-lg font-semibold text-ink">{{ item }}</p>
+        <LpButton v-if="index > 0 && index < steps.length - 1" size="sm" :variant="answered >= index ? 'outline' : 'solid'" @click="answered = Math.max(answered, index)">
+          {{ answered >= index ? "Answered" : "Answer this step" }}
+        </LpButton>
+      </div>
     </template>
   </LpCarousel>
 </div>
@@ -2329,7 +2349,7 @@ Props:
 - selected?: boolean = true — The swatch is the current choice. False draws it as "any colour" (a colour wheel), for when the value came from presets beside it.
 - ariaLabel?: string — Accessible name for the trigger when it carries no visible text.
 - side?: "top" | "bottom" | "left" | "right" = "bottom" — Popover side, as LpPopover.
-- align?: "center" | "end" | "start" = "start"
+- align?: "center" | "start" | "end" = "start"
 - menu?: "default" | "none" — Right-click menu on the trigger. Copy-as-hex/rgb/hsl and paste are built in — the thing a person actually wants from a colour swatch is to take the value somewhere else, and reading it off the trigger by hand is how a hex ends up mistyped. These come first; `menuItems` is appended below a separator. Pass `menu="none"` to drop the built-ins and keep only yours.
 - menuItems?: ContextMenuItemDef[] — Extra right-click items, appended after the built-in ones.
 - recent?: boolean = false — Remember the colours picked here and offer them back as a "Recent" row. A person who tints one tag reaches for the same colour on the next one, and the presets cannot know it. Off by default: history is a per-person convenience, and a component that wrote to storage uninvited would be a surprise in a form that is meant to be stateless.
@@ -3426,8 +3446,9 @@ Props:
 - noDragControls?: boolean = true — Auto-tag interactive descendants (input, textarea, select, button, links, [contenteditable]) with data-vaul-no-drag so a drag can't start on them — you can select text / use controls without dragging the drawer. On by default; the drawer still drags from empty space, the handle and header.
 - noDragContent?: boolean — Mark the entire body as non-draggable: the drawer then only drags from the handle/header. Stronger than noDragControls — use for form-heavy drawers.
 - edgeOpen?: boolean — Open by dragging in from the screen edge (Discord-style). A touch that starts within `edgeSize` of the edge and travels inward drags a preview of the panel (with its content) under the finger; a release past `edgeOpenThreshold`, or a quick flick, opens the drawer. Nothing is laid over the edge, so taps there still reach the page. Left/right drawers only.
+- pullFrom?: PullFrom = "edge" — Where the `edgeOpen` pull may start. `"edge"`: within `edgeSize` of the screen edge. Android's gesture navigation owns that edge, and a swipe starting there is the system's Back, not the drawer. `"anywhere"` (recommended on Android): a clearly sideways pan from any point of the page, except on something that moves sideways itself (a carousel, a scrolling row, a slider, a swipe deck, a field) or inside `[data-lp-no-edge-pull]`, and never while the page is still scrolling. Both start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right` (0 unless a native wrapper sets them to the system's strip).
 - edgeBreakpoint?: "md" | "sm" | "lg" | "xl" — Tailwind breakpoint at and above which the edge pull is ignored. Pass the same breakpoint at which the host switches to the drawer (LpSidebar does), so a wide touch screen with the rail visible doesn't pull it too.
-- edgeSize?: number = 72 — Distance (px) from the edge within which a touch can start a pull. Wide enough to start a thumb's width in, clear of the system's back gesture along the very edge.
+- edgeSize?: number = 72 — Distance (px) from the edge within which a touch can start a pull, counted from the end of the system's gesture strip (`--lp-gesture-inset-left` / `-right`). Wide enough to start a thumb's width in; on Android the system's Back may still take a pull this close to the edge, which is what `pullFrom="anywhere"` is for.
 - edgeOpenThreshold?: number = 0.3 — Fraction (0–1) of the panel width the pull must reach to open on release.
 - resizable?: boolean — Let the user drag the inner edge to resize the panel (horizontal drawers only — e.g. a logs panel whose long lines overflow). The new size is kept for the session. Min/max bound the drag.
 - minSize?: string = "22rem" — Min main-axis size while resizing (any CSS length). Default 22rem.
@@ -3509,7 +3530,7 @@ Props:
 - titleImage?: string
 - rightClickToo?: boolean — The same items are also on a right click (a row's "…" next to its context menu). Opening it then counts toward the hint system's right-click tip.
 - side?: "top" | "bottom" | "left" | "right" = "bottom" — Which side of the trigger the menu opens on; it flips when there is no room.
-- align?: "center" | "end" | "start" = "end" — How it lines up with the trigger: its end (the default, for a row's "…"), centre or start.
+- align?: "center" | "start" | "end" = "end" — How it lines up with the trigger: its end (the default, for a row's "…"), centre or start.
 - sideOffset?: number = 6
 - ui?: Partial<Record<DropdownMenuPart, string>> — Classes for the parts: panel, item.
 
@@ -4818,7 +4839,7 @@ Behaviour, built on reka's HoverCard:
 
 Props:
 - side?: "top" | "bottom" | "left" | "right" = "bottom"
-- align?: "center" | "end" | "start" = "center"
+- align?: "center" | "start" | "end" = "center"
 - sideOffset?: number = 8
 - openDelay?: number = 500 — Milliseconds the pointer rests before the card opens. Longer than a tooltip's on purpose: a card is big, and one that opens while the pointer is only passing by covers what the reader was heading for.
 - closeDelay?: number = 200 — Milliseconds after the pointer leaves before it closes: room to cross the gap to the card.
@@ -6643,7 +6664,7 @@ Props:
 - loading?: boolean — Skeleton rows in place of the nav while the sections load.
 - mobileBreakpoint?: Breakpoint = "lg" — Breakpoint below which the rail becomes a drawer.
 - navLabel?: string — Label for the button that opens that drawer.
-- navSide?: "end" | "start" = "start" — Stand the rail to the right of the dialog instead of the left.
+- navSide?: "start" | "end" = "start" — Stand the rail to the right of the dialog instead of the left.
 - fillBody?: boolean — Let the body fill the height instead of scrolling itself. Off by default, as in a plain modal: it existed here to make the rail a full-height column inside the body, and the rail is no longer in the body.
 - glass?: boolean = undefined — Frosted glass panel, passed to LpModal. Follows `provideGlass` when unset.
 - ui?: Partial<Record<ModalNavPart, string>> — Classes for the parts: the modal's own (panel, header, title, description, actions, close, body, footer, aside), and rail (the wrapper beside the dialog), nav (the section list's panel), heading (the title row), navButton (the button that opens the drawer on a narrow screen).
@@ -8162,7 +8183,7 @@ Section: Basics
 
 Props:
 - side?: "top" | "bottom" | "left" | "right" = "bottom"
-- align?: "center" | "end" | "start" = "center"
+- align?: "center" | "start" | "end" = "center"
 - sideOffset?: number = 6
 - panelClass?: string — Extra classes for the floating panel (width, padding, overflow).
 - ariaLabel?: string — Accessible name of the panel, which reka exposes as a dialog. Without one the trigger names it. A heading inside the panel names it better: pass `aria-labelledby` with its id.
@@ -9409,7 +9430,7 @@ Props:
 - mode?: "slide" | "flip" = "slide"
 - direction?: "up" | "down" = "up" — Which way "slide" travels. `up` moves the old text up and out.
 - duration?: number = 320
-- align?: "center" | "end" | "start" = "center" — Alignment inside the clipped box, for when the two values differ in width — a value that grows shouldn't shove its neighbours.
+- align?: "center" | "start" | "end" = "center" — Alignment inside the clipped box, for when the two values differ in width — a value that grows shouldn't shove its neighbours.
 - wrap?: boolean — Wrap to the available width instead of keeping a single line.
 - stagger?: number — Roll per character: only the characters that changed move, each this many ms after the changed one to its right. 0 rolls the changed run as one piece. Ignored with a slot or `wrap`.
 - ui?: Partial<Record<RollingTextPart, string>> — Classes per part: root (the clipped box), column (a rolling column of a per-character or partial roll), text (the text that rolls in and out).
@@ -10412,7 +10433,7 @@ Props:
 - axis?: ShiftAxis = "height" — Which dimension eases. `"width"` for a row that gains/loses controls, `"height"` for a stack whose content grows, `"both"` when either can.
 - duration?: number — Tween length in ms. Defaults to the kit's `--duration-fast`.
 - disabled?: boolean = false — Turn the easing off entirely — the wrapper stays, the box resizes instantly. For a box that is being driven by something else (a drag, a canvas), where a tween would fight the thing already animating it.
-- anchor?: "end" | "start" = "start" — Which edge the content holds to while the box catches up, for a flex row. A box pinned to the right (`ml-auto`) grows leftwards, and content laid out from its left edge throws every unchanged control to the right for the first frame and slides it back: the controls that did not change are the ones that jump. `"end"` keeps them where they are and lets the new one come in from the free side.
+- anchor?: "start" | "end" = "start" — Which edge the content holds to while the box catches up, for a flex row. A box pinned to the right (`ml-auto`) grows leftwards, and content laid out from its left edge throws every unchanged control to the right for the first frame and slides it back: the controls that did not change are the ones that jump. `"end"` keeps them where they are and lets the new one come in from the free side.
 - presence?: boolean = false — Fade the box's own children in and out as they come and go. Without it the box glides but a control still pops into being as the edge uncovers it, and one that leaves is gone in a frame while its space closes up. Anything that takes room counts, at any depth, since controls often arrive by teleport into a wrapper inside the box; an absolutely placed overlay (a tab's marker) does not, it moves nothing and animates itself. Markup put back unchanged by a re-render is not animated either.
 - ui?: Partial<Record<"root", string>> — Classes for the parts: root (the easing box; it has no look of its own).
 
@@ -10600,10 +10621,11 @@ Props:
 - open?: boolean — Drawer open state on mobile (v-model:open). Only used when `responsive`.
 - mobileBreakpoint?: "md" | "sm" | "lg" | "xl" = "md" — Tailwind breakpoint below which the drawer takes over.
 - edgeOpen?: boolean — Let a pull from the left screen edge drag the mobile drawer open.
+- pullFrom?: PullFrom — Where that pull may start: the edge, or anywhere on the page (Android); see LpDrawer's `pullFrom`.
 - divider?: boolean = true — Draw a hairline rule between the #header (logo) and the nav. On by default — it visually anchors the brand above the items. Pass false for a flush, header-less look.
 - variant?: "panel" | "rail" = "rail" — Where this nav lives. `rail` is the app shell's edge: one hairline on the inner side, square corners, the raised shell background. `panel` is a nav that sits inside a page next to the content it drives — a settings index, a table picker. It is a card: boxed on all four sides and rounded. Without it the rail's single border reads as a stray line down the middle of the page, and a consumer cannot cancel it with a class of their own.
 - side?: "left" | "right" — The side of the page it stands on: its border, its resize edge and its phone drawer follow.
-- ui?: Partial<Record<SidebarPart, string>> — Classes for the sidebar's parts: rail, header, actions, footer, and the nav's section (a group's heading), row and pill (the active marker).
+- ui?: Partial<Record<SidebarPart, string>> — Classes for the sidebar's parts: rail, header, title (the app's name standing in for a logo), top, actions, footer, and the nav's section (a group's heading), row and pill (the active marker).
 - width?: string — Rail width. A plain `class` cannot set it — the component's own `w-60` wins, and the kit does not merge conflicting Tailwind classes — so the width is a prop. Any CSS length; a page-embedded nav usually wants to match the column it lives in.
 - collapsed?: string[] — Which collapsible groups are folded away (v-model:collapsed). Leave it unbound to let the sidebar fold long navs on its own — see `autoCollapseAfter`.
 - persist?: string — Remember which groups the user folded, across visits, under this key (the kit's storage, see `usePersisted`). Without it, and without v-model:collapsed, the choice lasts for the session.
@@ -10620,12 +10642,14 @@ Props:
 - previewDelay?: number = 900 — How long the pointer rests on a row with a `preview` before its card opens, in ms.
 - environment?: string | { label: string; tone?: "danger" | "action" | "brand" | "warning" | undefined; } — Mark the app as not production: a coloured band along the top of the rail with the label hanging from it ("staging", "local"). It is there so an edit on the test copy is not mistaken for one on the real thing; leave it unset in production.
 - hints?: { unreadNews: (page?: string | undefined) => readonly unknown[]; } — The app's hint system (createHintSystem). Rows that name a `hintPage` then mark unread news on it with a dot, with nothing for the app to wire.
+- title?: string — The app's name in the header when there is no #header: unset, the name from `lpConfig({ app })` (with its icon); an empty string shows nothing, as before.
+- size?: SidebarSize = "md" — Row size: `lg` for a short nav that should fill the rail, `sm` for a long one. See `SidebarSize`.
 
 Events: update:modelValue [id: string]; update:open [value: boolean]; select [item: SidebarItem]; update:collapsed [keys: string[]]; update:compact [value: boolean]; update:pinned [ids: string[]]; update:search [value: string]
 
-Slots: #header { compact?: boolean | undefined; }; #actions { compact?: boolean | undefined; }; #footer { compact?: boolean | undefined; }; #item { item: SidebarItem; active: boolean; }; #section { section: SidebarSection; open: boolean; }
+Slots: #header { compact?: boolean | undefined; }; #top { compact?: boolean | undefined; }; #actions { compact?: boolean | undefined; }; #footer { compact?: boolean | undefined; }; #item { item: SidebarItem; active: boolean; }; #section { section: SidebarSection; open: boolean; }
 
-Parts (`ui` prop, lpConfig({ ui: { sidebar } }), [data-part]): rail, header, actions, footer, section, group, row, pill
+Parts (`ui` prop, lpConfig({ ui: { sidebar } }), [data-part]): rail, header, title, top, actions, footer, section, group, row, pill
 
 Example (Sidebar):
 ```vue
@@ -10698,6 +10722,299 @@ Example (Sidebar):
 </div>
 ```
 
+## LpSidebarAccount
+
+import { LpSidebarAccount } from "@leavepulse/ui"
+
+Who is signed in, at the foot of the sidebar, and the menu that goes with
+it: the avatar (or initials), the name and a line under it (a plan, "until
+12 May", an email), opening a menu of the app's own items followed by Help,
+"Restart to update" while an update waits, and Sign out, with the version
+at its foot.
+
+  <template #footer>
+    <LpSidebarAccount name="Mira Kovač" sub="Plus · until 12 May" :items="accountItems"
+      version="2.4.1" :update="update" help="https://help.example.com" @sign-out="signOut" />
+  </template>
+
+`update` is the object `useAppUpdate` returns: the kit already knows when a
+new build waits, so the menu offers the restart and the avatar carries a
+dot, with nothing for the app to wire. Sign out shows when there is a
+`sign-out` listener, Help when there is a `help` address or a `help`
+listener.
+
+In the icon rail it is the avatar alone, centred where the rows' icons are,
+the name in a tooltip and the menu opening to the side. The fold is the
+rail's width easing; nothing is remounted.
+
+Props:
+- name: string
+- sub?: string — The line under the name: a plan, "until 12 May", an email.
+- avatar?: string — The avatar's picture; without one, initials from `name` (or an identicon).
+- identicon?: string | boolean — Draw an identicon while there is no picture (LpAvatar's `identicon`).
+- items?: ContextMenuItemDef[] — The app's own items, first in the menu: Account, Settings, Billing.
+- version?: string — The app's version, written at the foot of the menu.
+- update?: AppUpdate — `useAppUpdate()`'s result: while an update waits, a dot on the avatar and "Restart to update" in the menu.
+- help?: string — The help centre's address, opened in a new tab from the menu.
+- compact?: boolean = undefined — Avatar only, the name in a tooltip. Unset, it follows the sidebar it is in.
+- ui?: Partial<Record<SidebarAccountPart, string>> — Classes for the parts: trigger (the button), avatar, body, name, sub, chevron, version (the line at the menu's foot).
+- labels?: Partial<SidebarAccountLabels>
+- metaLabels?: Partial<SidebarMetaLabels> — The words shared with LpSidebarMeta: help, restart, version.
+- onSignOut?: (() => void) — Listening to `sign-out` puts Sign out last in the menu (a prop, so the menu can tell someone listens).
+- onHelp?: (() => void) — Listening to `help` puts Help in the menu and runs it in place of opening `help`: a help panel of the app's own.
+
+Parts (`ui` prop, lpConfig({ ui: { sidebarAccount } }), [data-part]): trigger, avatar, body, name, sub, chevron, version
+
+Example (Small app sidebar):
+```vue
+<div class="flex w-full flex-col gap-3">
+  <div class="flex flex-wrap items-center gap-4">
+    <LpSegmented v-model="size" :options="sizes" size="sm" aria-label="Row size" />
+    <label class="flex items-center gap-2 text-xs text-muted"><LpSwitch :model-value="update.pending.value" @update:model-value="(on) => (update.pending.value = on)" /> An update waits</label>
+  </div>
+  <div class="flex w-full flex-col gap-4 lg:flex-row">
+    <div v-for="folded in [false, true]" :key="String(folded)" class="flex h-[36rem] min-w-0 flex-1 overflow-hidden rounded-card border border-line bg-surface">
+      <LpSidebar
+        v-model="active"
+        :sections="sections"
+        :size="size"
+        :compact="folded || undefined"
+        title="Pulse VPN"
+        :resizable="!folded"
+        :persist="folded ? undefined : 'preview-small-app'"
+        class="shrink-0"
+      >
+        <template #top>
+          <LpSidebarCard
+            :icon="connected ? 'lucide:shield-check' : 'lucide:shield-off'"
+            :icon-tone="connected ? 'success' : 'neutral'"
+            :title="connected ? 'Connected' : 'Not connected'"
+            :sub="connected ? 'Frankfurt · 24 ms' : 'Your traffic is not protected'"
+            :status="connected ? 'online' : 'offline'"
+            :status-label="connected ? 'Protected' : 'Unprotected'"
+          >
+            <template #trailing><LpSwitch v-model="connected" aria-label="Connection" /></template>
+          </LpSidebarCard>
+        </template>
+        <template #actions="{ compact }">
+          <LpButton variant="soft" size="sm" icon="lucide:zap" :class="compact ? '' : 'w-full justify-start'" :aria-label="compact ? 'Quick connect' : undefined">{{ compact ? '' : 'Quick connect' }}</LpButton>
+        </template>
+        <template #footer>
+          <LpSidebarAccount
+            name="Mira Kovač"
+            sub="Plus · until 12 May"
+            :items="accountItems"
+            version="2.4.1"
+            :update="update"
+            help="https://example.com/help"
+            @sign-out="() => {}"
+          />
+          <LpSidebarMeta version="2.4.1" :update="update" help="https://example.com/help" class="mt-1" />
+        </template>
+      </LpSidebar>
+      <div class="flex min-w-0 flex-1 flex-col gap-3 p-5">
+        <p class="text-base font-semibold capitalize text-ink">{{ active }}</p>
+        <div class="h-24 rounded-card border border-line bg-surface-soft" />
+        <div class="flex-1 rounded-card border border-line bg-surface-soft" />
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+## LpSidebarCard
+
+import { LpSidebarCard } from "@leavepulse/ui"
+
+A compact block in the sidebar for what the whole app is about right now:
+a connection and its server, the plan and its limit, the project being
+edited. An icon (with a status light on its corner), a title, a line under
+it and one control at the end (a switch, a button).
+
+  <LpSidebar>
+    <template #top>
+      <LpSidebarCard icon="lucide:shield-check" title="Connected" sub="Frankfurt · 24 ms" status="online">
+        <template #trailing><LpSwitch v-model="on" aria-label="Connection" /></template>
+      </LpSidebarCard>
+    </template>
+  </LpSidebar>
+
+Meant for LpSidebar's #top slot, between the header and the nav, where it
+learns whether the rail is folded to icons: then it is the icon and its
+light alone, centred where the rows' icons are, and the rest is a tooltip.
+The fold is the rail's own width easing: the card clips to the icon while
+the words fade, nothing is swapped. With `to` / `href` the card is a link,
+with a `select` listener (or `interactive`) a button; the trailing control
+sits above that surface.
+
+Props:
+- title: string
+- sub?: string — The line under the title: a server and its ping, a plan's renewal date.
+- icon?: string
+- iconTone?: ToneName = "brand" — The icon tile's tone.
+- status?: StatusKind — A status light on the icon's corner (LpStatus's states); its word is spoken and in the compact tooltip.
+- statusLabel?: string — The status's word, when the state's own name is not the right one ("Protected").
+- statusTone?: MeterTone — Overrides the status's tone.
+- to?: LinkTarget
+- href?: string
+- external?: boolean = false — The link opens in a new tab.
+- interactive?: boolean = false — A button without a `select` listener of its own (one bound through `v-on`).
+- compact?: boolean = undefined — Icon only, the rest in a tooltip. Unset, it follows the sidebar it is in.
+- ui?: Partial<Record<SidebarCardPart, string>> — Classes for the parts: root, leading (the icon's box), icon (the tile), body, title, sub, trailing (the control's box), link (the press surface).
+
+Events: select []
+
+Slots: #leading any; #sub any; #trailing any
+
+Parts (`ui` prop, lpConfig({ ui: { sidebarCard } }), [data-part]): root, leading, icon, body, title, sub, trailing, link
+
+Example (Small app sidebar):
+```vue
+<div class="flex w-full flex-col gap-3">
+  <div class="flex flex-wrap items-center gap-4">
+    <LpSegmented v-model="size" :options="sizes" size="sm" aria-label="Row size" />
+    <label class="flex items-center gap-2 text-xs text-muted"><LpSwitch :model-value="update.pending.value" @update:model-value="(on) => (update.pending.value = on)" /> An update waits</label>
+  </div>
+  <div class="flex w-full flex-col gap-4 lg:flex-row">
+    <div v-for="folded in [false, true]" :key="String(folded)" class="flex h-[36rem] min-w-0 flex-1 overflow-hidden rounded-card border border-line bg-surface">
+      <LpSidebar
+        v-model="active"
+        :sections="sections"
+        :size="size"
+        :compact="folded || undefined"
+        title="Pulse VPN"
+        :resizable="!folded"
+        :persist="folded ? undefined : 'preview-small-app'"
+        class="shrink-0"
+      >
+        <template #top>
+          <LpSidebarCard
+            :icon="connected ? 'lucide:shield-check' : 'lucide:shield-off'"
+            :icon-tone="connected ? 'success' : 'neutral'"
+            :title="connected ? 'Connected' : 'Not connected'"
+            :sub="connected ? 'Frankfurt · 24 ms' : 'Your traffic is not protected'"
+            :status="connected ? 'online' : 'offline'"
+            :status-label="connected ? 'Protected' : 'Unprotected'"
+          >
+            <template #trailing><LpSwitch v-model="connected" aria-label="Connection" /></template>
+          </LpSidebarCard>
+        </template>
+        <template #actions="{ compact }">
+          <LpButton variant="soft" size="sm" icon="lucide:zap" :class="compact ? '' : 'w-full justify-start'" :aria-label="compact ? 'Quick connect' : undefined">{{ compact ? '' : 'Quick connect' }}</LpButton>
+        </template>
+        <template #footer>
+          <LpSidebarAccount
+            name="Mira Kovač"
+            sub="Plus · until 12 May"
+            :items="accountItems"
+            version="2.4.1"
+            :update="update"
+            help="https://example.com/help"
+            @sign-out="() => {}"
+          />
+          <LpSidebarMeta version="2.4.1" :update="update" help="https://example.com/help" class="mt-1" />
+        </template>
+      </LpSidebar>
+      <div class="flex min-w-0 flex-1 flex-col gap-3 p-5">
+        <p class="text-base font-semibold capitalize text-ink">{{ active }}</p>
+        <div class="h-24 rounded-card border border-line bg-surface-soft" />
+        <div class="flex-1 rounded-card border border-line bg-surface-soft" />
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+## LpSidebarMeta
+
+import { LpSidebarMeta } from "@leavepulse/ui"
+
+The small print at the foot of a sidebar: the version, "Update ready" while
+a new build waits, and a way to help. For an app without accounts, or under
+LpSidebarAccount for one that wants the version in sight rather than in the
+account menu.
+
+  <template #footer>
+    <LpSidebarMeta version="2.4.1" :update="update" help="https://help.example.com" />
+  </template>
+
+`update` is what `useAppUpdate` returns: the chip appears while a build
+waits and restarts into it when pressed, which `useAppUpdate` would
+otherwise do on its own at the next safe moment. `help` is a link (an app
+path goes through the router, a web address opens in a new tab), or bind
+`help` as an event for a help panel of the app's own.
+
+In the icon rail the row stands up: the restart and help as icons, the
+version in their tooltips.
+
+Props:
+- version?: string — The app's version ("2.4.1"), as written.
+- update?: AppUpdate — `useAppUpdate()`'s result: "Update ready" shows while a build waits.
+- help?: LinkTarget — Where help is: an app path or route (through the router), or a web address (a new tab).
+- compact?: boolean = undefined — Icons standing in a column, the version in their tooltips. Unset, it follows the sidebar it is in.
+- labels?: Partial<SidebarMetaLabels>
+- ui?: Partial<Record<SidebarMetaPart, string>> — Classes for the parts: root (the row), version, update (the chip), help (the button).
+- onHelp?: (() => void) — Listening to `help` makes Help a button that runs it (a prop, so the row can tell someone listens).
+
+Parts (`ui` prop, lpConfig({ ui: { sidebarMeta } }), [data-part]): root, version, update, help
+
+Example (Small app sidebar):
+```vue
+<div class="flex w-full flex-col gap-3">
+  <div class="flex flex-wrap items-center gap-4">
+    <LpSegmented v-model="size" :options="sizes" size="sm" aria-label="Row size" />
+    <label class="flex items-center gap-2 text-xs text-muted"><LpSwitch :model-value="update.pending.value" @update:model-value="(on) => (update.pending.value = on)" /> An update waits</label>
+  </div>
+  <div class="flex w-full flex-col gap-4 lg:flex-row">
+    <div v-for="folded in [false, true]" :key="String(folded)" class="flex h-[36rem] min-w-0 flex-1 overflow-hidden rounded-card border border-line bg-surface">
+      <LpSidebar
+        v-model="active"
+        :sections="sections"
+        :size="size"
+        :compact="folded || undefined"
+        title="Pulse VPN"
+        :resizable="!folded"
+        :persist="folded ? undefined : 'preview-small-app'"
+        class="shrink-0"
+      >
+        <template #top>
+          <LpSidebarCard
+            :icon="connected ? 'lucide:shield-check' : 'lucide:shield-off'"
+            :icon-tone="connected ? 'success' : 'neutral'"
+            :title="connected ? 'Connected' : 'Not connected'"
+            :sub="connected ? 'Frankfurt · 24 ms' : 'Your traffic is not protected'"
+            :status="connected ? 'online' : 'offline'"
+            :status-label="connected ? 'Protected' : 'Unprotected'"
+          >
+            <template #trailing><LpSwitch v-model="connected" aria-label="Connection" /></template>
+          </LpSidebarCard>
+        </template>
+        <template #actions="{ compact }">
+          <LpButton variant="soft" size="sm" icon="lucide:zap" :class="compact ? '' : 'w-full justify-start'" :aria-label="compact ? 'Quick connect' : undefined">{{ compact ? '' : 'Quick connect' }}</LpButton>
+        </template>
+        <template #footer>
+          <LpSidebarAccount
+            name="Mira Kovač"
+            sub="Plus · until 12 May"
+            :items="accountItems"
+            version="2.4.1"
+            :update="update"
+            help="https://example.com/help"
+            @sign-out="() => {}"
+          />
+          <LpSidebarMeta version="2.4.1" :update="update" help="https://example.com/help" class="mt-1" />
+        </template>
+      </LpSidebar>
+      <div class="flex min-w-0 flex-1 flex-col gap-3 p-5">
+        <p class="text-base font-semibold capitalize text-ink">{{ active }}</p>
+        <div class="h-24 rounded-card border border-line bg-surface-soft" />
+        <div class="flex-1 rounded-card border border-line bg-surface-soft" />
+      </div>
+    </div>
+  </div>
+</div>
+```
+
 ## LpSidebarNav
 
 import { LpSidebarNav } from "@leavepulse/ui"
@@ -10722,6 +11039,7 @@ Props:
 - pinned?: SidebarItem[] = []
 - previewDelay?: number = 900
 - labels: { pinned: string; pin: string; unpin: string; expand: string; }
+- size?: SidebarSize = "md" — Row size; see SidebarSize.
 - ui?: Partial<Record<"pill" | "section" | "row", string>> — LpSidebar's `ui`: this reads its section, row and pill.
 
 Events: activate [item: SidebarItem]; toggle-pin [id: string]; toggle-section [key: string, collapsed: boolean]
@@ -10752,6 +11070,7 @@ Props:
 - labelled?: boolean — With `compact`: a tile, the icon over a short label, instead of the icon alone.
 - group?: boolean — A folded group standing in for its pages: a click opens its card.
 - nested?: boolean — A page under another: indented, a size smaller.
+- size?: SidebarSize = "md" — Row size; see SidebarSize. A compact row keeps its square either way.
 - menu?: ContextMenuItemDef[] = []
 - expandable?: boolean — Has pages under it; `expanded` says whether they show.
 - expanded?: boolean
@@ -11897,7 +12216,7 @@ Props:
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - label?: string
 - description?: string — Secondary line under the label.
-- labelPosition?: "end" | "start" = "end" — Where the text sits. `end` (default) reads like LpCheckbox: switch, then text. `start` is the settings-row shape: text on the left, the switch pushed to the right edge of the row.
+- labelPosition?: "start" | "end" = "end" — Where the text sits. `end` (default) reads like LpCheckbox: switch, then text. `start` is the settings-row shape: text on the left, the switch pushed to the right edge of the row.
 - action?: ((value: boolean) => unknown) — Saves the new state. The switch flips at once and shows a spinner in its thumb while this runs; if it fails, the switch flips back and the error becomes a toast (or the `error` event, when the app listens). A setting stored on a server needs no busy flag or rollback of its own.
 - ui?: Partial<Record<SwitchPart, string>> — Classes for the parts: root (the label row, when there is text; bare, the track is the root), track (the rail), thumb (the knob), loader (the spinner in the thumb while `action` runs), label (the text column), description.
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Toggle, Reset to default. False leaves the browser's own menu. Inside something with a menu of its own (a table row) the switch leaves it to that one.

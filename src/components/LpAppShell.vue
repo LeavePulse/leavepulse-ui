@@ -48,7 +48,7 @@ export type AppShellLabels = {
  * user. Without the easing each change re-lays the bar in a single frame.
  *
  * Everything product-specific goes through slots: #logo (brand in the rail
- * header), #sidebar-actions / #sidebar-footer (pass-through to LpSidebar),
+ * header), #sidebar-top / #sidebar-actions / #sidebar-footer (pass-through to LpSidebar),
  * #header-actions (right side of the top bar — bell, search, theme switch),
  * #header-title (override the computed title), and the default slot (page body).
  * Overlays that aren't part of the frame (command palette, toaster) live in the
@@ -94,7 +94,7 @@ import LpScrollArea from "./LpScrollArea.vue"
 import LpShift from "./LpShift.vue"
 import LpBreadcrumbs, { type Crumb } from "./LpBreadcrumbs.vue"
 import LpSidebar from "./LpSidebar.vue"
-import type { AppContext, SidebarItem, SidebarSection } from "./sidebar"
+import type { AppContext, SidebarItem, SidebarSection, SidebarSize } from "./sidebar"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { insetClasses, railSticky, SHELL_ROWS, shellGrid, type ShellLayout, type ShellSide } from "./shellLayout"
@@ -243,6 +243,8 @@ const props = withDefaults(
      * the labelled rail. Forwarded to LpSidebar as `compactLabels`.
      */
     compactLabels?: boolean
+    /** The rail's row size; `lg` for a short nav. Forwarded to LpSidebar as `size`. */
+    railSize?: SidebarSize
     /** The person sizes the rail and folds it to icons. Forwarded to LpSidebar. */
     resizable?: boolean
     /** Rows can be pinned to the top (v-model:pinned). Forwarded to LpSidebar. */
@@ -1075,6 +1077,8 @@ const backToTopClass = computed(() =>
       :auto-collapse-after="autoCollapseAfter"
       :compact="railCompact"
       :compact-labels="compactLabels"
+      :size="railSize"
+      :title="brandInHeader ? '' : undefined"
       :resizable="resizable"
       :pinnable="pinnable"
       :pinned="pinned"
@@ -1107,6 +1111,9 @@ const backToTopClass = computed(() =>
       </template>
       <template v-else-if="$slots.logo && !brandInHeader" #header="{ compact: folded }">
         <slot name="logo" :compact="folded" :context="contexts?.[0]" />
+      </template>
+      <template v-if="$slots['sidebar-top']" #top="{ compact: folded }">
+        <slot name="sidebar-top" :compact="folded" />
       </template>
       <template v-if="$slots['sidebar-actions']" #actions>
         <slot name="sidebar-actions" />

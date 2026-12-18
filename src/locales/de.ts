@@ -801,6 +801,8 @@ export const de: KitLabels = {
     expandRail: "Seitenleiste ausklappen",
     resize: "Ziehen zum Ändern der Größe; Doppelklick setzt zurück",
   },
+  sidebarAccount: { menu: "Konto: {name}", signOut: "Abmelden" },
+  sidebarMeta: { version: "Version {version}", update: "Update bereit", restart: "Neu starten und aktualisieren", help: "Hilfe" },
   sparkline: { empty: "Keine Daten", up: "steigend", down: "fallend", flat: "unverändert", latest: "aktuell", loading: "Wird geladen" },
   status: {
     online: "Online",

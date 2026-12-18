@@ -29,7 +29,7 @@ import LpHoverCard from "./LpHoverCard.vue"
 import LpIcon from "./LpIcon.vue"
 import LpKeys from "./LpKeys.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
-import { waiting, type SidebarItem } from "./sidebar"
+import { waiting, type SidebarItem, type SidebarSize } from "./sidebar"
 import { resolveLink, type ResolvedLink } from "./link"
 import PanelScrollbar from "./PanelScrollbar.vue"
 
@@ -47,6 +47,8 @@ const props = withDefaults(
     group?: boolean
     /** A page under another: indented, a size smaller. */
     nested?: boolean
+    /** Row size; see SidebarSize. A compact row keeps its square either way. */
+    size?: SidebarSize
     menu?: ContextMenuItemDef[]
     /** Has pages under it; `expanded` says whether they show. */
     expandable?: boolean
@@ -70,7 +72,7 @@ const props = withDefaults(
      */
     ui?: UiOverrides<SidebarRowPart>
   }>(),
-  { previewDelay: 900, menu: () => [] },
+  { previewDelay: 900, menu: () => [], size: "md" },
 )
 
 const emit = defineEmits<{
@@ -138,6 +140,14 @@ function press(): void {
   emit("activate", props.item)
 }
 const fill = useFillSelection()
+
+/* The expanded row's padding and text, and its icon's size, by row size. */
+const ROW_SIZE: Record<SidebarSize, { row: string; nested: string; icon: number }> = {
+  sm: { row: "gap-2.5 px-2.5 py-1.5 text-[13px]", nested: "gap-2 py-1 pl-8 pr-2.5 text-xs", icon: 16 },
+  md: { row: "gap-3 px-3 py-2 text-sm", nested: "gap-2.5 py-1.5 pl-9 pr-3 text-[13px]", icon: 17 },
+  lg: { row: "gap-3 px-3 py-2.5 text-[15px]", nested: "gap-2.5 py-2 pl-9 pr-3 text-sm", icon: 18 },
+}
+const sized = computed(() => ROW_SIZE[props.size])
 const ui = useUi<SidebarRowPart>(
   "sidebarRow",
   () => ({
@@ -146,7 +156,7 @@ const ui = useUi<SidebarRowPart>(
       "group/item relative flex items-center rounded-control font-medium outline-none transition-colors duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
       props.compact && props.labelled
         ? `mx-auto w-[4.25rem] flex-col justify-center gap-1 px-1 py-2 text-xs ${props.onPath && !props.active ? "bg-ink/[0.06]" : ""}`
-        : props.compact ? `ml-1 size-10 justify-center ${props.onPath && !props.active ? "bg-ink/[0.06]" : ""}` : props.nested ? "gap-2.5 py-1.5 pl-9 pr-3 text-[13px]" : "gap-3 px-3 py-2 text-sm",
+        : props.compact ? `ml-1 size-10 justify-center ${props.onPath && !props.active ? "bg-ink/[0.06]" : ""}` : props.nested ? sized.value.nested : sized.value.row,
       props.item.disabled
         ? "cursor-not-allowed text-muted/50"
         : props.active || props.hovered || props.onPath
@@ -220,7 +230,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
           <Motion v-if="pill" :layout-id="pillId" :transition="pillTransition" :class="pillClass ? mergeClass(ui.pill, pillClass) : ui.pill" data-part="pill" />
           <slot :item="item" :active="active">
             <span v-if="item.icon" :class="ui.icon" data-part="icon">
-              <LpIcon :name="item.icon" :size="nested ? 15 : 17" class="transition-colors" :class="active && !fill ? 'text-brand' : ''" />
+              <LpIcon :name="item.icon" :size="nested ? sized.icon - 2 : compact ? 17 : sized.icon" class="transition-colors" :class="active && !fill ? 'text-brand' : ''" />
               <!-- Compact, the count has no room: a dot on the icon says there is one. -->
               <span
                 v-if="compact && hasBadge"

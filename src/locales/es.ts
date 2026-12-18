@@ -801,6 +801,8 @@ export const es: KitLabels = {
     expandRail: "Expandir la barra lateral",
     resize: "Arrastra para cambiar el tamaño; doble clic para restablecerlo",
   },
+  sidebarAccount: { menu: "Cuenta: {name}", signOut: "Cerrar sesión" },
+  sidebarMeta: { version: "Versión {version}", update: "Actualización lista", restart: "Reiniciar para actualizar", help: "Ayuda" },
   sparkline: { empty: "Sin datos", up: "en aumento", down: "en descenso", flat: "sin cambios", latest: "último", loading: "Cargando" },
   status: {
     online: "En línea",

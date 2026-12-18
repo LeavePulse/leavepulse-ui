@@ -4,8 +4,9 @@
  * Re-exported from LpSidebar.vue for back-compat with existing import sites.
  */
 
-import type { Component } from "vue"
+import { inject, type Component, type ComputedRef, type InjectionKey } from "vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import type { LinkTarget } from "./link"
 
 /** One of an app's contexts in the rail header switcher (LpContextSwitcher). */
 export interface AppContext {
@@ -99,6 +100,60 @@ export interface SidebarSection {
   key?: string
   /** Icon for the heading — shown when the group is collapsible. */
   icon?: string
+  /**
+   * A count or short word at the heading's end ("3", "new"), for the group as
+   * a whole. On a folding group it takes the place of the item count shown
+   * while folded; in a compact rail it marks the group's icon with a dot.
+   */
+  badge?: number | string
+  /**
+   * One action for the group, a "+" at the heading's end: a new project, a
+   * new channel. Shown while the heading is hovered or focused (always on
+   * touch), and as an icon under the group's rows in a compact rail. Needs a
+   * `title`.
+   */
+  action?: SidebarSectionAction
+}
+
+/** A section heading's action: a link (`to`, `href`) or a button (`onSelect`). */
+export interface SidebarSectionAction {
+  /** What it does ("New project"): its accessible name and tooltip. */
+  label: string
+  /** Defaults to a plus. */
+  icon?: string
+  to?: LinkTarget
+  href?: string
+  onSelect?: () => void
+}
+
+/**
+ * Row size of the rail. `md` is the default; `lg` gives a short nav (four to
+ * eight pages, a small app) taller rows, larger text and more air between
+ * groups, so it fills the rail instead of huddling at its top; `sm` packs a
+ * long one.
+ */
+export type SidebarSize = "sm" | "md" | "lg"
+
+/**
+ * What a sidebar tells the blocks in its slots: whether the rail is down to
+ * icons, and whether those are the labelled rail's wider tiles.
+ */
+export interface SidebarScope {
+  compact: ComputedRef<boolean>
+  labelled: ComputedRef<boolean>
+}
+
+export const SIDEBAR_SCOPE: InjectionKey<SidebarScope> = Symbol.for("@leavepulse/ui:sidebar")
+
+/**
+ * A block's place in the rail: its own `compact` prop, else the sidebar's.
+ * `start` is the block's start padding: 6px, or 16px in the labelled rail's
+ * wider column, so a 36px icon stays centred where the rows' icons are.
+ */
+export function useSidebarScope(own: () => boolean | undefined): { compact: () => boolean; start: () => string } {
+  const scope = inject(SIDEBAR_SCOPE, null)
+  const compact = () => own() ?? scope?.compact.value ?? false
+  return { compact, start: () => (compact() && scope?.labelled.value ? "ps-4" : "ps-1.5") }
 }
 
 /**
@@ -107,4 +162,22 @@ export interface SidebarSection {
  */
 export function waiting(item: SidebarItem): boolean {
   return item.badge != null || !!item.dot || !!item.children?.some(waiting)
+}
+
+/**
+ * Wording of the sidebar's footer blocks (LpSidebarMeta, and the same words in
+ * LpSidebarAccount's menu). `{version}` is the version given.
+ */
+export type SidebarMetaLabels = {
+  version: string
+  update: string
+  restart: string
+  help: string
+}
+
+export const SIDEBAR_META_LABELS: SidebarMetaLabels = {
+  version: "Version {version}",
+  update: "Update ready",
+  restart: "Restart to update",
+  help: "Help",
 }

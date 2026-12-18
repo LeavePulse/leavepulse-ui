@@ -639,7 +639,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-237 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+240 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (50)</summary>
@@ -805,7 +805,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Navigation</b> (19)</summary>
+<summary><b>Navigation</b> (22)</summary>
 
 - `LpActionBar`: A bar that rises from the bottom of the window to ask for one decision, then leaves.
 - `LpActionFan`: A card's own actions, tucked into one of its corners until they are wanted: a node's start / stop / console / settings, a card's share and edit.
@@ -823,6 +823,9 @@ from the comment that opens the component.
 - `LpRadialMenu`: A handful of actions laid out in a ring around the button that opened them: a canvas tool's quick actions, a game's emotes, the "add" button of a board.
 - `LpScrollStrip`: A row that scrolls sideways and can be reached with any input: tabs, chips, branch pills, a filmstrip.
 - `LpSidebar`: App-shell side navigation.
+- `LpSidebarAccount`: Who is signed in, at the foot of the sidebar, and the menu that goes with it: the avatar (or initials), the name and a line under it (a plan, "until 12 May", an email), opening a menu of the app's…
+- `LpSidebarCard`: A compact block in the sidebar for what the whole app is about right now: a connection and its server, the plan and its limit, the project being edited.
+- `LpSidebarMeta`: The small print at the foot of a sidebar: the version, "Update ready" while a new build waits, and a way to help.
 - `LpStepper`: The steps of a flow, with where the person is and which are done.
 - `LpTableOfContents`: On-this-page table of contents with scroll-spy.
 - `LpTabs`: Tabs with a sliding indicator, counts and dots, and keyboard movement.
@@ -1076,6 +1079,59 @@ focus back first. In `LpFileTree`, `renamable` puts F2 on rows,
 sibling's name) with the app's: return a message to refuse. Why a name is
 refused shows beside the field (labels `renameEmpty`, `renameSeparator`,
 `renameDuplicate`).
+
+### A sidebar for a small app
+
+A rail with five pages and nothing else reads as unfinished. The pieces that
+fill the big apps' rails (a status or plan block, groups with their own "+",
+an account at the foot) come with the kit and fold with the rail:
+
+```vue
+<LpSidebar v-model="page" :sections="sections" size="lg" resizable persist="app">
+  <template #top>
+    <LpSidebarCard icon="lucide:shield-check" icon-tone="success" title="Connected"
+      sub="Frankfurt · 24 ms" status="online" status-label="Protected">
+      <template #trailing><LpSwitch v-model="on" aria-label="Connection" /></template>
+    </LpSidebarCard>
+  </template>
+  <template #footer>
+    <LpSidebarAccount name="Mira Kovač" sub="Plus · until 12 May" :items="accountItems"
+      version="2.4.1" :update="update" help="https://help.example.com" @sign-out="signOut" />
+    <LpSidebarMeta version="2.4.1" :update="update" help="/help" />
+  </template>
+</LpSidebar>
+```
+
+- No `#header`: the rail shows the app's name and initial (or icon) from
+  `title` or `lpConfig({ app: { name, icon } })`; `title=""` shows nothing.
+  LpAppShell does the same when it has no `#logo`.
+- `#top` sits between the header and the nav, outside the nav's scroll, so a
+  card there leaves the header at the app bar's height. LpAppShell passes it
+  on as `#sidebar-top`.
+- `LpSidebarCard`: an icon tile with an LpStatus light on its corner, a
+  title, a line under it and one `#trailing` control. With `to`/`href` it is
+  a link, with a `select` listener a button.
+- `sections[].badge` stands at the heading's end (on a folding group, in
+  place of the count it shows while folded); `sections[].action` (`label`,
+  `icon`, `to`/`href` or `onSelect`) is a "+" beside the heading, shown on
+  hover and focus and always on touch.
+- `size` (`sm`, `md`, `lg`; `railSize` on LpAppShell) sets the rows' height,
+  text and the air between groups: `lg` for a short nav.
+- `LpSidebarAccount`: avatar or initials, name, a line under it, and a menu
+  of the app's `items`, then Help (`help` address or a `help` listener),
+  "Restart to update" while `update` (the object `useAppUpdate` returns)
+  has a build waiting, and Sign out (a `sign-out` listener), the version at
+  its foot. The avatar carries a dot while an update waits.
+- `LpSidebarMeta`: the same version, update and help as a row, for an app
+  without accounts or one that wants them in sight. They are two components
+  because an app may have either without the other; they share the
+  `sidebarMeta` label scope, so "Help" and "Restart to update" are translated
+  once.
+- In the icon rail every block keeps its place: the card is its icon and
+  light, the account its avatar, the section action an icon under the group,
+  the meta row its icons, each with the rest in a tooltip. The blocks learn
+  the rail's state from the sidebar they are in (or a `compact` prop), and the
+  fold is the rail's width easing while their words fade; nothing remounts.
 
 ### Forms: repeatable rows and clearable inputs
 

@@ -804,6 +804,8 @@ export const pl: KitLabels = {
     expandRail: "Rozwiń pasek boczny",
     resize: "Przeciągnij, aby zmienić rozmiar; dwukrotne kliknięcie resetuje",
   },
+  sidebarAccount: { menu: "Konto: {name}", signOut: "Wyloguj" },
+  sidebarMeta: { version: "Wersja {version}", update: "Aktualizacja gotowa", restart: "Uruchom ponownie, aby zaktualizować", help: "Pomoc" },
   sparkline: { empty: "Brak danych", up: "rośnie", down: "spada", flat: "bez zmian", latest: "ostatnia", loading: "Ładowanie" },
   status: {
     online: "Online",
