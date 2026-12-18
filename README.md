@@ -1216,7 +1216,9 @@ A column with `truncate` takes the width the other columns leave and cuts long
 text with an ellipsis instead of widening the table: a name or a path beside
 narrow action columns on a phone. Cut values show whole in a tip (LpTruncate),
 in the `table` layout, a list line and a card alike, also with virtual rows and
-after the columns are resized. A `#cell-*` slot is cut by the cell; put an
+after the columns are resized. The tip opens on hover and while the row has
+keyboard focus; a cut cell is no Tab stop of its own (LpTruncate's
+`tabStop: false`), so a table of long names keeps one stop per row. A `#cell-*` slot is cut by the cell; put an
 LpTruncate in it for the tip.
 
 ```ts

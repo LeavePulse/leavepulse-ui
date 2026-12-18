@@ -29,7 +29,7 @@ export type TruncatePart = "root" | "text" | "copy"
  * A truncated value becomes focusable, so the tip is reachable by keyboard too.
  */
 import { nodeWindow } from "../composables/useView"
-import { computed, nextTick, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -64,8 +64,16 @@ const props = withDefaults(
     menu?: boolean
     /** The app's actions, below the built-ins. Given, the text is also a Tab stop, so Shift+F10 reaches them. */
     menuItems?: ContextMenuItemDef[]
+    /**
+     * Whether cut text is a Tab stop of its own, so the keyboard reaches its
+     * tip (default). False, for text inside something already focusable (a
+     * table row): the tip shows on hover and while that nearest focusable
+     * ancestor has keyboard focus, and a table of cut names does not add a
+     * stop per cell. Screen readers read the whole text either way.
+     */
+    tabStop?: boolean
   }>(),
-  { lines: 1, side: "top", menu: true },
+  { lines: 1, side: "top", menu: true, tabStop: true },
 )
 
 const box = ref<HTMLElement | null>(null)
@@ -101,8 +109,28 @@ function measure() {
 }
 
 useResizeObserver(box, () => measure())
-onMounted(() => {
+const hostFocused = ref(false)
+let unlisten = () => {}
+let gone = false
+onBeforeUnmount(() => {
+  gone = true
+  unlisten()
+})
+onMounted(async () => {
   measure()
+  // The row's own attributes are set after its children mount.
+  if (!props.tabStop) await nextTick()
+  const host = props.tabStop ? null : box.value?.parentElement?.closest<HTMLElement>("[tabindex]")
+  if (host && !gone) {
+    const onIn = (event: FocusEvent) => (hostFocused.value = event.target === host && host.matches(":focus-visible"))
+    const onOut = () => (hostFocused.value = false)
+    host.addEventListener("focusin", onIn)
+    host.addEventListener("focusout", onOut)
+    unlisten = () => {
+      host.removeEventListener("focusin", onIn)
+      host.removeEventListener("focusout", onOut)
+    }
+  }
   // Web fonts land after mount and change every width.
   void box.value?.ownerDocument.fonts?.ready.then(() => measure())
 })
@@ -170,13 +198,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     data-lp-truncate
     @contextmenu="host.onContextMenu"
   >
-    <LpTooltip :content="text" :side="side" :disabled="noTooltip || !truncated || expanded">
+    <LpTooltip :content="text" :side="side" :disabled="noTooltip || !truncated || expanded" :shown="hostFocused">
       <span
         ref="box"
         :class="[ui.text, boxClass]"
         data-part="text"
         :style="clampStyle"
-        :tabindex="truncated && !noTooltip ? 0 : undefined"
+        :tabindex="truncated && !noTooltip && tabStop ? 0 : undefined"
       >
         <template v-if="middle && !expanded">
           <span aria-hidden="true">{{ drawn }}</span>

@@ -13421,6 +13421,7 @@ Props:
 - showOnPointerFocus?: boolean — Show on any focus, not just keyboard focus. Off by default: a tip that pops up after every mouse click on the trigger is noise.
 - followCursor?: boolean — Track the pointer instead of anchoring to the trigger's edge. For a trigger that is large or oddly shaped — a chart slice, a canvas, a map region — where the element's bounding box says little about what the pointer is actually over: anchored to the box, the tip can appear far from the thing it describes. Following the cursor keeps it next to the reading.
 - disabled?: boolean — Suppress the tip. For a trigger whose tip only applies to part of it — a chart wrapper where the pointer may be over a mark or over empty canvas — so an empty panel never opens over the gaps. This also FORCES CLOSED a tip that is already showing. reka's own `disabled` does not: it stops managing the tooltip where it stands, so one that was open when the flag flipped stayed on screen for good — outliving the pointer, letting a second chart open its own beside it, and surviving a scroll that should have dismissed it.
+- shown?: boolean — Show the tip while true, whatever the pointer does: for a trigger that is not focusable itself but sits in something that is (cut text in a table row with keyboard focus). `disabled` still wins.
 - touch?: "none" | "hold" = "hold" — Touch has no hover, and a tap is the control's own. With `hold` a press-and-hold shows the tip (and that press does not also press the control); the next touch anywhere, or Escape, hides it. `none` leaves touch to the trigger. A followed tip (`followCursor`) never holds: its trigger is a chart or canvas with its own touch reading.
 - ui?: Partial<Record<TooltipPart, string>> — Classes for the parts: panel (the floating tip; the trigger is the app's own element), body (the box around its text).
 
@@ -13726,6 +13727,7 @@ Props:
 - ui?: Partial<Record<TruncatePart, string>> — Classes for the parts: root (the row), text (the box that cuts), copy (the copy button).
 - menu?: boolean = true — Right-click menu: Copy full text, and Show full text (Show less) while something is cut, then `menuItems`. Default on; false leaves the browser's own. In a row with a menu, it leaves the right-click to the row.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the built-ins. Given, the text is also a Tab stop, so Shift+F10 reaches them.
+- tabStop?: boolean = true — Whether cut text is a Tab stop of its own, so the keyboard reaches its tip (default). False, for text inside something already focusable (a table row): the tip shows on hover and while that nearest focusable ancestor has keyboard focus, and a table of cut names does not add a stop per cell. Screen readers read the whole text either way.
 
 Parts (`ui` prop, lpConfig({ ui: { truncate } }), [data-part]): root, text, copy
 

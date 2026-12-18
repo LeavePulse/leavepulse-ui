@@ -119,6 +119,12 @@ const props = withDefaults(
      */
     disabled?: boolean
     /**
+     * Show the tip while true, whatever the pointer does: for a trigger that
+     * is not focusable itself but sits in something that is (cut text in a
+     * table row with keyboard focus). `disabled` still wins.
+     */
+    shown?: boolean
+    /**
      * Touch has no hover, and a tap is the control's own. With `hold` a
      * press-and-hold shows the tip (and that press does not also press the
      * control); the next touch anywhere, or Escape, hides it. `none` leaves
@@ -509,6 +515,14 @@ const triggerEvents = {
   },
 }
 
+watch(
+  () => !!props.shown && !props.disabled,
+  (on) => {
+    if (on) armed.value = true
+  },
+  { immediate: true },
+)
+
 /* Hands the root's context out and replays what the tip was armed by. */
 const RootBridge = defineComponent({
   setup() {
@@ -553,7 +567,7 @@ const triggerProps = computed(() =>
       and the pointer never left it — the reading would vanish mid-interaction.
     -->
     <TooltipRoot
-      :open="open"
+      :open="open || (!!shown && !disabled)"
       :delay-duration="delay"
       :ignore-non-keyboard-focus="!showOnPointerFocus"
       :disable-hoverable-content="followCursor"

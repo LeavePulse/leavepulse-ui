@@ -90,7 +90,8 @@ export interface TableColumn<Row> {
    * Take the width the other columns leave and cut long text with an ellipsis
    * instead of widening the table: a name beside narrow action columns on a
    * phone, package names, paths, emails. The whole value shows in a tip when
-   * something was cut (LpTruncate). A `#cell-*` slot is cut by the cell too;
+   * something was cut (LpTruncate): on hover, and while the row has keyboard
+   * focus, without a Tab stop per cut cell. A `#cell-*` slot is cut by the cell too;
    * an LpTruncate of its own gives it the tip. Several such columns share the
    * room. In a list line and a card the value is cut the same way.
    */
@@ -690,7 +691,7 @@ const isBlank = (value: unknown) => value === null || value === undefined || val
 function CellValue(p: { col: TableColumn<T>; row: T }) {
   const value = p.row[p.col.key]
   const placeholder = p.col.emptyCell ?? props.emptyCell
-  if (p.col.truncate && !isBlank(value)) return h(LpTruncate, { text: toDisplayString(value) })
+  if (p.col.truncate && !isBlank(value)) return h(LpTruncate, { text: toDisplayString(value), tabStop: false })
   if (!isBlank(value) || !placeholder) return toDisplayString(value)
   return h("span", { class: ui.value.emptyCell, "data-part": "emptyCell" }, placeholder)
 }
@@ -2711,7 +2712,7 @@ usePaletteCommands(() => {
                   <template v-for="col in lineColumns" :key="col.key">
                   <span v-if="lineMode(col, entry.row) !== false" class="lp-line-field min-w-0 truncate" :title="col.label">
                     <span v-if="lineMode(col, entry.row) === 'label'" class="lp-line-label">{{ `${col.label} ` }}</span>
-                    <span class="lp-line-value"><slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu"><LpTruncate v-if="col.truncate && !isBlank(entry.row[col.key])" :text="String(entry.row[col.key])" /><template v-else>{{ entry.row[col.key] }}</template></slot></span>
+                    <span class="lp-line-value"><slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu"><LpTruncate v-if="col.truncate && !isBlank(entry.row[col.key])" :text="String(entry.row[col.key])" :tab-stop="false" /><template v-else>{{ entry.row[col.key] }}</template></slot></span>
                   </span>
                   </template>
                 </div>

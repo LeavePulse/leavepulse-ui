@@ -24074,6 +24074,12 @@
     "description": "Suppress the tip. For a trigger whose tip only applies to part of it — a\nchart wrapper where the pointer may be over a mark or over empty canvas —\nso an empty panel never opens over the gaps.\n\nThis also FORCES CLOSED a tip that is already showing. reka's own\n`disabled` does not: it stops managing the tooltip where it stands, so one\nthat was open when the flag flipped stayed on screen for good — outliving\nthe pointer, letting a second chart open its own beside it, and surviving\na scroll that should have dismissed it."
    },
    {
+    "name": "shown",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Show the tip while true, whatever the pointer does: for a trigger that\nis not focusable itself but sits in something that is (cut text in a\ntable row with keyboard focus). `disabled` still wins."
+   },
+   {
     "name": "touch",
     "type": "\"none\" | \"hold\" | undefined",
     "required": false,
@@ -24690,6 +24696,13 @@
     "type": "ContextMenuItemDef[] | undefined",
     "required": false,
     "description": "The app's actions, below the built-ins. Given, the text is also a Tab stop, so Shift+F10 reaches them."
+   },
+   {
+    "name": "tabStop",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Whether cut text is a Tab stop of its own, so the keyboard reaches its\ntip (default). False, for text inside something already focusable (a\ntable row): the tip shows on hover and while that nearest focusable\nancestor has keyboard focus, and a table of cut names does not add a\nstop per cell. Screen readers read the whole text either way."
    }
   ],
   "events": [],
