@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Drawer",
   description:
-    "Drag-driven panel on vaul-vue: drag to dismiss with inertia, snap points, a grab handle and an optional scaled background.\n\n- Props: `direction`=top|bottom|left|right (`side`=left|right still works), `size`=sm…xl or `width`=\"…\", `snapPoints`, `dismissible`, `handleOnly`, `scaleBackground`.\n- Dragging: interactive controls inside are excluded from the drag (`noDragControls`, on by default), so you can select text and use inputs; `noDragContent` makes the whole body non-draggable (handle and header only).\n- Resizing: `resizable` with `persist` remembers the width the user dragged to across visits (in the kit's storage, see usePersisted).\n- Guard: `guard` asks before closing when something would be lost, and while it is set the drawer closes by its button, the scrim or Escape, not by a swipe.",
+    "Drag-driven panel on vaul-vue: drag to dismiss with inertia, snap points, a grab handle and an optional scaled background.\n\n- Props: `direction`=top|bottom|left|right (`side`=left|right still works), `size`=sm…xl or `width`=\"…\", `snapPoints`, `dismissible`, `handleOnly`, `scaleBackground`, `closeThreshold`.\n- Sheets: a top or bottom sheet shows its handle by default (`handle` false hides it) and closes past `closeThreshold` (0.25) or on a flick at release.\n- Dragging: interactive controls inside are excluded from the drag (`noDragControls`, on by default), so you can select text and use inputs; `noDragContent` makes the whole body non-draggable (handle and header only).\n- Resizing: `resizable` with `persist` remembers the width the user dragged to across visits (in the kit's storage, see usePersisted).\n- Guard: `guard` asks before closing when something would be lost, and while it is set the drawer closes by its button, the scrim or Escape, not by a swipe.",
   components: { LpDrawer, LpButton, LpInput, LpIcon },
   state: () => reactive({ side: false, sheet: false, snap: false, bare: false, q: "", note: "" }),
   template: `<div class="flex flex-wrap gap-2">
@@ -29,8 +29,8 @@ export default {
   </LpDrawer>
 
   <!-- Mobile-style bottom sheet with a handle. -->
-  <LpDrawer v-model:open="sheet" direction="bottom" size="sm" handle title="Bottom sheet">
-    <p class="text-sm text-muted">Drag the handle down to dismiss.</p>
+  <LpDrawer v-model:open="sheet" direction="bottom" size="sm" title="Bottom sheet">
+    <p class="text-sm text-muted">Drag it down a quarter of the way, or flick it, to dismiss.</p>
   </LpDrawer>
 
   <!-- Multi-position sheet: snaps between 30% / 60% / 95%. -->

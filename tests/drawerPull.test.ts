@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { anywhereLock, cssPx, ownsSideways, pullStarts } from "../src/components/drawerPull"
+import { anywhereLock, cssPx, ownsSideways, pullStarts, sheetCloses } from "../src/components/drawerPull"
 
 test("from the edge a pull starts within edgeSize past the system's strip", () => {
   expect(pullStarts("edge", 10, 72, 0)).toBe(true)
@@ -41,4 +41,15 @@ test("an element whose touch-action leaves no sideways pan owns the gesture", ()
   expect(ownsSideways("pan-y")).toBe(true)
   expect(ownsSideways("none")).toBe(true)
   expect(ownsSideways("pinch-zoom")).toBe(true)
+})
+
+test("a sheet closes past a quarter of its height, or on a flick at release, and springs back otherwise", () => {
+  const sheet = { direction: "bottom" as const, from: 500, size: 400 }
+  expect(sheetCloses({ ...sheet, to: 560, velocity: 0.1 })).toBe(false)
+  expect(sheetCloses({ ...sheet, to: 610, velocity: 0 })).toBe(true)
+  expect(sheetCloses({ ...sheet, to: 540, velocity: 0.9 })).toBe(true)
+  expect(sheetCloses({ ...sheet, to: 640, velocity: -0.9 })).toBe(false)
+  expect(sheetCloses({ ...sheet, to: 440, velocity: 0.9 })).toBe(false)
+  expect(sheetCloses({ ...sheet, to: 640, velocity: 0, ratio: 0.5 })).toBe(false)
+  expect(sheetCloses({ direction: "top", from: 300, to: 190, velocity: 0, size: 400 })).toBe(true)
 })

@@ -119,6 +119,7 @@ const props = withDefaults(
     history: undefined,
     open: false,
     index: 0,
+    filmstrip: undefined,
     rotatable: true,
     downloadable: true,
     copyable: false,
@@ -853,13 +854,13 @@ const guardOutside = useOutsideGuard()
                 v-if="isVideoItem(entry)"
                 :item="entry"
                 compact
-                :alt="entry.title ?? ''"
+                alt=""
                 :media-class="covered(i) ? 'scale-110 blur-md' : undefined"
               />
               <img
                 v-else
                 :src="entry.thumb ?? entry.src"
-                :alt="entry.title ?? ''"
+                alt=""
                 :class="[ui.thumbImage, covered(i) ? 'scale-110 blur-md' : '']"
                 data-part="thumbImage"
                 draggable="false"

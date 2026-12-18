@@ -307,6 +307,55 @@ test.describe("touch gestures", () => {
   })
 })
 
+test.describe("bottom sheet swipes", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
+  const state = (page: import("@playwright/test").Page) => page.getByTestId("plain-sheet")
+  async function openSheet(page: import("@playwright/test").Page) {
+    await page.goto("/tests/browser/?scenario=mobile")
+    await page.getByRole("button", { name: "Open plain sheet" }).click()
+    const sheet = page.getByRole("dialog", { name: "Plain sheet" })
+    await expect(sheet).toBeVisible()
+    await page.waitForTimeout(600)
+    return (await sheet.boundingBox())!
+  }
+
+  test("the sheet shows its handle", async ({ page }) => {
+    await openSheet(page)
+    await expect(page.getByRole("dialog", { name: "Plain sheet" }).locator("[data-part=handle]")).toBeVisible()
+  })
+
+  test("a slow drag of about 30% from the header closes it, a short one springs back", async ({ page }) => {
+    const box = await openSheet(page)
+    const x = box.x + box.width / 2
+    const y = box.y + 30
+    await gesture(page, [{ x, y }], [{ x, y: y + box.height * 0.1 }], 30)
+    await page.waitForTimeout(600)
+    await expect(state(page)).toHaveText("open")
+    await gesture(page, [{ x, y }], [{ x, y: y + box.height * 0.32 }], 40)
+    await expect(state(page)).toHaveText("closed")
+  })
+
+  test("a drag that rests and then flicks closes it short of the threshold", async ({ page }) => {
+    const box = await openSheet(page)
+    const x = box.x + box.width / 2
+    const y = box.y + 30
+    const rested = y + box.height * 0.04
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at, id: 0 }] })
+    await touch("touchStart", y)
+    for (let s = 1; s <= 4; s++) {
+      await touch("touchMove", y + ((rested - y) * s) / 4)
+      await page.waitForTimeout(40)
+    }
+    await page.waitForTimeout(400)
+    for (const step of [0.09, 0.18]) await touch("touchMove", rested + box.height * step)
+    await touch("touchEnd")
+    await cdp.detach()
+    await expect(state(page)).toHaveText("closed")
+  })
+})
+
 test.describe("side drawer swipes", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
   const state = (page: import("@playwright/test").Page) => page.getByTestId("edge-state")

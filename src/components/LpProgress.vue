@@ -147,6 +147,7 @@ const props = withDefaults(
     // feedback, and at 320ms the sweep was over before it was noticed.
     duration: 900,
     legend: undefined,
+    caption: undefined,
   },
 )
 

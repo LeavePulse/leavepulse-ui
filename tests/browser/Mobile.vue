@@ -14,6 +14,7 @@ const phone = ref("")
 const modal = ref(false)
 const drawer = ref(false)
 const bottom = ref(false)
+const plainSheet = ref(false)
 const date = ref<string>()
 const range = ref<DateRange>()
 const colour = ref("#3366ff")
@@ -117,6 +118,12 @@ const layout = makeLayout(["left", "right"])
       <div data-testid="side-strip" class="flex h-16 gap-2 overflow-x-auto"><span v-for="n in 12" :key="n" class="w-40 shrink-0 rounded-card bg-surface-raised">Tile {{ n }}</span></div>
       <LpButton @click="bottom = true">Open sheet</LpButton>
       <LpDrawer v-model:open="bottom" direction="bottom" title="Bottom sheet"><LpInput label="Sheet field" /></LpDrawer>
+      <LpButton @click="plainSheet = true">Open plain sheet</LpButton>
+      <LpDrawer v-model:open="plainSheet" direction="bottom" size="lg" title="Plain sheet">
+        <p>Your device is paired. You can close this and carry on.</p>
+        <LpButton @click="plainSheet = false">Got it</LpButton>
+      </LpDrawer>
+      <p data-testid="plain-sheet">{{ plainSheet ? "open" : "closed" }}</p>
       <LpPopover aria-label="Wide popover" panel-class="w-96">
         <template #trigger><LpButton>Open popover</LpButton></template>
         <p>Popover body that is fairly wide</p>

@@ -1411,6 +1411,11 @@ useGesture(card, {
   edge opens one, with the panel's edge under the finger; a swipe on the panel or
   on the scrim closes it. Both complete past a share of the panel or on a flick
   and spring back otherwise.
+- Top and bottom sheets show their handle unless `handle` is false, and close
+  past `closeThreshold` (a quarter of their height by default) or on a flick
+  toward the edge. The flick is the finger's speed as it lets go, so a drag
+  that rests and then flicks closes; a touch the browser cancels settles
+  rather than leaving the sheet where the finger was.
 - Android's gesture navigation owns the screen's edges: a swipe starting there
   is the system's Back, not the drawer. A native wrapper that knows the
   system's strip sets `--lp-gesture-inset-left` / `--lp-gesture-inset-right`

@@ -1,4 +1,4 @@
-import type { GesturePoint } from "../composables/gesture"
+import { shouldDismiss, type GesturePoint } from "../composables/gesture"
 
 /*
  * Where a pull may open a side drawer, decided from numbers so each rule is
@@ -57,4 +57,31 @@ export function ownsSideways(touchAction: string): boolean {
   const value = touchAction.trim()
   if (!value || value === "auto" || value === "manipulation") return false
   return !value.split(/\s+/).some((part) => part === "pan-x" || part === "pan-left" || part === "pan-right")
+}
+
+/** A bottom or top sheet closes on release past this share of its height, unless `closeThreshold` says otherwise. */
+export const SHEET_CLOSE_RATIO = 0.25
+
+export interface SheetRelease {
+  /** The side the sheet comes from. */
+  direction: "top" | "bottom"
+  /** Pointer position along y where the drag started and where it ended, px. */
+  from: number
+  to: number
+  /** Pointer velocity along y over the last moments, px/ms (from a velocity tracker, not the whole gesture). */
+  velocity: number
+  /** The sheet's height, px. */
+  size: number
+  ratio?: number
+}
+
+/**
+ * Whether a released sheet drag closes it: past `ratio` of its height, or a
+ * flick toward its edge at release. The speed is the finger's at the moment it
+ * let go, so a drag that rests and then flicks still closes, and one that was
+ * quick at first but stopped does not.
+ */
+export function sheetCloses({ direction, from, to, velocity, size, ratio = SHEET_CLOSE_RATIO }: SheetRelease): boolean {
+  const sign = direction === "bottom" ? 1 : -1
+  return shouldDismiss({ offset: (to - from) * sign, velocity: velocity * sign, size, ratio })
 }

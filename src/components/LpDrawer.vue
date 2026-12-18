@@ -66,8 +66,8 @@ import type { DraftNoticeModel } from "../composables/useFormDraft"
 import LpScrollArea from "./LpScrollArea.vue"
 import { anyModalOpen, useModalLayer } from "./modalDepth"
 import { startPointerDrag } from "../composables/pointerDrag"
-import { createDragSession, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSession } from "../composables/gesture"
-import { anywhereLock, cssPx, ownsSideways, pullStarts, type PullFrom } from "./drawerPull"
+import { createDragSession, createVelocityTracker, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSession } from "../composables/gesture"
+import { anywhereLock, cssPx, ownsSideways, pullStarts, SHEET_CLOSE_RATIO, sheetCloses, type PullFrom } from "./drawerPull"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
 import { isElement, nodeWindow, useOutsideGuard, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
 
@@ -99,7 +99,10 @@ const props = withDefaults(
     handleOnly?: boolean
     /** Scale the [vaul-drawer-wrapper] background while open. */
     scaleBackground?: boolean
-    /** Drag fraction (0–1) past which a release dismisses. */
+    /**
+     * Drag fraction (0–1) past which a release dismisses. Default 0.25; a
+     * flick toward the edge closes from any distance.
+     */
     closeThreshold?: number
     /**
      * Auto-tag interactive descendants (input, textarea, select, button, links,
@@ -229,6 +232,7 @@ const props = withDefaults(
     side: "right",
     size: "sm",
     dismissible: true,
+    handle: undefined,
     noDragControls: true,
     edgeSize: 72,
     pullFrom: "edge",
@@ -718,6 +722,47 @@ const closeSwipe = {
     shut.value = 0
   },
 }
+// vaul drags a top or bottom sheet itself, but judges the release by the
+// average speed since the press, so a drag that rested and then flicked sprang
+// back; and a touch the browser cancels never reaches its release, leaving the
+// sheet hanging where the finger was. The kit follows the same pointer, closes
+// the sheet when the release says so, and settles a cancelled drag.
+const sheetSpeed = createVelocityTracker()
+let sheetDrag: { id: number; from: number; y: number; target: EventTarget | null } | null = null
+function settleSheet(event: PointerEvent, cancelled: boolean) {
+  const drag = sheetDrag
+  if (!drag || drag.id !== event.pointerId) return
+  sheetDrag = null
+  const panel = contentRef.value?.$el
+  if (!panel?.classList.contains("vaul-dragging") || !isSheet.value) return
+  const to = cancelled ? drag.y : event.clientY
+  const size = panel.getBoundingClientRect().height
+  const velocity = sheetSpeed.velocity(event.timeStamp).y
+  if (props.dismissible && !guarded.value && sheetCloses({ direction: dir.value as "top" | "bottom", from: drag.from, to, velocity, size, ratio: props.closeThreshold })) {
+    emit("update:open", false)
+  }
+  if (cancelled && isElement(drag.target)) {
+    const view = nodeWindow(drag.target)
+    drag.target.dispatchEvent(new view.PointerEvent("pointerup", { bubbles: true, clientX: event.clientX, clientY: to, pointerId: event.pointerId, pointerType: event.pointerType }))
+  }
+}
+const sheetRelease = {
+  onPointerdownCapture(event: PointerEvent) {
+    sheetDrag = null
+    if (!isSheet.value || props.snapPoints?.length || !event.isPrimary) return
+    sheetSpeed.reset()
+    sheetSpeed.add({ x: event.clientX, y: event.clientY }, event.timeStamp)
+    sheetDrag = { id: event.pointerId, from: event.clientY, y: event.clientY, target: event.target }
+  },
+  onPointermoveCapture(event: PointerEvent) {
+    if (sheetDrag?.id !== event.pointerId) return
+    sheetDrag.y = event.clientY
+    sheetSpeed.add({ x: event.clientX, y: event.clientY }, event.timeStamp)
+  },
+  onPointerupCapture: (event: PointerEvent) => settleSheet(event, false),
+  onPointercancelCapture: (event: PointerEvent) => settleSheet(event, true),
+}
+
 // Bound as attributes: they fall through to the panel and scrim elements,
 // which reka renders through a presence wrapper with no element of its own.
 const panelSwipe = createGesture(closeSwipe)
@@ -832,7 +877,7 @@ const guardOutside = useOutsideGuard()
     :snap-points="snapPoints"
     :handle-only="handleOnly || isHorizontal"
     :should-scale-background="scaleBackground"
-    :close-threshold="closeThreshold"
+    :close-threshold="closeThreshold ?? SHEET_CLOSE_RATIO"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <DrawerPortal :to="portalTo">
@@ -850,7 +895,7 @@ const guardOutside = useOutsideGuard()
         @close-auto-focus="dialogFocus.onCloseAutoFocus"
         @keydown="dialogFocus.onKeydown"
         ref="contentRef"
-        v-bind="{ ...panelAttrs, ...(description || $slots.description ? {} : { 'aria-describedby': undefined }), ...panelSwipe.handlers }"
+        v-bind="{ ...panelAttrs, ...(description || $slots.description ? {} : { 'aria-describedby': undefined }), ...panelSwipe.handlers, ...sheetRelease }"
         :class="panelClass"
         data-lp-drawer
         data-part="panel"
