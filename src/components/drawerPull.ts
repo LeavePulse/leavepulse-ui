@@ -9,11 +9,12 @@ import { shouldDismiss, type GesturePoint } from "../composables/gesture"
  * a swipe that starts there is the system's Back. A native wrapper that knows
  * the strip's width sets `--lp-gesture-inset-left` / `--lp-gesture-inset-right`
  * and the edge zone starts past it. `anywhere` gives up the edge altogether: a
- * clearly sideways pan from any point of the page opens the drawer.
+ * clearly sideways pan from any point of the page opens the drawer. `off` opens
+ * it by no pull at all.
  */
 
-/** Where a pull that opens the drawer may start. */
-export type PullFrom = "edge" | "anywhere"
+/** Where a pull that opens the drawer may start; `off` turns the pull off. */
+export type PullFrom = "edge" | "anywhere" | "off"
 
 /* An `anywhere` pull is sideways only past this travel, and by this much more than it is down. */
 export const ANYWHERE_SLOP = 10
@@ -25,7 +26,7 @@ export const ANYWHERE_RATIO = 1.5
  * `edgeSize` past it.
  */
 export function pullStarts(from: PullFrom, inward: number, edgeSize: number, inset: number): boolean {
-  if (inward < inset) return false
+  if (from === "off" || inward < inset) return false
   return from === "anywhere" || inward <= inset + edgeSize
 }
 

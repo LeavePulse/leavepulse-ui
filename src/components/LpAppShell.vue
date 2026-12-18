@@ -306,8 +306,9 @@ const props = withDefaults(
     safeArea?: boolean
     /**
      * Where a pull that opens the phone drawer may start: `"edge"` (the
-     * default) or `"anywhere"`, recommended on Android, whose Back gesture owns
-     * the screen's edge. Forwarded to LpSidebar's drawer; see LpDrawer.
+     * default), `"anywhere"`, recommended on Android, whose Back gesture owns
+     * the screen's edge, or `"off"` for no pull at all (an app that moves by
+     * its bottom bar). Forwarded to LpSidebar's drawer; see LpDrawer.
      */
     pullFrom?: PullFrom
     /** Tailwind breakpoint below which the #aside region is hidden. Defaults to `mobileBreakpoint`. */

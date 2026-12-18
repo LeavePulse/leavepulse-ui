@@ -287,6 +287,24 @@ test.describe("on an Android phone", () => {
     await touch("touchEnd", 380)
     await expect(page.getByRole("dialog")).toBeVisible()
   })
+
+  test("pullFrom off: neither a pull from the edge nor one across the page opens the drawer", async ({ page }) => {
+    await open(page, "pull=off")
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: 400 }] })
+    for (const start of [6, 150]) {
+      await touch("touchStart", start)
+      for (let x = start + 20; x <= 380; x += 20) {
+        await touch("touchMove", x)
+        await page.waitForTimeout(16)
+      }
+      await touch("touchEnd", 380)
+      await page.waitForTimeout(400)
+      await expect(page.getByRole("dialog")).toHaveCount(0)
+    }
+    await page.getByRole("button", { name: "Open menu" }).click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+  })
 })
 
 test("the aside is gone below its breakpoint", async ({ page }) => {

@@ -133,7 +133,9 @@ const props = withDefaults(
      * scrolling row, a slider, a swipe deck, a field) or inside
      * `[data-lp-no-edge-pull]`, and never while the page is still scrolling.
      * Both start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right`
-     * (0 unless a native wrapper sets them to the system's strip).
+     * (0 unless a native wrapper sets them to the system's strip). `"off"`:
+     * no pull opens the drawer, whatever `edgeOpen` says (a phone app that
+     * moves by its bottom bar alone).
      */
     pullFrom?: PullFrom
     /**
@@ -545,8 +547,10 @@ function panelPx(): number {
 const view = useView()
 const edgeWindow = () => viewWindow(view.value)
 
+const pulls = computed(() => props.edgeOpen && props.pullFrom !== "off")
+
 function edgeEnabled(): boolean {
-  if (!props.edgeOpen || !isHorizontal.value || props.open || handingOff.value) return false
+  if (!pulls.value || !isHorizontal.value || props.open || handingOff.value) return false
   const bp = props.edgeBreakpoint ? BREAKPOINT_PX[props.edgeBreakpoint] : null
   return bp === null || edgeWindow().innerWidth < bp
 }
@@ -819,7 +823,7 @@ function onTouchEnd(e: TouchEvent) {
 
 if (typeof document !== "undefined") {
   watch(
-    () => (props.edgeOpen && isHorizontal.value ? viewDocument(view.value) : null),
+    () => (pulls.value && isHorizontal.value ? viewDocument(view.value) : null),
     (on, _, onCleanup) => {
       if (!on) return
       const doc = viewDocument(view.value)
@@ -848,7 +852,7 @@ if (typeof document !== "undefined") {
 // toward 0 as peek → 1. Kept visible through the hand-off so the real drawer
 // can appear underneath without a flash.
 const previewStyle = computed(() => {
-  if (!props.edgeOpen || (props.open && !handingOff.value)) return { display: "none" }
+  if (!pulls.value || (props.open && !handingOff.value)) return { display: "none" }
   const off = (1 - peek.value) * 100
   const axis = dir.value === "right" ? off : -off
   return {
@@ -869,7 +873,7 @@ const guardOutside = useOutsideGuard()
   <!-- Edge-drag-to-open: a finger-following preview of the panel (with its
        real content, inert) and a scrim that darkens with the pull. Nothing
        overlays the screen edge, so taps there reach the page. -->
-  <template v-if="edgeOpen && isHorizontal">
+  <template v-if="pulls && isHorizontal">
     <div
       v-show="peeking || peek > 0"
       class="lp-scrim pointer-events-none fixed inset-0"

@@ -95,7 +95,7 @@ const props = withDefaults(
     mobileBreakpoint?: "sm" | "md" | "lg" | "xl"
     /** Let a pull from the left screen edge drag the mobile drawer open. */
     edgeOpen?: boolean
-    /** Where that pull may start: the edge, or anywhere on the page (Android); see LpDrawer's `pullFrom`. */
+    /** Where that pull may start: the edge, anywhere on the page (Android), or `"off"` for none; see LpDrawer's `pullFrom`. */
     pullFrom?: PullFrom
     /**
      * Draw a hairline rule between the #header (logo) and the nav. On by

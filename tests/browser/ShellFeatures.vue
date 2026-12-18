@@ -26,7 +26,7 @@ Object.assign(window, { shellFeatures: { path, bare } })
     :page-transition="params.has('fade')"
     :safe-area="params.has('safe')"
     :bare="bare"
-    :pull-from="params.has('pull') ? 'anywhere' : undefined"
+    :pull-from="params.has('pull') ? (params.get('pull') === 'off' ? 'off' : 'anywhere') : undefined"
     :header="params.get('header') === 'desktop' ? 'desktop' : params.get('header') === 'off' ? false : undefined"
     :bottom-nav="params.has('bottom')"
     :adaptive-nav="params.has('adaptive') ? { compactBelow: 'xl', contextNav: true } : undefined"

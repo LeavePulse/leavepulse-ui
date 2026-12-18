@@ -10,6 +10,11 @@ test("from the edge a pull starts within edgeSize past the system's strip", () =
   expect(pullStarts("edge", 105, 72, 32)).toBe(false)
 })
 
+test("off starts no pull anywhere", () => {
+  expect(pullStarts("off", 10, 72, 0)).toBe(false)
+  expect(pullStarts("off", 300, 72, 0)).toBe(false)
+})
+
 test("from anywhere a pull starts at any point past the system's strip", () => {
   expect(pullStarts("anywhere", 300, 72, 0)).toBe(true)
   expect(pullStarts("anywhere", 20, 72, 32)).toBe(false)

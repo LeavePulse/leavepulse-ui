@@ -1443,6 +1443,9 @@ useGesture(card, {
   the page opens the drawer, except on something that moves sideways itself (a
   scrolling row, a carousel, a slider, a swipe deck, a field,
   `[data-lp-no-edge-pull]`) or while the page is still scrolling.
+- `pullFrom="off"` turns the pull off: a phone app that moves by its bottom
+  bar alone has no drawer gesture to trip over, with no need to empty
+  `#sidebar` or hide More.
 
 `LpScrollStrip` is the row that scrolls sideways (tabs, chips, branch pills, a
 filmstrip) with its scrollbar hidden and still reachable with a mouse: a
