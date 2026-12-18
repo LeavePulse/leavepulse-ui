@@ -113,7 +113,6 @@ import {
   nodeTrail,
   rangeIds,
   renameProblem,
-  rowWindow,
   sortNodes,
   subtreeIds,
   topmostIds,
@@ -132,6 +131,7 @@ import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { useVirtualRows } from "../composables/useVirtualRows"
 import { useSpring } from "../composables/useSpring"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
 import { usePaintSelect } from "../composables/usePaintSelect"
@@ -648,14 +648,11 @@ function focusRow(id: string) {
     return
   }
   // A row out of the window has no element yet: bring it in, then reach for it.
-  scrollToRow(id)
-  void nextTick(() => focusRowElement(id))
+  const at = rows.value.findIndex((row) => row.node.id === id)
+  void windowed.scrollToIndex(at).then(() => focusRowElement(id))
 }
 
-// `virtual`: which rows exist, from the viewport's scroll position and height.
 const scrollArea = ref<{ viewportEl: HTMLElement | null } | null>(null)
-const scrollTop = ref(0)
-const viewportHeight = ref(0)
 // A big branch mounts the rows that show under its folder with its fold, and the rest a batch a frame.
 provide(FILE_TREE_VIEW_ROWS, (below) => {
   const viewport = scrollArea.value?.viewportEl
@@ -665,32 +662,18 @@ provide(FILE_TREE_VIEW_ROWS, (below) => {
   return Math.max(0, Math.ceil((bottom - from) / props.rowHeight))
 })
 
-useResizeObserver(
-  () => (props.virtual ? scrollArea.value?.viewportEl : null),
-  (_, el) => {
-    viewportHeight.value = el.clientHeight
-  },
-  { immediate: true },
-)
-
-function onScroll(event: Event) {
-  if (props.virtual) scrollTop.value = (event.target as HTMLElement).scrollTop
-}
-
-function scrollToRow(id: string) {
-  const viewport = scrollArea.value?.viewportEl
-  const at = rows.value.findIndex((row) => row.node.id === id)
-  if (!viewport || at < 0) return
-  const top = at * props.rowHeight
-  const bottom = top + props.rowHeight
-  if (top < viewport.scrollTop) viewport.scrollTop = top
-  else if (bottom > viewport.scrollTop + viewport.clientHeight) viewport.scrollTop = bottom - viewport.clientHeight
-  scrollTop.value = viewport.scrollTop
-}
+// `virtual`: which rows exist. Rows sit at their own offsets rather than between spacers.
+const windowed = useVirtualRows({
+  count: () => rows.value.length,
+  key: (index) => rows.value[index]?.node.id ?? String(index),
+  rowHeight: () => (props.virtual ? props.rowHeight : undefined),
+  overscan: OVERSCAN_ROWS,
+  list: () => root.value,
+})
 
 /** The rows to mount. The focused one stays out of view too: it holds the tab stop. */
 const mountedRows = computed(() => {
-  const { start, end } = rowWindow(scrollTop.value, viewportHeight.value, props.rowHeight, rows.value.length, OVERSCAN_ROWS)
+  const { start, end } = windowed.range.value
   const mounted: { row: (typeof rows.value)[number]; index: number }[] = []
   for (let index = start; index < end; index++) mounted.push({ row: rows.value[index], index })
   const focused = rows.value.findIndex((row) => row.node.id === focusedId.value)
@@ -1511,7 +1494,7 @@ const { class: emptyClass } = useMergedAttrs(() => ui.value.empty)
       :class="ui.empty || undefined"
       data-part="empty"
     />
-    <LpScrollArea v-else ref="scrollArea" :class="ui.scroller" data-part="scroller" @scroll="onScroll">
+    <LpScrollArea v-else ref="scrollArea" :class="ui.scroller" data-part="scroller">
       <div ref="content" class="relative min-w-0">
       <!-- Under the rows (earlier in the DOM, the rows positioned after it). -->
       <div
@@ -1539,13 +1522,13 @@ const { class: emptyClass } = useMergedAttrs(() => ui.value.empty)
             v-for="{ row, index: at } in mountedRows"
             :key="row.node.id"
             class="absolute inset-x-0 top-0"
-            :style="{ height: `${rowHeight}px`, transform: `translateY(${at * rowHeight}px)` }"
+            :style="{ transform: `translateY(${at * rowHeight}px)` }"
             :node="row.node"
             :depth="row.depth"
             flat
             :set-size="row.setSize"
             :pos-in-set="row.posInSet"
-            v-bind="rowProps"
+            v-bind="{ ...rowProps, ...windowed.rowAttrs(at) }"
             :row-slot="$slots.row"
             v-on="rowEvents"
           />

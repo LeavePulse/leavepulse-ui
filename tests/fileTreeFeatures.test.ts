@@ -9,7 +9,6 @@ import {
   rangeIds,
   renameProblem,
   renameSelectionEnd,
-  rowWindow,
   topmostIds,
   withLoadedChildren,
   type FileNode,
@@ -91,13 +90,6 @@ test("flat rows carry depth and their place among siblings", () => {
   expect([lazy.depth, lazy.posInSet, lazy.setSize]).toEqual([1, 1, 3])
   expect(rows[5].posInSet).toBe(3)
   expect(flattenVisible([], new Set(), true)).toEqual([])
-})
-
-test("the row window clamps at both ends and overscans", () => {
-  expect(rowWindow(0, 280, 28, 1000, 5)).toEqual({ start: 0, end: 15 })
-  expect(rowWindow(2800, 280, 28, 1000, 5)).toEqual({ start: 95, end: 115 })
-  expect(rowWindow(1e6, 280, 28, 1000, 5)).toEqual({ start: 1000, end: 1000 })
-  expect(rowWindow(-10, 0, 28, 0, 5)).toEqual({ start: 0, end: 0 })
 })
 
 test("a range runs either way, skips locked rows and survives a lost anchor", () => {

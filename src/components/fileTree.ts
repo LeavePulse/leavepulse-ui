@@ -5,7 +5,6 @@
  */
 
 import type { InjectionKey, Ref } from "vue"
-import { clamp } from "../composables/clamp"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { formatBytes } from "./format"
 import { foldText } from "./tableFilter"
@@ -487,22 +486,6 @@ export function flattenVisible(nodes: FileNode[], open: ReadonlySet<string>, sor
   }
   walk(nodes, 0)
   return rows
-}
-
-export interface RowWindow {
-  /** First row to render, and one past the last. */
-  start: number
-  end: number
-}
-
-/** Which rows a scroll position shows, with `overscan` extra on each side. */
-export function rowWindow(scrollTop: number, viewport: number, rowHeight: number, total: number, overscan: number): RowWindow {
-  const first = Math.floor(Math.max(0, scrollTop) / rowHeight)
-  const count = Math.ceil(Math.max(0, viewport) / rowHeight)
-  return {
-    start: clamp(first - overscan, 0, total),
-    end: Math.min(total, first + count + overscan),
-  }
 }
 
 /** Ids between two rows, inclusive, in row order; locked rows are left out. */
