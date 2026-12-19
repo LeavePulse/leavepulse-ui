@@ -42,6 +42,11 @@ export type SidebarLabels = {
   pinned: string
   pin: string
   unpin: string
+  /** A pinned page's menu: move it within the pinned pages. */
+  pinUp: string
+  pinDown: string
+  /** The empty place a page is dropped on to pin it. */
+  dropToPin: string
   expand: string
   compact: string
   expandRail: string
@@ -263,6 +268,9 @@ const text = useLabels<SidebarLabels>(
     pinned: "Pinned",
     pin: "Pin to top",
     unpin: "Unpin",
+    pinUp: "Move up",
+    pinDown: "Move down",
+    dropToPin: "Drop here to pin",
     expand: "Show the pages under it",
     compact: "Collapse the sidebar",
     expandRail: "Expand the sidebar",
@@ -519,6 +527,14 @@ function togglePin(id: string) {
   if (props.pinned === undefined) ownPinned.value = next
   emit("update:pinned", next)
 }
+/* A page dropped among the pinned ones, or moved there from its menu: pinned in front of `before`, at the end without one. */
+function movePin(id: string, before: string | null) {
+  const rest = pinnedIds.value.filter((k) => k !== id)
+  const at = before === null ? -1 : rest.indexOf(before)
+  const next = at < 0 ? [...rest, id] : [...rest.slice(0, at), id, ...rest.slice(at)]
+  if (props.pinned === undefined) ownPinned.value = next
+  emit("update:pinned", next)
+}
 
 function activate(item: SidebarItem) {
   if (item.disabled) return
@@ -615,6 +631,7 @@ const navBinds = computed(() => ({
   onActivate: activate,
   onToggleSection: toggleSection,
   onTogglePin: togglePin,
+  onMovePin: movePin,
 }))
 const searchField = computed(() => ({
   size: "sm" as const,

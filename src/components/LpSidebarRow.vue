@@ -63,6 +63,8 @@ const props = withDefaults(
     rowClass?: string
     /** The sidebar's `ui.pill`, merged over the active marker's own. */
     pillClass?: string
+    /** The row can be picked up and dropped by this key (pinned pages and pages to pin, see useDragDrop). */
+    dragKey?: string
     /**
      * Classes for the row's parts: root (the box holding the row and its
      * toggle), row (the link or button), pill (the active marker), progress
@@ -205,6 +207,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
           :aria-disabled="item.disabled || undefined"
           :aria-label="compact ? item.label : undefined"
           data-lp-nav-row
+          :data-drag-key="dragKey"
           :aria-keyshortcuts="item.hotkey"
           :aria-busy="item.busy ? true : undefined"
           :data-lp-nav-nested="nested || undefined"

@@ -51,5 +51,3 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Ideas
 
-- **Reorder pins** by dragging within the pinned block, and pin by dragging a
-  row into it.

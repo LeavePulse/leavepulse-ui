@@ -635,6 +635,8 @@ The page structure it was drawn with, usable under any look:
   search at the top of its menu, matching each option's `keywords`.
 - Menus: `search` on LpDropdownMenu or on an item with `children` puts a search
   field at the top of the panel or submenu, matching labels and `keywords`.
+- `LpSidebar pinnable`: pins reorder by dragging and from the row's menu, and a
+  page dragged into the pinned block is pinned there.
 - `LpInsight`: a conclusion with its one action.
 - `LpRatingSummary`: the average, stars and a bar per score.
 - `LpChart bar-style="soft"`: rounded bars without grid or y axis, `future`
