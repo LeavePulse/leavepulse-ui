@@ -33,11 +33,5 @@ entry is deleted, not ticked: the commit says what changed.
   there, but every touch test drives the finger through Chromium's DevTools
   protocol (`Input.dispatchTouchEvent`) and fails or skips in WebKit, so
   touch on WebKit is still checked only by hand.
-- **Full screen in headless Firefox.** `tests/browser/videoPlayer.pw.ts` "a fitted player in full
-  screen fills the screen instead of going black" fails under headless Firefox (it did before the 0.115
-  video work too) and passes in Chromium. Either headless Firefox does not size the full-screen element
-  like a headed one, or the fitted player misreads its box there; check in a headed Firefox before
-  deciding which.
-
 ## Ideas
 

@@ -151,9 +151,14 @@ test("a fitted player in full screen fills the screen instead of going black", a
   await fitted.hover()
   await fitted.getByRole("button", { name: "Full screen" }).click()
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
-  const box = await fitted.locator("video").first().boundingBox()
-  expect(box?.width).toBe(1000)
-  expect(box?.height).toBe(800)
+  await expect
+    .poll(() =>
+      fitted.locator("video").first().evaluate((video) => {
+        const { width, height } = video.getBoundingClientRect()
+        return width > 0 && width === innerWidth && height === innerHeight
+      }),
+    )
+    .toBe(true)
 })
 
 test("a pause leaves the bar where it was drawn while the picture slows to rest", async ({ page }) => {
