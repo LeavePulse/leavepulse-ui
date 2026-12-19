@@ -24,6 +24,7 @@ test("a header action leaving fades where it stood", async ({ page }) => {
         const ghost = [...bar.querySelectorAll("[data-lp-shift-ghost]")].find((el) => el.textContent?.includes("New rack"))
         if (!ghost) return
         observer.disconnect()
+        for (const fade of ghost.getAnimations()) fade.currentTime = 0
         const box = ghost.getBoundingClientRect()
         resolve({ x: box.x, y: box.y })
       }).observe(bar, { childList: true, subtree: true })

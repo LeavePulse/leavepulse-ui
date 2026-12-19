@@ -34,8 +34,14 @@ test("loading example reserves the content and action geometry", async ({ page }
     return { x, y, width, height }
   })
   await expect(button).toHaveAttribute("aria-busy", "true")
-  // The example frame lays out after it mounts: read the box only once it stands
-  // still, or the "before" is a row that has not placed its button yet.
+  await expect
+    .poll(() =>
+      button.evaluate(el => {
+        const row = getComputedStyle(el.parentElement!)
+        return [row.display, row.justifyContent, row.height].join(" ")
+      }),
+    )
+    .toBe("flex space-between 40px")
   await settledBox(button)
   const before = await rect()
   await frame.getByRole("switch", { name: "Loading", exact: true }).click()

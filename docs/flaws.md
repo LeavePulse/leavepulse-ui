@@ -6,19 +6,6 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
-- **`shift.pw.ts` › "a header action leaving fades where it stood" failed
-  once on CI** (run for 80c5bd6): the ghost was first seen 8 px from where
-  the action stood, at the test's limit of under 8; the rerun passed, and 20
-  local runs passed. The page's MutationObserver reads the ghost a frame or two
-  into its fade on a slow runner. Read its place from the clone's own style
-  (it is placed there, then animated) rather than its box, or widen the limit.
-
-- **`patterns.pw.ts` › "loading example reserves the content and action
-  geometry" fails on CI now and then:** the action button is caught at x 16
-  instead of 707 for one read, then the rerun passes. It failed on both the
-  v0.77.0 and v0.77.1 runs and never locally against the preview. Likely the
-  button is measured mid-mount of the example frame, before the row lays out.
-
 - **`LpTopologyCanvas` and its parts, found redrawing control-panel's
   network map:**
   - `LpWaypointEdge` does not declare Vue Flow's edge props, so Vue warns in
@@ -71,12 +58,6 @@ entry is deleted, not ticked: the commit says what changed.
 - **WebKit was not run locally for the gesture and strip tests** (Playwright's
   WebKit does not start on this machine); CI's nightly cross-browser run is the
   first to see them there.
-- **Palette browser tests flake on CI runners** (18.11.2026): `palette.pw.ts` "an edited value
-  invalidates an in-flight prompt validation" and "table rows reuse the original row actions"
-  each failed once on CI (element not found within 5 s) and pass locally every time, 8 of 8
-  repeats included. Both wait on a debounced async step; the slower runner misses the window.
-  A rerun passes. Worth making them wait on the state they assert instead of a fixed timeout.
-
 - **Full screen in headless Firefox.** `tests/browser/videoPlayer.pw.ts` "a fitted player in full
   screen fills the screen instead of going black" fails under headless Firefox (it did before the 0.115
   video work too) and passes in Chromium. Either headless Firefox does not size the full-screen element
