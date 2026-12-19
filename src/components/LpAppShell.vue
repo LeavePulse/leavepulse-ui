@@ -102,7 +102,7 @@ import type { PageMenuItems } from "../composables/pageMenu"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpShift from "./LpShift.vue"
 import ScrollStripButtons from "./ScrollStripButtons.vue"
-import { STRIP_BUTTON } from "./scrollStrip"
+import { STRIP_BUTTON_BESIDE } from "./scrollStrip"
 import LpBreadcrumbs, { type Crumb } from "./LpBreadcrumbs.vue"
 import LpSidebar from "./LpSidebar.vue"
 import type { AppContext, SidebarItem, SidebarSection, SidebarSize } from "./sidebar"
@@ -118,7 +118,9 @@ const BACK_TO_TOP_AFTER_PX = 600
 // The header actions scroll sideways on a narrow bar; a mouse reaches the ones
 // past the edge with the wheel, a drag or the edge buttons a hover shows, and
 // the clipped edge fades. They are an LpShift, which eases its own width, so
-// they take the strip's composable and its buttons rather than its frame.
+// they take the strip's composable and its buttons rather than its frame. The
+// buttons sit in the flow beside the strip, overlapping it, since the header's
+// boxes stay out of positioning (content centres on the whole bar).
 const headerActions = ref<{ $el: HTMLElement } | null>(null)
 /* From md the actions overflow visibly (a badge hangs over the bar's edge) and never scroll: no fade, wheel or drag there. */
 const actionsScroll = useMediaQuery("(max-width: 47.99rem)")
@@ -1317,7 +1319,8 @@ const backToTopClass = computed(() =>
              actions now cap at two thirds of the bar and scroll within it,
              so the title keeps a third and every button stays reachable; a
              trail below md holds room for itself whole, up to 60% of the bar. -->
-        <div class="group/strip relative -my-1.5 -mr-1.5 ml-auto flex min-w-0 max-w-[66%] shrink md:my-0 md:mr-0 md:max-w-none md:shrink-0">
+        <div class="group/strip -my-1.5 -mr-1.5 ml-auto flex min-w-0 max-w-[66%] shrink md:my-0 md:mr-0 md:max-w-none md:shrink-0">
+          <ScrollStripButtons v-if="actionsScroll" :strip="actionStrip" buttons="auto" :button-class="STRIP_BUTTON_BESIDE" :side="-1" />
           <LpShift
             ref="headerActions"
             axis="width"
@@ -1330,7 +1333,7 @@ const backToTopClass = computed(() =>
           >
             <slot name="header-actions" />
           </LpShift>
-          <ScrollStripButtons v-if="actionsScroll" :strip="actionStrip" buttons="auto" :button-class="STRIP_BUTTON" />
+          <ScrollStripButtons v-if="actionsScroll" :strip="actionStrip" buttons="auto" :button-class="STRIP_BUTTON_BESIDE" :side="1" />
         </div>
         </slot>
         <!-- Centred against the whole bar, not between the title and the

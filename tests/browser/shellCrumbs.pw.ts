@@ -38,7 +38,7 @@ for (const path of ["segmented", "qr-scanner"]) {
     await expect(last).toBeVisible()
     await page.waitForTimeout(600)
     for (const node of await last.locator("*").all()) expect(await cut(node)).toBe(false)
-    const strip = header.locator(":scope > [data-part=actions]")
+    const strip = header.locator(":scope > div > [data-part=actions]")
     expect(await strip.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     const edge = (await strip.boundingBox())!
     for (const child of await strip.locator(":scope > *").all()) {
