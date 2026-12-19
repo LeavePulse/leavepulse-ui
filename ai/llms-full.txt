@@ -547,6 +547,15 @@ Every option below is off until asked for, and the shell's markup without
 them is what it always was: `headerCollapse`, `backToTop`, `density`,
 `pageTransition`, `safeArea`, the #aside region and `adaptiveNav`.
 
+A phone held sideways (PHONE_LANDSCAPE_QUERY) has about 360px of height, and
+a bottom bar takes a large share of it. There `bottomNav` stands its pages up
+as a rail on the rail's side, as native apps do: icons over short labels,
+the current page marked, "More" last, clear of the notch and the system's
+Back strip. The page gets the bar's height back and gives the rail its
+width; turned back upright, the bar returns. Either way the arrival slides in
+from its edge while the page eases into the room. `bottomNavLandscape="bar"`
+keeps the bar.
+
 Props:
 - items?: SidebarItem[] — Flat items, or sections for grouped nav. Forwarded to LpSidebar.
 - sections?: SidebarSection[]
@@ -586,6 +595,7 @@ Props:
 - hints?: { unreadNews: (page?: string | undefined) => readonly unknown[]; } — The app's hint system; rows with a `hintPage` show unread news as a dot. Forwarded to LpSidebar.
 - bottomNav?: number | boolean | string[] — On phones, the main pages along the bottom instead of the burger, with "More" for the rest (it opens the drawer). `true` takes the first four pages, a number that many, a list of ids those pages. Top-level pages only: an id from `children` is ignored, and such a page stays behind "More".
 - bottomMore?: boolean | "auto" = "auto" — The bottom bar's "More", which opens the drawer. `"auto"`: only when the drawer holds something the bar does not: a page or sub-page left out of it, or the #sidebar-footer, #sidebar-actions, the context switcher or an app's own #sidebar. `true` or `false` forces it.
+- bottomNavLandscape?: "rail" | "bar" = "rail" — Where `bottomNav` goes on a phone held sideways (PHONE_LANDSCAPE_QUERY). `"rail"` (the default): a column of the same pages on the rail's side, so the short screen keeps its height for the page. `"bar"`: the bar stays along the bottom, for an app whose landscape is laid out around it.
 - headerCollapse?: boolean — The header leaves as the page scrolls down and returns on the way up, giving a small screen its height back. A keyboard user tabbing into it brings it back too. A full-bleed page owns its scrolling, so the header stays there.
 - backToTop?: number | boolean — A button back to the top of a long page; a number sets how far down it appears, in px.
 - density?: ShellDensity — How tight the page sits in main. Unset keeps the shell's own padding.
@@ -1013,6 +1023,13 @@ icon, and a light tile under it moves on two springs (useJellyPill),
 stretching over the old and new page before it lands with a small wobble.
 The tile follows the opening label as it goes, so the two move together.
 
+`orientation="vertical"` stands the same pages up as a rail on the screen's
+`edge`, for a phone held sideways, where a bar along the bottom eats a large
+share of a 360px height: each page its icon over a short label, the current
+one marked by a tile behind its icon that slides between them, "More" last.
+The rail keeps clear of the notch and the system's Back strip. LpAppShell
+switches its bar to it by itself.
+
 Props:
 - items: SidebarItem[]
 - modelValue?: string — Active page id. Ignored when `isActive` is given.
@@ -1027,6 +1044,8 @@ Props:
 - ui?: Partial<Record<BottomNavPart, string>> — Classes for the parts: bar, item, marker (the sliding bar over the current page).
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key on an entry), headed by the entry: Open, Open in new tab and Copy link for a page that is a link, Open for one that is a button. False leaves the browser's own menu.
 - menuItems?: MenuExtras<SidebarItem | null> — The app's own items, below the entry's: a list, or a function of the entry (null for "More").
+- orientation?: "horizontal" | "vertical" = "horizontal" — `"vertical"`: a rail on the screen's side edge in place of the bar along the bottom.
+- edge?: "left" | "right" = "left" — The edge a vertical rail stands on, whose safe area it keeps clear of.
 
 Events: select [item: SidebarItem]; more []
 
@@ -2863,7 +2882,7 @@ Props:
 - format?: TimeFormat = "auto" — `auto` is a clock under an hour and units above it.
 - places?: number = 2 — Units format: how many places to keep ("2d 3h" is 2).
 - paused?: boolean — Freeze the count. A `seconds` countdown resumes where it stopped; a `to` countdown is tied to a real moment, so it resumes at the true time left.
-- progress?: "ring" | "bar" — Draw the time left as a ring around the digits, or a bar under them.
+- progress?: "bar" | "ring" — Draw the time left as a ring around the digits, or a bar under them.
 - ringSize?: number = 56 — Ring only: outer diameter in px.
 - urgentAt?: number — Seconds left at which it turns danger: the end is close enough to act on.
 - announce?: boolean | number[] = true — Announce the time left at these marks (ms remaining) and at the end. `false` keeps it silent apart from what the timer role itself offers.
@@ -8362,7 +8381,7 @@ Props:
 - dangerAt?: number = 0.9 — `auto` tone: the fill fraction, 0–1, where it turns danger.
 - title?: string — Bar only: a name for what is being measured, printed above the bar. With `caption` it forms the "CPU … 42%" header a usage row wants.
 - caption?: string | boolean = undefined — Bar only: the reading, printed opposite `title`. `true` prints the rounded percentage; a string says it in the units that matter ("23 GB / 64 GB"), which a percentage alone cannot.
-- variant?: "ring" | "bar" | "ascii" — `bar` (default) fills horizontally; `ring` draws a dial; `ascii` prints the bar as monospace block characters, `████▌░░░`, for terminal-styled pages and logs where a drawn bar would look out of place.
+- variant?: "bar" | "ring" | "ascii" — `bar` (default) fills horizontally; `ring` draws a dial; `ascii` prints the bar as monospace block characters, `████▌░░░`, for terminal-styled pages and logs where a drawn bar would look out of place.
 - cells?: number = 20 — Ascii only: how many character cells the bar is wide.
 - size?: number = 44 — Ring only: outer diameter in px.
 - thickness?: number = 4 — Ring only: stroke width in px.

@@ -1087,6 +1087,17 @@
     "description": "The bottom bar's \"More\", which opens the drawer. `\"auto\"`: only when the\ndrawer holds something the bar does not: a page or sub-page left out of\nit, or the #sidebar-footer, #sidebar-actions, the context switcher or an\napp's own #sidebar. `true` or `false` forces it."
    },
    {
+    "name": "bottomNavLandscape",
+    "type": "\"rail\" | \"bar\" | undefined",
+    "required": false,
+    "default": "\"rail\"",
+    "description": "Where `bottomNav` goes on a phone held sideways (PHONE_LANDSCAPE_QUERY).\n`\"rail\"` (the default): a column of the same pages on the rail's side,\nso the short screen keeps its height for the page. `\"bar\"`: the bar\nstays along the bottom, for an app whose landscape is laid out around it.",
+    "choices": [
+     "rail",
+     "bar"
+    ]
+   },
+   {
     "name": "headerCollapse",
     "type": "boolean | undefined",
     "required": false,
@@ -2138,6 +2149,28 @@
     "type": "MenuExtras<SidebarItem | null> | undefined",
     "required": false,
     "description": "The app's own items, below the entry's: a list, or a function of the entry (null for \"More\")."
+   },
+   {
+    "name": "orientation",
+    "type": "\"horizontal\" | \"vertical\" | undefined",
+    "required": false,
+    "default": "\"horizontal\"",
+    "description": "`\"vertical\"`: a rail on the screen's side edge in place of the bar along the bottom.",
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "name": "edge",
+    "type": "\"left\" | \"right\" | undefined",
+    "required": false,
+    "default": "\"left\"",
+    "description": "The edge a vertical rail stands on, whose safe area it keeps clear of.",
+    "choices": [
+     "left",
+     "right"
+    ]
    }
   ],
   "events": [
@@ -5727,12 +5760,12 @@
    },
    {
     "name": "progress",
-    "type": "\"ring\" | \"bar\" | undefined",
+    "type": "\"bar\" | \"ring\" | undefined",
     "required": false,
     "description": "Draw the time left as a ring around the digits, or a bar under them.",
     "choices": [
-     "ring",
-     "bar"
+     "bar",
+     "ring"
     ]
    },
    {
@@ -15510,12 +15543,12 @@
    },
    {
     "name": "variant",
-    "type": "\"ring\" | \"bar\" | \"ascii\" | undefined",
+    "type": "\"bar\" | \"ring\" | \"ascii\" | undefined",
     "required": false,
     "description": "`bar` (default) fills horizontally; `ring` draws a dial; `ascii` prints\nthe bar as monospace block characters, `████▌░░░`, for terminal-styled\npages and logs where a drawn bar would look out of place.",
     "choices": [
-     "ring",
      "bar",
+     "ring",
      "ascii"
     ]
    },
