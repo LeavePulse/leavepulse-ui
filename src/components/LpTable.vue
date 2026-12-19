@@ -2344,6 +2344,10 @@ usePaletteCommands(() => {
             </button>
             </LpContextMenu>
             <template v-else><slot :name="`header-${col.key}`" :column="col">{{ col.label }}</slot></template>
+            <!-- On touch the funnel stands a gap away from the sort button
+                 and answers a band about twice its size that reaches into
+                 that gap only halfway and stays inside the cell's padding, so
+                 a thumb finds it and the sort button keeps every tap of its own. -->
             <LpPopover
               v-if="col.filterable"
               align="start"
@@ -2353,8 +2357,8 @@ usePaletteCommands(() => {
               <template #trigger>
                 <button
                   type="button"
-                  class="ml-0.5 inline-grid size-5 place-items-center rounded-small align-middle outline-none transition-colors duration-fast hover:bg-surface-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-                  :class="hiddenValues[col.key]?.size ? 'text-brand' : 'opacity-60'"
+                  class="ml-0.5 inline-grid size-5 place-items-center rounded-small align-middle outline-none transition-colors duration-fast hover:bg-surface-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:relative pointer-coarse:ml-3 pointer-coarse:after:absolute pointer-coarse:after:-left-1.5 pointer-coarse:after:-right-2.5 pointer-coarse:after:content-['']"
+                  :class="[hiddenValues[col.key]?.size ? 'text-brand' : 'opacity-60', density === 'compact' ? 'pointer-coarse:after:-inset-y-1.5' : 'pointer-coarse:after:-inset-y-2.5']"
                   :aria-label="text.filterColumn.replace('{column}', col.label)"
                   :data-lp-filter="col.key"
                 >

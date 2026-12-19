@@ -12,9 +12,10 @@ entry is deleted, not ticked: the commit says what changed.
   undelivered notifications", is ignored now (`RESIZE_LOOP` in
   `tests/browser/fixtures.ts`); what is left needs a fresh nightly run to see
   and then fixing or marking, so a new failure stands out.
-- **The phone pass left open items.** LpTable's column filter funnel is 20px,
-  and a wider hit area would take taps from the header sort button beside it.
-  None of the kit has been tried on a real iPhone or Android.
+- **None of the kit has been tried on a real iPhone or Android.** The phone
+  pass was done in emulation (Playwright's touch and mobile viewports); the
+  wider touch targets (LpTable's column filter funnel among them) still want a
+  check under a real finger.
 
 - **Two gestures are still the libraries', not the kit's.** Bottom and top
   sheets (`LpDrawer` with `direction="bottom"`/`"top"`) drag to close and snap

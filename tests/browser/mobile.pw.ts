@@ -256,6 +256,32 @@ test.describe("fingertip targets", () => {
     expect((await reach(segment)).slice(0, 2)).toEqual([true, true])
   })
 
+  test("a column's filter funnel answers a thumb around it and leaves the sort button beside it its own", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=table&part=shrink")
+    const funnel = page.locator("th [data-lp-filter=site]")
+    await expect(funnel).toBeVisible()
+    const hits = await funnel.evaluate((el) => {
+      el.scrollIntoView({ block: "center" })
+      const box = el.getBoundingClientRect()
+      const cx = box.left + box.width / 2
+      const cy = box.top + box.height / 2
+      const sort = el.closest("th")!.querySelector("button")!
+      const sortBox = sort.getBoundingClientRect()
+      const at = (x: number, y: number) => {
+        const hit = document.elementFromPoint(x, y)
+        return hit === el || el.contains(hit) ? "funnel" : hit === sort || sort.contains(hit) ? "sort" : "other"
+      }
+      return {
+        size: [box.width, box.height],
+        around: [at(cx, cy - 18), at(cx, cy + 18), at(cx + 16, cy), at(cx - 14, cy)],
+        sort: [at(sortBox.right - 2, sortBox.top + sortBox.height / 2), at(sortBox.left + sortBox.width / 2, sortBox.top + sortBox.height / 2)],
+      }
+    })
+    expect(hits.size).toEqual([20, 20])
+    expect(hits.around).toEqual(["funnel", "funnel", "funnel", "funnel"])
+    expect(hits.sort).toEqual(["sort", "sort"])
+  })
+
   test("a slider takes a tap that lands just above its thin track", async ({ page }) => {
     await page.goto("/tests/browser/?scenario=mobile")
     const root = page.locator("[data-test-slider] [data-orientation]").first()
