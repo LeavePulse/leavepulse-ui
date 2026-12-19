@@ -59,12 +59,6 @@ entry is deleted, not ticked: the commit says what changed.
   (`kind: "field"` with a slot for the control and a chip text from the app)
   would put them in the menu and still give them a chip.
 
-- **`LpTabs` has no vertical orientation.** A master-detail page with a list
-  of sections on the left (BotEco panel: branches with modules, an alert dot
-  and a fill count per row, a pill strip of the same on phones) builds its own
-  `role="tablist"` on `useRovingFocus`. `orientation="vertical"` with the
-  `#tab` slot and the same keyboard and indicator would cover it.
-
 - **`LpFilterBar` option menus cannot be searched.** A filter with a few
   hundred options (the journal's "Action" with synonyms per option) has to
   stay a searchable `LpSelect` beside the bar. Options with `keywords` and a

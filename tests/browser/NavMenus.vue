@@ -11,6 +11,12 @@ const tabs = ref([
   { value: "three", label: "Three" },
 ])
 const tab = ref("one")
+const section = ref("support")
+const sections = [
+  { value: "support", label: "Support", badge: 4 },
+  { value: "events", label: "Events", dot: true },
+  { value: "media", label: "Media" },
+]
 const alertShown = ref(true)
 const step = ref(1)
 const steps = [{ label: "Account" }, { label: "Plan" }, { label: "Pay" }]
@@ -33,6 +39,9 @@ function closeTab(value: string) {
       <LpTabs v-model="tab" :items="tabs" closable @close="closeTab" />
       <p data-testid="tabs">{{ tabs.map((t) => t.value).join(",") }}</p>
     </div>
+    <LpTabs v-model="section" :items="sections" orientation="vertical" horizontal-below="md" label="Branches" data-testid="vertical-tabs">
+      <template #panel="{ value }"><p data-testid="section-panel">{{ value }}</p></template>
+    </LpTabs>
     <LpAlert v-if="alertShown" title="Saved" dismissible data-testid="alert" @dismiss="alertShown = false">All changes are stored.</LpAlert>
     <div>
       <LpStepper v-model:current="step" :steps="steps" data-testid="stepper" />

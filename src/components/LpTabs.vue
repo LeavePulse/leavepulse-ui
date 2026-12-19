@@ -28,6 +28,7 @@ import { Motion } from "motion-v"
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui"
 import { computed, nextTick, onMounted, ref, useId, useSlots, watch, type FunctionalComponent } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { useMediaQuery } from "../composables/useMediaQuery"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import { useStepHistory } from "../composables/useOverlayHistory"
@@ -134,12 +135,37 @@ const props = withDefaults(
      * take the width they are given (in a flex row, give them `flex-1 min-w-0`).
      */
     overflow?: "scroll" | "more"
+    /**
+     * `vertical` stacks the tabs in a column with the panel beside it: the
+     * list of sections of a master-detail page. Up and Down move between them
+     * (Home and End jump), the marker slides along the column (a bar at its
+     * start edge under "underline"), and the `#tab` slot draws each row, so a
+     * row can carry its own count or dot. A count sits at the row's end.
+     * "bottom" stays a horizontal bar, and the jelly marker slides here.
+     */
+    orientation?: "horizontal" | "vertical"
+    /**
+     * With `orientation="vertical"`: narrower than this (px, or a breakpoint:
+     * sm 640, md 768, lg 1024) the column turns back into the horizontal strip
+     * above the panel, as a phone has no room for a column beside it.
+     */
+    horizontalBelow?: number | "sm" | "md" | "lg"
     labels?: Partial<TabsLabels>
   }>(),
-  { variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined, pill: undefined, closable: false, overflow: "scroll" },
+  { orientation: "horizontal", variant: "contained", accent: false, block: false, hoverFollow: true, compact: false, history: undefined, pill: undefined, closable: false, overflow: "scroll" },
 )
 
 const bottom = computed(() => props.variant === "bottom")
+
+const BREAKPOINTS = { sm: 640, md: 768, lg: 1024 } as const
+const narrow = useMediaQuery(
+  props.horizontalBelow === undefined
+    ? "not all"
+    : `(max-width: ${(typeof props.horizontalBelow === "number" ? props.horizontalBelow : BREAKPOINTS[props.horizontalBelow]) - 0.02}px)`,
+)
+const vertical = computed(() => props.orientation === "vertical" && !bottom.value && !narrow.value)
+/* In a column a tab's count sits at the row's end, the counts lined up under each other. */
+const VERTICAL_FACE = { badge: "ms-auto" }
 
 /*
  * Content at the end of the row (a filter, an action, a status): the tabs and
@@ -204,7 +230,7 @@ watch(
 const MORE = "__lp-more"
 const MORE_GAP = 4
 const TRAILING_GAP = 12
-const more = computed(() => props.overflow === "more" && !bottom.value)
+const more = computed(() => props.overflow === "more" && !bottom.value && !vertical.value)
 const rootRef = ref<{ $el: HTMLElement } | null>(null)
 const measure = ref<HTMLElement | null>(null)
 const shown = ref(Number.POSITIVE_INFINITY)
@@ -257,7 +283,7 @@ const strip = ref<InstanceType<typeof LpScrollStrip> | null>(null)
 const Passthrough: FunctionalComponent = (_, { slots }) => slots.default?.()
 const list = ref<{ $el: HTMLElement } | null>(null)
 function revealActive(smooth: boolean) {
-  if (bottom.value) return
+  if (bottom.value || vertical.value) return
   strip.value?.reveal(list.value?.$el?.querySelector('[data-state="active"]'), { smooth })
 }
 watch(current, () => void nextTick(() => revealActive(true)))
@@ -270,7 +296,7 @@ useResizeObserver(() => strip.value?.scroller, () => revealActive(false))
  * which a drag swallows; the keyboard still selects as focus moves.
  */
 function holdMousePick(event: MouseEvent) {
-  if (event.button !== 0 || event.ctrlKey || bottom.value) return
+  if (event.button !== 0 || event.ctrlKey || bottom.value || vertical.value) return
   if (!isHTMLElement(event.target) || !event.target.closest('[role="tab"]')) return
   event.stopPropagation()
   event.preventDefault()
@@ -327,7 +353,7 @@ function pillUnder(value: string, active?: string): boolean {
 // edges on springs (useJellyPill). It lives in the tablist, so it scrolls
 // with the tabs.
 const pillMode = usePillMode(() => props.pill)
-const jelly = computed(() => pillMode.value === "jelly")
+const jelly = computed(() => pillMode.value === "jelly" && !vertical.value)
 const jellyKey = computed(() => {
   if (!jelly.value) return null
   const key = !bottom.value && hovered.value ? hovered.value : markerKey.value
@@ -360,16 +386,17 @@ const ui = useUi<TabsPart>(
   () => ({
     list: props.variant === "contained" && !bottom.value ? (fill.value ? "rounded-control border border-transparent bg-surface-inset" : "rounded-control border border-line bg-surface-soft") : "",
     trigger: [
-      "relative inline-flex items-center justify-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45",
-      bottom.value ? BOTTOM_ITEM : "shrink-0 gap-1.5 whitespace-nowrap text-sm",
-      props.block && !bottom.value ? "flex-1" : "",
-      props.variant === "underline" ? "rounded-t-inner px-3 pt-1.5 pb-2" : "",
+      "relative inline-flex items-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45",
+      vertical.value ? "w-full justify-start gap-2 text-start text-sm" : "justify-center",
+      bottom.value ? BOTTOM_ITEM : vertical.value ? "" : "shrink-0 gap-1.5 whitespace-nowrap text-sm",
+      props.block && !bottom.value && !vertical.value ? "flex-1" : "",
+      props.variant === "underline" ? (vertical.value ? "rounded-e-inner px-3 py-1.5" : "rounded-t-inner px-3 pt-1.5 pb-2") : "",
       props.variant === "contained" || props.variant === "plain" ? "rounded-inner px-3 py-1.5" : "",
       props.accent ? "data-[state=active]:text-brand" : "data-[state=active]:text-ink",
     ].join(" "),
     indicator:
       props.variant === "underline"
-        ? ["absolute inset-x-0 -bottom-px z-0 h-0.5 rounded-full", props.accent ? "bg-brand" : "bg-ink"].join(" ")
+        ? [vertical.value ? "absolute inset-y-0 -start-px z-0 w-0.5 rounded-full" : "absolute inset-x-0 -bottom-px z-0 h-0.5 rounded-full", props.accent ? "bg-brand" : "bg-ink"].join(" ")
         : bottom.value
           ? [BOTTOM_MARKER, props.accent ? "bg-brand" : "bg-ink"].join(" ")
           : props.accent
@@ -377,17 +404,19 @@ const ui = useUi<TabsPart>(
             : fill.value
               ? "absolute inset-0 z-0 rounded-inner bg-selected"
               : "absolute inset-0 z-0 rounded-inner border border-line bg-surface-raised shadow-sm",
-    panel: "mt-3 overflow-hidden",
+    panel: vertical.value ? "min-w-0 flex-1 overflow-hidden" : "mt-3 overflow-hidden",
     row: props.variant === "contained" ? "p-1" : "",
     bar: [
-      "relative flex min-w-0 items-end gap-3",
-      props.variant === "underline" ? "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-px before:bg-line" : "",
+      vertical.value ? "flex shrink-0 flex-col gap-3" : "relative flex min-w-0 items-end gap-3",
+      props.variant === "underline" && !vertical.value ? "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-px before:bg-line" : "",
     ].join(" "),
-    trailing: "ml-auto flex shrink-0 items-center gap-2 self-center",
+    trailing: vertical.value ? "flex items-center gap-2" : "ml-auto flex shrink-0 items-center gap-2 self-center",
     tablist: [
       bottom.value
         ? BOTTOM_BAR
-        : ["flex w-max min-w-full gap-1", props.variant === "underline" ? (trailing.value ? "border-b border-transparent" : "border-b border-line") : ""].join(" "),
+        : vertical.value
+          ? ["flex flex-col gap-0.5", props.variant === "underline" ? "border-s border-line" : ""].join(" ")
+          : ["flex w-max min-w-full gap-1", props.variant === "underline" ? (trailing.value ? "border-b border-transparent" : "border-b border-line") : ""].join(" "),
       jelly.value ? "relative" : "",
     ].join(" "),
   }),
@@ -404,15 +433,17 @@ usePaletteCommands(() => props.items.map(item => ({
 <template>
   <TabsRoot
     ref="rootRef"
-    :class="more ? 'relative min-w-0' : undefined"
+    :class="more ? 'relative min-w-0' : vertical ? 'flex min-w-0 items-start gap-4' : undefined"
+    :orientation="vertical ? 'vertical' : 'horizontal'"
+    :data-orientation="vertical ? 'vertical' : 'horizontal'"
     :model-value="current"
     @update:model-value="(v) => select(v as string)"
   >
     <component :is="trailing ? 'div' : Passthrough" v-bind="trailing ? { class: ui.bar, 'data-part': 'bar' } : {}">
     <component
-      :is="bottom ? Passthrough : LpScrollStrip"
+      :is="bottom ? Passthrough : vertical ? 'div' : LpScrollStrip"
       ref="strip"
-      v-bind="bottom ? {} : {
+      v-bind="bottom ? {} : vertical ? { class: mergeClass(ui.list, ui.row, !trailing && 'shrink-0'), 'data-part': 'list' } : {
         inline: !block,
         class: mergeClass(ui.list, trailing && 'min-w-0', trailing && (block || more) && 'flex-1') || undefined,
         'data-part': 'list',
@@ -467,7 +498,7 @@ usePaletteCommands(() => props.items.map(item => ({
         />
         <!-- #tab draws the tab's face; the trigger (its role, keys and marker) stays the kit's. -->
         <slot name="tab" :item="item" :active="current === item.value">
-          <LpTabFace :item="item" :bottom="bottom" :compact="compact" :active="current === item.value" :icon-size="iconSize" />
+          <LpTabFace :item="item" :bottom="bottom" :compact="compact" :active="current === item.value" :icon-size="iconSize" :ui="vertical ? VERTICAL_FACE : undefined" />
         </slot>
       </TabsTrigger>
       </LpContextMenu>

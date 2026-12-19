@@ -618,6 +618,9 @@ The page structure it was drawn with, usable under any look:
   group's own width).
 - `LpTabs overflow="more"`: tabs without room go into "More", which wears the
   open tab's name.
+- `LpTabs orientation="vertical"`: the sections list of a master-detail page, a
+  column beside the panel with Up and Down, the same marker and `#tab` rows;
+  `horizontal-below="md"` gives a phone the strip instead.
 - `LpObjectRow` / `LpPersonRow`: rows instead of table lines; `you` and
   `pinned` keep the reader's own row in view while the list scrolls; `menu` opens
   the row's own menu on a right click anywhere on it, and tooltips in `#meta`

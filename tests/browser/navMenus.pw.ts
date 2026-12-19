@@ -100,3 +100,36 @@ test("a stepper on a phone does not widen the page with its folded steps' screen
   await expect(stepper).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test("vertical tabs stack in a column beside the panel, move with Up and Down, and turn into a strip on a phone", async ({ page }) => {
+  const root = page.getByTestId("vertical-tabs")
+  const list = root.getByRole("tablist", { name: "Branches" })
+  await expect(list).toHaveAttribute("aria-orientation", "vertical")
+  const tabs = list.getByRole("tab")
+  const [a, b] = [(await tabs.nth(0).boundingBox())!, (await tabs.nth(1).boundingBox())!]
+  expect(Math.abs(a.x - b.x)).toBeLessThan(1)
+  expect(b.y).toBeGreaterThan(a.y + a.height - 1)
+  const panel = (await page.getByTestId("section-panel").boundingBox())!
+  expect(panel.x).toBeGreaterThan(a.x + a.width)
+  const marker = list.locator("[data-part=indicator]")
+  await expect(marker).toHaveCount(1)
+  const badgeEnd = await tabs.nth(0).evaluate((tab) => tab.getBoundingClientRect().right - tab.querySelector("[data-part=badge]")!.getBoundingClientRect().right)
+  expect(badgeEnd).toBeLessThan(16)
+
+  await tabs.nth(0).focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(tabs.nth(1)).toBeFocused()
+  await expect(page.getByTestId("section-panel")).toHaveText("events")
+  await page.keyboard.press("End")
+  await expect(page.getByTestId("section-panel")).toHaveText("media")
+  await expect.poll(async () => {
+    const [m, t] = await Promise.all([marker.boundingBox(), tabs.nth(2).boundingBox()])
+    return Math.abs(m!.y - t!.y)
+  }).toBeLessThan(2)
+
+  await page.setViewportSize({ width: 400, height: 800 })
+  await expect(list).toHaveAttribute("aria-orientation", "horizontal")
+  const [c, d] = [(await tabs.nth(0).boundingBox())!, (await tabs.nth(1).boundingBox())!]
+  expect(Math.abs(c.y - d.y)).toBeLessThan(1)
+  expect(d.x).toBeGreaterThan(c.x)
+})
