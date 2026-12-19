@@ -48,13 +48,13 @@ test.describe("console page asks", () => {
     await expect(page.getByTestId("group-value")).toHaveText("true")
   })
 
-  test("a quiet selection leaves the row's background and marks it with a bar and the brand", async ({ page }) => {
+  test("a quiet selection leaves the row's background and marks it with the brand, without an edge bar", async ({ page }) => {
     const look = (id: string) =>
       page.getByTestId(id).evaluate((el) => {
         const style = getComputedStyle(el)
         const bar = getComputedStyle(el, "::before")
         const title = el.querySelector('[data-part="title"]')!
-        return { bg: style.backgroundColor, bar: bar.scale, barColour: bar.backgroundColor, title: getComputedStyle(title).color }
+        return { bg: style.backgroundColor, bar: bar.content, title: getComputedStyle(title).color }
       })
     const fill = await look("row-fill")
     expect(fill.bg).not.toBe("rgba(0, 0, 0, 0)")
@@ -62,14 +62,12 @@ test.describe("console page asks", () => {
     const on = await look("row-b")
     const off = await look("row-a")
     expect(on.bg).toBe("rgba(0, 0, 0, 0)")
-    // Tailwind's scale-y: the selected row's bar at full height, the other's folded to nothing.
-    expect(on.bar).toBe("1")
-    expect(off.bar).toBe("1 0")
+    expect(on.bar).toBe("none")
     expect(on.title).not.toBe(off.title)
     await page.getByTestId("row-a").locator('[data-part="link"]').click()
     await page.waitForTimeout(400)
-    expect((await look("row-a")).bar).toBe("1")
-    expect((await look("row-b")).bar).toBe("1 0")
+    expect((await look("row-a")).title).toBe(on.title)
+    expect((await look("row-b")).title).toBe(off.title)
   })
 
   test("tabs with trailing content draw the baseline across the whole row", async ({ page }) => {
