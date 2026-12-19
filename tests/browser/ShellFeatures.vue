@@ -41,6 +41,7 @@ Object.assign(window, { shellFeatures: { path, bare } })
         <LpButton size="sm" variant="ghost" icon="lucide:sun" aria-label="Theme" />
         <LpNotificationBell :unread-count="3" />
       </template>
+      <template v-else-if="params.has('many')"><LpButton v-for="n in 8" :key="n" size="sm" variant="outline">Action {{ n }}</LpButton></template>
       <template v-else><button>Save</button><button @click="dialog = true">Open dialog</button></template>
     </template>
     <div data-test-page style="height: 3000px">

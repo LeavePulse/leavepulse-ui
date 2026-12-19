@@ -15,6 +15,7 @@ const modal = ref(false)
 const drawer = ref(false)
 const bottom = ref(false)
 const plainSheet = ref(false)
+const snapSheet = ref(false)
 const date = ref<string>()
 const range = ref<DateRange>()
 const colour = ref("#3366ff")
@@ -124,6 +125,11 @@ const layout = makeLayout(["left", "right"])
         <LpButton @click="plainSheet = false">Got it</LpButton>
       </LpDrawer>
       <p data-testid="plain-sheet">{{ plainSheet ? "open" : "closed" }}</p>
+      <LpButton @click="snapSheet = true">Open snap sheet</LpButton>
+      <LpDrawer v-model:open="snapSheet" direction="bottom" :snap-points="[0.3, 0.6, 0.95]" title="Snap sheet">
+        <p>Rows that grow with the sheet.</p>
+      </LpDrawer>
+      <p data-testid="snap-sheet">{{ snapSheet ? "open" : "closed" }}</p>
       <LpPopover aria-label="Wide popover" panel-class="w-96">
         <template #trigger><LpButton>Open popover</LpButton></template>
         <p>Popover body that is fairly wide</p>

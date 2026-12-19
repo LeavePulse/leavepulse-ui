@@ -20,10 +20,10 @@ export type ScrollStripPart = "root" | "row" | "button"
  * role, listeners) lands on the row, which is the element the items sit in.
  */
 import { computed, ref, useAttrs } from "vue"
-import { useMediaQuery } from "../composables/useMediaQuery"
 import { useScrollStrip } from "../composables/useScrollStrip"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import LpIcon from "./LpIcon.vue"
+import ScrollStripButtons from "./ScrollStripButtons.vue"
+import { STRIP_BUTTON } from "./scrollStrip"
 
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
@@ -56,8 +56,6 @@ const props = withDefaults(
 
 const scroller = ref<HTMLElement | null>(null)
 const strip = useScrollStrip(scroller, { wheel: () => props.wheel, drag: () => props.drag })
-const fine = useMediaQuery("(hover: hover) and (pointer: fine)")
-const withButtons = computed(() => props.buttons === true || (props.buttons === "auto" && fine.value))
 
 defineExpose({ scroller, page: strip.page, scrollBy: strip.scrollBy, reveal: strip.reveal, measure: strip.measure, overflowing: strip.overflowing, atStart: strip.atStart, atEnd: strip.atEnd })
 
@@ -66,13 +64,11 @@ const ui = useUi<ScrollStripPart>(
   () => ({
     root: "group/strip relative min-w-0",
     row: "lp-scrollbar-none flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden",
-    button: BUTTON,
+    button: STRIP_BUTTON,
   }),
   () => props.ui,
 )
 
-const BUTTON =
-  "absolute top-1/2 z-10 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface-raised text-muted shadow-sm outline-none transition-[opacity,color] duration-(--duration-fast) ease-(--ease-emphasized) hover:text-ink motion-reduce:transition-none"
 // Template:
 // The row scrolls sideways only: overflow-x auto makes overflow-y auto too, and a pixel of overhang (an underline marker) let the wheel nudge the row up and down.
 // (Here, not as an HTML comment at the template's root: in dev that makes the root a fragment, so $el,
@@ -93,27 +89,6 @@ const BUTTON =
     >
       <slot />
     </component>
-    <template v-if="withButtons">
-      <button
-        v-for="side in ([-1, 1] as const)"
-        :key="side"
-        type="button"
-        tabindex="-1"
-        aria-hidden="true"
-        :class="[
-          ui.button,
-          side < 0 ? 'left-0.5' : 'right-0.5',
-          strip.overflowing.value && !(side < 0 ? strip.atStart.value : strip.atEnd.value)
-            ? (buttons === true ? 'opacity-100' : 'opacity-0 group-hover/strip:opacity-100')
-            : 'pointer-events-none opacity-0',
-        ]"
-        data-part="button"
-        :data-lp-strip-button="side < 0 ? 'prev' : 'next'"
-        @pointerdown.prevent
-        @click="strip.page(side)"
-      >
-        <LpIcon :name="side < 0 ? 'lucide:chevron-left' : 'lucide:chevron-right'" :size="16" />
-      </button>
-    </template>
+    <ScrollStripButtons :strip="strip" :buttons="buttons" :button-class="ui.button" />
   </div>
 </template>

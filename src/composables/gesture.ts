@@ -24,6 +24,8 @@ export const TOUCH_SLOP = 8
 export const MOUSE_SLOP = 4
 /** Px/ms at release past which a short swipe still counts (a flick). */
 export const FLICK_VELOCITY = 0.45
+/** Share of its size past which something swiped toward its edge goes (a drawer, a sheet, a toast) on a slow release. */
+export const DISMISS_RATIO = 0.25
 /** How long a finger holds still before it drags (selects, paints) rather than scrolls the page. */
 export const HOLD_TO_DRAG_MS = 320
 /** How long a press must stay for a long press, in ms. */

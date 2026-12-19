@@ -17,32 +17,22 @@ entry is deleted, not ticked: the commit says what changed.
   wider touch targets (LpTable's column filter funnel among them) still want a
   check under a real finger.
 
-- **Two gestures are still the libraries', not the kit's.** Bottom and top
-  sheets (`LpDrawer` with `direction="bottom"`/`"top"`) drag to close and snap
-  through vaul, and toasts swipe away through reka's toast. Both decide
-  thresholds and velocity their own way, so a sheet and a side drawer do not
-  close alike. Moving sheets onto the gesture engine means doing snap points
-  ourselves (vaul's `--snap-point-height` maths); the toast needs its swipe
-  replaced while keeping reka's announcements and timers.
-- **The touch "hold, then drag" in `LpRangeCalendar` and `usePaintSelect` is
-  still two copies.** They share the engine's constants (`HOLD_TO_DRAG_MS`,
-  `TOUCH_SLOP`) but each keeps its own timer, slop check and non-passive
-  touchmove. A `holdToDrag` option on `useGesture` (hold, then capture and stop
-  the page scrolling) would cover both.
-- **A touch's pointer capture moved to another element was dropped a frame
-  later in Chromium** (seen on the drawer panel, whose `touch-action` is none
-  while the text under the finger is `pan-y`). `useGesture` therefore leaves a
-  touch on its implicit capture and only captures a mouse or pen. If a gesture
-  on a touch ever needs to follow the finger off its element, find out why.
-- **The header actions of `LpAppShell` scroll and fade but have no edge
-  buttons**: they are an `LpShift`, which animates its width, so they take
-  `useScrollStrip` directly rather than the `LpScrollStrip` frame.
-- **The scroll strip's wheel on a snapping row is the browser's smooth
-  `scrollBy`**, so quick notches there restart rather than add up as they do on
-  a row without snap; adding them up means choosing the snap point ourselves.
-- **WebKit was not run locally for the gesture and strip tests** (Playwright's
-  WebKit does not start on this machine); CI's nightly cross-browser run is the
-  first to see them there.
+- **`useDragDrop`'s held press still keeps its own hold** in `dragPress`
+  (timer, slop, armed finger, non-passive touchmove), beside `useGesture`'s
+  `holdToDrag`, which LpRangeCalendar and usePaintSelect now use. Moving
+  `useDragDrop` over means starting its press through `createGesture` with
+  `followWindow`, as usePaintSelect does, and keeping its Escape and ghost.
+- **Touch tests do not run in WebKit.** Playwright's WebKit now starts on the
+  maintainer's Ubuntu 25.10 without `install-deps` (which needs root): the
+  libraries it lacks (libavif16, libbacktrace0, libmanette-0.2-0,
+  libhidapi-hidraw0, libyuv0, libgav1-1, libxml2.so.2 from Ubuntu noble,
+  libjxl.so.0.8 from Debian) are extracted from their debs and linked into
+  `~/.cache/ms-playwright/webkit-*/minibrowser-{gtk,wpe}/sys/lib`, which the
+  launcher puts on its library path (`LD_LIBRARY_PATH` itself is overwritten).
+  With `LP_TEST_BROWSER=webkit` the strip, paint, hold and shell tests pass
+  there, but every touch test drives the finger through Chromium's DevTools
+  protocol (`Input.dispatchTouchEvent`) and fails or skips in WebKit, so
+  touch on WebKit is still checked only by hand.
 - **Full screen in headless Firefox.** `tests/browser/videoPlayer.pw.ts` "a fitted player in full
   screen fills the screen instead of going black" fails under headless Firefox (it did before the 0.115
   video work too) and passes in Chromium. Either headless Firefox does not size the full-screen element

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { anywhereLock, cssPx, ownsSideways, pullStarts, sheetCloses } from "../src/components/drawerPull"
+import { anywhereLock, cssPx, ownsSideways, pullStarts, sheetCloses, sheetSnapAfter } from "../src/components/drawerPull"
 
 test("from the edge a pull starts within edgeSize past the system's strip", () => {
   expect(pullStarts("edge", 10, 72, 0)).toBe(true)
@@ -57,4 +57,16 @@ test("a sheet closes past a quarter of its height, or on a flick at release, and
   expect(sheetCloses({ ...sheet, to: 440, velocity: 0.9 })).toBe(false)
   expect(sheetCloses({ ...sheet, to: 640, velocity: 0, ratio: 0.5 })).toBe(false)
   expect(sheetCloses({ direction: "top", from: 300, to: 190, velocity: 0, size: 400 })).toBe(true)
+})
+
+test("a released snap sheet rests on the nearest point, steps one on a flick and closes below the smallest", () => {
+  const sheet = { snaps: [250, 500, 950], index: 1, closable: true }
+  expect(sheetSnapAfter({ ...sheet, visible: 700, velocity: 0 })).toBe(1)
+  expect(sheetSnapAfter({ ...sheet, visible: 800, velocity: 0 })).toBe(2)
+  expect(sheetSnapAfter({ ...sheet, visible: 520, velocity: -0.9 })).toBe(2)
+  expect(sheetSnapAfter({ ...sheet, visible: 480, velocity: 0.9 })).toBe(0)
+  expect(sheetSnapAfter({ ...sheet, index: 0, visible: 200, velocity: 0 })).toBe(0)
+  expect(sheetSnapAfter({ ...sheet, index: 0, visible: 180, velocity: 0 })).toBe("close")
+  expect(sheetSnapAfter({ ...sheet, index: 0, visible: 230, velocity: 0.9 })).toBe("close")
+  expect(sheetSnapAfter({ ...sheet, closable: false, index: 0, visible: 100, velocity: 0.9 })).toBe(0)
 })

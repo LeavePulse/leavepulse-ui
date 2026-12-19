@@ -1487,7 +1487,16 @@ useGesture(card, {
 
 - `createGesture(options)` returns the handlers to bind yourself, for an element
   that composes them with others. `onPinch`, `longPress`, `onTap` and `onSwipe`
-  sit beside the drag callbacks.
+  sit beside the drag callbacks. `followWindow` follows a press started from
+  another element's handler on its window, and `claim` makes an ancestor's
+  gesture on the same press stand down once this one drags.
+- `holdToDrag` is "hold, then drag", the way a phone selects text: a finger
+  (or the presses `when` picks) holds still for `HOLD_TO_DRAG_MS` first, and
+  moving before that lets the page scroll. Once the hold lands the page stops
+  scrolling under the finger (`onHold`), and the drag starts when it moves on;
+  a finger that keeps still is left to the context menu. A mouse drags as soon
+  as the hold lands, and `delay: 0` drags on the press. LpRangeCalendar and
+  usePaintSelect use it.
 - `pageAfterSwipe` and `rubberClamp` make "swipe between items", `glide` coasts
   after a fling, and `createDragSession` makes the same decisions from touch
   events where pointer events cannot be used (a pull from the screen edge must
@@ -1499,11 +1508,18 @@ useGesture(card, {
   edge opens one, with the panel's edge under the finger; a swipe on the panel or
   on the scrim closes it. Both complete past a share of the panel or on a flick
   and spring back otherwise.
-- Top and bottom sheets show their handle unless `handle` is false, and close
-  past `closeThreshold` (a quarter of their height by default) or on a flick
+- Top and bottom sheets drag on the same engine and close by the same rule:
+  past `closeThreshold` (a quarter by default, `DISMISS_RATIO`) or on a flick
   toward the edge. The flick is the finger's speed as it lets go, so a drag
   that rests and then flicks closes; a touch the browser cancels settles
-  rather than leaving the sheet where the finger was.
+  rather than leaving the sheet where the finger was. They show their handle
+  unless `handle` is false; a mouse drags them by the handle or the header.
+  With `snapPoints` (fractions of the screen's height or px lengths, smallest
+  first) the sheet is as tall as the point it rests on, so its body scrolls
+  within what shows: a slow release rests on the nearest point, a flick moves
+  one point on, below the smallest it closes by the same rule, and a tap on
+  the handle steps to the next point. Toasts swipe away toward their side by
+  that rule too.
 - Android's gesture navigation owns the screen's edges: a swipe starting there
   is the system's Back, not the drawer. A native wrapper that knows the
   system's strip sets `--lp-gesture-inset-left` / `--lp-gesture-inset-right`
@@ -1521,7 +1537,10 @@ filmstrip) with its scrollbar hidden and still reachable with a mouse: a
 vertical wheel scrolls it while it can move that way and hands back to the page
 at either end, a mouse or pen drags it, the clipped edges fade, a hover shows
 previous and next buttons, and the focused item is scrolled into view within
-the row only. Touch keeps native scrolling and scroll snap. `useScrollStrip(el)`
+the row only. On a row with scroll snap the wheel, the buttons and the end of
+a drag rest on the snap point they add up to, so quick notches go on rather
+than restart. Touch keeps native scrolling and scroll snap. LpAppShell's
+header actions scroll the same way on a narrow bar, buttons included. `useScrollStrip(el)`
 gives an existing scroller the same behaviour. LpTabs uses it for a row wider
 than its box; a mouse there picks a tab on click rather than on press, so a
 drag across the row does not pick the tab it started on.

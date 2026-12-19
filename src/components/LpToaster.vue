@@ -21,6 +21,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, w
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { prefersReducedMotion } from "../composables/easing"
+import { DISMISS_RATIO, rubberBand, shouldDismiss } from "../composables/gesture"
+import { createGesture } from "../composables/useGesture"
 import { useLabels } from "../composables/useLpConfig"
 import { useLook } from "../looks/look"
 import { toastUrgency, useToast, type ToastItem } from "../composables/useToast"
@@ -325,7 +327,7 @@ const ui = useUi<ToasterPart>(
   "toaster",
   () => ({
     viewport: `fixed z-(--z-toast) flex w-[min(92vw,22rem)] flex-col gap-2 p-4 outline-none ${place.value.box}`,
-    toast: "pointer-events-auto relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel data-[state=open]:animate-[toast-in_200ms_var(--ease-emphasized)] data-[state=closed]:animate-[toast-out_140ms_ease]",
+    toast: `${place.value.swipe === "left" || place.value.swipe === "right" ? "touch-pan-y" : "touch-none"} select-none pointer-events-auto relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-panel data-[state=open]:animate-[toast-in_200ms_var(--ease-emphasized)] data-[state=closed]:animate-[toast-out_140ms_ease]`,
     icon: "mt-0.5 shrink-0",
     title: "text-sm font-semibold text-ink",
     message: "cursor-text select-text break-words text-xs text-muted",
@@ -455,6 +457,89 @@ function onSwipeDone(t: ToastItem) {
   window.setTimeout(() => (swiped = null), 0)
 }
 
+/*
+ * Swipe away on the kit's gesture engine, by the rule a drawer closes by: past
+ * a quarter of the toast toward its side, or flung that way at release. reka's
+ * own swipe is off; its timers and announcements stay. While a finger holds a
+ * toast the toasts pause, as they do under a hovering pointer. A toast let go
+ * short of the line springs back; one swiped away leaves from where it was.
+ */
+const swipes = ref<Map<string, { offset: number; dragging: boolean; gone: number | null }>>(new Map())
+const gestures = new Map<string, ReturnType<typeof createGesture>>()
+const swipeAxis = computed(() => (place.value.swipe === "left" || place.value.swipe === "right" ? "x" : "y"))
+const swipeSign = computed(() => (place.value.swipe === "left" || place.value.swipe === "up" ? -1 : 1))
+function setSwipe(at: string, value: { offset: number; dragging: boolean; gone: number | null } | null) {
+  const next = new Map(swipes.value)
+  if (value) next.set(at, value)
+  else next.delete(at)
+  swipes.value = next
+}
+function pauseAll(pause: boolean) {
+  const viewport = viewportRef.value?.$el as HTMLElement | undefined
+  if (!viewport) return
+  if (pause) return viewport.dispatchEvent(new CustomEvent(PAUSE))
+  if (!viewport.matches(":hover") && !viewport.contains(viewport.ownerDocument.activeElement)) viewport.dispatchEvent(new CustomEvent(RESUME))
+}
+function swipeOf(t: ToastItem) {
+  const at = tag(t)
+  let gesture = gestures.get(at)
+  if (gesture) return gesture.handlers
+  let size = 0
+  gesture = createGesture({
+    axis: swipeAxis.value,
+    ignore: "button, a[href], input, textarea, [data-part=message]",
+    enabled: () => !closing.value.has(at),
+    onDragStart: ({ event }) => {
+      const box = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect()
+      size = (swipeAxis.value === "x" ? box?.width : box?.height) ?? 0
+      pauseAll(true)
+    },
+    onDrag: ({ movement }) => {
+      const toward = (swipeAxis.value === "x" ? movement.x : movement.y) * swipeSign.value
+      setSwipe(at, { offset: toward >= 0 ? toward : rubberBand(toward, size || 1, 0.2), dragging: true, gone: null })
+    },
+    onDragEnd: ({ velocity, cancelled }) => {
+      const offset = swipes.value.get(at)?.offset ?? 0
+      const speed = (swipeAxis.value === "x" ? velocity.x : velocity.y) * swipeSign.value
+      onSwipeDone(t)
+      pauseAll(false)
+      if (!cancelled && shouldDismiss({ offset, velocity: speed, size, ratio: DISMISS_RATIO })) {
+        setSwipe(at, { offset, dragging: false, gone: offset + size * 0.5 })
+        beginClose(t)
+        return
+      }
+      setSwipe(at, { offset: 0, dragging: false, gone: null })
+    },
+  })
+  gestures.set(at, gesture)
+  return gesture.handlers
+}
+function swipeStyle(t: ToastItem) {
+  const s = swipes.value.get(tag(t))
+  if (!s) return undefined
+  const px = s.offset * swipeSign.value
+  const shift = s.gone === null ? undefined : s.gone * swipeSign.value
+  return {
+    transform: swipeAxis.value === "x" ? `translate3d(${px}px, 0, 0)` : `translate3d(0, ${px}px, 0)`,
+    transition: s.dragging || prefersReducedMotion() ? "none" : "transform 200ms cubic-bezier(0.2, 0, 0, 1)",
+    ...(shift === undefined ? {} : swipeAxis.value === "x" ? { "--lp-toast-dx": `${shift}px`, "--lp-toast-dy": "0px" } : { "--lp-toast-dx": "0px", "--lp-toast-dy": `${shift}px` }),
+  }
+}
+watch(
+  () => queue.map(tag).join("|"),
+  () => {
+    for (const [at, gesture] of gestures) {
+      if (queue.some((t) => tag(t) === at)) continue
+      gesture.dispose()
+      gestures.delete(at)
+      if (swipes.value.has(at)) setSwipe(at, null)
+    }
+  },
+)
+onBeforeUnmount(() => {
+  for (const gesture of gestures.values()) gesture.dispose()
+})
+
 const busy = ref<Set<string>>(new Set())
 
 async function settle(t: ToastItem, run: () => void | Promise<void>) {
@@ -507,7 +592,7 @@ const viewportAttrs = computed(() => {
 </script>
 
 <template>
-  <ToastProvider :swipe-direction="place.swipe">
+  <ToastProvider :swipe-direction="place.swipe" disable-swipe>
     <ToastRoot
       v-for="t in queue"
       :key="tag(t)"
@@ -516,15 +601,15 @@ const viewportAttrs = computed(() => {
       :type="t.variant === 'error' || t.variant === 'warning' ? 'foreground' : 'background'"
       :ref="(el) => measure(tag(t), (el as { $el?: Node } | null)?.$el ?? null)"
       :class="mergeClass(ui.toast, t.onClick && 'cursor-pointer', stacked && STACK_TOAST, stacked && (bottomUp ? 'bottom-4' : 'top-4'), stacked && !fanned && order.indexOf(tag(t)) > 0 && '[&>*]:opacity-0')"
-      :style="stackStyle(t)"
+      :style="[stackStyle(t), swipeStyle(t)]"
+      v-bind="swipeOf(t)"
+      :data-swipe="swipes.get(tag(t))?.dragging ? 'move' : undefined"
       data-part="toast"
       :data-lp-toast="tag(t)"
       :data-variant="t.variant"
       @contextmenu="toastMenu.onContextMenu"
       @update:open="(open) => !open && beginClose(t)"
       @animationend="(e: AnimationEvent) => onAnimEnd(e, t)"
-      @swipe-end="onSwipeDone(t)"
-      @swipe-cancel="onSwipeDone(t)"
       @pause="onPause(t)"
       @resume="onResume(t)"
       @click="runClick(t)"

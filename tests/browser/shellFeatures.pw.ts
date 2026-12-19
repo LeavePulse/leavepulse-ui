@@ -148,7 +148,7 @@ const headerOpacityDuring = (page: Page, change: () => Promise<void>) =>
         if (!w.__watch) return
         const parts = document.querySelectorAll<HTMLElement>("header[data-part=header] > :not(button)")
         parts.forEach((el, i) => {
-          const name = el.querySelector("[data-part=title]") ? "title" : (el.getAttribute("data-part") ?? `part${i}`)
+          const name = el.querySelector("[data-part=title]") ? "title" : el.querySelector(":scope > [data-part=actions]") ? "actions" : (el.getAttribute("data-part") ?? `part${i}`)
           w.__low[name] = Math.min(w.__low[name] ?? 1, Number(getComputedStyle(el).opacity))
         })
         requestAnimationFrame(tick)
@@ -451,4 +451,19 @@ test("on a desktop, the header's actions carry no fade mask, so a badge's top is
   await expect(strip.getByRole("button", { name: /notifications/i })).toBeVisible()
   const mask = await strip.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)
   expect(mask).toBe("none")
+})
+
+test("on a narrow bar, header actions that overflow show edge buttons on hover that page along", async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 })
+  await page.goto("/tests/browser/?scenario=shell-features&many")
+  const strip = page.locator("[data-part=actions]")
+  await expect(strip.getByRole("button", { name: "Action 1" })).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(strip).toHaveAttribute("data-lp-more-end", "")
+  const next = page.locator("[data-lp-strip-button=next]")
+  await strip.hover()
+  await expect(next).toHaveCSS("opacity", "1")
+  await next.click()
+  await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(40)
+  await expect(page.locator("[data-lp-strip-button=prev]")).toHaveCSS("opacity", "1")
 })

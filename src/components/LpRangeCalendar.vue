@@ -27,7 +27,7 @@ export type RangeChange = { via: "pick" | "drag" | "keyboard" | "menu" }
  * "keyboard"), so a popover around the calendar can stay open while the user
  * fine-tunes instead of closing on the first nudge.
  */
-import { HOLD_TO_DRAG_MS, TOUCH_SLOP } from "../composables/gesture"
+import { createGesture } from "../composables/useGesture"
 import { type DateValue, today } from "@internationalized/date"
 import {
   type DateRange as RekaRange,
@@ -156,15 +156,10 @@ const root = ref<HTMLElement | null>(null)
 
 /** The day the range pivots around while the pointer moves. */
 let anchor: string | null = null
-let pointerId = -1
-let armed = false
+let pressedEdge = false
 let held = false
 let dragged = false
-let swallowClick = false
 let lastDay = ""
-let startX = 0
-let startY = 0
-let holdTimer: ReturnType<typeof setTimeout> | undefined
 const dragging = ref(false)
 
 function cellAt(x: number, y: number): HTMLElement | null {
@@ -177,96 +172,65 @@ function cellAt(x: number, y: number): HTMLElement | null {
 }
 
 function reset() {
-  if (holdTimer) clearTimeout(holdTimer)
-  holdTimer = undefined
   anchor = null
-  armed = false
   held = false
   dragged = false
   dragging.value = false
 }
 
-function onPointerDown(e: PointerEvent) {
-  if (e.button !== 0) return
-  const cell = (e.target as Element | null)?.closest<HTMLElement>("[data-reka-calendar-cell-trigger]")
-  const day = cell?.dataset.value
-  if (!cell || !day || cell.hasAttribute("data-disabled") || cell.hasAttribute("data-unavailable")) return
-  reset()
-  const range = committed.value
-  const onEdge = !!range && (day === range.start || day === range.end)
-  anchor = onEdge && range ? (day === range.start ? range.end : range.start) : day
-  pointerId = e.pointerId
-  lastDay = day
-  startX = e.clientX
-  startY = e.clientY
-  // A finger on an end drags at once: the end cells don't pan the page
-  // (touch-none), so there is no swipe to tell it apart from.
-  if (e.pointerType !== "touch" || onEdge) {
-    armed = true
-    return
-  }
-  holdTimer = setTimeout(() => {
-    holdTimer = undefined
-    armed = true
-    held = true
-    dragging.value = true
-    draft.value = toReka({ start: day, end: day })
-    navigator.vibrate?.(8)
-  }, HOLD_TO_DRAG_MS)
-}
-
-function onPointerMove(e: PointerEvent) {
-  if (anchor === null || e.pointerId !== pointerId) return
-  if (!armed) {
-    // Moved before the hold landed: that is a scroll, not a selection.
-    if (Math.hypot(e.clientX - startX, e.clientY - startY) > TOUCH_SLOP) reset()
-    return
-  }
-  const day = cellAt(e.clientX, e.clientY)?.dataset.value
-  if (!day || day === lastDay) return
-  const next = reshape(anchor, day)
-  if (!next) return
-  lastDay = day
-  if (!dragged) {
-    dragged = true
-    dragging.value = true
-    // Capture keeps the drag alive past the grid's edge. A pointer the browser
-    // no longer tracks cannot be captured, and the drag works without it.
-    try {
-      root.value?.setPointerCapture(e.pointerId)
-    } catch {}
-  }
-  draft.value = toReka(next)
-}
-
-function onPointerUp(e: PointerEvent) {
-  if (anchor === null || e.pointerId !== pointerId) return
-  const finished = dragged || held
-  if (root.value?.hasPointerCapture(e.pointerId)) root.value.releasePointerCapture(e.pointerId)
-  reset()
-  if (!finished || e.type === "pointercancel") {
-    if (finished) draft.value = toReka(props.modelValue)
-    return
-  }
-  // The click that follows would read as "start a new range"; it is swallowed.
-  swallowClick = true
-  setTimeout(() => (swallowClick = false), 0)
+function commit() {
   const { start, end } = draft.value
   if (start && end) emit("update:modelValue", { start: start.toString(), end: end.toString() }, { via: "drag" })
 }
 
-function onClickCapture(e: MouseEvent) {
-  if (!swallowClick) return
-  swallowClick = false
-  e.stopPropagation()
-  e.preventDefault()
+function follow(x: number, y: number) {
+  if (anchor === null) return
+  const day = cellAt(x, y)?.dataset.value
+  if (!day || day === lastDay) return
+  const next = reshape(anchor, day)
+  if (!next) return
+  lastDay = day
+  dragged = true
+  dragging.value = true
+  draft.value = toReka(next)
 }
 
-// Once a hold has turned a finger into a selection, the page must not scroll
-// under it. Only a non-passive touchmove can say so mid-gesture.
-function onTouchMove(e: TouchEvent) {
-  if (armed && anchor !== null) e.preventDefault()
-}
+const press = createGesture({
+  threshold: 0,
+  // A press that never reaches another day stays an ordinary click for reka.
+  preventClick: () => dragged,
+  // A finger on an end drags at once: the end cells don't pan the page
+  // (touch-none), so there is no swipe to tell it apart from.
+  holdToDrag: { when: (e) => e.pointerType === "touch" && !pressedEdge, onHold: () => {
+    held = true
+    dragging.value = true
+    draft.value = toReka({ start: lastDay, end: lastDay })
+  }, onHoldEnd: (_, cancelled) => {
+    if (cancelled) draft.value = toReka(props.modelValue)
+    else commit()
+    reset()
+  } },
+  onPress(e) {
+    const cell = (e.target as Element | null)?.closest<HTMLElement>("[data-reka-calendar-cell-trigger]")
+    const day = cell?.dataset.value
+    if (!cell || !day || cell.hasAttribute("data-disabled") || cell.hasAttribute("data-unavailable")) return false
+    reset()
+    const range = committed.value
+    pressedEdge = !!range && (day === range.start || day === range.end)
+    anchor = pressedEdge && range ? (day === range.start ? range.end : range.start) : day
+    lastDay = day
+  },
+  onDrag: ({ point }) => follow(point.x, point.y),
+  onDragEnd: ({ cancelled }) => {
+    const finished = dragged || held
+    reset()
+    if (!finished) return
+    if (cancelled) draft.value = toReka(props.modelValue)
+    else commit()
+  },
+})
+onBeforeUnmount(press.dispose)
+
 function onContextMenu(e: MouseEvent) {
   // A finger held to start a drag: the long press is the drag's, not a menu's.
   if (held || dragging.value) return e.preventDefault()
@@ -299,9 +263,9 @@ const menuHost = useMenuHost(
   },
   (m) => joinMenus(menuFor(m), props.menuItems),
 )
-onMounted(() => root.value?.addEventListener("touchmove", onTouchMove, { passive: false }))
+onMounted(() => root.value?.addEventListener("touchmove", press.handlers.onTouchmove, { passive: false }))
 onBeforeUnmount(() => {
-  root.value?.removeEventListener("touchmove", onTouchMove)
+  root.value?.removeEventListener("touchmove", press.handlers.onTouchmove)
   reset()
 })
 
@@ -375,11 +339,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     v-bind="rest"
     :data-dragging="dragging || undefined"
     @update:model-value="onUpdate"
-    @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="onPointerUp"
-    @pointercancel="onPointerUp"
-    @click.capture="onClickCapture"
+    @pointerdown="press.handlers.onPointerdown"
+    @pointermove="press.handlers.onPointermove"
+    @pointerup="press.handlers.onPointerup"
+    @pointercancel="press.handlers.onPointercancel"
+    @lostpointercapture="press.handlers.onLostpointercapture"
+    @click.capture="press.handlers.onClickCapture"
+    @dragstart="press.handlers.onDragstart"
     @contextmenu="onContextMenu"
     @keydown.capture="onKeydownCapture"
   >

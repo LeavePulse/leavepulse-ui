@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Drawer",
   description:
-    "Drag-driven panel on vaul-vue: drag to dismiss with inertia, snap points, a grab handle and an optional scaled background.\n\n- Props: `direction`=top|bottom|left|right (`side`=left|right still works), `size`=sm…xl or `width`=\"…\", `snapPoints`, `dismissible`, `handleOnly`, `scaleBackground`, `closeThreshold`.\n- Sheets: a top or bottom sheet shows its handle by default (`handle` false hides it) and closes past `closeThreshold` (0.25) or on a flick at release.\n- Dragging: interactive controls inside are excluded from the drag (`noDragControls`, on by default), so you can select text and use inputs; `noDragContent` makes the whole body non-draggable (handle and header only).\n- Resizing: `resizable` with `persist` remembers the width the user dragged to across visits (in the kit's storage, see usePersisted).\n- Guard: `guard` asks before closing when something would be lost, and while it is set the drawer closes by its button, the scrim or Escape, not by a swipe.",
+    "Drag-driven panel on vaul-vue: drag to dismiss with inertia, snap points, a grab handle and an optional scaled background.\n\n- Props: `direction`=top|bottom|left|right (`side`=left|right still works), `size`=sm…xl or `width`=\"…\", `snapPoints`, `dismissible`, `handleOnly`, `scaleBackground`, `closeThreshold`.\n- Sheets: a top or bottom sheet drags on the kit's gesture engine like a side drawer, shows its handle by default (`handle` false hides it) and closes past `closeThreshold` (0.25) or on a flick at release. With `snapPoints` it is as tall as the point it rests on: it rests on the nearest point, a flick moves one on, a tap on the handle steps through them.\n- Dragging: interactive controls inside are excluded from the drag (`noDragControls`, on by default), so you can select text and use inputs; `noDragContent` makes the whole body non-draggable (handle and header only).\n- Resizing: `resizable` with `persist` remembers the width the user dragged to across visits (in the kit's storage, see usePersisted).\n- Guard: `guard` asks before closing when something would be lost, and while it is set the drawer closes by its button, the scrim or Escape, not by a swipe.",
   components: { LpDrawer, LpButton, LpInput, LpIcon },
   state: () => reactive({ side: false, sheet: false, snap: false, bare: false, q: "", note: "" }),
   template: `<div class="flex flex-wrap gap-2">
@@ -43,7 +43,7 @@ export default {
     title="Snap points"
   >
     <div class="space-y-2 text-sm text-muted">
-      <p v-for="i in 30" :key="i">Scrollable row {{ i }} — drag the handle to snap.</p>
+      <p v-for="i in 30" :key="i">Scrollable row {{ i }}: drag the handle to snap, or tap it.</p>
     </div>
   </LpDrawer>
 </div>`,

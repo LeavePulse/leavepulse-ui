@@ -92,6 +92,8 @@ import type { PullFrom } from "./drawerPull"
 import type { PageMenuItems } from "../composables/pageMenu"
 import LpScrollArea from "./LpScrollArea.vue"
 import LpShift from "./LpShift.vue"
+import ScrollStripButtons from "./ScrollStripButtons.vue"
+import { STRIP_BUTTON } from "./scrollStrip"
 import LpBreadcrumbs, { type Crumb } from "./LpBreadcrumbs.vue"
 import LpSidebar from "./LpSidebar.vue"
 import type { AppContext, SidebarItem, SidebarSection, SidebarSize } from "./sidebar"
@@ -105,7 +107,9 @@ export type { SidebarItem, SidebarSection } from "./sidebar"
 const BACK_TO_TOP_AFTER_PX = 600
 
 // The header actions scroll sideways on a narrow bar; a mouse reaches the ones
-// past the edge with the wheel or a drag, and the clipped edge fades.
+// past the edge with the wheel, a drag or the edge buttons a hover shows, and
+// the clipped edge fades. They are an LpShift, which eases its own width, so
+// they take the strip's composable and its buttons rather than its frame.
 const headerActions = ref<{ $el: HTMLElement } | null>(null)
 /* From md the actions overflow visibly (a badge hangs over the bar's edge) and never scroll: no fade, wheel or drag there. */
 const actionsScroll = useMediaQuery("(max-width: 47.99rem)")
@@ -848,8 +852,8 @@ const ui = useUi<AppShellPart>(
     // badge hanging off a button's corner (a bell's `-right-1 -top-1`) read
     // as overflow: the strip faded its right edge and cut the badge's top.
     // Six px of padding hold such corners inside, and the same negative
-    // margin keeps the strip where it was.
-    actions: "lp-strip-fade ml-auto flex max-w-[66%] shrink items-center gap-2 overflow-x-auto lp-scrollbar-none -my-1.5 -mr-1.5 py-1.5 pr-1.5 md:my-0 md:mr-0 md:py-0 md:pr-0 md:max-w-none md:shrink-0 md:overflow-visible",
+    // margin on its wrapper keeps the strip where it was.
+    actions: "lp-strip-fade flex min-w-0 items-center gap-2 overflow-x-auto lp-scrollbar-none py-1.5 pr-1.5 md:py-0 md:pr-0 md:shrink-0 md:overflow-visible",
     nav: `${NAV_VISIBLE[props.mobileBreakpoint]} lp-strip-fade lp-scrollbar-none min-w-0 flex-1 items-center gap-1 overflow-x-auto`,
     page: pageClass.value,
     aside: asideClasses.value,
@@ -1265,18 +1269,21 @@ const backToTopClass = computed(() =>
              actions now cap at two thirds of the bar and scroll within it,
              so the title keeps a third and every button stays reachable; a
              trail below md holds room for itself whole, up to 60% of the bar. -->
-        <LpShift
-          ref="headerActions"
-          axis="width"
-          anchor="end"
-          presence
-          :class="ui.actions"
-          data-part="actions"
-          :data-lp-more-start="actionsScroll && actionStrip.overflowing.value && !actionStrip.atStart.value ? '' : undefined"
-          :data-lp-more-end="actionsScroll && actionStrip.overflowing.value && !actionStrip.atEnd.value ? '' : undefined"
-        >
-          <slot name="header-actions" />
-        </LpShift>
+        <div class="group/strip relative -my-1.5 -mr-1.5 ml-auto flex min-w-0 max-w-[66%] shrink md:my-0 md:mr-0 md:max-w-none md:shrink-0">
+          <LpShift
+            ref="headerActions"
+            axis="width"
+            anchor="end"
+            presence
+            :class="ui.actions"
+            data-part="actions"
+            :data-lp-more-start="actionsScroll && actionStrip.overflowing.value && !actionStrip.atStart.value ? '' : undefined"
+            :data-lp-more-end="actionsScroll && actionStrip.overflowing.value && !actionStrip.atEnd.value ? '' : undefined"
+          >
+            <slot name="header-actions" />
+          </LpShift>
+          <ScrollStripButtons v-if="actionsScroll" :strip="actionStrip" buttons="auto" :button-class="STRIP_BUTTON" />
+        </div>
         </slot>
         <!-- Centred against the whole bar, not between the title and the
              actions: there it would drift sideways as buttons came and went. -->

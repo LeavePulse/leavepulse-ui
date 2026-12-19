@@ -184,3 +184,31 @@ test("pagination, bottom nav, notification feed, workspace switcher, window: slo
   await expect(page.getByTestId("own-titlebar")).toBeVisible()
   await expect(page.locator('[data-part="body"]').filter({ hasText: "Tail" })).toHaveClass(/p-4/)
 })
+
+test("a toast swiped toward its side goes past a quarter of its height, a short swipe springs back", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=toaster-parts")
+  await page.getByRole("button", { name: "Toast" }).click()
+  const toast = page.locator('[data-part="toast"]')
+  await expect(toast).toBeVisible()
+  await page.waitForTimeout(400)
+  const title = (await toast.locator('[data-part="title"]').boundingBox())!
+  const box = (await toast.boundingBox())!
+  const x = title.x + title.width / 2
+  const y = title.y + title.height / 2
+  const swipe = async (dy: number) => {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    for (let s = 1; s <= 10; s++) {
+      await page.mouse.move(x, y + (dy * s) / 10)
+      await page.waitForTimeout(30)
+    }
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+  }
+  await swipe(-box.height * 0.12)
+  await page.waitForTimeout(400)
+  await expect(toast).toHaveCount(1)
+  expect(await toast.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBe(0)
+  await swipe(-box.height * 0.4)
+  await expect(toast).toHaveCount(0)
+})

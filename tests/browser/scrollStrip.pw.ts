@@ -182,3 +182,26 @@ test("an overflow that shrinks by a transition alone hides the next button again
   await expect(settle.locator("[data-lp-strip-row]")).not.toHaveAttribute("data-lp-more-end", "")
   await expect(next).toHaveClass(/pointer-events-none/)
 })
+
+test("on a snapping row quick wheel notches add up, each resting on a snap point", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const snapping = page.locator('[data-testid="snapping"] [data-lp-strip-row]')
+  await snapping.scrollIntoViewIfNeeded()
+  await snapping.hover()
+  const stride = await snapping.evaluate((el) => {
+    const [a, b] = [...el.children].map((c) => c.getBoundingClientRect().left)
+    return b! - a!
+  })
+  await page.mouse.wheel(0, 100)
+  await page.mouse.wheel(0, 100)
+  await page.mouse.wheel(0, 100)
+  await expect.poll(() => snapping.evaluate((el) => el.scrollLeft)).toBeGreaterThan(stride * 2.5)
+  await page.waitForTimeout(700)
+  const rest = await snapping.evaluate((el) => {
+    const frame = el.getBoundingClientRect().left
+    const offBy = Math.min(...[...el.children].map((c) => Math.abs(c.getBoundingClientRect().left - frame)))
+    return { offBy, snap: el.style.scrollSnapType }
+  })
+  expect(rest.offBy).toBeLessThanOrEqual(1.5)
+  expect(rest.snap).not.toBe("none")
+})

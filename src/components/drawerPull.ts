@@ -1,4 +1,5 @@
-import { shouldDismiss, type GesturePoint } from "../composables/gesture"
+import { clamp } from "../composables/clamp"
+import { DISMISS_RATIO, FLICK_VELOCITY, shouldDismiss, type GesturePoint } from "../composables/gesture"
 
 /*
  * Where a pull may open a side drawer, decided from numbers so each rule is
@@ -61,7 +62,7 @@ export function ownsSideways(touchAction: string): boolean {
 }
 
 /** A bottom or top sheet closes on release past this share of its height, unless `closeThreshold` says otherwise. */
-export const SHEET_CLOSE_RATIO = 0.25
+export const SHEET_CLOSE_RATIO = DISMISS_RATIO
 
 export interface SheetRelease {
   /** The side the sheet comes from. */
@@ -85,4 +86,37 @@ export interface SheetRelease {
 export function sheetCloses({ direction, from, to, velocity, size, ratio = SHEET_CLOSE_RATIO }: SheetRelease): boolean {
   const sign = direction === "bottom" ? 1 : -1
   return shouldDismiss({ offset: (to - from) * sign, velocity: velocity * sign, size, ratio })
+}
+
+export interface SheetSnapRelease {
+  /** How much of the sheet each snap point shows, px, smallest first. */
+  snaps: number[]
+  /** The snap point the drag started from. */
+  index: number
+  /** How much of the sheet shows at release, px. */
+  visible: number
+  /** Finger velocity toward the sheet's edge (closing), px/ms. */
+  velocity: number
+  /** The sheet may be swiped shut. */
+  closable: boolean
+  ratio?: number
+}
+
+/**
+ * Where a released snap sheet comes to rest: a snap point's index, or
+ * `close`. Below the smallest point it closes by the sheet rule (past `ratio`
+ * of that point or flung toward the edge). A flick moves one point on in its
+ * direction; a slow release rests on the nearest point.
+ */
+export function sheetSnapAfter({ snaps, index, visible, velocity, closable, ratio = SHEET_CLOSE_RATIO }: SheetSnapRelease): number | "close" {
+  if (!snaps.length) return closable ? "close" : 0
+  const smallest = snaps[0]!
+  if (closable && visible < smallest && shouldDismiss({ offset: smallest - visible, velocity, size: smallest, ratio })) return "close"
+  if (Math.abs(velocity) >= FLICK_VELOCITY && Math.abs(visible - snaps[index]!) > 4) {
+    const step = velocity > 0 ? -1 : 1
+    return clamp(index + step, 0, snaps.length - 1)
+  }
+  let best = 0
+  for (let i = 1; i < snaps.length; i++) if (Math.abs(snaps[i]! - visible) < Math.abs(snaps[best]! - visible)) best = i
+  return best
 }

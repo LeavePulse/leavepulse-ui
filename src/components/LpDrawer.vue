@@ -27,8 +27,9 @@ export type DrawerLabels = {
  * primitive — same base as the rest of the kit, so accessibility and the token
  * theming carry over). Over the old reka-Dialog version this adds drag-to-
  * dismiss with inertia, snap points, a draggable handle and an optional
- * scale-background effect. Side drawers swipe on the kit's gesture engine
- * instead (see the edge pull below); vaul drags sheets. Slot/prop surface stays backwards compatible: `side`
+ * scale-background effect. vaul draws the panel and its open and close slides;
+ * every drag (side drawers, sheets, snap points) is the kit's gesture engine
+ * (see below). Slot/prop surface stays backwards compatible: `side`
  * still works (mapped onto `direction`), plus `size`/`width`/title/footer.
  *
  * scale-background note: the effect scales the page behind the drawer, so the
@@ -41,7 +42,6 @@ import {
   DrawerClose,
   DrawerContent,
   DrawerDescription,
-  DrawerHandle,
   DrawerOverlay,
   DrawerPortal,
   DrawerRoot,
@@ -66,8 +66,8 @@ import type { DraftNoticeModel } from "../composables/useFormDraft"
 import LpScrollArea from "./LpScrollArea.vue"
 import { anyModalOpen, useModalLayer } from "./modalDepth"
 import { startPointerDrag } from "../composables/pointerDrag"
-import { createDragSession, createVelocityTracker, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSession } from "../composables/gesture"
-import { anywhereLock, cssPx, ownsSideways, pullStarts, SHEET_CLOSE_RATIO, sheetCloses, type PullFrom } from "./drawerPull"
+import { createDragSession, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSession, type GesturePoint } from "../composables/gesture"
+import { anywhereLock, cssPx, ownsSideways, pullStarts, SHEET_CLOSE_RATIO, sheetCloses, sheetSnapAfter, type PullFrom } from "./drawerPull"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
 import { isElement, nodeWindow, useOutsideGuard, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
 
@@ -370,8 +370,8 @@ function guardEscape(event: KeyboardEvent) {
 }
 
 const sizeStyle = computed(() => {
-  // When snapPoints drive the height, let vaul own the main-axis size.
-  if (props.snapPoints?.length && isSheet.value) return undefined
+  // A snap sheet is as tall as the point it rests on; a drag sets it live (shutStyle).
+  if (snaps.value) return { height: snapCss(snaps.value[snapIndex.value] ?? snaps.value[0]!) }
   // A live resize wins over the preset/width.
   if (full.value) return isHorizontal.value ? { width: "100vw" } : { height: "100dvh" }
   if (props.resizable && isHorizontal.value && resizedPx.value != null) {
@@ -501,8 +501,8 @@ const vNoDragControls = {
 // off to the real drawer without a second slide.
 //
 // Closing is useGesture on the panel and the scrim (touch and pen; a mouse
-// closes with the scrim, Escape or the button). vaul's own drag is off for
-// side drawers, so there is one behaviour, not two.
+// closes with the scrim, Escape or the button). vaul's own drag is off, so
+// there is one behaviour, not two.
 const BREAKPOINT_PX = { sm: 640, md: 768, lg: 1024, xl: 1280 } as const
 // Controls whose own drag must win over the pull, plus explicit opt-outs.
 const EDGE_IGNORE =
@@ -525,6 +525,7 @@ watch(
   (open) => {
     if (open) {
       shut.value = 0
+      snapIndex.value = 0
       return
     }
     skipOpenSlide.value = false
@@ -719,75 +720,136 @@ const closeSwipe = {
   onDragEnd: ({ velocity, cancelled }: GestureEnd) => {
     shutting.value = false
     const size = panelPx()
-    if (!cancelled && shouldDismiss({ offset: shut.value, velocity: -opening(velocity.x), size, ratio: props.closeThreshold ?? 0.25 })) {
+    if (!cancelled && shouldDismiss({ offset: shut.value, velocity: -opening(velocity.x), size, ratio: props.closeThreshold ?? SHEET_CLOSE_RATIO })) {
       emit("update:open", false)
       return
     }
     shut.value = 0
   },
 }
-// vaul drags a top or bottom sheet itself, but its release is not one rule:
-// it judges a flick by the average speed since the press, so a drag that
-// rested and then flicked sprang back; it skips the release when it thinks
-// the content under the finger scrolls, leaving the sheet where the finger
-// let go (a slow drag on the body on Android); and a touch the browser
-// cancels never reaches it. The kit follows the same pointer and decides
-// every release itself from how far the sheet moved and how fast the finger
-// was going as it let go: past `closeThreshold` or flung, it closes;
-// otherwise it ends fully open, whatever vaul did.
-const SHEET_SETTLE = "transform 0.5s cubic-bezier(0.32, 0.72, 0, 1)"
-const SHEET_SETTLED_MS = 700
-const sheetSpeed = createVelocityTracker()
-let sheetDrag: { id: number; from: number; y: number; target: EventTarget | null } | null = null
-function sheetShift(panel: HTMLElement): number {
-  const transform = nodeWindow(panel).getComputedStyle(panel).transform
-  if (!transform || transform === "none") return 0
-  return new (nodeWindow(panel).DOMMatrixReadOnly)(transform).m42
+// Top and bottom sheets drag on the same engine and close by the same rule as
+// side drawers: past `closeThreshold` of the sheet (of its smallest snap
+// point, with `snapPoints`) or on a flick at release, judged by the finger's
+// speed as it let go. A sheet always ends open (on a snap point) or closed.
+// A touch the browser cancels (it took the pan for a scroll) settles from
+// where the finger last was rather than leaving the sheet mid-way. Snap points
+// are ours too: the sheet is as tall as the point it rests on, a drag changes
+// its height live, and below the smallest point it slides toward its edge.
+const snaps = computed(() => (isSheet.value && props.snapPoints?.length ? props.snapPoints : null))
+const snapIndex = ref(0)
+const snapCss = (point: number | string) => (typeof point === "number" ? `${point * 100}dvh` : point)
+function snapPx(point: number | string): number {
+  const win = edgeWindow()
+  if (typeof point === "number") return point * win.innerHeight
+  const px = toPx(point, win)
+  return Number.isFinite(px) ? px : win.innerHeight
 }
-function settleSheet(event: PointerEvent, cancelled: boolean) {
-  const drag = sheetDrag
-  if (!drag || drag.id !== event.pointerId) return
-  sheetDrag = null
+/* The sheet's height during a snap drag, px. */
+const sheetPull = ref<number | null>(null)
+const SHEET_IGNORE = "[data-vaul-no-drag], input, textarea, select, [contenteditable=''], [contenteditable='true']"
+const SHEET_EASE = "cubic-bezier(0.32, 0.72, 0, 1)"
+let sheetSize = 0
+let sheetLast: { movement: GesturePoint; velocity: GesturePoint } = { movement: { x: 0, y: 0 }, velocity: { x: 0, y: 0 } }
+const sheetSign = () => (dir.value === "bottom" ? 1 : -1)
+const canSwipeShut = () => props.dismissible && !guarded.value
+
+/* Content that has scrolled away from its start keeps a drag toward the edge for itself. */
+function scrolledContent(target: EventTarget | null): boolean {
+  let el = isElement(target) ? target : null
   const panel = contentRef.value?.$el
-  if (!panel || !isSheet.value) return
-  const shift = sheetShift(panel)
-  if (!panel.classList.contains("vaul-dragging") && Math.abs(shift) <= 0.5) return
-  const finger = cancelled ? drag.y : event.clientY
-  const to = Math.abs(shift) > 0.5 ? drag.from + shift : finger
-  const size = panel.getBoundingClientRect().height
-  const velocity = sheetSpeed.velocity(event.timeStamp).y
-  const closes = props.dismissible && !guarded.value && sheetCloses({ direction: dir.value as "top" | "bottom", from: drag.from, to, velocity, size, ratio: props.closeThreshold })
-  if (closes) emit("update:open", false)
-  const view = nodeWindow(panel)
-  if (cancelled && isElement(drag.target)) {
-    drag.target.dispatchEvent(new view.PointerEvent("pointerup", { bubbles: true, clientX: event.clientX, clientY: finger, pointerId: event.pointerId, pointerType: event.pointerType }))
+  while (el && el !== panel) {
+    if (el.scrollHeight > el.clientHeight + 1) {
+      const overflow = nodeWindow(el).getComputedStyle(el).overflowY
+      if ((overflow === "auto" || overflow === "scroll") && (dir.value === "bottom" ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true
+    }
+    el = el.parentElement
   }
-  if (closes) return
-  const settle = (unless: () => boolean) => {
-    if (sheetDrag || panel.dataset.state !== "open" || unless() || Math.abs(sheetShift(panel)) <= 0.5) return
-    panel.classList.remove("vaul-dragging")
-    panel.style.transition = SHEET_SETTLE
-    panel.style.transform = "translate3d(0, 0, 0)"
+  return false
+}
+
+function sheetFrame(movement: GesturePoint) {
+  const toward = movement.y * sheetSign()
+  const points = snaps.value
+  if (!points) {
+    shut.value = toward >= 0 && canSwipeShut() ? toward : rubberBand(toward, sheetSize, 0.2)
+    return
   }
-  view.setTimeout(() => settle(() => panel.style.transition.includes("transform")))
-  view.setTimeout(() => settle(() => false), SHEET_SETTLED_MS)
+  const sizes = points.map(snapPx)
+  const smallest = sizes[0]!
+  const largest = sizes[sizes.length - 1]!
+  const visible = (sizes[snapIndex.value] ?? smallest) - toward
+  if (visible >= smallest) {
+    sheetPull.value = visible > largest ? largest + rubberBand(visible - largest, largest, 0.2) : visible
+    shut.value = 0
+    return
+  }
+  sheetPull.value = smallest
+  const below = smallest - visible
+  shut.value = canSwipeShut() ? below : rubberBand(below, smallest, 0.2)
 }
-const sheetRelease = {
-  onPointerdownCapture(event: PointerEvent) {
-    sheetDrag = null
-    if (!isSheet.value || props.snapPoints?.length || !event.isPrimary) return
-    sheetSpeed.reset()
-    sheetSpeed.add({ x: event.clientX, y: event.clientY }, event.timeStamp)
-    sheetDrag = { id: event.pointerId, from: event.clientY, y: event.clientY, target: event.target }
+
+const sheetSwipe = createGesture({
+  axis: "y",
+  ignore: SHEET_IGNORE,
+  enabled: () => !!props.open && isSheet.value,
+  onPress: (e: PointerEvent) => {
+    const target = isElement(e.target) ? e.target : null
+    const onHandle = !!target?.closest("[data-part=handle]")
+    if (props.handleOnly && !onHandle) return false
+    if (e.pointerType === "mouse" && !onHandle && !target?.closest("[data-part=header]")) return false
+    return !scrolledContent(e.target)
   },
-  onPointermoveCapture(event: PointerEvent) {
-    if (sheetDrag?.id !== event.pointerId) return
-    sheetDrag.y = event.clientY
-    sheetSpeed.add({ x: event.clientX, y: event.clientY }, event.timeStamp)
+  onTap: (e: PointerEvent) => {
+    const points = snaps.value
+    if (points && isElement(e.target) && e.target.closest("[data-part=handle]")) snapIndex.value = (snapIndex.value + 1) % points.length
   },
-  onPointerupCapture: (event: PointerEvent) => settleSheet(event, false),
-  onPointercancelCapture: (event: PointerEvent) => settleSheet(event, true),
-}
+  onDragStart: () => {
+    const panel = contentRef.value?.$el
+    sheetSize = snaps.value ? snapPx(snaps.value[0]!) : (panel?.getBoundingClientRect().height ?? 0)
+    sheetLast = { movement: { x: 0, y: 0 }, velocity: { x: 0, y: 0 } }
+    shutting.value = true
+  },
+  onDrag: ({ movement, velocity }: GestureState) => {
+    sheetLast = { movement, velocity }
+    sheetFrame(movement)
+  },
+  onDragEnd: (end: GestureEnd) => {
+    const { movement, velocity } = end.cancelled ? sheetLast : end
+    sheetFrame(movement)
+    shutting.value = false
+    const sign = sheetSign()
+    const points = snaps.value
+    if (points) {
+      const sizes = points.map(snapPx)
+      const visible = (sizes[snapIndex.value] ?? sizes[0]!) - movement.y * sign
+      const next = sheetSnapAfter({ snaps: sizes, index: snapIndex.value, visible, velocity: velocity.y * sign, closable: canSwipeShut(), ratio: props.closeThreshold })
+      if (next === "close") return emit("update:open", false)
+      snapIndex.value = next
+      sheetPull.value = null
+      shut.value = 0
+      return
+    }
+    const closes = canSwipeShut() && sheetCloses({ direction: dir.value as "top" | "bottom", from: 0, to: movement.y, velocity: velocity.y, size: sheetSize, ratio: props.closeThreshold })
+    if (closes) return emit("update:open", false)
+    shut.value = 0
+  },
+})
+watch(() => props.open, (open) => open && (sheetPull.value = null))
+
+/* The sheet's handlers in the capture phase: content that stops its own pointer events cannot strand a drag. */
+const sheetHandlers = (() => {
+  const h = sheetSwipe.handlers
+  return {
+    onPointerdownCapture: h.onPointerdown,
+    onPointermoveCapture: h.onPointermove,
+    onPointerupCapture: h.onPointerup,
+    onPointercancelCapture: h.onPointercancel,
+    onLostpointercaptureCapture: h.onLostpointercapture,
+    onClickCapture: h.onClickCapture,
+    onDragstart: h.onDragstart,
+    onContextmenu: h.onContextmenu,
+  }
+})()
 
 // Bound as attributes: they fall through to the panel and scrim elements,
 // which reka renders through a presence wrapper with no element of its own.
@@ -796,19 +858,28 @@ const scrimSwipe = createGesture(closeSwipe)
 onBeforeUnmount(() => {
   panelSwipe.dispose()
   scrimSwipe.dispose()
+  sheetSwipe.dispose()
 })
+const panelHandlers = computed(() => (isSheet.value ? sheetHandlers : panelSwipe.handlers))
 
 // The panel and scrim during a swipe: the panel's edge stays under the finger
 // and the scrim lightens with it. On release vaul's own transition springs it
 // back, and its close keyframes run from wherever the finger left it.
 const shutStyle = computed(() => {
-  if (!shut.value && !shutting.value) return undefined
-  const px = dir.value === "right" ? shut.value : -shut.value
-  return { transform: `translate3d(${px}px, 0, 0)`, transition: shutting.value ? "none" : undefined }
+  const height = sheetPull.value === null ? {} : { height: `${sheetPull.value}px` }
+  const settle = snaps.value && !prefersReducedMotion() ? `transform 0.5s ${SHEET_EASE}, height 0.5s ${SHEET_EASE}` : undefined
+  if (!shut.value && !shutting.value) return settle || sheetPull.value !== null ? { ...height, ...(settle ? { transition: settle } : {}) } : undefined
+  const px = dir.value === "right" || dir.value === "bottom" ? shut.value : -shut.value
+  return {
+    ...height,
+    transform: isSheet.value ? `translate3d(0, ${px}px, 0)` : `translate3d(${px}px, 0, 0)`,
+    transition: shutting.value ? "none" : settle,
+  }
 })
 const scrimStyle = computed(() => {
   if (!shut.value && !shutting.value) return undefined
-  return { opacity: clamp(1 - shut.value / Math.max(1, panelPx()), 0, 1), transition: shutting.value ? "none" : "opacity 0.5s cubic-bezier(0.32, 0.72, 0, 1)" }
+  const size = isSheet.value ? sheetSize : panelPx()
+  return { opacity: clamp(1 - shut.value / Math.max(1, size), 0, 1), transition: shutting.value ? "none" : `opacity 0.5s ${SHEET_EASE}` }
 })
 const timers: number[] = []
 onBeforeUnmount(() => {
@@ -900,10 +971,8 @@ const guardOutside = useOutsideGuard()
     :open="open"
     :direction="dir"
     :dismissible="dismissible && !guarded"
-    :snap-points="snapPoints"
-    :handle-only="handleOnly || isHorizontal"
+    :handle-only="true"
     :should-scale-background="scaleBackground"
-    :close-threshold="closeThreshold ?? SHEET_CLOSE_RATIO"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <DrawerPortal :to="portalTo">
@@ -921,7 +990,7 @@ const guardOutside = useOutsideGuard()
         @close-auto-focus="dialogFocus.onCloseAutoFocus"
         @keydown="dialogFocus.onKeydown"
         ref="contentRef"
-        v-bind="{ ...panelAttrs, ...(description || $slots.description ? {} : { 'aria-describedby': undefined }), ...panelSwipe.handlers, ...sheetRelease }"
+        v-bind="{ ...panelAttrs, ...(description || $slots.description ? {} : { 'aria-describedby': undefined }), ...panelHandlers }"
         :class="panelClass"
         data-lp-drawer
         data-part="panel"
@@ -949,11 +1018,11 @@ const guardOutside = useOutsideGuard()
 
         <DrawerTitle v-if="!(title || $slots.title) && ariaLabel" class="sr-only">{{ ariaLabel }}</DrawerTitle>
 
-        <!-- Drag handle: a pill the user grabs; vaul wires the drag to it.
+        <!-- Drag handle: a pill the user grabs (a tap steps through snap points).
              It folds away and back when `handle` is switched; flow-root keeps
              its margins inside the fold, so nothing jumps when it ends. -->
         <LpCollapse :open="showHandle" class="flow-root shrink-0">
-          <DrawerHandle :class="ui.handle" data-part="handle" />
+          <div :class="ui.handle" data-part="handle" aria-hidden="true" />
         </LpCollapse>
 
         <header v-if="hasHeader" :class="ui.header" data-part="header">

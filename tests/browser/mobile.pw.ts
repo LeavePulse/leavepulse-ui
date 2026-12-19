@@ -621,3 +621,45 @@ test("an alert's actions wrap under its message on a phone instead of folding th
     expect(r!.x + r!.width).toBeLessThanOrEqual(box!.x + box!.width)
   }
 })
+
+test.describe("snap sheet", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
+  async function drag(page: import("@playwright/test").Page, x: number, from: number, to: number) {
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at, id: 0 }] })
+    await touch("touchStart", from)
+    for (let s = 1; s <= 12; s++) {
+      await touch("touchMove", from + ((to - from) * s) / 12)
+      await page.waitForTimeout(40)
+    }
+    await page.waitForTimeout(150)
+    await touch("touchEnd")
+    await cdp.detach()
+  }
+  const height = (page: import("@playwright/test").Page) => page.getByRole("dialog", { name: "Snap sheet" }).evaluate((el) => Math.round(el.getBoundingClientRect().height))
+
+  test("a snap sheet opens on its first point, a drag up rests on the next, a tap on the handle steps on, a drag below the first closes it", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=mobile")
+    await page.getByRole("button", { name: "Open snap sheet" }).click()
+    const sheet = page.getByRole("dialog", { name: "Snap sheet" })
+    await expect(sheet).toBeVisible()
+    await page.waitForTimeout(700)
+    const vh = page.viewportSize()!.height
+    expect(Math.abs((await height(page)) - vh * 0.3)).toBeLessThan(4)
+    const box = (await sheet.boundingBox())!
+    const x = box.x + box.width / 2
+    await drag(page, x, box.y + 40, box.y + 40 - vh * 0.28)
+    await expect.poll(() => height(page)).toBeGreaterThan(vh * 0.58)
+    await page.waitForTimeout(700)
+    expect(Math.abs((await height(page)) - vh * 0.6)).toBeLessThan(4)
+    await sheet.locator("[data-part=handle]").tap()
+    await page.waitForTimeout(700)
+    expect(Math.abs((await height(page)) - vh * 0.95)).toBeLessThan(4)
+    await sheet.locator("[data-part=handle]").tap()
+    await page.waitForTimeout(700)
+    const top = (await sheet.boundingBox())!.y
+    await drag(page, x, top + 40, top + 40 + vh * 0.25)
+    await expect(page.getByTestId("snap-sheet")).toHaveText("closed")
+  })
+})

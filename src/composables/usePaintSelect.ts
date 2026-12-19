@@ -1,5 +1,7 @@
-import { toValue, type MaybeRefOrGetter, type Ref } from "vue"
-import { useDragPress } from "./dragPress"
+import { onBeforeUnmount, readonly, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
+import { MENU_CLAIM_EVENT, useEdgeScroll } from "./dragPress"
+import { HOLD_TO_DRAG_MS } from "./gesture"
+import { createGesture } from "./useGesture"
 import { useHotkeys, type HotkeyHelp } from "./useHotkeys"
 
 /*
@@ -13,7 +15,7 @@ import { useHotkeys, type HotkeyHelp } from "./useHotkeys"
  * Items are found in the DOM by `data-paint-key`, in document order, so the
  * run follows what the user sees (sorted, filtered, collapsed groups skipped).
  * A mouse or pen paints at once. A finger holds still for HOLD_TO_DRAG_MS first, so a
- * swipe through the list still scrolls it.
+ * swipe through the list still scrolls it (the gesture engine's `holdToDrag`).
  *
  * The press itself ticks the first item, so the click the browser sends after
  * the stroke is swallowed before the item's own handler sees it; otherwise the
@@ -92,35 +94,81 @@ export function usePaintSelect<K = string>(options: UsePaintSelectOptions<K>) {
     options.set([...next])
   }
 
-  const press = useDragPress({
-    root: options.root,
-    move: (x, y) => {
+  let pressed: { key: K; hold?: number } | null = null
+  const edges = useEdgeScroll(options.root, (x, y) => {
+    if (!stroke) return
+    stroke.x = x
+    stroke.y = y
+    extend()
+  })
+
+  function begin(key: K, x: number, y: number): boolean {
+    const keys = keysInView()
+    const anchor = keys.indexOf(key)
+    if (anchor < 0) return false
+    const before = new Set(options.selection())
+    stroke = { keys, anchor, paint: !before.has(key), before, x, y }
+    extend()
+    return true
+  }
+
+  const gesture = createGesture({
+    enabled,
+    followWindow: true,
+    claim: true,
+    holdToDrag: {
+      when: () => true,
+      delay: (event) => pressed?.hold ?? (event.pointerType === "touch" ? HOLD_TO_DRAG_MS : 0),
+    },
+    onDragStart: ({ start }) => {
+      if (!pressed || !begin(pressed.key, start.x, start.y)) return gesture.cancel()
+      options.root.value?.style.setProperty("user-select", "none")
+      edges.start(start.x, start.y)
+    },
+    onDrag: ({ point }) => {
       if (!stroke) return
-      stroke.x = x
-      stroke.y = y
+      stroke.x = point.x
+      stroke.y = point.y
+      edges.at(point.x, point.y)
       extend()
     },
-    end: () => {
+    onDragEnd: ({ cancelled }) => {
+      if (cancelled && stroke) options.set([...stroke.before])
       stroke = null
+      pressed = null
+      edges.stop()
+      options.root.value?.style.removeProperty("user-select")
     },
+  })
+
+  watch(
+    options.root,
+    (el, _, onCleanup) => {
+      if (!el) return
+      const { onTouchmove, onMenuClaim, onDragstart, onContextmenu } = gesture.handlers
+      el.addEventListener("touchmove", onTouchmove, { passive: false })
+      el.addEventListener(MENU_CLAIM_EVENT, onMenuClaim)
+      el.addEventListener("dragstart", onDragstart)
+      el.addEventListener("contextmenu", onContextmenu, true)
+      onCleanup(() => {
+        el.removeEventListener("touchmove", onTouchmove)
+        el.removeEventListener(MENU_CLAIM_EVENT, onMenuClaim)
+        el.removeEventListener("dragstart", onDragstart)
+        el.removeEventListener("contextmenu", onContextmenu, true)
+      })
+    },
+    { immediate: true, flush: "post" },
+  )
+  onBeforeUnmount(() => {
+    gesture.cancel()
+    gesture.dispose()
   })
 
   /** Bind to `pointerdown` on the item's tick (or the whole item). */
   function onPointerDown(event: PointerEvent, key: K, behaviour: { hold?: number } = {}) {
-    if (!enabled()) return
-    press.start(
-      event,
-      (x, y) => {
-        const keys = keysInView()
-        const anchor = keys.indexOf(key)
-        if (anchor < 0) return false
-        const before = new Set(options.selection())
-        stroke = { keys, anchor, paint: !before.has(key), before, x, y }
-        extend()
-        return true
-      },
-      { hold: behaviour.hold },
-    )
+    if (!enabled() || event.button !== 0 || gesture.dragging.value) return
+    pressed = { key, hold: behaviour.hold }
+    gesture.handlers.onPointerdown(event)
   }
 
   useHotkeys(
@@ -140,5 +188,5 @@ export function usePaintSelect<K = string>(options: UsePaintSelectOptions<K>) {
   )
 
   /** True while a stroke is painting, for UI that reacts to it (a tick column revealing). */
-  return { onPointerDown, painting: press.active }
+  return { onPointerDown, painting: readonly(gesture.dragging) }
 }

@@ -58,6 +58,70 @@ export interface DragPressStart {
 const EDGE_PX = 44
 const SCROLL_STEP = 14
 
+export interface EdgeScroll {
+  /** The gesture started at this point: find the boxes that scroll and start watching the edges. */
+  start: (x: number, y: number) => void
+  /** Where the pointer is now. */
+  at: (x: number, y: number) => void
+  stop: () => void
+}
+
+/**
+ * Near the edge of the box that scrolls around `root` (or the window), that
+ * box scrolls on its own while a gesture lasts, along either axis, and
+ * `moved` hears the pointer again since what is under it changed.
+ */
+export function useEdgeScroll(root: Ref<HTMLElement | null>, moved: (x: number, y: number) => void): EdgeScroll {
+  let scroller: HTMLElement | null = null
+  let scrollerX: HTMLElement | null = null
+  let x = 0
+  let y = 0
+  let frame = 0
+  let on = false
+  const hostWindow = (): Window => (root.value ? nodeWindow(root.value) : window)
+
+  function tick() {
+    frame = 0
+    if (!on) return
+    const box = scroller?.getBoundingClientRect() ?? { top: 0, bottom: hostWindow().innerHeight }
+    const delta = y > box.bottom - EDGE_PX ? SCROLL_STEP : y < box.top + EDGE_PX ? -SCROLL_STEP : 0
+    if (delta) {
+      if (scroller) scroller.scrollTop += delta
+      else hostWindow().scrollBy(0, delta)
+    }
+    let deltaX = 0
+    if (scrollerX) {
+      const row = scrollerX.getBoundingClientRect()
+      deltaX = x > row.right - EDGE_PX ? SCROLL_STEP : x < row.left + EDGE_PX ? -SCROLL_STEP : 0
+      if (deltaX) scrollerX.scrollLeft += deltaX
+    }
+    if (delta || deltaX) moved(x, y)
+    frame = requestAnimationFrame(tick)
+  }
+
+  function stop() {
+    on = false
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+  }
+  onBeforeUnmount(stop)
+  return {
+    start(px, py) {
+      x = px
+      y = py
+      on = true
+      scroller = scrollParent(root.value)
+      scrollerX = scrollParent(root.value, { axis: "x", self: true })
+      if (!frame) frame = requestAnimationFrame(tick)
+    },
+    at(px, py) {
+      x = px
+      y = py
+    },
+    stop,
+  }
+}
+
 interface Pending {
   pointerId: number
   pointerType: string
@@ -74,12 +138,8 @@ interface Pending {
 export function useDragPress(options: DragPressOptions) {
   const active = ref(false)
   let pending: Pending | null = null
-  let scroller: HTMLElement | null = null
-  let scrollerX: HTMLElement | null = null
-  let x = 0
-  let y = 0
-  let frame = 0
   let swallowClick = false
+  const edges = useEdgeScroll(options.root, (x, y) => options.move(x, y))
 
   const hostWindow = (): Window => (options.root.value ? nodeWindow(options.root.value) : window)
 
@@ -91,15 +151,11 @@ export function useDragPress(options: DragPressOptions) {
   function go(begin: (x: number, y: number) => boolean, at: { x: number; y: number }, origin: EventTarget | null) {
     if (!begin(at.x, at.y)) return
     active.value = true
-    x = at.x
-    y = at.y
-    scroller = scrollParent(options.root.value)
-    scrollerX = scrollParent(options.root.value, { axis: "x", self: true })
+    edges.start(at.x, at.y)
     const from = isNode(origin) && origin.isConnected ? origin : options.root.value
     from?.dispatchEvent(new CustomEvent(GESTURE_CLAIM_EVENT, { bubbles: true }))
     hostWindow().getSelection()?.removeAllRanges()
     if (options.root.value) options.root.value.style.userSelect = "none"
-    if (!frame) frame = requestAnimationFrame(tick)
   }
 
   /** Bind to `pointerdown`; `begin` decides whether the gesture really starts. */
@@ -132,31 +188,11 @@ export function useDragPress(options: DragPressOptions) {
     }, how.hold ?? HOLD_TO_DRAG_MS)
   }
 
-  function tick() {
-    frame = 0
-    if (!active.value) return
-    const box = scroller?.getBoundingClientRect() ?? { top: 0, bottom: hostWindow().innerHeight }
-    const delta = y > box.bottom - EDGE_PX ? SCROLL_STEP : y < box.top + EDGE_PX ? -SCROLL_STEP : 0
-    if (delta) {
-      if (scroller) scroller.scrollTop += delta
-      else hostWindow().scrollBy(0, delta)
-    }
-    let deltaX = 0
-    if (scrollerX) {
-      const row = scrollerX.getBoundingClientRect()
-      deltaX = x > row.right - EDGE_PX ? SCROLL_STEP : x < row.left + EDGE_PX ? -SCROLL_STEP : 0
-      if (deltaX) scrollerX.scrollLeft += deltaX
-    }
-    if (delta || deltaX) options.move(x, y)
-    frame = requestAnimationFrame(tick)
-  }
-
   function finish(released: boolean) {
     cancelPending()
     if (!active.value) return
     active.value = false
-    if (frame) cancelAnimationFrame(frame)
-    frame = 0
+    edges.stop()
     if (options.root.value) options.root.value.style.userSelect = ""
     swallowClick = true
     setTimeout(() => (swallowClick = false), 0)
@@ -188,9 +224,8 @@ export function useDragPress(options: DragPressOptions) {
       }
     }
     if (!active.value) return
-    x = event.clientX
-    y = event.clientY
-    options.move(x, y)
+    edges.at(event.clientX, event.clientY)
+    options.move(event.clientX, event.clientY)
   }
 
   const onUp = () => finish(true)

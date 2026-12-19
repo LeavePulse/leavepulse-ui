@@ -81,6 +81,11 @@ if (late) setTimeout(() => { tabs.value = allTabs }, 600)
       </span>
     </LpScrollStrip>
     </div>
+    <div data-testid="snapping">
+    <LpScrollStrip class="w-80 rounded-control border border-line" content-class="snap-x snap-mandatory gap-2 p-2" aria-label="Snapping">
+      <span v-for="item in items" :key="item" class="w-24 shrink-0 snap-start rounded-full border border-line px-3 py-1 text-sm">{{ item }}</span>
+    </LpScrollStrip>
+    </div>
     <button type="button" data-testid="settle-shrink" @click="stretched = false">Shrink</button>
     <button type="button" data-testid="pick-last" @click="tab = 't12'">Pick last</button>
     <div class="h-[150vh]" />

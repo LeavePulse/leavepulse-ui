@@ -14,7 +14,9 @@ import { useGesture } from "./useGesture"
  * - The wheel scrolls the row while the row can still move that way. At
  *   either end it does nothing, and the page scrolls on as usual; a sideways
  *   wheel or touchpad is left to the browser. Notches ease on a frame loop of
- *   our own, so quick notches add up instead of restarting.
+ *   our own, so quick notches add up instead of restarting. On a snapping row
+ *   the kit picks the snap point the notches add up to and eases there with
+ *   snapping held off, as it does at the end of a drag.
  * - A mouse or pen drags the row. A press that stays within a few pixels is
  *   an ordinary click on the item under it; a drag past that swallows the
  *   click, and a release while moving coasts on. A press on an item that
@@ -24,8 +26,7 @@ import { useGesture } from "./useGesture"
  *   its drag starts (GESTURE_CLAIM_EVENT), and the row stops scrolling.
  * - The focused item is kept in view, scrolling the row and nothing else
  *   (scrollIntoView would move every scrollable ancestor too).
- * - Touch keeps the browser's own scrolling and scroll snap; a snapping row
- *   lets the browser snap the wheel and the end of a drag.
+ * - Touch keeps the browser's own scrolling and scroll snap.
  *
  * `atStart`/`atEnd`/`overflowing` drive the edge fades and the buttons.
  */
@@ -84,6 +85,43 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
   let frame = 0
   let goal: number | null = null
   let restoreBehavior: (() => void) | null = null
+  let restoreSnap: (() => void) | null = null
+
+  /* Where a snapping row can come to rest: each snapping item's place, within the row's reach. */
+  function snapStops(box: HTMLElement): number[] {
+    const win = nodeWindow(box)
+    const frameBox = box.getBoundingClientRect()
+    const style = win.getComputedStyle(box)
+    const padStart = Number.parseFloat(style.scrollPaddingLeft) || 0
+    const padEnd = Number.parseFloat(style.scrollPaddingRight) || 0
+    const max = maxScroll(box)
+    const stops = new Set<number>([0, max])
+    for (const item of Array.from(box.children)) {
+      const align = win.getComputedStyle(item).scrollSnapAlign.split(" ").pop()
+      if (!align || align === "none") continue
+      const rect = item.getBoundingClientRect()
+      const left = rect.left - frameBox.left + box.scrollLeft
+      const at = align === "center" ? left + rect.width / 2 - box.clientWidth / 2 : align === "end" ? left + rect.width - box.clientWidth + padEnd : left - padStart
+      stops.add(Math.round(Math.max(0, Math.min(max, at))))
+    }
+    return [...stops].sort((a, b) => a - b)
+  }
+
+  /* The stop a scroll of `px` from `from` lands on: the nearest to where it would go, at least one stop on. */
+  function snapFor(box: HTMLElement, from: number, px: number): number {
+    const target = from + px
+    const ahead = snapStops(box).filter((stop) => (px > 0 ? stop > from + 1 : stop < from - 1))
+    if (!ahead.length) return px > 0 ? maxScroll(box) : 0
+    return ahead.reduce((best, stop) => (Math.abs(stop - target) < Math.abs(best - target) ? stop : best))
+  }
+
+  /* Snapping held off while the row eases to a stop of our choosing, else the browser snaps every frame. */
+  function holdSnap(box: HTMLElement) {
+    if (restoreSnap) return
+    const type = box.style.scrollSnapType
+    box.style.scrollSnapType = "none"
+    restoreSnap = () => (box.style.scrollSnapType = type)
+  }
 
   function stopEase() {
     const box = el()
@@ -92,6 +130,8 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
     goal = null
     restoreBehavior?.()
     restoreBehavior = null
+    restoreSnap?.()
+    restoreSnap = null
   }
 
   function easeTo(box: HTMLElement, to: number) {
@@ -100,6 +140,8 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
     if (prefersReducedMotion(win)) {
       box.scrollLeft = goal
       goal = null
+      restoreSnap?.()
+      restoreSnap = null
       return
     }
     if (frame) return
@@ -113,6 +155,8 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
       goal = null
       restoreBehavior?.()
       restoreBehavior = null
+      restoreSnap?.()
+      restoreSnap = null
     }
     const tick = (now: number) => {
       if (goal === null) {
@@ -136,11 +180,14 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
   function scrollBy(px: number) {
     const box = el()
     if (!box) return
-    if (snaps(box)) {
-      box.scrollBy({ left: px, behavior: prefersReducedMotion(nodeWindow(box)) ? "auto" : "smooth" })
+    const from = goal ?? box.scrollLeft
+    if (snaps(box) || restoreSnap) {
+      const stop = snapFor(box, from, px)
+      holdSnap(box)
+      easeTo(box, stop)
       return
     }
-    easeTo(box, (goal ?? box.scrollLeft) + px)
+    easeTo(box, from + px)
   }
 
   function page(direction: -1 | 1) {
@@ -183,7 +230,6 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
     reveal(item)
   }
 
-  let snapType: string | null = null
   const gesture = useGesture(el, {
     pointerTypes: ["mouse", "pen"],
     ignore: '[draggable="true"]',
@@ -192,10 +238,7 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
       const box = el()
       if (!box) return
       stopEase()
-      if (snaps(box)) {
-        snapType = box.style.scrollSnapType
-        box.style.scrollSnapType = "none"
-      }
+      if (snaps(box)) holdSnap(box)
       box.style.scrollBehavior = "auto"
     },
     onDrag({ delta }) {
@@ -207,10 +250,9 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
       if (!box) return
       box.style.scrollBehavior = ""
       const travel = cancelled ? 0 : -momentumDistance(velocity.x)
-      if (snapType !== null) {
-        box.style.scrollSnapType = snapType
-        snapType = null
-        box.scrollBy({ left: travel, behavior: prefersReducedMotion(nodeWindow(box)) ? "auto" : "smooth" })
+      if (restoreSnap) {
+        const target = box.scrollLeft + travel
+        easeTo(box, snapStops(box).reduce((best, stop) => (Math.abs(stop - target) < Math.abs(best - target) ? stop : best)))
         return
       }
       if (Math.abs(travel) > 4) easeTo(box, box.scrollLeft + travel)

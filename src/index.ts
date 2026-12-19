@@ -599,10 +599,11 @@ export type { UseTilt, UseTiltOptions } from "./composables/useTilt"
 export { useZoomPan } from "./composables/useZoomPan"
 export type { UseZoomPan, UseZoomPanOptions } from "./composables/useZoomPan"
 export { createGesture, glide, useGesture } from "./composables/useGesture"
-export type { Gesture, GestureEnd, GestureOptions, GesturePinch, GestureState, Glide } from "./composables/useGesture"
+export type { Gesture, GestureEnd, GestureOptions, GesturePinch, GestureState, Glide, HoldToDrag } from "./composables/useGesture"
 export {
   createDragSession,
   createVelocityTracker,
+  DISMISS_RATIO,
   DRAG_HOVER_OPEN_MS,
   FLICK_VELOCITY,
   HOLD_TO_DRAG_MS,
