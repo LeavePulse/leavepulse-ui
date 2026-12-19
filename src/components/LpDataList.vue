@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The data list's parts, for its `ui` prop, `lpConfig({ ui: { dataList } })` and `[data-part]` CSS. */
-export type DataListPart = "root" | "list" | "row" | "label" | "hint" | "value" | "text" | "empty" | "copy"
+export type DataListPart = "root" | "list" | "row" | "label" | "hint" | "value" | "text" | "empty" | "copy" | "unloaded"
 
 export interface DataListItem {
   /** Stable key, used for slots (`#value-<key>`, `#label-<key>`) and list identity. Defaults to the label. */
@@ -59,6 +59,7 @@ import { useVirtualRows } from "../composables/useVirtualRows"
 import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
+import LpSkeleton from "./LpSkeleton.vue"
 import LpTooltip from "./LpTooltip.vue"
 
 const props = withDefaults(
@@ -78,7 +79,8 @@ const props = withDefaults(
     /**
      * Classes per part: root (the sized box), list (the <dl> grid), row, label
      * (the <dt>), hint (its info button), value (the <dd>), text (the value's
-     * own text), empty (the placeholder), copy (the copy button).
+     * own text), empty (the placeholder), copy (the copy button), unloaded (a row
+     * not loaded yet, with `virtualTotal`).
      */
     ui?: UiOverrides<DataListPart>
     /**
@@ -101,9 +103,20 @@ const props = withDefaults(
     virtualEstimate?: number
     /** Rows drawn beyond each edge of the view. */
     virtualOverscan?: number
+    /**
+     * Windowed, how many rows the list has in all when `items` holds only the
+     * first of them: the rest are drawn as placeholders (the `unloaded` slot,
+     * pulsing lines by default) and `loadRows` asks for those in view.
+     */
+    virtualTotal?: number
   }>(),
   { layout: "auto", size: "md", monoLabels: false, menu: true },
 )
+
+const emit = defineEmits<{
+  /** Windowed with `virtualTotal`: unloaded rows came into view, `start` to `end` exclusive. Load them into `items`. */
+  (e: "loadRows", range: { start: number; end: number }): void
+}>()
 
 const text = useLabels<DataListLabels>("dataList", { empty: "—" }, () => props.labels)
 const slots = useSlots()
@@ -137,8 +150,16 @@ const virtual = useVirtualRows({
   rowHeight: () => props.virtualRowHeight,
   estimate: () => props.virtualEstimate,
   overscan: () => props.virtualOverscan,
+  total: () => props.virtualTotal,
   list: listEl,
 })
+watch(
+  () => virtual.unloaded.value,
+  (range, before) => {
+    if (range && (range.start !== before?.start || range.end !== before?.end)) emit("loadRows", range)
+  },
+  { immediate: true },
+)
 /*
  * The label column fits the labels drawn, and windowed those change as the
  * list scrolls: the column would breathe and values beside it rewrap under
@@ -162,7 +183,7 @@ useResizeObserver(listEl, (_, el) => {
   listWidth = width
   labelWidth.value = 0
 })
-const shown = computed(() => virtual.rows.value.map((i) => ({ item: props.items[i]!, i })))
+const shown = computed(() => virtual.rows.value.map((i) => ({ item: props.items[i], i })))
 const isEmpty = (value: DataListItem["value"]) => value === null || value === undefined || value === ""
 // Long text wraps; rolling a paragraph would clip it to one line.
 const rolls = (value: DataListItem["value"]) => !isEmpty(value) && String(value).length <= 48
@@ -196,6 +217,7 @@ const ui = useUi<DataListPart>(
     value: "flex min-w-0 items-center gap-1.5 text-ink",
     text: "min-w-0 flex-1 [overflow-wrap:anywhere]",
     empty: "text-muted",
+    unloaded: "pointer-events-none select-none",
     copy: "-my-1 size-6 shrink-0 opacity-0 transition-opacity duration-(--duration-fast) group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=copied]:opacity-100 [@media(hover:none)]:opacity-100",
   }),
   () => props.ui,
@@ -243,9 +265,21 @@ const { host, tabindex, mark, ring } = useReadingMenu<{ item?: DataListItem; tex
       data-part="list"
     >
       <div v-if="virtual.range.value.before" key="lp-virtual-before" class="col-span-full" aria-hidden="true" :style="{ height: `${virtual.range.value.before}px` }" />
+      <template v-for="{ item, i } in shown" :key="item ? rowKeys[i] : `lp-unloaded-${i}`">
       <div
-        v-for="{ item, i } in shown"
-        :key="rowKeys[i]"
+        v-if="!item"
+        :class="[ui.row, ROW[layout], pad, ui.unloaded, divided && i > 0 ? 'border-t border-line' : '']"
+        aria-hidden="true"
+        data-part="unloaded"
+        v-bind="virtual.rowAttrs(i)"
+      >
+        <slot name="unloaded" :index="i">
+          <LpSkeleton class="h-3.5 w-24 max-w-full" />
+          <LpSkeleton class="h-3.5 w-40 max-w-full" />
+        </slot>
+      </div>
+      <div
+        v-else
         :class="[ui.row, ROW[layout], pad, divided && i > 0 ? 'border-t border-line' : '']"
         :data-lp-data-row="i"
         data-part="row"
@@ -293,6 +327,7 @@ const { host, tabindex, mark, ring } = useReadingMenu<{ item?: DataListItem; tex
           />
         </dd>
       </div>
+      </template>
       <div v-if="virtual.range.value.after" key="lp-virtual-after" class="col-span-full" aria-hidden="true" :style="{ height: `${virtual.range.value.after}px` }" />
     </component>
     <LazyMenu v-if="host.wanted.value" v-bind="host.props" />

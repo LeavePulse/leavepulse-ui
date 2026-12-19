@@ -196,6 +196,7 @@ export const es: KitLabels = {
   gauge: { warning: "advertencia", danger: "crítico" },
   hintExample: { badge: "Ejemplo" },
   hintLayer: { gotIt: "Entendido", badge: "Nuevo" },
+  insight: { more: "Detalles" },
   hints: {
     tourTitle: "¿Primera vez en «{page}»?",
     tourText: "Un recorrido de un minuto por lo que puedes hacer aquí.",

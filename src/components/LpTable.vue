@@ -179,7 +179,7 @@ export interface TableColumn<Row> {
 }
 
 /** The table's parts, for its `ui` prop, `lpConfig({ ui: { table } })` and `[data-part]` CSS. */
-export type TablePart = "root" | "head" | "headCell" | "row" | "cell" | "empty" | "emptyCell"
+export type TablePart = "root" | "head" | "headCell" | "row" | "cell" | "empty" | "emptyCell" | "unloaded"
 
 /** A saved inline edit. The table holds no rows of its own to change: apply it to yours. */
 export interface TableCellEdit<Row> {
@@ -523,6 +523,14 @@ const props = withDefaults(
     /** Rows drawn beyond each edge of the view. */
     virtualOverscan?: number
     /**
+     * Windowed, how many rows the list has in all when `rows` holds only the
+     * first of them (an inbox of thousands fetched a page at a time): the rest
+     * are drawn as placeholder rows (the `unloaded` slot, pulsing cells by
+     * default), the scrollbar is the whole list's from the start, and
+     * `loadRows` asks for the ones in view.
+     */
+    virtualTotal?: number
+    /**
      * How the rows are drawn (v-model:layout): `table`, `cards` or `list`. Left
      * unset the table keeps the choice itself, remembered with `persist`.
      */
@@ -555,7 +563,7 @@ const props = withDefaults(
     cardWidth?: string
     /** Classes for one row, from the row: a failed job in red, an archived one dimmed. Over `ui.row`. */
     rowClass?: (row: T, index: number) => string | undefined
-    /** Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell. */
+    /** Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell, unloaded (a placeholder row, with `virtualTotal`). */
     ui?: UiOverrides<TablePart>
   }>(),
   { palette: undefined,
@@ -679,6 +687,7 @@ const ui = useUi<TablePart>(
     cell: `px-4 text-ink ${props.density === "compact" ? "py-1.5" : "py-3"}`,
     empty: "",
     emptyCell: "text-muted",
+    unloaded: "pointer-events-none border-b border-line/60 last:border-0",
   }),
   () => props.ui,
 )
@@ -724,6 +733,8 @@ const emit = defineEmits<{
    * the echo is what the table already knows.
    */
   (e: "update:loading", value: boolean): void
+  /** Windowed with `virtualTotal`: unloaded rows came into view, `start` to `end` exclusive (indices in the list). Load them into `rows`. */
+  (e: "loadRows", range: { start: number; end: number }): void
 }>()
 
 function keyFor(row: T, index: number): RowKey {
@@ -1840,6 +1851,7 @@ type ViewEntry =
   | { kind: "row"; id: string; row: T; index: number }
   | { kind: "detail"; id: string; row: T; index: number }
   | { kind: "group"; id: string; group: string; value: unknown; rows: T[]; label: string; collapsed: boolean }
+  | { kind: "unloaded"; id: string; index: number }
 
 function groupValue(row: T): unknown {
   return typeof props.groupBy === "function" ? props.groupBy(row) : row[props.groupBy as keyof T]
@@ -1877,12 +1889,24 @@ const virtual = useVirtualRows({
   rowHeight: () => (activeLayout.value === "cards" ? undefined : props.virtualRowHeight),
   estimate: () => (activeLayout.value === "cards" ? undefined : props.virtualEstimate),
   overscan: () => props.virtualOverscan,
+  total: () => (props.virtualTotal === undefined ? undefined : allEntries.value.length + Math.max(0, props.virtualTotal - props.rows.length)),
   list: () => rowsEl.value,
   scroller: () => (headerless.value ? null : rowsEl.value?.closest<HTMLElement>(VIEWPORT)),
 })
 const rowWindowed = computed(() => (virtual.on.value ? virtual.range.value : null))
 const viewIndexes = computed(() => (virtual.on.value ? virtual.rows.value : null))
-const viewEntries = computed(() => viewIndexes.value?.map((index) => allEntries.value[index]!) ?? allEntries.value)
+const viewEntries = computed<ViewEntry[]>(
+  () => viewIndexes.value?.map((index) => allEntries.value[index] ?? { kind: "unloaded", id: `lp-unloaded:${index}`, index }) ?? allEntries.value,
+)
+watch(
+  () => virtual.unloaded.value,
+  (range, before) => {
+    if (!range || (range.start === before?.start && range.end === before?.end)) return
+    const loaded = allEntries.value.length
+    emit("loadRows", { start: props.rows.length + range.start - loaded, end: props.rows.length + range.end - loaded })
+  },
+  { immediate: true },
+)
 const entryIndex = (entry: ViewEntry) => {
   const at = viewEntries.value.indexOf(entry)
   return viewIndexes.value ? (viewIndexes.value[at] ?? at) : at
@@ -2243,7 +2267,7 @@ usePaletteCommands(() => {
       class="w-full border-collapse text-sm"
       :class="fixedLayout ? 'table-fixed' : ''"
       :style="tableStyle"
-      :aria-rowcount="virtual.on.value ? allEntries.length + 1 : undefined"
+      :aria-rowcount="virtual.on.value ? virtual.size.value + 1 : undefined"
       @contextmenu.capture="clearMenuRow"
     >
       <!-- The background belongs on `thead` itself, not only on its row:
@@ -2411,7 +2435,7 @@ usePaletteCommands(() => {
             </td>
           </tr>
         </template>
-        <tr v-else-if="displayRows.length === 0" key="lp-table-empty" class="lp-row-empty">
+        <tr v-else-if="virtual.size.value === 0" key="lp-table-empty" class="lp-row-empty">
           <td :colspan="colSpan" class="p-0">
             <div :class="ui.empty" data-part="empty">
             <slot name="empty" :failed="failed" :filtered-out="filteredOut" :reset-filters="resetFilters">
@@ -2452,6 +2476,18 @@ usePaletteCommands(() => {
                 </button>
               </slot>
             </td>
+          </tr>
+          <tr v-else-if="entry.kind === 'unloaded'" :class="ui.unloaded" :style="rowStyle" aria-hidden="true" data-part="unloaded" v-bind="rowMeasure(entry)">
+            <td v-if="$slots.unloaded" :colspan="colSpan" class="p-0">
+              <slot name="unloaded" :index="entry.index" />
+            </td>
+            <template v-else>
+              <td v-if="expansionOn" class="w-px p-0" />
+              <td v-if="selectable" class="w-px p-0" />
+              <td v-for="(col, c) in shownColumns" :key="col.key" class="px-4" :class="[alignClass(col.align), cellY]">
+                <LpSkeleton class="inline-block h-3 align-middle" :style="{ width: skeletonWidth(entry.index, c) }" />
+              </td>
+            </template>
           </tr>
           <tr v-else-if="entry.kind === 'detail'" class="border-b border-line/60 last:border-0" data-lp-row-detail v-bind="rowMeasure(entry)">
             <td :colspan="colSpan" class="px-4 py-3">
@@ -2578,7 +2614,7 @@ usePaletteCommands(() => {
         </div>
       </template>
       <div
-        v-else-if="displayRows.length === 0"
+        v-else-if="virtual.size.value === 0"
         key="lp-table-empty"
         class="lp-row-empty"
         :class="activeLayout === 'cards' ? 'col-span-full rounded-card border border-line bg-surface' : ''"
@@ -2616,6 +2652,20 @@ usePaletteCommands(() => {
               <LpIcon name="lucide:chevron-right" :size="14" class="transition-transform duration-fast motion-reduce:transition-none" :class="entry.collapsed ? '' : 'rotate-90'" />
               {{ entry.label }}
             </button>
+          </slot>
+        </div>
+        <div
+          v-else-if="entry.kind === 'unloaded'"
+          :class="[ui.unloaded, activeLayout === 'cards' ? 'col-span-full' : '']"
+          aria-hidden="true"
+          data-part="unloaded"
+          v-bind="rowMeasure(entry)"
+        >
+          <slot name="unloaded" :index="entry.index">
+            <div class="flex min-w-0 flex-col gap-2 px-4" :class="cellY">
+              <LpSkeleton class="h-3.5" :style="{ width: skeletonWidth(entry.index, 0) }" />
+              <LpSkeleton class="h-3" :style="{ width: skeletonWidth(entry.index, 1) }" />
+            </div>
           </slot>
         </div>
         <div

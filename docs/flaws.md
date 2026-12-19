@@ -117,21 +117,5 @@ entry is deleted, not ticked: the commit says what changed.
 
 - **Reorder pins** by dragging within the pinned block, and pin by dragging a
   row into it.
-- **Call the viewer back to a hidden tab** (`useAttention`): a system
-  notification when permission is granted plus a flashing tab title until the
-  tab regains focus, nothing while it is focused. Apps hand-roll it today; any app with a live wait wants it.
-- **No windowed list with an unloaded tail**: `useVirtualRows` and the
-  `virtual*` props window rows that are there, but a list that knows its
-  `total` before the rows arrive (an inbox of thousands of dialogs) still draws
-  skeleton rows for the unloaded tail by hand; a `total` and an "unloaded row"
-  slot on top of `useVirtualRows` would cover it. LpSelect also renders every
-  option (1000 account options open fine, but there is no windowing either).
-- **No "elapsed since" / staleness helper**: a long wait (server creation,
-  a job) counts seconds by hand and decides "taking longer than usual" itself.
-  A composable with elapsed time, formatted label and a stale threshold would
-  cover every live wait.
-- **LpInsight has no quiet secondary disclosure**: copyable support details
-  ("Copy details for support") spend its one action. A small secondary slot
-  (disclosure or copy) beside the main action would keep the rule of one action.
 - **LpObjectRow lists used as a picker** have no radio-group semantics: only
   `selected`, no `role="radio"`/arrow keys across rows.

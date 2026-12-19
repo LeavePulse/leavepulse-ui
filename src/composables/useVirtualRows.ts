@@ -91,6 +91,8 @@ export function measuredWindow(scrollTop: number, viewport: number, offsets: rea
 export interface VirtualRowsOptions {
   /** How many rows there are. */
   count: MaybeRefOrGetter<number>
+  /** How many rows the list has in all, loaded or not: rows from `count` to `total` are drawn as placeholders. Windowed only. */
+  total?: MaybeRefOrGetter<number | undefined>
   /** The key of the row at an index: what a measured height is kept by. */
   key: (index: number) => string
   /** Every row is exactly this tall, in px. Turns windowing on. */
@@ -125,13 +127,18 @@ export interface VirtualRows {
   rowAttrs: (index: number) => { "data-lp-virtual-row": string; style?: { height: string } }
   /** Scroll so the row at `index` is in view; resolves once it is drawn. */
   scrollToIndex: (index: number, block?: "nearest" | "start" | "center") => Promise<void>
+  /** Rows the list has, loaded or not: the larger of `count` and `total`. */
+  size: ComputedRef<number>
+  /** The row at `index` has arrived (`index < count`); otherwise draw its placeholder. */
+  isLoaded: (index: number) => boolean
+  /** The unloaded rows in the window, `start` to `end` exclusive, or null when every row in it is loaded. */
+  unloaded: ComputedRef<{ start: number; end: number } | null>
 }
 
 const DEFAULT_OVERSCAN = 6
 const ROW_ATTR = "data-lp-virtual-row"
 
 export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
-  const count = computed(() => Math.max(0, toValue(options.count)))
   const fixed = computed(() => {
     const value = toValue(options.rowHeight)
     return value && value > 0 ? value : undefined
@@ -141,6 +148,10 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     return value && value > 0 ? value : undefined
   })
   const on = computed(() => !!(fixed.value ?? estimate.value))
+  const loadedCount = computed(() => Math.max(0, toValue(options.count)))
+  const count = computed(() => on.value ? Math.max(loadedCount.value, toValue(options.total) ?? 0) : loadedCount.value)
+  const isLoaded = (index: number) => index < loadedCount.value
+  const keyAt = (index: number) => (index < loadedCount.value ? options.key(index) : `lp-unloaded-${index}`)
   const measuring = computed(() => !fixed.value && !!estimate.value)
   const overscan = computed(() => toValue(options.overscan) ?? DEFAULT_OVERSCAN)
 
@@ -154,7 +165,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     void measured.value
     const guess = estimate.value ?? 0
     const list: number[] = new Array(count.value)
-    for (let i = 0; i < count.value; i++) list[i] = heights.get(options.key(i)) ?? guess
+    for (let i = 0; i < count.value; i++) list[i] = heights.get(keyAt(i)) ?? guess
     return rowOffsets(list, gap.value)
   })
 
@@ -177,8 +188,8 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
   const focusedKey = ref<string | null>(null)
   let focusedAt = -1
   function indexOf(key: string) {
-    if (focusedAt >= 0 && focusedAt < count.value && options.key(focusedAt) === key) return focusedAt
-    for (let i = 0; i < count.value; i++) if (options.key(i) === key) return (focusedAt = i)
+    if (focusedAt >= 0 && focusedAt < count.value && keyAt(focusedAt) === key) return focusedAt
+    for (let i = 0; i < count.value; i++) if (keyAt(i) === key) return (focusedAt = i)
     return -1
   }
   const kept = computed(() => {
@@ -347,7 +358,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     }
     if (!changed) return
     if (heights.size > count.value * 2 + 64) {
-      const live = new Set(Array.from({ length: count.value }, (_, i) => options.key(i)))
+      const live = new Set(Array.from({ length: count.value }, (_, i) => keyAt(i)))
       for (const key of heights.keys()) if (!live.has(key)) heights.delete(key)
     }
     measured.value++
@@ -365,7 +376,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     },
     { flush: "post" },
   )
-  watch([range, () => toValue(options.count)], hold, { flush: "post" })
+  watch([range, loadedCount], hold, { flush: "post" })
 
   onScopeDispose(() => {
     observer?.disconnect()
@@ -373,7 +384,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
   })
 
   function rowAttrs(index: number) {
-    const key = options.key(index)
+    const key = keyAt(index)
     return fixed.value ? { [ROW_ATTR]: key, style: { height: `${fixed.value}px` } } : { [ROW_ATTR]: key }
   }
 
@@ -398,7 +409,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
       scrollBy(guess)
     }
     await nextTick()
-    const el = list.querySelector<HTMLElement>(`[${ROW_ATTR}="${nodeWindow(list).CSS.escape(options.key(index))}"]`)
+    const el = list.querySelector<HTMLElement>(`[${ROW_ATTR}="${nodeWindow(list).CSS.escape(keyAt(index))}"]`)
     if (!el) return
     const box = el.getBoundingClientRect()
     const exact = shift(box.top - edge(), box.height, 0, viewport.value, block)
@@ -409,5 +420,11 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     }
   }
 
-  return { on, range, rows, rowAttrs: rowAttrs as VirtualRows["rowAttrs"], scrollToIndex }
+  const unloaded = computed(() => {
+    const { start, end } = found.value
+    const from = Math.max(start, loadedCount.value)
+    return from < end ? { start: from, end } : null
+  })
+
+  return { on, range, rows, rowAttrs: rowAttrs as VirtualRows["rowAttrs"], scrollToIndex, size: count, isLoaded, unloaded }
 }

@@ -9,7 +9,7 @@ JSON token sets), and a composable block-layout canvas.
 - [Install](#install) and [Usage](#usage)
 - [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, window focus and Enter, time and zone, right-click menus and the browser's, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
-- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, long lists (virtual rows), clipboard, mentions and the file picker, pressable rows and cards, video, gestures and sideways rows, command palette
+- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, long lists (virtual rows), long waits, clipboard, mentions and the file picker, pressable rows and cards, video, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
 - [Develop](#develop) and [Releasing](#releasing)
 
@@ -1290,6 +1290,61 @@ the arrow keys go on from it), and `keep` keeps one more, a roving tab stop.
 LpTable, LpDataList, LpChecklist and LpFileTree all do this. The window maths alone are
 exported too: `rowWindow` (fixed rows), `rowOffsets`, `rowAt` and
 `measuredWindow` (measured rows).
+
+A list that knows how many rows it has before they arrive, such as an inbox of
+thousands fetched a page at a time, gives LpTable or LpDataList `virtualTotal`
+beside `rows` or `items`, which hold the rows loaded so far:
+
+```vue
+<LpTable :columns="columns" :rows="dialogs" row-key="id" :virtual-row-height="44" :virtual-total="5000" @load-rows="({ start, end }) => loadDialogs(start, end)" />
+```
+
+The scrollbar is the whole list's from the start; the rows not loaded yet are
+windowed like the rest and drawn as placeholders (pulsing cells by default, or
+the `unloaded` slot with the row's `index`; the `unloaded` ui part styles them);
+`loadRows` gives the `start` and `end` of the unloaded rows in view, overscan
+included, each time that run changes. Append what arrives and the placeholders
+turn into rows by index. `useVirtualRows` takes `total` the same way, and gives
+`size`, `isLoaded(index)` and `unloaded` (that same run) for a list of your own.
+`total` counts only while windowing is on. LpSelect windows its own options:
+past 300 (`virtual`, a number or true) it draws only the ones in view.
+
+### Long waits: elapsed time and calling the viewer back
+
+A wait that runs for minutes (a server being created, a deploy, a reply) says
+how long it has run, says when that is longer than usual, and calls the viewer
+back when it ends in a tab they left:
+
+```ts
+const wait = useElapsed(() => job.startedAt, { stale: 90_000, active: () => !job.done })
+const attention = useAttention()
+watch(() => job.done, (done) => done && attention.call({ title: "survival-01 is ready", body: "The server finished starting." }))
+```
+
+- `useElapsed(since, options)` gives `ms`, `label` ("42s", "1m 12s", written
+  like LpCountdown and LpPipeline write spans, with the `time` label scope's
+  units; `format: "clock"` gives "1:12"), `stale` once the wait has run past
+  `stale` ms and `staleIn` until then. The clock is `useNow`: it ticks on the
+  elapsed second, only while there is a start and `active` holds, and not in a
+  hidden tab; `active: false` freezes it, so a finished job keeps its time.
+  `elapsedAt(since, now, stale)` is the same answer as a pure function. What
+  "taking longer than usual" says is the app's.
+- `useAttention({ interval, notify })` gives `call(message)`: from a tab that is
+  hidden or not focused it flashes the tab title between the message (`flash`,
+  or `title`) and the page's own title, and with notification permission sends
+  a system notification (`title`, `body`, `icon`, `tag`). Both stop when the tab
+  is focused again or the notification is clicked, and the title the page set
+  meanwhile is the one put back. In a focused tab `call` does nothing and
+  returns false. `requestPermission()` asks (from a click: browsers refuse
+  otherwise); `permission` and `calling` are refs; `clear()` stops a call early.
+  One call runs at a time per document.
+
+When the wait fails, LpInsight says so with its one action ("Retry") and folds
+the details for support under a quiet "Details" beside it: `more` holds the
+text (shown in monospace with a copy button, `v-model:more-open`), the `more`
+slot takes markup instead, and `#secondary` puts a quiet control of your own in
+the toggle's place.
+
 
 ### Clipboard feedback
 

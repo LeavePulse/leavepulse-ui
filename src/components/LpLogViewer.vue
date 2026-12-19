@@ -7,7 +7,7 @@ export default { inheritAttrs: false }
 /** The viewer's parts, for its `ui` prop, `lpConfig({ ui: { logViewer } })` and `[data-part]` CSS. */
 export type LogViewerPart =
   | "root" | "frozen" | "list" | "row" | "rail" | "number" | "time" | "level" | "source" | "prompt" | "message" | "hit"
-  | "trace" | "traceToggle" | "traceBelow" | "gap" | "gapLoad" | "gapReason" | "inspector" | "jump"
+  | "trace" | "traceToggle" | "traceBelow" | "gap" | "gapLoad" | "gapReason" | "inspector" | "jump" | "empty"
 
 // The public types live in logViewerTypes.ts; re-exported so imports from the SFC keep working.
 export type { LogLevel, LogLine, LogViewerLabels } from "./logViewerTypes"
@@ -200,7 +200,8 @@ const props = withDefaults(
      * (the level stripe), number, time, level, source, prompt (the › of a typed
      * line), message, hit (a search match), trace (an opened trace), traceToggle,
      * traceBelow (a trace opened from a long stream), gap, gapLoad, gapReason
-     * (why a gap cannot be loaded), inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
+     * (why a gap cannot be loaded), inspector, jump (the jump-to-latest pill), empty (the
+     * empty state, in the UI font while the log is monospace). A row stays 20px tall in a long stream.
      */
     ui?: UiOverrides<LogViewerPart>
     labels?: Partial<LogViewerLabels>
@@ -796,6 +797,7 @@ const ui = useUi<LogViewerPart>(
     traceBelow: "max-h-64 overflow-auto whitespace-pre border-t border-line p-3 text-muted-strong",
     jump: "group flex items-center gap-1.5 rounded-pill border border-line bg-surface-overlay px-3 py-1 text-xs font-medium text-ink shadow-[var(--shadow-panel)] backdrop-blur outline-none transition-colors hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring",
     trace: "block text-muted-strong",
+    empty: "h-full justify-center px-4 font-sans",
   }),
   () => props.ui,
 )
@@ -876,7 +878,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         :icon="filteredEmpty ? 'lucide:search-x' : 'lucide:scroll-text'"
         :title="filteredEmpty ? text.noMatch : (emptyLabel ?? text.empty)"
         :description="filteredEmpty && term ? `“${term}”` : undefined"
-        class="h-full justify-center px-4"
+        :class="ui.empty"
       >
         <LpButton v-if="filteredEmpty && levels.length" size="sm" variant="soft" icon="lucide:list-restart" data-lp-log-all-levels @click="levels = []">
           {{ text.showAllLevels }}

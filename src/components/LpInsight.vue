@@ -3,7 +3,11 @@
 export default { inheritAttrs: false }
 
 /** The insight's parts, for its `ui` prop, `lpConfig({ ui: { insight } })` and `[data-part]` CSS. */
-export type InsightPart = "root" | "icon" | "body" | "title" | "detail" | "actions"
+export type InsightPart = "root" | "icon" | "body" | "title" | "detail" | "actions" | "secondary" | "more"
+
+export interface InsightLabels extends Record<string, string> {
+  more: string
+}
 </script>
 
 <script setup lang="ts">
@@ -28,10 +32,13 @@ export type InsightPart = "root" | "icon" | "body" | "title" | "detail" | "actio
  * In a narrow column (a side panel, a phone) the action drops under the text;
  * the icon stays on the title's line at any width.
  */
-import { computed } from "vue"
+import { computed, useId, useSlots } from "vue"
+import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
+import LpCollapse from "./LpCollapse.vue"
+import LpCopyButton from "./LpCopyButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
 import LpSkeleton from "./LpSkeleton.vue"
@@ -57,7 +64,14 @@ const props = withDefaults(
     loading?: boolean
     /** `card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface. */
     surface?: "card" | "inset" | "plain"
-    /** Classes for the parts: root, icon (the chip), body, title, detail, actions. */
+    /**
+     * Details for whoever has to dig further (an error id, a trace, the
+     * request): folded under a quiet "Details" beside the action, shown in
+     * monospace with a copy button. It does not spend the one action.
+     */
+    more?: string
+    labels?: Partial<InsightLabels>
+    /** Classes for the parts: root, icon (the chip), body, title, detail, actions, secondary (the quiet toggle), more (the folded details). */
     ui?: UiOverrides<InsightPart>
   }>(),
   { tone: "neutral", surface: "card", busy: false, loading: false },
@@ -68,15 +82,26 @@ const emit = defineEmits<{
   (e: "action"): void
 }>()
 
+/** The details are unfolded (v-model:moreOpen). */
+const moreOpen = defineModel<boolean>("moreOpen", { default: false })
+const text = useLabels<InsightLabels>("insight", { more: "Details" }, () => props.labels)
+
 defineSlots<{
   /** The finding as markup (a figure in bold, a link). */
   title?: () => unknown
   detail?: () => unknown
   /** Your own action(s) in place of the button. */
   actions?: () => unknown
+  /** A quiet control of your own beside the action, in place of the "Details" toggle: a copy button, a link. */
+  secondary?: () => unknown
+  /** The folded details as markup, in place of `more`'s text. */
+  more?: () => unknown
 }>()
 
 const look = computed(() => TONES[toneOf(props.tone)])
+const slots = useSlots()
+const hasMore = computed(() => !!props.more || !!slots.more)
+const moreId = useId()
 
 const SURFACE = {
   card: "rounded-card bg-surface-raised p-4",
@@ -93,6 +118,8 @@ const ui = useUi<InsightPart>(
     title: "text-base font-medium text-ink [overflow-wrap:anywhere]",
     detail: "mt-0.5 text-sm text-muted [overflow-wrap:anywhere]",
     actions: "flex shrink-0 items-center gap-2",
+    secondary: "text-muted",
+    more: "flex items-start gap-2 rounded-tile bg-surface-inset p-3 font-mono text-xs text-muted-strong",
   }),
   () => props.ui,
 )
@@ -118,10 +145,34 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         </p>
       </template>
     </div>
-    <div v-if="$slots.actions || action" :class="ui.actions" data-part="actions">
+    <div v-if="$slots.actions || action || hasMore || $slots.secondary" :class="ui.actions" data-part="actions">
+      <slot name="secondary">
+        <LpButton
+          v-if="hasMore"
+          variant="ghost"
+          size="sm"
+          icon-end="lucide:chevron-down"
+          :class="[ui.secondary, '[&_[data-part=icon]]:transition-transform [&_[data-part=icon]]:duration-(--duration-fast) motion-reduce:[&_[data-part=icon]]:transition-none', moreOpen ? '[&_[data-part=icon]]:rotate-180' : '']"
+          :aria-expanded="moreOpen"
+          :aria-controls="moreId"
+          :disabled="loading"
+          data-part="secondary"
+          @click="moreOpen = !moreOpen"
+        >
+          {{ text.more }}
+        </LpButton>
+      </slot>
       <slot name="actions">
-        <LpButton variant="soft" size="sm" :icon="actionIcon" :loading="busy" :disabled="loading" @click="emit('action')">{{ action }}</LpButton>
+        <LpButton v-if="action" variant="soft" size="sm" :icon="actionIcon" :loading="busy" :disabled="loading" @click="emit('action')">{{ action }}</LpButton>
       </slot>
     </div>
+    <LpCollapse v-if="hasMore" v-model:open="moreOpen" class="basis-full">
+      <div :id="moreId" :class="[ui.more, icon ? 'ms-14' : '']" data-part="more">
+        <div class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
+          <slot name="more">{{ more }}</slot>
+        </div>
+        <LpCopyButton v-if="more" :value="more" size="xs" class="-my-1 shrink-0" />
+      </div>
+    </LpCollapse>
   </div>
 </template>

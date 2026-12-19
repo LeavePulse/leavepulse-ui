@@ -41,11 +41,35 @@ const AppList = defineComponent({
 </div>`,
 })
 
+const SENDERS = ["Mira", "Oleh", "Sunny", "Taras", "Iva", "Bohdan"]
+const dialog = (i: number) => ({ id: `dialog-${i}`, who: `${SENDERS[i % SENDERS.length]} ${i + 1}`, last: ["Ready when you are", "The backup finished", "Can you look at fra-1?", "Thanks!"][i % 4] })
+
+const Inbox = defineComponent({
+  components: { LpTable },
+  setup() {
+    const rows = shallowRef(Array.from({ length: 30 }, (_, i) => dialog(i)))
+    let loading = false
+    async function load(range: { start: number; end: number }) {
+      if (loading) return
+      loading = true
+      await new Promise((done) => setTimeout(done, 700))
+      const end = Math.min(5000, Math.max(range.end, rows.value.length + 50))
+      rows.value = [...rows.value, ...Array.from({ length: end - rows.value.length }, (_, k) => dialog(rows.value.length + k))]
+      loading = false
+    }
+    return { rows, load, columns: [{ key: "who", label: "Dialog" }, { key: "last", label: "Last message" }] }
+  },
+  template: `<div class="flex flex-col gap-1">
+  <LpTable class="h-80" :columns="columns" :rows="rows" row-key="id" :virtual-row-height="44" :virtual-total="5000" @load-rows="load" />
+  <p class="text-xs text-muted">{{ rows.length }} of 5000 loaded</p>
+</div>`,
+})
+
 export default {
   name: "Virtual rows",
   description:
-    "Long lists draw only the rows in view, with spacers for the rest: a thousand rows cost what a screen of them costs. The same props on LpTable (its `table` and `list` layouts), LpDataList and LpChecklist:\n\n- `virtual-row-height`: every row is exactly this tall in px. Nothing is measured.\n- `virtual-estimate`: rows are about this tall and are measured as they are drawn (a ResizeObserver), remembered by key, so a removed row does not hand its height to another. While rows above the view settle to their real height the scroll position moves with them, so the row you look at stays put.\n- `virtual-overscan`: rows drawn beyond each edge of the view (6).\n\nThe list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box) or the page; LpTable's `table` layout keeps its own scroll area. Rows do not fade in or slide while windowed. LpChecklist turns into one Tab stop with arrow keys, Home and End, which bring the next step into view.\n\nFor a list of your own, `useVirtualRows({ count, key, rowHeight | estimate, list })` gives `rows` (the indices to draw: the window and the row holding focus, which stays drawn when scrolled away), `range` (`before` and `after` for the spacers), `rowAttrs(index)` for each drawn row and `scrollToIndex(index)`: the 240 apps below are LpObjectRow lines with a switch.",
-  components: { LpChecklist, LpDataList, LpScrollArea, LpTable, AppList },
+    "Long lists draw only the rows in view, with spacers for the rest: a thousand rows cost what a screen of them costs. The same props on LpTable (its `table` and `list` layouts), LpDataList and LpChecklist:\n\n- `virtual-row-height`: every row is exactly this tall in px. Nothing is measured.\n- `virtual-estimate`: rows are about this tall and are measured as they are drawn (a ResizeObserver), remembered by key, so a removed row does not hand its height to another. While rows above the view settle to their real height the scroll position moves with them, so the row you look at stays put.\n- `virtual-overscan`: rows drawn beyond each edge of the view (6).\n\nThe list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box) or the page; LpTable's `table` layout keeps its own scroll area. Rows do not fade in or slide while windowed. LpChecklist turns into one Tab stop with arrow keys, Home and End, which bring the next step into view.\n\nFor a list of your own, `useVirtualRows({ count, key, rowHeight | estimate, list })` gives `rows` (the indices to draw: the window and the row holding focus, which stays drawn when scrolled away), `range` (`before` and `after` for the spacers), `rowAttrs(index)` for each drawn row and `scrollToIndex(index)`: the 240 apps below are LpObjectRow lines with a switch.\n\nA list that knows its size before its rows arrive (an inbox of thousands fetched a page at a time) passes `virtual-total`: the scrollbar is the whole list's from the start, the rows not loaded yet are drawn as placeholders (pulsing cells, or the `unloaded` slot with the row's `index`), and `@load-rows` gives the `start` and `end` of the unloaded rows in view, so the app loads those and appends them. `useVirtualRows` takes `total` the same way and gives `isLoaded(index)` and `unloaded`. Drag the inbox's scrollbar to the middle: the rows there load in.",
+  components: { LpChecklist, LpDataList, LpScrollArea, LpTable, AppList, Inbox },
   state: () =>
     reactive({
       done: ["step-0", "step-2"],
@@ -87,6 +111,10 @@ export default {
     <div class="h-80 overflow-y-auto" data-testid="servers">
       <LpTable :columns="columns" :rows="servers" row-key="name" layout="list" :virtual-row-height="56" />
     </div>
+  </section>
+  <section class="flex flex-col gap-2 md:col-span-2">
+    <h4 class="text-sm font-medium">LpTable with virtual-total, 5000 dialogs, 30 loaded</h4>
+    <Inbox />
   </section>
 </div>`,
   thumbState: false,

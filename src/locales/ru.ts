@@ -200,6 +200,7 @@ export const ru: KitLabels = {
   gauge: { warning: "предупреждение", danger: "критично" },
   hintExample: { badge: "Пример" },
   hintLayer: { gotIt: "Понятно", badge: "Новое" },
+  insight: { more: "Подробности" },
   hints: {
     tourTitle: "Впервые на странице «{page}»?",
     tourText: "Минутный обзор того, что здесь можно сделать.",

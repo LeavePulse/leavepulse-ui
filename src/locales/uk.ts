@@ -60,6 +60,7 @@ import type { ContextSwitcherLabels } from "../components/LpContextSwitcher.vue"
 import type { CopyButtonLabels } from "../components/LpCopyButton.vue"
 import type { CountdownLabels } from "../components/LpCountdown.vue"
 import type { DataListLabels } from "../components/LpDataList.vue"
+import type { InsightLabels } from "../components/LpInsight.vue"
 import type { DatePickerLabels } from "../components/LpDatePicker.vue"
 import type { DateRangePickerLabels } from "../components/LpDateRangePicker.vue"
 import type { DrawerLabels } from "../components/LpDrawer.vue"
@@ -208,6 +209,7 @@ export type KitLabels = {
   gauge: FullLabels<GaugeLabels>
   hintExample: FullLabels<HintExampleLabels>
   hintLayer: FullLabels<HintLayerLabels>
+  insight: FullLabels<InsightLabels>
   hints: FullLabels<HintsLabels>
   imageEditor: FullLabels<ImageEditorLabels>
   input: FullLabels<InputLabels>
@@ -505,6 +507,7 @@ export const uk: KitLabels = {
   gauge: { warning: "попередження", danger: "критично" },
   hintExample: { badge: "Приклад" },
   hintLayer: { gotIt: "Зрозуміло", badge: "Нове" },
+  insight: { more: "Подробиці" },
   hints: {
     tourTitle: "Уперше на сторінці «{page}»?",
     tourText: "Хвилинний огляд того, що тут можна зробити.",
