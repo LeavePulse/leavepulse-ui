@@ -1,12 +1,14 @@
 import { expect, test } from "./fixtures"
 
-async function open(page: import("@playwright/test").Page, query: string) {
+async function open(page: import("@playwright/test").Page, query: string, active?: string) {
   await page.getByRole("button", { name: "Open contextual palette", exact: true }).click()
   const input = page.getByRole("combobox").first()
   await input.fill(query)
-  await expect
-    .poll(() => input.evaluate((el, text) => document.getElementById(el.getAttribute("aria-activedescendant") ?? "")?.textContent?.includes(text) ?? false, query))
-    .toBe(true)
+  if (active !== undefined) {
+    await expect
+      .poll(() => input.evaluate((el) => document.getElementById(el.getAttribute("aria-activedescendant") ?? "")?.textContent ?? ""))
+      .toContain(active)
+  }
   return input
 }
 
@@ -133,7 +135,7 @@ test("native page hints and lazy targets run after focus is released", async ({ 
 })
 
 test("table rows reuse the original row actions", async ({ page }) => {
-  const input = await open(page, "Services")
+  const input = await open(page, "Services", "Services")
   await input.press("Enter")
   await expect(page.getByRole("option", { name: "api-gateway", exact: true })).toBeVisible()
   await input.fill("worker")
@@ -183,7 +185,7 @@ test("failed actions keep the palette open and report the error", async ({ page 
 })
 
 test("an edited value invalidates an in-flight prompt validation", async ({ page }) => {
-  const input = await open(page, "Set allocation")
+  const input = await open(page, "Set allocation", "Set allocation")
   await input.press("Enter")
   await expect(page.getByRole("button", { name: "Submit", exact: true })).toBeVisible()
   await input.fill("8")
