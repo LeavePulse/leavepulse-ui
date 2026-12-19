@@ -103,7 +103,7 @@ const ui = useUi<StepMarkPart>(
   () => ({
     root: `relative inline-flex shrink-0 items-center justify-center rounded-pill border font-semibold tabular-nums transition-[color,background-color,border-color] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none ${BOX[props.size]} ${(props.variant === "step" && STEP_TONE[props.status]) || TONE[props.status]}`,
     halo: "lp-step-halo pointer-events-none absolute -inset-px rounded-pill border border-brand",
-    glyph: "",
+    glyph: "leading-none",
   }),
   () => props.ui,
 )
