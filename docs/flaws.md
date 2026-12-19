@@ -6,12 +6,21 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
-- **The nightly Firefox and WebKit run is red on its own.** WebKit failed
-  about 45 tests and Firefox about 12 every night. The biggest group, the
-  page-error fixture catching WebKit's "ResizeObserver loop completed with
-  undelivered notifications", is ignored now (`RESIZE_LOOP` in
-  `tests/browser/fixtures.ts`); what is left needs a fresh nightly run to see
-  and then fixing or marking, so a new failure stands out.
+- **The nightly Firefox and WebKit run is red on its own.** WebKit does not
+  start on the dev machine, so its ~45 nightly failures are still unseen
+  beyond the `RESIZE_LOOP` group already ignored. Firefox was run locally
+  (19.12, about half the suite, the rest cut short by machine load): the
+  fixture now stands in for what Playwright's Firefox does not synthesize
+  (Shift+F10 and the menu key raise no `contextmenu`, a constructed
+  `ClipboardEvent` drops its files, clipboard permissions do not exist and
+  `dom.events.testing.asyncClipboard` opens the clipboard instead), and
+  Shift+right-click tests skip there (Firefox keeps it for its own menu).
+  Still open in Firefox: `palette.pw.ts` "an editor's select popup keeps its
+  keyboard interaction" (after picking an option focus falls to the body, not
+  back to the trigger: likely a kit or Reka bug, unfixed), `dataBits.pw.ts`
+  "diff marks changes…" (no rows after unfolding), and failures from
+  `panelScroll`, `parts`, `patterns`, `peopleBits` and `pickerMenus` onward
+  that were not yet rerun alone to tell load from bugs.
 - **None of the kit has been tried on a real iPhone or Android.** The phone
   pass was done in emulation (Playwright's touch and mobile viewports); the
   wider touch targets (LpTable's column filter funnel among them) still want a
@@ -33,5 +42,6 @@ entry is deleted, not ticked: the commit says what changed.
   there, but every touch test drives the finger through Chromium's DevTools
   protocol (`Input.dispatchTouchEvent`) and fails or skips in WebKit, so
   touch on WebKit is still checked only by hand.
+
 ## Ideas
 

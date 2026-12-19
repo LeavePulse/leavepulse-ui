@@ -22,7 +22,10 @@ export default defineConfig({
     // CI's cross-browser workflow sets this for Firefox and WebKit.
     browserName: (process.env.LP_TEST_BROWSER ?? "chromium") as "chromium" | "firefox" | "webkit",
     trace: "retain-on-failure",
-    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH },
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true },
+    },
   },
   webServer: external
     ? undefined

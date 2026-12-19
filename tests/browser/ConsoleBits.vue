@@ -29,6 +29,7 @@ function completeTree(line: string, caret: number) {
 
 <template>
   <div class="flex w-96 flex-col gap-3 p-6 pt-40">
+    <button type="button">Before</button>
     <LpConsoleInput :complete="complete" @submit="(c) => sent.push(c)" />
     <p data-testid="sent">{{ sent.join("|") }}</p>
     <LpConsoleInput :complete="completeTree" :labels="{ input: 'Tree' }" data-testid="tree" @submit="(c) => sent2.push(c)" />

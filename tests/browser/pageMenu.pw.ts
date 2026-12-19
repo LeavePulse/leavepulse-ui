@@ -16,7 +16,10 @@ async function open(page: Page, policy: string, via = "prop") {
   })
 }
 
+const SHIFT_SUPPRESSED = "Firefox keeps Shift+right-click for its own menu and dispatches no contextmenu event to the page, so nothing on the page can answer it"
+
 async function rightClick(page: Page, target: Locator, shift = false) {
+  test.skip(shift && page.context().browser()?.browserType().name() === "firefox", SHIFT_SUPPRESSED)
   await target.click({ button: "right", modifiers: shift ? ["Shift"] : [] })
 }
 

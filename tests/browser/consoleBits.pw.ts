@@ -50,7 +50,7 @@ test("Tab with nothing to take moves on to Send, and Shift+Tab leaves the field"
   await expect(page.getByRole("button", { name: "Send" }).first()).toBeFocused()
   await input.focus()
   await input.press("Shift+Tab")
-  await expect(input).not.toBeFocused()
+  await expect(page.getByRole("button", { name: "Before", exact: true })).toBeFocused()
 })
 
 test("a command tree's suggestions: Ctrl+Space on an empty line lists commands with their notes; the word under the caret is replaced", async ({ page }) => {

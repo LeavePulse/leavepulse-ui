@@ -51,11 +51,40 @@ export async function settledBox(target: Locator) {
   return last!
 }
 
+function keyboardContextMenu() {
+  window.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || !((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu")) return
+    const target = event.composedPath()[0]
+    if (target instanceof Element) target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, composed: true }))
+  })
+}
+
+function constructedPasteData() {
+  const Native = window.ClipboardEvent
+  window.ClipboardEvent = class extends Native {
+    constructor(type: string, init?: ClipboardEventInit) {
+      super(type, init)
+      if (init?.clipboardData) Object.defineProperty(this, "clipboardData", { value: init.clipboardData })
+    }
+  }
+}
+
 const RESIZE_LOOP = /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/
 
 export { expect }
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  context: async ({ context, browserName }, use) => {
+    if (browserName === "firefox") {
+      const grant = context.grantPermissions.bind(context)
+      context.grantPermissions = (permissions, options) => grant(permissions.filter((name) => !name.startsWith("clipboard-")), options)
+    }
+    await use(context)
+  },
+  page: async ({ page, browserName }, use) => {
+    if (browserName === "firefox") {
+      await page.addInitScript(keyboardContextMenu)
+      await page.addInitScript(constructedPasteData)
+    }
     const errors: string[] = []
     // "ResizeObserver loop completed with undelivered notifications" is the
     // browser telling that it deferred a resize callback to the next frame;
