@@ -30,7 +30,8 @@ export type ObjectRowPart = "root" | "leading" | "body" | "title" | "meta" | "su
  * marks it with the selection fill, or with `selectedLook="quiet"` with a
  * bar at its left edge and its title in the brand colour. `pinned` keeps it in view while its list
  * scrolls: it sticks to the top edge or the bottom one, whichever it would
- * leave by (the person's own row in a long ranking).
+ * leave by (the person's own row in a long ranking). In a page that scrolls
+ * with the window it keeps clear of LpAppShell's header and bottom bar.
  *
  * The default slot is a free body under the title and `sub`: content that
  * wraps over as many lines as it needs (a fact with its detail, an entry with
@@ -43,8 +44,9 @@ export type ObjectRowPart = "root" | "leading" | "body" | "title" | "meta" | "su
  *     <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
  *   </LpObjectRow>
  */
-import { computed, defineComponent, getCurrentInstance } from "vue"
+import { computed, defineComponent, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { isHTMLElement } from "../composables/realm"
+import { scrollParent } from "../composables/scroll"
 import { useLinkComponent } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -53,6 +55,7 @@ import LpIcon from "./LpIcon.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import PressSurface from "./PressSurface.vue"
 import { resolveLink, type LinkTarget } from "./link"
+import { OBJECT_ROW_GROUP } from "./objectRowGroup"
 import { TONES, toneOf, type ToneName } from "./tone"
 
 const props = withDefaults(
@@ -86,7 +89,11 @@ const props = withDefaults(
      * filled row would weigh as much as the page it opens.
      */
     selectedLook?: "fill" | "quiet"
-    /** Stays in view while the list scrolls, stuck to whichever edge it would leave by. */
+    /**
+     * Stays in view while the list scrolls, stuck to whichever edge it would
+     * leave by: under the app shell's sticky header and above its bottom bar
+     * when the window scrolls, at the edges of the list's own scroller otherwise.
+     */
     pinned?: boolean
     disabled?: boolean
     /** Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list. */
@@ -105,6 +112,12 @@ const props = withDefaults(
     menu?: ContextMenuItemDef[]
     /** Heading of that menu; the title by default. */
     menuTitle?: string
+    /**
+     * This row's value in an LpObjectRowGroup: the row becomes one of the
+     * group's radios, picked by a press, Space or the arrow keys, and wears
+     * `selected` while it is the group's value. Outside a group it does nothing.
+     */
+    option?: string
     /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
@@ -147,12 +160,44 @@ function metaClick(event: MouseEvent) {
   const surface = row ? Array.from(row.children).find((child) => child.getAttribute("data-part") === "link") : null
   if (isHTMLElement(surface)) surface.click()
 }
-const link = computed(() => (props.disabled ? null : resolveLink(linkComponent.value, { to: props.to, href: props.href })))
+/* In an LpObjectRowGroup a row with an `option` is one of its radios, never a link. */
+const group = inject(OBJECT_ROW_GROUP, null)
+const radio = computed(() => !!group && props.option !== undefined)
+const radioOff = computed(() => props.disabled || !!group?.disabled.value)
+const isSelected = computed(() => (radio.value ? group!.value.value === props.option : props.selected))
+const link = computed(() => (props.disabled || radio.value ? null : resolveLink(linkComponent.value, { to: props.to, href: props.href })))
 const instance = getCurrentInstance()
-const pressable = computed(() => !props.disabled && !link.value && (props.interactive || !!instance?.vnode.props?.onSelect))
+const pressable = computed(() => (radio.value || (!props.disabled && (props.interactive || !!instance?.vnode.props?.onSelect))) && !link.value)
+function pressed() {
+  if (radio.value) {
+    if (radioOff.value) return
+    group!.pick(props.option!)
+  }
+  emit("select")
+}
+
+/*
+ * A pinned row in a list that scrolls with the window sticks under the app
+ * shell's header and above its bottom bar (`--lp-shell-top`, `--lp-shell-bottom`);
+ * in a list with a scroller of its own the shell is not over it, so it sticks to
+ * that box's edges.
+ */
+const rowEl = ref<HTMLElement | null>(null)
+const ownScroller = ref(false)
+function findScroller() {
+  if (props.pinned && rowEl.value) ownScroller.value = !!scrollParent(rowEl.value, { idle: true })
+}
+onMounted(findScroller)
+watch(() => props.pinned, findScroller, { flush: "post" })
+const PIN_EDGES = computed(() => (ownScroller.value ? "top-0 bottom-0" : "top-[var(--lp-shell-top,0px)] bottom-[var(--lp-shell-bottom,0px)]"))
+
+if (group && props.option !== undefined) {
+  const unregister = group.register(props.option, () => rowEl.value, () => props.disabled)
+  onBeforeUnmount(unregister)
+}
 
 const quiet = computed(() => props.selectedLook === "quiet")
-const quietSelected = computed(() => quiet.value && props.selected)
+const quietSelected = computed(() => quiet.value && isSelected.value)
 
 /* The plain text's ellipsis; slot content is left to lay itself out. */
 const CLAMP = { 1: "truncate", 2: "line-clamp-2 break-words" } as const
@@ -165,11 +210,11 @@ const ui = useUi<ObjectRowPart>(
     root: [
       `group/row relative flex min-w-0 ${slots.default ? "items-start" : "items-center"} gap-3 rounded-tile px-3 transition-[background-color,box-shadow,opacity] duration-(--duration-medium) ease-[var(--ease-settle)] motion-reduce:transition-none`,
       HEIGHT[props.size],
-      props.pinned ? "sticky top-0 bottom-0 z-[3] shadow-[0_0_0_1px_var(--color-line),0_4px_16px_rgb(0_0_0/0.12)]" : "",
+      props.pinned ? `sticky ${PIN_EDGES.value} z-[3] shadow-[0_0_0_1px_var(--color-line),0_4px_16px_rgb(0_0_0/0.12)]` : "",
       quiet.value
-        ? `before:pointer-events-none before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:origin-center before:rounded-pill before:bg-brand before:transition-transform before:duration-(--duration-medium) before:ease-[var(--ease-settle)] motion-reduce:before:transition-none ${props.selected ? "before:scale-y-100" : "before:scale-y-0"}`
+        ? `before:pointer-events-none before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:origin-center before:rounded-pill before:bg-brand before:transition-transform before:duration-(--duration-medium) before:ease-[var(--ease-settle)] motion-reduce:before:transition-none ${isSelected.value ? "before:scale-y-100" : "before:scale-y-0"}`
         : "",
-      props.selected && !quiet.value ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
+      isSelected.value && !quiet.value ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
       props.disabled ? "opacity-55" : "",
     ].join(" "),
     leading: "relative flex shrink-0 items-center",
@@ -196,9 +241,10 @@ const chip = computed(() => {
 <template>
   <component :is="shell" v-bind="shellProps">
   <div
+    ref="rowEl"
     v-bind="rest"
     :class="rootClass"
-    :data-selected="selected || undefined"
+    :data-selected="isSelected || undefined"
     :data-pinned="pinned || undefined"
     :aria-busy="loading || undefined"
     data-lp-object-row
@@ -210,9 +256,12 @@ const chip = computed(() => {
       :pressable="pressable"
       :label="label ?? title"
       :external="external"
-      :selected="selected"
+      :selected="isSelected"
+      :radio="radio"
+      :tabbable="!radio || (!radioOff && group!.tabStop.value === option)"
+      :disabled="radio && radioOff"
       :class="ui.link"
-      @select="emit('select')"
+      @select="pressed"
     />
     <div v-if="$slots.leading || icon || loading" :class="ui.leading" data-part="leading">
       <LpSkeleton v-if="loading" class="size-9" rounded="pill" />

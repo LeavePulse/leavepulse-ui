@@ -79,6 +79,9 @@ export const MENU_LABELS = {
   goToStep: "Go to step",
   startOver: "Start over",
   close: "Close",
+  /** The search field at the top of a long menu, and what it says when nothing answers. */
+  search: "Search",
+  noMatches: "Nothing found",
   closeOthers: "Close others",
   closeRight: "Close to the right",
   play: "Play",

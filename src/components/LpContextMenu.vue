@@ -69,6 +69,18 @@ export interface ContextMenuItemDef {
    * font's name in that font. Kept to the label, the row stays the kit's row.
    */
   labelStyle?: Record<string, string>
+  /**
+   * More words the item answers to in a menu's search, never shown: other
+   * names, an id, synonyms. Matched as its label is.
+   */
+  keywords?: readonly string[]
+  /**
+   * A search field at the top of this item's submenu, its placeholder (or
+   * `true` for the menu scope's "Search"): typing narrows the children by
+   * their labels and `keywords`. For a submenu too long to scan (a filter
+   * with a few hundred options).
+   */
+  search?: boolean | string
 }
 
 const props = withDefaults(defineProps<{

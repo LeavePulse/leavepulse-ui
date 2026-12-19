@@ -5,6 +5,7 @@ export type PopoverPart = "panel"
 
 <script setup lang="ts">
 import {
+  PopoverAnchor,
   PopoverContent,
   PopoverPortal,
   PopoverRoot,
@@ -33,6 +34,12 @@ const props = withDefaults(
      * pass `aria-labelledby` with its id.
      */
     ariaLabel?: string
+    /**
+     * An element to open beside instead of the trigger: a popover opened from
+     * something that is not its button (a menu item, a chip), placed against
+     * that button. Usually with `v-model:open` and no `#trigger`.
+     */
+    anchor?: HTMLElement | null
     /** Classes for the parts: panel (the floating box; the trigger is the app's own slot). */
     ui?: UiOverrides<PopoverPart>
   }>(),
@@ -77,7 +84,8 @@ const guardOutside = useOutsideGuard()
 
 <template>
   <PopoverRoot v-model:open="open">
-    <PopoverTrigger as-child>
+    <PopoverAnchor v-if="anchor" :reference="anchor" />
+    <PopoverTrigger v-if="$slots.trigger" as-child>
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTo">

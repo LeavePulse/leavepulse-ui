@@ -624,9 +624,17 @@ The page structure it was drawn with, usable under any look:
 - `LpObjectRow` / `LpPersonRow`: rows instead of table lines; `you` and
   `pinned` keep the reader's own row in view while the list scrolls; `menu` opens
   the row's own menu on a right click anywhere on it, and tooltips in `#meta`
-  answer the pointer above the row's link.
+  answer the pointer above the row's link. A pinned row in a page that scrolls
+  with the window sticks under LpAppShell's header (`--lp-shell-top`).
+- `LpObjectRowGroup` (v-model): rows with an `option` as a single-choice
+  picker, a radio group with one Tab stop and the arrow keys.
 - `LpFilterBar`: search, up to two inline filters, a "Filters" menu with the
-  rest, chips with a cross and Reset.
+  rest, chips with a cross and Reset. `kind: "field"` puts the app's own
+  control (a person picker, a date range) in the menu from `#field-<key>`, its
+  chip worded by `text`; a filter with `searchFrom` options or more (12) gets a
+  search at the top of its menu, matching each option's `keywords`.
+- Menus: `search` on LpDropdownMenu or on an item with `children` puts a search
+  field at the top of the panel or submenu, matching labels and `keywords`.
 - `LpInsight`: a conclusion with its one action.
 - `LpRatingSummary`: the average, stars and a bar per score.
 - `LpChart bar-style="soft"`: rounded bars without grid or y axis, `future`
@@ -642,7 +650,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-240 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+241 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (50)</summary>
@@ -756,7 +764,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (46)</summary>
+<summary><b>Data</b> (47)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -782,6 +790,7 @@ from the comment that opens the component.
 - `LpLogViewer`: Terminal-flavoured log stream.
 - `LpMediaGallery`: A grid of thumbnails that opens into the lightbox.
 - `LpNumberFlow`: A number whose DIGITS roll, like an odometer.
+- `LpObjectRowGroup`: A list of LpObjectRow (or LpPersonRow) rows to pick one from: a server for a job, a person to hand a case to, a plan.
 - `LpPagination`: Page navigator.
 - `LpPersonRow`: A person in a list: avatar, name, their handle or a line of chips, and a value on the right (voice time this week, a norm, a rank).
 - `LpPie`: Shares of a whole, as a pie or a donut.

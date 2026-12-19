@@ -49,24 +49,7 @@ entry is deleted, not ticked: the commit says what changed.
   like a headed one, or the fitted player misreads its box there; check in a headed Firefox before
   deciding which.
 
-- `LpObjectRow pinned` sticks at `top-0`, under a
-  sticky app header; it should read `--lp-shell-top`.
-
-- **`LpFilterBar` only knows option filters.** A person picker and a date
-  range cannot live in the "Filters" menu, so an app puts them in `#actions`
-  and the strip grows past five controls (BotEco panel: punishments "Who" and
-  "Period", journal "Who or about whom" and "Period"). A field filter kind
-  (`kind: "field"` with a slot for the control and a chip text from the app)
-  would put them in the menu and still give them a chip.
-
-- **`LpFilterBar` option menus cannot be searched.** A filter with a few
-  hundred options (the journal's "Action" with synonyms per option) has to
-  stay a searchable `LpSelect` beside the bar. Options with `keywords` and a
-  search field at the top of a long submenu would keep it inside the bar.
-
 ## Ideas
 
 - **Reorder pins** by dragging within the pinned block, and pin by dragging a
   row into it.
-- **LpObjectRow lists used as a picker** have no radio-group semantics: only
-  `selected`, no `role="radio"`/arrow keys across rows.

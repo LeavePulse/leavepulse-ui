@@ -7,7 +7,10 @@ import {
   LpButton,
   LpChart,
   LpFilterBar,
+  LpInput,
   LpInsight,
+  LpObjectRow,
+  LpObjectRowGroup,
   LpPage,
   LpPersonRow,
   LpRatingSummary,
@@ -44,7 +47,17 @@ const filterDefs = [
   { key: "scope", label: "Channels", inline: true, options: [{ value: "tracked", label: "Counted" }, { value: "all", label: "All" }] },
   { key: "branch", label: "Branch", kind: "many" as const, options: [{ value: "support", label: "Support" }, { value: "events", label: "Events" }] },
   { key: "vacation", label: "On vacation", kind: "toggle" as const },
+  { key: "who", label: "Who", kind: "field" as const, text: (v: unknown) => `@${String(v)}` },
+  {
+    key: "action",
+    label: "Action",
+    options: [
+      ...["Joined", "Left", "Muted", "Unmuted", "Banned", "Unbanned", "Kicked", "Renamed", "Moved", "Deafened", "Promoted", "Demoted"].map((label) => ({ value: label.toLowerCase(), label })),
+      { value: "warning", label: "Warning issued", keywords: ["strike", "sanction"] },
+    ],
+  },
 ]
+const server = ref("")
 const period = ref("week")
 const periods = [{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "quarter", label: "Quarter" }]
 const names = ["Mira", "Oren", "Sana", "Ivo", "Lex", "Tamsin", "Juno", "Kai", "Noor", "Bo", "Cyra", "Dov", "Rafe", "Esme", "Finn", "Gaia", "Hugo", "Ines"]
@@ -78,6 +91,9 @@ function remind() {
       <template #toolbar>
         <LpFilterBar v-model="filters" v-model:search="search" :filters="filterDefs" search-placeholder="Search channels">
           <template #view><LpSegmented v-model="period" :options="periods" size="sm" /></template>
+          <template #field-who="{ value, set }">
+            <LpInput :model-value="typeof value === 'string' ? value : ''" placeholder="Name" aria-label="Who" @update:model-value="(v: string) => set(v || null)" />
+          </template>
         </LpFilterBar>
         <output class="sr-only" data-testid="filters">{{ JSON.stringify({ search, ...filters }) }}</output>
       </template>
@@ -139,6 +155,14 @@ function remind() {
                 href="#"
               />
             </div>
+          </div>
+          <div class="rounded-card bg-surface-raised p-3">
+            <LpObjectRowGroup v-model="server" label="Server" data-testid="servers">
+              <LpObjectRow option="fra" title="fra-1" sub="Frankfurt" selected-look="quiet" />
+              <LpObjectRow option="ams" title="ams-3" sub="Amsterdam" disabled />
+              <LpObjectRow option="hel" title="hel-2" sub="Helsinki" />
+            </LpObjectRowGroup>
+            <output class="sr-only" data-testid="server">{{ server }}</output>
           </div>
         </div>
       </div>

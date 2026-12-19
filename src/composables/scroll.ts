@@ -14,15 +14,20 @@ export interface ScrollParentOptions {
   axis?: "y" | "x" | "both"
   /** Start the search at the element itself rather than its parent. */
   self?: boolean
+  /**
+   * Also an ancestor that would scroll but has nothing to scroll yet: the box
+   * a sticky child sticks in, which is decided by its overflow, not its content.
+   */
+  idle?: boolean
 }
 
 /** The nearest ancestor that scrolls along `axis` and has something to scroll, or null. */
-export function scrollParent(el: Element | null | undefined, { axis = "y", self = false }: ScrollParentOptions = {}): HTMLElement | null {
+export function scrollParent(el: Element | null | undefined, { axis = "y", self = false, idle = false }: ScrollParentOptions = {}): HTMLElement | null {
   for (let node = self ? (el as HTMLElement | null | undefined) : el?.parentElement; node; node = node.parentElement) {
     if (node === node.ownerDocument.body || node === node.ownerDocument.documentElement) return null
     const style = nodeWindow(node).getComputedStyle(node)
-    const y = axis !== "x" && SCROLLS.test(style.overflowY) && node.scrollHeight > node.clientHeight
-    const x = axis !== "y" && SCROLLS.test(style.overflowX) && node.scrollWidth > node.clientWidth
+    const y = axis !== "x" && SCROLLS.test(style.overflowY) && (idle || node.scrollHeight > node.clientHeight)
+    const x = axis !== "y" && SCROLLS.test(style.overflowX) && (idle || node.scrollWidth > node.clientWidth)
     if (y || x) return node
   }
   return null

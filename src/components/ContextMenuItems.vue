@@ -27,13 +27,18 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "reka-ui"
-import { computed, useId } from "vue"
+import { computed, defineAsyncComponent, reactive, useId } from "vue"
+import { useLabels } from "../composables/useLpConfig"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import MenuShortcut from "./MenuShortcut.vue"
+import { MENU_LABELS, type MenuLabels } from "./menuItems"
+import { searchItems } from "./menuSearch"
 import PanelScrollbar from "./PanelScrollbar.vue"
 import { TOUCH_ROW } from "./dropdown"
+
+const MenuSearch = defineAsyncComponent(() => import("./MenuSearch.vue"))
 
 defineOptions({ name: "ContextMenuItems" })
 
@@ -81,6 +86,15 @@ const uid = useId()
 const portalTo = usePortalTarget()
 const guardOutside = useOutsideGuard()
 
+/* What is typed in each searchable submenu, by the item's place; cleared as it closes. */
+const queries = reactive<Record<number, string>>({})
+const words = useLabels<MenuLabels>("menu", MENU_LABELS)
+const searchLabel = (item: ContextMenuItemDef) => (typeof item.search === "string" ? item.search : words.value.search)
+const childrenOf = (item: ContextMenuItemDef, i: number) => (item.search ? searchItems(item.children ?? [], queries[i] ?? "") : (item.children ?? []))
+function subOpened(i: number, open: boolean) {
+  if (!open) delete queries[i]
+}
+
 const ITEM =
   "group/item flex cursor-pointer select-none items-center gap-2 rounded-inner px-2.5 py-1.5 text-sm outline-none lp-state data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[highlighted]:bg-brand-soft " + TOUCH_ROW
 const ICON =
@@ -92,7 +106,7 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
   <template v-for="(item, i) in items" :key="i">
     <component :is="P.Separator" v-if="item.separatorBefore" class="my-1 h-px bg-line" />
 
-    <component :is="P.Sub" v-if="item.children?.length">
+    <component :is="P.Sub" v-if="item.children?.length" @update:open="(open: boolean) => subOpened(i, open)">
       <component
         :is="P.SubTrigger"
         :class="[ITEM, 'justify-between text-ink data-[highlighted]:text-brand data-[state=open]:bg-brand-soft data-[state=open]:text-brand', itemClass]"
@@ -108,9 +122,11 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       <component :is="P.Portal" :to="portalTo">
         <component :is="P.SubContent" @interact-outside="guardOutside" @focus-outside="guardOutside" @escape-key-down="guardOutside" :collision-padding="8" :class="panel" :side-offset="2" :align-offset="-4">
           <PanelScrollbar />
-          <ContextMenuItems :items="item.children" :panel="panel" :kind="kind" :item-class="itemClass">
+          <MenuSearch v-if="item.search" v-model="queries[i]" :placeholder="searchLabel(item)" autofocus />
+          <ContextMenuItems :items="childrenOf(item, i)" :panel="panel" :kind="kind" :item-class="itemClass">
             <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
           </ContextMenuItems>
+          <p v-if="item.search && !childrenOf(item, i).length" class="px-2.5 py-1.5 text-sm text-muted" role="presentation" data-lp-menu-empty>{{ words.noMatches }}</p>
         </component>
       </component>
     </component>

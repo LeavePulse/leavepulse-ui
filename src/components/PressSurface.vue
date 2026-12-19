@@ -17,8 +17,13 @@ withDefaults(
     external?: boolean
     /** The row is the selected one; left out, the surface says nothing about it (a card). */
     selected?: boolean
+    /** One of a radio group's choices (LpObjectRowGroup): `selected` is its checked state. */
+    radio?: boolean
+    /** Holds the Tab stop; off, it is reached by the arrow keys only (a radio group's other rows). */
+    tabbable?: boolean
+    disabled?: boolean
   }>(),
-  { selected: undefined },
+  { selected: undefined, radio: false, tabbable: true, disabled: false },
 )
 
 const emit = defineEmits<{ (e: "select"): void }>()
@@ -43,12 +48,14 @@ function onKey(event: KeyboardEvent) {
   />
   <span
     v-else-if="pressable"
-    role="button"
-    tabindex="0"
+    :role="radio ? 'radio' : 'button'"
+    :tabindex="tabbable ? 0 : -1"
     :aria-label="label"
-    :aria-pressed="selected"
+    :aria-pressed="radio ? undefined : selected"
+    :aria-checked="radio ? !!selected : undefined"
+    :aria-disabled="disabled || undefined"
     data-part="link"
-    @click="emit('select')"
-    @keydown="onKey"
+    @click="!disabled && emit('select')"
+    @keydown="!disabled && onKey($event)"
   />
 </template>

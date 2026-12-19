@@ -16,6 +16,11 @@ export interface FilterBarLabels extends Record<string, string> {
   any: string
   /** A chip's remove button. */
   remove: string
+  /** The search field over a long list of options. */
+  find: string
+  /** Under a `field` filter's control: empty it, and close the popover. */
+  clear: string
+  done: string
 }
 
 export const FILTER_BAR_LABELS: FilterBarLabels = {
@@ -24,6 +29,9 @@ export const FILTER_BAR_LABELS: FilterBarLabels = {
   reset: "Reset",
   any: "Any",
   remove: "Remove filter {label}",
+  find: "Search {label}",
+  clear: "Clear",
+  done: "Done",
 }
 </script>
 
@@ -41,10 +49,19 @@ export const FILTER_BAR_LABELS: FilterBarLabels = {
  *       { key: 'status', label: 'Status', inline: true, options: [...] },
  *       { key: 'branch', label: 'Branch', kind: 'many', options: [...] },
  *       { key: 'mine', label: 'Only mine', kind: 'toggle' },
+ *       { key: 'who', label: 'Who', kind: 'field', text: (id) => nameOf(id) },
  *     ]"
  *   >
+ *     <template #field-who="{ value, set }"><LpAutocomplete :model-value="value" :options="people" @update:model-value="set" /></template>
  *     <template #view><LpSegmented v-model="view" :options="views" size="sm" /></template>
  *   </LpFilterBar>
+ *
+ * A `field` filter is a control of the app's own: a person picker, a date
+ * range. It is a row of the "Filters" menu (or an inline button) like any
+ * other, opens its `#field-<key>` slot in a popover beside the bar, and once
+ * set shows as a chip with the words its `text` gives. A filter with a long
+ * list of options gets a search field at the top of its menu (`searchFrom`,
+ * or its own `search`), matching labels and each option's `keywords`.
  *
  * It replaces the rows of fields above a list (three searches, a period, two
  * selects and a segmented control before the first entry): the list starts
@@ -52,8 +69,9 @@ export const FILTER_BAR_LABELS: FilterBarLabels = {
  * chips and the count on the button never disagree. A filter's value lives in
  * the `v-model` object under its `key`; the bar never filters anything itself.
  */
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import { useLabels } from "../composables/useLpConfig"
+import { isNode } from "../composables/realm"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpBadge from "./LpBadge.vue"
@@ -63,6 +81,7 @@ import LpDropdownMenu from "./LpDropdownMenu.vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpInput from "./LpInput.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
+import LpPopover from "./LpPopover.vue"
 import {
   activeCount,
   clearAll,
@@ -72,6 +91,8 @@ import {
   isSet,
   menuFilters,
   pick,
+  searchable as wantsSearch,
+  setField,
   valueText,
   type FilterBarFilter,
   type FilterBarValue,
@@ -92,11 +113,13 @@ const props = withDefaults(
     /** Show a chip for each set filter from the "Filters" menu (and Reset) under the strip; inline buttons wear their own value. */
     chips?: boolean
     size?: "sm" | "md"
+    /** A filter with at least this many options gets a search field at the top of its menu; 0 never. */
+    searchFrom?: number
     labels?: Partial<FilterBarLabels>
     /** Classes for the parts: root, strip (the line of controls), search, chips (their row), chip, end (the view and actions). */
     ui?: UiOverrides<FilterBarPart>
   }>(),
-  { modelValue: () => ({}), filters: () => [], searchable: true, maxInline: 2, chips: true, size: "sm" },
+  { modelValue: () => ({}), filters: () => [], searchable: true, maxInline: 2, chips: true, size: "sm", searchFrom: 12 },
 )
 
 const emit = defineEmits<{
@@ -109,6 +132,8 @@ defineSlots<{
   view?: () => unknown
   /** Anything else on the right: an export, a period chip. Keep it short. */
   actions?: () => unknown
+  /** A `field` filter's control, by its key: `set` writes its value into the bar's model, `close` closes the popover. */
+  [key: `field-${string}`]: (props: { filter: FilterBarFilter; value: FilterBarValue[string]; set: (value: FilterBarValue[string]) => void; close: () => void }) => unknown
 }>()
 
 const text = useLabels<FilterBarLabels>("filterBar", FILTER_BAR_LABELS, () => props.labels)
@@ -119,6 +144,8 @@ const restActive = computed(() => activeCount(rest.value, props.modelValue))
 /* Chips for the filters in the menu: an inline filter's button already wears its value. */
 const chipList = computed(() => (props.chips ? filterChips(rest.value, props.modelValue) : []))
 const anySet = computed(() => activeCount(props.filters, props.modelValue) > 0)
+const isOn = (f: FilterBarFilter) => isSet(props.modelValue[f.key], f)
+const findLabel = (f: FilterBarFilter) => text.value.find.replace("{label}", f.label)
 
 const set = (next: FilterBarValue) => emit("update:modelValue", next)
 
@@ -128,7 +155,7 @@ function optionItems(filter: FilterBarFilter): ContextMenuItemDef[] {
   const options = filter.options ?? []
   if (filter.kind === "many") {
     const on = Array.isArray(value) ? value : []
-    return options.map((o) => ({ label: o.label, icon: o.icon, swatch: o.swatch, checked: on.includes(o.value), onSelect: () => set(pick(props.modelValue, filter, o.value)) }))
+    return options.map((o) => ({ label: o.label, icon: o.icon, swatch: o.swatch, keywords: o.keywords, checked: on.includes(o.value), onSelect: () => set(pick(props.modelValue, filter, o.value)) }))
   }
   return [
     { label: text.value.any, selected: !isSet(value), onSelect: () => set(clearFilter(props.modelValue, filter)) },
@@ -136,6 +163,7 @@ function optionItems(filter: FilterBarFilter): ContextMenuItemDef[] {
       label: o.label,
       icon: o.icon,
       swatch: o.swatch,
+      keywords: o.keywords,
       selected: value === o.value,
       separatorBefore: i === 0,
       onSelect: () => set(pick(props.modelValue, filter, value === o.value ? undefined : o.value)),
@@ -143,21 +171,58 @@ function optionItems(filter: FilterBarFilter): ContextMenuItemDef[] {
   ]
 }
 
-/* The "Filters" menu: a toggle is a tick, a filter with options a submenu. */
+/*
+ * A `field` filter's control opens in one popover, placed against what opened
+ * it (its inline button, or the "Filters" button for a row of the menu). From
+ * the menu it opens once the menu has closed and given its focus back, so the
+ * focus the menu returns does not land outside the popover and close it.
+ */
+const editing = ref<FilterBarFilter | null>(null)
+const fieldOpen = ref(false)
+const fieldAnchor = ref<HTMLElement | null>(null)
+const menuButton = ref<{ $el: HTMLElement } | null>(null)
+let fromMenu: FilterBarFilter | null = null
+function openField(f: FilterBarFilter, anchor: HTMLElement | null) {
+  if (fieldOpen.value && editing.value?.key === f.key) return void (fieldOpen.value = false)
+  editing.value = f
+  fieldAnchor.value = anchor
+  fieldOpen.value = true
+}
+function menuClosed(event: Event) {
+  const f = fromMenu
+  fromMenu = null
+  if (!f) return
+  event.preventDefault()
+  openField(f, menuButton.value?.$el ?? null)
+}
+function keepForAnchor(event: Event) {
+  const target = (event as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent?.target
+  if (isNode(target) && fieldAnchor.value?.contains(target)) event.preventDefault()
+}
+function fieldClosed(event: Event) {
+  event.preventDefault()
+  fieldAnchor.value?.focus()
+}
+const fieldValue = computed(() => (editing.value ? props.modelValue[editing.value.key] : undefined))
+const setFieldValue = (value: FilterBarValue[string]) => editing.value && set(setField(props.modelValue, editing.value, value))
+const clearField = () => editing.value && set(clearFilter(props.modelValue, editing.value))
+const closeField = () => void (fieldOpen.value = false)
+
+const rowLabel = (f: FilterBarFilter) => (isOn(f) && f.kind !== "toggle" ? `${f.label}: ${valueText(f, props.modelValue[f.key])}` : f.label)
+
+/* The "Filters" menu: a toggle is a tick, a filter with options a submenu, a field a row that opens its control. */
 const menuItems = computed<ContextMenuItemDef[]>(() => [
   ...rest.value.map((f): ContextMenuItemDef =>
     f.kind === "toggle"
       ? { label: f.label, icon: f.icon, checked: !!props.modelValue[f.key], onSelect: () => set(pick(props.modelValue, f)) }
-      : { label: isSet(props.modelValue[f.key]) ? `${f.label}: ${valueText(f, props.modelValue[f.key])}` : f.label, icon: f.icon, children: optionItems(f) },
+      : f.kind === "field"
+        ? { label: `${rowLabel(f)}…`, icon: f.icon, onSelect: () => void (fromMenu = f) }
+        : { label: rowLabel(f), icon: f.icon, search: wantsSearch(f, props.searchFrom) ? findLabel(f) : undefined, children: optionItems(f) },
   ),
   ...(anySet.value ? [{ label: text.value.reset, icon: "lucide:rotate-ccw", separatorBefore: true, onSelect: () => set(clearAll(props.modelValue, props.filters)) }] : []),
 ])
 
-const inlineLabel = (f: FilterBarFilter) => {
-  const value = props.modelValue[f.key]
-  if (f.kind === "toggle" || !isSet(value)) return f.label
-  return `${f.label}: ${valueText(f, value)}`
-}
+const inlineLabel = rowLabel
 
 const removeLabel = (label: string) => text.value.remove.replace("{label}", label)
 
@@ -204,17 +269,29 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.roo
           :data-key="f.key"
           @click="set(pick(modelValue, f))"
         >{{ f.label }}</LpButton>
-        <LpDropdownMenu v-else :items="optionItems(f)" :title="f.label" align="start">
+        <LpButton
+          v-else-if="f.kind === 'field'"
+          :size="size"
+          :variant="isOn(f) ? 'soft' : 'ghost'"
+          :icon="f.icon"
+          icon-end="lucide:chevron-down"
+          :aria-expanded="fieldOpen && editing?.key === f.key"
+          aria-haspopup="dialog"
+          data-lp-filter
+          :data-key="f.key"
+          @click="(e: MouseEvent) => openField(f, e.currentTarget as HTMLElement)"
+        >{{ inlineLabel(f) }}</LpButton>
+        <LpDropdownMenu v-else :items="optionItems(f)" :title="f.label" :search="wantsSearch(f, searchFrom) ? findLabel(f) : undefined" align="start">
           <template #trigger>
-            <LpButton :size="size" :variant="isSet(modelValue[f.key]) ? 'soft' : 'ghost'" :icon="f.icon" icon-end="lucide:chevron-down" data-lp-filter :data-key="f.key">
+            <LpButton :size="size" :variant="isOn(f) ? 'soft' : 'ghost'" :icon="f.icon" icon-end="lucide:chevron-down" data-lp-filter :data-key="f.key">
               {{ inlineLabel(f) }}
             </LpButton>
           </template>
         </LpDropdownMenu>
       </template>
-      <LpDropdownMenu v-if="rest.length" :items="menuItems" :title="text.filters" align="start">
+      <LpDropdownMenu v-if="rest.length" :items="menuItems" :title="text.filters" align="start" @close-auto-focus="menuClosed">
         <template #trigger>
-          <LpButton :size="size" :variant="restActive ? 'soft' : 'ghost'" icon="lucide:sliders-horizontal" data-lp-filter-menu>
+          <LpButton ref="menuButton" :size="size" :variant="restActive ? 'soft' : 'ghost'" icon="lucide:sliders-horizontal" data-lp-filter-menu>
             {{ text.filters }}
             <Transition
               enter-from-class="opacity-0 scale-75"
@@ -229,6 +306,26 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.roo
           </LpButton>
         </template>
       </LpDropdownMenu>
+      <LpPopover
+        v-model:open="fieldOpen"
+        :anchor="fieldAnchor"
+        align="start"
+        panel-class="w-auto min-w-64 max-w-[calc(100vw-1rem)]"
+        :aria-label="editing?.label"
+        data-lp-filter-field
+        :data-key="editing?.key"
+        @interact-outside="keepForAnchor"
+        @close-auto-focus="fieldClosed"
+      >
+        <div v-if="editing" class="flex flex-col gap-3">
+          <p class="text-sm font-medium text-ink">{{ editing.label }}</p>
+          <slot :name="`field-${editing.key}`" :filter="editing" :value="fieldValue" :set="setFieldValue" :close="closeField" />
+          <div class="flex justify-end gap-2">
+            <LpButton v-if="isOn(editing)" size="xs" variant="ghost" data-lp-filter-clear @click="clearField">{{ text.clear }}</LpButton>
+            <LpButton size="xs" variant="soft" data-lp-filter-done @click="closeField">{{ text.done }}</LpButton>
+          </div>
+        </div>
+      </LpPopover>
       <div v-if="$slots.view || $slots.actions" :class="ui.end" data-part="end">
         <slot name="actions" />
         <slot name="view" />

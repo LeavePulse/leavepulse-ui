@@ -8,7 +8,7 @@ export type DropdownMenuPart = "panel" | "item"
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs } from "vue"
+import { computed, defineAsyncComponent, ref, useAttrs } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useMenuPalette, type PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -27,10 +27,15 @@ import { holdEntrance, PANEL_FIT, POPOVER_PANEL } from "./dropdown"
 import MenuScrollFade from "./MenuScrollFade.vue"
 import PanelScrollbar from "./PanelScrollbar.vue"
 import MenuTitle from "./MenuTitle.vue"
+import { searchItems } from "./menuSearch"
+import { MENU_LABELS, type MenuLabels } from "./menuItems"
+import { useLabels } from "../composables/useLpConfig"
 import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 
 /** A dropdown item: the context-menu item shape, kept under its old name. */
 export type MenuItem = ContextMenuItemDef
+
+const MenuSearch = defineAsyncComponent(() => import("./MenuSearch.vue"))
 
 const props = withDefaults(defineProps<{
   palette?: PaletteControlOptions
@@ -50,6 +55,13 @@ const props = withDefaults(defineProps<{
   /** How it lines up with the trigger: its end (the default, for a row's "…"), centre or start. */
   align?: "start" | "center" | "end"
   sideOffset?: number
+  /**
+   * A search field at the top of the panel, its placeholder (or `true` for
+   * the menu scope's "Search"): typing narrows the items by their labels and
+   * `keywords`. For a menu too long to scan; an item's own `search` does the
+   * same for its submenu.
+   */
+  search?: boolean | string
   /** Classes for the parts: panel, item. */
   ui?: UiOverrides<DropdownMenuPart>
 }>(), { palette: undefined, side: "bottom", align: "end", sideOffset: 6 })
@@ -74,8 +86,12 @@ const panelAttrs = computed(() => {
 const emit = defineEmits<{ (e: "update:open", open: boolean): void }>()
 
 const isOpen = ref(false)
+const query = ref("")
+const words = useLabels<MenuLabels>("menu", MENU_LABELS)
+const shownItems = computed(() => (props.search ? searchItems(props.items, query.value) : props.items))
 function opened(open: boolean) {
   isOpen.value = open
+  if (!open) query.value = ""
   emit("update:open", open)
   if (open && props.rightClickToo) hints.use(HINT_SIGNALS.menuButton)
 }
@@ -114,7 +130,9 @@ useMenuPalette(props)
         <MenuTitle v-if="title" :title="title" :subtitle="subtitle" :icon="titleIcon" :image="titleImage" />
         <!-- #header and #footer stand in the panel around the items: a search, an account line, a "Manage…" link. -->
         <slot name="header" />
-        <ContextMenuItems :items="items" :panel="PANEL" kind="dropdown" :item-class="ui.item || undefined">
+        <MenuSearch v-if="search" v-model="query" :placeholder="typeof search === 'string' ? search : words.search" autofocus />
+        <p v-if="search && !shownItems.length" class="px-2.5 py-1.5 text-sm text-muted" role="presentation" data-lp-menu-empty>{{ words.noMatches }}</p>
+        <ContextMenuItems :items="shownItems" :panel="PANEL" kind="dropdown" :item-class="ui.item || undefined">
           <template v-if="$slots.item" #item="slotProps"><slot name="item" v-bind="slotProps" /></template>
         </ContextMenuItems>
         <slot name="footer" />
