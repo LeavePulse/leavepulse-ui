@@ -114,6 +114,11 @@
   }
 }
 
+html:has([data-lp-app-shell][data-scroll="region"]),
+html:has([data-lp-app-shell][data-scroll="region"]) > body {
+  overscroll-behavior-y: none;
+}
+
 /*
  * A two-state icon that morphs instead of swapping: stack both glyphs in one
  * grid cell and mark the current one `data-on`; the leaving glyph shrinks and

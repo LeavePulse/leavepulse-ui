@@ -94,7 +94,7 @@ const ui = useUi<ScrollAreaPart>(
     root: "relative flex flex-col overflow-hidden",
     scrollbar: "z-1",
     thumb: "relative",
-    viewport: "w-full min-h-0 min-w-0 flex-1 outline-none [&>div]:!block [&>div]:!min-w-0",
+    viewport: "w-full min-h-0 min-w-0 flex-1 !overflow-y-auto outline-none [&>div]:!block [&>div]:!min-w-0",
     content: "",
   }),
   () => props.ui,

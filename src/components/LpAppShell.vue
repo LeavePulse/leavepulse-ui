@@ -204,7 +204,10 @@ const props = withDefaults(
      * grows with its content now, so a page meant to fill the screen asks for
      * `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is
      * the viewport and the page scrolls inside main. Read once: changing it
-     * remounts the page.
+     * remounts the page. In `"region"` the window never overscrolls (no glow
+     * or stretch on html and body, the root carries `data-scroll="region"`),
+     * the region contains its own overscroll, and a page that fits is no
+     * scroller at all, so a phone's WebView plays nothing on it.
      *
      * A page's own sticky parts keep clear of the shell's with two variables
      * set inside it: `--lp-shell-top`, how much of the window's top the shell
@@ -1045,6 +1048,7 @@ const backToTopClass = computed(() =>
     :data-layout="layout"
     :data-side="side"
     :data-inset="inset ? '' : undefined"
+    :data-scroll="documentScroll ? undefined : 'region'"
     data-lp-app-shell
     data-part="root"
     v-bind="rest">
@@ -1317,6 +1321,7 @@ const backToTopClass = computed(() =>
           ref="scrollArea"
           class="min-h-0 flex-1"
           :content-class="ui.page"
+          :ui="{ viewport: 'overscroll-y-contain' }"
           data-part="page"
           @scroll="onMainScroll"
         >

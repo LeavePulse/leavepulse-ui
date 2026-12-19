@@ -57,6 +57,9 @@ Object.assign(window, { shellGo: go })
       <h2 id="a-deep" class="scroll-mt-6">Deep in A</h2>
       <p v-for="n in 40" :key="`t${n}`" class="py-4">Tail A{{ n }}</p>
     </div>
+    <div v-else-if="path === 'short'" data-page="short">
+      <p v-for="n in 3" :key="n" class="py-4">Short {{ n }}</p>
+    </div>
     <div v-else data-page="b">
       <p v-for="n in 60" :key="n" class="py-4">Paragraph B{{ n }}</p>
       <template v-if="late">

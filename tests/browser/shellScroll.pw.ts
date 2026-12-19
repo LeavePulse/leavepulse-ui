@@ -132,3 +132,36 @@ for (const theme of ["light", "dark", "paper", "paperDark"]) {
     }
   })
 }
+
+test.describe("overscroll", () => {
+  const viewport = (page: Page) => page.locator("main [data-reka-scroll-area-viewport]")
+  const overscroll = (page: Page) =>
+    page.evaluate(() => [document.documentElement, document.body].map((el) => getComputedStyle(el).overscrollBehaviorY))
+
+  test("a region page that fits is no scroller, and nothing overscrolls", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=shell-scroll&scroll=region&page=short")
+    await expect(page.getByText("Short 1", { exact: true })).toBeVisible()
+    const box = await viewport(page).evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { overflowY: style.overflowY, overscroll: style.overscrollBehaviorY, fits: el.scrollHeight <= el.clientHeight }
+    })
+    expect(box).toEqual({ overflowY: "auto", overscroll: "contain", fits: true })
+    expect(await overscroll(page)).toEqual(["none", "none"])
+  })
+
+  test("a region page that overflows still scrolls, by wheel too", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=shell-scroll&scroll=region&page=a")
+    await expect(page.getByText("Paragraph A1", { exact: true })).toBeVisible()
+    const view = viewport(page)
+    expect(await view.evaluate((el) => [getComputedStyle(el).overflowY, el.scrollHeight > el.clientHeight])).toEqual(["auto", true])
+    await view.hover()
+    await page.mouse.wheel(0, 600)
+    await expect.poll(() => view.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  })
+
+  test("the document frame leaves the window's overscroll alone", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=shell-scroll&scroll=document&page=a")
+    await expect(page.getByText("Paragraph A1", { exact: true })).toBeVisible()
+    expect(await overscroll(page)).toEqual(["auto", "auto"])
+  })
+})
