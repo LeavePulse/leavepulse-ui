@@ -1460,6 +1460,41 @@ A phone app whose pages carry their own large title drops the header below
 `--lp-shell-top` loses it there too. The bottom bar shows More only when the
 drawer behind it holds something the bar does not (`bottomMore` forces it).
 
+### App shell: a phone held sideways
+
+A phone on its side has about 360px of height, and a bar along the bottom eats
+a large share of it. There LpAppShell stands `bottomNav` up as a rail on the
+rail's side, as native apps do: each page an icon over a short label, the
+current one marked by a tile behind its icon, More last when it shows. The rail
+keeps clear of the notch and of the system's Back strip (`--lp-safe-*` and
+`--lp-gesture-inset-left` / `-right`), the page takes back the bar's height
+and gives the rail its width (`--lp-shell-bottom` is 0 there), and turned
+upright the bar returns. The bar or rail slides in from its edge at its new
+place while the page eases into the room, nothing under reduced motion. It
+hides in `bare` like the bar, and `--lp-shell-top`, the button back to the top
+and the page's safe-area padding follow it.
+
+It is on by default with `bottomNav`: a phone app that keeps its bar in
+landscape gives the page half its height or less, and no app wants that by
+choice. `bottom-nav-landscape="bar"` keeps the bar for an app whose landscape
+screen is laid out around it (a player with controls along the bottom). A wide
+short window (a laptop browser window dragged short) is not a phone: from
+`mobileBreakpoint` up the full rail shows as ever.
+
+"Phone landscape" is defined once in the kit: `(orientation: landscape) and
+(max-height: 32rem)`. Plain `landscape` also matches every desktop window. An
+app reads it as `PHONE_LANDSCAPE_QUERY`, as a ref with `usePhoneLandscape()`
+(false until mounted, like `useMediaQuery`), or in classes with the
+`phone-landscape:` Tailwind variant the kit's CSS defines, so the app needs no
+`@custom-variant` of its own:
+
+```vue
+<div class="grid grid-cols-1 phone-landscape:grid-cols-2">…</div>
+```
+
+LpBottomNav draws the rail itself with `orientation="vertical"` (and `edge`),
+for an app with a shell of its own.
+
 ### Gestures and sideways rows
 
 Every drag, swipe, pinch and long press in the kit runs on one engine, so they

@@ -39,6 +39,20 @@ export const BOTTOM_BAR =
 export const BOTTOM_ITEM = "min-h-14 min-w-0 flex-col gap-0.5 px-0 py-1.5 text-[11px] font-medium focus-visible:ring-inset"
 export const BOTTOM_MARKER = "absolute inset-x-[22%] top-0 z-0 h-0.5 rounded-b-full"
 
+/*
+ * The same pages as a rail on the screen's side edge, for a phone held
+ * sideways (LpBottomNav `orientation="vertical"`): a column 5rem wide past the
+ * notch and the system's Back strip (`--lp-gesture-inset-*`), each page its
+ * icon over a short label, the current one marked by a tile behind its icon.
+ * It scrolls when the pages outgrow the height.
+ */
+export const RAIL_BAR: Record<"left" | "right", string> = {
+  left: "flex h-full w-[calc(5rem+max(var(--lp-safe-left),var(--lp-gesture-inset-left,0px)))] flex-col justify-center gap-1 overflow-y-auto lp-scrollbar-none border-e border-line bg-surface pt-[calc(var(--lp-safe-top)+0.5rem)] pb-[calc(var(--lp-safe-bottom)+0.5rem)] pl-[max(var(--lp-safe-left),var(--lp-gesture-inset-left,0px))]",
+  right: "flex h-full w-[calc(5rem+max(var(--lp-safe-right),var(--lp-gesture-inset-right,0px)))] flex-col justify-center gap-1 overflow-y-auto lp-scrollbar-none border-s border-line bg-surface pt-[calc(var(--lp-safe-top)+0.5rem)] pb-[calc(var(--lp-safe-bottom)+0.5rem)] pr-[max(var(--lp-safe-right),var(--lp-gesture-inset-right,0px))]",
+}
+export const RAIL_ITEM = "w-20 shrink-0 flex-col gap-1 px-1 pt-2 pb-1.5 text-[11px] font-medium focus-visible:ring-inset"
+export const RAIL_MARKER = "absolute inset-x-3 top-1 z-0 h-[1.875rem] rounded-pill bg-brand/12"
+
 /**
  * How many tabs fit before the "More" button, given each tab's width, the
  * room there is, the More button's width and the gap between them. All of

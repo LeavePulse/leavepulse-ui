@@ -140,6 +140,16 @@ const headers = [
 ]
 const headerProp = computed(() => (header.value === "on" ? true : header.value === "off" ? false : "desktop"))
 const pullAnywhere = ref(false)
+/*
+ * A phone held sideways (a window under 32rem tall in landscape): the bottom
+ * bar stands up as a rail on the rail's side and the page takes back its
+ * height; upright, the bar returns. "Bar" keeps it along the bottom.
+ */
+const landscapeNav = ref<"rail" | "bar">("rail")
+const landscapeNavs = [
+  { value: "rail", label: "Landscape rail" },
+  { value: "bar", label: "Landscape bar" },
+]
 const sides = [
   { value: "left", label: "Left" },
   { value: "right", label: "Right" },
@@ -155,9 +165,10 @@ const sides = [
       <LpSegmented v-model="header" :options="headers" size="sm" aria-label="Header" />
       <LpSwitch v-model="bare" label="Bare page" />
       <LpSwitch v-model="pullAnywhere" label="Pull from anywhere" />
+      <LpSegmented v-model="landscapeNav" :options="landscapeNavs" size="sm" aria-label="Bottom bar on a phone held sideways" />
     </div>
     <div class="h-[640px] overflow-hidden rounded-card border border-line [&>div]:h-full">
-      <LpAppShell v-model="active" v-model:open="drawer" v-model:context="datacentre" scroll="region" :layout="layout" :side="side" :inset="inset" :contexts="datacentres" :full-bleed="bleed" :bare="bare" :header="headerProp" :pull-from="pullAnywhere ? 'anywhere' : 'edge'" :sections="sections" resizable pinnable persist="appshell-demo" :compact-hotkey="false" environment="staging" bottom-nav>
+      <LpAppShell v-model="active" v-model:open="drawer" v-model:context="datacentre" scroll="region" :layout="layout" :side="side" :inset="inset" :contexts="datacentres" :full-bleed="bleed" :bare="bare" :header="headerProp" :pull-from="pullAnywhere ? 'anywhere' : 'edge'" :sections="sections" resizable pinnable persist="appshell-demo" :compact-hotkey="false" environment="staging" bottom-nav :bottom-nav-landscape="landscapeNav">
         <template #logo="{ compact, context }">
           <span class="flex min-w-0 items-center gap-2 font-semibold text-ink">
             <LpIcon name="lucide:activity" :size="20" class="shrink-0 text-brand" />
@@ -250,7 +261,9 @@ const sides = [
               The shell owns the rail, header and the single scroll region — only
               this body scrolls, the rail footer stays pinned. Resize the window
               below the <code>lg</code> breakpoint to see the rail collapse into a
-              burger-driven drawer.
+              burger-driven drawer. On a phone the pages run along the bottom;
+              turned sideways (a short landscape window) they stand up as a rail
+              on the left, and the page gets its height back.
             </p>
           </LpCard>
         </div>

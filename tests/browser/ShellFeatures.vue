@@ -29,6 +29,7 @@ Object.assign(window, { shellFeatures: { path, bare } })
     :pull-from="params.has('pull') ? (params.get('pull') === 'off' ? 'off' : 'anywhere') : undefined"
     :header="params.get('header') === 'desktop' ? 'desktop' : params.get('header') === 'off' ? false : undefined"
     :bottom-nav="params.has('bottom')"
+    :bottom-nav-landscape="params.get('landscape') === 'bar' ? 'bar' : undefined"
     :adaptive-nav="params.has('adaptive') ? { compactBelow: 'xl', contextNav: true } : undefined"
     :scroll="params.has('region') ? 'region' : undefined"
     @nav-mode="(mode) => modes.push(mode)"

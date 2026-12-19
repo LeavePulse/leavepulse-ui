@@ -21,3 +21,10 @@
 @source "./layout";
 @source "./theme";
 @source "./editor";
+
+/*
+ * A phone held sideways: wide but short (PHONE_LANDSCAPE_QUERY). Plain
+ * `landscape:` also matches every desktop window, which has room for the
+ * portrait layout. LpAppShell moves its bottom bar to a side rail here.
+ */
+@custom-variant phone-landscape (@media (orientation: landscape) and (max-height: 32rem));

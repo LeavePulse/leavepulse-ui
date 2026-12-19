@@ -23,6 +23,13 @@ export type BottomNavPart = "bar" | "item" | "marker"
  * icon, and a light tile under it moves on two springs (useJellyPill),
  * stretching over the old and new page before it lands with a small wobble.
  * The tile follows the opening label as it goes, so the two move together.
+ *
+ * `orientation="vertical"` stands the same pages up as a rail on the screen's
+ * `edge`, for a phone held sideways, where a bar along the bottom eats a large
+ * share of a 360px height: each page its icon over a short label, the current
+ * one marked by a tile behind its icon that slides between them, "More" last.
+ * The rail keeps clear of the notch and the system's Back strip. LpAppShell
+ * switches its bar to it by itself.
  */
 import { Motion } from "motion-v"
 import { computed, ref, useId } from "vue"
@@ -32,7 +39,7 @@ import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink, type ResolvedLink } from "./link"
 import LpTabFace from "./LpTabFace.vue"
 import type { SidebarItem } from "./sidebar"
-import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER } from "./tabs"
+import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER, RAIL_BAR, RAIL_ITEM, RAIL_MARKER } from "./tabs"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { LazyMenu, useMenuHost } from "../composables/menuHost"
@@ -77,8 +84,12 @@ const props = withDefaults(
     menu?: boolean
     /** The app's own items, below the entry's: a list, or a function of the entry (null for "More"). */
     menuItems?: MenuExtras<SidebarItem | null>
+    /** `"vertical"`: a rail on the screen's side edge in place of the bar along the bottom. */
+    orientation?: "horizontal" | "vertical"
+    /** The edge a vertical rail stands on, whose safe area it keeps clear of. */
+    edge?: "left" | "right"
   }>(),
-  { more: false, moreActive: false, moreExpanded: false, pill: undefined, menu: true },
+  { more: false, moreActive: false, moreExpanded: false, pill: undefined, menu: true, orientation: "horizontal", edge: "left" },
 )
 
 /* Loaded on the first right-click; the entry is the one carrying the click. */
@@ -118,14 +129,18 @@ function rowOf(item: SidebarItem): ResolvedLink {
 const ROW = "relative flex items-center justify-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring"
 
 const pillMode = usePillMode(() => props.pill)
-const jelly = computed(() => pillMode.value === "jelly")
+const vertical = computed(() => props.orientation === "vertical")
+/* The rail marks its page with a tile behind the icon whatever the pill: the jelly opens a label sideways, which a column has no room for. */
+const jelly = computed(() => pillMode.value === "jelly" && !vertical.value)
 
 // The expanding bar: a row sized by what each tab shows (the current one is
 // wider by its label), the tile a soft fill inset from the tab's edges.
 const ui = useUi<BottomNavPart>(
   "bottomNav",
   () =>
-    jelly.value
+    vertical.value
+      ? { bar: mergeClass(RAIL_BAR[props.edge], "relative"), item: `${ROW} ${RAIL_ITEM}`, marker: RAIL_MARKER }
+      : jelly.value
       ? {
           bar: mergeClass(BOTTOM_BAR, "relative flex"),
           item: mergeClass(`${ROW} ${BOTTOM_ITEM}`, "flex-[1_1_auto] flex-row gap-0 px-2 text-xs"),
@@ -147,7 +162,16 @@ const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jelly
 </script>
 
 <template>
-  <nav ref="navRef" v-bind="rest" :aria-label="label ?? text.nav" :class="barClass" data-lp-bottom-nav data-part="bar" @contextmenu="entryMenu.onContextMenu">
+  <nav
+    ref="navRef"
+    v-bind="rest"
+    :aria-label="label ?? text.nav"
+    :class="barClass"
+    data-lp-bottom-nav
+    :data-orientation="orientation"
+    data-part="bar"
+    @contextmenu="entryMenu.onContextMenu"
+  >
     <span
       v-if="jelly && jellyPill.shown.value"
       class="pointer-events-none absolute z-0"
@@ -168,7 +192,7 @@ const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jelly
       data-part="item"
       @click="emit('select', item)"
     >
-      <Motion v-if="!jelly && active(item)" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
+      <Motion v-if="!jelly && active(item)" :layout-id="`${markerId}-${orientation}`" :transition="pillTransition" :class="ui.marker" data-part="marker" />
       <!-- #item draws the tab's face; the link around it stays the bar's. -->
       <slot name="item" :item="item" :active="active(item)">
         <LpTabFace :item="item" bottom :expand="jelly" :active="active(item)" />
@@ -186,7 +210,7 @@ const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jelly
       data-part="item"
       @click="emit('more')"
     >
-      <Motion v-if="!jelly && moreActive" :layout-id="markerId" :transition="pillTransition" :class="ui.marker" data-part="marker" />
+      <Motion v-if="!jelly && moreActive" :layout-id="`${markerId}-${orientation}`" :transition="pillTransition" :class="ui.marker" data-part="marker" />
       <LpTabFace :item="{ label: text.more, icon: 'lucide:menu' }" bottom :expand="jelly" :active="moreActive" />
     </button>
     <LazyMenu v-if="entryMenu.wanted.value" v-bind="entryMenu.props" />

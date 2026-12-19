@@ -57,13 +57,22 @@ export type AppShellLabels = {
  * Every option below is off until asked for, and the shell's markup without
  * them is what it always was: `headerCollapse`, `backToTop`, `density`,
  * `pageTransition`, `safeArea`, the #aside region and `adaptiveNav`.
+ *
+ * A phone held sideways (PHONE_LANDSCAPE_QUERY) has about 360px of height, and
+ * a bottom bar takes a large share of it. There `bottomNav` stands its pages up
+ * as a rail on the rail's side, as native apps do: icons over short labels,
+ * the current page marked, "More" last, clear of the notch and the system's
+ * Back strip. The page gets the bar's height back and gives the rail its
+ * width; turned back upright, the bar returns. Either way the arrival slides in
+ * from its edge while the page eases into the room. `bottomNavLandscape="bar"`
+ * keeps the bar.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from "vue"
 import { easingToken, durationToken, prefersReducedMotion } from "../composables/easing"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink } from "./link"
 import { useResizeObserver } from "../composables/useResizeObserver"
-import { useMediaQuery } from "../composables/useMediaQuery"
+import { useMediaQuery, usePhoneLandscape } from "../composables/useMediaQuery"
 import { useScrollMemory } from "../composables/scrollMemory"
 import { useScrollStrip } from "../composables/useScrollStrip"
 import { isHTMLElement, nodeWindow, useView, viewWindow } from "../composables/useView"
@@ -290,6 +299,13 @@ const props = withDefaults(
      */
     bottomMore?: boolean | "auto"
     /**
+     * Where `bottomNav` goes on a phone held sideways (PHONE_LANDSCAPE_QUERY).
+     * `"rail"` (the default): a column of the same pages on the rail's side,
+     * so the short screen keeps its height for the page. `"bar"`: the bar
+     * stays along the bottom, for an app whose landscape is laid out around it.
+     */
+    bottomNavLandscape?: "rail" | "bar"
+    /**
      * The header leaves as the page scrolls down and returns on the way up,
      * giving a small screen its height back. A keyboard user tabbing into it
      * brings it back too. A full-bleed page owns its scrolling, so the header
@@ -350,6 +366,7 @@ const props = withDefaults(
     scroll: "document",
     pageScrollbar: true,
     bottomMore: "auto",
+    bottomNavLandscape: "rail",
     // Unset, not false: an absent boolean would hand the sidebar "expanded"
     // and override the state it remembers.
     compact: undefined,
@@ -623,13 +640,14 @@ const headerClass = computed(() =>
     props.header === "desktop" && NAV_VISIBLE[props.mobileBreakpoint],
     props.safeArea &&
       "h-[calc(4rem+var(--lp-safe-top))] pt-[var(--lp-safe-top)] pl-[max(1rem,var(--lp-safe-left))] pr-[max(1rem,var(--lp-safe-right))] md:pl-[max(1.5rem,var(--lp-safe-left))] md:pr-[max(1.5rem,var(--lp-safe-right))]",
+    props.safeArea && navRail.value && (props.side === "right" ? "pr-4 md:pr-6" : "pl-4 md:pl-6"),
   ),
 )
 const pageClass = computed(() =>
   mergeClass(
     DENSITY_CLASS[props.density ?? "comfortable"],
     "mx-auto w-full max-w-6xl",
-    props.safeArea && !props.bottomNav && "pb-[calc(1.5rem+var(--lp-safe-bottom))]",
+    props.safeArea && (!props.bottomNav || navRail.value) && "pb-[calc(1.5rem+var(--lp-safe-bottom))]",
   ),
 )
 
@@ -743,7 +761,11 @@ function chromeParts(): [HTMLElement, ChromeEdge, number][] {
     [railEl.value, props.side === "right" ? "marginInlineEnd" : "marginInlineStart", "w"],
     [headerEl.value, "marginTop", "h"],
     [contextRowEl.value, "marginTop", "h"],
-    [bottomBarEl.value?.$el?.nodeType === 1 ? bottomBarEl.value.$el : null, "marginBottom", "h"],
+    [
+      bottomBarEl.value?.$el?.nodeType === 1 ? bottomBarEl.value.$el : null,
+      navRail.value ? (props.side === "right" ? "marginInlineEnd" : "marginInlineStart") : "marginBottom",
+      navRail.value ? "w" : "h",
+    ],
     [asideEl.value, "marginInlineEnd", "w"],
   ]
   return parts.flatMap(([el, edge, axis]) => {
@@ -829,7 +851,8 @@ const asideClasses = computed(() =>
  * coming and going, never remounts the page. An area nothing fills takes no
  * room.
  */
-const grid = computed(() => shellGrid(props.layout, props.side))
+/* The phone rail runs the window's full height whatever the layout, the header beside it. */
+const grid = computed(() => shellGrid(navRail.value ? "sidebar" : props.layout, props.side))
 const rootStyle = computed(() => ({
   gridTemplateAreas: grid.value.areas,
   gridTemplateColumns: grid.value.columns,
@@ -897,6 +920,31 @@ const navMode = computed<NavMode>(() =>
     : "rail",
 )
 watch(navMode, (mode) => emit("nav-mode", mode))
+
+/* The bottom bar stood up as a rail: a phone on its side, where the bar would show. */
+const phoneLandscape = usePhoneLandscape()
+const navRail = computed(() => props.bottomNavLandscape === "rail" && phoneLandscape.value && navMode.value === "bottom")
+/*
+ * The bar or the rail, arriving at its new place, slides in from its edge: a
+ * margin as large as itself runs to zero, so its grid track grows from nothing
+ * and the page eases out of the way on the same clock (as `bare` does). Not
+ * on the first render, where the place is decided before anything was shown.
+ */
+let railReady = false
+onMounted(() => requestAnimationFrame(() => (railReady = true)))
+watch(
+  navRail,
+  (rail) => {
+    const el = bottomBarEl.value?.$el
+    if (!railReady || away.value || !isHTMLElement(el) || prefersReducedMotion(nodeWindow(el))) return
+    const edge = rail ? (props.side === "right" ? "marginInlineEnd" : "marginInlineStart") : "marginBottom"
+    const size = rail ? el.offsetWidth : el.offsetHeight
+    if (!size) return
+    const timing = { duration: durationToken("duration-medium", undefined, el), easing: easingToken("ease-settle", undefined, el) }
+    el.animate([{ [edge]: `${-size}px`, opacity: 0 }, { [edge]: "0px", opacity: 1 }], timing)
+  },
+  { flush: "post" },
+)
 
 // What a person chose by hand, for as long as the width stays in this mode.
 const handCompact = ref<boolean | undefined>()
@@ -1003,7 +1051,7 @@ function onGroupKeydown(event: KeyboardEvent, id: string) {
 
 // Expose the burger trigger so a host can omit its own header entirely.
 const _openDrawer = () => (drawerOpen.value = true)
-defineExpose({ openDrawer: _openDrawer, navMode })
+defineExpose({ openDrawer: _openDrawer, navMode, navRail })
 
 // In region mode the shell claims the full viewport height, which is wrong when it is embedded in a page that already has a header of its own.
 // The document mode clips sideways with `clip`, not `hidden`: a hidden overflow would make the root the sticky children's scroller.
@@ -1027,7 +1075,7 @@ const shellVars = computed(() =>
     ? {
         "--lp-shell-header": shellHeader.value,
         "--lp-shell-top": `calc(${shellHeader.value} + ${contextRowHeight.value}px)`,
-        "--lp-shell-bottom": props.bare ? "0px" : `${bottomBarHeight.value}px`,
+        "--lp-shell-bottom": props.bare || navRail.value ? "0px" : `${bottomBarHeight.value}px`,
       }
     : { "--lp-shell-header": "0px", "--lp-shell-top": "0px", "--lp-shell-bottom": "0px" },
 )
@@ -1040,7 +1088,7 @@ const BACK_TO_TOP_ABOVE_BAR: Record<NavBreakpoint, string> = {
 }
 const backToTopClass = computed(() =>
   windowScrolls.value
-    ? ["fixed right-6 z-(--z-sticky)", props.bottomNav && !props.bare ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+var(--lp-safe-bottom))]"]
+    ? ["fixed right-6 z-(--z-sticky)", props.bottomNav && !props.bare && !navRail.value ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+var(--lp-safe-bottom))]"]
     : "absolute bottom-[calc(1rem+var(--lp-safe-bottom))] right-6",
 )
 </script>
@@ -1359,8 +1407,10 @@ const backToTopClass = computed(() =>
         v-show="!away"
         ref="bottomBarEl"
         :inert="bare || undefined"
-        :class="[burgerHidden[mobileBreakpoint], windowScrolls && `${STICKY} bottom-0`]"
-        style="grid-area: bottom"
+        :class="[burgerHidden[mobileBreakpoint], navRail ? [railSticky('sidebar', windowScrolls), 'z-(--z-sticky)'] : windowScrolls && `${STICKY} bottom-0`]"
+        :style="{ gridArea: navRail ? 'sidebar' : 'bottom' }"
+        :orientation="navRail ? 'vertical' : 'horizontal'"
+        :edge="side"
         :items="bottomItems"
         :is-active="activeTest"
         :more="moreShown"

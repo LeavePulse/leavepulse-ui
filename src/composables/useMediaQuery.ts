@@ -22,3 +22,15 @@ export function useMediaQuery(query: string): Ref<boolean> {
   onBeforeUnmount(() => list?.removeEventListener("change", update))
   return matches
 }
+
+/**
+ * A phone held sideways: wide but short. Plain `landscape` also matches every
+ * desktop window, which has room for the portrait layout. The same query is
+ * the `phone-landscape:` Tailwind variant the kit's CSS defines.
+ */
+export const PHONE_LANDSCAPE_QUERY = "(orientation: landscape) and (max-height: 32rem)"
+
+/** Whether the window is a phone held sideways (`PHONE_LANDSCAPE_QUERY`). False until mounted. */
+export function usePhoneLandscape(): Ref<boolean> {
+  return useMediaQuery(PHONE_LANDSCAPE_QUERY)
+}
