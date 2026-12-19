@@ -28,5 +28,8 @@ const picked = ref("")
     <LpDelta :value="-30" suffix=" ms" invert data-testid="delta-good" />
     <LpDelta :value="5" invert data-testid="delta-bad" />
     <LpSparkline :data="[0, 2, null, 4]" bars :animate="false" aria-label="Crashes" />
+    <div data-testid="fluid-box" style="width: 300px">
+      <LpSparkline :data="[1, 3, 2, 5, 4]" width="full" :height="30" show-last :animate="false" aria-label="Fluid" />
+    </div>
   </div>
 </template>

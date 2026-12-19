@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Sparkline",
   description:
-    "A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws itself in. `bars` draws a bar per reading from 0, for counts per bucket where a line between gappy counts reads as a trend that is not there.",
+    "A trend with no axes — sized for a table cell or a stat tile. Measures nothing and holds no state, so a page can carry dozens. `loading` holds the line's box with a pulsing band, then the line draws itself in. `bars` draws a bar per reading from 0, for counts per bucket where a line between gappy counts reads as a trend that is not there. `width=\"full\"` fills the parent's width (a card, a panel on a phone), measured, so the end dot stays round at any width.",
   components: { LpSparkline, LpStat, LpBadge, LpSwitch },
   state: () =>
     reactive({
@@ -35,6 +35,12 @@ export default {
         <LpSparkline :data="errors" tone="danger" :width="96" :loading="loading" />
       </template>
     </LpStat>
+  </div>
+
+  <!-- Full width: the card decides how wide the trend is. -->
+  <div class="flex flex-col gap-2 rounded-card border border-line p-4">
+    <div class="flex items-baseline justify-between text-sm"><span class="text-muted">Traffic, last hour</span><span class="font-mono tabular-nums text-ink">48 MB/s</span></div>
+    <LpSparkline :data="revenue" width="full" :height="48" area show-last :loading="loading" />
   </div>
 
   <!-- In a list: one row per machine, the trend inline with the number. -->

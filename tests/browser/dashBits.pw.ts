@@ -34,6 +34,22 @@ test("sparkline bars draw one rect per reading and skip gaps", async ({ page }) 
   await expect(page.getByRole("img", { name: /Crashes/ }).locator("rect")).toHaveCount(3)
 })
 
+test("a full-width sparkline fills its parent and keeps its end dot round", async ({ page }) => {
+  const svg = page.getByRole("img", { name: "Fluid" })
+  const shape = () =>
+    svg.evaluate((el) => {
+      const dot = el.querySelector("circle")!.getBoundingClientRect()
+      return {
+        width: Math.round(el.getBoundingClientRect().width),
+        viewBox: el.getAttribute("viewBox"),
+        dot: Math.abs(dot.width - dot.height) < 0.5,
+      }
+    })
+  await expect.poll(shape).toEqual({ width: 300, viewBox: "0 0 300 30", dot: true })
+  await page.getByTestId("fluid-box").evaluate((el) => (el.style.width = "520px"))
+  await expect.poll(shape).toEqual({ width: 520, viewBox: "0 0 520 30", dot: true })
+})
+
 test("stacked bars beside a line stay inside the plot", async ({ page }) => {
   const svg = page.getByTestId("stacked-combo").locator("svg").first()
   await expect.poll(() => svg.locator('path[fill="var(--color-brand)"]').count()).toBe(3)

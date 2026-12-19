@@ -18,8 +18,16 @@ export type SparklinePart = "root" | "loading" | "empty" | "bar" | "area" | "lin
  *
  *   <LpSparkline :data="cpu" />
  *   <LpSparkline :data="load" area tone="danger" :width="72" />
+ *   <LpSparkline :data="traffic" area width="full" :height="48" />
+ *
+ * `width="full"` is the one exception to measuring nothing: the line fills its
+ * parent's width, for a card or a panel whose width is not known up front. The
+ * svg measures itself (useResizeObserver) and lays the path out in real pixels,
+ * so the end dot stays round and bars keep their gaps at any width; before the
+ * first measure (a server render) the viewBox stretches to fit instead.
  */
 import { computed, ref } from "vue"
+import { useResizeObserver } from "../composables/useResizeObserver"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpSkeleton from "./LpSkeleton.vue"
@@ -46,8 +54,12 @@ const props = withDefaults(
   defineProps<{
     /** Oldest → newest. `null` breaks the line, as in LpChart. */
     data: (number | null)[]
-    /** Rendered size in px. The path scales to it; stroke width does not. */
-    width?: number
+    /**
+     * Rendered width in px. The path scales to it; stroke width does not.
+     * `"full"` fills the parent's width instead, measured, so the dot and the
+     * bars keep their shape at any width.
+     */
+    width?: number | "full"
     height?: number
     /** Any CSS colour. Defaults to the brand token. */
     color?: string
@@ -116,12 +128,27 @@ const props = withDefaults(
 
 const stroke = computed(() => props.color ?? toneLook(props.tone).color)
 
+const UNMEASURED_WIDTH = 84
+
 /*
  * The sweep is held until the svg is actually on screen. Forty of these sit in
  * a list, most of them below the fold; started on mount they would all have
  * finished before the rows carrying them were ever scrolled to.
  */
 const { el, revealed } = useReveal({ immediate: () => !props.animate })
+
+const full = computed(() => props.width === "full")
+const measured = ref(0)
+useResizeObserver(
+  () => (full.value ? el.value : null),
+  (entry, node) => (measured.value = entry ? entry.contentRect.width : node.getBoundingClientRect().width),
+  { immediate: true },
+)
+const boxWidth = computed(() =>
+  typeof props.width === "number" ? props.width : measured.value || UNMEASURED_WIDTH,
+)
+const stretched = computed(() => full.value && !measured.value)
+const cssWidth = computed(() => (full.value ? "100%" : `${boxWidth.value}px`))
 
 // The stub holds the place when there is nothing to draw, so the sample can
 // still find the hint it sits in.
@@ -148,7 +175,7 @@ const series = computed(() => normalise([{ name: "s", data: data.value }]))
 const PAD = 2
 
 const box = computed<Box>(() => ({
-  width: props.width,
+  width: boxWidth.value,
   height: props.height,
   left: PAD,
   right: PAD,
@@ -167,7 +194,7 @@ const bounds = computed(() => {
 const barRects = computed(() => {
   if (!props.bars) return []
   const values = shown.value
-  const w = props.width - PAD * 2
+  const w = boxWidth.value - PAD * 2
   const h = props.height - PAD * 2
   const slot = w / Math.max(1, values.length)
   const bw = Math.max(1, slot * 0.66)
@@ -229,7 +256,7 @@ const lastPoint = computed(() => {
   for (let i = values.length - 1; i >= 0; i--) {
     const v = values[i]
     if (v == null) continue
-    const w = props.width - PAD * 2
+    const w = boxWidth.value - PAD * 2
     const h = props.height - PAD * 2
     return {
       x: values.length <= 1 ? PAD + w / 2 : PAD + (w / (values.length - 1)) * i,
@@ -285,7 +312,7 @@ const label = computed(() => {
  */
 const pathLength = computed(() => {
   const n = Math.max(1, data.value.length - 1)
-  const segment = Math.hypot((props.width - PAD * 2) / n, props.height - PAD * 2)
+  const segment = Math.hypot((boxWidth.value - PAD * 2) / n, props.height - PAD * 2)
   return Math.ceil(segment * n + 4)
 })
 
@@ -310,9 +337,9 @@ const revealClass = computed(() => (props.animate && !revealed.value ? "lp-spark
 const ui = useUi<SparklinePart>(
   "sparkline",
   () => ({
-    root: "shrink-0 overflow-visible",
-    loading: "inline-flex shrink-0 items-center align-middle",
-    empty: "inline-block shrink-0 rounded-pill bg-surface-soft",
+    root: "overflow-visible",
+    loading: "shrink-0 items-center align-middle",
+    empty: "shrink-0 rounded-pill bg-surface-soft",
     bar: "",
     area: "",
     line: "",
@@ -343,10 +370,10 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
   <span
     v-if="loading"
     key="loading"
-    :class="ui.loading"
+    :class="[full ? 'flex' : 'inline-flex', ui.loading]"
     data-lp-sparkline
     data-part="loading"
-    :style="{ width: `${width}px`, height: `${height}px` }"
+    :style="{ width: cssWidth, height: `${height}px` }"
     role="img"
     :aria-label="text.loading"
     aria-busy="true"
@@ -360,12 +387,13 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
     key="line"
     ref="el"
     :inert="sampling || undefined"
-    :width="width"
+    :width="full ? '100%' : width"
     :height="height"
-    :viewBox="`0 0 ${width} ${height}`"
+    :viewBox="`0 0 ${boxWidth} ${height}`"
+    :preserveAspectRatio="stretched ? 'none' : undefined"
     role="img"
     :aria-label="label"
-    :class="[ui.root, ring]"
+    :class="[full ? 'block w-full min-w-0' : 'shrink-0', ui.root, ring]"
     :tabindex="tabindex"
     :data-lp-menu-host="mark"
     data-lp-sparkline
@@ -457,10 +485,10 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
     v-else
     key="empty"
     ref="stub"
-    :class="ui.empty"
+    :class="[full ? 'block' : 'inline-block', ui.empty]"
     data-lp-sparkline
     data-part="empty"
-    :style="{ width: `${width}px`, height: '2px' }"
+    :style="{ width: cssWidth, height: '2px' }"
     role="img"
     :aria-label="label"
   />
