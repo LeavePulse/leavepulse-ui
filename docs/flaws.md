@@ -6,15 +6,6 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
-- **Forward onto an overlay entry is a router visit.** With overlay history
-  on, Back from a kit entry mutes the router, but Forward starts from the
-  router's own entry, so vue-router runs its guards and `afterEach` for the
-  page it is already on (nothing remounts). Engines differ on listener order
-  on `window`, so the kit cannot stop that pop before the router sees it.
-  Marking the router's entry as well would let the kit mute it there too,
-  but Back from that entry to an earlier page would then reach the router
-  replayed, with its scroll key off by one.
-
 - **`shift.pw.ts` › "a header action leaving fades where it stood" failed
   once on CI** (run for 80c5bd6): the ghost was first seen 8 px from where
   the action stood, at the test's limit of under 8; the rerun passed, and 20

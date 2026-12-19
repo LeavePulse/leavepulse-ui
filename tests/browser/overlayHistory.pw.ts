@@ -116,9 +116,56 @@ test("Forward does nothing for a plain overlay and reopens one that opts in", as
   await expect(dialog(page, "Reopenable")).toBeVisible()
   await page.goBack()
   await expect(dialog(page, "Reopenable")).toBeHidden()
-  // Forward arrives from an entry the router listens on, so it sees a visit to the same page; nothing remounts.
-  expect((await stats(page)).homeSetups).toBe(1)
+  expect(await stats(page)).toEqual({ navigations: 1, homeSetups: 1 })
   expect(await page.evaluate(() => location.search)).toBe("?scenario=overlay-history")
+})
+
+test("Forward onto an overlay's entry is not a router visit", async ({ page }) => {
+  await start(page)
+  await page.getByRole("button", { name: "Open reopenable" }).click()
+  await expect(dialog(page, "Reopenable")).toBeVisible()
+  for (let i = 0; i < 3; i++) {
+    await page.goBack()
+    await expect(dialog(page, "Reopenable")).toBeHidden()
+    await page.goForward()
+    await expect(dialog(page, "Reopenable")).toBeVisible()
+  }
+  await page.goBack()
+  await page.getByRole("button", { name: "Open outer" }).click()
+  await expect(dialog(page, "Outer")).toBeVisible()
+  await page.goBack()
+  await expect(dialog(page, "Outer")).toBeHidden()
+  await page.goForward()
+  await expect.poll(() => onKitEntry(page)).toBeNull()
+  await expect(dialog(page, "Outer")).toBeHidden()
+  expect(await stats(page)).toEqual({ navigations: 1, homeSetups: 1 })
+})
+
+test("Back from the page an overlay closed on reaches the earlier page one step back", async ({ page }) => {
+  await start(page)
+  await push(page, "/other")
+  await expect(other(page)).toBeVisible()
+  await push(page, "/")
+  await expect(home(page)).toBeVisible()
+  await open(page, "Reopenable")
+  await page.goBack()
+  await expect(dialog(page, "Reopenable")).toBeHidden()
+  await page.evaluate(() => {
+    type Info = { delta: number }
+    type Router = { listening: boolean; options: { history: { listen(cb: (to: string, from: string, info: Info) => void): void } } }
+    const { overlayRouter } = window as unknown as { overlayRouter: Router }
+    const steps: number[] = []
+    Object.assign(window, { routerSteps: steps })
+    overlayRouter.options.history.listen((_to, _from, info) => {
+      if (overlayRouter.listening) steps.push(info.delta)
+    })
+  })
+  await page.goBack()
+  await expect(other(page)).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { routerSteps: number[] }).routerSteps)).toEqual([-1])
+  await page.goForward()
+  await expect(home(page)).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { routerSteps: number[] }).routerSteps)).toEqual([-1, 1])
 })
 
 test("an overlay that opts out leaves history alone", async ({ page }) => {
@@ -308,7 +355,8 @@ test("a step the browser never carries out does not stall the engine", async ({ 
   await expect(other(page)).toBeVisible()
 })
 
-test("hundreds of opens and closes leave nothing behind", async ({ page }) => {
+test("hundreds of opens and closes leave nothing behind", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox", "Firefox throttles history calls past a few hundred in a short time and throws, so hundreds of opens in a loop cannot run there")
   await start(page)
   const position = (await page.evaluate(() => history.state)).position
   await page.evaluate(async () => {
@@ -331,7 +379,8 @@ test("hundreds of opens and closes leave nothing behind", async ({ page }) => {
   await expect(dialog(page, "Outer")).toBeHidden()
 })
 
-test("past the limit of buried entries the recent ones are still skipped", async ({ page }) => {
+test("past the limit of buried entries the recent ones are still skipped", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox", "Firefox throttles history calls past a few hundred in a short time and throws, so hundreds of opens in a loop cannot run there")
   test.setTimeout(90_000)
   await start(page)
   await page.evaluate(async () => {

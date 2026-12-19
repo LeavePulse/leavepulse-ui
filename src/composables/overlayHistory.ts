@@ -22,7 +22,11 @@
  *    entry: it neither navigates nor re-renders nor restores its scroll. A
  *    `popstate` that changes the address is always left to the router; when
  *    it was muted for it (a jump of several entries from the Back menu), the
- *    pop is dispatched to it again.
+ *    pop is dispatched to it again, after the state of the entry it left, so
+ *    it steps and keys its scroll from that entry rather than from the target.
+ *  - The page's own entry under the first overlay is flagged too, and the
+ *    router is muted there as well: Forward from it onto a kit entry is the
+ *    kit's alone, and Back from it to an earlier page is handed over as above.
  *  - Someone else's `pushState` to another path (a link, `router.push`) is a
  *    real navigation: the open overlays close and their entries, now buried
  *    under the new page, are skipped when Back or Forward lands on them.
@@ -43,6 +47,7 @@
  */
 
 const KEY = "__lpOverlay"
+const BASE = "__lpOverlayBase"
 const SETTLE_MS = 300
 /* Far longer than a traversal takes: past it, the step the kit asked for is not coming. */
 const STEP_TIMEOUT_MS = 1500
@@ -81,7 +86,7 @@ interface EngineState {
   router: HistoryRouter | null
   replaying: boolean
   /** The pop being dispatched: whether the router was muted for it, and the address before it. */
-  popping: { muted: boolean; before: string } | null
+  popping: { muted: boolean; before: string; left: unknown } | null
   installed: boolean
   live: Tracked[]
   /** Entries Back closed, by token, for Forward to reopen. */
@@ -94,6 +99,8 @@ interface EngineState {
   keep: { href: string; state: unknown } | null
   waiting: Array<() => void>
   href: string
+  /** The state of the entry the page sits on, as last seen. */
+  state: unknown
   serial: number
   internal: boolean
   settle: number
@@ -116,6 +123,7 @@ const fresh: EngineState = {
   keep: null,
   waiting: [],
   href: "",
+  state: null,
   serial: 0,
   internal: false,
   settle: 0,
@@ -129,6 +137,15 @@ function markOf(state: unknown): Mark | null {
   if (!mark || typeof mark !== "object") return null
   const { token, depth } = mark as Partial<Mark>
   return typeof token === "string" && typeof depth === "number" ? { token, depth } : null
+}
+
+function based(state: unknown): boolean {
+  return !!state && typeof state === "object" && (state as Record<string, unknown>)[BASE] === true
+}
+
+function seen() {
+  s.href = location.href
+  s.state = history.state
 }
 
 function pathOf(href: string): string {
@@ -165,7 +182,7 @@ function silentGo(delta: number) {
 function abandonSteps() {
   s.silent = 0
   s.keep = null
-  s.href = location.href
+  seen()
   flushWaiting()
   mute()
 }
@@ -203,7 +220,7 @@ function leavePage() {
 
 function handlePop(event: PopStateEvent) {
   const before = s.href
-  s.href = location.href
+  seen()
   if (s.silent > 0) {
     s.silent--
     if (s.silent === 0) window.clearTimeout(s.stalled)
@@ -271,7 +288,7 @@ function restore(keep: { href: string; state: unknown }, event: PopStateEvent) {
   const base = keep.state && typeof keep.state === "object" ? { ...(keep.state as Record<string, unknown>) } : {}
   delete base[KEY]
   own(() => history.replaceState(mark ? { ...base, [KEY]: mark } : base, "", keep.href))
-  s.href = location.href
+  seen()
   event.stopImmediatePropagation()
 }
 
@@ -292,7 +309,7 @@ function closeAbove(index: number) {
 
 function onPop(event: PopStateEvent) {
   if (s.replaying) return
-  s.popping = { muted: !!s.router && !s.router.listening, before: s.href }
+  s.popping = { muted: !!s.router && !s.router.listening, before: s.href, left: s.state }
   handlePop(event)
   // A pop the kit stopped never reaches `afterPop`; it stayed on one address, so there is nothing to replay.
   if (event.cancelBubble) {
@@ -309,9 +326,9 @@ function onPop(event: PopStateEvent) {
  */
 function afterPop(event: PopStateEvent) {
   if (s.replaying || !s.popping) return
-  const { muted, before } = s.popping
+  const { muted, before, left } = s.popping
   s.popping = null
-  if (muted && before !== location.href) replay(event.state)
+  if (muted && before !== location.href && isObject(event.state)) replay(event.state, left)
   mute()
 }
 
@@ -320,11 +337,15 @@ function afterPop(event: PopStateEvent) {
  * step left the address after all, a jump of several entries from the Back
  * menu: hand it the same pop again, now listening, so it navigates.
  */
-function replay(state: unknown) {
+function replay(state: unknown, left: unknown) {
   if (!s.router) return
-  s.router.listening = true
   s.replaying = true
   try {
+    if (isObject(left)) {
+      s.router.listening = false
+      window.dispatchEvent(new PopStateEvent("popstate", { state: left }))
+    }
+    s.router.listening = true
     window.dispatchEvent(new PopStateEvent("popstate", { state }))
   } finally {
     s.replaying = false
@@ -339,7 +360,7 @@ function replay(state: unknown) {
  */
 function mute() {
   if (s.popping) return
-  if (s.router) s.router.listening = !(current() || s.silent > 0)
+  if (s.router) s.router.listening = !(current() || based(history.state) || s.silent > 0)
 }
 
 /** The router given to useOverlayHistory / provideOverlayHistory, if any. */
@@ -364,7 +385,7 @@ export function setHistoryRouter(router: HistoryRouter | null): void {
 function install() {
   if (s.installed || typeof window === "undefined") return
   s.installed = true
-  s.href = location.href
+  seen()
   window.addEventListener("popstate", onPop, { capture: true })
   window.removeEventListener("popstate", afterPop)
   window.addEventListener("popstate", afterPop)
@@ -374,17 +395,15 @@ function install() {
   const pushed = (data: unknown, unused: string, url?: string | URL | null) => {
     const before = location.href
     push(data, unused, url)
-    s.href = location.href
+    seen()
     if (s.internal) return
     s.closed.clear()
     if (pathOf(before) !== pathOf(location.href)) leavePage()
     mute()
   }
   const replaced = (data: unknown, unused: string, url?: string | URL | null) => {
-    const mark = s.internal ? null : current()
-    const keep = mark && data && typeof data === "object" && !markOf(data) ? { ...(data as object), [KEY]: mark } : data
-    replace(keep, unused, url)
-    s.href = location.href
+    replace(s.internal ? data : kept(data), unused, url)
+    seen()
   }
   history.pushState = function (data: unknown, unused: string, url?: string | URL | null) {
     if (!s.internal && s.silent > 0) s.waiting.push(() => pushed(unmarked(data), unused, url))
@@ -404,6 +423,19 @@ function install() {
  * it sat on, the kit's, so the kit's key is taken off: the entry it lands on is
  * not the kit's any more.
  */
+function kept(data: unknown): unknown {
+  if (!isObject(data)) return data
+  const mark = current()
+  const keep: Record<string, unknown> = { ...data }
+  if (mark && !markOf(data)) keep[KEY] = mark
+  if (based(history.state) && !based(data)) keep[BASE] = true
+  return keep
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object"
+}
+
 function unmarked(data: unknown): unknown {
   if (!markOf(data)) return data
   const copy = { ...(data as Record<string, unknown>) }
@@ -419,9 +451,10 @@ export function pushEntry(entry: HistoryEntry): void {
     if (!entry.alive) return
     const token = `${Date.now().toString(36)}-${(s.serial++).toString(36)}`
     const depth = (current()?.depth ?? 0) + 1
-    const base = history.state && typeof history.state === "object" ? history.state : {}
+    const base = isObject(history.state) ? history.state : {}
+    if (depth === 1 && !based(base)) own(() => history.replaceState({ ...base, [BASE]: true }, "", location.href))
     own(() => history.pushState({ ...base, [KEY]: { token, depth } }, "", location.href))
-    s.href = location.href
+    seen()
     s.closed.clear()
     s.live.push({ entry, token, depth })
     mute()
