@@ -1359,7 +1359,6 @@ text (shown in monospace with a copy button, `v-model:more-open`), the `more`
 slot takes markup instead, and `#secondary` puts a quiet control of your own in
 the toggle's place.
 
-
 ### Clipboard feedback
 
 `useClipboard().copy(text, { toast: true, errorToast: true })` says the kit's

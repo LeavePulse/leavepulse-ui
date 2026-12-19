@@ -2938,16 +2938,19 @@ Props:
 - size?: "md" | "sm" = "md"
 - monoLabels?: boolean = false — Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins.
 - labels?: Partial<DataListLabels>
-- ui?: Partial<Record<DataListPart, string>> — Classes per part: root (the sized box), list (the <dl> grid), row, label (the <dt>), hint (its info button), value (the <dd>), text (the value's own text), empty (the placeholder), copy (the copy button).
+- ui?: Partial<Record<DataListPart, string>> — Classes per part: root (the sized box), list (the <dl> grid), row, label (the <dt>), hint (its info button), value (the <dd>), text (the value's own text), empty (the placeholder), copy (the copy button), unloaded (a row not loaded yet, with `virtualTotal`).
 - menu?: boolean = true — Right-click menu: over a row, Copy value and Copy with label ("Region: Frankfurt"); always Copy all (every row, a line each); then `menuItems`. Default on; false leaves the browser's own.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them.
 - virtualRowHeight?: number — Draw only the rows in view, for a list of hundreds or thousands, each exactly this tall in px. The list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box) or the page. Rows fade in and slide only when the list is drawn whole, and the label column is as wide as the labels drawn.
 - virtualEstimate?: number — As `virtualRowHeight`, for rows of different heights (labels or values that wrap): about this tall in px, each drawn row measured.
 - virtualOverscan?: number — Rows drawn beyond each edge of the view.
+- virtualTotal?: number — Windowed, how many rows the list has in all when `items` holds only the first of them: the rest are drawn as placeholders (the `unloaded` slot, pulsing lines by default) and `loadRows` asks for those in view.
 
-Slots: #value { item: DataListItem; value: string | number | null | undefined; }; #label { item: DataListItem; }
+Events: loadRows [range: { start: number; end: number; }]
 
-Parts (`ui` prop, lpConfig({ ui: { dataList } }), [data-part]): root, list, row, label, hint, value, text, empty, copy
+Slots: #value { item: DataListItem; value: string | number | null | undefined; }; #unloaded { index: number; }; #label { item: DataListItem; }
+
+Parts (`ui` prop, lpConfig({ ui: { dataList } }), [data-part]): root, list, row, label, hint, value, text, empty, copy, unloaded
 
 Example (DataList):
 ```vue
@@ -3420,8 +3423,9 @@ Side / bottom panel built on vaul-vue (drag-driven drawer over reka's Dialog
 primitive — same base as the rest of the kit, so accessibility and the token
 theming carry over). Over the old reka-Dialog version this adds drag-to-
 dismiss with inertia, snap points, a draggable handle and an optional
-scale-background effect. Side drawers swipe on the kit's gesture engine
-instead (see the edge pull below); vaul drags sheets. Slot/prop surface stays backwards compatible: `side`
+scale-background effect. vaul draws the panel and its open and close slides;
+every drag (side drawers, sheets, snap points) is the kit's gesture engine
+(see below). Slot/prop surface stays backwards compatible: `side`
 still works (mapped onto `direction`), plus `size`/`width`/title/footer.
 
 scale-background note: the effect scales the page behind the drawer, so the
@@ -3509,7 +3513,7 @@ Example (Drawer):
     title="Snap points"
   >
     <div class="space-y-2 text-sm text-muted">
-      <p v-for="i in 30" :key="i">Scrollable row {{ i }} — drag the handle to snap.</p>
+      <p v-for="i in 30" :key="i">Scrollable row {{ i }}: drag the handle to snap, or tap it.</p>
     </div>
   </LpDrawer>
 </div>
@@ -3532,6 +3536,7 @@ Props:
 - side?: "top" | "bottom" | "left" | "right" = "bottom" — Which side of the trigger the menu opens on; it flips when there is no room.
 - align?: "center" | "end" | "start" = "end" — How it lines up with the trigger: its end (the default, for a row's "…"), centre or start.
 - sideOffset?: number = 6
+- search?: string | boolean — A search field at the top of the panel, its placeholder (or `true` for the menu scope's "Search"): typing narrows the items by their labels and `keywords`. For a menu too long to scan; an item's own `search` does the same for its submenu.
 - ui?: Partial<Record<DropdownMenuPart, string>> — Classes for the parts: panel, item.
 
 Events: update:open [open: boolean]
@@ -4235,10 +4240,19 @@ and a cross, and "Reset" clears them all.
       { key: 'status', label: 'Status', inline: true, options: [...] },
       { key: 'branch', label: 'Branch', kind: 'many', options: [...] },
       { key: 'mine', label: 'Only mine', kind: 'toggle' },
+      { key: 'who', label: 'Who', kind: 'field', text: (id) => nameOf(id) },
     ]"
   >
+    <template #field-who="{ value, set }"><LpAutocomplete :model-value="value" :options="people" @update:model-value="set" /></template>
     <template #view><LpSegmented v-model="view" :options="views" size="sm" /></template>
   </LpFilterBar>
+
+A `field` filter is a control of the app's own: a person picker, a date
+range. It is a row of the "Filters" menu (or an inline button) like any
+other, opens its `#field-<key>` slot in a popover beside the bar, and once
+set shows as a chip with the words its `text` gives. A filter with a long
+list of options gets a search field at the top of its menu (`searchFrom`,
+or its own `search`), matching labels and each option's `keywords`.
 
 It replaces the rows of fields above a list (three searches, a period, two
 selects and a segmented control before the first entry): the list starts
@@ -4255,6 +4269,7 @@ Props:
 - maxInline?: number = 2 — How many `inline` filters get a button of their own; the rest join the menu.
 - chips?: boolean = true — Show a chip for each set filter from the "Filters" menu (and Reset) under the strip; inline buttons wear their own value.
 - size?: "md" | "sm" = "sm"
+- searchFrom?: number = 12 — A filter with at least this many options gets a search field at the top of its menu; 0 never.
 - labels?: Partial<FilterBarLabels>
 - ui?: Partial<Record<FilterBarPart, string>> — Classes for the parts: root, strip (the line of controls), search, chips (their row), chip, end (the view and actions).
 
@@ -5369,13 +5384,16 @@ Props:
 - busy?: boolean = false — The action is under way: the button spins and does not repeat it.
 - loading?: boolean = false — The finding is still being computed: lines pulse in place.
 - surface?: "inset" | "card" | "plain" = "card" — `card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface.
-- ui?: Partial<Record<InsightPart, string>> — Classes for the parts: root, icon (the chip), body, title, detail, actions.
+- more?: string — Details for whoever has to dig further (an error id, a trace, the request): folded under a quiet "Details" beside the action, shown in monospace with a copy button. It does not spend the one action.
+- labels?: Partial<InsightLabels>
+- ui?: Partial<Record<InsightPart, string>> — Classes for the parts: root, icon (the chip), body, title, detail, actions, secondary (the quiet toggle), more (the folded details).
+- moreOpen?: boolean = false — The details are unfolded (v-model:moreOpen).
 
-Events: action []
+Events: action []; update:moreOpen [value: boolean]
 
-Slots: #title any; #detail any; #actions any
+Slots: #title any; #detail any; #actions any; #secondary any; #more any
 
-Parts (`ui` prop, lpConfig({ ui: { insight } }), [data-part]): root, icon, body, title, detail, actions
+Parts (`ui` prop, lpConfig({ ui: { insight } }), [data-part]): root, icon, body, title, detail, actions, secondary, more
 
 Example (Insight):
 ```vue
@@ -5389,6 +5407,15 @@ Example (Insight):
     action-icon="lucide:send"
     :busy="busy"
     @action="remind"
+  />
+  <LpInsight
+    icon="lucide:server-crash"
+    tone="danger"
+    title="The server did not start"
+    detail="Port 25565 is taken by another process"
+    action="Retry"
+    action-icon="lucide:rotate-cw"
+    more="request 7f3a9c21 · node fra-1 · exit code 98 · 2026-12-19 14:02:11 UTC"
   />
   <LpInsight icon="lucide:moon" tone="danger" title="03:00 to 07:00 nobody is on shift" detail="4 people have a free prime time then" action="Call to shift" />
   <LpInsight icon="lucide:trending-up" tone="success" title="Average rating up 0.3 this month" detail="Most praised: speed of the first answer" surface="inset" />
@@ -6030,7 +6057,7 @@ Props:
 - inspector?: boolean — Show the selected line in an LpLogInspector under the stream. Needs `selectable`.
 - fileName?: string — File name for a download, without its extension.
 - joinTraces?: boolean = true — Fold each stack trace into the line that logged it (Java `at` frames, `Caused by:`, `... n more`, Node and Python frames): one row, one search hit, one in the error count. The row shows its first line with a "+n lines" toggle that opens the rest. On by default; false shows every line as it came.
-- ui?: Partial<Record<LogViewerPart, string>> — Classes for the parts: root, frozen (the held badge), list, row, rail (the level stripe), number, time, level, source, prompt (the › of a typed line), message, hit (a search match), trace (an opened trace), traceToggle, traceBelow (a trace opened from a long stream), gap, gapLoad, gapReason (why a gap cannot be loaded), inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream.
+- ui?: Partial<Record<LogViewerPart, string>> — Classes for the parts: root, frozen (the held badge), list, row, rail (the level stripe), number, time, level, source, prompt (the › of a typed line), message, hit (a search match), trace (an opened trace), traceToggle, traceBelow (a trace opened from a long stream), gap, gapLoad, gapReason (why a gap cannot be loaded), inspector, jump (the jump-to-latest pill), empty (the empty state, in the UI font while the log is monospace). A row stays 20px tall in a long stream.
 - labels?: Partial<LogViewerLabels>
 - search?: string = "" — The toolbar's search term. Without the toolbar, `highlight` is the term.
 - levels?: LogLevel[] = [] — Levels to show. Empty shows every level.
@@ -6042,7 +6069,7 @@ Props:
 
 Events: filter [by: { source?: string | undefined; level?: LogLevel | undefined; }]; select [payload: { line: LogLine; index: number; }]; update:search [value: string]; update:selection [value: [number, number] | null]; update:levels [value: LogLevel[]]; update:regex [value: boolean]; update:sources [value: string[]]; update:hideInput [value: boolean]; update:group [value: boolean | undefined]; reach-top []; id-click [payload: { kind: LogIdKind; value: string; line: LogLine; }]; gap-load [payload: { line: LogLine; index: number; }]
 
-Parts (`ui` prop, lpConfig({ ui: { logViewer } }), [data-part]): root, frozen, list, row, rail, number, time, level, source, prompt, message, hit, trace, traceToggle, traceBelow, gap, gapLoad, gapReason, inspector, jump
+Parts (`ui` prop, lpConfig({ ui: { logViewer } }), [data-part]): root, frozen, list, row, rail, number, time, level, source, prompt, message, hit, trace, traceToggle, traceBelow, gap, gapLoad, gapReason, inspector, jump, empty
 
 Example (Log Viewer):
 ```vue
@@ -7024,10 +7051,11 @@ fill. LpPersonRow is this row with an avatar and a "You" mark.
 A row with `to` / `href` is a link across its whole width, and a row with a
 `select` listener (or `interactive`) a button; the actions sit above that
 surface, so a press on "Extend" does not also open the row. `selected`
-marks it with the selection fill, or with `selectedLook="quiet"` with a
-bar at its left edge and its title in the brand colour. `pinned` keeps it in view while its list
+marks it with the selection fill, or with `selectedLook="quiet"` with its
+title and icon chip in the brand colour. `pinned` keeps it in view while its list
 scrolls: it sticks to the top edge or the bottom one, whichever it would
-leave by (the person's own row in a long ranking).
+leave by (the person's own row in a long ranking). In a page that scrolls
+with the window it keeps clear of LpAppShell's header and bottom bar.
 
 The default slot is a free body under the title and `sub`: content that
 wraps over as many lines as it needs (a fact with its detail, an entry with
@@ -7053,8 +7081,8 @@ Props:
 - external?: boolean = false — The row's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`).
 - interactive?: boolean = false — A button even without a `select` listener (a row the app handles by delegation).
 - selected?: boolean = false — Marked as the selected one, with the selection fill.
-- selectedLook?: "fill" | "quiet" = "fill" — How `selected` looks. `fill` (default) is the selection fill. `quiet` leaves the row's background alone and marks it with the brand: a short bar at the left edge, and the title and icon chip in the brand colour. For a list beside its detail (a list of servers, a picker), where a filled row would weigh as much as the page it opens.
-- pinned?: boolean = false — Stays in view while the list scrolls, stuck to whichever edge it would leave by.
+- selectedLook?: "fill" | "quiet" = "fill" — How `selected` looks. `fill` (default) is the selection fill. `quiet` leaves the row's background alone and marks it with the brand: the title and icon chip in the brand colour, with no edge decoration. For a list beside its detail (a list of servers, a picker), where a filled row would weigh as much as the page it opens.
+- pinned?: boolean = false — Stays in view while the list scrolls, stuck to whichever edge it would leave by: under the app shell's sticky header and above its bottom bar when the window scrolls, at the edges of the list's own scroller otherwise.
 - disabled?: boolean = false
 - size?: "md" | "sm" | "lg" = "md" — Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list.
 - lines?: 1 | 2 = 1 — Lines the title and the plain `sub` text may take before they end in an ellipsis: 1 (default) keeps the row one even line, 2 lets a long name or a long line about it wrap once (a narrow column, a phone) and the row grows to fit. The `sub` slot's content is not clamped.
@@ -7062,6 +7090,7 @@ Props:
 - label?: string — Accessible name of the row's link or button, when the title alone does not say what opens.
 - menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button.
 - menuTitle?: string — Heading of that menu; the title by default.
+- option?: string — This row's value in an LpObjectRowGroup: the row becomes one of the group's radios, picked by a press, Space or the arrow keys, and wears `selected` while it is the group's value. Outside a group it does nothing.
 - ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row).
 
 Events: select []
@@ -7087,6 +7116,84 @@ Example (Object and person rows):
       <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
     </LpObjectRow>
     <LpObjectRow loading />
+    <LpObjectRowGroup v-model="server" label="Server" class="mt-4">
+      <LpObjectRow option="fra-1" icon="lucide:server" title="fra-1" sub="Frankfurt · 12 ms" value="34 %" selected-look="quiet" />
+      <LpObjectRow option="hel-2" icon="lucide:server" title="hel-2" sub="Helsinki · 28 ms" value="61 %" selected-look="quiet" />
+      <LpObjectRow option="ams-3" icon="lucide:server" title="ams-3" sub="Amsterdam · full" value="99 %" selected-look="quiet" disabled />
+      <LpObjectRow option="waw-1" icon="lucide:server" title="waw-1" sub="Warsaw · 19 ms" value="12 %" selected-look="quiet" />
+    </LpObjectRowGroup>
+  </div>
+  <div class="h-80 overflow-y-auto rounded-card bg-surface-raised p-2" data-testid="ranking">
+    <LpPersonRow
+      v-for="(p, i) in people"
+      :key="p.name"
+      :name="p.name"
+      :handle="'@' + p.name.toLowerCase()"
+      :identicon="p.name"
+      :value="p.hours.toFixed(1) + ' h'"
+      value-hint="this week"
+      :you="p.name === 'Rafe'"
+      :pinned="p.name === 'Rafe'"
+      :selected="picked === p.name"
+      @select="picked = p.name"
+    >
+      <template v-if="i < 3" #meta><LpBadge size="sm" tone="neutral">#{{ i + 1 }}</LpBadge></template>
+    </LpPersonRow>
+  </div>
+</div>
+```
+
+## LpObjectRowGroup
+
+import { LpObjectRowGroup } from "@leavepulse/ui"
+
+A list of LpObjectRow (or LpPersonRow) rows to pick one from: a server for
+a job, a person to hand a case to, a plan. The group is a radio group and
+each row with an `option` one of its radios, so a screen reader hears "radio,
+2 of 5, checked", the list is one Tab stop, and Up and Down (Left and Right
+too, Home and End) move the choice from row to row, as a native radio group
+does. The picked row wears `selected`, in the rows' own `selectedLook`.
+
+  <LpObjectRowGroup v-model="server" label="Server">
+    <LpObjectRow v-for="s in servers" :key="s.id" :option="s.id" :title="s.name" :sub="s.region" selected-look="quiet" />
+  </LpObjectRowGroup>
+
+A row in the group is a radio, not a link: `to` and `href` are left out, and
+its `#actions` stay buttons of their own above it.
+
+Props:
+- modelValue?: string — The picked row's `option` (v-model).
+- label?: string — What the choice is, for assistive tech ("Server"). A heading's id in `aria-labelledby` does as well.
+- disabled?: boolean = false — Nothing can be picked.
+- required?: boolean = false — A choice must be made: announced to assistive tech.
+
+Events: update:modelValue [value: string]
+
+Slots: #default
+
+Example (Object and person rows):
+```vue
+<div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
+  <div class="flex flex-col">
+    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" />
+    <LpObjectRow icon="lucide:hourglass" icon-tone="warning" title="Keycard request" sub="Oren · asked 2 h ago" interactive>
+      <template #actions>
+        <LpButton size="sm" variant="soft" icon="lucide:check">Approve</LpButton>
+        <LpButton size="sm" variant="ghost" tone="danger">Decline</LpButton>
+      </template>
+    </LpObjectRow>
+    <LpObjectRow icon="lucide:ban" icon-tone="danger" title="Keycard B-004" sub="Blocked by Ivo" value="Until Dec 30" value-hint="15 d" />
+    <LpObjectRow icon="lucide:gavel" icon-tone="danger" title="Warning" sub="Given by Lex · 2 days ago" value="14 d" href="#">
+      Spamming invites in #general after two notices, and again the next morning in #news with a different link.
+      <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
+    </LpObjectRow>
+    <LpObjectRow loading />
+    <LpObjectRowGroup v-model="server" label="Server" class="mt-4">
+      <LpObjectRow option="fra-1" icon="lucide:server" title="fra-1" sub="Frankfurt · 12 ms" value="34 %" selected-look="quiet" />
+      <LpObjectRow option="hel-2" icon="lucide:server" title="hel-2" sub="Helsinki · 28 ms" value="61 %" selected-look="quiet" />
+      <LpObjectRow option="ams-3" icon="lucide:server" title="ams-3" sub="Amsterdam · full" value="99 %" selected-look="quiet" disabled />
+      <LpObjectRow option="waw-1" icon="lucide:server" title="waw-1" sub="Warsaw · 19 ms" value="12 %" selected-look="quiet" />
+    </LpObjectRowGroup>
   </div>
   <div class="h-80 overflow-y-auto rounded-card bg-surface-raised p-2" data-testid="ranking">
     <LpPersonRow
@@ -7886,6 +7993,12 @@ Example (Object and person rows):
       <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
     </LpObjectRow>
     <LpObjectRow loading />
+    <LpObjectRowGroup v-model="server" label="Server" class="mt-4">
+      <LpObjectRow option="fra-1" icon="lucide:server" title="fra-1" sub="Frankfurt · 12 ms" value="34 %" selected-look="quiet" />
+      <LpObjectRow option="hel-2" icon="lucide:server" title="hel-2" sub="Helsinki · 28 ms" value="61 %" selected-look="quiet" />
+      <LpObjectRow option="ams-3" icon="lucide:server" title="ams-3" sub="Amsterdam · full" value="99 %" selected-look="quiet" disabled />
+      <LpObjectRow option="waw-1" icon="lucide:server" title="waw-1" sub="Warsaw · 19 ms" value="12 %" selected-look="quiet" />
+    </LpObjectRowGroup>
   </div>
   <div class="h-80 overflow-y-auto rounded-card bg-surface-raised p-2" data-testid="ranking">
     <LpPersonRow
@@ -8187,6 +8300,7 @@ Props:
 - sideOffset?: number = 6
 - panelClass?: string — Extra classes for the floating panel (width, padding, overflow).
 - ariaLabel?: string — Accessible name of the panel, which reka exposes as a dialog. Without one the trigger names it. A heading inside the panel names it better: pass `aria-labelledby` with its id.
+- anchor?: HTMLElement | null — An element to open beside instead of the trigger: a popover opened from something that is not its button (a menu item, a chip), placed against that button. Usually with `v-model:open` and no `#trigger`.
 - ui?: Partial<Record<"panel", string>> — Classes for the parts: panel (the floating box; the trigger is the app's own slot).
 - open?: boolean
 
@@ -11038,11 +11152,11 @@ Props:
 - pinnable?: boolean — Rows offer "Pin to top" in their menu; `pinned` are shown first.
 - pinned?: SidebarItem[] = []
 - previewDelay?: number = 900
-- labels: { pinned: string; pin: string; unpin: string; expand: string; }
+- labels: { pinned: string; pin: string; unpin: string; pinUp: string; pinDown: string; dropToPin: string; expand: string; }
 - size?: SidebarSize = "md" — Row size; see SidebarSize.
 - ui?: Partial<Record<"pill" | "section" | "row", string>> — LpSidebar's `ui`: this reads its section, row and pill.
 
-Events: activate [item: SidebarItem]; toggle-pin [id: string]; toggle-section [key: string, collapsed: boolean]
+Events: activate [item: SidebarItem]; toggle-pin [id: string]; toggle-section [key: string, collapsed: boolean]; move-pin [id: string, before: string | null]
 
 Slots: #item { item: SidebarItem; active: boolean; }; #section { section: SidebarSection; open: boolean; }
 
@@ -11081,6 +11195,7 @@ Props:
 - itemActive?: ((item: SidebarItem) => boolean)
 - rowClass?: string — The sidebar's `ui.row`, merged over the row's own.
 - pillClass?: string — The sidebar's `ui.pill`, merged over the active marker's own.
+- dragKey?: string — The row can be picked up and dropped by this key (pinned pages and pages to pin, see useDragDrop).
 - ui?: Partial<Record<SidebarRowPart, string>> — Classes for the row's parts: root (the box holding the row and its toggle), row (the link or button), pill (the active marker), progress (the busy bar), icon, label, keys (the shortcut shown on hover), badge (the count), toggle (the expand chevron), card (the hover card's content), cardHeader (its title line), cardItem (a page listed in it).
 
 Events: toggle []; hover [item: SidebarItem]; activate [item: SidebarItem]
@@ -12388,6 +12503,7 @@ Props:
 - virtualRowHeight?: number = undefined — Draw only the rows in view, for thousands of them, at this height in px. In the `table` layout give the table a `max-height`, or a limited parent: with room for every row, every row is in view and all of them are drawn. The `list` layout scrolls in its nearest scrolling ancestor, or the page. `cards` are never windowed. The price of drawing a window: - Every row, group heading included, must be exactly this tall: keep cells on one line (`nowrap`). A taller row drifts the scroll position. Rows that are not all one height take `virtualEstimate` instead. - Row enter, leave and move animations are off. - `expandable` is ignored: a panel has no fixed height. - Arrow keys and typeahead reach the rows drawn, not the whole list. - Sweeping ticks reaches the rows drawn; Ctrl+A and the header tick do cover all of them. - Find in page sees the rows drawn. `stickyHeader`, pins and the row menu work as usual.
 - virtualEstimate?: number = undefined — Draw only the rows in view, as `virtualRowHeight` does, for rows of different heights: about this tall in px. Each drawn row is measured and remembered by its key, and the scroll position is held while rows above the view settle to their real height. `expandable` works. Ignored when `virtualRowHeight` is given.
 - virtualOverscan?: number = 6 — Rows drawn beyond each edge of the view.
+- virtualTotal?: number — Windowed, how many rows the list has in all when `rows` holds only the first of them (an inbox of thousands fetched a page at a time): the rest are drawn as placeholder rows (the `unloaded` slot, pulsing cells by default), the scrollbar is the whole list's from the start, and `loadRows` asks for the ones in view.
 - layout?: TableLayout = undefined — How the rows are drawn (v-model:layout): `table`, `cards` or `list`. Left unset the table keeps the choice itself, remembered with `persist`.
 - layouts?: readonly TableLayout[] = undefined — The layouts the user can switch between, offered as a switch in the bar above the rows. One layout, or none given, means no switch.
 - layoutBelow?: number = undefined — Below this width in px (the table's own, not the window's) a `table` layout is drawn as a `list`: a phone gets one line per row instead of a table that loses its columns to `hideBelow` or scrolls sideways.
@@ -12395,13 +12511,13 @@ Props:
 - headerCase?: LabelCase = undefined — The case of the column headers: `upper` in capitals with letter spacing, `none` as the labels are written. Unset, the theme decides through `--lp-table-header-transform` / `--lp-table-header-tracking` (capitals unless a theme changes them).
 - cardWidth?: string = "16rem" — The narrowest a card may get in the `cards` layout; the grid fits as many as fit.
 - rowClass?: ((row: T, index: number) => string | undefined) — Classes for one row, from the row: a failed job in red, an archived one dimmed. Over `ui.row`.
-- ui?: Partial<Record<TablePart, string>> — Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell.
+- ui?: Partial<Record<TablePart, string>> — Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell, unloaded (a placeholder row, with `virtualTotal`).
 
-Events: update:selected [RowKey[]]; update:sort [SortState | null]; update:filters [TableFilters]; resetFilters []; update:allMatching [boolean]; update:selectionToken [TableSelectionToken | null]; update:sorts [SortState[]]; update:columnWidths [Record<string, number>]; update:columnPreset [string | null]; update:collapsedGroups [string[]]; update:expanded [RowKey[]]; cellEdit [TableCellEdit<T>]; rowClick [T]; update:layout [TableLayout]; update:loading [boolean]
+Events: update:selected [RowKey[]]; update:sort [SortState | null]; update:filters [TableFilters]; resetFilters []; update:allMatching [boolean]; update:selectionToken [TableSelectionToken | null]; update:sorts [SortState[]]; update:columnWidths [Record<string, number>]; update:columnPreset [string | null]; update:collapsedGroups [string[]]; update:expanded [RowKey[]]; cellEdit [TableCellEdit<T>]; rowClick [T]; update:layout [TableLayout]; update:loading [boolean]; loadRows [{ start: number; end: number; }]
 
-Slots: #toolbar; #bulk { selected: RowKey[]; allMatching: boolean; clear: () => void; }; #empty { failed: boolean; filteredOut: boolean; resetFilters: () => void; }; #group { value: unknown; rows: T[]; label: string; collapsed: boolean; toggle: () => void; }; #expanded { row: T; close: () => void; }; #card { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #line { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #pagination { page: number; total: number; pageSize: number; busy: boolean; setPage: (p: number) => number; }
+Slots: #toolbar; #bulk { selected: RowKey[]; allMatching: boolean; clear: () => void; }; #empty { failed: boolean; filteredOut: boolean; resetFilters: () => void; }; #group { value: unknown; rows: T[]; label: string; collapsed: boolean; toggle: () => void; }; #unloaded { index: number; }; #expanded { row: T; close: () => void; }; #card { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #line { row: T; selected: boolean; toggle: () => void; openMenu: (event: Event) => void; }; #pagination { page: number; total: number; pageSize: number; busy: boolean; setPage: (p: number) => number; }
 
-Parts (`ui` prop, lpConfig({ ui: { table } }), [data-part]): root, head, headCell, row, cell, empty, emptyCell
+Parts (`ui` prop, lpConfig({ ui: { table } }), [data-part]): root, head, headCell, row, cell, empty, emptyCell, unloaded
 
 Example (Table):
 ```vue
@@ -12585,6 +12701,8 @@ Props:
 - ui?: Partial<Record<TabsPart, string>> — Classes for the parts: list (the strip's frame), trigger, indicator (the sliding marker), panel.
 - closable?: boolean = false — Every tab can be closed (or set `closable` on a tab): its right-click menu (also Shift+F10 / the menu key) gains Close, Close others and Close to the right, beside the tab's own `menu`, and each emits `close` once per tab, which the app removes. Words: scope "menu".
 - overflow?: "scroll" | "more" = "scroll" — What happens when the tabs do not fit. `scroll` (the default): the row scrolls sideways. `more`: the tabs that do not fit move, in order, into a "More" button at the end of the row, with their labels; when the open tab is one of them the button wears its name and the marker. Reach for this before `compact`: a row of bare icons makes people guess. The tabs take the width they are given (in a flex row, give them `flex-1 min-w-0`).
+- orientation?: "horizontal" | "vertical" = "horizontal" — `vertical` stacks the tabs in a column with the panel beside it: the list of sections of a master-detail page. Up and Down move between them (Home and End jump), the marker slides along the column (a bar at its start edge under "underline"), and the `#tab` slot draws each row, so a row can carry its own count or dot. A count sits at the row's end. "bottom" stays a horizontal bar, and the jelly marker slides here.
+- horizontalBelow?: number | "md" | "sm" | "lg" — With `orientation="vertical"`: narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) the column turns back into the horizontal strip above the panel, as a phone has no room for a column beside it.
 - labels?: Partial<TabsLabels>
 
 Events: update:modelValue [value: string]; close [value: string]
@@ -12617,6 +12735,19 @@ Example (Tabs):
   <LpTabs v-model="tab" :items="items" variant="plain" accent />
   <LpTabs v-model="tab" :items="items" pill="jelly" />
   <LpTabs v-model="tab" :items="items" variant="underline" pill="jelly" />
+  <LpTabs v-model="section" :items="sections" orientation="vertical" horizontal-below="md" variant="plain" accent label="Branches" data-testid="tabs-vertical">
+    <template #panel="{ value }"><div class="rounded-card border border-line p-4 text-sm text-muted">Branch: {{ value }}</div></template>
+  </LpTabs>
+  <LpTabs v-model="section" :items="sections" orientation="vertical" variant="underline" label="Branches, underline">
+    <template #tab="{ item, active }">
+      <span class="relative z-10 flex w-full items-center gap-2">
+        <span :class="active ? 'text-ink' : ''">{{ item.label }}</span>
+        <span v-if="item.dot" class="size-1.5 rounded-full bg-danger" />
+        <span class="ms-auto text-xs tabular-nums text-muted">{{ item.fill }}</span>
+      </span>
+    </template>
+    <template #panel="{ value }"><div class="p-2 text-sm text-muted">Branch: {{ value }}</div></template>
+  </LpTabs>
   <div class="flex h-48 w-[360px] max-w-full flex-col overflow-hidden rounded-card border border-line">
     <div class="flex-1 p-3 text-sm text-muted">Page: {{ nav }}</div>
     <LpTabs v-model="nav" :items="navItems" variant="bottom" accent label="Main" />
@@ -13542,6 +13673,15 @@ Example (Tooltip):
 
 import { LpTopologyCanvas } from "@leavepulse/ui"
 
+A declarative infra topology graph on Vue Flow (the engine n8n and NetBird
+use), themed with kit tokens. Pan/zoom, draggable nodes, bezier
+edges, dot-grid background, minimap, controls. Data-driven: the consuming app
+passes `nodes`/`edges` and listens to `connect` / `node-select`; this
+component owns NO data or fetching, so any panel can reuse it.
+
+Edge observed-state styling: solid brand = applied, animated dashed =
+pending, dashed danger = drift.
+
 Props:
 - nodes: TopologyNode[]
 - edges: TopologyEdge[]
@@ -13555,11 +13695,11 @@ Props:
 - minimap?: boolean = true — Minimap and zoom controls. On by default — a full-page map needs both — but a graph embedded at a few hundred pixels has nothing to navigate, and the overlays then cover a real share of the picture.
 - controls?: boolean = true
 - edgeFilter?: ((edge: TopologyEdge) => boolean) = undefined — Hide edges this returns false for, by kind, state or anything else.
-- highlightNeighbors?: boolean — Picking a node fades everything not directly connected to it.
+- highlightNeighbors?: boolean — Picking a node fades everything not directly connected to it. Which node is picked is `v-model:picked`: null clears it, and so does the node leaving the drawing.
 - path?: [string, string] = undefined — Two node ids: the shortest path between them stands out, the rest fades. The result arrives in `path-change`. Goes by `directedPath` and by what `edgeFilter` leaves visible.
 - directedPath?: boolean — Walk the path along edge direction only. Default: a wire goes both ways.
 - groupBy?: TopologyGroupBy = undefined — Draw a lane around each group of nodes, keyed by a `meta` field, a `data` field or a function. `autoLayout` then keeps the groups apart.
-- search?: boolean — A search box that finds a node by name or id and brings it into view.
+- search?: boolean — A search box that finds nodes by name or id and edges by label or id, and brings each into view on Enter. What it searches for is `v-model:query`, which also works without the box: a query given at the start (a linked `?q=`) frames what it finds instead of the whole graph.
 - keyboardNav?: boolean — Arrow keys walk between nodes instead of nudging the focused one.
 - selectionActions?: TopologySelectionAction[] = undefined — Buttons shown while two or more nodes are selected.
 - compareTo?: TopologySnapshot = undefined — An earlier version: what differs is marked on the graph drawn now.
@@ -13573,12 +13713,14 @@ Props:
 - zoomOnDoubleClick?: boolean = true — A double click or double tap zooms in. Default true.
 - labels?: Partial<TopologyLabels> = undefined
 - ui?: Partial<Record<TopologyCanvasPart, string>> — Classes for the canvas's parts: root, minimap, search (its panel), searchResults (the match count), selection (the selected-nodes bar), timeline (the version slider's panel), legend (the legend box), legendItem (one of its rows).
-- menu?: boolean = true — The canvas's own right-click menus, on a node (or Shift+F10 on a focused one): Open (when `node-activate` is listened to), Focus, Copy ID, Copy name, then `nodeMenu`; on an edge: Focus (both ends in view), Copy ID, then `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire first. A host that listens to one of those and gives no `nodeMenu` / `edgeMenu` is taken to draw its own menu, and the canvas leaves that one alone. Default on; false: only the events.
+- menu?: boolean = true — The canvas's own right-click menus, on a node (or Shift+F10 on a focused one): Open (when `node-activate` is listened to), Focus, Copy ID, Copy name, then `nodeMenu`; on an edge: Focus (both ends in view), Copy ID, then `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire first. A host that listens to one of those and gives no `nodeMenu` / `edgeMenu` is taken to draw its own menu, and the canvas leaves that one alone: inside an LpContextMenu the right-click goes on to it (give that menu `always` when its items depend on the event), elsewhere the browser's own menu is held back. Default on; false: only the events.
 - nodeMenu?: ((node: TopologyNode) => TableRowMenuResult) — A node's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`.
 - edgeMenu?: ((edge: TopologyEdge) => TableRowMenuResult) — An edge's own actions, asked when its menu opens.
+- query?: string = "" — What the search looks for; empty finds nothing.
+- picked?: string | null = null — The node picked last (a click, Space, a focus); its neighbours stand out under `highlightNeighbors`.
 - timelineIndex?: number = undefined — Index into `timeline`; unset follows the newest version.
 
-Events: update:timelineIndex [value: number | undefined]; connect [value: Connection]; node-select [id: string]; node-activate [id: string]; node-contextmenu [value: { id: string; x: number; y: number; }]; edge-contextmenu [value: { id: string; x: number; y: number; }]; pane-click []; selection-change [ids: string[]]; update:nodes [value: TopologyNode[]]; node-drag-stop [value: { id: string; position: { x: number; y: number; }; }]; path-change [value: GraphPath | null]; selection-action [value: { action: string; ids: string[]; }]; viewport-change [value: { zoom: number; x: number; y: number; }]
+Events: update:query [value: string]; update:picked [value: string | null]; update:timelineIndex [value: number | undefined]; connect [value: Connection]; node-select [id: string]; node-activate [id: string]; node-contextmenu [value: { id: string; x: number; y: number; }]; edge-contextmenu [value: { id: string; x: number; y: number; }]; pane-click []; selection-change [ids: string[]]; update:nodes [value: TopologyNode[]]; node-drag-stop [value: { id: string; position: { x: number; y: number; }; }]; path-change [value: GraphPath | null]; selection-action [value: { action: string; ids: string[]; }]; viewport-change [value: { zoom: number; x: number; y: number; }]
 
 Slots: #legend-extra
 
@@ -14255,15 +14397,35 @@ Example (Waveform):
 import { LpWaypointEdge } from "@leavepulse/ui"
 
 Props:
+- type?: string
+- label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component<EdgeTextProps>
+- selected?: boolean
+- target?: string
+- data?: WaypointEdgeData
+- source?: string
+- events?: EdgeEventsOn<object> — contextual and custom events of edge
+- targetPosition?: Position
+- sourcePosition?: Position
+- sourceNode?: GraphNode<any, any, string>
+- targetNode?: GraphNode<any, any, string>
+- sourceHandleId?: string
+- targetHandleId?: string
+- animated?: boolean
+- updatable?: boolean
+- markerStart?: string
+- markerEnd?: string
+- curvature?: number
+- interactionWidth?: number
+- labelStyle?: CSSProperties — Label styles (CSSProperties)
+- labelShowBg?: boolean = true — Show label bg
+- labelBgStyle?: CSSProperties — Label Bg styles (CSSProperties)
+- labelBgPadding?: [number, number] — Label Bg padding
+- labelBgBorderRadius?: number — Label Bg border radius
 - id: string
 - sourceX: number
 - sourceY: number
 - targetX: number
 - targetY: number
-- sourcePosition?: Position
-- targetPosition?: Position
-- data?: { waypoints?: { x: number; y: number; }[] | undefined; }
-- markerEnd?: string
 - ui?: Partial<Record<"path", string>> — Classes for the edge's parts: path (the drawn line).
 
 Parts (`ui` prop, lpConfig({ ui: { waypointEdge } }), [data-part]): path

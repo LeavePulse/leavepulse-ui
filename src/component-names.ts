@@ -123,6 +123,7 @@ export const COMPONENT_NAMES = [
   "LpNumberField",
   "LpNumberFlow",
   "LpObjectRow",
+  "LpObjectRowGroup",
   "LpOtpInput",
   "LpOverlayHost",
   "LpPage",

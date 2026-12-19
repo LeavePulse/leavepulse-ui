@@ -5858,7 +5858,7 @@
     "name": "ui",
     "type": "Partial<Record<DataListPart, string>> | undefined",
     "required": false,
-    "description": "Classes per part: root (the sized box), list (the <dl> grid), row, label\n(the <dt>), hint (its info button), value (the <dd>), text (the value's\nown text), empty (the placeholder), copy (the copy button)."
+    "description": "Classes per part: root (the sized box), list (the <dl> grid), row, label\n(the <dt>), hint (its info button), value (the <dd>), text (the value's\nown text), empty (the placeholder), copy (the copy button), unloaded (a row\nnot loaded yet, with `virtualTotal`)."
    },
    {
     "name": "menu",
@@ -5890,13 +5890,28 @@
     "type": "number | undefined",
     "required": false,
     "description": "Rows drawn beyond each edge of the view."
+   },
+   {
+    "name": "virtualTotal",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Windowed, how many rows the list has in all when `items` holds only the\nfirst of them: the rest are drawn as placeholders (the `unloaded` slot,\npulsing lines by default) and `loadRows` asks for those in view."
    }
   ],
-  "events": [],
+  "events": [
+   {
+    "name": "loadRows",
+    "type": "[range: { start: number; end: number; }]"
+   }
+  ],
   "slots": [
    {
     "name": "value",
     "type": "{ item: DataListItem; value: string | number | null | undefined; }"
+   },
+   {
+    "name": "unloaded",
+    "type": "{ index: number; }"
    },
    {
     "name": "label",
@@ -5914,7 +5929,8 @@
     "value",
     "text",
     "empty",
-    "copy"
+    "copy",
+    "unloaded"
    ]
   }
  },
@@ -7056,6 +7072,12 @@
     "type": "number | undefined",
     "required": false,
     "default": "6"
+   },
+   {
+    "name": "search",
+    "type": "string | boolean | undefined",
+    "required": false,
+    "description": "A search field at the top of the panel, its placeholder (or `true` for\nthe menu scope's \"Search\"): typing narrows the items by their labels and\n`keywords`. For a menu too long to scan; an item's own `search` does the\nsame for its submenu."
    },
    {
     "name": "ui",
@@ -8485,6 +8507,13 @@
      "md",
      "sm"
     ]
+   },
+   {
+    "name": "searchFrom",
+    "type": "number | undefined",
+    "required": false,
+    "default": "12",
+    "description": "A filter with at least this many options gets a search field at the top of its menu; 0 never."
    },
    {
     "name": "labels",
@@ -10239,16 +10268,38 @@
     ]
    },
    {
+    "name": "more",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Details for whoever has to dig further (an error id, a trace, the\nrequest): folded under a quiet \"Details\" beside the action, shown in\nmonospace with a copy button. It does not spend the one action."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<InsightLabels> | undefined",
+    "required": false
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<InsightPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, icon (the chip), body, title, detail, actions."
+    "description": "Classes for the parts: root, icon (the chip), body, title, detail, actions, secondary (the quiet toggle), more (the folded details)."
+   },
+   {
+    "name": "moreOpen",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The details are unfolded (v-model:moreOpen)."
    }
   ],
   "events": [
    {
     "name": "action",
     "type": "[]"
+   },
+   {
+    "name": "update:moreOpen",
+    "type": "[value: boolean]"
    }
   ],
   "slots": [
@@ -10265,6 +10316,16 @@
     "name": "actions",
     "type": "any",
     "description": "Your own action(s) in place of the button."
+   },
+   {
+    "name": "secondary",
+    "type": "any",
+    "description": "A quiet control of your own beside the action, in place of the \"Details\" toggle: a copy button, a link."
+   },
+   {
+    "name": "more",
+    "type": "any",
+    "description": "The folded details as markup, in place of `more`'s text."
    }
   ],
   "ui": {
@@ -10275,7 +10336,9 @@
     "body",
     "title",
     "detail",
-    "actions"
+    "actions",
+    "secondary",
+    "more"
    ]
   }
  },
@@ -11524,7 +11587,7 @@
     "name": "ui",
     "type": "Partial<Record<LogViewerPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, frozen (the held badge), list, row, rail\n(the level stripe), number, time, level, source, prompt (the › of a typed\nline), message, hit (a search match), trace (an opened trace), traceToggle,\ntraceBelow (a trace opened from a long stream), gap, gapLoad, gapReason\n(why a gap cannot be loaded), inspector, jump (the jump-to-latest pill). A row stays 20px tall in a long stream."
+    "description": "Classes for the parts: root, frozen (the held badge), list, row, rail\n(the level stripe), number, time, level, source, prompt (the › of a typed\nline), message, hit (a search match), trace (an opened trace), traceToggle,\ntraceBelow (a trace opened from a long stream), gap, gapLoad, gapReason\n(why a gap cannot be loaded), inspector, jump (the jump-to-latest pill), empty (the\nempty state, in the UI font while the log is monospace). A row stays 20px tall in a long stream."
    },
    {
     "name": "labels",
@@ -11654,7 +11717,8 @@
     "gapLoad",
     "gapReason",
     "inspector",
-    "jump"
+    "jump",
+    "empty"
    ]
   }
  },
@@ -13475,7 +13539,7 @@
     "type": "\"fill\" | \"quiet\" | undefined",
     "required": false,
     "default": "\"fill\"",
-    "description": "How `selected` looks. `fill` (default) is the selection fill. `quiet`\nleaves the row's background alone and marks it with the brand: a short\nbar at the left edge, and the title and icon chip in the brand colour.\nFor a list beside its detail (a list of servers, a picker), where a\nfilled row would weigh as much as the page it opens.",
+    "description": "How `selected` looks. `fill` (default) is the selection fill. `quiet`\nleaves the row's background alone and marks it with the brand: the\ntitle and icon chip in the brand colour, with no edge decoration.\nFor a list beside its detail (a list of servers, a picker), where a\nfilled row would weigh as much as the page it opens.",
     "choices": [
      "fill",
      "quiet"
@@ -13486,7 +13550,7 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "false",
-    "description": "Stays in view while the list scrolls, stuck to whichever edge it would leave by."
+    "description": "Stays in view while the list scrolls, stuck to whichever edge it would\nleave by: under the app shell's sticky header and above its bottom bar\nwhen the window scrolls, at the edges of the list's own scroller otherwise."
    },
    {
     "name": "disabled",
@@ -13536,6 +13600,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "Heading of that menu; the title by default."
+   },
+   {
+    "name": "option",
+    "type": "string | undefined",
+    "required": false,
+    "description": "This row's value in an LpObjectRowGroup: the row becomes one of the\ngroup's radios, picked by a press, Space or the arrow keys, and wears\n`selected` while it is the group's value. Outside a group it does nothing."
    },
    {
     "name": "ui",
@@ -13603,6 +13673,48 @@
     "link"
    ]
   }
+ },
+ "LpObjectRowGroup": {
+  "props": [
+   {
+    "name": "modelValue",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The picked row's `option` (v-model)."
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "What the choice is, for assistive tech (\"Server\"). A heading's id in `aria-labelledby` does as well."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Nothing can be picked."
+   },
+   {
+    "name": "required",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "A choice must be made: announced to assistive tech."
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "{}"
+   }
+  ]
  },
  "LpOtpInput": {
   "props": [
@@ -15306,6 +15418,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "Accessible name of the panel, which reka exposes as a dialog. Without\none the trigger names it. A heading inside the panel names it better:\npass `aria-labelledby` with its id."
+   },
+   {
+    "name": "anchor",
+    "type": "HTMLElement | null | undefined",
+    "required": false,
+    "description": "An element to open beside instead of the trigger: a popover opened from\nsomething that is not its button (a menu item, a chip), placed against\nthat button. Usually with `v-model:open` and no `#trigger`."
    },
    {
     "name": "ui",
@@ -19749,7 +19867,7 @@
    },
    {
     "name": "labels",
-    "type": "{ pinned: string; pin: string; unpin: string; expand: string; }",
+    "type": "{ pinned: string; pin: string; unpin: string; pinUp: string; pinDown: string; dropToPin: string; expand: string; }",
     "required": true
    },
    {
@@ -19778,6 +19896,10 @@
    {
     "name": "toggle-section",
     "type": "[key: string, collapsed: boolean]"
+   },
+   {
+    "name": "move-pin",
+    "type": "[id: string, before: string | null]"
    }
   ],
   "slots": [
@@ -19907,6 +20029,12 @@
     "type": "string | undefined",
     "required": false,
     "description": "The sidebar's `ui.pill`, merged over the active marker's own."
+   },
+   {
+    "name": "dragKey",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The row can be picked up and dropped by this key (pinned pages and pages to pin, see useDragDrop)."
    },
    {
     "name": "ui",
@@ -22100,6 +22228,12 @@
     "description": "Rows drawn beyond each edge of the view."
    },
    {
+    "name": "virtualTotal",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Windowed, how many rows the list has in all when `rows` holds only the\nfirst of them (an inbox of thousands fetched a page at a time): the rest\nare drawn as placeholder rows (the `unloaded` slot, pulsing cells by\ndefault), the scrollbar is the whole list's from the start, and\n`loadRows` asks for the ones in view."
+   },
+   {
     "name": "layout",
     "type": "TableLayout | undefined",
     "required": false,
@@ -22155,7 +22289,7 @@
     "name": "ui",
     "type": "Partial<Record<TablePart, string>> | undefined",
     "required": false,
-    "description": "Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell."
+    "description": "Classes for the table's parts: root, head, headCell, row, cell, empty, emptyCell, unloaded (a placeholder row, with `virtualTotal`)."
    }
   ],
   "events": [
@@ -22220,6 +22354,11 @@
     "name": "update:loading",
     "type": "[boolean]",
     "description": "The table's own `load` started (true) or settled (false), for a page that\nshows it elsewhere (a refresh button spinning). `v-model:loading` fits:\nthe echo is what the table already knows."
+   },
+   {
+    "name": "loadRows",
+    "type": "[{ start: number; end: number; }]",
+    "description": "Windowed with `virtualTotal`: unloaded rows came into view, `start` to `end` exclusive (indices in the list). Load them into `rows`."
    }
   ],
   "slots": [
@@ -22238,6 +22377,10 @@
    {
     "name": "group",
     "type": "{ value: unknown; rows: T[]; label: string; collapsed: boolean; toggle: () => void; }"
+   },
+   {
+    "name": "unloaded",
+    "type": "{ index: number; }"
    },
    {
     "name": "expanded",
@@ -22265,7 +22408,8 @@
     "row",
     "cell",
     "empty",
-    "emptyCell"
+    "emptyCell",
+    "unloaded"
    ]
   }
  },
@@ -22496,6 +22640,23 @@
      "scroll",
      "more"
     ]
+   },
+   {
+    "name": "orientation",
+    "type": "\"horizontal\" | \"vertical\" | undefined",
+    "required": false,
+    "default": "\"horizontal\"",
+    "description": "`vertical` stacks the tabs in a column with the panel beside it: the\nlist of sections of a master-detail page. Up and Down move between them\n(Home and End jump), the marker slides along the column (a bar at its\nstart edge under \"underline\"), and the `#tab` slot draws each row, so a\nrow can carry its own count or dot. A count sits at the row's end.\n\"bottom\" stays a horizontal bar, and the jelly marker slides here.",
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "name": "horizontalBelow",
+    "type": "number | \"md\" | \"sm\" | \"lg\" | undefined",
+    "required": false,
+    "description": "With `orientation=\"vertical\"`: narrower than this (px, or a breakpoint:\nsm 640, md 768, lg 1024) the column turns back into the horizontal strip\nabove the panel, as a phone has no room for a column beside it."
    },
    {
     "name": "labels",
@@ -24247,7 +24408,7 @@
     "name": "highlightNeighbors",
     "type": "boolean | undefined",
     "required": false,
-    "description": "Picking a node fades everything not directly connected to it."
+    "description": "Picking a node fades everything not directly connected to it. Which node\nis picked is `v-model:picked`: null clears it, and so does the node\nleaving the drawing."
    },
    {
     "name": "path",
@@ -24273,7 +24434,7 @@
     "name": "search",
     "type": "boolean | undefined",
     "required": false,
-    "description": "A search box that finds a node by name or id and brings it into view."
+    "description": "A search box that finds nodes by name or id and edges by label or id, and\nbrings each into view on Enter. What it searches for is `v-model:query`,\nwhich also works without the box: a query given at the start (a linked\n`?q=`) frames what it finds instead of the whole graph."
    },
    {
     "name": "keyboardNav",
@@ -24370,7 +24531,7 @@
     "type": "boolean | undefined",
     "required": false,
     "default": "true",
-    "description": "The canvas's own right-click menus, on a node (or Shift+F10 on a focused\none): Open (when `node-activate` is listened to), Focus, Copy ID, Copy\nname, then `nodeMenu`; on an edge: Focus (both ends in view), Copy ID,\nthen `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire\nfirst. A host that listens to one of those and gives no `nodeMenu` /\n`edgeMenu` is taken to draw its own menu, and the canvas leaves that\none alone. Default on; false: only the events."
+    "description": "The canvas's own right-click menus, on a node (or Shift+F10 on a focused\none): Open (when `node-activate` is listened to), Focus, Copy ID, Copy\nname, then `nodeMenu`; on an edge: Focus (both ends in view), Copy ID,\nthen `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire\nfirst. A host that listens to one of those and gives no `nodeMenu` /\n`edgeMenu` is taken to draw its own menu, and the canvas leaves that\none alone: inside an LpContextMenu the right-click goes on to it (give\nthat menu `always` when its items depend on the event), elsewhere the\nbrowser's own menu is held back. Default on; false: only the events."
    },
    {
     "name": "nodeMenu",
@@ -24385,6 +24546,20 @@
     "description": "An edge's own actions, asked when its menu opens."
    },
    {
+    "name": "query",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\"",
+    "description": "What the search looks for; empty finds nothing."
+   },
+   {
+    "name": "picked",
+    "type": "string | null | undefined",
+    "required": false,
+    "default": "null",
+    "description": "The node picked last (a click, Space, a focus); its neighbours stand out under `highlightNeighbors`."
+   },
+   {
     "name": "timelineIndex",
     "type": "number | undefined",
     "required": false,
@@ -24393,6 +24568,14 @@
    }
   ],
   "events": [
+   {
+    "name": "update:query",
+    "type": "[value: string]"
+   },
+   {
+    "name": "update:picked",
+    "type": "[value: string | null]"
+   },
    {
     "name": "update:timelineIndex",
     "type": "[value: number | undefined]"
@@ -25629,6 +25812,133 @@
  "LpWaypointEdge": {
   "props": [
    {
+    "name": "type",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "label",
+    "type": "string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component<EdgeTextProps> | undefined",
+    "required": false
+   },
+   {
+    "name": "selected",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "target",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "data",
+    "type": "WaypointEdgeData | undefined",
+    "required": false
+   },
+   {
+    "name": "source",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "events",
+    "type": "EdgeEventsOn<object> | undefined",
+    "required": false,
+    "description": "contextual and custom events of edge"
+   },
+   {
+    "name": "targetPosition",
+    "type": "Position | undefined",
+    "required": false
+   },
+   {
+    "name": "sourcePosition",
+    "type": "Position | undefined",
+    "required": false
+   },
+   {
+    "name": "sourceNode",
+    "type": "GraphNode<any, any, string> | undefined",
+    "required": false
+   },
+   {
+    "name": "targetNode",
+    "type": "GraphNode<any, any, string> | undefined",
+    "required": false
+   },
+   {
+    "name": "sourceHandleId",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "targetHandleId",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "animated",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "updatable",
+    "type": "boolean | undefined",
+    "required": false
+   },
+   {
+    "name": "markerStart",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "markerEnd",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "curvature",
+    "type": "number | undefined",
+    "required": false
+   },
+   {
+    "name": "interactionWidth",
+    "type": "number | undefined",
+    "required": false
+   },
+   {
+    "name": "labelStyle",
+    "type": "CSSProperties | undefined",
+    "required": false,
+    "description": "Label styles (CSSProperties)"
+   },
+   {
+    "name": "labelShowBg",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Show label bg"
+   },
+   {
+    "name": "labelBgStyle",
+    "type": "CSSProperties | undefined",
+    "required": false,
+    "description": "Label Bg styles (CSSProperties)"
+   },
+   {
+    "name": "labelBgPadding",
+    "type": "[number, number] | undefined",
+    "required": false,
+    "description": "Label Bg padding"
+   },
+   {
+    "name": "labelBgBorderRadius",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Label Bg border radius"
+   },
+   {
     "name": "id",
     "type": "string",
     "required": true
@@ -25652,26 +25962,6 @@
     "name": "targetY",
     "type": "number",
     "required": true
-   },
-   {
-    "name": "sourcePosition",
-    "type": "Position | undefined",
-    "required": false
-   },
-   {
-    "name": "targetPosition",
-    "type": "Position | undefined",
-    "required": false
-   },
-   {
-    "name": "data",
-    "type": "{ waypoints?: { x: number; y: number; }[] | undefined; } | undefined",
-    "required": false
-   },
-   {
-    "name": "markerEnd",
-    "type": "string | undefined",
-    "required": false
    },
    {
     "name": "ui",
