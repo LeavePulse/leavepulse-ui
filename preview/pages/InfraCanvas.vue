@@ -57,6 +57,8 @@ const edges = ref<TopologyEdge[]>([
   { id: "e3", source: "lobby", target: "db42", kind: "wg", observed: "pending" },
   { id: "e4", source: "survival", target: "db42", kind: "wg", observed: "pending" },
   { id: "e5", source: "hub43", target: "mc43", kind: "wg", observed: "drift" },
+  // Skips the game layer: Auto layout routes it around the cards between.
+  { id: "e6", source: "api", target: "db42", kind: "wireguard", observed: "applied", rtt: 18 },
   // depends_on edges crossing host frames (the cross-host service links).
   { id: "d1", source: "auth-service", target: "auth-db", kind: "depends_on", observed: "applied" },
   { id: "d2", source: "auth-service", target: "nats", kind: "depends_on", observed: "applied" },
@@ -64,6 +66,10 @@ const edges = ref<TopologyEdge[]>([
 ])
 
 const toast = useToast()
+const canvas = ref<InstanceType<typeof LpTopologyCanvas> | null>(null)
+// The search is the page's: a link's ?q= starts it, framing what it finds.
+const query = ref(new URLSearchParams(location.search).get("q") ?? "")
+const picked = ref<string | null>(null)
 const selected = ref<string | null>("lobby")
 let edgeSeq = 100
 
@@ -123,13 +129,22 @@ function setState(state: StatusKind) {
 <template>
   <div class="flex h-full min-h-0 w-full flex-col md:flex-row">
     <div class="relative min-h-0 flex-1">
-      <div class="pointer-events-none absolute left-4 top-4 z-10 flex items-center gap-3">
+      <div class="pointer-events-none absolute right-4 top-4 z-10 flex items-center gap-3">
         <span class="text-sm font-semibold text-ink">Topology</span>
         <LpBadge tone="brand">desired vs observed</LpBadge>
+        <LpButton class="pointer-events-auto" size="sm" variant="soft" @click="canvas?.autoLayout()">Auto layout</LpButton>
+        <LpButton class="pointer-events-auto" size="sm" variant="ghost" :disabled="!picked" @click="canvas?.clearHighlight()">
+          Clear highlight
+        </LpButton>
       </div>
       <LpTopologyCanvas
+        ref="canvas"
+        v-model:query="query"
+        v-model:picked="picked"
         :nodes="nodes"
         :edges="edges"
+        search
+        highlight-neighbors
         connectable
         @connect="onConnect"
         @node-select="(id) => (selected = id)"

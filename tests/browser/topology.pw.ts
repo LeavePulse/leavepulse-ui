@@ -182,3 +182,92 @@ test("a lower minZoom lets a wide graph be framed whole in a phone-sized canvas"
     }).toBe(true)
   }
 })
+
+test("every edge is drawn without Vue warning about the props Vue Flow hands it", async ({ page }) => {
+  const warnings: string[] = []
+  page.on("console", (message) => {
+    if (message.type() === "warning" && /Extraneous|Vue warn/.test(message.text())) warnings.push(message.text())
+  })
+  await open(page, "plain")
+  await expect(page.locator("[data-lp-waypoint-edge]")).toHaveCount(3)
+  expect(warnings).toEqual([])
+})
+
+test("an edge inside a lane can still be right-clicked", async ({ page }) => {
+  await open(page, "lane")
+  await expect(page.locator(".vue-flow__node-lane")).toHaveCount(1)
+  const box = (await page.locator('.vue-flow__edge[data-id="ab"]').boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: "right" })
+  await expect(log(page)).toContainText('"edgeMenu":"ab"')
+})
+
+test("a canvas inside LpContextMenu opens that menu on a node", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=topology&mode=wrapped")
+  await node(page, "b").click({ button: "right" })
+  const item = page.getByRole("menuitem", { name: "Act on b" })
+  await expect(item).toBeVisible()
+  await item.click()
+  await expect(log(page)).toContainText('"acted":"b"')
+})
+
+test("a query given at the start finds an edge by its label and stands it out", async ({ page }) => {
+  await open(page, "query")
+  await expect(page.getByText("1 found")).toBeVisible()
+  await expect.poll(() => edge(page, "ab").evaluate((el) => (el as HTMLElement).style.opacity)).toBe("1")
+  await expect.poll(() => edge(page, "bd").evaluate((el) => (el as HTMLElement).style.opacity)).toBe("0.12")
+  const box = page.getByLabel("Find a node").first()
+  await expect(box).toHaveValue("12 ms")
+  await box.fill("wg")
+  await expect(page.getByText("2 found")).toBeVisible()
+})
+
+test("the neighbour highlight clears from outside and when its node goes", async ({ page }) => {
+  await open(page, "neighbors")
+  const picked = page.locator("[data-test-picked]")
+  await node(page, "a").click()
+  await expect(picked).toHaveText("a")
+  await page.locator("[data-test=clear]").click()
+  await expect(picked).toHaveText("none")
+  await expect.poll(() => edge(page, "bc").evaluate((el) => (el as HTMLElement).style.opacity)).toBe("1")
+  await node(page, "a").click()
+  await expect(picked).toHaveText("a")
+  await page.locator("[data-test=drop-a]").click()
+  await expect(picked).toHaveText("none")
+  await expect.poll(() => edge(page, "bc").evaluate((el) => (el as HTMLElement).style.opacity)).toBe("1")
+})
+
+test("auto layout routes a long edge around the node between its ends", async ({ page }) => {
+  await open(page, "route")
+  await page.evaluate(() => (window as unknown as { canvas: Canvas }).canvas.autoLayout())
+  await expect(log(page)).toContainText('"laidOut":3')
+  await page.waitForTimeout(400)
+  const crossings = await page.evaluate(() => {
+    const path = document.querySelector<SVGPathElement>('.vue-flow__edge[data-id="ac"] path.vue-flow__edge-path')!
+    const card = document.querySelector('.vue-flow__node[data-id="b"]')!.getBoundingClientRect()
+    const matrix = path.getScreenCTM()!
+    let inside = 0
+    const length = path.getTotalLength()
+    for (let i = 0; i <= 100; i++) {
+      const p = path.getPointAtLength((length * i) / 100).matrixTransform(matrix)
+      if (p.x > card.left && p.x < card.right && p.y > card.top && p.y < card.bottom) inside++
+    }
+    return inside
+  })
+  expect(crossings).toBe(0)
+})
+
+test("labels of bunched edges do not print over each other", async ({ page }) => {
+  await open(page, "bunch")
+  const labels = page.locator(".vue-flow__edge-textwrapper")
+  await expect(labels).toHaveCount(3)
+  await expect.poll(async () => {
+    const boxes = await labels.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]!
+        const b = boxes[j]!
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) return false
+      }
+    return true
+  }).toBe(true)
+})

@@ -6,18 +6,23 @@ import {
   detailAtZoom,
   diffTopology,
   edgeLabelText,
+  findEdges,
   findNodes,
   findPath,
   frameSize,
   groupBoxes,
-  layeredLayout,
   mergeEdges,
   nearestInDirection,
   neighborhood,
+  labelSpots,
+  pathPolyline,
+  placeLabels,
+  pointsAlong,
   topologyToSvg,
   type GraphEdge,
   type GraphNode,
 } from "../src/components/topologyGraph"
+import { layeredGraph, layeredLayout } from "../src/components/topologyLayout"
 
 const at = (id: string, x = 0, y = 0, extra: Partial<GraphNode> = {}): GraphNode => ({ id, position: { x, y }, ...extra })
 const edge = (id: string, source: string, target: string): GraphEdge => ({ id, source, target })
@@ -203,4 +208,69 @@ test("the SVG escapes names and draws frames behind wires and cards", () => {
   expect(svg.indexOf(">Frame<")).toBeLessThan(svg.indexOf("<line"))
   expect(svg.indexOf("<line")).toBeLessThan(svg.indexOf("&#60;A"))
   expect(topologyToSvg([], [], theme)).toContain("<svg")
+})
+
+test("a long edge is routed through a slot of its own in each layer it skips", () => {
+  const nodes = ["a", "b", "c", "x"].map((id) => at(id))
+  const edges = [edge("ab", "a", "b"), edge("bc", "b", "c"), edge("ax", "a", "x"), edge("ac", "a", "c")]
+  const { positions, routes } = layeredGraph(nodes, edges)
+  expect(routes.has("ab")).toBe(false)
+  const route = routes.get("ac")!
+  expect(route).toHaveLength(2)
+  const [b, x] = [positions.get("b")!, positions.get("x")!]
+  expect(route[0]!.x).toBe(b.x)
+  expect(route[1]!.x).toBe(b.x + 220)
+  expect(route[0]!.y).toBe(route[1]!.y)
+  const clear = (node: { y: number }) => route[0]!.y < node.y || route[0]!.y > node.y + 96
+  expect(clear(b)).toBe(true)
+  expect(clear(x)).toBe(true)
+})
+
+test("routes go the right way through each layer, also down and backwards", () => {
+  const nodes = ["a", "b", "c", "d"].map((id) => at(id))
+  const edges = [edge("ab", "a", "b"), edge("bc", "b", "c"), edge("cd", "c", "d"), edge("ad", "a", "d"), edge("da", "d", "a")]
+  const down = layeredGraph(nodes, edges, { direction: "TB" })
+  const forward = down.routes.get("ad")!
+  expect(forward).toHaveLength(4)
+  expect(forward.map((p) => p.y)).toEqual([...forward.map((p) => p.y)].sort((p, q) => p - q))
+  expect(down.routes.get("da")!.map((p) => p.y)).toEqual([...forward.map((p) => p.y)].reverse())
+  expect(layeredLayout(nodes, edges, { direction: "TB" })).toEqual(down.positions)
+})
+
+test("edges are found by label, then id", () => {
+  const edges = [
+    { id: "e1", source: "a", target: "b", label: "wireguard · 12 ms" },
+    { id: "wire-2", source: "b", target: "c" },
+    { id: "e3", source: "c", target: "d", label: "cloudflared" },
+  ]
+  expect(findEdges(edges, "WIRE").map((e) => e.id)).toEqual(["e1", "wire-2"])
+  expect(findEdges(edges, "  ")).toEqual([])
+})
+
+test("a path is walked as points, and points are found along it", () => {
+  const line = pathPolyline("M0,0 L100,0 L100,100")
+  expect(line).toEqual([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }])
+  expect(pointsAlong(line, [0, 0.25, 0.5, 1])).toEqual([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }])
+  const curve = pathPolyline("M0,0 C50,0 50,100 100,100")
+  expect(curve.at(-1)).toEqual({ x: 100, y: 100 })
+  expect(pointsAlong(curve, [0.5])[0]!.x).toBeCloseTo(50, 0)
+  expect(pathPolyline("M 0 0 Q 50 50 100 0").at(-1)).toEqual({ x: 100, y: 0 })
+  expect(pointsAlong([], [0.5])).toEqual([])
+})
+
+test("labels that would print over each other are moved apart along their edges", () => {
+  const spots = [{ x: 100, y: 50 }, { x: 60, y: 50 }, { x: 140, y: 50 }]
+  const label = (id: string) => ({ id, candidates: spots, width: 40, height: 16 })
+  const placed = placeLabels([label("b"), label("a")])
+  expect(placed.get("a")).toEqual({ x: 100, y: 50 })
+  expect(placed.get("b")).toEqual({ x: 60, y: 50 })
+  const lone = placeLabels([label("a")], [{ x: 85, y: 40, width: 30, height: 20 }])
+  expect(lone.get("a")).toEqual({ x: 60, y: 50 })
+})
+
+test("a label may also sit beside the middle of its line", () => {
+  const spots = labelSpots([{ x: 0, y: 0 }, { x: 100, y: 0 }], 20)
+  expect(spots[0]).toEqual({ x: 50, y: 0 })
+  expect(spots).toContainEqual({ x: 50, y: 22 })
+  expect(spots).toContainEqual({ x: 50, y: -44 })
 })

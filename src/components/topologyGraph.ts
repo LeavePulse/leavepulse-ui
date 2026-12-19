@@ -143,32 +143,11 @@ export function diffTopology(
   }
 }
 
-export interface LayoutOptions {
-  /** Which way the layers run. Default "LR": columns, left to right. */
-  direction?: "LR" | "TB"
-  /** Space between layers. */
-  layerGap?: number
-  /** Space between nodes of one layer. */
-  nodeGap?: number
-  /** Size of a node that carries none. */
-  nodeWidth?: number
-  nodeHeight?: number
-  /** Lay each group out on its own, one band after another. */
-  groupOf?: (node: GraphNode) => string | undefined
-  /** Space between group bands. */
-  groupGap?: number
-}
-
-const DEFAULT_NODE_WIDTH = 220
-const DEFAULT_NODE_HEIGHT = 96
-const DEFAULT_LAYER_GAP = 96
-const DEFAULT_NODE_GAP = 32
-const DEFAULT_GROUP_GAP = 72
-/* Down and up again twice settles a small graph's crossings; more buys little. */
-const ORDER_SWEEPS = 4
+export const DEFAULT_NODE_WIDTH = 220
+export const DEFAULT_NODE_HEIGHT = 96
 
 /** The outermost node each node sits in: edges between children count for it. */
-function topLevelOf(nodes: readonly GraphNode[]): Map<string, string> {
+export function topLevelOf(nodes: readonly GraphNode[]): Map<string, string> {
   const parents = new Map(nodes.map((node) => [node.id, node.parent]))
   const top = new Map<string, string>()
   for (const node of nodes) {
@@ -181,147 +160,6 @@ function topLevelOf(nodes: readonly GraphNode[]): Map<string, string> {
     top.set(node.id, at)
   }
   return top
-}
-
-/** Links between distinct top-level nodes, each pair once, with cycles broken. */
-function acyclicLinks(ids: readonly string[], links: readonly [string, string][]): [string, string][] {
-  const out = new Map(ids.map((id): [string, string[]] => [id, []]))
-  for (const [a, b] of links) {
-    const list = out.get(a)
-    if (list && out.has(b) && a !== b && !list.includes(b)) list.push(b)
-  }
-  const state = new Map<string, "open" | "done">()
-  const kept: [string, string][] = []
-  // Walked with its own stack: a long chain must not exhaust the call stack.
-  for (const root of ids) {
-    if (state.has(root)) continue
-    state.set(root, "open")
-    const stack: { id: string; next: number }[] = [{ id: root, next: 0 }]
-    while (stack.length) {
-      const top = stack[stack.length - 1]!
-      const target = out.get(top.id)![top.next++]
-      if (target === undefined) {
-        state.set(top.id, "done")
-        stack.pop()
-      } else if (state.get(target) !== "open") {
-        kept.push([top.id, target])
-        if (!state.has(target)) {
-          state.set(target, "open")
-          stack.push({ id: target, next: 0 })
-        }
-      }
-    }
-  }
-  return kept
-}
-
-/** Each id's layer: one past the deepest node leading to it. */
-function rankOf(ids: readonly string[], links: readonly [string, string][]): Map<string, number> {
-  const rank = new Map(ids.map((id) => [id, 0]))
-  const waiting = new Map(ids.map((id) => [id, 0]))
-  const out = new Map(ids.map((id): [string, string[]] => [id, []]))
-  for (const [a, b] of links) {
-    out.get(a)!.push(b)
-    waiting.set(b, waiting.get(b)! + 1)
-  }
-  const queue = ids.filter((id) => waiting.get(id) === 0)
-  for (let head = 0; head < queue.length; head++) {
-    const at = queue[head]!
-    for (const next of out.get(at)!) {
-      rank.set(next, Math.max(rank.get(next)!, rank.get(at)! + 1))
-      waiting.set(next, waiting.get(next)! - 1)
-      if (waiting.get(next) === 0) queue.push(next)
-    }
-  }
-  return rank
-}
-
-/** Orders each layer by the mean place of its neighbours, to cut crossings. */
-function orderLayers(layers: string[][], links: readonly [string, string][]): void {
-  const around = new Map<string, string[]>()
-  const add = (a: string, b: string) => around.set(a, [...(around.get(a) ?? []), b])
-  for (const [a, b] of links) {
-    add(a, b)
-    add(b, a)
-  }
-  for (let sweep = 0; sweep < ORDER_SWEEPS; sweep++) {
-    const down = sweep % 2 === 0
-    const place = new Map(layers.flatMap((layer) => layer.map((id, i): [string, number] => [id, i])))
-    for (let i = 0; i < layers.length; i++) {
-      const at = down ? i : layers.length - 1 - i
-      const weight = (id: string, fallback: number) => {
-        const known = (around.get(id) ?? []).map((other) => place.get(other)!).filter((n) => n !== undefined)
-        return known.length ? known.reduce((sum, n) => sum + n, 0) / known.length : fallback
-      }
-      const ranked = layers[at]!.map((id, index) => ({ id, index, weight: weight(id, index) }))
-      ranked.sort((a, b) => a.weight - b.weight || a.index - b.index)
-      layers[at] = ranked.map((entry) => entry.id)
-      layers[at]!.forEach((id, index) => place.set(id, index))
-    }
-  }
-}
-
-/*
- * A simple layered drawing: edges run one way across the layers, cycles broken
- * at their back edge. A node inside another keeps its place in it, so only
- * top-level nodes get a position; their children's edges count for them.
- */
-export function layeredLayout(
-  nodes: readonly GraphNode[],
-  edges: readonly GraphEdge[],
-  options: LayoutOptions = {},
-): Map<string, GraphPoint> {
-  const vertical = options.direction === "TB"
-  const layerGap = options.layerGap ?? DEFAULT_LAYER_GAP
-  const nodeGap = options.nodeGap ?? DEFAULT_NODE_GAP
-  const groupGap = options.groupGap ?? DEFAULT_GROUP_GAP
-  const width = (node: GraphNode) => node.width ?? options.nodeWidth ?? DEFAULT_NODE_WIDTH
-  const height = (node: GraphNode) => node.height ?? options.nodeHeight ?? DEFAULT_NODE_HEIGHT
-  const along = (node: GraphNode) => (vertical ? height(node) : width(node))
-  const across = (node: GraphNode) => (vertical ? width(node) : height(node))
-
-  const top = topLevelOf(nodes)
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const roots = nodes.filter((node) => top.get(node.id) === node.id)
-  const links = edges.flatMap((edge): [string, string][] => {
-    const a = top.get(edge.source)
-    const b = top.get(edge.target)
-    return a && b ? [[a, b]] : []
-  })
-
-  const bands = new Map<string, GraphNode[]>()
-  for (const node of roots) {
-    const key = options.groupOf?.(node) ?? ""
-    const band = bands.get(key)
-    if (band) band.push(node)
-    else bands.set(key, [node])
-  }
-
-  const positions = new Map<string, GraphPoint>()
-  let bandStart = 0
-  for (const band of bands.values()) {
-    const ids = band.map((node) => node.id)
-    const acyclic = acyclicLinks(ids, links)
-    const rank = rankOf(ids, acyclic)
-    const layers: string[][] = []
-    for (const id of ids) (layers[rank.get(id)!] ??= []).push(id)
-    orderLayers(layers, acyclic)
-
-    const extent = (layer: string[]) =>
-      layer.reduce((sum, id) => sum + across(byId.get(id)!) + nodeGap, -nodeGap)
-    const bandSize = Math.max(...layers.map(extent))
-    let main = 0
-    for (const layer of layers) {
-      let cross = bandStart + (bandSize - extent(layer)) / 2
-      for (const id of layer) {
-        positions.set(id, vertical ? { x: cross, y: main } : { x: main, y: cross })
-        cross += across(byId.get(id)!) + nodeGap
-      }
-      main += Math.max(...layer.map((id) => along(byId.get(id)!))) + layerGap
-    }
-    bandStart += bandSize + groupGap
-  }
-  return positions
 }
 
 export interface GraphBox extends GraphPoint {
@@ -532,6 +370,165 @@ export function findNodes<N extends GraphNode>(nodes: readonly N[], query: strin
     .filter((entry) => entry.rank >= 0)
     .sort((a, b) => a.rank - b.rank)
     .map((entry) => entry.node)
+}
+
+export interface LabeledEdge extends GraphEdge {
+  label?: string
+}
+
+/** Edges matching a query, by their label or id: label hits first. */
+export function findEdges<E extends LabeledEdge>(edges: readonly E[], query: string): E[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return []
+  const score = (edge: E) => {
+    if (edge.label?.toLowerCase().includes(needle)) return 0
+    return edge.id.toLowerCase().includes(needle) ? 1 : -1
+  }
+  return edges
+    .map((edge) => ({ edge, rank: score(edge) }))
+    .filter((entry) => entry.rank >= 0)
+    .sort((a, b) => a.rank - b.rank)
+    .map((entry) => entry.edge)
+}
+
+/* Each curve is walked in this many straight steps to measure it. */
+const CURVE_STEPS = 16
+
+/** An SVG path's M, L, H, V, Q and C commands (absolute, as edge paths are) as a line of points. */
+export function pathPolyline(d: string): GraphPoint[] {
+  const tokens = d.match(/[MLHVQCZ]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) ?? []
+  const points: GraphPoint[] = []
+  let at: GraphPoint = { x: 0, y: 0 }
+  let start = at
+  let i = 0
+  const num = () => Number(tokens[i++])
+  const isNumber = () => i < tokens.length && !/^[A-Za-z]$/.test(tokens[i]!)
+  const curve = (controls: GraphPoint[], end: GraphPoint) => {
+    const p = [at, ...controls, end]
+    for (let step = 1; step <= CURVE_STEPS; step++) {
+      const t = step / CURVE_STEPS
+      let level = p
+      while (level.length > 1) level = level.slice(1).map((q, k) => ({ x: level[k]!.x + (q.x - level[k]!.x) * t, y: level[k]!.y + (q.y - level[k]!.y) * t }))
+      points.push(level[0]!)
+    }
+    at = end
+  }
+  while (i < tokens.length) {
+    const command = tokens[i++]!.toUpperCase()
+    do {
+      if (command === "M") {
+        at = start = { x: num(), y: num() }
+        points.push(at)
+      } else if (command === "L") {
+        at = { x: num(), y: num() }
+        points.push(at)
+      } else if (command === "H") {
+        at = { x: num(), y: at.y }
+        points.push(at)
+      } else if (command === "V") {
+        at = { x: at.x, y: num() }
+        points.push(at)
+      } else if (command === "Q") curve([{ x: num(), y: num() }], { x: num(), y: num() })
+      else if (command === "C") curve([{ x: num(), y: num() }, { x: num(), y: num() }], { x: num(), y: num() })
+      else if (command === "Z") {
+        at = start
+        points.push(at)
+        break
+      } else break
+    } while (isNumber())
+  }
+  return points
+}
+
+/** The points this far along a line of points, each a fraction of its length. */
+export function pointsAlong(line: readonly GraphPoint[], fractions: readonly number[]): GraphPoint[] {
+  if (!line.length) return []
+  const lengths = [0]
+  for (let k = 1; k < line.length; k++) lengths.push(lengths[k - 1]! + Math.hypot(line[k]!.x - line[k - 1]!.x, line[k]!.y - line[k - 1]!.y))
+  const total = lengths[lengths.length - 1]!
+  return fractions.map((fraction) => {
+    const want = Math.max(0, Math.min(1, fraction)) * total
+    let k = 1
+    while (k < line.length - 1 && lengths[k]! < want) k++
+    const from = line[k - 1] ?? line[0]!
+    const to = line[k] ?? from
+    const span = lengths[k]! - lengths[k - 1]!
+    const t = span > 0 ? (want - lengths[k - 1]!) / span : 0
+    return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
+  })
+}
+
+/* Where along its edge a label may sit, best first: the middle, then out from it. */
+const LABEL_SPOTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]
+/* Then beside the middle, a label's height (and a little) to either side, for edges that run together. */
+const LABEL_SIDE_STEPS = [1, -1, 2, -2]
+const LABEL_SIDE_GAP = 2
+
+/** Where a label of this height may sit on a line, best first: along it from the middle out, then beside its middle. */
+export function labelSpots(line: readonly GraphPoint[], height: number): GraphPoint[] {
+  const along = pointsAlong(line, LABEL_SPOTS)
+  const [before, middle, after] = pointsAlong(line, [0.48, 0.5, 0.52])
+  if (!middle || !before || !after) return along
+  const dx = after.x - before.x
+  const dy = after.y - before.y
+  const norm = Math.hypot(dx, dy) || 1
+  const side = { x: -dy / norm, y: dx / norm }
+  const step = height + LABEL_SIDE_GAP
+  return [
+    ...along,
+    ...LABEL_SIDE_STEPS.map((k) => ({ x: middle.x + side.x * step * k, y: middle.y + side.y * step * k })),
+  ]
+}
+
+export interface LabelRequest {
+  id: string
+  /** Where the label's middle may go, best first. */
+  candidates: readonly GraphPoint[]
+  width: number
+  height: number
+}
+
+/* Covering another label is much worse than covering a card, which is worse than leaving the middle. */
+const LABEL_COST = 1000
+const OBSTACLE_COST = 20
+const LABEL_MARGIN = 2
+
+function overlap(a: GraphBox, b: GraphBox): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+  return w > 0 && h > 0 ? w * h : 0
+}
+
+/**
+ * A spot for each edge label, so that labels do not print over each other and,
+ * where they can, not over the cards. Labels are placed one by one in id order,
+ * each at its best free candidate, so a label keeps its spot while the others
+ * stay put.
+ */
+export function placeLabels(labels: readonly LabelRequest[], obstacles: readonly GraphBox[] = []): Map<string, GraphPoint> {
+  const placed: GraphBox[] = []
+  const spots = new Map<string, GraphPoint>()
+  for (const label of [...labels].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    let best: { point: GraphPoint; box: GraphBox; cost: number } | null = null
+    label.candidates.forEach((point, rank) => {
+      const box = {
+        x: point.x - label.width / 2 - LABEL_MARGIN,
+        y: point.y - label.height / 2 - LABEL_MARGIN,
+        width: label.width + LABEL_MARGIN * 2,
+        height: label.height + LABEL_MARGIN * 2,
+      }
+      const cost =
+        placed.reduce((sum, other) => sum + overlap(box, other), 0) * LABEL_COST +
+        obstacles.reduce((sum, other) => sum + overlap(box, other), 0) * OBSTACLE_COST +
+        rank
+      if (!best || cost < best.cost) best = { point, box, cost }
+    })
+    const chosen = best as { point: GraphPoint; box: GraphBox; cost: number } | null
+    if (!chosen) continue
+    placed.push(chosen.box)
+    spots.set(label.id, chosen.point)
+  }
+  return spots
 }
 
 export type GraphDirection = "up" | "down" | "left" | "right"

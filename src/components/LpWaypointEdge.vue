@@ -1,6 +1,11 @@
 <script lang="ts">
 /** The waypoint edge's parts, for its `ui` prop, `lpConfig({ ui: { waypointEdge } })` and `[data-part]` CSS. */
 export type WaypointEdgePart = "path"
+
+export interface WaypointEdgeData {
+  /** Points the edge curves through, in canvas coordinates. */
+  waypoints?: { x: number; y: number }[]
+}
 </script>
 
 <script setup lang="ts">
@@ -13,27 +18,38 @@ export type WaypointEdgePart = "path"
  * grid of right angles. Given the gaps a layout already knows about, a curve
  * threaded through them is both — clear of the cards and still a curve.
  *
- * Waypoints ride on the edge's `data.waypoints`; with none, this is a plain
- * bezier, so the type is safe to use for every edge in a graph.
+ * Waypoints ride on the edge's `data.waypoints`; with none, the edge takes the
+ * shape its `type` names (bezier, smoothstep, step, straight, simplebezier), so
+ * it can stand in for every edge of a graph. Its label sits where the canvas's
+ * label board puts it, clear of the other labels, or in the middle of the line.
  */
-import { BaseEdge, getBezierPath, Position } from "@vue-flow/core"
-import { computed } from "vue"
+import {
+  BaseEdge,
+  getBezierPath,
+  getSimpleBezierPath,
+  getSmoothStepPath,
+  getStraightPath,
+  Position,
+  type EdgeProps,
+} from "@vue-flow/core"
+import { computed, onBeforeUnmount, watchEffect } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { labelSpots, pathPolyline, pointsAlong } from "./topologyGraph"
+import { labelSize, useLabelBoard } from "./topologyLabels"
 
-const props = defineProps<{
-  id: string
-  sourceX: number
-  sourceY: number
-  targetX: number
-  targetY: number
-  sourcePosition?: Position
-  targetPosition?: Position
-  data?: { waypoints?: { x: number; y: number }[] }
-  markerEnd?: string
-  style?: Record<string, unknown>
-  /** Classes for the edge's parts: path (the drawn line). */
-  ui?: UiOverrides<WaypointEdgePart>
-}>()
+// Vue Flow hands a custom edge all of EdgeProps. Declared, they stop falling
+// through onto the edge's root as attributes and warning in dev.
+const props = withDefaults(defineProps<
+  Partial<Omit<EdgeProps<WaypointEdgeData | undefined>, "id" | "sourceX" | "sourceY" | "targetX" | "targetY">> & {
+    id: string
+    sourceX: number
+    sourceY: number
+    targetX: number
+    targetY: number
+    /** Classes for the edge's parts: path (the drawn line). */
+    ui?: UiOverrides<WaypointEdgePart>
+  }
+>(), { labelShowBg: true })
 const ui = useUi<WaypointEdgePart>("waypointEdge", () => ({ path: "" }), () => props.ui)
 
 /*
@@ -62,25 +78,60 @@ function splineThrough(points: { x: number; y: number }[]): string {
 
 const path = computed(() => {
   const via = props.data?.waypoints ?? []
-  if (!via.length) {
-    const [d] = getBezierPath({
-      sourceX: props.sourceX,
-      sourceY: props.sourceY,
-      targetX: props.targetX,
-      targetY: props.targetY,
-      sourcePosition: props.sourcePosition ?? Position.Right,
-      targetPosition: props.targetPosition ?? Position.Left,
-    })
-    return d
+  if (via.length) {
+    return splineThrough([{ x: props.sourceX, y: props.sourceY }, ...via, { x: props.targetX, y: props.targetY }])
   }
-  return splineThrough([
-    { x: props.sourceX, y: props.sourceY },
-    ...via,
-    { x: props.targetX, y: props.targetY },
-  ])
+  const ends = {
+    sourceX: props.sourceX,
+    sourceY: props.sourceY,
+    targetX: props.targetX,
+    targetY: props.targetY,
+    sourcePosition: props.sourcePosition ?? Position.Right,
+    targetPosition: props.targetPosition ?? Position.Left,
+  }
+  if (props.type === "straight") return getStraightPath(ends)[0]
+  if (props.type === "smoothstep") return getSmoothStepPath(ends)[0]
+  if (props.type === "step") return getSmoothStepPath({ ...ends, borderRadius: 0 })[0]
+  if (props.type === "simplebezier") return getSimpleBezierPath(ends)[0]
+  return getBezierPath({ ...ends, curvature: props.curvature })[0]
+})
+
+const text = computed(() => (typeof props.label === "string" && props.label ? props.label : null))
+const line = computed(() => pathPolyline(path.value))
+const board = useLabelBoard()
+
+watchEffect(() => {
+  if (!board) return
+  if (!text.value) return board.drop(props.id)
+  const size = labelSize(text.value)
+  board.set({ id: props.id, candidates: labelSpots(line.value, size.height), ...size })
+})
+onBeforeUnmount(() => board?.drop(props.id))
+
+const labelAt = computed(() => {
+  if (props.label == null || props.label === "") return null
+  return board?.spot(props.id) ?? pointsAlong(line.value, [0.5])[0] ?? { x: props.sourceX, y: props.sourceY }
 })
 </script>
 
 <template>
-  <BaseEdge :id="id" :path="path" :marker-end="markerEnd" :style="style" :class="ui.path || undefined" data-lp-waypoint-edge data-part="path" />
+  <BaseEdge
+    :id="id"
+    :path="path"
+    :marker-start="markerStart"
+    :marker-end="markerEnd"
+    :style="style"
+    :interaction-width="interactionWidth"
+    :label="labelAt ? label : undefined"
+    :label-x="labelAt?.x"
+    :label-y="labelAt?.y"
+    :label-style="labelStyle"
+    :label-show-bg="labelShowBg"
+    :label-bg-style="labelBgStyle"
+    :label-bg-padding="labelBgPadding"
+    :label-bg-border-radius="labelBgBorderRadius"
+    :class="ui.path || undefined"
+    data-lp-waypoint-edge
+    data-part="path"
+  />
 </template>

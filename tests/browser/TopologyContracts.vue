@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
-import { LpTopologyCanvas } from "../../src"
-import type { TopologyEdge, TopologyNode, TopologySnapshot } from "../../src"
+import { computed, onMounted, ref } from "vue"
+import { LpButton, LpContextMenu, LpTopologyCanvas } from "../../src"
+import type { TopologyEdge, TopologyLane, TopologyNode, TopologySnapshot } from "../../src"
 import "../../src/canvas.css"
 
 const params = new URLSearchParams(location.search)
@@ -46,6 +46,33 @@ const actionNodes: TopologyNode[] = [
   { id: "ok", position: { x: 200, y: 200 }, data: { name: "Healthy", role: "host", status: "online", actions: fanActions } },
   { id: "plain", position: { x: 600, y: 200 }, data: { name: "Plain", role: "host" } },
 ]
+const routeNodes: TopologyNode[] = [card("a", 0, 0, "eu"), card("b", 320, 0, "eu"), card("c", 640, 0, "eu")]
+const routeEdges: TopologyEdge[] = [
+  { id: "ab", source: "a", target: "b", kind: "wg" },
+  { id: "bc", source: "b", target: "c", kind: "wg" },
+  { id: "ac", source: "a", target: "c", kind: "wireguard" },
+]
+const bunchEdges: TopologyEdge[] = [
+  { id: "w1", source: "a", target: "b", kind: "wireguard" },
+  { id: "w2", source: "a", target: "b", kind: "wireguard" },
+  { id: "w3", source: "a", target: "b", kind: "cloudflared" },
+]
+const lanes: TopologyLane[] = [{ id: "all", label: "Project", x: -40, y: -60, width: 1300, height: 420 }]
+
+const shownNodes = ref(nodes)
+const shownEdges = computed(() => edges.filter((e) => shownNodes.value.some((n) => n.id === e.source) && shownNodes.value.some((n) => n.id === e.target)))
+const picked = ref<string | null>(null)
+const query = ref(mode === "query" ? "12 ms" : "")
+const wrappedItems = ref<{ label: string; onSelect: () => void }[]>([])
+const target = (id: string) => {
+  wrappedItems.value = [{ label: `Act on ${id}`, onSelect: () => note({ acted: id }) }]
+}
+const graphNodes = computed(() =>
+  mode === "actions" ? actionNodes : mode === "frame" ? frameNodes : mode === "status" || mode === "phone" ? statusNodes : mode === "route" ? routeNodes : shownNodes.value,
+)
+const graphEdges = computed(() =>
+  mode === "frame" ? frameEdges : mode === "status" || mode === "phone" || mode === "actions" ? [] : mode === "route" ? routeEdges : mode === "bunch" ? bunchEdges : shownEdges.value,
+)
 const earlier: TopologySnapshot = { label: "Monday", nodes: nodes.slice(0, 2), edges: edges.slice(0, 1) }
 const history: TopologySnapshot[] = [earlier, { label: "Tuesday", nodes, edges }]
 
@@ -56,17 +83,37 @@ onMounted(() => ((window as unknown as { canvas: unknown }).canvas = canvas.valu
 </script>
 
 <template>
+  <div v-if="mode === 'neighbors'" class="flex gap-2">
+    <LpButton size="sm" data-test="clear" @click="canvas?.clearHighlight()">Clear</LpButton>
+    <LpButton size="sm" data-test="drop-a" @click="shownNodes = nodes.filter((n) => n.id !== 'a')">Drop a</LpButton>
+    <span data-test-picked>{{ picked ?? "none" }}</span>
+  </div>
   <main :style="mode === 'phone' ? 'height: 520px; width: 300px' : 'height: 640px; width: 1100px'">
+    <LpContextMenu v-if="mode === 'wrapped'" :items="wrappedItems" always>
+      <div class="h-full w-full">
+        <LpTopologyCanvas
+          :nodes="nodes"
+          :edges="edges"
+          @node-contextmenu="(e) => target(e.id)"
+          @edge-contextmenu="(e) => target(e.id)"
+        />
+      </div>
+    </LpContextMenu>
     <LpTopologyCanvas
+      v-else
       ref="canvas"
-      :nodes="mode === 'actions' ? actionNodes : mode === 'frame' ? frameNodes : mode === 'status' || mode === 'phone' ? statusNodes : nodes"
-      :edges="mode === 'frame' ? frameEdges : mode === 'status' || mode === 'phone' || mode === 'actions' ? [] : edges"
+      v-model:picked="picked"
+      v-model:query="query"
+      :nodes="graphNodes"
+      :edges="graphEdges"
+      :lanes="mode === 'lane' ? lanes : undefined"
+      :edge-type="mode === 'route' ? 'waypoints' : undefined"
       :auto-size-groups="mode === 'frame'"
       :detail="mode === 'simple' ? 'simple' : mode === 'overview' ? 'overview' : 'full'"
       :group-by="mode === 'overview' || mode === 'group' ? 'region' : undefined"
       :highlight-neighbors="mode === 'neighbors'"
       :path="mode === 'path' ? ['a', 'c'] : undefined"
-      :search="mode === 'search'"
+      :search="mode === 'search' || mode === 'query'"
       :keyboard-nav="mode === 'keys'"
       :edge-filter="mode === 'filter' ? (e) => e.kind !== 'depends_on' : undefined"
       :compare-to="mode === 'diff' ? earlier : undefined"
@@ -81,6 +128,7 @@ onMounted(() => ((window as unknown as { canvas: unknown }).canvas = canvas.valu
       @node-activate="(id) => note({ activated: id })"
       @node-select="(id) => note({ selected: id })"
       @update:nodes="(value) => note({ laidOut: value.length })"
+      v-on="mode === 'lane' ? { 'edge-contextmenu': (e: { id: string }) => note({ edgeMenu: e.id }) } : {}"
     />
   </main>
   <output data-test-log>{{ log.join("\n") }}</output>

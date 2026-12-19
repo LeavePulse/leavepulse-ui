@@ -401,12 +401,14 @@ export type {
 export {
   clusterGraph,
   diffTopology,
+  findEdges,
   findPath,
-  layeredLayout,
   neighborhood,
+  placeLabels,
   topologyToSvg,
 } from "./components/topologyGraph"
-export type { DetailLevel, GraphPath, TopologyDiff } from "./components/topologyGraph"
+export type { DetailLevel, GraphPath, LabelRequest, TopologyDiff } from "./components/topologyGraph"
+export { layeredGraph, layeredLayout, type LayeredGraph } from "./components/topologyLayout"
 export { default as LpUptimeBar } from "./components/LpUptimeBar.vue"
 export type { UptimeBarLabels, UptimeSegment, UptimeStatus, UptimeBarPart } from "./components/LpUptimeBar.vue"
 

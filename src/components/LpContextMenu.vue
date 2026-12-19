@@ -285,6 +285,7 @@ defineOptions({ inheritAttrs: false })
       :data-lp-hold-menu="coarse && touch && enabled ? '' : undefined"
       :disabled="!enabled"
       :data-lp-context-menu="hinted ? '' : undefined"
+      :data-lp-context-trigger="enabled ? '' : undefined"
       @click.capture="leftClick"
       @contextmenu.capture="onContextCapture"
       @contextmenu="keepContextMenu"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/**
- * LpTopologyCanvas — a declarative infra topology graph on Vue Flow (the engine
- * n8n & NetBird use), themed with kit tokens. Pan/zoom, draggable nodes, bezier
+/*
+ * A declarative infra topology graph on Vue Flow (the engine n8n and NetBird
+ * use), themed with kit tokens. Pan/zoom, draggable nodes, bezier
  * edges, dot-grid background, minimap, controls. Data-driven: the consuming app
  * passes `nodes`/`edges` and listens to `connect` / `node-select`; this
  * component owns NO data or fetching, so any panel can reuse it.
@@ -32,6 +32,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { isHTMLElement, nodeWindow } from "../composables/useView"
+import { isElement } from "../composables/realm"
 import { backgroundOf, resolveCssColor, svgToPng } from "./exportData"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
@@ -49,21 +50,24 @@ import {
   detailAtZoom,
   diffTopology,
   edgeLabelText,
+  findEdges,
   findNodes,
   findPath,
   frameSize,
   groupBoxes,
-  layeredLayout,
   nearestInDirection,
   neighborhood,
   nodeName,
   topologyToSvg,
   type DetailLevel,
+  type GraphBox,
   type GraphDirection,
+  type GraphPoint,
   type GraphPath,
-  type LayoutOptions,
   type TopologyDiff,
 } from "./topologyGraph"
+import type { LayoutOptions } from "./topologyLayout"
+import { provideLabelBoard } from "./topologyLabels"
 
 // Vue Flow base CSS + canvas chrome theming is shipped via the kit's
 // "@leavepulse/ui/canvas.css" export (a plain CSS file). Component-local CSS
@@ -126,6 +130,7 @@ export interface TopologyEdge {
   /**
    * Points the edge should curve through, when the host's layout knows where
    * the gaps are. Requires `edgeType: "waypoints"`; ignored otherwise.
+   * `autoLayout` routes long edges this way by itself.
    */
   waypoints?: { x: number; y: number }[]
   /** Measured round-trip time in ms, printed on the edge after its `kind`. */
@@ -240,7 +245,11 @@ const props = withDefaults(
     controls?: boolean
     /** Hide edges this returns false for, by kind, state or anything else. */
     edgeFilter?: (edge: TopologyEdge) => boolean
-    /** Picking a node fades everything not directly connected to it. */
+    /**
+     * Picking a node fades everything not directly connected to it. Which node
+     * is picked is `v-model:picked`: null clears it, and so does the node
+     * leaving the drawing.
+     */
     highlightNeighbors?: boolean
     /**
      * Two node ids: the shortest path between them stands out, the rest fades.
@@ -255,7 +264,12 @@ const props = withDefaults(
      * field or a function. `autoLayout` then keeps the groups apart.
      */
     groupBy?: TopologyGroupBy
-    /** A search box that finds a node by name or id and brings it into view. */
+    /**
+     * A search box that finds nodes by name or id and edges by label or id, and
+     * brings each into view on Enter. What it searches for is `v-model:query`,
+     * which also works without the box: a query given at the start (a linked
+     * `?q=`) frames what it finds instead of the whole graph.
+     */
     search?: boolean
     /** Arrow keys walk between nodes instead of nudging the focused one. */
     keyboardNav?: boolean
@@ -305,7 +319,9 @@ const props = withDefaults(
      * then `edgeMenu`. `node-contextmenu` and `edge-contextmenu` still fire
      * first. A host that listens to one of those and gives no `nodeMenu` /
      * `edgeMenu` is taken to draw its own menu, and the canvas leaves that
-     * one alone. Default on; false: only the events.
+     * one alone: inside an LpContextMenu the right-click goes on to it (give
+     * that menu `always` when its items depend on the event), elsewhere the
+     * browser's own menu is held back. Default on; false: only the events.
      */
     menu?: boolean
     /** A node's own actions (and heading), asked when its menu opens: items, or `{ title, subtitle, items }`. */
@@ -354,6 +370,10 @@ const ui = useUi<TopologyCanvasPart>(
 )
 
 const text = useLabels("topology", TOPOLOGY_LABELS, () => props.labels)
+/** What the search looks for; empty finds nothing. */
+const query = defineModel<string>("query", { default: "" })
+/** The node picked last (a click, Space, a focus); its neighbours stand out under `highlightNeighbors`. */
+const focused = defineModel<string | null>("picked", { default: null })
 /** Index into `timeline`; unset follows the newest version. */
 const timelineIndex = defineModel<number | undefined>("timelineIndex", { default: undefined })
 
@@ -404,9 +424,18 @@ const nodeTypes: NodeTypesObject = {
   service: markRaw(LpServiceNode) as Component,
   lane: markRaw(LpLaneNode) as Component,
 }
-// `waypoints` curves through the points an edge carries, for layouts that know
-// where the gaps are; with none it falls back to the plain bezier.
-const edgeTypes = { waypoints: markRaw(LpWaypointEdge) as Component }
+// Every shape is drawn by the waypoint edge: it curves through the points an
+// edge carries and otherwise takes the shape its type names, and its label
+// takes a spot from the board below, clear of the other labels.
+const waypointEdge = markRaw(LpWaypointEdge) as Component
+const edgeTypes = {
+  default: waypointEdge,
+  simplebezier: waypointEdge,
+  smoothstep: waypointEdge,
+  step: waypointEdge,
+  straight: waypointEdge,
+  waypoints: waypointEdge,
+}
 
 const {
   onNodeClick,
@@ -429,6 +458,13 @@ const {
   removeSelectedNodes,
 } = useVueFlow()
 
+// Edge labels share one board: each takes the best spot along its line that no other label holds, off the cards where it can.
+provideLabelBoard(() =>
+  getNodes.value
+    .filter((n) => n.type !== "lane" && n.type !== "group" && n.dimensions.width > 0)
+    .map((n): GraphBox => ({ x: n.computedPosition.x, y: n.computedPosition.y, width: n.dimensions.width, height: n.dimensions.height })),
+)
+
 // What is drawn: the chosen version from the timeline, or the graph as given.
 const versionIndex = computed(() => {
   const last = (props.timeline?.length ?? 0) - 1
@@ -446,7 +482,12 @@ const diff = computed<TopologyDiff | null>(() => (baseline.value ? diffTopology(
  * sends new data, so a host that does not persist positions keeps them too.
  */
 const moved = shallowRef(new Map<string, { x: number; y: number }>())
-watch(() => current.value.nodes, () => (moved.value = new Map()))
+/* The routes `autoLayout` found for long edges, until a node is moved or new data arrives. */
+const routes = shallowRef(new Map<string, GraphPoint[]>())
+watch(() => current.value.nodes, () => {
+  moved.value = new Map()
+  routes.value = new Map()
+})
 const placed = computed(() =>
   moved.value.size
     ? current.value.nodes.map((n) => (moved.value.has(n.id) ? { ...n, position: moved.value.get(n.id)! } : n))
@@ -505,9 +546,26 @@ const shown = computed<{ nodes: TopologyNode[]; edges: TopologyEdge[] }>(() => {
   return { nodes: [...graph.nodes, ...clusters], edges: foldedEdges(graph.edges, edges) }
 })
 
-const query = ref("")
 const matches = computed(() => findNodes(shown.value.nodes, query.value))
-const focused = ref<string | null>(null)
+const edgeMatches = computed(() =>
+  findEdges(shown.value.edges.map((e) => ({ ...e, label: edgeLabelText(e) })), query.value),
+)
+const hitCount = computed(() => matches.value.length + edgeMatches.value.length)
+
+/*
+ * Read through the drawing, not after the watch below clears the pick: Vue Flow
+ * takes one new edge list per tick, so edges first drawn around a node that is
+ * gone would stay faded.
+ */
+const pickedDrawn = computed(() => (shown.value.nodes.some((n) => n.id === focused.value) ? focused.value : null))
+// A picked node that is no longer drawn (filtered, folded, gone in a new version) is not picked.
+watch(
+  () => focused.value !== null && !shown.value.nodes.some((n) => n.id === focused.value),
+  (gone) => {
+    if (gone) focused.value = null
+  },
+  { immediate: true },
+)
 
 const pathFound = computed(() => {
   if (!props.path) return null
@@ -521,8 +579,13 @@ watch(() => JSON.stringify(pathFound.value), () => emit("path-change", pathFound
 const emphasis = computed(() => {
   const picked: GraphPath | null =
     pathFound.value ??
-    (matches.value.length ? { nodes: matches.value.map((n) => n.id), edges: [] } : null) ??
-    (props.highlightNeighbors && focused.value ? neighborhood(shown.value.edges, focused.value) : null)
+    (hitCount.value
+      ? {
+          nodes: [...matches.value.map((n) => n.id), ...edgeMatches.value.flatMap((e) => [e.source, e.target])],
+          edges: edgeMatches.value.map((e) => e.id),
+        }
+      : null) ??
+    (props.highlightNeighbors && pickedDrawn.value ? neighborhood(shown.value.edges, pickedDrawn.value) : null)
   if (!picked) return null
   const lit = new Set(picked.nodes)
   // A frame stays lit around a service that is, or the service fades with it.
@@ -571,6 +634,8 @@ const laneNodes = computed<Node[]>(() =>
       connectable: false,
       focusable: false,
       zIndex: 0,
+      // The zone is scenery: an edge drawn across it still takes the pointer.
+      style: { pointerEvents: "none" },
     }),
   ),
 )
@@ -649,12 +714,14 @@ const flowEdges = computed(() =>
     const color = state ? DIFF_COLOR[state] : edgeColor(cat, obs)
     const lit = emphasis.value?.edges.has(e.id) ?? false
     const faded = e.dimmed || (!!emphasis.value && !lit)
+    const type = props.edgeType ?? "default"
+    const via = type === "waypoints" ? e.waypoints ?? routes.value.get(e.id) : type === "default" ? routes.value.get(e.id) : undefined
     return {
       id: e.id,
       source: e.source,
       target: e.target,
-      type: props.edgeType ?? "default",
-      data: { waypoints: e.waypoints },
+      type,
+      data: { waypoints: via },
       animated: obs !== "applied" && !faded,
       label: edgeLabelText(e),
       labelBgStyle: { fill: "var(--color-surface)" },
@@ -683,6 +750,8 @@ onNodeDragStop(({ node, nodes }) => {
   const next = new Map(moved.value)
   for (const dragged of nodes.length ? nodes : [node]) next.set(dragged.id, { ...dragged.position })
   moved.value = next
+  // A route went around the nodes where they stood: once one moves, the layout's routes no longer hold.
+  if (routes.value.size) routes.value = new Map()
   emit("node-drag-stop", { id: node.id, position: { ...node.position } })
 })
 // Pan/zoom settled → surface the viewport so the host can persist it per user.
@@ -706,8 +775,19 @@ onNodeContextMenu(({ node, event }) => {
   const e = event as MouseEvent
   emit("node-contextmenu", { id: node.id, x: e.clientX, y: e.clientY })
   if (props.menu && (props.nodeMenu || !listens("onNodeContextmenu"))) openMenuFor(e, { kind: "node", id: node.id })
-  e.preventDefault?.()
+  else holdBrowserMenu(e)
 })
+
+/*
+ * A host that draws its own menu from the event gets no browser menu over it.
+ * Inside an LpContextMenu the event goes on untouched: that menu skips an event
+ * already held back, and it is the menu the host means.
+ */
+function holdBrowserMenu(e: MouseEvent) {
+  const target = e.target
+  if (isElement(target) && target.closest("[data-lp-context-trigger]")) return
+  e.preventDefault?.()
+}
 
 /* ── The canvas's own node and edge menus, built when one opens. */
 const instance = getCurrentInstance()
@@ -757,11 +837,7 @@ const host = useMenuHost<MenuTarget>(
       icon: app.icon,
       image: app.image,
       items: joinMenus(
-        [{
-          label: t.focus,
-          icon: "lucide:locate-fixed",
-          onSelect: () => void fitView({ nodes: [edge.source, edge.target], maxZoom: FOCUS_MAX_ZOOM, padding: framePadding(), duration: prefersReducedMotion() ? 0 : FOCUS_DURATION_MS }),
-        }],
+        [{ label: t.focus, icon: "lucide:locate-fixed", onSelect: () => void focusEdge(edge.id) }],
         [{ ...b.copyItem(edge.id, t.copyId), icon: "lucide:hash" }],
         app.items,
       ),
@@ -798,7 +874,7 @@ onEdgeContextMenu(({ edge, event }) => {
   const e = event as MouseEvent
   emit("edge-contextmenu", { id: edge.id, x: e.clientX, y: e.clientY })
   if (props.menu && (props.edgeMenu || !listens("onEdgeContextmenu"))) openMenuFor(e, { kind: "edge", id: edge.id })
-  e.preventDefault?.()
+  else holdBrowserMenu(e)
 })
 onPaneClick(() => {
   focused.value = null
@@ -851,7 +927,8 @@ let fitted = false
 onNodesInitialized(() => {
   if (fitted) return
   fitted = true
-  void fitFramed()
+  const found = emphasis.value && !pathFound.value && hitCount.value ? [...emphasis.value.nodes] : []
+  void fitFramed(found.length ? { nodes: found, maxZoom: FOCUS_MAX_ZOOM } : {})
 })
 
 // Restore a saved viewport (pan/zoom). The host calls this after loading the
@@ -907,12 +984,28 @@ async function focusNode(id: string, options: { keepFocus?: boolean } = {}): Pro
   return true
 }
 
+/** Bring an edge's two ends into view. False when it is not on the canvas. */
+async function focusEdge(id: string): Promise<boolean> {
+  const edge = shown.value.edges.find((e) => e.id === id)
+  if (!edge) return false
+  await fitView({
+    nodes: [edge.source, edge.target],
+    maxZoom: FOCUS_MAX_ZOOM,
+    padding: framePadding(),
+    duration: prefersReducedMotion() ? 0 : FOCUS_DURATION_MS,
+  })
+  return true
+}
+
 let matchCursor = 0
 watch(query, () => (matchCursor = 0))
 function nextMatch() {
-  const hits = matches.value
-  if (!hits.length) return
-  void focusNode(hits[matchCursor++ % hits.length]!.id, { keepFocus: true })
+  const nodeHits = matches.value
+  const total = hitCount.value
+  if (!total) return
+  const at = matchCursor++ % total
+  if (at < nodeHits.length) void focusNode(nodeHits[at]!.id, { keepFocus: true })
+  else void focusEdge(edgeMatches.value[at - nodeHits.length]!.id)
 }
 
 const selectedIds = computed(() => getSelectedNodes.value.map((n) => n.id))
@@ -949,21 +1042,27 @@ const EXPORT_NODE_WIDTH = 220
 const EXPORT_NODE_HEIGHT = 96
 
 /**
- * Lay the graph out in layers, group by group under `groupBy`. The canvas moves
- * at once; `update:nodes` carries the new positions for a host to keep.
+ * Lay the graph out in layers, group by group under `groupBy`, and route long
+ * edges around the nodes between their ends. The layout loads on first use, so
+ * the canvas moves a moment later; `update:nodes` carries the new positions for
+ * a host to keep.
  */
 function autoLayout(options: TopologyLayoutOptions = {}) {
-  const positions = layeredLayout(placed.value.map(sized), current.value.edges, {
-    groupGap: LANE_BAND_GAP,
-    ...options,
-    groupOf: props.groupBy ? (n) => groupOf(n as TopologyNode) : undefined,
+  void import("./topologyLayout").then(({ layeredGraph }) => {
+    const laid = layeredGraph(placed.value.map(sized), current.value.edges, {
+      groupGap: LANE_BAND_GAP,
+      ...options,
+      groupOf: props.groupBy ? (n) => groupOf(n as TopologyNode) : undefined,
+    })
+    const positions = laid.positions
+    moved.value = new Map([...moved.value, ...positions])
+    routes.value = laid.routes
+    emit("update:nodes", current.value.nodes.map((n) => {
+      const position = positions.get(n.id)
+      return position ? { ...n, position } : n
+    }))
+    refit()
   })
-  moved.value = new Map([...moved.value, ...positions])
-  emit("update:nodes", current.value.nodes.map((n) => {
-    const position = positions.get(n.id)
-    return position ? { ...n, position } : n
-  }))
-  refit()
 }
 
 /** The graph as a clean SVG: boxes, wires and names, not a capture of the cards. */
@@ -1016,6 +1115,11 @@ async function exportPng(): Promise<Blob | null> {
   }
 }
 
+/** Stop standing a picked node's neighbours out. */
+function clearHighlight() {
+  focused.value = null
+}
+
 /** Replace the marquee selection, for a host driving it from a list. */
 function selectNodes(ids: string[]) {
   removeSelectedNodes(getSelectedNodes.value)
@@ -1026,7 +1130,11 @@ defineExpose({
   fitView: fitFramed,
   setViewport: applyViewport,
   focusNode,
+  focusEdge,
+  clearHighlight,
   searchNodes: (query: string) => findNodes(shown.value.nodes, query).map((n) => n.id),
+  searchEdges: (query: string) =>
+    findEdges(shown.value.edges.map((e) => ({ ...e, label: edgeLabelText(e) })), query).map((e) => e.id),
   autoLayout,
   exportSvg,
   exportPng,
@@ -1086,7 +1194,7 @@ defineExpose({
         @keydown.enter.prevent="nextMatch"
       />
       <p v-if="query.trim()" :class="ui.searchResults" data-part="searchResults" role="status">
-        {{ text.searchResults.replace("{n}", String(matches.length)) }}
+        {{ text.searchResults.replace("{n}", String(hitCount)) }}
       </p>
     </Panel>
     </Transition>

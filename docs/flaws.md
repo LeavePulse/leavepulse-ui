@@ -6,22 +6,6 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
-- **`LpTopologyCanvas` and its parts, found redrawing control-panel's
-  network map:**
-  - `LpWaypointEdge` does not declare Vue Flow's edge props, so Vue warns in
-    dev for every edge; the app falls back to plain beziers.
-  - The lane node takes the pointer, so an edge inside a lane cannot be
-    right-clicked; the app turns pointer events off on lanes by class.
-  - The canvas cancels `contextmenu` and has no node/edge menu prop, so
-    LpContextMenu cannot open on a node or edge; the app replays the event.
-  - The built-in search cannot be controlled (no v-model, no initial query)
-    and does not match edge labels, so a linkable `?q=` needs its own box.
-  - Neighbour highlight cannot be cleared from outside and stays on a node
-    that is no longer drawn.
-  - `layeredLayout` does not route long edges around nodes, and edge labels
-    are placed without avoiding each other, so where edges bunch their
-    labels overprint ("e wireguard e").
-
 - **The nightly Firefox and WebKit run is red on its own.** WebKit failed
   about 45 tests and Firefox about 12 every night. The biggest group, the
   page-error fixture catching WebKit's "ResizeObserver loop completed with
