@@ -971,7 +971,7 @@
     "type": "\"document\" | \"region\" | undefined",
     "required": false,
     "default": "\"document\"",
-    "description": "What scrolls. `\"document\"` (the default): the window, with the rail,\nheader and bottom bar sticky; a page that filled main with `h-full`\ngrows with its content now, so a page meant to fill the screen asks for\n`min-h-[calc(100dvh-4rem)]` or `fullBleed`. `\"region\"`: the shell is\nthe viewport and the page scrolls inside main. Read once: changing it\nremounts the page.\n\nA page's own sticky parts keep clear of the shell's with two variables\nset inside it: `--lp-shell-top`, how much of the window's top the shell\ncovers (the header, 0 while `headerCollapse` has it away, plus the\nsub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom\nbar). Both change as those do, and are 0px in `\"region\"` and on a\n`fullBleed` page, where nothing of the shell's lies over the page:\n`position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky\nlayers under `--z-sticky`, the shell's.\n\nA page that fills the window rather than growing with its content (a\nconsole, a map) sizes itself with two more: `--lp-page-height`, the\nheight left to the page (the dynamic viewport less the header, sub-page\nrow, banner and bottom bar, or the region's height), and\n`--lp-content-height`, the same inside the page's padding:\n`class=\"h-(--lp-content-height)\"`. Inside LpPage, `--lp-body-height` is\nwhat is left under its header, tabs and toolbar.",
+    "description": "What scrolls. `\"document\"` (the default): the window, with the rail,\nheader and bottom bar sticky; a page that filled main with `h-full`\ngrows with its content now, so a page meant to fill the screen asks for\n`min-h-[calc(100dvh-4rem)]` or `fullBleed`. `\"region\"`: the shell is\nthe viewport and the page scrolls inside main. Read once: changing it\nremounts the page. In `\"region\"` the window never overscrolls (no glow\nor stretch on html and body, the root carries `data-scroll=\"region\"`),\nthe region contains its own overscroll, and a page that fits is no\nscroller at all, so a phone's WebView plays nothing on it.\n\nA page's own sticky parts keep clear of the shell's with two variables\nset inside it: `--lp-shell-top`, how much of the window's top the shell\ncovers (the header, 0 while `headerCollapse` has it away, plus the\nsub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom\nbar). Both change as those do, and are 0px in `\"region\"` and on a\n`fullBleed` page, where nothing of the shell's lies over the page:\n`position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky\nlayers under `--z-sticky`, the shell's.\n\nA page that fills the window rather than growing with its content (a\nconsole, a map) sizes itself with two more: `--lp-page-height`, the\nheight left to the page (the dynamic viewport less the header, sub-page\nrow, banner and bottom bar, or the region's height), and\n`--lp-content-height`, the same inside the page's padding:\n`class=\"h-(--lp-content-height)\"`. Inside LpPage, `--lp-body-height` is\nwhat is left under its header, tabs and toolbar.",
     "choices": [
      "document",
      "region"
@@ -1120,7 +1120,7 @@
     "name": "pullFrom",
     "type": "PullFrom | undefined",
     "required": false,
-    "description": "Where a pull that opens the phone drawer may start: `\"edge\"` (the\ndefault) or `\"anywhere\"`, recommended on Android, whose Back gesture owns\nthe screen's edge. Forwarded to LpSidebar's drawer; see LpDrawer."
+    "description": "Where a pull that opens the phone drawer may start: `\"edge\"` (the\ndefault), `\"anywhere\"`, recommended on Android, whose Back gesture owns\nthe screen's edge, or `\"off\"` for no pull at all (an app that moves by\nits bottom bar). Forwarded to LpSidebar's drawer; see LpDrawer."
    },
    {
     "name": "asideBreakpoint",
@@ -6819,7 +6819,7 @@
     "type": "PullFrom | undefined",
     "required": false,
     "default": "\"edge\"",
-    "description": "Where the `edgeOpen` pull may start. `\"edge\"`: within `edgeSize` of the\nscreen edge. Android's gesture navigation owns that edge, and a swipe\nstarting there is the system's Back, not the drawer. `\"anywhere\"`\n(recommended on Android): a clearly sideways pan from any point of the\npage, except on something that moves sideways itself (a carousel, a\nscrolling row, a slider, a swipe deck, a field) or inside\n`[data-lp-no-edge-pull]`, and never while the page is still scrolling.\nBoth start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right`\n(0 unless a native wrapper sets them to the system's strip)."
+    "description": "Where the `edgeOpen` pull may start. `\"edge\"`: within `edgeSize` of the\nscreen edge. Android's gesture navigation owns that edge, and a swipe\nstarting there is the system's Back, not the drawer. `\"anywhere\"`\n(recommended on Android): a clearly sideways pan from any point of the\npage, except on something that moves sideways itself (a carousel, a\nscrolling row, a slider, a swipe deck, a field) or inside\n`[data-lp-no-edge-pull]`, and never while the page is still scrolling.\nBoth start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right`\n(0 unless a native wrapper sets them to the system's strip). `\"off\"`:\nno pull opens the drawer, whatever `edgeOpen` says (a phone app that\nmoves by its bottom bar alone)."
    },
    {
     "name": "edgeBreakpoint",
@@ -19165,7 +19165,7 @@
     "name": "pullFrom",
     "type": "PullFrom | undefined",
     "required": false,
-    "description": "Where that pull may start: the edge, or anywhere on the page (Android); see LpDrawer's `pullFrom`."
+    "description": "Where that pull may start: the edge, anywhere on the page (Android), or `\"off\"` for none; see LpDrawer's `pullFrom`."
    },
    {
     "name": "divider",
@@ -20497,10 +20497,10 @@
    },
    {
     "name": "width",
-    "type": "number | undefined",
+    "type": "number | \"full\" | undefined",
     "required": false,
     "default": "84",
-    "description": "Rendered size in px. The path scales to it; stroke width does not."
+    "description": "Rendered width in px. The path scales to it; stroke width does not.\n`\"full\"` fills the parent's width instead, measured, so the dot and the\nbars keep their shape at any width."
    },
    {
     "name": "height",

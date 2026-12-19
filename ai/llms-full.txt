@@ -567,7 +567,7 @@ Props:
 - ui?: Partial<Record<AppShellPart, string>> — Classes for the shell's parts: root, rail, header, title, actions, nav (the header's links in `topbar`), page (the page's box: its width, `mx-auto w-full max-w-6xl` by default, and padding) and aside (its width above all).
 - fullBleed?: boolean — Full-bleed main: render the page slot directly into main with NO scroll-area wrapper and NO padding, so the page owns the whole region (for a canvas / map / graph that fills the viewport and pans internally).
 - bare?: boolean — The page takes the whole window: no rail, header, row of sub-pages, bottom bar or aside, for onboarding, sign-in, a pairing or QR screen, a full-screen editor. The page keeps clear of the safe area on every side. Switched, the chrome slides off its edges and fades, and back; nothing is remounted. The shell does not read the router: pass it from the route, `:bare="!!route.meta.bare"`. With `fullBleed` the page also loses its padding.
-- scroll?: "document" | "region" = "document" — What scrolls. `"document"` (the default): the window, with the rail, header and bottom bar sticky; a page that filled main with `h-full` grows with its content now, so a page meant to fill the screen asks for `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is the viewport and the page scrolls inside main. Read once: changing it remounts the page. A page's own sticky parts keep clear of the shell's with two variables set inside it: `--lp-shell-top`, how much of the window's top the shell covers (the header, 0 while `headerCollapse` has it away, plus the sub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom bar). Both change as those do, and are 0px in `"region"` and on a `fullBleed` page, where nothing of the shell's lies over the page: `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky layers under `--z-sticky`, the shell's. A page that fills the window rather than growing with its content (a console, a map) sizes itself with two more: `--lp-page-height`, the height left to the page (the dynamic viewport less the header, sub-page row, banner and bottom bar, or the region's height), and `--lp-content-height`, the same inside the page's padding: `class="h-(--lp-content-height)"`. Inside LpPage, `--lp-body-height` is what is left under its header, tabs and toolbar.
+- scroll?: "document" | "region" = "document" — What scrolls. `"document"` (the default): the window, with the rail, header and bottom bar sticky; a page that filled main with `h-full` grows with its content now, so a page meant to fill the screen asks for `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is the viewport and the page scrolls inside main. Read once: changing it remounts the page. In `"region"` the window never overscrolls (no glow or stretch on html and body, the root carries `data-scroll="region"`), the region contains its own overscroll, and a page that fits is no scroller at all, so a phone's WebView plays nothing on it. A page's own sticky parts keep clear of the shell's with two variables set inside it: `--lp-shell-top`, how much of the window's top the shell covers (the header, 0 while `headerCollapse` has it away, plus the sub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom bar). Both change as those do, and are 0px in `"region"` and on a `fullBleed` page, where nothing of the shell's lies over the page: `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky layers under `--z-sticky`, the shell's. A page that fills the window rather than growing with its content (a console, a map) sizes itself with two more: `--lp-page-height`, the height left to the page (the dynamic viewport less the header, sub-page row, banner and bottom bar, or the region's height), and `--lp-content-height`, the same inside the page's padding: `class="h-(--lp-content-height)"`. Inside LpPage, `--lp-body-height` is what is left under its header, tabs and toolbar.
 - pageScrollbar?: boolean = true — While the document scrolls, draw the kit's overlay bar for it (LpPageScrollbar) under the header and above the bottom bar, in place of the browser's, which takes width from the page. `false` keeps the browser's. Where the browser's bars float anyway (phones) it draws none.
 - loading?: boolean — Loading skeleton for the nav.
 - labels?: Partial<AppShellLabels> — Text overrides: the burger's name and the skip link.
@@ -591,7 +591,7 @@ Props:
 - density?: ShellDensity — How tight the page sits in main. Unset keeps the shell's own padding.
 - pageTransition?: boolean — A new `path` fades the page and the header's title and actions in as one, on the same clock, so actions arriving by teleport do not land apart from their page. Nothing is remounted. Skipped under reduced motion.
 - safeArea?: boolean — Keep the header and the page's end clear of a notch and a home bar (`viewport-fit=cover`). The bottom bar always does.
-- pullFrom?: PullFrom — Where a pull that opens the phone drawer may start: `"edge"` (the default) or `"anywhere"`, recommended on Android, whose Back gesture owns the screen's edge. Forwarded to LpSidebar's drawer; see LpDrawer.
+- pullFrom?: PullFrom — Where a pull that opens the phone drawer may start: `"edge"` (the default), `"anywhere"`, recommended on Android, whose Back gesture owns the screen's edge, or `"off"` for no pull at all (an app that moves by its bottom bar). Forwarded to LpSidebar's drawer; see LpDrawer.
 - asideBreakpoint?: NavBreakpoint — Tailwind breakpoint below which the #aside region is hidden. Defaults to `mobileBreakpoint`.
 - adaptiveNav?: AdaptiveNav — One model for the navigation across widths; see `NavMode`. Below `mobileBreakpoint` it is `bottomNav` or the drawer, as ever; this adds the fold to icons in between and the row of sub-pages where the rail is gone. A `compact` the app controls wins, and a person folding the rail by hand holds until the width crosses into another mode.
 - nativeMenu?: NativeMenuPolicy — How far the browser's own right-click menu gets through; see `NativeMenuPolicy`. Unset: `lpConfig({ nativeMenu })`, else "allow" (nothing changes). "fallback" and "off" mount LpPageMenu: Back, Forward, Reload, Copy page link and `pageMenuItems` where nothing else has a menu. "off" is for an app embedded in another (a Discord activity).
@@ -3446,7 +3446,7 @@ Props:
 - noDragControls?: boolean = true — Auto-tag interactive descendants (input, textarea, select, button, links, [contenteditable]) with data-vaul-no-drag so a drag can't start on them — you can select text / use controls without dragging the drawer. On by default; the drawer still drags from empty space, the handle and header.
 - noDragContent?: boolean — Mark the entire body as non-draggable: the drawer then only drags from the handle/header. Stronger than noDragControls — use for form-heavy drawers.
 - edgeOpen?: boolean — Open by dragging in from the screen edge (Discord-style). A touch that starts within `edgeSize` of the edge and travels inward drags a preview of the panel (with its content) under the finger; a release past `edgeOpenThreshold`, or a quick flick, opens the drawer. Nothing is laid over the edge, so taps there still reach the page. Left/right drawers only.
-- pullFrom?: PullFrom = "edge" — Where the `edgeOpen` pull may start. `"edge"`: within `edgeSize` of the screen edge. Android's gesture navigation owns that edge, and a swipe starting there is the system's Back, not the drawer. `"anywhere"` (recommended on Android): a clearly sideways pan from any point of the page, except on something that moves sideways itself (a carousel, a scrolling row, a slider, a swipe deck, a field) or inside `[data-lp-no-edge-pull]`, and never while the page is still scrolling. Both start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right` (0 unless a native wrapper sets them to the system's strip).
+- pullFrom?: PullFrom = "edge" — Where the `edgeOpen` pull may start. `"edge"`: within `edgeSize` of the screen edge. Android's gesture navigation owns that edge, and a swipe starting there is the system's Back, not the drawer. `"anywhere"` (recommended on Android): a clearly sideways pan from any point of the page, except on something that moves sideways itself (a carousel, a scrolling row, a slider, a swipe deck, a field) or inside `[data-lp-no-edge-pull]`, and never while the page is still scrolling. Both start past `--lp-gesture-inset-left` / `--lp-gesture-inset-right` (0 unless a native wrapper sets them to the system's strip). `"off"`: no pull opens the drawer, whatever `edgeOpen` says (a phone app that moves by its bottom bar alone).
 - edgeBreakpoint?: "md" | "sm" | "lg" | "xl" — Tailwind breakpoint at and above which the edge pull is ignored. Pass the same breakpoint at which the host switches to the drawer (LpSidebar does), so a wide touch screen with the rail visible doesn't pull it too.
 - edgeSize?: number = 72 — Distance (px) from the edge within which a touch can start a pull, counted from the end of the system's gesture strip (`--lp-gesture-inset-left` / `-right`). Wide enough to start a thumb's width in; on Android the system's Back may still take a pull this close to the edge, which is what `pullFrom="anywhere"` is for.
 - edgeOpenThreshold?: number = 0.3 — Fraction (0–1) of the panel width the pull must reach to open on release.
@@ -10621,7 +10621,7 @@ Props:
 - open?: boolean — Drawer open state on mobile (v-model:open). Only used when `responsive`.
 - mobileBreakpoint?: "md" | "sm" | "lg" | "xl" = "md" — Tailwind breakpoint below which the drawer takes over.
 - edgeOpen?: boolean — Let a pull from the left screen edge drag the mobile drawer open.
-- pullFrom?: PullFrom — Where that pull may start: the edge, or anywhere on the page (Android); see LpDrawer's `pullFrom`.
+- pullFrom?: PullFrom — Where that pull may start: the edge, anywhere on the page (Android), or `"off"` for none; see LpDrawer's `pullFrom`.
 - divider?: boolean = true — Draw a hairline rule between the #header (logo) and the nav. On by default — it visually anchors the brand above the items. Pass false for a flush, header-less look.
 - variant?: "panel" | "rail" = "rail" — Where this nav lives. `rail` is the app shell's edge: one hairline on the inner side, square corners, the raised shell background. `panel` is a nav that sits inside a page next to the content it drives — a settings index, a table picker. It is a card: boxed on all four sides and rounded. Without it the rail's single border reads as a stray line down the middle of the page, and a consumer cannot cancel it with a class of their own.
 - side?: "left" | "right" — The side of the page it stands on: its border, its resize edge and its phone drawer follow.
@@ -11537,10 +11537,17 @@ both.
 
   <LpSparkline :data="cpu" />
   <LpSparkline :data="load" area tone="danger" :width="72" />
+  <LpSparkline :data="traffic" area width="full" :height="48" />
+
+`width="full"` is the one exception to measuring nothing: the line fills its
+parent's width, for a card or a panel whose width is not known up front. The
+svg measures itself (useResizeObserver) and lays the path out in real pixels,
+so the end dot stays round and bars keep their gaps at any width; before the
+first measure (a server render) the viewBox stretches to fit instead.
 
 Props:
 - data: (number | null)[] — Oldest → newest. `null` breaks the line, as in LpChart.
-- width?: number = 84 — Rendered size in px. The path scales to it; stroke width does not.
+- width?: number | "full" = 84 — Rendered width in px. The path scales to it; stroke width does not. `"full"` fills the parent's width instead, measured, so the dot and the bars keep their shape at any width.
 - height?: number = 24
 - color?: string — Any CSS colour. Defaults to the brand token.
 - tone?: ToneName = "brand" — Named theme tones, for callers that don't want to spell a var().
@@ -11579,6 +11586,12 @@ Example (Sparkline):
         <LpSparkline :data="errors" tone="danger" :width="96" :loading="loading" />
       </template>
     </LpStat>
+  </div>
+
+  <!-- Full width: the card decides how wide the trend is. -->
+  <div class="flex flex-col gap-2 rounded-card border border-line p-4">
+    <div class="flex items-baseline justify-between text-sm"><span class="text-muted">Traffic, last hour</span><span class="font-mono tabular-nums text-ink">48 MB/s</span></div>
+    <LpSparkline :data="revenue" width="full" :height="48" area show-last :loading="loading" />
   </div>
 
   <!-- In a list: one row per machine, the trend inline with the number. -->
