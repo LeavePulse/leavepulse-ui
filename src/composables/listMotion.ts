@@ -1,3 +1,4 @@
+import { animateOnce } from "./animateOnce"
 import { durationToken, easingToken, prefersReducedMotion } from "./easing"
 
 /*
@@ -15,7 +16,8 @@ export function rowIn(el: Element, done: () => void): void {
   const row = el as HTMLElement
   if (prefersReducedMotion(row.ownerDocument.defaultView ?? undefined)) return done()
   const h = row.offsetHeight
-  row.animate(
+  animateOnce(
+    row,
     [
       { height: "0px", opacity: 0, transform: "translateY(-4px)", overflow: "hidden" },
       { height: `${h}px`, opacity: 1, transform: "none", overflow: "hidden" },
@@ -32,7 +34,8 @@ export function rowOut(el: Element, done: () => void): void {
   // a negative margin the size of the gap takes it back over the same time.
   const parent = row.parentElement
   const gap = parent ? parseFloat(row.ownerDocument.defaultView!.getComputedStyle(parent).rowGap) || 0 : 0
-  row.animate(
+  animateOnce(
+    row,
     [
       { height: `${h}px`, opacity: 1, overflow: "hidden" },
       { height: "0px", opacity: 0, overflow: "hidden", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: gap ? `${-gap}px` : "0px" },

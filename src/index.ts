@@ -1021,6 +1021,7 @@ export { default as LpTimeScrubber, type TimeScrubberLabels, type TimeScrubberPa
 export { parseTimeOfDay, formatTimeOfDay, displayTimeOfDay } from "./components/timeOfDay"
 export { default as LpThinkingTrace, type ThinkingStep, type ThinkingTraceLabels } from "./components/LpThinkingTrace.vue"
 export { sheenOnce } from "./composables/sheen"
+export { animateOnce, cancelRunning } from "./composables/animateOnce"
 export { springEasing } from "./composables/useSpring"
 export {
   default as LpSelectionActions,

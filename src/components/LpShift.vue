@@ -37,6 +37,7 @@ export type ShiftPart = "root"
  */
 import { isElement, isHTMLElement, nodeWindow } from "../composables/useView"
 import { computed, onBeforeUnmount, onUpdated, watch } from "vue"
+import { animateOnce, cancelRunning } from "../composables/animateOnce"
 import { prefersReducedMotion } from "../composables/easing"
 import { useShift, type ShiftAxis } from "../composables/useShift"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -117,6 +118,7 @@ const MOVE_MS = 160
 const EASE = "cubic-bezier(0.2, 0, 0, 1)"
 const SVG_NS = "http://www.w3.org/2000/svg"
 const GHOST = "data-lp-shift-ghost"
+const GLIDE = "lp-shift-glide"
 
 interface Seen {
   width: number
@@ -211,21 +213,22 @@ function ghost(box: HTMLElement, node: Element) {
   const origin = copy.getBoundingClientRect()
   copy.style.left = `${at.x - origin.left}px`
   copy.style.top = `${at.y - origin.top}px`
-  copy
-    .animate(
-      [
-        { opacity: 1, transform: "none", filter: "blur(0)" },
-        { opacity: 0, transform: `translateX(${offset()}px) scale(0.96)`, filter: "blur(2px)" },
-      ],
-      { duration: PRESENCE_MS, easing: EASE },
-    )
+  animateOnce(
+    copy,
+    [
+      { opacity: 1, transform: "none", filter: "blur(0)" },
+      { opacity: 0, transform: `translateX(${offset()}px) scale(0.96)`, filter: "blur(2px)" },
+    ],
+    { duration: PRESENCE_MS, easing: EASE, fill: "forwards" },
+  )
     .finished.catch(() => undefined)
     .finally(() => copy.remove())
 }
 
 function arrive(node: Element) {
   if (!isHTMLElement(node) || node.hasAttribute(GHOST) || !inFlow(node)) return
-  node.animate(
+  animateOnce(
+    node,
     [
       { opacity: 0, transform: `translateX(${offset()}px) scale(0.96)`, filter: "blur(2px)" },
       { opacity: 1, transform: "none", filter: "blur(0)" },
@@ -237,11 +240,14 @@ function arrive(node: Element) {
 function glide(node: Element) {
   const was = seen.get(node)
   if (!was || !isHTMLElement(node)) return
+  // A glide still running would be part of the measurement: the new one
+  // starts from where the element was last seen at rest, not mid-flight.
+  cancelRunning(node, GLIDE)
   const now = node.getBoundingClientRect()
   const dx = was.x - now.left
   const dy = was.y - now.top
   if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return
-  node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: MOVE_MS, easing: EASE })
+  animateOnce(node, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: MOVE_MS, easing: EASE }, GLIDE)
 }
 
 watch(
