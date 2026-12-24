@@ -9,12 +9,40 @@ test("a combo chart draws bars for one series and a line for another", async ({ 
 })
 
 test("bar list ranks largest first, cuts the tail, and selects a row", async ({ page }) => {
-  const rows = page.locator("[data-lp-bar-list] [data-part=row]")
+  const rows = page.locator("[data-lp-bar-list]").first().locator("[data-part=row]")
   await expect(rows).toHaveCount(2)
   await expect(rows.first()).toContainText("Big")
-  await expect(page.locator("[data-lp-bar-list]")).toContainText("+1")
+  await expect(page.locator("[data-lp-bar-list]").first()).toContainText("+1")
   await page.getByRole("button", { name: "Mid, 5" }).click()
   await expect(page.getByTestId("picked")).toHaveText("Mid")
+})
+
+test("the line look puts a thin bar under the name, its hint and the figures", async ({ page }) => {
+  const list = page.getByTestId("lined")
+  const row = page.getByRole("button", { name: "Mira, 20, 50%, 8 guests on average" })
+  await expect(row).toContainText("1")
+  await expect(row.locator("[data-part=avatar]")).toBeVisible()
+  const bars = list.locator("[data-part=bar]")
+  await expect.poll(async () => {
+    const [first, second] = [await bars.nth(0).boundingBox(), await bars.nth(1).boundingBox()]
+    return Math.round((second!.width / first!.width) * 100)
+  }).toBe(50)
+  await row.click()
+  await expect(page.getByTestId("picked")).toHaveText("Mira")
+})
+
+test("columns fill down, as many as the list's own width holds", async ({ page }) => {
+  const rows = page.getByTestId("lined").locator("[data-part=row]")
+  const [first, second, last] = [await rows.nth(0).boundingBox(), await rows.nth(1).boundingBox(), await rows.nth(3).boundingBox()]
+  expect(second!.x).toBe(first!.x)
+  expect(second!.y).toBeGreaterThan(first!.y)
+  expect(last!.x).toBeGreaterThan(first!.x + first!.width)
+
+  const narrow = page.getByTestId("lined-narrow")
+  await narrow.getByRole("button", { name: "+1" }).click()
+  const [a, b] = [await narrow.locator("[data-part=row]").nth(0).boundingBox(), await narrow.locator("[data-part=row]").nth(1).boundingBox()]
+  expect(b!.x).toBe(a!.x)
+  expect(await narrow.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
 test("category bar is a meter naming the band the value is in", async ({ page }) => {

@@ -1925,6 +1925,29 @@
     "description": "Each row's share of the total, as a percentage beside the value."
    },
    {
+    "name": "look",
+    "type": "\"fill\" | \"line\" | undefined",
+    "required": false,
+    "default": "\"fill\"",
+    "description": "`fill` (default): the bar behind the name. `line`: a thin bar under the name, its `hint` and the figures.",
+    "choices": [
+     "fill",
+     "line"
+    ]
+   },
+   {
+    "name": "columns",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Up to this many columns, as many as fit the list's own width (each at least 16rem)."
+   },
+   {
+    "name": "rank",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Numbers the rows by their place in the list."
+   },
+   {
     "name": "labels",
     "type": "Partial<BarListLabels> | undefined",
     "required": false
@@ -1933,7 +1956,7 @@
     "name": "ui",
     "type": "Partial<Record<BarListPart, string>> | undefined",
     "required": false,
-    "description": "Classes per part: root (the list), row, label (the box with the bar and\nthe name; a link or button when the row is one), bar (the fill), image,\nicon, name, value (the figures at the end), share (the percentage),\namount (the value itself), more (the \"+N more\" button)."
+    "description": "Classes per part: root (the list), row, label (the box with the bar and\nthe name; a link or button when the row is one), bar (the fill), image,\nicon, name, value (the figures at the end), share (the percentage),\namount (the value itself), more (the \"+N more\" button), rank (the\nplace), avatar; and in the line look body (the text and its bar), line\n(name and figures), hint, track (the rail under the bar)."
    }
   ],
   "events": [],
@@ -1956,7 +1979,13 @@
     "value",
     "share",
     "amount",
-    "more"
+    "more",
+    "rank",
+    "avatar",
+    "body",
+    "line",
+    "hint",
+    "track"
    ]
   }
  },

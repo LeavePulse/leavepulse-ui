@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The bar list's parts, for its `ui` prop, `lpConfig({ ui: { barList } })` and `[data-part]` CSS. */
-export type BarListPart = "root" | "row" | "label" | "bar" | "image" | "icon" | "name" | "value" | "share" | "amount" | "more"
+export type BarListPart = "root" | "row" | "label" | "bar" | "image" | "icon" | "name" | "value" | "share" | "amount" | "more" | "rank" | "avatar" | "body" | "line" | "hint" | "track"
 
 /** Wording of LpBarList. */
 export type BarListLabels = { more: string; less: string }
@@ -19,6 +19,16 @@ export interface BarListItem<D = unknown> {
   /** Iconify name or a picture shown before the name. */
   icon?: string
   image?: string
+  /**
+   * A person or a server: an avatar before the name. A picture's URL, or
+   * `true` for initials (an identicon with `identicon`). Wins over `image`
+   * and `icon`; `look="line"` draws it large enough to know a face by.
+   */
+  avatar?: string | true
+  /** Seed of the identicon drawn while there is no picture (an id outlives a rename). */
+  identicon?: string
+  /** A quiet line under the name, in `look="line"`: "8 guests on average, 12 h". */
+  hint?: string
   /** Makes the row a link. */
   href?: string
   /** The bar's colour (any CSS colour or a tone name); defaults to the list's. */
@@ -41,6 +51,11 @@ export interface BarListItem<D = unknown> {
  *   draws a second figure of the app's own. The value column fits its text.
  * - A list to a screen reader, each row "name, value". Rows with `href` are
  *   links; `@select` makes them buttons instead.
+ * - `look="line"` for people and things worth reading about: an avatar or an
+ *   icon, the name with its figure, a `hint` line, and a thin bar under them.
+ *   The fill look compares lengths; this one is read row by row.
+ * - `columns` lays a long ranking out in up to that many columns, as many as
+ *   fit the list's own width, read down each column. `rank` numbers the rows.
  * - Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
  *   a row a right-click menu; a plain row then becomes a Tab stop, so
  *   Shift+F10 / the menu key open it from the keyboard.
@@ -53,6 +68,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import LpAvatar from "./LpAvatar.vue"
 import LpIcon from "./LpIcon.vue"
 import { toneColor } from "./tone"
 import { formatNumber } from "./format"
@@ -69,16 +85,24 @@ const props = withDefaults(
     itemMenu?: (item: BarListItem) => ContextMenuItemDef[]
     /** Each row's share of the total, as a percentage beside the value. */
     share?: boolean
+    /** `fill` (default): the bar behind the name. `line`: a thin bar under the name, its `hint` and the figures. */
+    look?: "fill" | "line"
+    /** Up to this many columns, as many as fit the list's own width (each at least 16rem). */
+    columns?: number
+    /** Numbers the rows by their place in the list. */
+    rank?: boolean
     labels?: Partial<BarListLabels>
     /**
      * Classes per part: root (the list), row, label (the box with the bar and
      * the name; a link or button when the row is one), bar (the fill), image,
      * icon, name, value (the figures at the end), share (the percentage),
-     * amount (the value itself), more (the "+N more" button).
+     * amount (the value itself), more (the "+N more" button), rank (the
+     * place), avatar; and in the line look body (the text and its bar), line
+     * (name and figures), hint, track (the rail under the bar).
      */
     ui?: UiOverrides<BarListPart>
   }>(),
-  { sort: "desc", tone: "brand" },
+  { sort: "desc", tone: "brand", look: "fill" },
 )
 
 const sorted = computed(() => {
@@ -109,19 +133,40 @@ const colorOf = (item: BarListItem) => toneColor(item.color ?? props.tone)
 const grown = ref(false)
 onMounted(() => requestAnimationFrame(() => (grown.value = true)))
 
+const barStyle = (item: BarListItem, index: number) => ({
+  width: grown.value ? `${(Math.max(0, item.value) / max.value) * 100}%` : "0%",
+  background: colorOf(item),
+  transitionDelay: `${index * 30}ms`,
+})
+const lined = computed(() => props.look === "line")
+const pressable = (item: BarListItem) => Boolean(item.href || props.onSelect)
+const spread = computed(() => (props.columns ?? 1) > 1)
+const describe = (item: BarListItem) =>
+  [item.name, fmt(item.value), props.share && pct(item), lined.value && item.hint].filter(Boolean).join(", ")
+
 const ui = useUi<BarListPart>(
   "barList",
   () => ({
-    root: "m-0 flex list-none flex-col gap-1.5 p-0",
-    row: "flex items-center gap-3 text-sm",
-    label: "relative flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-inner px-2 text-start text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    bar: "absolute inset-y-0 start-0 rounded-inner opacity-20 transition-[width] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none",
+    root: `m-0 list-none p-0 ${spread.value ? "gap-x-8" : lined.value ? "flex flex-col gap-1" : "flex flex-col gap-1.5"}`,
+    row: `flex items-center gap-3 text-sm ${spread.value ? `break-inside-avoid ${lined.value ? "pb-1" : "pb-1.5"}` : ""}`,
+    label: `relative flex min-w-0 flex-1 items-center text-start text-ink outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+      lined.value ? "gap-3 rounded-field px-2 py-2" : "h-8 gap-2 overflow-hidden rounded-inner px-2"
+    }`,
+    bar: `transition-[width] duration-[var(--duration-slow)] ease-[var(--ease-settle)] motion-reduce:transition-none ${
+      lined.value ? "block h-full rounded-pill" : "absolute inset-y-0 start-0 rounded-inner opacity-20"
+    }`,
     image: "relative size-4 shrink-0 rounded-full object-cover",
     icon: "relative shrink-0 text-muted",
-    name: "relative truncate",
-    value: "flex min-w-16 shrink-0 items-baseline justify-end gap-2 text-end tabular-nums",
+    name: lined.value ? "min-w-0 flex-1 truncate font-medium" : "relative truncate",
+    rank: `relative shrink-0 text-end text-xs text-muted tabular-nums ${props.items.length > 9 ? "w-4" : "w-2.5"}`,
+    avatar: "relative shrink-0",
+    body: "flex min-w-0 flex-1 flex-col gap-1",
+    line: "flex min-w-0 items-baseline gap-3",
+    hint: "truncate text-xs text-muted",
+    track: "mt-0.5 block h-1 overflow-hidden rounded-pill bg-surface-soft",
+    value: `flex shrink-0 items-baseline justify-end gap-2 text-end tabular-nums ${lined.value ? "" : "min-w-16"}`,
     share: "text-xs text-muted",
-    amount: "text-muted-strong",
+    amount: lined.value ? "font-medium text-ink" : "text-muted-strong",
     more: "rounded-inner px-2 py-0.5 text-xs text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
   }),
   () => props.ui,
@@ -130,7 +175,7 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.roo
 </script>
 
 <template>
-  <ul v-bind="restAttrs" :class="rootClass" data-lp-bar-list data-part="root">
+  <ul v-bind="restAttrs" :class="rootClass" :style="spread ? { columns: `16rem ${columns}` } : undefined" :data-look="look" data-lp-bar-list data-part="root">
     <!-- A plain row (no link, no @select) with an item menu is a Tab stop, as
          LpTimeline's events are, so Shift+F10 / the menu key reach its menu. -->
     <LpContextMenu v-for="(item, i) in shown" :key="item.id ?? item.name + i" :items="menus[i]!" :title="item.name">
@@ -141,29 +186,49 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.roo
         :type="!item.href && onSelect ? 'button' : undefined"
         :tabindex="!item.href && !onSelect && menus[i]!.length ? 0 : undefined"
         :role="!item.href && !onSelect && menus[i]!.length ? 'group' : undefined"
-        :class="[ui.label, item.href || onSelect ? 'hover:bg-ink/[0.04]' : '']"
+        :class="[ui.label, pressable(item) ? 'hover:bg-ink/[0.04]' : '']"
         data-part="label"
-        :aria-label="`${item.name}, ${fmt(item.value)}${share ? `, ${pct(item)}` : ''}`"
+        :aria-label="describe(item)"
         @click="!item.href && onSelect?.(item)"
       >
-        <span
-          :class="ui.bar"
-          :style="{ width: grown ? `${(Math.max(0, item.value) / max) * 100}%` : '0%', background: colorOf(item), transitionDelay: `${i * 30}ms` }"
+        <span v-if="!lined" :class="ui.bar" :style="barStyle(item, i)" aria-hidden="true" data-part="bar" />
+        <span v-if="rank" :class="ui.rank" aria-hidden="true" data-part="rank">{{ i + 1 }}</span>
+        <LpAvatar
+          v-if="item.avatar"
+          :src="item.avatar === true ? undefined : item.avatar"
+          :alt="item.name"
+          :identicon="item.identicon"
+          :pixel-size="lined ? 32 : 18"
+          :class="ui.avatar"
           aria-hidden="true"
-          data-part="bar"
+          data-part="avatar"
         />
-        <img v-if="item.image" :src="item.image" alt="" :class="ui.image" data-part="image" />
-        <LpIcon v-else-if="item.icon" :name="item.icon" :size="14" :class="ui.icon" data-part="icon" />
-        <span :class="ui.name" data-part="name">{{ item.name }}</span>
+        <img v-else-if="item.image" :src="item.image" alt="" :class="ui.image" data-part="image" />
+        <LpIcon v-else-if="item.icon" :name="item.icon" :size="lined ? 18 : 14" :class="ui.icon" data-part="icon" />
+        <span v-if="lined" :class="ui.body" data-part="body">
+          <span :class="ui.line" data-part="line">
+            <span :class="ui.name" data-part="name">{{ item.name }}</span>
+            <span :class="ui.value" aria-hidden="true" data-part="value">
+              <slot name="meta" :item="item" :share="shareOf(item)" />
+              <span v-if="share" :class="ui.share" data-part="share">{{ pct(item) }}</span>
+              <span :class="ui.amount" data-part="amount">{{ fmt(item.value) }}</span>
+            </span>
+          </span>
+          <span v-if="item.hint" :class="ui.hint" data-part="hint">{{ item.hint }}</span>
+          <span :class="ui.track" aria-hidden="true" data-part="track">
+            <span :class="ui.bar" :style="barStyle(item, i)" data-part="bar" />
+          </span>
+        </span>
+        <span v-else :class="ui.name" data-part="name">{{ item.name }}</span>
       </component>
-      <span :class="ui.value" aria-hidden="true" data-part="value">
+      <span v-if="!lined" :class="ui.value" aria-hidden="true" data-part="value">
         <slot name="meta" :item="item" :share="shareOf(item)" />
         <span v-if="share" :class="ui.share" data-part="share">{{ pct(item) }}</span>
         <span :class="ui.amount" data-part="amount">{{ fmt(item.value) }}</span>
       </span>
     </li>
     </LpContextMenu>
-    <li v-if="rest > 0">
+    <li v-if="rest > 0" :class="spread && '[column-span:all]'">
       <button
         type="button"
         :class="ui.more"

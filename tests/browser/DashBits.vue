@@ -23,6 +23,18 @@ const picked = ref("")
       data-testid="stacked-combo"
     />
     <LpBarList :items="[{ name: 'Small', value: 1 }, { name: 'Big', value: 10 }, { name: 'Mid', value: 5 }]" :limit="2" @select="(i) => (picked = i.name)" />
+    <LpBarList
+      data-testid="lined"
+      look="line"
+      rank
+      share
+      :columns="2"
+      :items="[{ name: 'Mira', value: 20, avatar: true, hint: '8 guests on average' }, { name: 'Lex', value: 10, avatar: true, identicon: 'lex' }, { name: 'Oren', value: 6 }, { name: 'Ivo', value: 4 }]"
+      @select="(i) => (picked = i.name)"
+    />
+    <div style="width: 260px">
+      <LpBarList data-testid="lined-narrow" look="line" :columns="3" :limit="1" :items="[{ name: 'A rather long name that has to be cut', value: 2, avatar: true }, { name: 'B', value: 1 }]" />
+    </div>
     <p data-testid="picked">{{ picked }}</p>
     <LpCategoryBar :value="17" :bands="[{ to: 12, tone: 'danger', label: 'lagging' }, { to: 18, tone: 'warning', label: 'strained' }, { to: 20, tone: 'success', label: 'healthy' }]" label="TPS" />
     <LpDelta :value="-30" suffix=" ms" invert data-testid="delta-good" />
