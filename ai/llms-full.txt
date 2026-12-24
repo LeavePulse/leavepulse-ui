@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.134.1
+# @leavepulse/ui 0.135.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -893,6 +893,11 @@ the name on the bar and the figure at the end.
   draws a second figure of the app's own. The value column fits its text.
 - A list to a screen reader, each row "name, value". Rows with `href` are
   links; `@select` makes them buttons instead.
+- `look="line"` for people and things worth reading about: an avatar or an
+  icon, the name with its figure, a `hint` line, and a thin bar under them.
+  The fill look compares lengths; this one is read row by row.
+- `columns` lays a long ranking out in up to that many columns, as many as
+  fit the list's own width, read down each column. `rank` numbers the rows.
 - Bars grow in on mount (not under reduced motion). `itemMenu(item)` gives
   a row a right-click menu; a plain row then becomes a Tab stop, so
   Shift+F10 / the menu key open it from the keyboard.
@@ -906,19 +911,23 @@ Props:
 - onSelect?: ((item: BarListItem<unknown>) => void) — Listening makes the rows buttons (a prop, so the list can tell someone listens).
 - itemMenu?: ((item: BarListItem<unknown>) => ContextMenuItemDef[])
 - share?: boolean — Each row's share of the total, as a percentage beside the value.
+- look?: "fill" | "line" = "fill" — `fill` (default): the bar behind the name. `line`: a thin bar under the name, its `hint` and the figures.
+- columns?: number — Up to this many columns, as many as fit the list's own width (each at least 16rem).
+- rank?: boolean — Numbers the rows by their place in the list.
 - labels?: Partial<BarListLabels>
-- ui?: Partial<Record<BarListPart, string>> — Classes per part: root (the list), row, label (the box with the bar and the name; a link or button when the row is one), bar (the fill), image, icon, name, value (the figures at the end), share (the percentage), amount (the value itself), more (the "+N more" button).
+- ui?: Partial<Record<BarListPart, string>> — Classes per part: root (the list), row, label (the box with the bar and the name; a link or button when the row is one), bar (the fill), image, icon, name, value (the figures at the end), share (the percentage), amount (the value itself), more (the "+N more" button), rank (the place), avatar; and in the line look body (the text and its bar), line (name and figures), hint, track (the rail under the bar).
 
 Slots: #meta { item: BarListItem<unknown>; share: number; }
 
-Parts (`ui` prop, lpConfig({ ui: { barList } }), [data-part]): root, row, label, bar, image, icon, name, value, share, amount, more
+Parts (`ui` prop, lpConfig({ ui: { barList } }), [data-part]): root, row, label, bar, image, icon, name, value, share, amount, more, rank, avatar, body, line, hint, track
 
 Example (Bar list):
 ```vue
 <div class="grid w-[44rem] max-w-full gap-4 sm:grid-cols-2">
   <LpCard><p class="mb-3 text-sm font-semibold">Tick time by plugin</p><LpBarList :items="plugins" :format="(v) => v + ' ms'" :limit="5" tone="warning" @select="(i) => picked = i.name" /></LpCard>
   <LpCard><p class="mb-3 text-sm font-semibold">Playtime this week</p><LpBarList :items="players" :format="(v) => v + ' h'" /></LpCard>
-  <p class="text-xs text-muted">{{ picked ? 'Picked ' + picked : 'Click a plugin.' }}</p>
+  <LpCard class="sm:col-span-2"><p class="mb-3 text-sm font-semibold">Event hosts</p><LpBarList :items="hosts" look="line" rank :columns="2" @select="(i) => picked = i.name" /></LpCard>
+  <p class="text-xs text-muted">{{ picked ? 'Picked ' + picked : 'Click a plugin or a host.' }}</p>
 </div>
 ```
 
