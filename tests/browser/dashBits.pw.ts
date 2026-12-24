@@ -19,7 +19,7 @@ test("bar list ranks largest first, cuts the tail, and selects a row", async ({ 
 
 test("the line look puts a thin bar under the name, its hint and the figures", async ({ page }) => {
   const list = page.getByTestId("lined")
-  const row = page.getByRole("button", { name: "Mira, 20, 50%, 8 guests on average" })
+  const row = page.getByRole("button", { name: /^Mira\s+50%\s+20\s+8 guests on average$/ })
   await expect(row).toContainText("1")
   await expect(row.locator("[data-part=avatar]")).toBeVisible()
   const bars = list.locator("[data-part=bar]")

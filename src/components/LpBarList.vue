@@ -142,7 +142,7 @@ const lined = computed(() => props.look === "line")
 const pressable = (item: BarListItem) => Boolean(item.href || props.onSelect)
 const spread = computed(() => (props.columns ?? 1) > 1)
 const describe = (item: BarListItem) =>
-  [item.name, fmt(item.value), props.share && pct(item), lined.value && item.hint].filter(Boolean).join(", ")
+  [item.name, fmt(item.value), props.share && pct(item)].filter(Boolean).join(", ")
 
 const ui = useUi<BarListPart>(
   "barList",
@@ -188,7 +188,7 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.roo
         :role="!item.href && !onSelect && menus[i]!.length ? 'group' : undefined"
         :class="[ui.label, pressable(item) ? 'hover:bg-ink/[0.04]' : '']"
         data-part="label"
-        :aria-label="describe(item)"
+        :aria-label="lined ? undefined : describe(item)"
         @click="!item.href && onSelect?.(item)"
       >
         <span v-if="!lined" :class="ui.bar" :style="barStyle(item, i)" aria-hidden="true" data-part="bar" />
@@ -208,7 +208,7 @@ const { class: rootClass, attrs: restAttrs } = useMergedAttrs(() => ui.value.roo
         <span v-if="lined" :class="ui.body" data-part="body">
           <span :class="ui.line" data-part="line">
             <span :class="ui.name" data-part="name">{{ item.name }}</span>
-            <span :class="ui.value" aria-hidden="true" data-part="value">
+            <span :class="ui.value" data-part="value">
               <slot name="meta" :item="item" :share="shareOf(item)" />
               <span v-if="share" :class="ui.share" data-part="share">{{ pct(item) }}</span>
               <span :class="ui.amount" data-part="amount">{{ fmt(item.value) }}</span>
