@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.135.0
+# @leavepulse/ui 0.135.1
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -5399,8 +5399,8 @@ that asks for three things asks for none. `busy` runs the button's spinner
 while the action is under way; a changed `title` rolls over rather than
 cutting, so a live insight that recomputes reads as updated.
 
-In a narrow column (a side panel, a phone) the action drops under the text;
-the icon stays on the title's line at any width.
+In a narrow column (a side panel, a phone) the action drops under the text and
+keeps the text's left edge; the icon stays at the title's height at any width.
 
 Props:
 - title?: string — The conclusion, in one line.
