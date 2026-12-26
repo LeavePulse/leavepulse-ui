@@ -134,12 +134,12 @@ const ui = useUi<ActionBarPart>(
   () => ({
     root: "pointer-events-none fixed inset-x-0 bottom-0 flex justify-center transition-[translate] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none",
     panel: "lp-skin-panel pointer-events-auto flex items-center gap-3 border-solid bg-surface-overlay",
-    content: "flex w-full items-center gap-3",
+    content: "flex w-full items-center gap-x-3 gap-y-2.5 max-sm:has-[[data-part=actions]>:nth-child(2)]:flex-wrap",
     icon: "shrink-0",
-    body: "min-w-0 flex-1",
-    title: "truncate text-sm font-medium text-ink",
-    description: "truncate text-xs text-muted",
-    actions: "flex shrink-0 items-center gap-2",
+    body: "min-w-0 flex-1 max-sm:basis-0",
+    title: "truncate text-sm font-medium text-ink max-sm:whitespace-normal",
+    description: "truncate text-xs text-muted max-sm:whitespace-normal",
+    actions: "flex shrink-0 items-center gap-2 max-sm:has-[>:nth-child(2)]:w-full max-sm:has-[>:nth-child(2)]:flex-wrap max-sm:has-[>:nth-child(2)]:justify-end",
     close:
       "group -mr-1 flex size-8 shrink-0 items-center justify-center rounded-control text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
   }),

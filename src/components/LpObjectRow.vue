@@ -147,8 +147,9 @@ const slots = defineSlots<{
 
 const linkComponent = useLinkComponent()
 
-/* Without a menu the row is not wrapped at all: a context-menu root per row of a long list costs for nothing. */
-const Bare = defineComponent({ setup: (_, { slots: inner }) => () => inner.default?.() })
+/* Without a menu the row is not wrapped at all: a context-menu root per row of a long list costs for nothing.
+   The lone node is returned bare, not in a fragment, so the row has a real root: a TransitionGroup moves it and a directive lands on it. */
+const Bare = defineComponent({ setup: (_, { slots: inner }) => () => { const nodes = inner.default?.(); return nodes?.length === 1 ? nodes[0] : nodes } })
 const shell = computed(() => (props.menu ? LpContextMenu : Bare))
 const shellProps = computed(() => (props.menu ? { items: props.menu, title: props.menuTitle ?? props.title } : {}))
 

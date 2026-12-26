@@ -6,6 +6,12 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
+- **`LpMarkdown`'s `mention` warns in a consumer's dev build** when given a
+  RegExp: Vue's compiler knows no runtime type for RegExp, so the built prop
+  is declared Boolean only. It works; the console says "Expected Boolean, got
+  RegExp". The same goes for any prop typed `RegExp | false`. Fix: a prop shape
+  Vue can express, such as `{ pattern: RegExp } | false`.
+
 - **The nightly Firefox and WebKit run is red on its own.** WebKit does not
   start on the dev machine, so its ~45 nightly failures are still unseen
   beyond the `RESIZE_LOOP` group already ignored. Firefox was run locally
