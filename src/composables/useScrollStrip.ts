@@ -223,7 +223,8 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
 
   function onFocusin(e: FocusEvent) {
     const item = e.target
-    if (!isHTMLElement(item) || gesture.dragging.value) return
+    // The row itself taking focus (back from its menu) has nothing to bring into view.
+    if (!isHTMLElement(item) || item === el() || gesture.dragging.value) return
     try {
       if (!item.matches(":focus-visible")) return
     } catch {}

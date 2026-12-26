@@ -129,7 +129,10 @@ export function useScrollMemory(
   }
 
   // Re-applies a landing while the page below it keeps changing size.
-  function hold(land: () => void, settle = SETTLE_MS) {
+  // `alone`: any other scroll meanwhile is undone too. Firefox and Safari land an
+  // address with a hash themselves once the page has loaded, after us and under
+  // the header, with nothing resized to notice it by.
+  function hold(land: () => void, settle = SETTLE_MS, alone = false) {
     stopHold?.()
     const view = viewport()
     const content = view && (isDocument(view) ? view.ownerDocument.body : view.firstElementChild)
@@ -137,13 +140,16 @@ export function useScrollMemory(
     if (!content) return
     const watcher = new (nodeWindow(content).ResizeObserver)(land)
     const timer = window.setTimeout(() => stop(), settle)
+    const scroller: EventTarget = isDocument(view) ? view.ownerDocument : view
     const stop = () => {
       watcher.disconnect()
+      scroller.removeEventListener("scroll", land)
       window.clearTimeout(timer)
       for (const name of SETTLE_STOP) window.removeEventListener(name, stop, true)
       if (stopHold === stop) stopHold = undefined
     }
     for (const name of SETTLE_STOP) window.addEventListener(name, stop, { capture: true, passive: true })
+    if (alone) scroller.addEventListener("scroll", land, { passive: true })
     watcher.observe(content)
     stopHold = stop
   }
@@ -215,7 +221,7 @@ export function useScrollMemory(
 
   onMounted(() => {
     if (hash()) {
-      requestAnimationFrame(() => hold(() => void reach(hash(), "instant")))
+      requestAnimationFrame(() => hold(() => void reach(hash(), "instant"), SETTLE_MS, true))
       return
     }
     const saved = reloaded() ? stored(current) : undefined

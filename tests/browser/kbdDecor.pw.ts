@@ -319,10 +319,10 @@ test.describe("LpMorphCard", () => {
 })
 
 test.describe("decoration takes no focus", () => {
-  test("LpDeviceFrame / LpPattern / LpHighlight / LpAnimatedBeam / LpImageTrail / LpProgressiveBlur / LpAgentStatus add no tab stop; content inside a frame or a trail stays reachable", async ({ page }) => {
+  test("LpDeviceFrame / LpPattern / LpHighlight / LpAnimatedBeam / LpImageTrail / LpProgressiveBlur / LpAgentStatus add no tab stop; content inside a frame or a trail stays reachable", async ({ page, browserName }) => {
     await open(page, "inert")
-    // blur-box is the fixture's own scroller (Chromium makes a scroller a stop), not the blur.
-    expect(await walk(page)).toEqual(["device-btn", "trail-btn", "blur-box", "after"])
+    // blur-box is the fixture's own scroller (Chromium and Firefox make a scroller a stop, WebKit does not), not the blur.
+    expect(await walk(page)).toEqual(["device-btn", "trail-btn", ...(browserName === "webkit" ? [] : ["blur-box"]), "after"])
   })
 
   test("none of them is focusable at all (no tabindex, not programmatically focusable)", async ({ page }) => {
@@ -346,7 +346,7 @@ test.describe("decoration takes no focus", () => {
     expect(focusable).toEqual([])
   })
 
-  test("the image trail does not move focus or steal it while the pointer draws, and keys still reach its content", async ({ page }) => {
+  test("the image trail does not move focus or steal it while the pointer draws, and keys still reach its content", async ({ page, browserName }) => {
     await open(page, "inert")
     const btn = page.getByTestId("trail-btn")
     await btn.focus()
@@ -354,7 +354,7 @@ test.describe("decoration takes no focus", () => {
     for (let x = 10; x < box.width - 10; x += 25) await page.mouse.move(box.x + x, box.y + box.height - 10)
     await expect(btn).toBeFocused()
     await page.keyboard.press("Tab")
-    await expect(page.getByTestId("blur-box")).toBeFocused()
+    await expect(page.getByTestId(browserName === "webkit" ? "after" : "blur-box")).toBeFocused()
   })
 
   test("the progressive blur over a scroller lets the keyboard scroll it", async ({ page }) => {

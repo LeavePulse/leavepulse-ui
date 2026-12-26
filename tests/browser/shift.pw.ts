@@ -97,8 +97,8 @@ test("going full bleed moves the same page instead of remounting it", async ({ p
 
 test("the shell's header comes to rest after the page loads", async ({ page }) => {
   // As after Ctrl+F5: nothing from the cache, so fonts and styles land late.
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true })
+  // A route turns the browser's cache off.
+  await page.route("**/*", (route) => route.continue())
   await page.setViewportSize({ width: 1920, height: 1080 })
   // A saved theme whose name is short puts the switcher's own eased label
   // inside the eased header actions, the pair that once chased each other.

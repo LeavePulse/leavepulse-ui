@@ -365,7 +365,24 @@ const triggerRef = ref<{ $el: HTMLElement } | null>(null)
  * the next arrow key went to the page (inside the palette's editor it went
  * nowhere). Focus dropped by a closed list goes back to the trigger instead,
  * and that is not leaving the field, so no blur is reported for it.
+ *
+ * Only Chromium sends focusout for an element removed while it holds focus.
+ * Firefox and Safari drop focus to the body in silence, so the list's going
+ * away is checked too.
  */
+let listHeldFocus = false
+function onListLeaving(node: { el: unknown }) {
+  const el = node.el as Node | null
+  listHeldFocus = !!el?.ownerDocument && isInList(el.ownerDocument.activeElement)
+}
+function onListGone() {
+  const trigger = triggerRef.value?.$el
+  if (!listHeldFocus || isOpen.value || !trigger?.isConnected) return
+  const { activeElement, body } = trigger.ownerDocument
+  if (!activeElement || activeElement === body) trigger.focus({ preventScroll: true })
+}
+const isInList = (el: Element | null) => !!el?.closest(`[data-lp-field-part="${CSS.escape(partId)}"][data-part="panel"]`)
+
 function onListFocusOut(event: FocusEvent) {
   const trigger = triggerRef.value?.$el
   if (isOpen.value || event.relatedTarget || !trigger?.isConnected) {
@@ -822,7 +839,7 @@ usePaletteControl({ disabled: () => field.value.disabled, invalid: () => field.v
           />
         </div>
 
-        <ComboboxViewport :class="ui.list" data-part="list">
+        <ComboboxViewport :class="ui.list" data-part="list" @vue:before-unmount="onListLeaving" @vue:unmounted="onListGone">
           <PanelScrollbar />
           <div v-if="busy && !filtered.length" :class="ui.empty" data-part="empty">
             {{ loadingLabel }}

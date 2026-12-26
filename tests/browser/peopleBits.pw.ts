@@ -89,7 +89,7 @@ test("reactions toggle, and the add button picks a new one", async ({ page }) =>
   await expect(page.getByTestId("reactions")).toHaveText("👍3*")
 })
 
-test("wheel picker: keys step past a disabled row, a press turns to a row, scrolling settles on one", async ({ page }) => {
+test("wheel picker: keys step past a disabled row, a press turns to a row, scrolling settles on one", async ({ page, browserName }) => {
   const wheel = page.getByRole("listbox", { name: "Hour" })
   await wheel.focus()
   await page.keyboard.press("ArrowDown")
@@ -99,7 +99,14 @@ test("wheel picker: keys step past a disabled row, a press turns to a row, scrol
   await expect(page.getByTestId("hour")).toHaveText("12")
   await wheel.hover()
   await page.mouse.wheel(0, 36 * 3)
-  await expect(page.getByTestId("hour")).toHaveText("15", { timeout: 3000 })
+  // Firefox under test turns less for the same wheel; wherever it stops, the row in the middle is the one picked.
+  if (browserName === "chromium") await expect(page.getByTestId("hour")).toHaveText("15", { timeout: 3000 })
+  else await expect(page.getByTestId("hour")).not.toHaveText("12", { timeout: 3000 })
+  await expect.poll(() => wheel.evaluate((el) => {
+    const row = el.querySelector("[aria-selected=true]")!.getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    return Math.abs(row.top + row.height / 2 - box.top - box.height / 2) < 2
+  })).toBe(true)
 })
 
 test("image compare: the right-click menu shows one side or splits in the middle", async ({ page }) => {

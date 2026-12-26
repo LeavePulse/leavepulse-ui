@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "./fixtures"
+import { fingers } from "./touch"
 
 const open = (page: Page, query: string) => page.goto(`/tests/browser/?scenario=shell-features&${query}`)
 const headerBottom = (page: Page) => page.locator("header").first().evaluate((el) => el.getBoundingClientRect().bottom)
@@ -273,32 +274,28 @@ test.describe("a bare page", () => {
 
 test.describe("on an Android phone", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 400, height: 700 } })
-  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
-
   test("pullFrom anywhere opens the drawer from the middle of the page", async ({ page }) => {
     await open(page, "pull")
-    const cdp = await page.context().newCDPSession(page)
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: 400 }] })
-    await touch("touchStart", 150)
+    const finger = await fingers(page)
+    await finger.start([{ x: 150, y: 400 }])
     for (let x = 160; x <= 380; x += 20) {
-      await touch("touchMove", x)
+      await finger.move([{ x, y: 400 }])
       await page.waitForTimeout(16)
     }
-    await touch("touchEnd", 380)
+    await finger.end()
     await expect(page.getByRole("dialog")).toBeVisible()
   })
 
   test("pullFrom off: neither a pull from the edge nor one across the page opens the drawer", async ({ page }) => {
     await open(page, "pull=off")
-    const cdp = await page.context().newCDPSession(page)
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: 400 }] })
+    const finger = await fingers(page)
     for (const start of [6, 150]) {
-      await touch("touchStart", start)
+      await finger.start([{ x: start, y: 400 }])
       for (let x = start + 20; x <= 380; x += 20) {
-        await touch("touchMove", x)
+        await finger.move([{ x, y: 400 }])
         await page.waitForTimeout(16)
       }
-      await touch("touchEnd", 380)
+      await finger.end()
       await page.waitForTimeout(400)
       await expect(page.getByRole("dialog")).toHaveCount(0)
     }

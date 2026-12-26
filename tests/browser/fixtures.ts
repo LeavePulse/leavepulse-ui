@@ -69,22 +69,39 @@ function constructedPasteData() {
   }
 }
 
+/* WebKit reads the clipboard only inside a user's gesture: the test reads back what the page wrote instead. */
+function readableClipboard() {
+  const clipboard = navigator.clipboard as Clipboard | undefined
+  if (!clipboard) return
+  let last = ""
+  const { writeText, write } = clipboard
+  clipboard.writeText = async (text) => {
+    await writeText.call(clipboard, text)
+    last = text
+  }
+  clipboard.write = async (items) => {
+    const plain = items[0]?.types.includes("text/plain") ? await items[0].getType("text/plain") : null
+    await write.call(clipboard, items)
+    if (plain) last = await plain.text()
+  }
+  clipboard.readText = async () => last
+}
+
 const RESIZE_LOOP = /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/
 
 export { expect }
 export const test = base.extend({
   context: async ({ context, browserName }, use) => {
-    if (browserName === "firefox") {
+    if (browserName !== "chromium") {
       const grant = context.grantPermissions.bind(context)
       context.grantPermissions = (permissions, options) => grant(permissions.filter((name) => !name.startsWith("clipboard-")), options)
     }
     await use(context)
   },
   page: async ({ page, browserName }, use) => {
-    if (browserName === "firefox") {
-      await page.addInitScript(keyboardContextMenu)
-      await page.addInitScript(constructedPasteData)
-    }
+    if (browserName !== "chromium") await page.addInitScript(keyboardContextMenu)
+    if (browserName === "webkit") await page.addInitScript(readableClipboard)
+    if (browserName === "firefox") await page.addInitScript(constructedPasteData)
     const errors: string[] = []
     // "ResizeObserver loop completed with undelivered notifications" is the
     // browser telling that it deferred a resize callback to the next frame;

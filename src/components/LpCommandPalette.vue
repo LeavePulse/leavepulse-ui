@@ -949,8 +949,13 @@ function onPaletteKeydown(event: KeyboardEvent) {
  * pointer really moves, and that first move picks the row it is over.
  */
 let hovered: Command | null = null
+/* Compared by hand: Safari can report a movement of zero on a move that happened. */
+let pointerAt: { x: number; y: number } | null = null
 function onPointerMove(event: PointerEvent) {
-  if (!keyboardSelection.value || (!event.movementX && !event.movementY)) return
+  const from = pointerAt
+  pointerAt = { x: event.clientX, y: event.clientY }
+  const moved = from ? from.x !== pointerAt.x || from.y !== pointerAt.y : !!(event.movementX || event.movementY)
+  if (!keyboardSelection.value || !moved) return
   keyboardSelection.value = false
   if (hovered) choose(flatIndexOf(hovered))
 }

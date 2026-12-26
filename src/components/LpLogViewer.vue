@@ -574,6 +574,12 @@ function onRowPointerDown(e: PointerEvent) {
   if (e.button === 0) e.stopPropagation()
 }
 
+// Shift+click takes the range of lines. Left to the browser it also stretches
+// the text selection from the last click, and that reads as copying text.
+function onRowMouseDown(e: MouseEvent) {
+  if (e.button === 0 && e.shiftKey && selectAnchor !== null) e.preventDefault()
+}
+
 // Built-in copy actions + optional "filter by" + consumer extras. Rebuilt per
 // right-click so it reflects the line under the cursor.
 function menuFor(line: LogLine, index: number): ContextMenuItemDef[] {
@@ -922,6 +928,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
         @click="onRowClick"
         @contextmenu="onRowContext"
         @pointerdown="onRowPointerDown"
+        @mousedown="onRowMouseDown"
       >
         <li
           v-if="virtualise && padTop > 0"

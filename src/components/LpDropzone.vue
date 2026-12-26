@@ -593,9 +593,7 @@ const guardOutside = useOutsideGuard()
       <rect
         x="0.5"
         y="0.5"
-        width="calc(100% - 1px)"
-        height="calc(100% - 1px)"
-        :rx="frameRadius"
+        :style="{ width: 'calc(100% - 1px)', height: 'calc(100% - 1px)', rx: frameRadius }"
         fill="none"
         stroke-width="1"
         stroke-dasharray="6 5"

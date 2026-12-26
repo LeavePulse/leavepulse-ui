@@ -48,7 +48,7 @@ test("a path reports its route and stands out", async ({ page }) => {
   await open(page, "path")
   await expect(log(page)).toContainText('"nodes":["a","b","c"]')
   await expect.poll(() => edge(page, "bd").evaluate((el) => (el as HTMLElement).style.opacity)).toBe("0.12")
-  await expect.poll(() => edge(page, "ab").evaluate((el) => (el as HTMLElement).style.strokeWidth)).toBe("3.5")
+  await expect.poll(() => edge(page, "ab").evaluate((el) => parseFloat((el as HTMLElement).style.strokeWidth))).toBe(3.5)
 })
 
 test("search counts matches and brings the match into view", async ({ page }) => {

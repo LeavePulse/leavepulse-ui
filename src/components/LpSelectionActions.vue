@@ -254,6 +254,16 @@ function fieldSelection(): FieldSelection | null {
 }
 const sameField = (a: FieldSelection | null, b: FieldSelection | null) => !!a && !!b && a.field === b.field && a.from === b.from && a.to === b.to
 
+/* Safari drops the page's selection when its menu takes the focus: the menu is about that text, so it stays. */
+let menuOpen = false
+function onMenuOpen(open: boolean) {
+  menuOpen = open
+  if (open || phase.value !== "actions" || !saved || hostSelection()) return
+  const selection = doc()?.getSelection()
+  selection?.removeAllRanges()
+  selection?.addRange(saved)
+}
+
 function readSelection() {
   if (props.disabled || phase.value === "thinking" || phase.value === "note" || focusInPill() || rewrite.value) return
   const inField = fieldSelection()
@@ -279,6 +289,7 @@ function readSelection() {
   }
   const range = hostSelection()
   if (!range) {
+    if (menuOpen) return
     dismissed = null
     if (phase.value === "actions") close()
     return
@@ -610,7 +621,7 @@ defineExpose({
 </script>
 
 <template>
-  <LpContextMenu :items="menu" no-hint>
+  <LpContextMenu :items="menu" no-hint @update:open="onMenuOpen">
     <component :is="as" ref="host" :class="[hostClass, ui.host]" data-part="host" data-lp-selection-actions v-bind="attrs">
       <template v-if="model !== undefined">
         <template v-if="rewrite">{{ model.slice(0, rewrite.from) }}<LpTextReveal

@@ -19,7 +19,7 @@ export const TABS_LABELS: TabsLabels = { more: "More" }
 </script>
 
 <script setup lang="ts">
-import { isHTMLElement } from "../composables/useView"
+import { isHTMLElement, nodeWindow } from "../composables/useView"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useFillSelection } from "../looks/look"
 import { mergeClass } from "../composables/useMergedClass"
@@ -28,6 +28,7 @@ import { Motion } from "motion-v"
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui"
 import { computed, nextTick, onMounted, ref, useId, useSlots, watch, type FunctionalComponent } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
+import { prefersReducedMotion } from "../composables/easing"
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
@@ -41,7 +42,7 @@ import { joinMenus, MENU_LABELS, type MenuLabels } from "./menuItems"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpTabFace from "./LpTabFace.vue"
 import LpScrollStrip from "./LpScrollStrip.vue"
-import { BOTTOM_BAR, BOTTOM_ITEM, BOTTOM_MARKER, pickTab, visibleTabCount } from "./tabs"
+import { BOTTOM_BAR, BOTTOM_CROWD, BOTTOM_ITEM, BOTTOM_MARKER, BOTTOM_SCROLL, pickTab, visibleTabCount } from "./tabs"
 
 export interface TabItem {
   value: string
@@ -283,12 +284,21 @@ const strip = ref<InstanceType<typeof LpScrollStrip> | null>(null)
 const Passthrough: FunctionalComponent = (_, { slots }) => slots.default?.()
 const list = ref<{ $el: HTMLElement } | null>(null)
 function revealActive(smooth: boolean) {
-  if (bottom.value || vertical.value) return
+  if (vertical.value) return
+  const row = list.value?.$el
+  if (bottom.value) {
+    const active = row?.querySelector<HTMLElement>('[data-state="active"]')
+    if (!row || !active || row.scrollWidth <= row.clientWidth) return
+    const from = row.getBoundingClientRect()
+    const at = active.getBoundingClientRect()
+    row.scrollBy({ left: at.left + at.width / 2 - (from.left + from.width / 2), behavior: smooth && !prefersReducedMotion(nodeWindow(row)) ? "smooth" : "instant" })
+    return
+  }
   strip.value?.reveal(list.value?.$el?.querySelector('[data-state="active"]'), { smooth })
 }
 watch(current, () => void nextTick(() => revealActive(true)))
 onMounted(() => requestAnimationFrame(() => revealActive(false)))
-useResizeObserver(() => strip.value?.scroller, () => revealActive(false))
+useResizeObserver(() => (bottom.value ? list.value?.$el : strip.value?.scroller), () => revealActive(false))
 
 /*
  * reka selects a tab on mousedown, so a press meant to drag the row would
@@ -413,7 +423,7 @@ const ui = useUi<TabsPart>(
     trailing: vertical.value ? "flex items-center gap-2" : "ml-auto flex shrink-0 items-center gap-2 self-center",
     tablist: [
       bottom.value
-        ? BOTTOM_BAR
+        ? mergeClass(BOTTOM_BAR, props.items.length > BOTTOM_CROWD && BOTTOM_SCROLL)
         : vertical.value
           ? ["flex flex-col gap-0.5", props.variant === "underline" ? "border-s border-line" : ""].join(" ")
           : ["flex w-max min-w-full gap-1", props.variant === "underline" ? (trailing.value ? "border-b border-transparent" : "border-b border-line") : ""].join(" "),

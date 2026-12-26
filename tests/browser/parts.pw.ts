@@ -209,6 +209,6 @@ test("a toast swiped toward its side goes past a quarter of its height, a short 
   await page.waitForTimeout(400)
   await expect(toast).toHaveCount(1)
   expect(await toast.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBe(0)
-  await swipe(-box.height * 0.4)
+  await swipe(-box.height * 0.32) // not above the window, where Firefox under test loses the pointer
   await expect(toast).toHaveCount(0)
 })

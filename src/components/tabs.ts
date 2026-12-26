@@ -36,6 +36,9 @@ export function pickTab(items: readonly TabChoice[], current: string | undefined
  */
 export const BOTTOM_BAR =
   "grid w-full auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[var(--lp-safe-bottom)] pl-[calc(var(--lp-safe-left)+0.375rem)] pr-[calc(var(--lp-safe-right)+0.375rem)]"
+/** More tabs than a phone's width can name: each keeps room for its label and the bar scrolls sideways. */
+export const BOTTOM_CROWD = 5
+export const BOTTOM_SCROLL = "lp-scrollbar-none auto-cols-[minmax(4.75rem,1fr)] overflow-x-auto overscroll-x-contain"
 export const BOTTOM_ITEM = "min-h-14 min-w-0 flex-col gap-0.5 px-0 py-1.5 text-[11px] font-medium focus-visible:ring-inset"
 export const BOTTOM_MARKER = "absolute inset-x-[22%] top-0 z-0 h-0.5 rounded-b-full"
 

@@ -1,7 +1,8 @@
 import { HOLD_TO_DRAG_MS, MOUSE_SLOP } from "./gesture"
-import { nextTick, readonly, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
-import { useDragPress } from "./dragPress"
+import { nextTick, onBeforeUnmount, readonly, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
+import { MENU_CLAIM_EVENT, useEdgeScroll } from "./dragPress"
 import { durationToken, prefersReducedMotion } from "./easing"
+import { createGesture } from "./useGesture"
 import { nodeWindow } from "./useView"
 
 /*
@@ -312,28 +313,74 @@ export function useDragDrop<I = string, Z = string>(options: UseDragDropOptions<
     setTimeout(() => ghost.remove(), ms)
   }
 
-  const press = useDragPress({ root: options.root, move: follow, end: finish, escape: true })
+  let pressed: HTMLElement | null = null
+  const holdOf = () => {
+    const hold = toValue(options.hold)
+    return hold === true ? HOLD_TO_DRAG_MS : typeof hold === "number" ? hold : undefined
+  }
+  const edges = useEdgeScroll(options.root, follow)
+  const gesture = createGesture({
+    enabled,
+    threshold: MOUSE_SLOP,
+    followWindow: true,
+    claim: true,
+    holdToDrag: {
+      when: (event) => event.pointerType === "touch" || holdOf() !== undefined,
+      delay: () => holdOf() ?? HOLD_TO_DRAG_MS,
+    },
+    onDragStart: ({ start }) => {
+      if (!pressed || !begin(pressed, start.x, start.y)) return gesture.cancel()
+      edges.start(start.x, start.y)
+    },
+    onDrag: ({ point }) => {
+      if (!drag) return
+      edges.at(point.x, point.y)
+      follow(point.x, point.y)
+    },
+    onDragEnd: ({ cancelled }) => {
+      pressed = null
+      edges.stop()
+      finish(!cancelled)
+    },
+  })
+  onBeforeUnmount(() => {
+    gesture.cancel()
+    gesture.dispose()
+  })
 
   function onPointerDown(event: PointerEvent) {
-    if (!enabled()) return
+    if (!enabled() || event.button !== 0 || gesture.dragging.value) return
     const target = event.target as Element | null
     const el = target?.closest<HTMLElement>("[data-drag-key]")
     if (!el || !options.root.value?.contains(el)) return
     const control = target?.closest(NO_DRAG)
     if (control && control !== el && el.contains(control)) return
-    const hold = toValue(options.hold)
-    press.start(event, (x, y) => begin(el, x, y), {
-      slop: MOUSE_SLOP,
-      hold: hold === true ? HOLD_TO_DRAG_MS : typeof hold === "number" ? hold : undefined,
-    })
+    pressed = el
+    gesture.handlers.onPointerdown(event)
   }
 
   watch(
     options.root,
     (el, _, onCleanup) => {
       if (!el) return
+      const { onTouchmove, onMenuClaim, onDragstart, onContextmenu } = gesture.handlers
+      const onMenu = (event: Event) => {
+        onContextmenu(event)
+        // Past the hold the press is the drag's: a menu on the item must not open over it.
+        if (event.defaultPrevented) event.stopPropagation()
+      }
       el.addEventListener("pointerdown", onPointerDown)
-      onCleanup(() => el.removeEventListener("pointerdown", onPointerDown))
+      el.addEventListener("touchmove", onTouchmove, { passive: false })
+      el.addEventListener(MENU_CLAIM_EVENT, onMenuClaim)
+      el.addEventListener("dragstart", onDragstart)
+      el.addEventListener("contextmenu", onMenu, true)
+      onCleanup(() => {
+        el.removeEventListener("pointerdown", onPointerDown)
+        el.removeEventListener("touchmove", onTouchmove)
+        el.removeEventListener(MENU_CLAIM_EVENT, onMenuClaim)
+        el.removeEventListener("dragstart", onDragstart)
+        el.removeEventListener("contextmenu", onMenu, true)
+      })
     },
     { immediate: true, flush: "post" },
   )

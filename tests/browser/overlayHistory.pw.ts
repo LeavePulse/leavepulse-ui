@@ -193,7 +193,7 @@ test("a route change closes overlays, and Back afterwards returns to the page in
   await outer.getByRole("tab", { name: "Two" }).click()
   await expect(outer.getByText("Tab is two")).toBeVisible()
   await outer.getByRole("link", { name: "Go to other page" }).click()
-  await expect(page.getByText("Other page")).toBeVisible()
+  await expect(page.getByText("Other page", { exact: true })).toBeVisible()
   await expect(outer).toBeHidden()
 
   await page.goBack()
@@ -356,7 +356,7 @@ test("a step the browser never carries out does not stall the engine", async ({ 
 })
 
 test("hundreds of opens and closes leave nothing behind", async ({ page, browserName }) => {
-  test.skip(browserName === "firefox", "Firefox throttles history calls past a few hundred in a short time and throws, so hundreds of opens in a loop cannot run there")
+  test.skip(browserName !== "chromium", "Firefox and WebKit refuse history calls past a few hundred (WebKit: 100) in ten seconds, so hundreds of opens in a loop cannot run there")
   await start(page)
   const position = (await page.evaluate(() => history.state)).position
   await page.evaluate(async () => {
@@ -380,7 +380,7 @@ test("hundreds of opens and closes leave nothing behind", async ({ page, browser
 })
 
 test("past the limit of buried entries the recent ones are still skipped", async ({ page, browserName }) => {
-  test.skip(browserName === "firefox", "Firefox throttles history calls past a few hundred in a short time and throws, so hundreds of opens in a loop cannot run there")
+  test.skip(browserName !== "chromium", "Firefox and WebKit refuse history calls past a few hundred (WebKit: 100) in ten seconds, so hundreds of opens in a loop cannot run there")
   test.setTimeout(90_000)
   await start(page)
   await page.evaluate(async () => {
@@ -468,9 +468,10 @@ test("Back pressed twice in a row closes nested overlays without a navigation", 
   await open(page)
   await page.getByRole("button", { name: "Open inner" }).click()
   await expect(dialog(page, "Inner")).toBeVisible()
+  // Two presses are two tasks: WebKit takes one step for two calls in the same one.
   await page.evaluate(() => {
     history.back()
-    history.back()
+    setTimeout(() => history.back(), 0)
   })
   await expect(dialog(page, "Outer")).toBeHidden()
   await expect(dialog(page, "Inner")).toBeHidden()
@@ -478,16 +479,17 @@ test("Back pressed twice in a row closes nested overlays without a navigation", 
   expect((await stats(page)).navigations).toBe(1)
 })
 
-test("Back pressed while the engine's own step is on its way does not wedge it", async ({ page }) => {
+test("Back pressed while the engine's own step is on its way does not wedge it", async ({ page, browserName }) => {
   await start(page)
   await push(page, "/other")
   await push(page, "/")
   await expect(home(page)).toBeVisible()
   await open(page)
-  await page.evaluate(() => {
+  // WebKit drops a step asked for in the first moments of another one, whoever asks.
+  await page.evaluate((delay) => {
     ;(window as unknown as { setOuter(v: boolean): void }).setOuter(false)
-    setTimeout(() => history.back(), 0)
-  })
+    setTimeout(() => history.back(), delay)
+  }, browserName === "webkit" ? 30 : 0)
   await expect(other(page)).toBeVisible()
   await expect.poll(async () => (await engine(page)).silent, { timeout: 5000 }).toBe(0)
   await page.goForward()

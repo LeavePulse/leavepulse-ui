@@ -254,6 +254,7 @@ export function createGesture(options: GestureOptions): Gesture {
   function onKey(e: KeyboardEvent) {
     if (e.key === "Escape" && dragging.value) {
       e.preventDefault()
+      e.stopPropagation()
       cancel()
     }
   }
@@ -482,7 +483,12 @@ export function createGesture(options: GestureOptions): Gesture {
   }
 
   function onDragstart(e: DragEvent) {
-    if (press) e.preventDefault()
+    if (!press) return
+    // The browser's own drag of the item, begun before the hold landed: a quick
+    // drag is a move, not this gesture. Firefox sends it ahead of the move that
+    // would have dropped the press.
+    if (press.hold && !press.hold.landed && press.type === "mouse") return cancel()
+    e.preventDefault()
   }
 
   function onContextmenu(e: Event) {

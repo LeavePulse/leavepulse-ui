@@ -31,8 +31,8 @@ test("keys walk and open the panels; Enter picks; one Tab stop", async ({ page }
   expect(open[2]!).toBe(Math.max(...open))
   await page.keyboard.press("Enter")
   await expect(page.getByTestId("picked")).toHaveText("2")
-  await page.keyboard.press("Tab")
-  await expect(page.locator("[data-part=panel]:focus")).toHaveCount(0)
+  await page.keyboard.press("Shift+Tab")
+  await expect(page.getByTestId("before")).toBeFocused()
 })
 
 test("a panel's menu opens from the keyboard", async ({ page }) => {

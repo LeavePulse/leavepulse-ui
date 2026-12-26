@@ -34,3 +34,26 @@ test("a menu-less object row takes the classes of a TransitionGroup", async ({ p
   await page.locator("[data-test=add]").click()
   await expect(page.locator("[data-test=rows] > .row-entering[data-lp-object-row]")).toHaveCount(1)
 })
+
+test("a bottom bar with more tabs than fit scrolls with whole labels and shows the active one; five stay put", async ({ page }) => {
+  const many = page.getByRole("tablist", { name: "Many" })
+  expect(await many.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await expect(many.getByRole("tab", { name: "Appearance" })).toBeInViewport({ ratio: 0.95 })
+  for (const tab of await many.getByRole("tab").all()) expect((await tab.boundingBox())!.width).toBeGreaterThanOrEqual(75)
+  await many.evaluate((el) => el.scrollTo({ left: 0, behavior: "instant" }))
+  await many.getByRole("tab", { name: "Spending" }).click()
+  await expect.poll(async () => {
+    const tab = (await many.getByRole("tab", { name: "Spending" }).boundingBox())!
+    return Math.abs(tab.x + tab.width / 2 - 195)
+  }).toBeLessThan(40)
+  const five = page.getByRole("tablist", { name: "Five" })
+  expect(await five.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test("a filter bar's own actions wrap inside a phone's width", async ({ page }) => {
+  for (const name of ["First action", "Second action", "Third action"]) {
+    const box = (await page.getByRole("button", { name }).boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+  }
+})

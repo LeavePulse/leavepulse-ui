@@ -61,6 +61,7 @@ import { computed, h, TransitionGroup, useSlots, type VNodeChild } from "vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpCodeBlock from "./LpCodeBlock.vue"
+import type { Unchecked } from "./unchecked"
 import { codeLangOf, DEFAULT_MENTION, inlineText, parseMarkdown, safeHref, type MdBlock, type MdInline } from "./markdown"
 
 const props = withDefaults(
@@ -74,7 +75,7 @@ const props = withDefaults(
     /** A single line break inside a paragraph breaks the line (chat). Off, it is a space (documents). */
     breaks?: boolean
     /** What a mention looks like, matched where a word starts. False: no mentions. Default `@name`. */
-    mention?: RegExp | false
+    mention?: Unchecked<RegExp | false>
     /** `__words__` underlines, as Discord writes it, instead of bold. */
     underline?: boolean
     /** Where links open. Default a new tab for addresses with a scheme, the same tab for paths. */

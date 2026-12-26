@@ -1,4 +1,5 @@
 import { expect, settledBox, test } from "./fixtures"
+import { fingers } from "./touch"
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -171,22 +172,18 @@ test.describe("notched phone", () => {
   })
 })
 
-// A finger resting on the screen: Chromium turns these into touch pointer
-// events, which Playwright's tap cannot hold.
+// A finger resting on the screen, which Playwright's tap cannot hold.
 async function hold(page: import("@playwright/test").Page, target: import("@playwright/test").Locator, ms = 700) {
   await target.scrollIntoViewIfNeeded()
   const box = (await target.boundingBox())!
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] })
+  const finger = await fingers(page)
+  await finger.start([point])
   await page.waitForTimeout(ms)
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
-  await cdp.detach()
+  await finger.end()
 }
 
 test.describe("touch hold", () => {
-  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
-
   test("a press-and-hold shows a tooltip without pressing the button, and the next touch hides it", async ({ page }) => {
     await page.goto("/tests/browser/?scenario=mobile")
     const button = page.getByRole("button", { name: "Has tooltip" })
@@ -302,20 +299,17 @@ test.describe("fingertip targets", () => {
 
 // Fingers moved in steps, as the screen reports them.
 async function gesture(page: import("@playwright/test").Page, from: { x: number; y: number }[], to: { x: number; y: number }[], steps = 8) {
-  const cdp = await page.context().newCDPSession(page)
+  const finger = await fingers(page)
   const at = (t: number) => from.map((p, i) => ({ x: p.x + (to[i].x - p.x) * t, y: p.y + (to[i].y - p.y) * t, id: i }))
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) })
+  await finger.start(at(0))
   for (let s = 1; s <= steps; s++) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(s / steps) })
+    await finger.move(at(s / steps))
     await page.waitForTimeout(16)
   }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
-  await cdp.detach()
+  await finger.end()
 }
 
 test.describe("touch gestures", () => {
-  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
-
   test("the lightbox zooms with two fingers and pages with a swipe", async ({ page }) => {
     await page.goto("/tests/browser/?scenario=mobile")
     await page.getByRole("button", { name: "Open lightbox" }).click()
@@ -334,7 +328,6 @@ test.describe("touch gestures", () => {
 })
 
 test.describe("bottom sheet swipes", () => {
-  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
   const state = (page: import("@playwright/test").Page) => page.getByTestId("plain-sheet")
   async function openSheet(page: import("@playwright/test").Page) {
     await page.goto("/tests/browser/?scenario=mobile")
@@ -369,17 +362,14 @@ test.describe("bottom sheet swipes", () => {
     const text = (await page.getByText("Your device is paired.").boundingBox())!
     const x = text.x + 20
     const y = text.y + text.height / 2
-    const cdp = await page.context().newCDPSession(page)
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", at?: number) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at, id: 0 }] })
-    await touch("touchStart", y)
+    const finger = await fingers(page)
+    await finger.start([{ x, y: y }])
     for (let s = 1; s <= 12; s++) {
-      await touch("touchMove", y + (box.height * share * s) / 12)
+      await finger.move([{ x, y: y + (box.height * share * s) / 12 }])
       await page.waitForTimeout(50)
     }
     await page.waitForTimeout(150)
-    await touch(end === "lost" ? "touchEnd" : end)
-    await cdp.detach()
+    await (end === "touchCancel" ? finger.cancel() : finger.end())
   }
 
   for (const end of ["touchEnd", "touchCancel", "lost"] as const) {
@@ -401,24 +391,20 @@ test.describe("bottom sheet swipes", () => {
     const x = box.x + box.width / 2
     const y = box.y + 30
     const rested = y + box.height * 0.04
-    const cdp = await page.context().newCDPSession(page)
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at, id: 0 }] })
-    await touch("touchStart", y)
+    const finger = await fingers(page)
+    await finger.start([{ x, y: y }])
     for (let s = 1; s <= 4; s++) {
-      await touch("touchMove", y + ((rested - y) * s) / 4)
+      await finger.move([{ x, y: y + ((rested - y) * s) / 4 }])
       await page.waitForTimeout(40)
     }
     await page.waitForTimeout(400)
-    for (const step of [0.09, 0.18]) await touch("touchMove", rested + box.height * step)
-    await touch("touchEnd")
-    await cdp.detach()
+    for (const step of [0.09, 0.18]) await finger.move([{ x, y: rested + box.height * step }])
+    await finger.end()
     await expect(state(page)).toHaveText("closed")
   })
 })
 
 test.describe("side drawer swipes", () => {
-  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
   const state = (page: import("@playwright/test").Page) => page.getByTestId("edge-state")
   const panel = (page: import("@playwright/test").Page) => page.getByRole("dialog", { name: "Edge drawer" })
   // A height where a finger near the left edge lands on the page, not on a field.
@@ -504,8 +490,6 @@ test.describe("side drawer swipes", () => {
 })
 
 test.describe("touch gestures on the page", () => {
-  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
-
   test("the image editor zooms with two fingers instead of the page", async ({ page }) => {
     await page.goto("/tests/browser/?scenario=mobile")
     const canvas = page.getByRole("application")
@@ -623,19 +607,15 @@ test("an alert's actions wrap under its message on a phone instead of folding th
 })
 
 test.describe("snap sheet", () => {
-  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through Chromium's DevTools protocol")
   async function drag(page: import("@playwright/test").Page, x: number, from: number, to: number) {
-    const cdp = await page.context().newCDPSession(page)
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at, id: 0 }] })
-    await touch("touchStart", from)
+    const finger = await fingers(page)
+    await finger.start([{ x, y: from }])
     for (let s = 1; s <= 12; s++) {
-      await touch("touchMove", from + ((to - from) * s) / 12)
+      await finger.move([{ x, y: from + ((to - from) * s) / 12 }])
       await page.waitForTimeout(40)
     }
     await page.waitForTimeout(150)
-    await touch("touchEnd")
-    await cdp.detach()
+    await finger.end()
   }
   const height = (page: import("@playwright/test").Page) => page.getByRole("dialog", { name: "Snap sheet" }).evaluate((el) => Math.round(el.getBoundingClientRect().height))
 

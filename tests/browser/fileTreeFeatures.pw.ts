@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures"
+import { expect, settledBox, test } from "./fixtures"
 
 const visit = (part: string) => `/tests/browser/?scenario=file-tree&part=${part}`
 const row = (id: string) => `[data-node-id="${id}"]`
@@ -92,7 +92,18 @@ test("F2 renames in place: Enter commits, Escape cancels, a taken name stays ope
 
 test("a row dropped on a folder asks the app to move it", async ({ page }) => {
   await page.goto(visit("full"))
-  await page.locator('[data-node-id="src/a.ts"]').dragTo(page.locator('[data-node-id="docs"]'))
+  // In steps: Firefox starts the drag on one move and needs others to report what it is over.
+  const docs = await settledBox(page.locator('[data-node-id="docs"]'))
+  await page.locator('[data-node-id="src/a.ts"]').hover()
+  await page.mouse.down()
+  const over = { x: docs.x + docs.width / 2, y: docs.y + docs.height / 2 }
+  await page.mouse.move(over.x, over.y, { steps: 8 })
+  // The answer to "may it drop here" arrives a moment after the move that asked.
+  for (let i = 0; i < 3; i++) {
+    await page.waitForTimeout(60)
+    await page.mouse.move(over.x + i, over.y)
+  }
+  await page.mouse.up()
   await expect(page.getByRole("status", { name: "Report" })).toContainText("move src/a.ts to docs")
 })
 

@@ -14,12 +14,11 @@ test("checkbox: ink from the centre, one swell, then the tick draws; unticking r
   await expect(ink).toHaveCSS("scale", "0")
   await expect(tick).toHaveCSS("stroke-dashoffset", "1px")
 
+  // The swell is a one-off on the click, cleared when it ends: listened for, since a slow round trip can miss it.
+  await box.evaluate((el) => el.addEventListener("animationstart", (event) => ((window as unknown as { swelled: string }).swelled = (event as AnimationEvent).animationName)))
   await box.click()
   await expect(box).toHaveAttribute("aria-checked", "true")
-  // The swell is a one-off on the click, cleared when it ends.
-  await expect(box).toHaveAttribute("data-swell")
-  const swell = await box.evaluate((el) => el.getAnimations().find((a) => "animationName" in a && String(a.animationName).includes("swell")) !== undefined)
-  expect(swell).toBe(true)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { swelled?: string }).swelled ?? "")).toContain("swell")
   // The tick waits for the ink.
   const delay = await tick.evaluate((el) => parseFloat(el.ownerDocument.defaultView!.getComputedStyle(el).transitionDelay))
   expect(delay).toBeGreaterThan(0)
@@ -104,6 +103,14 @@ test("copy under reduced motion: no sheen, the tick is just there", async ({ pag
 })
 
 test("dropzone: a file over the limit is refused out loud, a good one flies into the list and sends", async ({ page }) => {
+  // Its flight is noted as it starts: a slow round trip can miss it.
+  await page.addInitScript(() => {
+    const { animate } = Element.prototype
+    Element.prototype.animate = function (frames, options) {
+      if ((this as HTMLElement).dataset?.part === "chip" && typeof options === "object") Object.assign(window, { chipEasing: options?.easing })
+      return animate.call(this, frames, options)
+    }
+  })
   await open(page)
   await page.locator(".lp-dropzone input[type=file]").setInputFiles([
     { name: "huge.zip", mimeType: "application/zip", buffer: Buffer.alloc(4000) },
@@ -121,7 +128,7 @@ test("dropzone: a file over the limit is refused out loud, a good one flies into
   const row = page.locator("[data-lp-upload-list] [data-part=row]").filter({ hasText: "small.txt" })
   await expect(row).toHaveCount(1)
   // The chip flies in on the spring: a linear() curve that overshoots.
-  const easing = await row.locator("[data-part=chip]").evaluate((el) => el.getAnimations()[0]?.effect?.getTiming().easing ?? "")
+  const easing = await page.evaluate(() => (window as unknown as { chipEasing?: string }).chipEasing ?? "")
   expect(easing).toMatch(/^linear\(/)
   expect(Math.max(...easing.slice(7, -1).split(",").map((point) => parseFloat(point)))).toBeGreaterThan(1)
   // The fill runs while it sends and goes once through.

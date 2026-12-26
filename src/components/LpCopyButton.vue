@@ -53,6 +53,7 @@ import { computed, ref, useAttrs } from "vue"
 import { COPY_LABELS, useClipboard } from "../composables/useClipboard"
 import { useLabels } from "../composables/useLpConfig"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import type { Unchecked } from "./unchecked"
 import { sheenOnce } from "../composables/sheen"
 import { isHTMLElement } from "../composables/realm"
 import DrawnMark from "./DrawnMark.vue"
@@ -94,7 +95,7 @@ const props = withDefaults(
      * `true` runs it over the element holding the button (the field it sits
      * in, beside its text); an element runs it over that one. Off by default.
      */
-    sheen?: boolean | HTMLElement | null
+    sheen?: Unchecked<boolean | HTMLElement | null>
     labels?: Partial<CopyButtonLabels>
     /**
      * Classes for the parts: root (the button), glyph (the icon's box), pages
@@ -158,9 +159,11 @@ async function run() {
 
 const button = ref<{ $el?: unknown } | null>(null)
 function shine() {
-  if (!props.sheen) return
+  // Written bare (`<LpCopyButton sheen>`) it arrives as "": Unchecked props are not cast.
+  const sheen = (props.sheen as unknown) === "" || props.sheen
+  if (!sheen) return
   const el = button.value?.$el
-  sheenOnce(props.sheen === true ? (isHTMLElement(el) ? el.parentElement : null) : props.sheen)
+  sheenOnce(sheen === true ? (isHTMLElement(el) ? el.parentElement : null) : sheen)
 }
 
 function fail(error: unknown) {

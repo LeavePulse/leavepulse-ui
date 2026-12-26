@@ -234,7 +234,7 @@ const ui = useUi<FilterBarPart>(
     search: "min-w-48 max-w-sm flex-1",
     chips: "flex min-w-0 flex-wrap items-center gap-1.5 pt-2",
     chip: "",
-    end: "ml-auto flex shrink-0 items-center gap-2",
+    end: "ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-2 max-sm:ml-0",
   }),
   () => props.ui,
 )

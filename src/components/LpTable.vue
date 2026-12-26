@@ -1936,10 +1936,12 @@ const colSpan = computed(
  *
  * Typeahead matches the FIRST column, which in practice is the name — the thing
  * a person looking for a row would type. Rows are addressed by their key so the
- * cursor survives a re-sort.
+ * cursor survives a re-sort. Every row is listed, drawn or not: with only the
+ * window's rows, an arrow pressed after the wheel had carried the focused row
+ * out of it went to the first row on screen instead of the next one.
  */
 const rovingItems = computed(() =>
-  viewEntries.value.flatMap((entry) =>
+  allEntries.value.flatMap((entry) =>
     entry.kind === "row" ? [{ id: entry.id, label: String(entry.row[props.columns[0]?.key ?? ""] ?? "") }] : [],
   ),
 )
@@ -1958,6 +1960,23 @@ const roving = useRovingFocus(rovingItems, {
     // selectable list is for; Enter always means "open this row".
     emit("rowClick", row)
   },
+})
+/* The row Tab lands on: the cursor's, or the first one drawn while that one is out of the window. */
+const tabRow = computed(() => {
+  const active = roving.activeId.value
+  if (!virtual.on.value || viewEntries.value.some((entry) => entry.id === active)) return active
+  return viewEntries.value.find((entry) => entry.kind === "row")?.id
+})
+const rowFocus = (id: string) => ({ ...roving.itemProps(id), tabindex: tabRow.value === id ? 0 : -1 })
+/* A key that leads to a row not drawn yet: scroll there first, then hand it the focus. */
+watch(roving.activeId, async (id) => {
+  const body = rowsEl.value
+  if (!virtual.on.value || !id || !body?.contains(body.ownerDocument.activeElement)) return
+  const row = () => body.querySelector<HTMLElement>(`[data-roving-id="${CSS.escape(id)}"]`)
+  if (row()) return
+  await virtual.scrollToIndex(allEntries.value.findIndex((entry) => entry.id === id))
+  await nextTick()
+  if (roving.activeId.value === id) row()?.focus({ preventScroll: true })
 })
 
 /*
@@ -2508,7 +2527,7 @@ usePaletteCommands(() => {
             data-part="row"
             :style="rowStyle"
             :aria-rowindex="virtual.on.value ? rowOffset(entry) : undefined"
-            v-bind="{ ...roving.itemProps(String(keyFor(entry.row, entry.index))), ...rowMeasure(entry) }"
+            v-bind="{ ...rowFocus(String(keyFor(entry.row, entry.index))), ...rowMeasure(entry) }"
             :data-paint-key="selectable ? String(keyFor(entry.row, entry.index)) : undefined"
             :data-lp-context-row="rowMenu || menu ? '' : undefined"
             @click="onRowClick(entry.row, keyFor(entry.row, entry.index))"
@@ -2689,7 +2708,7 @@ usePaletteCommands(() => {
               ? ['flex min-w-0 flex-col overflow-hidden rounded-card border bg-surface hover:border-line-strong focus-visible:ring-offset-0', isSelected(keyFor(entry.row, entry.index)) ? 'border-brand bg-brand-soft/30' : 'border-line']
               : ['flex min-w-0 items-center gap-3 border-b border-line/60 px-4 last:border-0 hover:bg-surface-soft/60 focus-visible:ring-inset data-[active]:bg-surface-soft/40', cellY, isSelected(keyFor(entry.row, entry.index)) ? 'bg-brand-soft/40' : ''],
           ]"
-          v-bind="{ ...roving.itemProps(String(keyFor(entry.row, entry.index))), ...rowMeasure(entry) }"
+          v-bind="{ ...rowFocus(String(keyFor(entry.row, entry.index))), ...rowMeasure(entry) }"
           :data-paint-key="selectable ? String(keyFor(entry.row, entry.index)) : undefined"
           :data-lp-context-row="rowMenu || menu ? '' : undefined"
           @contextmenu="onRowContextMenu(entry.row, $event)"
