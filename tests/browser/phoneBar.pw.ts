@@ -80,3 +80,9 @@ test("an insight of one line is centred on its icon, and a wide one keeps the ac
   const actions = (await insight.locator("[data-part=actions]").boundingBox())!
   expect(actions.x).toBeGreaterThanOrEqual(body.x + body.width)
 })
+
+test("a step's description is read whole on a phone", async ({ page }) => {
+  const words = page.locator("[data-test=pipeline] [data-part=description]")
+  expect(await words.evaluate((node) => node.scrollWidth <= node.clientWidth + 1 || getComputedStyle(node).whiteSpace !== "nowrap")).toBe(true)
+  expect((await words.boundingBox())!.height).toBeGreaterThan(20)
+})

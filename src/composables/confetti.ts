@@ -93,7 +93,9 @@ function fit(stage: Stage, win: Window) {
 
 function tick(stage: Stage, win: Window, now: number) {
   // Frame-rate independent: a step is a 60th of a second, whatever the screen runs at.
-  const step = stage.last ? Math.min(3, (now - stage.last) / (1000 / 60)) : 1
+  // The flight takes at most three at once, so nothing jumps after a stall; a piece's life is the clock's, or a slow machine keeps them for ever.
+  const elapsed = stage.last ? (now - stage.last) / (1000 / 60) : 1
+  const step = Math.min(3, elapsed)
   stage.last = now
   fit(stage, win)
   const { ctx } = stage
@@ -106,7 +108,7 @@ function tick(stage: Stage, win: Window, now: number) {
     p.y += p.vy * step
     p.wobble += 0.12 * step
     p.turn += p.spin * step
-    p.life -= step
+    p.life -= elapsed
     const fade = Math.min(1, p.life / 30)
     ctx.save()
     ctx.globalAlpha = Math.max(0, fade)

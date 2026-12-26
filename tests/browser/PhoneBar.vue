@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpActionBar, LpFilterBar, LpInsight, LpObjectRow, LpTabs } from "../../src"
+import { LpActionBar, LpFilterBar, LpInsight, LpObjectRow, LpPipeline, LpTabs } from "../../src"
 
 const rows = ref(["Alpha", "Beta"])
 const one = ref(false)
@@ -21,6 +21,7 @@ const three = [{ label: "Never offer", variant: "ghost" as const }, { label: "No
     </TransitionGroup>
     <LpInsight data-test="insight" icon="lucide:puzzle" title="Another VPN is running nearby" detail="Some sites do not open because of it. Keep only one of them on." action="What to do" more="trace 42" />
     <LpInsight data-test="insight-short" icon="lucide:puzzle" title="One line" />
+    <LpPipeline data-test="pipeline" :steps="[{ key: 'run', label: 'First start', status: 'pending', description: 'Needs a name, a version and your consent to the terms of the game before it can begin' }]" />
     <LpFilterBar v-model:search="search" data-test="filters">
       <template #actions>
         <button class="h-9 w-40 shrink-0">First action</button>

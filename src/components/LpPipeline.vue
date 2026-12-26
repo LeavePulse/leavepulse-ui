@@ -280,7 +280,7 @@ const ui = useUi<PipelinePart>(
     label: vertical.value
       ? `truncate transition-colors duration-(--duration-medium) ${props.compact ? "text-xs" : "text-sm"}`
       : "truncate text-sm transition-colors duration-(--duration-medium)",
-    description: "truncate text-xs text-muted",
+    description: "text-xs text-muted [overflow-wrap:anywhere]",
     meta: vertical.value
       ? "flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums"
       : "flex h-4 items-center gap-1.5 font-mono text-[11px] tabular-nums",
