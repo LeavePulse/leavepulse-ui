@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The insight's parts, for its `ui` prop, `lpConfig({ ui: { insight } })` and `[data-part]` CSS. */
-export type InsightPart = "root" | "icon" | "body" | "title" | "detail" | "actions" | "secondary" | "more"
+export type InsightPart = "root" | "icon" | "content" | "body" | "title" | "detail" | "actions" | "secondary" | "more"
 
 export interface InsightLabels extends Record<string, string> {
   more: string
@@ -29,8 +29,8 @@ export interface InsightLabels extends Record<string, string> {
  * while the action is under way; a changed `title` rolls over rather than
  * cutting, so a live insight that recomputes reads as updated.
  *
- * In a narrow column (a side panel, a phone) the action drops under the text;
- * the icon stays on the title's line at any width.
+ * In a narrow column (a side panel, a phone) the action drops under the text and
+ * keeps the text's left edge; the icon stays at the title's height at any width.
  */
 import { computed, useId, useSlots } from "vue"
 import { useLabels } from "../composables/useLpConfig"
@@ -71,7 +71,7 @@ const props = withDefaults(
      */
     more?: string
     labels?: Partial<InsightLabels>
-    /** Classes for the parts: root, icon (the chip), body, title, detail, actions, secondary (the quiet toggle), more (the folded details). */
+    /** Classes for the parts: root, icon (the chip), content (the text and the actions beside the icon), body, title, detail, actions, secondary (the quiet toggle), more (the folded details). */
     ui?: UiOverrides<InsightPart>
   }>(),
   { tone: "neutral", surface: "card", busy: false, loading: false },
@@ -112,9 +112,11 @@ const SURFACE = {
 const ui = useUi<InsightPart>(
   "insight",
   () => ({
-    root: `flex flex-wrap items-center gap-x-4 gap-y-3 ${SURFACE[props.surface]}`,
+    root: `flex items-start gap-4 ${SURFACE[props.surface]}`,
     icon: `grid size-10 shrink-0 place-items-center rounded-tile ${look.value.softBg} ${look.value.text}`,
-    body: "min-w-[min(14rem,calc(100%_-_3.5rem))] flex-1 basis-0",
+    content: "flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3",
+    // Two lines (46px) stand centred on the 40px chip; more lines hang down from it.
+    body: "-my-[3px] grid min-h-[2.875rem] min-w-[min(14rem,100%)] flex-1 basis-0 content-center",
     title: "text-base font-medium text-ink [overflow-wrap:anywhere]",
     detail: "mt-0.5 text-sm text-muted [overflow-wrap:anywhere]",
     actions: "flex shrink-0 items-center gap-2",
@@ -131,48 +133,50 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <span v-if="icon" :class="ui.icon" data-part="icon" aria-hidden="true">
       <LpIcon :name="icon" :size="18" />
     </span>
-    <div :class="ui.body" data-part="body">
-      <template v-if="loading">
-        <LpSkeleton class="h-5 w-3/5" />
-        <LpSkeleton class="mt-1.5 h-4 w-2/5" />
-      </template>
-      <template v-else>
-        <p :class="ui.title" data-part="title">
-          <slot name="title"><LpRollingText v-if="title" :value="title" wrap /></slot>
-        </p>
-        <p v-if="detail || $slots.detail" :class="ui.detail" data-part="detail">
-          <slot name="detail">{{ detail }}</slot>
-        </p>
-      </template>
-    </div>
-    <div v-if="$slots.actions || action || hasMore || $slots.secondary" :class="ui.actions" data-part="actions">
-      <slot name="secondary">
-        <LpButton
-          v-if="hasMore"
-          variant="ghost"
-          size="sm"
-          icon-end="lucide:chevron-down"
-          :class="[ui.secondary, '[&_[data-part=icon]]:transition-transform [&_[data-part=icon]]:duration-(--duration-fast) motion-reduce:[&_[data-part=icon]]:transition-none', moreOpen ? '[&_[data-part=icon]]:rotate-180' : '']"
-          :aria-expanded="moreOpen"
-          :aria-controls="moreId"
-          :disabled="loading"
-          data-part="secondary"
-          @click="moreOpen = !moreOpen"
-        >
-          {{ text.more }}
-        </LpButton>
-      </slot>
-      <slot name="actions">
-        <LpButton v-if="action" variant="soft" size="sm" :icon="actionIcon" :loading="busy" :disabled="loading" @click="emit('action')">{{ action }}</LpButton>
-      </slot>
-    </div>
-    <LpCollapse v-if="hasMore" v-model:open="moreOpen" class="basis-full">
-      <div :id="moreId" :class="[ui.more, icon ? 'ms-14' : '']" data-part="more">
-        <div class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
-          <slot name="more">{{ more }}</slot>
-        </div>
-        <LpCopyButton v-if="more" :value="more" size="xs" class="-my-1 shrink-0" />
+    <div :class="ui.content" data-part="content">
+      <div :class="ui.body" data-part="body">
+        <template v-if="loading">
+          <LpSkeleton class="h-5 w-3/5" />
+          <LpSkeleton class="mt-1.5 h-4 w-2/5" />
+        </template>
+        <template v-else>
+          <p :class="ui.title" data-part="title">
+            <slot name="title"><LpRollingText v-if="title" :value="title" wrap /></slot>
+          </p>
+          <p v-if="detail || $slots.detail" :class="ui.detail" data-part="detail">
+            <slot name="detail">{{ detail }}</slot>
+          </p>
+        </template>
       </div>
-    </LpCollapse>
+      <div v-if="$slots.actions || action || hasMore || $slots.secondary" :class="ui.actions" data-part="actions">
+        <slot name="secondary">
+          <LpButton
+            v-if="hasMore"
+            variant="ghost"
+            size="sm"
+            icon-end="lucide:chevron-down"
+            :class="[ui.secondary, '[&_[data-part=icon]]:transition-transform [&_[data-part=icon]]:duration-(--duration-fast) motion-reduce:[&_[data-part=icon]]:transition-none', moreOpen ? '[&_[data-part=icon]]:rotate-180' : '']"
+            :aria-expanded="moreOpen"
+            :aria-controls="moreId"
+            :disabled="loading"
+            data-part="secondary"
+            @click="moreOpen = !moreOpen"
+          >
+            {{ text.more }}
+          </LpButton>
+        </slot>
+        <slot name="actions">
+          <LpButton v-if="action" variant="soft" size="sm" :icon="actionIcon" :loading="busy" :disabled="loading" @click="emit('action')">{{ action }}</LpButton>
+        </slot>
+      </div>
+      <LpCollapse v-if="hasMore" v-model:open="moreOpen" class="basis-full">
+        <div :id="moreId" :class="ui.more" data-part="more">
+          <div class="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">
+            <slot name="more">{{ more }}</slot>
+          </div>
+          <LpCopyButton v-if="more" :value="more" size="xs" class="-my-1 shrink-0" />
+        </div>
+      </LpCollapse>
+    </div>
   </div>
 </template>

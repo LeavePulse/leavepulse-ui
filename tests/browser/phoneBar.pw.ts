@@ -57,3 +57,26 @@ test("a filter bar's own actions wrap inside a phone's width", async ({ page }) 
     expect(box.x + box.width).toBeLessThanOrEqual(390)
   }
 })
+
+test("an insight's action that drops under the text keeps the text's left edge, and so do its details", async ({ page }) => {
+  const insight = page.locator("[data-test=insight]")
+  const box = async (part: string) => (await insight.locator(`[data-part=${part}]`).first().boundingBox())!
+  const [body, actions, icon] = [await box("body"), await box("actions"), await box("icon")]
+  expect(actions.y).toBeGreaterThanOrEqual(body.y + body.height)
+  expect(Math.abs(actions.x - body.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(icon.y - body.y)).toBeLessThanOrEqual(4)
+  await insight.getByRole("button", { name: "Details" }).click()
+  await expect(insight.locator("[data-part=more]")).toBeVisible()
+  expect(Math.abs((await box("more")).x - body.x)).toBeLessThanOrEqual(1)
+})
+
+test("an insight of one line is centred on its icon, and a wide one keeps the action beside the text", async ({ page }) => {
+  const short = page.locator("[data-test=insight-short]")
+  const middle = async (part: string) => { const b = (await short.locator(`[data-part=${part}]`).boundingBox())!; return b.y + b.height / 2 }
+  expect(Math.abs((await middle("icon")) - (await middle("title")))).toBeLessThanOrEqual(1.5)
+  await page.setViewportSize({ width: 1000, height: 844 })
+  const insight = page.locator("[data-test=insight]")
+  const body = (await insight.locator("[data-part=body]").boundingBox())!
+  const actions = (await insight.locator("[data-part=actions]").boundingBox())!
+  expect(actions.x).toBeGreaterThanOrEqual(body.x + body.width)
+})
