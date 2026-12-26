@@ -28,6 +28,16 @@ test("a video opens in the player, plays on its own, and the picture tools are l
 
 test("dragging the seek bar seeks and never pages", async ({ page }) => {
   await openClip(page)
+  // The dialog grows into place and the player takes the clip's size: hold the bar once it stands still.
+  let last = ""
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await seek(page).boundingBox())
+      const still = box === last
+      last = box
+      return still && (await dialog(page).locator('video[data-part=video]').evaluate((v: HTMLVideoElement) => v.readyState > 0))
+    }, { intervals: [150], timeout: 10_000 })
+    .toBe(true)
   const bar = (await seek(page).boundingBox())!
   await page.mouse.move(bar.x + bar.width * 0.8, bar.y + bar.height / 2)
   await page.mouse.down()

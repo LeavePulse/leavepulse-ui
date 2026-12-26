@@ -58,8 +58,8 @@ else {
         if (stubbed === "busy") throw named("NotReadableError")
         if (stubbed === "slow") return new Promise<MediaStream>(() => {})
         const stream = canvas.captureStream(15)
-        const track = stream.getVideoTracks()[0]!
-        Object.assign(track, {
+        // On the prototype: WebKit may collect a track's wrapper and hand out a new one, without what was put on it.
+        Object.assign(Object.getPrototypeOf(stream.getVideoTracks()[0]!), {
           getCapabilities: () => ({ torch: true }),
           applyConstraints: async (c: { advanced?: { torch?: boolean }[] }) => void torchCalls.value.push(!!c.advanced?.[0]?.torch),
         })

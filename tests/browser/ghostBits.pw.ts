@@ -71,6 +71,16 @@ test("selection actions: the pill sits under the selection; rewrite thinks, then
   expect(box.y).toBeGreaterThan(sel)
   expect(box.y - sel).toBeLessThan(20)
 
+  // Watched from inside the page: the words are plain text again once they have arrived, sooner than a busy machine asks.
+  await page.getByTestId("model-host").evaluate((host) => {
+    const seen = new Set<string>()
+    const look = () => {
+      for (const el of host.querySelectorAll("[data-lp-rewrite] .lp-reveal__part--in")) seen.add(getComputedStyle(el).animationDelay)
+      Object.assign(window, { __delays: [...seen] })
+    }
+    look()
+    new MutationObserver(look).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] })
+  })
   await pill(page).getByRole("button", { name: "Rewrite" }).click()
   await expect(pill(page)).toHaveAttribute("data-phase", "thinking")
   await expect(pill(page)).toContainText("Thinking")
@@ -78,10 +88,7 @@ test("selection actions: the pill sits under the selection; rewrite thinks, then
   await expect(pill(page)).toHaveAttribute("data-phase", "thinking")
   await expect(pill(page)).toHaveCount(0)
   // Arriving out of a blur, word by word.
-  const parts = page.getByTestId("model-host").locator("[data-lp-rewrite] .lp-reveal__part--in")
-  await expect(parts).toHaveCount(5)
-  const delays = await parts.evaluateAll((els) => els.map((el) => getComputedStyle(el).animationDelay))
-  expect(new Set(delays).size).toBe(5)
+  expect(await page.evaluate(() => (window as unknown as { __delays: string[] }).__delays)).toHaveLength(5)
   await expect(page.getByTestId("draft")).toHaveText("Pistachio holds the top slot all weekend. Make it early on Saturday.")
   await expect(page.getByTestId("replaced")).toHaveText("Churn it first thing Saturday.->Make it early on Saturday.@42")
 })
