@@ -137,8 +137,8 @@ const ui = useUi<ActionBarPart>(
     content: "flex w-full items-center gap-x-3 gap-y-2.5 max-sm:has-[[data-part=actions]>:nth-child(2)]:flex-wrap",
     icon: "shrink-0",
     body: "min-w-0 flex-1 max-sm:basis-0",
-    title: "truncate text-sm font-medium text-ink max-sm:whitespace-normal",
-    description: "truncate text-xs text-muted max-sm:whitespace-normal",
+    title: "line-clamp-2 text-sm font-medium text-ink max-sm:line-clamp-none",
+    description: "line-clamp-2 text-xs text-muted max-sm:line-clamp-none",
     actions: "flex shrink-0 items-center gap-2 max-sm:has-[>:nth-child(2)]:w-full max-sm:has-[>:nth-child(2)]:flex-wrap max-sm:has-[>:nth-child(2)]:justify-end",
     close:
       "group -mr-1 flex size-8 shrink-0 items-center justify-center rounded-control text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
@@ -290,7 +290,7 @@ const portalTo = usePortalTarget()
             data-part="icon"
           />
 
-          <!-- min-w-0 so a long description truncates instead of pushing the
+          <!-- min-w-0 so a long description wraps (two lines at most) instead of pushing the
                buttons off the end of the bar. -->
           <div v-if="hasBody" :class="ui.body" data-part="body">
             <slot>
