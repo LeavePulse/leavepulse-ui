@@ -24,3 +24,9 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Ideas
 
+- **A list of backup codes.** After two-factor is turned on every app draws the
+  same block by hand: the one-time codes in two columns, "Copy all", "Download"
+  as a text file, and a tick "I have saved them" that lets the dialog close. A
+  component would take the codes and the file's name, reuse LpCodeDisplay for a
+  code and `useClipboard` for the feedback, strike out a used code, and expose
+  whether they were copied, downloaded or confirmed for the dialog's `guard`.

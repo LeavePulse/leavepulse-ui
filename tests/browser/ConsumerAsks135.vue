@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import {
-  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpCommandPalette, LpDrawer, LpFilterBar, LpLightbox, LpModal, LpObjectRow, LpObjectRowGroup, LpPersonRow,
+  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpCommandPalette, LpDrawer, LpFilterBar, LpLightbox, LpModal, LpFormField, LpObjectRow, LpOtpInput, LpObjectRowGroup, LpPersonRow,
   LpPipeline, LpRadio, LpRadioGroup, LpSection, LpSegmented, LpStepper, LpStickyScroll, LpTable, LpTabs, provideLpConfig, type FilterBarValue,
 } from "../../src"
 import { graphiteLook } from "../../src/look-graphite"
@@ -131,6 +131,12 @@ Object.assign(window, { asks: { headerHeight, step, current } })
 
     <template v-if="part === 'shares'">
       <LpSegmented v-for="(set, i) in shares" :key="i" block :data-shares="i" aria-label="Shares" :model-value="set[0]" :options="set.map((v) => ({ value: v, label: v }))" />
+    </template>
+
+    <template v-if="part === 'code'">
+      <LpOtpInput label="Code from the app" hint="It changes every 30 seconds" required />
+      <LpFormField label="Backup code"><LpOtpInput alphanumeric :length="8" /></LpFormField>
+      <LpOtpInput aria-label="Unseen name" />
     </template>
 
     <template v-if="part === 'window'">

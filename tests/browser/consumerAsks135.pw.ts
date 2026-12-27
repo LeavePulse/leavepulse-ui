@@ -399,3 +399,23 @@ for (const [over, panel] of [["modal", "[role=dialog]"], ["drawer", "[data-lp-dr
     await page.evaluate(() => document.documentElement.setAttribute("data-lp-no-backdrop", ""))
     await expect.poll(blurred).toBe(0)
   })
+
+test("otp input: a label of its own names the cells as one group and focuses the first", async ({ page }) => {
+  await open(page, "code")
+  const own = page.getByRole("group", { name: "Code from the app" })
+  await expect(own).toHaveAccessibleName(/^Code from the app/)
+  await expect(own.getByRole("textbox")).toHaveCount(6)
+  await expect(own.getByRole("textbox").first()).toHaveAccessibleDescription("It changes every 30 seconds")
+  await page.getByText("Code from the app").click()
+  await expect(own.getByRole("textbox").first()).toBeFocused()
+  await expect(page.getByRole("group", { name: "Backup code" }).getByRole("textbox")).toHaveCount(8)
+  await expect(page.getByRole("group", { name: "Unseen name" }).getByRole("textbox")).toHaveCount(6)
+})
+
+test("modal as a sheet on a phone is as tall as its content, the footer's button in view", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await open(page, "modal", "&open")
+  const sheet = page.locator("[data-lp-drawer]")
+  await expect.poll(async () => (await sheet.boundingBox())!.height).toBeGreaterThan(PHONE.height * 0.9)
+  await expect(page.locator("[data-test=next]")).toBeInViewport({ ratio: 1 })
+})
