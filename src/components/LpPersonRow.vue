@@ -55,6 +55,8 @@ const props = withDefaults(
     to?: LinkTarget
     href?: string
     interactive?: boolean
+    /** An arrow at the row's end that says it leads further, while the row opens something. */
+    chevron?: boolean
     selected?: boolean
     /** How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour). */
     selectedLook?: "fill" | "quiet"
@@ -72,7 +74,7 @@ const props = withDefaults(
     /* lp-ui: none — the row is LpObjectRow, whose parts this `ui` reaches */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { you: false, pinned: false, interactive: false, selected: false, disabled: false, size: "md", lines: 1, loading: false },
+  { you: false, pinned: false, interactive: false, chevron: false, selected: false, disabled: false, size: "md", lines: 1, loading: false },
 )
 
 const emit = defineEmits<{
@@ -106,6 +108,7 @@ const hasSelect = computed(() => !!instance?.vnode.props?.onSelect)
     :to="to"
     :href="href"
     :interactive="interactive || hasSelect"
+    :chevron="chevron"
     :selected="selected || you"
     :selected-look="selectedLook"
     :pinned="pinned"

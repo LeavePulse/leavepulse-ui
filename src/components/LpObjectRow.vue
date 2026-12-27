@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The row's parts, for its `ui` prop, `lpConfig({ ui: { objectRow } })` and `[data-part]` CSS. */
-export type ObjectRowPart = "root" | "leading" | "body" | "title" | "meta" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "link"
+export type ObjectRowPart = "root" | "leading" | "body" | "title" | "meta" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "chevron" | "link"
 </script>
 
 <script setup lang="ts">
@@ -69,12 +69,19 @@ const props = withDefaults(
     iconTone?: ToneName
     /** The value on the right: a time, an amount, a count. */
     value?: string | number
-    /** A quiet line under the value. */
+    /** A quiet line under the value; without a value it stands there alone. */
     valueHint?: string
     /** Colour of the value. */
     valueTone?: ToneName
     to?: LinkTarget
     href?: string
+    /**
+     * An arrow at the row's end that says it leads further. Drawn only while
+     * the row opens something (a link, a `select` listener, `interactive`), so
+     * a disabled row does not promise it. For a list where some rows open and
+     * some do not; where all of them do, the hover says enough.
+     */
+    chevron?: boolean
     /** The row's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`). */
     external?: boolean
     /** A button even without a `select` listener (a row the app handles by delegation). */
@@ -118,10 +125,10 @@ const props = withDefaults(
      * `selected` while it is the group's value. Outside a group it does nothing.
      */
     option?: string
-    /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row). */
+    /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { size: "md", lines: 1, interactive: false, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
+  { size: "md", lines: 1, interactive: false, chevron: false, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
 )
 
 const emit = defineEmits<{
@@ -225,6 +232,7 @@ const ui = useUi<ObjectRowPart>(
     value: `text-sm font-medium tabular-nums ${props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
     valueHint: "text-xs text-muted tabular-nums",
     actions: "relative z-[2] flex shrink-0 items-center gap-1",
+    chevron: `flex shrink-0 items-center text-muted transition-[color,translate] duration-(--duration-fast) group-hover/row:translate-x-0.5 group-hover/row:text-ink rtl:group-hover/row:-translate-x-0.5 motion-reduce:transition-none ${slots.default ? "h-9" : ""}`,
     link: "absolute inset-0 z-[1] rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
   }),
   () => props.ui,
@@ -285,15 +293,18 @@ const chip = computed(() => {
         </div>
       </template>
     </div>
-    <div v-if="!loading && ($slots.trailing || value != null)" :class="ui.trailing" data-part="trailing">
+    <div v-if="!loading && ($slots.trailing || value != null || valueHint)" :class="ui.trailing" data-part="trailing">
       <slot name="trailing">
-        <span :class="ui.value" data-part="value">{{ value }}</span>
+        <span v-if="value != null" :class="ui.value" data-part="value">{{ value }}</span>
         <span v-if="valueHint" :class="ui.valueHint" data-part="valueHint">{{ valueHint }}</span>
       </slot>
     </div>
     <div v-if="$slots.actions && !loading" :class="ui.actions" data-part="actions">
       <slot name="actions" />
     </div>
+    <span v-if="chevron && !loading && !radio && (link || pressable)" :class="ui.chevron" aria-hidden="true" data-part="chevron">
+      <LpIcon name="lucide:chevron-right" :size="16" class="rtl:-scale-x-100" />
+    </span>
   </div>
   </component>
 </template>
