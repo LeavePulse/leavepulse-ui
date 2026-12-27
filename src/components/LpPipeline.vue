@@ -43,6 +43,7 @@ import { devWarn } from "../composables/devWarn"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useScrollStrip } from "../composables/useScrollStrip"
 import { useNow } from "../composables/useNow"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
@@ -270,7 +271,7 @@ const ui = useUi<PipelinePart>(
       : `flex w-full min-w-0 items-start overflow-x-auto ${props.compact ? "gap-1.5 py-1" : "gap-3 pb-1"}`,
     step: vertical.value
       ? "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3"
-      : "flex min-w-0 flex-1 items-start last:flex-none " + (props.compact ? "min-w-6 gap-1.5" : props.steps.some((s) => s.description) ? "min-w-48 gap-3" : "min-w-28 gap-3"),
+      : "flex min-w-0 flex-1 items-start last:flex-none " + (props.compact ? "min-w-6 gap-1.5" : props.steps.some((s) => s.description) ? "min-w-40 gap-3" : "min-w-28 gap-3"),
     rail: "flex flex-col items-center",
     mark: vertical.value ? (props.compact ? "mt-0.5" : "mt-px") : "",
     connector: vertical.value ? "my-1 min-h-3" : `min-w-4 self-start ${props.compact ? "mt-[7px]" : "mt-[11px]"}`,
@@ -292,6 +293,13 @@ const ui = useUi<PipelinePart>(
   }),
   () => props.ui,
 )
+/*
+ * A strip wider than its box: the edge with more steps past it fades, and a
+ * focused step comes into view clear of that fade. The wheel stays the page's.
+ */
+const list = ref<HTMLElement | null>(null)
+const strip = useScrollStrip(() => (vertical.value ? null : list.value), { wheel: false, drag: false })
+
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 /* ── A job's right-click menu, built when it opens for the job it landed on. */
@@ -332,7 +340,17 @@ const host = useMenuHost<number>(
 
 <template>
   <div class="contents">
-    <ol :class="rootClass" v-bind="rest" :data-lp-menu-host="menu ? '' : undefined" data-lp-pipeline data-part="root" @contextmenu="host.onContextMenu">
+    <ol
+      ref="list"
+      :class="[rootClass, !vertical && 'lp-strip-fade']"
+      v-bind="rest"
+      :data-lp-more-start="strip.overflowing.value && !strip.atStart.value ? '' : undefined"
+      :data-lp-more-end="strip.overflowing.value && !strip.atEnd.value ? '' : undefined"
+      :data-lp-menu-host="menu ? '' : undefined"
+      data-lp-pipeline
+      data-part="root"
+      @contextmenu="host.onContextMenu"
+    >
       <li
         v-for="(step, i) in steps"
         :key="stepKey(step, i)"
