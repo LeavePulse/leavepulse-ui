@@ -11,11 +11,15 @@
  * tabular figures every digit is as wide as a zero. The slot is for text that
  * moves as it changes, an LpRollingText.
  */
+import { useMergedAttrs } from "../composables/useMergedClass"
+
+defineOptions({ inheritAttrs: false })
 defineProps<{ text?: string; widest: string }>()
+const { class: rootClass, attrs: rest } = useMergedAttrs("inline-grid whitespace-nowrap tabular-nums")
 </script>
 
 <template>
-  <span class="inline-grid whitespace-nowrap tabular-nums">
+  <span :class="rootClass" v-bind="rest">
     <span aria-hidden="true" class="invisible col-start-1 row-start-1">{{ widest }}</span>
     <span class="col-start-1 row-start-1"><slot>{{ text }}</slot></span>
   </span>

@@ -78,7 +78,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <slot v-if="!list.length" name="empty" v-bind="scope"><LpEmptyState compact :title="text.noChapters" /></slot>
-  <ol v-else :class="rootClass" v-bind="rest" :aria-label="text.chapters" data-lp-chapter-list data-part="root">
+  <ol v-else :class="rootClass" :aria-label="text.chapters" data-lp-chapter-list data-part="root" v-bind="rest">
     <li v-for="(chapter, index) in list" :key="index">
       <button type="button" :class="[ui.row, index === player.chapter.value ? ui.current : '']" :aria-current="index === player.chapter.value ? 'true' : undefined" data-part="row" @click="go(chapter, index)">
         <slot name="chapter" :chapter="chapter" :index="index" :current="index === player.chapter.value" :progress="index === player.chapter.value ? progress : 0" :go="() => go(chapter, index)">

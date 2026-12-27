@@ -37,7 +37,7 @@ export type LyricsPart = "root" | "lines" | "line" | "current" | "backing" | "be
 import { computed, nextTick, onMounted, ref, watch } from "vue"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useLabels } from "../composables/useLpConfig"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import type { LyricBacking, LyricLine, LyricVoice, LyricWord } from "../composables/lyrics"
 import type { PlayerTrack } from "../composables/playerQueue"
 import { useInView } from "../composables/useInView"
@@ -87,7 +87,7 @@ const props = withDefaults(
     /** A line's right-click menu: false for none, or a function that changes its items. */
     menu?: PlayerMenu
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, lines (the scrolled column), line, current, backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line). */
+    /** Classes for the parts: root, lines (the scrolled column), line, current (the line being sung, its timed words too; what is still ahead in it is `--lp-lyric-ahead`), backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line). */
     ui?: UiOverrides<LyricsPart>
   }>(),
   { size: "md", variant: "letter", press: "line", voices: undefined, menu: undefined },
@@ -265,10 +265,12 @@ const ui = useUi<LyricsPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+/** A line's own colour beats the kit's muted one, and the current line's beats both. Its timed words follow it. */
+const lineClass = (current: boolean) => (current ? mergeClass(ui.value.line, ui.value.current) : mergeClass("text-muted", ui.value.line))
 </script>
 
 <template>
-  <div ref="el" :class="rootClass" v-bind="rest" data-lp-lyrics data-part="root" @keydown="SCROLL_KEYS.has($event.key) && letGo()">
+  <div ref="el" :class="rootClass" data-lp-lyrics data-part="root" @keydown="SCROLL_KEYS.has($event.key) && letGo()" v-bind="rest">
     <slot v-if="!rows.length" name="empty" v-bind="scope">
     <LpEmptyState class="my-auto" :title="text.noLyrics">
       <template #media><span class="grid size-12 place-items-center rounded-pill bg-surface-soft text-muted"><PlayerGlyph name="lyrics" :size="22" /></span></template>
@@ -279,13 +281,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <div ref="column" :class="ui.lines" data-part="lines" @contextmenu.capture="point" @pointerdown.capture="point">
         <template v-for="(row, index) in rows" :key="index">
           <span v-if="nameAt(index)" :class="[ui.voice, far(row.line?.voice) ? 'self-end' : '']" data-part="voice">{{ nameAt(index) }}</span>
-          <p v-if="!row.line" :data-line="index" :class="ui.line" data-part="line"><LyricWait :start="row.from" :end="row.to" :lit="lit.has(index)" :on-frame="onFrame" :calm="calm" /></p>
+          <p v-if="!row.line" :data-line="index" :class="lineClass(true)" data-part="line"><LyricWait :start="row.from" :end="row.to" :lit="lit.has(index)" :on-frame="onFrame" :calm="calm" /></p>
           <button
             v-else-if="row.from !== undefined"
             type="button"
             :data-line="index"
             :data-side="singers.length > 1 ? (far(row.line.voice) ? 'end' : 'start') : undefined"
-            :class="[ui.line, 'cursor-pointer hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring', lit.has(index) ? ui.current : 'text-muted']"
+            :class="[lineClass(lit.has(index)), 'cursor-pointer hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring']"
             :style="voices?.[row.line.voice ?? '']?.color ? { '--color-ink': voices[row.line.voice!]!.color } : undefined"
             :aria-current="lit.has(index) ? 'true' : undefined"
             data-part="line"
@@ -295,7 +297,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <template v-if="slots.word" #word="given"><slot name="word" v-bind="given" /></template>
               <template v-if="slots.backing" #backing="given"><slot name="backing" v-bind="given" /></template>
             </LyricLineText></button>
-          <p v-else :data-line="index" :class="[ui.line, 'min-h-6 py-0.5 text-ink']" data-part="line"><slot name="line" v-bind="lineScope(row.line, index)" :progress="0"><span dir="auto" class="block">{{ row.line.text }}</span></slot></p>
+          <p v-else :data-line="index" :class="mergeClass('text-ink', ui.line, 'min-h-6 py-0.5')" data-part="line"><slot name="line" v-bind="lineScope(row.line, index)" :progress="0"><span dir="auto" class="block">{{ row.line.text }}</span></slot></p>
         </template>
       </div>
       </LpContextMenu>

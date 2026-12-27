@@ -222,6 +222,28 @@ The kit draws one good player; nothing in it is fixed. From the least work to th
 | Where the sound comes from | `engine`, `resolve` |
 | All of it | `useAudioPlayer()` and your own markup: every component here is written on that alone |
 
+The parts, as `ui` and `[data-part]` know them:
+
+| Component | Parts |
+|---|---|
+| `LpPlayerBar` | `root`, `wide`, `track`, `cover`, `veil`, `title`, `artist`, `notice`, `live`, `tools`, `mini`, `progress`, `progressFill`, `scrim`, `sheet` |
+| `LpNowPlaying` | `root`, `top`, `playingFrom`, `close`, `body`, `cover`, `header`, `title`, `artist`, `notice`, `live`, `pane`, `heading`, `deck`, `tools` |
+| `LpPlayerControls` | `root` |
+| `LpPlayerButton` | `root`, `row`, `icon`, `ring`, `dot`, `panel`, `body`, `heading` |
+| `LpPlayerVolume` | `root`, `button`, `icon`, `panel`, `value`, `slider` |
+| `LpPlayerSeek` | `root`, `bar`, `rail`, `buffered`, `reach`, `progress`, `chapter`, `thumb`, `tooltip`, `time`, `live` |
+| `LpTrackList` | `root`, `item`, `row`, `cover`, `veil`, `number`, `title`, `artist`, `duration`, `menu`, `grip` |
+| `LpLyrics` | `root`, `lines`, `line`, `current`, `backing`, `beside`, `voice`, `tools`, `return` |
+| `LpChapterList` | `root`, `row`, `current`, `time`, `title`, `bar` |
+| `LpCoverArt` | `root`, `image`, `fallback` |
+
+- An icon grows and shrinks with its button: `ui: { root: 'size-14' }` is enough.
+- Timed words take the colour of the line they are in, so `lyrics.current` colours what has been sung. What is still
+  ahead in that line is `--lp-lyric-ahead` (the muted colour).
+- A component standing in another keeps the name its owner gives it: the cover of a bar is `[data-part=cover]`.
+- A row of a long list may be any height; the list measures it.
+- A `variant` an action does not have is its own usual one instead, so one default for every button does no harm.
+
 The preview's page has the volume at all three depths, and three players made only this way: a corner widget (round cover, three buttons), a podcast
 (wide cover, 15-second steps, speed, chapters, a Share button) and a screen for a room (the artwork as the background,
 the wave, large lyrics).

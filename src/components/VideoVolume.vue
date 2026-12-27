@@ -18,6 +18,7 @@
  */
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, type Ref } from "vue"
 import { turnVolume, useTurn } from "../composables/usePlayerWheel"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpSlider from "./LpSlider.vue"
@@ -26,6 +27,7 @@ import { ICON_SWAP, OVERLAY_BUTTON, OVERLAY_SLIDER } from "./videoMotion"
 
 const LpPopover = defineAsyncComponent(() => import("./LpPopover.vue"))
 
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<{
     /** What it turns up and down: a video's media, an audio player. */
@@ -40,14 +42,15 @@ const props = withDefaults(
     disabled?: boolean
     /** Over the picture (white on the video) rather than on the page. */
     overlay?: boolean
-    buttonClass?: string
+    /** Classes of the owner's for what is inside: the button, the icon on it, the popup, the per cent and the slider in it. */
+    ui?: Partial<Record<"button" | "icon" | "panel" | "value" | "slider", string>>
     iconSize?: number
     /** What the wheel does: the kit's way, nothing, or a handler of the owner's. */
     wheel?: boolean | ((event: WheelEvent) => void)
     /** The button's tip from its name, to say a key with it. */
     tip?: (name: string) => string
   }>(),
-  { variant: "slide", iconSize: 16, buttonClass: "", wheel: undefined, tip: undefined },
+  { variant: "slide", iconSize: 16, ui: undefined, wheel: undefined, tip: undefined },
 )
 defineSlots<{
   /** In place of the speaker. */
@@ -62,6 +65,7 @@ const name = computed(() => (props.media.muted.value ? props.labels.unmute : pro
 const kitTurn = useTurn((steps) => turnVolume(props.media, steps * 0.05), () => !props.disabled)
 const onWheel = (event: WheelEvent) => (typeof props.wheel === "function" ? props.wheel(event) : (props.wheel ?? props.variant !== "slide") && kitTurn(event))
 
+const { class: rootClass, attrs: rest } = useMergedAttrs("group/volume flex items-center")
 const percent = (value: number) => `${Math.round(value)}%`
 
 const root = ref<HTMLElement | null>(null)
@@ -116,12 +120,13 @@ defineExpose({ close })
 </script>
 
 <template>
-  <div ref="root" class="group/volume flex items-center" @pointerenter="over" @pointerleave="away" @wheel="onWheel">
+  <div ref="root" :class="rootClass" v-bind="rest" @pointerenter="over" @pointerleave="away" @wheel="onWheel">
     <LpButton
       size="sm"
       variant="ghost"
       square
-      :class="[overlay ? OVERLAY_BUTTON : '', buttonClass]"
+      :class="mergeClass(overlay && OVERLAY_BUTTON, ui?.button)"
+      :data-part="ui && 'button'"
       :disabled="disabled"
       :aria-label="name"
       :title="variant === 'popover' ? undefined : tip?.(name) ?? name"
@@ -136,7 +141,7 @@ defineExpose({ close })
       <!-- Muting, and the volume crossing a half, hand the icon over instead of swapping it in one frame. -->
       <slot name="icon">
         <Transition v-bind="ICON_SWAP">
-          <LpIcon :key="icon" :name="icon" :size="iconSize" />
+          <LpIcon :key="icon" :name="icon" :size="iconSize" :class="ui?.icon" :data-part="ui && 'icon'" />
         </Transition>
       </slot>
     </LpButton>
@@ -146,7 +151,7 @@ defineExpose({ close })
       :anchor="root"
       side="top"
       :side-offset="4"
-      panel-class="w-auto min-w-0 p-2"
+      :panel-class="mergeClass('w-auto min-w-0 p-2', ui?.panel)"
       :aria-label="labels.volume"
       @open-auto-focus.prevent
       @close-auto-focus.prevent
@@ -159,10 +164,11 @@ defineExpose({ close })
     >
       <slot name="panel" :close="close">
         <div class="flex flex-col items-center gap-2 select-none" @keydown.capture="onKey">
-          <SteadyText class="text-xs font-medium tabular-nums text-ink" :text="percent(level * 100)" widest="100%" aria-hidden="true" />
+          <SteadyText :class="mergeClass('text-xs font-medium text-ink', ui?.value)" data-part="value" :text="percent(level * 100)" widest="100%" aria-hidden="true" />
           <LpSlider
             orientation="vertical"
-            class="w-10 py-2 any-pointer-coarse:w-12"
+            :class="mergeClass('w-10 py-2 any-pointer-coarse:w-12', ui?.slider)"
+            data-part="slider"
             :model-value="Math.round(level * 100)"
             :format="percent"
             :wheel="false"
@@ -184,7 +190,8 @@ defineExpose({ close })
       "
     >
       <LpSlider
-        class="mx-2 w-16"
+        :class="mergeClass('mx-2 w-16', ui?.slider)"
+        :data-part="ui && 'slider'"
         :model-value="Math.round(level * 100)"
         :min="0"
         :max="100"

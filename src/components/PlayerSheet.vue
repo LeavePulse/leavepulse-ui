@@ -27,6 +27,7 @@ import { useDialogFocus } from "../composables/dialogFocus"
 import { prefersReducedMotion } from "../composables/easing"
 import { DISMISS_RATIO, shouldDismiss } from "../composables/gesture"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { useSpring, type SpringFeel } from "../composables/useSpring"
 import { nodeWindow, usePortalTarget } from "../composables/useView"
@@ -39,8 +40,10 @@ const props = defineProps<{
   origin: () => HTMLElement | null
   motion: PlayerMotion
   history?: OverlayHistoryMode
+  scrimClass?: string
 }>()
 const open = defineModel<boolean>("open", { required: true })
+const { class: rootClass, attrs: passed } = useMergedAttrs("fixed inset-x-0 top-(--lp-window-top) bottom-0 overflow-hidden bg-surface-raised text-ink outline-none")
 
 /** The part of the bar and of the view that hold the cover. */
 const COVER = "[data-player-cover] > *"
@@ -278,13 +281,14 @@ defineExpose({ pull: pull.handlers })
 <template>
   <DialogRoot :open="alive" @update:open="(now) => now || (open = false)">
     <DialogPortal :to="portalTo">
-      <div v-if="alive" ref="scrim" class="fixed inset-0 bg-black opacity-0" :style="{ zIndex: layer.scrim }" aria-hidden="true" />
+      <div v-if="alive" ref="scrim" :class="mergeClass('fixed inset-0 bg-black opacity-0', scrimClass)" data-part="scrim" :style="{ zIndex: layer.scrim }" aria-hidden="true" />
       <DialogContent
         ref="content"
-        class="fixed inset-x-0 top-(--lp-window-top) bottom-0 overflow-hidden bg-surface-raised text-ink outline-none"
+        :class="rootClass"
         :style="style"
         data-lp-player-sheet
-        v-bind="$attrs"
+        data-part="sheet"
+        v-bind="passed"
         @open-auto-focus="focus.onOpenAutoFocus"
         @close-auto-focus="focus.onCloseAutoFocus"
         @interact-outside.prevent

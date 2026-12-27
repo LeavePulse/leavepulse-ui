@@ -136,6 +136,32 @@ test("nothing is drawn while the song is paused", async ({ page }) => {
   expect(await frames()).toBe(0)
 })
 
+test("a class for the current line colours its timed words, its letters and the dots of a pause", async ({ page }) => {
+  await open(page, `ui=${encodeURIComponent(JSON.stringify({ lyrics: { current: "text-danger", line: "text-brand" } }))}`)
+  await page.addStyleTag({ content: "body { --color-danger: rgb(200, 0, 0); --color-brand: rgb(0, 90, 0); --color-muted: rgb(1, 2, 3) }" })
+  const colour = (of: ReturnType<Page["locator"]>) => of.evaluate((el) => getComputedStyle(el).color)
+  await at(page, 1.6)
+  await page.waitForTimeout(600)
+  expect(await colour(word(page, "Short"))).toBe("rgb(200, 0, 0)")
+  expect(await word(page, "and").evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("rgb(200, 0, 0)")
+  expect(await colour(word(page, "looong"))).toBe("rgb(1, 2, 3)")
+  // A line that is not being sung has the line's own colour, words and all.
+  expect(await colour(word(page, "office"))).toBe("rgb(0, 90, 0)")
+  await at(page, 4.7)
+  expect(await page.locator("[data-letter]").first().evaluate((el) => getComputedStyle(el).webkitTextFillColor)).not.toContain("rgb(0, 0, 0)")
+  await expect(page.locator("[data-letter]").first()).toHaveCSS("color", "rgb(200, 0, 0)")
+  // An app's own rule for a word wins: the kit's are in a layer.
+  await page.addStyleTag({ content: "[data-word] { color: rgb(9, 9, 9) }" })
+  await expect(word(page, "Short")).toHaveCSS("color", "rgb(9, 9, 9)")
+})
+
+test("the dots of a pause take the current line's colour", async ({ page }) => {
+  await open(page, `words=harbour&ui=${encodeURIComponent(JSON.stringify({ lyrics: { current: "text-danger" } }))}`)
+  await page.addStyleTag({ content: "body { --color-danger: rgb(200, 0, 0) }" })
+  await at(page, 3)
+  await expect(page.locator("[data-part=line] .rounded-full").first()).toHaveCSS("background-color", "rgb(200, 0, 0)")
+})
+
 test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } })
   test("colour and nothing else", async ({ page }) => {

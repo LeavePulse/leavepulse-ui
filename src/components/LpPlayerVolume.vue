@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The volume's parts, for its `ui` prop, `lpConfig({ ui: { playerVolume } })` and `[data-part]` CSS. */
-export type PlayerVolumePart = "root" | "button"
+export type PlayerVolumePart = "root" | "button" | "icon" | "panel" | "value" | "slider"
 </script>
 
 <script setup lang="ts">
@@ -49,7 +49,7 @@ const props = withDefaults(
     /** The wheel: false leaves it to the page, a function takes the steps turned. */
     wheel?: PlayerWheelAct
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, button. */
+    /** Classes for the parts: root, button, icon (the speaker), panel (the popup), value (the per cent in it), slider. */
     ui?: UiOverrides<PlayerVolumePart>
   }>(),
   { variant: "popover", size: "md", menu: undefined, wheel: undefined },
@@ -75,7 +75,15 @@ const wheel = usePlayerWheel("volume", scope, volumeSteps(player), () => props.w
 
 const ui = useUi<PlayerVolumePart>(
   "playerVolume",
-  () => ({ root: "shrink-0", button: `rounded-pill text-muted hover:text-ink ${props.size === "lg" ? "size-[min(3rem,max(44px,15cqw))]" : "size-9 any-pointer-coarse:size-11"}` }),
+  () => ({
+    root: "shrink-0",
+    button: `rounded-pill text-muted hover:text-ink ${props.size === "lg" ? "size-[min(3rem,max(44px,15cqw))]" : "size-9 any-pointer-coarse:size-11"}`,
+    // Larger on a larger button, smaller on a smaller one.
+    icon: props.size === "lg" ? "size-[min(max(20px,41%),68%)]" : "size-[min(max(17px,38%),68%)]",
+    panel: "",
+    value: "",
+    slider: "",
+  }),
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
@@ -83,7 +91,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <LpContextMenu :items="items" :title="text.volume">
-    <VideoVolume ref="volume" :class="rootClass" v-bind="rest" :media="player" :labels="text" :variant="variant" :button-class="ui.button" :icon-size="size === 'lg' ? 20 : 17" :wheel="wheel" :tip="(name) => tipOf(name, firstCombo(keys.mute), apple)" data-lp-player-volume data-part="root" data-action="volume">
+    <VideoVolume ref="volume" :class="rootClass" :media="player" :labels="text" :variant="variant" :ui="ui" :wheel="wheel" :tip="(name) => tipOf(name, firstCombo(keys.mute), apple)" data-lp-player-volume data-part="root" data-action="volume" v-bind="rest">
       <template v-if="slots.icon" #icon><slot name="icon" v-bind="scope" /></template>
       <template v-if="slots.panel" #panel><slot name="panel" v-bind="scope" /></template>
     </VideoVolume>

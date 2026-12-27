@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The player bar's parts, for its `ui` prop, `lpConfig({ ui: { playerBar } })` and `[data-part]` CSS. */
-export type PlayerBarPart = "root" | "wide" | "track" | "cover" | "tools" | "mini" | "progress"
+export type PlayerBarPart = "root" | "wide" | "track" | "cover" | "veil" | TitlePart | "tools" | "mini" | "progress" | "progressFill" | "scrim" | "sheet"
 </script>
 
 <script setup lang="ts">
@@ -47,8 +47,9 @@ import LpPlayerControls from "./LpPlayerControls.vue"
 import LpPlayerSeek from "./LpPlayerSeek.vue"
 import PlayerGlyph from "./PlayerGlyph.vue"
 import { currentItems, playerItems, titleOf, type MenuContext } from "./playerMenus"
-import { playerScope, providePlace, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel } from "./playerParts"
+import { playerScope, providePlace, type TitlePart, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel } from "./playerParts"
 import type { PlayerMotion } from "./PlayerSheet.vue"
+import PlayerLine from "./PlayerLine.vue"
 import PlayerTitle from "./PlayerTitle.vue"
 import { PLAYER_LABELS, playerOf, usePlayerNotice, type PlayerLabels } from "./playerProp"
 
@@ -84,7 +85,7 @@ const props = withDefaults(
     /** Back closes the full view (see `provideOverlayHistory`). */
     history?: OverlayHistoryMode
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, wide (the one row), track (cover, title and seek bar), cover, tools (the buttons at the end), mini (the narrow row), progress (the line on its top edge). */
+    /** Classes for the parts: root, wide (the one row), track (cover, title and seek bar), cover, veil (over the cover under the pointer), title, artist, notice (what the player says in the artist's place), live (the mark of a stream), tools (the buttons at the end), mini (the narrow row), progress (the line on its top edge), progressFill (what of it has played), scrim and sheet (the full view's ground and panel). */
     ui?: UiOverrides<PlayerBarPart>
   }>(),
   {
@@ -206,8 +207,8 @@ const keys = usePlayerHotkeys({
   labels: () => props.labels,
 })
 providePlace({ view: computed(() => null), show: open, close: scope.close, keys, menus: computed(() => props.menus ?? {}), wheel: computed(() => props.wheel ?? {}) })
-const barMenu = useMenu("player", () => props.menus?.player, () => playerItems(context.value), scope)
-const trackMenu = useMenu("track", () => props.menus?.track, () => currentItems(context.value), scope)
+const barMenu = useMenu("player", () => props.menus?.player, () => playerItems(context.value), scope, "menus")
+const trackMenu = useMenu("track", () => props.menus?.track, () => currentItems(context.value), scope, "menus")
 
 const down = (event: PointerEvent) => sheetEl.value?.pull.onPointerdown?.(event as never)
 
@@ -241,9 +242,17 @@ const ui = useUi<PlayerBarPart>(
     wide: "hidden h-18 items-center gap-5 px-4 @3xl/bar:flex",
     track: "flex min-w-0 flex-1 items-center gap-3",
     cover: "size-11",
+    veil: "absolute inset-0 grid place-items-center rounded-control bg-black/55 text-white opacity-0 transition-opacity duration-(--duration-fast) group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 group-disabled/cover:hidden motion-reduce:transition-none",
+    title: "",
+    artist: "",
+    notice: "",
+    live: "",
     tools: "flex shrink-0 items-center justify-end gap-0.5",
     mini: "flex h-16 items-center gap-1 pe-2 @3xl/bar:hidden",
-    progress: "absolute inset-x-0 top-0",
+    progress: "absolute inset-x-0 top-0 h-0.5 bg-ink/15",
+    progressFill: "h-full bg-brand",
+    scrim: "",
+    sheet: "",
   }),
   () => props.ui,
 )
@@ -252,7 +261,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <Transition :css="false" @enter="(el, done) => slide(el, true, done)" @leave="(el, done) => slide(el, false, done)">
-    <section v-if="shown" ref="root" :class="rootClass" v-bind="rest" :aria-label="text.region" data-lp-player-bar data-part="root" @vue:mounted="full === 'sheet' && track && preload()" @contextmenu.capture="yieldMenu" @pointerenter="full === 'sheet' && preload()">
+    <section v-if="shown" ref="root" :class="rootClass" :aria-label="text.region" data-lp-player-bar data-part="root" @vue:mounted="full === 'sheet' && track && preload()" @contextmenu.capture="yieldMenu" @pointerenter="full === 'sheet' && preload()" v-bind="rest">
       <LpContextMenu :items="barMenu">
       <div class="relative">
       <!-- Wide: one row. -->
@@ -267,13 +276,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <slot name="cover" v-bind="scope">
             <button type="button" class="group/cover relative shrink-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="text.open" :title="text.open" :disabled="!track" aria-haspopup="dialog" @click="open()">
               <span class="block" data-player-cover>
-                <slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" /></slot>
+                <slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" data-part="cover" /></slot>
               </span>
-              <span class="absolute inset-0 grid place-items-center rounded-control bg-black/55 text-white opacity-0 transition-opacity duration-(--duration-fast) group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 group-disabled/cover:hidden motion-reduce:transition-none"><PlayerGlyph name="expand" :size="20" /></span>
+              <span :class="ui.veil" data-part="veil"><PlayerGlyph name="expand" :size="20" /></span>
             </button>
           </slot>
           <div class="flex min-w-0 flex-1 flex-col">
-            <slot name="title" v-bind="scope"><PlayerTitle :scope="scope" :text="text" inline>
+            <slot name="title" v-bind="scope"><PlayerTitle :scope="scope" :text="text" :ui="ui" inline>
               <template v-if="slots['title-lines']" #lines="given"><slot name="title-lines" v-bind="given" /></template>
               <template v-if="slots.notice" #notice="given"><slot name="notice" v-bind="given" /></template>
               <template v-if="slots.live" #live="given"><slot name="live" v-bind="given" /></template>
@@ -286,7 +295,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <slot name="actions" v-bind="scope" />
         </div>
         </LpContextMenu>
-        <LpPlayerControls v-if="tools.length" :class="ui.tools" :player="player" :items="tools" :labels="labels">
+        <LpPlayerControls v-if="tools.length" :class="ui.tools" :player="player" :items="tools" :labels="labels" data-part="tools">
           <template v-for="name in passed" :key="name" #[name]="given"><slot :name="name" v-bind="given" /></template>
         </LpPlayerControls>
         <slot name="end" v-bind="scope" />
@@ -295,7 +304,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
       <!-- Narrow: the mini player. The progress lies along the top edge, cut to the bar's own corners. -->
       <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] @3xl/bar:hidden" inert>
-        <LpPlayerSeek v-if="track && !player.live.value" :player="player" times="none" :class="ui.progress" data-part="progress" :ui="{ bar: 'h-0.5! min-h-0! items-start', rail: 'h-0.5! rounded-none', progress: 'rounded-none', thumb: 'hidden', buffered: 'hidden', chapter: 'hidden' }" />
+        <PlayerLine v-if="track && !player.live.value" :player="player" :class="ui.progress" :fill-class="ui.progressFill" data-part="progress" />
       </div>
       <div :class="ui.mini" data-part="mini" @pointerdown="full === 'sheet' && track && down($event)">
         <slot name="mini" v-bind="scope">
@@ -303,10 +312,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <div class="relative flex h-full min-w-0 flex-1 touch-none items-center gap-3 ps-3">
             <button type="button" class="absolute inset-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" :aria-label="text.open" :disabled="!track" aria-haspopup="dialog" @click="open()" />
             <span class="pointer-events-none block shrink-0" data-player-cover>
-              <slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" /></slot>
+              <slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" data-part="cover" /></slot>
             </span>
             <div class="pointer-events-none min-w-0 flex-1 [&_button]:pointer-events-auto">
-              <slot name="title" v-bind="scope"><PlayerTitle :scope="scope" :text="text" live>
+              <slot name="title" v-bind="scope"><PlayerTitle :scope="scope" :text="text" :ui="ui" live>
               <template v-if="slots['title-lines']" #lines="given"><slot name="title-lines" v-bind="given" /></template>
               <template v-if="slots.notice" #notice="given"><slot name="notice" v-bind="given" /></template>
               <template v-if="slots.live" #live="given"><slot name="live" v-bind="given" /></template>
@@ -323,7 +332,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </LpContextMenu>
     </section>
   </Transition>
-  <component :is="sheet.Sheet" v-if="sheet && full === 'sheet'" ref="sheetEl" v-model:open="sheetOpen" :title="text.nowPlaying" :origin="() => root" :motion="motion" :history="history">
+  <component :is="sheet.Sheet" v-if="sheet && full === 'sheet'" ref="sheetEl" v-model:open="sheetOpen" :title="text.nowPlaying" :origin="() => root" :motion="motion" :history="history" :class="ui.sheet" :scrim-class="ui.scrim">
     <slot name="full" v-bind="fullScope">
       <component :is="sheet.Full" v-model:view="view" :player="player" :playing-from="playingFrom" :labels="labels" hotkeys :keys="props.keys" :menus="menus" :wheel="wheel" closable @close="expanded = false">
         <template v-for="name in passed" :key="name" #[name]="given"><slot :name="name" v-bind="given" /></template>

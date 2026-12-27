@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* The speed or the repeat mode of a music player as a menu, as a popup of the app's own, side by side, or a press at a time; loaded only where a player shows it. */
 import { computed, ref } from "vue"
+import { mergeClass } from "../composables/useMergedClass"
 import { usePlayerWheel } from "../composables/usePlayerWheel"
 import LpButton from "./LpButton.vue"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
@@ -13,7 +14,7 @@ import { nextSpeed } from "./speed"
 import SteadyText from "./SteadyText.vue"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ kind: "rate" | "repeat"; variant: PlayerVariant; scope: PlayerScope; text: PlayerLabels; label: string; buttonClass?: string; disabled?: boolean }>()
+const props = defineProps<{ kind: "rate" | "repeat"; variant: PlayerVariant; scope: PlayerScope; text: PlayerLabels; label: string; rootClass?: string; panelClass?: string; disabled?: boolean }>()
 const slots = defineSlots<{ default?(): unknown; panel?: PlayerSlot }>()
 
 const player = props.scope.player
@@ -40,7 +41,7 @@ const wheel = usePlayerWheel("rate", props.scope, (steps) => {
 })
 const button = computed(() => ({
   variant: "muted" as const,
-  class: [props.buttonClass, props.kind === "rate" ? "w-auto min-w-11 px-2 text-sm font-semibold tabular-nums" : ""],
+  class: [props.rootClass, props.kind === "rate" ? "w-auto min-w-11 px-2 text-sm font-semibold tabular-nums" : ""],
   square: props.kind !== "rate",
   disabled: props.disabled,
   "aria-label": props.kind === "rate" ? `${props.label}: ${player.rate.value}×` : props.label,
@@ -53,17 +54,17 @@ const pick = (value: string | undefined) => value && (props.kind === "rate" ? pl
 </script>
 
 <template>
-  <LpSegmented v-if="variant === 'row'" size="sm" :options="options" :model-value="kind === 'rate' ? String(player.rate.value) : player.repeat.value" :aria-label="label" v-bind="$attrs" @update:model-value="pick" @wheel="wheel" />
+  <LpSegmented v-if="variant === 'row'" size="sm" :options="options" :model-value="kind === 'rate' ? String(player.rate.value) : player.repeat.value" :aria-label="label" :class="rootClass" v-bind="$attrs" @update:model-value="pick" @wheel="wheel" />
   <LpButton v-else-if="variant === 'button'" v-bind="{ ...button, ...$attrs }" @click="step(1, true)">
     <slot><SteadyText :text="`${player.rate.value}×`" widest="1.25×" /></slot>
   </LpButton>
-  <LpPopover v-else-if="slots.panel" v-model:open="open" side="top" :aria-label="label" panel-class="w-auto min-w-0">
+  <LpPopover v-else-if="slots.panel" v-model:open="open" side="top" :aria-label="label" :panel-class="mergeClass('w-auto min-w-0', panelClass)">
     <template #trigger>
       <LpButton v-bind="{ ...button, ...$attrs }"><slot><SteadyText :text="`${player.rate.value}×`" widest="1.25×" /></slot></LpButton>
     </template>
     <slot name="panel" v-bind="inside" />
   </LpPopover>
-  <LpDropdownMenu v-else :items="items" :title="label" side="top">
+  <LpDropdownMenu v-else :items="items" :title="label" side="top" :ui="{ panel: panelClass }">
     <template #trigger>
       <LpButton v-bind="{ ...button, ...$attrs }"><slot><SteadyText :text="`${player.rate.value}×`" widest="1.25×" /></slot></LpButton>
     </template>

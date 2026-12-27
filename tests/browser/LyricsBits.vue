@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue"
-import { LpLyrics } from "../../src"
+import { LpLyrics, provideLpConfig } from "../../src"
 import { HARBOUR_WORDS, KETTLE_WORDS, SNOW_WORDS } from "../../preview/playground/support/music-words"
 import { staged } from "../../preview/playground/support/music-stage"
 
@@ -10,6 +10,7 @@ const ARABIC = "[00:01.00]v1: <00:01.00>ضوء <00:02.00>القمر <00:03.00>ب
 if (query.get("dir")) document.documentElement.dir = query.get("dir")!
 const words = { held: HELD, duet: KETTLE_WORDS, snow: SNOW_WORDS, harbour: HARBOUR_WORDS, arabic: ARABIC }[query.get("words") ?? "held"]!
 
+provideLpConfig({ ui: JSON.parse(query.get("ui") ?? "{}") })
 /* By hand: the time is whatever the test says. */
 const time = ref(0)
 const pressed = ref<number[]>([])

@@ -595,7 +595,7 @@ test(`the lyrics go and the cover comes back in one move: ${name}`, async ({ pag
   await page.waitForTimeout(400)
   await page.getByRole("button", { name: "Lyrics" }).first().click()
   const far = await page.evaluate(async () => {
-    const parts = ["[data-part=title]", "[data-part=deck]"].map((one) => document.querySelector(`[data-lp-now-playing] ${one}`)!)
+    const parts = ["[data-part=header]", "[data-part=deck]"].map((one) => document.querySelector(`[data-lp-now-playing] ${one}`)!)
     const widths = new Set<number>()
     for (let i = 0; i < 50; i++) {
       await new Promise(requestAnimationFrame)
@@ -609,10 +609,12 @@ test(`the lyrics go and the cover comes back in one move: ${name}`, async ({ pag
 
 test("the clock never shows the old digits after the new second has come", async ({ page }) => {
   await open(page, "part=full")
+  await page.evaluate(() => (window as never as { player: { seek: (at: number) => void } }).player.seek(8.2))
+  // The far jump rolls its digits; the count starts once they have landed.
+  const shown = () => page.evaluate(() => document.querySelector("[data-lp-player-seek] [data-part=time] [data-lp-rolling-text]")!.textContent!.replace(/\s/g, ""))
+  await expect.poll(shown).toBe("0:08")
   const seen = await page.evaluate(async () => {
     const player = (window as never as { player: { seek: (at: number) => void } }).player
-    player.seek(8.2)
-    await new Promise((done) => setTimeout(done, 700))
     const out = new Set<string>()
     for (let at = 8.4; at < 11; at += 0.2) {
       player.seek(at)
@@ -698,4 +700,148 @@ test("the props playground gives the full view its height", async ({ page }) => 
   })
   expect(cut.height).toBeGreaterThan(500)
   expect(cut.left).toBeGreaterThanOrEqual(0)
+})
+
+/** Every named part marked with a class of its own through the config, as an app would. */
+const marked = (parts: Record<string, string[]>) => `ui=${encodeURIComponent(JSON.stringify(Object.fromEntries(Object.entries(parts).map(([key, names]) => [key, Object.fromEntries(names.map((name) => [name, `u-${name}`]))]))))}`
+const named = async (page: Page, root: string, parts: string[]) => {
+  for (const part of parts) await expect.soft(page.locator(`${root} [data-part="${part}"].u-${part}`).first(), `${root} ${part}`).toBeAttached()
+}
+const styled = (ui: Record<string, Record<string, string>>) => `ui=${encodeURIComponent(JSON.stringify(ui))}`
+
+test("each part of the bar, the sheet and the full view has a name and takes a class", async ({ page }) => {
+  const BAR = ["wide", "track", "cover", "veil", "title", "artist", "tools", "mini", "progress", "progressFill"]
+  const VIEW = ["top", "playingFrom", "close", "body", "cover", "header", "title", "artist", "pane", "heading", "deck", "tools"]
+  const query = marked({ playerBar: [...BAR, "notice", "live", "scrim", "sheet"], nowPlaying: VIEW })
+  await open(page, `part=bar&${query}`)
+  await named(page, "[data-lp-player-bar]", BAR)
+  await bar(page).getByRole("button", { name: "Open player" }).first().click()
+  await sheet(page).getByRole("button", { name: "Queue" }).click()
+  await named(page, "[data-lp-now-playing]", VIEW)
+  await expect(page.locator("[data-part=sheet].u-sheet")).toBeVisible()
+  await expect(page.locator("[data-part=scrim].u-scrim")).toBeAttached()
+  await open(page, `part=bar&radio&scene=playing&${query}`, 390, 780)
+  await named(page, "[data-lp-player-bar]", ["live"])
+  await open(page, `part=bar&scene=error&${query}`)
+  await named(page, "[data-lp-player-bar]", ["notice"])
+})
+
+test("each part of a button, of what it opens and of a track has a name and takes a class", async ({ page }) => {
+  const query = marked({ playerButton: ["icon", "ring", "dot", "row", "panel", "body", "heading"], playerVolume: ["button", "icon", "panel", "value", "slider"], trackList: ["item", "row", "cover", "veil", "title", "artist", "duration", "menu", "grip"] })
+  await open(page, `part=looks&${query}`)
+  await named(page, "[data-action=shuffle]", ["icon", "dot"])
+  await expect(page.getByTestId("rows").locator(".u-row")).toHaveCount(2)
+  await named(page, "[data-testid=popover]", ["button", "icon"])
+  await page.getByTestId("popover").getByRole("button", { name: "Mute" }).hover()
+  const volume = page.getByRole("dialog", { name: "Volume" })
+  await expect(volume).toHaveClass(/u-panel/)
+  await named(page, "[role=dialog]", ["value", "slider"])
+  await page.mouse.move(5, 5)
+  await page.getByTestId("others").getByRole("button", { name: "Queue" }).click()
+  await expect(page.getByRole("dialog", { name: "Queue" })).toHaveClass(/u-panel/)
+  await open(page, `part=bar&${query}`)
+  await bar(page).getByRole("button", { name: "Lyrics" }).click()
+  await open(page, `part=bar&scene=loading&${query}`)
+  await named(page, "[data-lp-player-bar]", ["ring"])
+  await open(page, `part=list&${query}`)
+  await named(page, "[data-lp-track-list]", ["item", "cover", "veil", "title", "artist", "duration", "menu", "grip"])
+  await expect(page.locator("[data-lp-track-list] .u-row").first()).toBeVisible()
+})
+
+test("the icon follows its button, and a class means the button itself, the volume's too", async ({ page }) => {
+  await open(page, "part=flex")
+  const size = (of: string) => page.getByTestId(of).evaluate((el) => (el.matches("button") ? el : el.querySelector("button"))!.getBoundingClientRect().width)
+  const icon = (of: string) => page.getByTestId(of).locator("svg").first().evaluate((el) => el.getBoundingClientRect().width)
+  expect(await size("big")).toBe(56)
+  expect(await icon("big")).toBeGreaterThan(23)
+  expect(await icon("small")).toBeLessThan(17)
+  expect(await size("volume")).toBe(56)
+  expect(await icon("volume")).toBeGreaterThan(20)
+  expect(await bar(page).locator("[data-action=next] [data-part=icon]").first().evaluate((el) => el.getBoundingClientRect().width)).toBe(19)
+})
+
+test("a strip of speeds takes a class without the round button's own", async ({ page }) => {
+  await open(page, `part=flex&${styled({ playerButton: { root: "size-14" } })}`)
+  const strip = page.getByTestId("strip")
+  await expect(strip).toHaveCSS("margin-top", "28px")
+  expect((await strip.boundingBox())!.width).toBeGreaterThan(150)
+})
+
+test("a variant the action does not have gives way to its own", async ({ page }) => {
+  await open(page, "part=flex")
+  await page.getByTestId("not-volume").getByRole("button").hover()
+  await expect(page.getByRole("dialog", { name: "Volume" })).toBeVisible()
+  await page.mouse.move(700, 5)
+  await expect(page.getByRole("dialog", { name: "Volume" })).toHaveCount(0)
+  await page.getByTestId("not-rate").click()
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await page.getByTestId("not-repeat").click()
+  await expect(page.getByTestId("not-repeat")).toHaveAttribute("aria-pressed", "true")
+  await page.getByTestId("not-queue").click()
+  await expect(page.getByRole("dialog", { name: "Queue" })).toBeVisible()
+})
+
+test("the bar round a part speaks before the part's default for the whole app", async ({ page }) => {
+  await open(page, "part=flex")
+  const roll = async (of: string) => {
+    const box = (await page.getByTestId(of).getByRole("slider", { name: "Seek" }).first().boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForTimeout(250)
+    await page.mouse.wheel(0, 40)
+    await page.mouse.wheel(40, 0)
+    await page.mouse.wheel(40, 0)
+    await page.waitForTimeout(150)
+  }
+  const at = () => page.evaluate(() => (window as never as { player: { time: { value: number } } }).player.time.value)
+  const before = await at()
+  await roll("near")
+  await expect(page.getByTestId("turned")).not.toHaveText("0")
+  await roll("alone")
+  expect(await at()).toBe(before)
+})
+
+test("the owner's name for a cover and a row of buttons stays on them", async ({ page }) => {
+  await open(page, "part=bar")
+  await expect(bar(page).locator("[data-lp-cover-art][data-part=cover]").first()).toBeVisible()
+  await expect(bar(page).locator("[data-lp-player-controls][data-part=tools]").first()).toBeVisible()
+  await expect(page.locator("[data-lp-track-list] [data-lp-cover-art][data-part=cover]").first()).toBeVisible()
+  await open(page, "part=full")
+  await expect(page.locator("[data-lp-now-playing] [data-lp-cover-art][data-part=cover]")).toBeVisible()
+  await expect(page.locator("[data-lp-now-playing] [data-lp-player-controls][data-part=tools]")).toBeVisible()
+})
+
+test("a look for the seek bars leaves the mini player's line alone, which has a part of its own", async ({ page }) => {
+  await open(page, `part=bar&${styled({ playerSeek: { rail: "h-2", bar: "h-14" }, playerBar: { progressFill: "bg-danger" } })}`, 390, 780)
+  const line = bar(page).locator("[inert] > [data-part=progress]")
+  expect((await line.boundingBox())!.height).toBe(2)
+  const fill = line.locator("[data-part=progressFill]")
+  const share = await fill.evaluate((el) => el.getBoundingClientRect().width / el.parentElement!.getBoundingClientRect().width)
+  const told = await page.evaluate(() => { const { player } = window as never as { player: { time: { value: number }; duration: { value: number } } }; return player.time.value / player.duration.value })
+  expect(Math.abs(share - told)).toBeLessThan(0.01)
+  await expect(fill).toHaveClass(/bg-danger/)
+})
+
+test("a little window hides the cover and the title beside a queue, and a class brings them back", async ({ page }) => {
+  await open(page, "part=full&view=queue", 320, 380)
+  await expect(page.locator("[data-lp-now-playing] [data-part=header]")).toBeHidden()
+  await open(page, `part=full&view=queue&${styled({ nowPlaying: { header: "flex" } })}`, 320, 380)
+  await expect(page.locator("[data-lp-now-playing] [data-part=header]")).toBeVisible()
+})
+
+test("a long list stands where its rows are, whatever height they are given", async ({ page }) => {
+  for (const [row, tall] of [["", 60], ["h-11 min-h-0", 44], ["h-20", 80]] as const) {
+    await open(page, `part=list&many&${styled({ trackList: { row } })}`)
+    const list = page.locator("[data-lp-track-list] ul")
+    await expect.poll(() => list.evaluate((el) => el.getBoundingClientRect().height), { message: row }).toBe(300 * tall)
+    expect(await page.locator("li[data-track-index]").count()).toBeLessThan(60)
+    await page.evaluate((to) => scrollTo(0, to), 150 * tall)
+    const row150 = page.locator('li[data-track-index="150"]')
+    await expect(row150).toBeVisible()
+    expect(await row150.evaluate((el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top)).toBe(150 * tall)
+    // By the keys to the end, and the last row is whole and in view.
+    await row150.getByRole("button").first().focus()
+    await page.keyboard.press("End")
+    await expect(page.locator('li[data-track-index="299"]')).toBeInViewport({ ratio: 0.99 })
+  }
 })

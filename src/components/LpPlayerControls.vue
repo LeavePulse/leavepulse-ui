@@ -60,7 +60,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div :class="rootClass" v-bind="rest" data-lp-player-controls data-part="root">
+  <div :class="rootClass" data-lp-player-controls data-part="root" v-bind="rest">
     <template v-for="{ name, variant } in list" :key="name">
       <slot :name="name" v-bind="scope">
         <LpPlayerButton v-if="PLAYER_ACTIONS.has(name)" :action="name as PlayerAction" :variant="variant" :player="player" :size="size" :labels="labels">

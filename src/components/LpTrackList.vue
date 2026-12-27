@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The track list's parts, for its `ui` prop, `lpConfig({ ui: { trackList } })` and `[data-part]` CSS. */
-export type TrackListPart = "root" | "row" | "cover" | "number" | "duration" | "grip"
+export type TrackListPart = "root" | "item" | "row" | "cover" | "veil" | "number" | "title" | "artist" | "duration" | "menu" | "grip"
 
 /** What the slots of a row are given. */
 export interface TrackRowScope {
@@ -41,13 +41,13 @@ export interface TrackRowScope {
  * - The `row` slot draws whole rows, and there is a slot for each thing in
  *   one: leading, playing (the moving bars), title, trailing.
  */
-import { computed, nextTick, ref } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useDragDrop } from "../composables/useDragDrop"
 import { reorderItems, useReorderKeys } from "../composables/reorderKeys"
 import { useLabels } from "../composables/useLpConfig"
-import { useMergedAttrs } from "../composables/useMergedClass"
+import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import type { PlayerTrack } from "../composables/playerQueue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useVirtualRows } from "../composables/useVirtualRows"
@@ -90,7 +90,7 @@ const props = withDefaults(
     /** The list's accessible name. */
     label?: string
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, row, cover, number, duration, grip. */
+    /** Classes for the parts: root, item (the place a row stands in; `data-grabbed` while the keys carry it), row, cover, veil (over the cover, under the moving bars), number, title, artist, duration, menu (the "…" button), grip. */
     ui?: UiOverrides<TrackListPart>
   }>(),
   { tracks: () => [], menu: true, activate: undefined, middleClick: true },
@@ -222,13 +222,13 @@ const { grabbed, ...grip } = useReorderKeys({
   focus: (key) => void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-track-grip="${CSS.escape(key)}"]`)?.focus()),
 })
 
-/** Every row is this tall, so a long list knows where each one stands without measuring. */
-const ROW = 60
 const list = ref<HTMLElement | null>(null)
+/** How tall a row is, from the first one drawn: a long list knows where the rest will stand, however tall `ui.row` makes them. */
+const rowTall = ref(60)
 const { range, rows: drawn, rowAttrs, scrollToIndex } = useVirtualRows({
   count: () => rows.value.length,
   key: (index) => rows.value[index]?.key ?? String(index),
-  rowHeight: () => (rows.value.length > 50 ? ROW : undefined),
+  estimate: () => (rows.value.length > 50 ? rowTall.value : undefined),
   list,
   keep: () => (dragging.value ? indexOf(dragging.value) : null),
 })
@@ -262,8 +262,13 @@ const ui = useUi<TrackListPart>(
   "trackList",
   () => ({
     root: "relative @container",
+    item: "group/track rounded-control data-[drag-source]:opacity-40 data-grabbed:bg-brand/10 data-grabbed:ring-1 data-grabbed:ring-brand",
     row: "h-15 rounded-control",
     cover: "size-10",
+    veil: "absolute inset-0 grid place-items-center rounded-control transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
+    title: "",
+    artist: "",
+    menu: "any-pointer-coarse:size-11",
     number: "grid size-10 place-items-center text-sm tabular-nums text-muted",
     // A narrow queue gives the length up for the name: its row also holds a menu and a grip.
     duration: ["min-w-10 text-end text-sm tabular-nums text-muted", sorts.value ? "@max-md:hidden" : ""].join(" "),
@@ -272,10 +277,18 @@ const ui = useUi<TrackListPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+watch(
+  [list, () => ui.value.row],
+  () => {
+    const tall = list.value?.querySelector<HTMLElement>("[data-track-index]")?.offsetHeight
+    if (tall) rowTall.value = tall
+  },
+  { flush: "post" },
+)
 </script>
 
 <template>
-  <div ref="root" :class="rootClass" v-bind="rest" data-lp-track-list data-part="root">
+  <div ref="root" :class="rootClass" data-lp-track-list data-part="root" v-bind="rest">
     <div v-if="loading" aria-busy="true">
       <slot name="loading"><LpObjectRow v-for="i in 5" :key="i" loading :class="ui.row" /></slot>
     </div>
@@ -292,8 +305,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         v-bind="rowAttrs(index)"
         :data-track-index="index"
         :data-drag-key="sorts ? rows[index]!.key : undefined"
-        class="group/track rounded-control data-[drag-source]:opacity-40"
-        :class="grabbed?.key === rows[index]!.key ? 'bg-brand/10 ring-1 ring-brand' : ''"
+        :class="ui.item"
+        data-part="item"
+        :data-grabbed="grabbed?.key === rows[index]!.key || undefined"
         :aria-current="isCurrent(rows[index]!) ? 'true' : undefined"
         :aria-setsize="rows.length"
         :aria-posinset="index + 1"
@@ -313,6 +327,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           :menu="props.menu ? menuOf(rows[index]!, index) : undefined"
           :menu-touch="!sorts"
           :class="[ui.row, rows[index]!.track.unavailable ? 'opacity-100! [&_[data-part=title]]:text-muted' : '']"
+          :ui="{ title: ui.title }"
           interactive
           @select="press(rows[index]!, index)"
         >
@@ -320,19 +335,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             <slot name="title" v-bind="rowScope(rows[index]!, index)"><span dir="auto" class="block w-fit max-w-full truncate">{{ rows[index]!.track.title }}</span></slot>
           </template>
           <template v-if="rows[index]!.track.unavailable || rows[index]!.track.artist" #sub>
-            <span dir="auto" class="block w-fit max-w-full truncate">{{ rows[index]!.track.unavailable ? text.unavailable : rows[index]!.track.artist }}</span>
+            <span dir="auto" :class="mergeClass('block w-fit max-w-full truncate', ui.artist)" data-part="artist">{{ rows[index]!.track.unavailable ? text.unavailable : rows[index]!.track.artist }}</span>
           </template>
           <template #leading>
             <slot name="leading" v-bind="rowScope(rows[index]!, index)">
-            <span class="relative block" :class="numbered ? ui.number : ''">
+            <span :class="['relative block', numbered ? ui.number : '']" :data-part="numbered ? 'number' : undefined">
               <LpCoverArt v-if="!numbered" :src="rows[index]!.track.cover" :seed="rows[index]!.track.album ?? rows[index]!.track.id" :class="[ui.cover, rows[index]!.track.unavailable ? 'opacity-45' : '']" data-part="cover" />
               <span v-else-if="!isCurrent(rows[index]!)" class="pointer-fine:group-hover/track:opacity-0">{{ index + 1 }}</span>
               <span
-                class="absolute inset-0 grid place-items-center rounded-control transition-opacity duration-(--duration-fast) motion-reduce:transition-none"
-                :class="[
+                :class="mergeClass(
                   numbered ? 'text-brand' : 'bg-black/55 text-white',
                   isCurrent(rows[index]!) ? '' : rows[index]!.track.unavailable ? 'opacity-0' : 'opacity-0 pointer-fine:group-hover/track:opacity-100',
-                ]"
+                  ui.veil,
+                )"
+                data-part="veil"
                 aria-hidden="true"
               >
                 <slot v-if="isCurrent(rows[index]!)" name="playing" v-bind="rowScope(rows[index]!, index)"><PlayingBars :playing="player.status.value === 'playing'" /></slot>
@@ -350,7 +366,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <template #actions>
             <LpDropdownMenu v-if="props.menu" :items="menuOf(rows[index]!, index)" right-click-too>
               <template #trigger>
-                <LpButton variant="muted" size="sm" square class="any-pointer-coarse:size-11" :aria-label="text.trackMenu.replace('{title}', rows[index]!.track.title)"><LpIcon name="lucide:ellipsis" :size="16" /></LpButton>
+                <LpButton variant="muted" size="sm" square :class="ui.menu" data-part="menu" :aria-label="text.trackMenu.replace('{title}', rows[index]!.track.title)"><LpIcon name="lucide:ellipsis" :size="16" /></LpButton>
               </template>
             </LpDropdownMenu>
             <span

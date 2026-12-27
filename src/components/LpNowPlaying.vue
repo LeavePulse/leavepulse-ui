@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The full view's parts, for its `ui` prop, `lpConfig({ ui: { nowPlaying } })` and `[data-part]` CSS. */
-export type NowPlayingPart = "root" | "top" | "body" | "cover" | "title" | "pane" | "deck" | "tools"
+export type NowPlayingPart = "root" | "top" | "playingFrom" | "close" | "body" | "cover" | "header" | TitlePart | "pane" | "heading" | "deck" | "tools"
 </script>
 
 <script setup lang="ts">
@@ -45,7 +45,7 @@ import LpPlayerSeek from "./LpPlayerSeek.vue"
 import { usePlayerWheel, volumeSteps } from "../composables/usePlayerWheel"
 import { currentItems, playerItems, titleOf, type MenuContext } from "./playerMenus"
 import PlayerPane from "./PlayerPane.vue"
-import { playerScope, providePlace, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel } from "./playerParts"
+import { playerScope, providePlace, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel, type TitlePart } from "./playerParts"
 import PlayerTitle from "./PlayerTitle.vue"
 import { PLAYER_LABELS, playerOf, usePlayerNotice, type PlayerLabels } from "./playerProp"
 import { FADE } from "./videoMotion"
@@ -75,7 +75,7 @@ const props = withDefaults(
     /** What the wheel does over its parts: false for nothing, or your own. */
     wheel?: PlayerWheel
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, top (the line at the top), body (the grid under it), cover, title (the title and the actions), pane (queue, lyrics, chapters), deck (seek bar and buttons), tools (the row under the transport). */
+    /** Classes for the parts: root, top (the line at the top), playingFrom (its words), close (its button), body (the grid under it), cover, header (the title and the actions), title, artist, notice (what the player says in the artist's place), live (the mark of a stream), pane (queue, lyrics, chapters), heading (over the queue and the chapters), deck (seek bar and buttons), tools (the row under the transport). */
     ui?: UiOverrides<NowPlayingPart>
   }>(),
   {
@@ -148,8 +148,8 @@ const keys = usePlayerHotkeys({
   labels: () => props.labels,
 })
 providePlace({ view, show, close: scope.close, keys, menus: computed(() => props.menus ?? {}), wheel: computed(() => props.wheel ?? {}) })
-const mainMenu = useMenu("player", () => props.menus?.player, () => playerItems(context.value), scope)
-const trackMenu = useMenu("track", () => props.menus?.track, () => currentItems(context.value), scope)
+const mainMenu = useMenu("player", () => props.menus?.player, () => playerItems(context.value), scope, "menus")
+const trackMenu = useMenu("track", () => props.menus?.track, () => currentItems(context.value), scope, "menus")
 const onCoverWheel = usePlayerWheel("cover", scope, volumeSteps(player), () => props.wheel?.cover, false)
 
 /*
@@ -197,10 +197,17 @@ const ui = useUi<NowPlayingPart>(
     // Over moving colours the quiet text is a stronger one.
     root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface pt-(--lp-now-safe-top,0px) pr-(--lp-now-safe-right,0px) pb-(--lp-now-safe-bottom,0px) pl-(--lp-now-safe-left,0px) text-ink data-backdrop:[--color-muted:color-mix(in_oklab,var(--color-muted-strong)_90%,var(--color-surface))]",
     top: "flex h-14 shrink-0 items-center gap-2 px-3",
+    playingFrom: "min-w-0 flex-1 truncate text-center text-sm font-medium text-muted",
+    close: "size-11 rounded-pill",
     body: "lp-now-body",
     cover: "rounded-card shadow-panel",
-    title: "flex min-w-0 items-center gap-3",
+    header: "min-w-0 items-center gap-3",
+    title: "",
+    artist: "",
+    notice: "",
+    live: "",
     pane: "flex min-h-0 min-w-0 flex-col overflow-hidden",
+    heading: "",
     deck: "@container flex min-w-0 flex-col gap-2",
     tools: "flex items-center justify-end gap-1",
   }),
@@ -211,13 +218,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <LpContextMenu :items="mainMenu">
-  <section ref="rootEl" @contextmenu.capture="yieldMenu" :class="rootClass" v-bind="rest" :aria-label="text.nowPlaying" data-lp-now-playing data-part="root" :data-backdrop="backdrop || undefined">
+  <section ref="rootEl" @contextmenu.capture="yieldMenu" :class="rootClass" :aria-label="text.nowPlaying" data-lp-now-playing data-part="root" :data-backdrop="backdrop || undefined" v-bind="rest">
     <slot name="background" v-bind="scope"><PlayerBackdrop v-if="backdrop" :player="scope.player" /></slot>
     <slot v-bind="scope">
     <slot name="top" v-bind="scope">
       <div :class="ui.top" data-part="top">
-        <LpButton v-if="closable" variant="ghost" square class="size-11 rounded-pill" :aria-label="text.close" :title="text.close" @click="emit('close')"><LpIcon name="lucide:chevron-down" :size="22" /></LpButton>
-        <span class="min-w-0 flex-1 truncate text-center text-sm font-medium text-muted">{{ playingFrom ?? text.nowPlaying }}</span>
+        <LpButton v-if="closable" variant="ghost" square :class="ui.close" data-part="close" :aria-label="text.close" :title="text.close" @click="emit('close')"><LpIcon name="lucide:chevron-down" :size="22" /></LpButton>
+        <span :class="ui.playingFrom" data-part="playingFrom">{{ playingFrom ?? text.nowPlaying }}</span>
         <span v-if="closable" class="w-11" aria-hidden="true" />
       </div>
     </slot>
@@ -225,12 +232,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <div ref="body" :class="ui.body" :data-open="open || undefined" data-part="body">
         <LpContextMenu :items="trackMenu" :title="track ? titleOf(track) : undefined">
         <div class="lp-now-cover" data-moves="scale" data-player-cover @wheel="onCoverWheel">
-          <slot name="cover" v-bind="scope"><slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="[ui.cover, 'lp-now-art']" /></slot></slot>
+          <slot name="cover" v-bind="scope"><slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="[ui.cover, 'lp-now-art']" data-part="cover" /></slot></slot>
         </div>
         </LpContextMenu>
         <LpContextMenu :items="trackMenu" :title="track ? titleOf(track) : undefined">
-        <div :class="[ui.title, 'lp-now-title']" data-moves data-part="title">
-          <slot name="title" v-bind="scope"><PlayerTitle class="flex-1" :scope="scope" :text="text" large>
+        <div :class="[ui.header, 'lp-now-title']" data-moves data-part="header">
+          <slot name="title" v-bind="scope"><PlayerTitle class="flex-1" :scope="scope" :text="text" :ui="ui" large>
               <template v-if="slots['title-lines']" #lines="given"><slot name="title-lines" v-bind="given" /></template>
               <template v-if="slots.notice" #notice="given"><slot name="notice" v-bind="given" /></template>
               <template v-if="slots.live" #live="given"><slot name="live" v-bind="given" /></template>
@@ -243,7 +250,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             <Transition v-bind="FADE" mode="out-in">
               <div :key="view" class="flex min-h-0 flex-1 flex-col">
                 <slot name="pane" v-bind="scope">
-                  <PlayerPane v-if="view === 'queue' || view === 'lyrics' || view === 'chapters'" :view="view as 'queue'" :scope="scope" :text="text" :labels="labels" large heading scrolls>
+                  <PlayerPane v-if="view === 'queue' || view === 'lyrics' || view === 'chapters'" :view="view as 'queue'" :scope="scope" :text="text" :labels="labels" large heading :heading-class="ui.heading" scrolls>
                     <template v-if="slots[`${view}-panel`]" #panel="given"><slot :name="`${view}-panel`" v-bind="given" /></template>
                   </PlayerPane>
                 </slot>
@@ -308,6 +315,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     width: min(100cqw, 100cqh);
   }
   .lp-now-title {
+    display: flex;
     grid-area: title;
   }
   .lp-now-pane {
@@ -397,8 +405,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       grid-template: "pane" minmax(0, 1fr) "deck" auto / minmax(0, 1fr);
     }
     .lp-now-body[data-open] > :is(.lp-now-cover, .lp-now-title) {
-      /* Over the title's own flex, which stands in a later layer. */
-      display: none !important;
+      display: none;
     }
   }
 }

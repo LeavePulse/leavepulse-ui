@@ -15,7 +15,7 @@ withDefaults(
   defineProps<{
     /** Shows pause (the thing is playing); play otherwise. */
     playing?: boolean
-    /** Size in px. */
+    /** Size in px; 0 leaves it to a class. */
     size?: number
   }>(),
   { playing: false, size: 16 },
@@ -26,7 +26,7 @@ withDefaults(
   <span
     class="lp-play-glyph inline-block shrink-0"
     :data-playing="playing || undefined"
-    :style="{ width: `${size}px`, height: `${size}px` }"
+    :style="size ? { width: `${size}px`, height: `${size}px` } : undefined"
     aria-hidden="true"
   />
 </template>

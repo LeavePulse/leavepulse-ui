@@ -12016,7 +12016,7 @@
     "name": "ui",
     "type": "Partial<Record<LyricsPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, lines (the scrolled column), line, current, backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line)."
+    "description": "Classes for the parts: root, lines (the scrolled column), line, current (the line being sung, its timed words too; what is still ahead in it is `--lp-lyric-ahead`), backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line)."
    },
    {
     "name": "languages",
@@ -13618,7 +13618,7 @@
     "name": "ui",
     "type": "Partial<Record<NowPlayingPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, top (the line at the top), body (the grid under it), cover, title (the title and the actions), pane (queue, lyrics, chapters), deck (seek bar and buttons), tools (the row under the transport)."
+    "description": "Classes for the parts: root, top (the line at the top), playingFrom (its words), close (its button), body (the grid under it), cover, header (the title and the actions), title, artist, notice (what the player says in the artist's place), live (the mark of a stream), pane (queue, lyrics, chapters), heading (over the queue and the chapters), deck (seek bar and buttons), tools (the row under the transport)."
    },
    {
     "name": "view",
@@ -13690,10 +13690,13 @@
    "parts": [
     "root",
     "top",
+    "playingFrom",
+    "close",
     "body",
     "cover",
-    "title",
+    "header",
     "pane",
+    "heading",
     "deck",
     "tools"
    ]
@@ -16062,7 +16065,7 @@
     "name": "ui",
     "type": "Partial<Record<PlayerBarPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, wide (the one row), track (cover, title and seek bar), cover, tools (the buttons at the end), mini (the narrow row), progress (the line on its top edge)."
+    "description": "Classes for the parts: root, wide (the one row), track (cover, title and seek bar), cover, veil (over the cover under the pointer), title, artist, notice (what the player says in the artist's place), live (the mark of a stream), tools (the buttons at the end), mini (the narrow row), progress (the line on its top edge), progressFill (what of it has played), scrim and sheet (the full view's ground and panel)."
    },
    {
     "name": "expanded",
@@ -16153,9 +16156,13 @@
     "wide",
     "track",
     "cover",
+    "veil",
     "tools",
     "mini",
-    "progress"
+    "progress",
+    "progressFill",
+    "scrim",
+    "sheet"
    ]
   }
  },
@@ -16197,7 +16204,7 @@
     "name": "ui",
     "type": "Partial<Record<PlayerButtonPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, dot (under shuffle and repeat while they are on)."
+    "description": "Classes for the parts: root (the button), row (the strip of the `row` variant, in its place), icon, ring (round the play button while a track is on its way), dot (under shuffle and repeat while they are on), panel (what pops up or slides in), body (what a popup's list or lyrics stand in, its height), heading (its title)."
    }
   ],
   "events": [
@@ -16222,7 +16229,13 @@
    "key": "playerButton",
    "parts": [
     "root",
-    "dot"
+    "row",
+    "icon",
+    "ring",
+    "dot",
+    "panel",
+    "body",
+    "heading"
    ]
   }
  },
@@ -16418,7 +16431,7 @@
     "name": "ui",
     "type": "Partial<Record<PlayerVolumePart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, button."
+    "description": "Classes for the parts: root, button, icon (the speaker), panel (the popup), value (the per cent in it), slider."
    }
   ],
   "events": [],
@@ -16438,7 +16451,11 @@
    "key": "playerVolume",
    "parts": [
     "root",
-    "button"
+    "button",
+    "icon",
+    "panel",
+    "value",
+    "slider"
    ]
   }
  },
@@ -25984,7 +26001,7 @@
     "name": "ui",
     "type": "Partial<Record<TrackListPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, row, cover, number, duration, grip."
+    "description": "Classes for the parts: root, item (the place a row stands in; `data-grabbed` while the keys carry it), row, cover, veil (over the cover, under the moving bars), number, title, artist, duration, menu (the \"…\" button), grip."
    }
   ],
   "events": [
@@ -26042,10 +26059,15 @@
    "key": "trackList",
    "parts": [
     "root",
+    "item",
     "row",
     "cover",
+    "veil",
     "number",
+    "title",
+    "artist",
     "duration",
+    "menu",
     "grip"
    ]
   }

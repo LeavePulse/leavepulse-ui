@@ -14,7 +14,7 @@ const filled = (progress: number, dot: number) => Math.min(1, Math.max(0, progre
       <span
         v-for="dot in 3"
         :key="dot"
-        class="size-[0.42em] rounded-full bg-ink transition-[opacity,scale] duration-(--duration-slow) motion-reduce:transition-none"
+        class="size-[0.42em] rounded-full bg-current transition-[opacity,scale] duration-(--duration-slow) motion-reduce:transition-none"
         :style="{ opacity: lit ? 0.3 + 0.7 * filled(progress, dot - 1) : 0.2, scale: calm ? undefined : lit ? 1 + 0.3 * filled(progress, dot - 1) : 0.8 }"
       />
     </span>

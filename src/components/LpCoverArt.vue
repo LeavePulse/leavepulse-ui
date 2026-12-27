@@ -101,7 +101,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span :class="rootClass" v-bind="rest" data-lp-cover-art data-part="root" :role="alt && !shown ? 'img' : undefined" :aria-label="alt && !shown ? alt : undefined">
+  <span :class="rootClass" data-lp-cover-art data-part="root" :role="alt && !shown ? 'img' : undefined" :aria-label="alt && !shown ? alt : undefined" v-bind="rest">
     <span v-if="!shown || !loaded" :class="ui.fallback" :style="tint" data-part="fallback" aria-hidden="true">
       <slot :name="shown ? 'loading' : 'fallback'" :seed="seed" :tint="tint">
         <svg viewBox="0 0 48 48" class="size-full" fill="none" stroke="currentColor">

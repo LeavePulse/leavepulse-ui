@@ -27,16 +27,17 @@ export type PlayerSeekPart = "root" | "bar" | "rail" | "buffered" | "reach" | "p
  * - It redraws only when the thumb would move by half a pixel or the clock by
  *   a second, not sixty times a second: a music player runs for hours.
  */
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useSlots, watch } from "vue"
+import { computed, defineAsyncComponent, ref, useSlots, watch } from "vue"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useLabels } from "../composables/useLpConfig"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useClipboard } from "../composables/useClipboard"
+import { usePlayerClock } from "../composables/usePlayerClock"
 import { PLAYER_HOTKEYS } from "../composables/usePlayerHotkeys"
 import LpContextMenu from "./LpContextMenu.vue"
 import { clock, seekItems } from "./playerMenus"
-import { useMenu, usePartScope, usePlace, type PlayerMenu, type PlayerSlot, type PlayerWheelAct } from "./playerParts"
+import { useMenu, useNearest, usePartScope, usePlace, type PlayerMenu, type PlayerSlot, type PlayerWheelAct } from "./playerParts"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
 import LpRollingText from "./LpRollingText.vue"
 import SliderStrip, { STRIP } from "./SliderStrip.vue"
@@ -80,7 +81,7 @@ const place = usePlace()
 const { copy } = useClipboard()
 
 const strip = ref<{ el: HTMLElement | null; valueAt: (clientX: number) => number } | null>(null)
-const now = ref(player.time.value)
+const { now, read } = usePlayerClock(player, () => strip.value?.el?.clientWidth)
 const holding = ref(false)
 const total = player.duration
 const ready = computed(() => total.value > 0)
@@ -106,25 +107,13 @@ const stepMs = computed(() => {
 })
 const marks = computed(() => player.chapters.value.map((chapter) => ({ value: chapter.start, label: chapter.title })))
 
-let timer: ReturnType<typeof setTimeout> | undefined
-function follow() {
-  clearTimeout(timer)
-  now.value = player.position()
-  if (player.status.value !== "playing") return
-  const width = strip.value?.el?.clientWidth || 300
-  const halfPixel = ready.value ? (total.value * 1000) / (width * 2) / player.rate.value : 1000
-  const second = (1000 - ((now.value * 1000) % 1000)) / player.rate.value
-  timer = setTimeout(follow, Math.max(33, Math.min(halfPixel, second)))
-}
-onMounted(() => watch([player.status, player.time, player.entry], follow, { immediate: true }))
-onBeforeUnmount(() => clearTimeout(timer))
-
 function go(seconds: number) {
   player.seek(seconds)
-  now.value = player.position()
+  read()
 }
+const said = useNearest("wheel", () => props.wheel, () => place?.wheel.value.seek)
 const wheel = computed<StripWheel>(() => {
-  const act = props.wheel ?? place?.wheel.value.seek ?? true
+  const act = said() ?? true
   return typeof act === "function" ? (steps) => act(steps, scope) : act
 })
 /* The menu is about the place that was pressed; from the keyboard, about the one being played. */
@@ -155,7 +144,7 @@ const ending = computed(() => (props.remaining ? `-${clock(Math.max(0, total.val
 </script>
 
 <template>
-  <div :class="rootClass" v-bind="rest" data-lp-player-seek data-part="root">
+  <div :class="rootClass" data-lp-player-seek data-part="root" v-bind="rest">
     <span v-if="player.live.value" :class="ui.live" data-part="live">
       <slot name="live" v-bind="scope"><span class="size-1.5 rounded-full bg-danger" aria-hidden="true" />{{ text.live }}</slot>
       <span :class="[ui.time, 'ms-1 font-normal']">{{ clock(now) }}</span>

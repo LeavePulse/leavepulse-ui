@@ -1,6 +1,6 @@
 import { onMounted } from "vue"
 import { useWheelValue } from "./useWheelValue"
-import { usePlace, type PlayerScope, type PlayerWheel, type PlayerWheelAct } from "../components/playerParts"
+import { useNearest, usePlace, type PlayerScope, type PlayerWheel, type PlayerWheelAct } from "../components/playerParts"
 
 /*
  * The wheel over a player's part, by the kit's rules (useWheelValue), with up
@@ -74,9 +74,10 @@ export function useTurn(act: (steps: number) => boolean, enabled: () => boolean)
 export const volumeSteps = (media: Volume) => (steps: number) => turnVolume(media, steps * COARSE)
 
 /** The wheel for a named part, minding what the app said about it. */
-export function usePlayerWheel(name: keyof PlayerWheel, scope: PlayerScope, kit: (steps: number) => boolean, own?: () => PlayerWheelAct | undefined, fallback = true): (event: WheelEvent) => void {
+export function usePlayerWheel(name: keyof PlayerWheel, scope: PlayerScope, kit: (steps: number) => boolean, own: () => PlayerWheelAct | undefined = () => undefined, fallback = true): (event: WheelEvent) => void {
   const place = usePlace()
-  const act = () => own?.() ?? place?.wheel.value[name] ?? fallback
+  const said = useNearest("wheel", own, () => place?.wheel.value[name])
+  const act = () => said() ?? fallback
   return useTurn((steps) => {
     const what = act()
     if (typeof what !== "function") return kit(steps)

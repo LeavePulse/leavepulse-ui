@@ -1,4 +1,4 @@
-import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from "vue"
+import { computed, getCurrentInstance, inject, provide, type ComputedRef, type InjectionKey, type Ref } from "vue"
 import type { AudioPlayer, PlayerSleep, PlayerStatus } from "../composables/useAudioPlayer"
 import type { PlayerChapter, PlayerTrack, QueueEntry, RepeatMode } from "../composables/playerQueue"
 import { appleModifierLabel } from "../composables/useHotkeys"
@@ -20,6 +20,11 @@ export type PlayerAction = "previous" | "back" | "play" | "forward" | "next" | "
 export type PlayerVariant = "popover" | "row" | "slide" | "button" | "side" | "view"
 /** A button in a row: one of the player's own, one with a look, or a name of the app's, drawn by the slot of that name. */
 export type PlayerItem = PlayerAction | (string & {}) | { action: PlayerAction; variant?: PlayerVariant }
+
+const VIEW: readonly PlayerVariant[] = ["popover", "side", "view"]
+/** The ways each action has; any other is not for it. */
+const VARIANTS: Partial<Record<PlayerAction, readonly PlayerVariant[]>> = { volume: ["popover", "row", "slide", "button"], rate: ["popover", "row", "button"], repeat: ["button", "popover", "row"], lyrics: VIEW, queue: VIEW, chapters: VIEW }
+export const hasVariant = (action: PlayerAction, variant: PlayerVariant | undefined): variant is PlayerVariant => !!variant && !!VARIANTS[action]?.includes(variant)
 
 export const PLAYER_ACTIONS: ReadonlySet<string> = new Set<PlayerAction>(["previous", "back", "play", "forward", "next", "shuffle", "repeat", "rate", "volume", "lyrics", "queue", "chapters"])
 
@@ -143,6 +148,9 @@ export interface PlayerWheel {
   cover?: PlayerWheelAct
 }
 
+/** What PlayerTitle gives its owner to name. */
+export type TitlePart = "title" | "artist" | "notice" | "live"
+
 /** The bar or the full view a part stands in. */
 export interface PlayerPlace {
   view: Readonly<Ref<NowPlayingView | null>>
@@ -170,11 +178,25 @@ export function usePartScope(player: AudioPlayer, more: Partial<PlayerScope> = {
   return playerScope(player, base)
 }
 
-/** The app's word on a menu: its own prop first, then the bar's or the view's. */
-export function useMenu(name: keyof PlayerMenus, own: () => PlayerMenu | undefined, items: () => ContextMenuItemDef[], scope: PlayerScope): ComputedRef<ContextMenuItemDef[]> {
+/**
+ * What the app said about a part, the nearest first: the part's own prop where
+ * it is written on it, the bar or the view it stands in, and last what the
+ * prop is by default, for the whole app.
+ */
+export function useNearest<T>(prop: string, own: () => T | undefined, around: () => T | undefined): () => T | undefined {
+  const instance = getCurrentInstance()
+  return () => {
+    const mine = own()
+    return instance?.vnode.props?.[prop] === undefined ? (around() ?? mine) : (mine ?? around())
+  }
+}
+
+/** The app's word on a menu: `prop` is where the component takes it. */
+export function useMenu(name: keyof PlayerMenus, own: () => PlayerMenu | undefined, items: () => ContextMenuItemDef[], scope: PlayerScope, prop = "menu"): ComputedRef<ContextMenuItemDef[]> {
   const place = usePlace()
+  const said = useNearest(prop, own, () => place?.menus.value[name])
   return computed(() => {
-    const menu = own() ?? place?.menus.value[name] ?? true
+    const menu = said() ?? true
     return menu === false ? [] : menu === true ? items() : menu(items(), scope)
   })
 }

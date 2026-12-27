@@ -6269,7 +6269,7 @@ Props:
 - voices?: Readonly<Record<string, LyricVoice>> = undefined — Who the voices are, by their name in the lyrics: the name to show, a colour, a side.
 - menu?: PlayerMenu = undefined — A line's right-click menu: false for none, or a function that changes its items.
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<LyricsPart, string>> — Classes for the parts: root, lines (the scrolled column), line, current, backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line).
+- ui?: Partial<Record<LyricsPart, string>> — Classes for the parts: root, lines (the scrolled column), line, current (the line being sung, its timed words too; what is still ahead in it is `--lp-lyric-ahead`), backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line).
 - languages?: readonly string[] = [] — Languages shown beside the lines, by their code in the lyrics; `roman` for the sound in another alphabet.
 
 Events: seek [seconds: number]; update:languages [value: readonly string[]]
@@ -7083,14 +7083,14 @@ Props:
 - menus?: PlayerMenus = undefined — The right-click menus of its parts: false for none, or a function that changes the items.
 - wheel?: PlayerWheel = undefined — What the wheel does over its parts: false for nothing, or your own.
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<NowPlayingPart, string>> — Classes for the parts: root, top (the line at the top), body (the grid under it), cover, title (the title and the actions), pane (queue, lyrics, chapters), deck (seek bar and buttons), tools (the row under the transport).
+- ui?: Partial<Record<NowPlayingPart, string>> — Classes for the parts: root, top (the line at the top), playingFrom (its words), close (its button), body (the grid under it), cover, header (the title and the actions), title, artist, notice (what the player says in the artist's place), live (the mark of a stream), pane (queue, lyrics, chapters), heading (over the queue and the chapters), deck (seek bar and buttons), tools (the row under the transport).
 - view?: NowPlayingView = "cover"
 
 Events: close []; update:view [value: NowPlayingView]
 
 Slots: #default PlayerScope; #background PlayerScope; #top PlayerScope; #cover PlayerScope; #title PlayerScope; #notice PlayerScope; #live PlayerScope; #actions PlayerScope; #seek PlayerScope; #pane PlayerScope
 
-Parts (`ui` prop, lpConfig({ ui: { nowPlaying } }), [data-part]): root, top, body, cover, title, pane, deck, tools
+Parts (`ui` prop, lpConfig({ ui: { nowPlaying } }), [data-part]): root, top, playingFrom, close, body, cover, header, pane, heading, deck, tools
 
 Example (Now playing):
 ```vue
@@ -8569,7 +8569,7 @@ Props:
 - motion?: PlayerMotion = true — How the full view opens: a spring's feel, or false for at once.
 - history?: OverlayHistoryMode = undefined — Back closes the full view (see `provideOverlayHistory`).
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<PlayerBarPart, string>> — Classes for the parts: root, wide (the one row), track (cover, title and seek bar), cover, tools (the buttons at the end), mini (the narrow row), progress (the line on its top edge).
+- ui?: Partial<Record<PlayerBarPart, string>> — Classes for the parts: root, wide (the one row), track (cover, title and seek bar), cover, veil (over the cover under the pointer), title, artist, notice (what the player says in the artist's place), live (the mark of a stream), tools (the buttons at the end), mini (the narrow row), progress (the line on its top edge), progressFill (what of it has played), scrim and sheet (the full view's ground and panel).
 - expanded?: boolean = false — The full view is open.
 - view?: NowPlayingView = "cover"
 
@@ -8577,7 +8577,7 @@ Events: open [view: NowPlayingView]; update:expanded [value: boolean]; update:vi
 
 Slots: #wide PlayerScope; #mini PlayerScope; #full PlayerScope; #start PlayerScope; #end PlayerScope; #cover PlayerScope; #title PlayerScope; #notice PlayerScope; #live PlayerScope; #seek PlayerScope; #actions PlayerScope
 
-Parts (`ui` prop, lpConfig({ ui: { playerBar } }), [data-part]): root, wide, track, cover, tools, mini, progress
+Parts (`ui` prop, lpConfig({ ui: { playerBar } }), [data-part]): root, wide, track, cover, veil, tools, mini, progress, progressFill, scrim, sheet
 
 Example (Player bar):
 ```vue
@@ -8615,13 +8615,13 @@ Props:
 - size?: "md" | "lg" = "md"
 - variant?: PlayerVariant — How it gives what it has; each action has its own usual one.
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<PlayerButtonPart, string>> — Classes for the parts: root, dot (under shuffle and repeat while they are on).
+- ui?: Partial<Record<PlayerButtonPart, string>> — Classes for the parts: root (the button), row (the strip of the `row` variant, in its place), icon, ring (round the play button while a track is on its way), dot (under shuffle and repeat while they are on), panel (what pops up or slides in), body (what a popup's list or lyrics stand in, its height), heading (its title).
 
 Events: view [view: PlayerAction]
 
 Slots: #default PlayerScope; #panel PlayerScope
 
-Parts (`ui` prop, lpConfig({ ui: { playerButton } }), [data-part]): root, dot
+Parts (`ui` prop, lpConfig({ ui: { playerButton } }), [data-part]): root, row, icon, ring, dot, panel, body, heading
 
 Example (Player button):
 ```vue
@@ -8751,11 +8751,11 @@ Props:
 - menu?: PlayerMenu = undefined — The right-click menu: false for none, or a function that changes its items.
 - wheel?: PlayerWheelAct = undefined — The wheel: false leaves it to the page, a function takes the steps turned.
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<PlayerVolumePart, string>> — Classes for the parts: root, button.
+- ui?: Partial<Record<PlayerVolumePart, string>> — Classes for the parts: root, button, icon (the speaker), panel (the popup), value (the per cent in it), slider.
 
 Slots: #icon PlayerScope; #panel PlayerScope
 
-Parts (`ui` prop, lpConfig({ ui: { playerVolume } }), [data-part]): root, button
+Parts (`ui` prop, lpConfig({ ui: { playerVolume } }), [data-part]): root, button, icon, panel, value, slider
 
 Example (Player volume):
 ```vue
@@ -14320,13 +14320,13 @@ Props:
 - middleClick?: boolean | ((track: PlayerTrack, index: number) => void) = true — What a press with the wheel does: puts the track at the end of the queue, nothing (false), or your own.
 - label?: string — The list's accessible name.
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<TrackListPart, string>> — Classes for the parts: root, row, cover, number, duration, grip.
+- ui?: Partial<Record<TrackListPart, string>> — Classes for the parts: root, item (the place a row stands in; `data-grabbed` while the keys carry it), row, cover, veil (over the cover, under the moving bars), number, title, artist, duration, menu (the "…" button), grip.
 
 Events: select [track: PlayerTrack, index: number]; move [track: PlayerTrack, from: number, to: number]; update:tracks [tracks: PlayerTrack[]]
 
 Slots: #row TrackRowScope; #leading TrackRowScope; #playing TrackRowScope; #title TrackRowScope; #trailing TrackRowScope; #empty PlayerScope; #loading any
 
-Parts (`ui` prop, lpConfig({ ui: { trackList } }), [data-part]): root, row, cover, number, duration, grip
+Parts (`ui` prop, lpConfig({ ui: { trackList } }), [data-part]): root, item, row, cover, veil, number, title, artist, duration, menu, grip
 
 Example (Track list):
 ```vue

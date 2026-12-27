@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, reactive, ref } from "vue"
-import { LpAppShell, LpButton, LpChapterList, LpCoverArt, LpLyrics, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpTrackList, type AudioPlayer, type PlayerTrack } from "../../src"
+import { LpAppShell, LpButton, LpChapterList, LpCoverArt, LpLyrics, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpTrackList, provideLpConfig, type AudioPlayer, type PlayerTrack } from "../../src"
 import { staged, type Scene } from "../../preview/playground/support/music-stage"
 import { ALBUM, EPISODE, RADIO } from "../../preview/playground/support/music"
 
-/* `?part=bar|full|list|shell|podcast|own|two|looks|slot`, `&scene=playing`, `&dir=rtl`, `&theme=light`, `&motion=off`, `&keys`. */
+/* `?part=bar|full|list|shell|podcast|own|two|looks|flex|slot`, `&scene=playing`, `&dir=rtl`, `&theme=light`, `&motion=off`, `&keys`. */
 const query = new URLSearchParams(location.search)
 const part = query.get("part") ?? "bar"
 const scene = (query.get("scene") ?? "paused") as Scene
@@ -12,10 +12,12 @@ document.documentElement.dir = query.get("dir") ?? "ltr"
 if (query.get("theme")) document.documentElement.dataset.theme = query.get("theme")!
 // The page itself has no ground of its own.
 document.body.classList.add("bg-surface", "text-ink")
+/* `&ui={"playerBar":{"title":"..."}}`: classes for the parts, as lpConfig gives them. */
+provideLpConfig({ ui: JSON.parse(query.get("ui") ?? "{}") })
 const player = staged(scene, query.has("radio") ? [RADIO, RADIO] : part === "podcast" ? [EPISODE, ...ALBUM.slice(0, 2)] : ALBUM, part === "podcast" ? 764 : 30, part === "podcast" || query.get("of") === "lyrics" ? 0 : 1)
 const second = staged("paused", ALBUM.slice(4), 5)
 Object.assign(window, { player })
-const list = ref<PlayerTrack[]>(ALBUM.slice())
+const list = ref<PlayerTrack[]>(query.has("many") ? Array.from({ length: 300 }, (_, i) => ({ ...ALBUM[i % ALBUM.length]!, id: `many-${i}`, title: `Track ${i + 1}` })) : ALBUM.slice())
 const order = computed(() => list.value.map((track) => track.id).join(" "))
 const shared = ref("")
 const motion = query.get("motion") !== "off"
@@ -40,6 +42,9 @@ const Kept = defineComponent({
 })
 const state = reactive({ player })
 const Held = () => h("div", { "data-testid": "reactive" }, every(state.player))
+/** Seek bars whose wheel is off by default, as an app-wide default makes them; what the bar round them says is nearer. */
+const Quiet = { ...(LpPlayerSeek as object), props: { ...(LpPlayerSeek as unknown as { props: object }).props, wheel: { default: false } } } as unknown as typeof LpPlayerSeek
+const turned = ref(0)
 const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" }, { id: "b", label: "Search", icon: "lucide:search", to: "/b" }, { id: "c", label: "Library", icon: "lucide:library", to: "/c" }] }]
 </script>
 
@@ -59,6 +64,21 @@ const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" 
     <LpPlayerControls v-for="variant in ['popover', 'row', 'slide', 'button'] as const" :key="variant" :data-testid="variant" :player="player" :items="['shuffle', { action: 'volume', variant }, 'next']" />
     <LpPlayerControls data-testid="others" :player="player" :items="[{ action: 'rate', variant: 'button' }, 'rate', { action: 'repeat', variant: 'popover' }, { action: 'queue', variant: 'side' }, { action: 'lyrics', variant: 'popover' }]" />
     <LpPlayerControls data-testid="rows" :player="player" :items="[{ action: 'rate', variant: 'row' }, { action: 'repeat', variant: 'row' }]" />
+  </div>
+  <div v-else-if="part === 'flex'" class="flex flex-col items-start gap-10 p-4 pt-40">
+    <LpPlayerButton data-testid="big" action="next" :player="player" class="size-14" />
+    <LpPlayerButton data-testid="small" action="next" :player="player" class="size-6" />
+    <LpPlayerButton data-testid="volume" action="volume" :player="player" class="size-14" />
+    <LpPlayerButton data-testid="strip" action="rate" variant="row" :player="player" class="mt-7" />
+    <LpPlayerButton data-testid="not-volume" action="volume" variant="view" :player="player" />
+    <LpPlayerButton data-testid="not-rate" action="rate" variant="slide" :player="player" />
+    <LpPlayerButton data-testid="not-repeat" action="repeat" variant="side" :player="player" />
+    <LpPlayerButton data-testid="not-queue" action="queue" variant="row" :player="player" />
+    <LpPlayerBar data-testid="near" :player="player" :wheel="{ seek: (steps: number) => void (turned += steps) }">
+      <template #seek><Quiet :player="player" /></template>
+    </LpPlayerBar>
+    <Quiet data-testid="alone" :player="player" />
+    <p data-testid="turned">{{ turned }}</p>
   </div>
   <div v-else-if="part === 'slot'" :class="of === 'full' ? 'h-dvh' : 'p-4 pt-60'">
     <component :is="slotted" v-bind="{ ...(of === 'cover' ? {} : { player }), ...(of === 'list' && !given.queue ? { tracks: list } : {}), ...given }">

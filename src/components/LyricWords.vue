@@ -137,64 +137,68 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.lp-lyric-word {
-  position: relative;
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  /* Room for tails and accents: the gradient is cut to the box. */
-  padding-block: 0.14em;
-  margin-block: -0.14em;
-  transition:
-    color var(--duration-medium) ease,
-    translate 0.5s var(--ease-emphasized, ease);
-}
-.lp-lyric-words[data-lit] .lp-lyric-word {
-  color: var(--color-muted);
-  transition: translate 0.5s var(--ease-emphasized, ease);
-}
-.lp-lyric-words[data-lit] .lp-lyric-word[data-word="sung"] {
-  color: var(--color-ink);
-  translate: 0 -0.05em;
-}
-.lp-lyric-words[data-lit] .lp-lyric-word[data-word="now"] {
-  --lp-lyric-edge: calc(var(--lp-lyric-sung, 0) * (100% + 0.6em));
-  color: transparent;
-  background: linear-gradient(var(--lp-lyric-side, to right), var(--color-ink) calc(var(--lp-lyric-edge) - 0.6em), var(--color-muted) var(--lp-lyric-edge));
-  -webkit-background-clip: text;
-  background-clip: text;
-  translate: 0 -0.05em;
-}
-.lp-lyric-words[data-calm] .lp-lyric-word {
-  translate: none !important;
-  transition: none;
-}
-.lp-lyric-words[data-lit] .lp-lyric-word[data-letters] {
-  background: none;
-}
-.lp-lyric-word :deep(.lp-lyric-letters) {
-  position: absolute;
-  inset: 0.14em 0 auto;
-  pointer-events: none;
-}
-.lp-lyric-word :deep([data-letter]) {
-  position: absolute;
-  top: 0;
-  white-space: pre;
-  transform-origin: 50% 80%;
-  color: color-mix(in oklab, var(--color-ink) var(--lp-letter-sung, 0%), var(--color-muted));
-  text-shadow: 0 0 0.35em color-mix(in oklab, var(--color-ink) calc(var(--lp-letter-glow, 0) * 55%), transparent);
-}
-.lp-lyric-word :deep([data-letter])::before {
-  content: attr(data-letter);
-}
-@media (forced-colors: active) {
+/* In the kit's layer, so a class of the app's wins. The words take the colour of the line they are in; what has not been sung yet is `--lp-lyric-ahead`. */
+@layer components {
+  .lp-lyric-word {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    /* Room for tails and accents: the gradient is cut to the box. */
+    padding-block: 0.14em;
+    margin-block: -0.14em;
+    transition:
+      color var(--duration-medium) ease,
+      translate 0.5s var(--ease-emphasized, ease);
+  }
   .lp-lyric-words[data-lit] .lp-lyric-word {
-    color: CanvasText;
+    color: var(--lp-lyric-ahead, var(--color-muted));
+    transition: translate 0.5s var(--ease-emphasized, ease);
+  }
+  .lp-lyric-words[data-lit] .lp-lyric-word:is([data-word="sung"], [data-word="now"]) {
+    color: inherit;
+  }
+  .lp-lyric-words[data-lit]:not([data-calm]) .lp-lyric-word:is([data-word="sung"], [data-word="now"]) {
+    translate: 0 -0.05em;
+  }
+  .lp-lyric-words[data-lit] .lp-lyric-word[data-word="now"] {
+    --lp-lyric-edge: calc(var(--lp-lyric-sung, 0) * (100% + 0.6em));
+    -webkit-text-fill-color: transparent;
+    background: linear-gradient(var(--lp-lyric-side, to right), currentColor calc(var(--lp-lyric-edge) - 0.6em), var(--lp-lyric-ahead, var(--color-muted)) var(--lp-lyric-edge));
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .lp-lyric-words[data-calm] .lp-lyric-word {
+    transition: none;
+  }
+  .lp-lyric-words[data-lit] .lp-lyric-word[data-letters] {
     background: none;
   }
   .lp-lyric-word :deep(.lp-lyric-letters) {
-    display: none;
+    position: absolute;
+    inset: 0.14em 0 auto;
+    pointer-events: none;
+  }
+  .lp-lyric-word :deep([data-letter]) {
+    position: absolute;
+    top: 0;
+    white-space: pre;
+    transform-origin: 50% 80%;
+    -webkit-text-fill-color: color-mix(in oklab, currentColor var(--lp-letter-sung, 0%), var(--lp-lyric-ahead, var(--color-muted)));
+    text-shadow: 0 0 0.35em color-mix(in oklab, currentColor calc(var(--lp-letter-glow, 0) * 55%), transparent);
+  }
+  .lp-lyric-word :deep([data-letter])::before {
+    content: attr(data-letter);
+  }
+  @media (forced-colors: active) {
+    .lp-lyric-words[data-lit] .lp-lyric-word:is([data-word]) {
+      color: CanvasText;
+      -webkit-text-fill-color: currentColor;
+      background: none;
+    }
+    .lp-lyric-word :deep(.lp-lyric-letters) {
+      display: none;
+    }
   }
 }
 </style>
