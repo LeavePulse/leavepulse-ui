@@ -131,6 +131,14 @@ const NAV =
   "group/step-nav cursor-pointer rounded-control text-start outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring"
 
 // The stepper spaces its steps evenly; a compact wizard header needs that spacing under the consumer's control.
+/*
+ * In a narrow container the step to do now takes the width its name needs and
+ * the others keep their mark and share the rest as connector. An equal share
+ * each cut the one name left on show.
+ */
+const NARROW_STEP =
+  "transition-[flex-shrink] duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none @max-md:basis-auto"
+
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
@@ -146,7 +154,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <li
       v-for="(step, i) in steps"
       :key="step.key ?? i"
-      :class="ui.step"
+      :class="[ui.step, NARROW_STEP, isCurrent(i) ? '@max-md:shrink' : '@max-md:shrink-0']"
       data-part="step"
       :aria-current="isCurrent(i) ? 'step' : undefined"
     >
