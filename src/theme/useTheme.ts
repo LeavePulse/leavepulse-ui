@@ -179,6 +179,12 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (cb: () => void | Promise<void>) => { ready: Promise<void>; finished: Promise<void> }
 }
 
+/* Whether the theme is what the element already wears: an app saying it again at startup. */
+function isPainted(theme: TokenSet, root: HTMLElement): boolean {
+  return root.dataset.themeMode === theme.mode
+    && themeEntries(theme).every(([cssVar, value]) => root.style.getPropertyValue(cssVar).trim() === String(value).trim())
+}
+
 /*
  * Run `update` behind a "circular reveal": a clip-path circle grows from
  * `origin` (viewport px, the centre when omitted) and shows the repainted page
@@ -245,7 +251,9 @@ export function revealTransition(
 /*
  * Apply a theme with the circular reveal, usually from the toggle button's
  * centre. `root` scopes the theme to a subtree; the reveal still runs on the
- * document, since that is where the transition snapshots live.
+ * document, since that is where the transition snapshots live. The theme the
+ * page already wears is put on without it: nothing would change on screen, and
+ * the page would only stop answering for the length of the reveal.
  */
 export function applyThemeWithTransition(
   theme: TokenSet,
@@ -253,6 +261,7 @@ export function applyThemeWithTransition(
   root: HTMLElement = document.documentElement,
   durationMs = 480,
 ): void {
+  if (isPainted(theme, root)) return applyTheme(theme, root)
   revealTransition(() => applyTheme(theme, root), origin, durationMs, root.ownerDocument)
 }
 
