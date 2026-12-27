@@ -519,7 +519,9 @@ function onPictureClick(event: MouseEvent) {
 
 /* ---------- menus ---------- */
 
-const rateItems = computed(() => speedItems(props.rates, rate.value, text.value.normalSpeed, setRate))
+const rateItems = computed<ContextMenuItemDef[]>(() =>
+  speedItems(props.rates, rate.value, text.value.normalSpeed, setRate).map(({ selected, ...item }) => ({ ...item, icon: selected ? "lucide:check" : undefined })),
+)
 const menu = computed<ContextMenuItemDef[]>(() => {
   if (!ready.value) return []
   const items: ContextMenuItemDef[] = [
