@@ -2597,6 +2597,26 @@ Example (Config form):
 </div>
 ```
 
+## LpConfigProvider
+
+import { LpConfigProvider } from "@leavepulse/ui"
+
+The kit's config for a section of a page, over the app's: denser rows in a
+sidebar, other words in a widget, another link component in an embed.
+
+  <LpConfigProvider :config="{ defaults: { objectRow: { size: 'xs' }, button: { size: 'sm' } } }">
+    <Inspector />
+  </LpConfigProvider>
+
+- `config` is what `lpConfig()` takes. What it does not say comes from the
+  config around it; `labels`, `ui` and `defaults` are merged per component.
+- `defaults` are the props a component takes when they are not written on
+  it. A prop on the component wins, then the nearest provider, then the app.
+- It renders no element. Overlays opened from the section take its config,
+  wherever they are teleported.
+- `motion` and `text` belong to the whole document and are not read here:
+  for a section, put `data-lp-text` on an element around it.
+
 ## LpConfirmDialog
 
 import { LpConfirmDialog } from "@leavepulse/ui"

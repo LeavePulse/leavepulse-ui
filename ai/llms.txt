@@ -247,6 +247,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpBentoCard: One cell of LpBentoGrid: a visual on top (the default slot), then an icon, a title and a line under it. `cols` / `rows` span the grid; `href` makes the whole card a link whose arrow nudges on hover.
 - LpCheckbox: A box to tick, as reka's CheckboxRoot with the kit's field wiring (label, description, error, palette) and an optional `action` that saves it.
 - LpCommandScope: 
+- LpConfigProvider: The kit's config for a section of a page, over the app's: denser rows in a sidebar, other words in a widget, another link component in an embed.
 - LpConfirmHost: Renders the requests made through `confirm()` / `useConfirm()`. Mount one near the app root, next to LpToaster.
 - LpContextSwitcher: Which of an app's contexts the rail is showing — a server, a workspace, a machine, a part of the product — and the menu to change it. Every app used to draw this into the rail's header slot itself, ea
 - LpDatePicker: Date field + calendar popover. The model is an ISO date string ("YYYY-MM-DD", v-model), same as LpCalendar (which it embeds). The trigger shows a formatted date; picking a day fills the field and clos
