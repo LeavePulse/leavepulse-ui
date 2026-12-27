@@ -86,7 +86,7 @@ const props = withDefaults(
     /** Several segments on at once; `v-model` is then the array of values on. */
     multiple?: Multiple
     size?: "sm" | "md" | "lg"
-    /** Stretch to fill the container with equal-width segments. */
+    /** Stretch to fill the container with equal-width segments; a label too long for its share is cut, down to three letters. */
     block?: boolean
     disabled?: boolean
     /** A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it). */
@@ -255,7 +255,7 @@ const menuHost = useMenuHost(
  */
 const LABEL_FLOOR = 56
 const STUB_LETTERS = 3
-interface ItemSize { base: number; gap: number; label: number; icon: boolean }
+interface ItemSize { base: number; gap: number; label: number; stub: number; icon: boolean }
 const sizes = ref<Record<string, ItemSize>>({})
 const iconOnly = ref(false)
 const container = shallowRef<HTMLElement | null>(null)
@@ -269,12 +269,12 @@ function textWidth(el: HTMLElement, text: string): number {
   ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
   return ctx.measureText(text).width
 }
-function labelFloor(label: HTMLElement): number {
+function labelFloor(label: HTMLElement): { label: number; stub: number } {
   const full = label.scrollWidth
   const text = label.textContent ?? ""
-  if ([...text].length <= STUB_LETTERS) return full
+  if ([...text].length <= STUB_LETTERS) return { label: full, stub: full }
   const stub = textWidth(label, `${[...text].slice(0, STUB_LETTERS).join("")}\u2026`)
-  return Math.min(full, Math.max(stub, LABEL_FLOOR))
+  return { label: Math.min(full, Math.max(stub, LABEL_FLOOR)), stub: Math.min(full, stub) }
 }
 function room(row: HTMLElement): number {
   const bar = row.parentElement?.parentElement
@@ -305,13 +305,18 @@ function measureFloors() {
     const others = flow.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0)
     const gap = parseFloat(style.columnGap) || 0
     const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
-    next[item.dataset.pillKey!] = { base: pad + others + gap * Math.max(0, flow.length - 1), gap: flow.length ? gap : 0, label: labelFloor(label), icon: !!item.querySelector(":scope > [data-part=icon]") }
+    next[item.dataset.pillKey!] = { base: pad + others + gap * Math.max(0, flow.length - 1), gap: flow.length ? gap : 0, ...labelFloor(label), icon: !!item.querySelector(":scope > [data-part=icon]") }
   }
-  sizes.value = next
   const all = Object.values(next)
   const between = (parseFloat(view.getComputedStyle(row).columnGap) || 0) * Math.max(0, row.querySelectorAll("[data-pill-key]").length - 1)
   const needed = all.reduce((sum, size) => sum + Math.ceil(size.base + size.gap + size.label + 1), 0) + between
   iconOnly.value = all.some((size) => size.icon) && needed > room(row) + 0.5
+  if (props.block && !iconOnly.value) {
+    // Equal shares hold down to the three letters: past LABEL_FLOOR the longer labels give way, not the shares.
+    const share = (room(row) - between) / Math.max(1, all.length)
+    for (const size of all) size.label = Math.min(size.label, Math.max(size.stub, share - size.base - size.gap - 2))
+  }
+  sizes.value = next
 }
 const compact = (opt: SegmentedOption) => iconOnly.value && !!opt.icon && !!opt.label
 function floorStyle(opt: SegmentedOption) {
