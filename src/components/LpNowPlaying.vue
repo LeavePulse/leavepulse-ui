@@ -194,7 +194,8 @@ const ui = useUi<NowPlayingPart>(
   "nowPlaying",
   () => ({
     // The sheet says what of the screen is cut away; in a page it is the page's to keep clear of.
-    root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface pt-(--lp-now-safe-top,0px) pr-(--lp-now-safe-right,0px) pb-(--lp-now-safe-bottom,0px) pl-(--lp-now-safe-left,0px) text-ink",
+    // Over moving colours the quiet text is a stronger one.
+    root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface pt-(--lp-now-safe-top,0px) pr-(--lp-now-safe-right,0px) pb-(--lp-now-safe-bottom,0px) pl-(--lp-now-safe-left,0px) text-ink data-backdrop:[--color-muted:color-mix(in_oklab,var(--color-muted-strong)_90%,var(--color-surface))]",
     top: "flex h-14 shrink-0 items-center gap-2 px-3",
     body: "lp-now-body",
     cover: "rounded-card shadow-panel",
@@ -210,7 +211,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <LpContextMenu :items="mainMenu">
-  <section ref="rootEl" @contextmenu.capture="yieldMenu" :class="rootClass" v-bind="rest" :aria-label="text.nowPlaying" data-lp-now-playing data-part="root">
+  <section ref="rootEl" @contextmenu.capture="yieldMenu" :class="rootClass" v-bind="rest" :aria-label="text.nowPlaying" data-lp-now-playing data-part="root" :data-backdrop="backdrop || undefined">
     <slot name="background" v-bind="scope"><PlayerBackdrop v-if="backdrop" :player="scope.player" /></slot>
     <slot v-bind="scope">
     <slot name="top" v-bind="scope">
