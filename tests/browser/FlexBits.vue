@@ -43,7 +43,7 @@ Object.assign(window, { flex: { level, speed, size, text } })
       <LpSegmented v-model="picked" data-testid="segmented" :options="[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]" aria-label="Pick" :ui="query.has('mine') ? { item: 'opacity-70' } : undefined" />
       <LpSwitch label="Switch" />
       <LpTabs :items="[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]" model-value="a" :ui="query.has('mine') ? { trigger: 'opacity-70' } : undefined" data-testid="tabs" />
-      <LpStickyScroll v-if="query.has('sticky')" :steps="[{ title: 'One' }, { title: 'Two' }]" :ui="{ step: 'opacity-100' }" />
+      <LpStickyScroll v-if="query.has('sticky')" :steps="[{ id: 'one', title: 'One' }, { id: 'two', title: 'Two' }]" :ui="{ step: 'opacity-100' }" />
     </div>
 
     <div class="flex w-72 flex-col" data-testid="rows">
