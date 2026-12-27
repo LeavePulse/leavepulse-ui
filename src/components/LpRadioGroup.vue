@@ -75,7 +75,14 @@ const props = withDefaults(defineProps<{ palette?: PaletteControlOptions; modelV
   /** The app's own items, below the group's. */
   menuItems?: ContextMenuItemDef[]
   /** What the menu's "Reset to default" puts back. */
-  defaultValue?: string }>(), { palette: undefined, variant: "list", ui: undefined, menu: true })
+  defaultValue?: string
+  /**
+   * What the arrow keys do. `automatic` picks the option they reach, as native
+   * radios do. `manual` only moves the focus, and Space or Enter picks: for a
+   * choice that costs something at once (a network, a running mode). A click
+   * picks either way.
+   */
+  activationMode?: "automatic" | "manual" }>(), { palette: undefined, variant: "list", ui: undefined, menu: true, activationMode: "automatic" })
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>()
 
 function menuFor(m: UseMenuItems): ContextMenuItemDef[] {
@@ -128,13 +135,44 @@ usePaletteControl({ disabled: () => field.value.disabled })
  * key event sent by a tool) moved focus without picking.
  */
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
-function followFocus(event: KeyboardEvent) {
-  if (!ARROWS.includes(event.key)) return
+let arrowHeld = false
+function onKeydown(event: KeyboardEvent) {
   const root = event.currentTarget as HTMLElement
+  if (props.activationMode === "manual") {
+    const radio = event.target as HTMLElement
+    if (ARROWS.includes(event.key)) arrowHeld = true
+    else if (event.key === "Enter" && radio.getAttribute("role") === "radio") {
+      arrowHeld = false
+      radio.click()
+    }
+    return
+  }
+  if (!ARROWS.includes(event.key)) return
   setTimeout(() => {
     const el = root.ownerDocument.activeElement as HTMLElement | null
     if (el && root.contains(el) && el.getAttribute("role") === "radio" && el.getAttribute("aria-checked") !== "true") el.click()
   }, 0)
+}
+/* The click reka itself sends to the radio an arrow has just reached: in manual mode it only moved there. */
+function onClickCapture(event: MouseEvent) {
+  if (props.activationMode !== "manual" || !arrowHeld || event.isTrusted) return
+  event.preventDefault()
+  event.stopPropagation()
+}
+/*
+ * The option the arrows were left on without picking stays reka's Tab stop:
+ * back in the group, the keyboard starts from the picked one instead.
+ */
+let leftOn: EventTarget | null = null
+const outside = (event: FocusEvent) => !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)
+function onFocusout(event: FocusEvent) {
+  if (props.activationMode === "manual" && outside(event)) leftOn = event.target
+}
+function onFocusin(event: FocusEvent) {
+  if (!leftOn || !outside(event)) return
+  const back = event.target === leftOn && (event.target as HTMLElement).matches(":focus-visible")
+  leftOn = null
+  if (back) (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="radio"][aria-checked="true"]:not(:disabled)')?.focus()
 }
 </script>
 
@@ -152,7 +190,11 @@ function followFocus(event: KeyboardEvent) {
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     @update:model-value="(v) => $emit('update:modelValue', v as string)"
-    @keydown="followFocus"
+    @keydown="onKeydown"
+    @keyup="arrowHeld = false"
+    @click.capture="onClickCapture"
+    @focusout="onFocusout"
+    @focusin="onFocusin"
     @contextmenu="menuHost.onContextMenu"
   >
     <slot>

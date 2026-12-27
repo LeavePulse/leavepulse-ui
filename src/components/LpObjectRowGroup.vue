@@ -10,7 +10,8 @@ export default { inheritAttrs: false }
  * each row with an `option` one of its radios, so a screen reader hears "radio,
  * 2 of 5, checked", the list is one Tab stop, and Up and Down (Left and Right
  * too, Home and End) move the choice from row to row, as a native radio group
- * does. The picked row wears `selected`, in the rows' own `selectedLook`.
+ * does (`activation-mode="manual"` leaves the picking to Space and Enter).
+ * The picked row wears `selected`, in the rows' own `selectedLook`.
  *
  *   <LpObjectRowGroup v-model="server" label="Server">
  *     <LpObjectRow v-for="s in servers" :key="s.id" :option="s.id" :title="s.name" :sub="s.region" selected-look="quiet" />
@@ -34,8 +35,14 @@ const props = withDefaults(
     disabled?: boolean
     /** A choice must be made: announced to assistive tech. */
     required?: boolean
+    /**
+     * What the arrow keys do. `automatic` picks the row they reach. `manual`
+     * only moves the focus, and Space or Enter picks: for a choice that costs
+     * something at once.
+     */
+    activationMode?: "automatic" | "manual"
   }>(),
-  { disabled: false, required: false },
+  { disabled: false, required: false, activationMode: "automatic" },
 )
 
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>()
@@ -52,14 +59,19 @@ function ordered() {
 }
 
 const value = computed(() => props.modelValue)
+/* The row the arrows stand on before it is picked: the group's one Tab stop until the focus leaves. */
+const reached = shallowRef<string>()
 const tabStop = computed(() => {
   const rows = ordered()
+  const at = rows.find((r) => r.option === reached.value && !r.disabled)
+  if (at) return at.option
   const picked = rows.find((r) => r.option === props.modelValue && !r.disabled)
   return picked?.option ?? rows.find((r) => !r.disabled)?.option
 })
 
 function pick(option: string) {
   if (props.disabled) return
+  reached.value = undefined
   if (option !== props.modelValue) emit("update:modelValue", option)
 }
 
@@ -92,8 +104,14 @@ function onKey(event: KeyboardEvent) {
   else return
   event.preventDefault()
   if (!to) return
-  pick(to)
+  if (props.activationMode === "manual") reached.value = to
+  else pick(to)
   entries.value.find((e) => e.option === to)?.el()?.querySelector<HTMLElement>('[role="radio"]')?.focus()
+}
+
+function onFocusout(event: FocusEvent) {
+  const next = event.relatedTarget as Node | null
+  if (!next || !(event.currentTarget as HTMLElement).contains(next)) reached.value = undefined
 }
 
 const { class: rootClass, attrs } = useMergedAttrs(() => "flex min-w-0 flex-col gap-1")
@@ -109,6 +127,7 @@ const { class: rootClass, attrs } = useMergedAttrs(() => "flex min-w-0 flex-col 
     :aria-required="required || undefined"
     data-lp-object-row-group
     @keydown="onKey"
+    @focusout="onFocusout"
   >
     <slot />
   </div>
