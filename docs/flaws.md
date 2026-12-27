@@ -21,6 +21,12 @@ entry is deleted, not ticked: the commit says what changed.
   the next press leaves it. reka's roving focus takes the box out of the tab
   order a tick after the key, which Firefox has read by then; Chromium and
   WebKit are fine. The box has to lose its `tabindex` before the key is handled.
+- **LpShift and LpSwap ease any change of height in the same time.** Nearly the
+  whole way is covered in about 170 ms, however long it is. Seen in an app in
+  WebKit (about 30 frames a second in that measurement): over 166 px the box
+  moves 70 to 107 px in one frame even on an empty page, which reads as a jump.
+  The duration should grow with the distance up to a ceiling, with an evener
+  curve for big changes (`useShift.ts`).
 
 ## Ideas
 
