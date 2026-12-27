@@ -12,6 +12,8 @@
  *   dealt once, not drawn at every step. Repeating the queue deals again,
  *   and the last track never comes up first.
  */
+import type { LyricLine } from "./lyrics"
+
 
 export type RepeatMode = "off" | "all" | "one"
 
@@ -43,12 +45,6 @@ export interface PlayerTrack {
 export interface PlayerChapter {
   start: number
   title: string
-}
-
-/** One line of lyrics; without `time` (seconds) it is shown but not followed. */
-export interface LyricLine {
-  time?: number
-  text: string
 }
 
 export interface QueueEntry {
@@ -157,43 +153,6 @@ export function restart(state: QueueState, random = Math.random): QueueState {
   const entries = dealt(state.entries, random)
   if (entries[0] === last) entries.push(entries.shift()!)
   return { ...state, entries, index: 0 }
-}
-
-/* [mm:ss.xx], several of which may open one line. */
-const STAMP = /\[(\d+):(\d{1,2}(?:[.:]\d+)?)\]/g
-
-/** Lyrics as lines: LRC text is split and sorted by time, plain text keeps its lines without times. */
-export function parseLyrics(source: PlayerTrack["lyrics"]): readonly LyricLine[] {
-  if (!source) return []
-  if (typeof source !== "string") return source
-  const offset = Number(source.match(/\[offset:\s*([+-]?\d+)\]/i)?.[1] ?? 0) / 1000
-  const timed: { time: number; text: string }[] = []
-  const plain: LyricLine[] = []
-  for (const raw of source.split(/\r?\n/)) {
-    if (/^\s*\[[a-z]+:.*\]\s*$/i.test(raw)) continue
-    const stamps = [...raw.matchAll(STAMP)]
-    const text = raw.replace(STAMP, "").trim()
-    for (const [, minutes, seconds] of stamps) {
-      timed.push({ time: Math.max(0, Number(minutes) * 60 + Number(seconds!.replace(":", ".")) - offset), text })
-    }
-    if (!stamps.length) plain.push({ text })
-  }
-  if (timed.length) return timed.sort((a, b) => a.time - b.time)
-  while (plain.length && !plain[0]!.text) plain.shift()
-  while (plain.length && !plain[plain.length - 1]!.text) plain.pop()
-  return plain
-}
-
-/** The line being sung at `time`, or -1 before the first and for lyrics without times. */
-export function lineAt(lines: readonly LyricLine[], time: number): number {
-  let found = -1
-  for (let i = 0; i < lines.length; i++) {
-    const at = lines[i]!.time
-    if (at === undefined) continue
-    if (at > time) break
-    found = i
-  }
-  return found
 }
 
 /** The chapter at `time`, or -1 before the first. */
