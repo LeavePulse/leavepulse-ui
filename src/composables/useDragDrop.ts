@@ -1,7 +1,7 @@
 import { HOLD_TO_DRAG_MS, MOUSE_SLOP } from "./gesture"
 import { nextTick, onBeforeUnmount, readonly, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
 import { MENU_CLAIM_EVENT, useEdgeScroll } from "./dragPress"
-import { durationToken, prefersReducedMotion } from "./easing"
+import { durationToken, easingToken, prefersReducedMotion } from "./easing"
 import { createGesture } from "./useGesture"
 import { nodeWindow } from "./useView"
 
@@ -273,29 +273,28 @@ export function useDragDrop<I = string, Z = string>(options: UseDragDropOptions<
     return new Map(items().map((el) => [el.dataset.dragKey ?? "", el.getBoundingClientRect()]))
   }
 
+  const glides = new WeakMap<HTMLElement, Animation>()
+
   // FLIP: every item the drop moved (the dropped one from where it was let go,
   // its neighbours from where they stood) eases into its new place instead of
   // jumping. Needs the page to show the drop by the next tick: move the item
   // in local state first, then save.
   function glide(before: Map<string, DOMRect>, dropped?: string, landing?: DOMRect) {
     if (prefersReducedMotion(hostWindow())) return
-    const ms = durationToken("duration-medium", undefined, options.root.value?.ownerDocument)
+    const doc = options.root.value?.ownerDocument
+    const duration = durationToken("duration-medium", undefined, doc)
+    const easing = easingToken("ease-emphasized", undefined, doc)
     for (const el of items()) {
       const key = el.dataset.dragKey ?? ""
       const from = dropped !== undefined && key === dropped ? landing : before.get(key)
       if (!from) continue
+      glides.get(el)?.cancel()
       const now = el.getBoundingClientRect()
       const dx = from.left - now.left
       const dy = from.top - now.top
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
-      el.style.transition = "none"
-      el.style.transform = `translate(${dx}px, ${dy}px)`
-      void el.offsetWidth
-      el.style.transition = `transform ${ms}ms var(--ease-emphasized)`
-      el.style.transform = ""
-      setTimeout(() => {
-        if (!el.style.transform) el.style.transition = ""
-      }, ms)
+      // An animation starts at its first drawn frame; a timer beside a transition cut it short when that frame came late.
+      glides.set(el, el.animate({ transform: [`translate(${dx}px, ${dy}px)`, "none"] }, { duration, easing }))
     }
   }
 
