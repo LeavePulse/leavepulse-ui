@@ -64,6 +64,23 @@ tooltips, the toaster, the `confirm()` host and the `useOverlay()` host.
 </LpApp>
 ```
 
+### Bending it to the app
+
+```ts
+app.use(lpConfig(() => ({
+  defaults: { button: { size: "sm" }, badge: { menu: false } }, // props, where they are not written
+  ui: { modal: { header: "p-4" } },                             // classes of a component's parts
+  motion: { level: settings.motion, speed: 1.2 },               // "system" | "full" | "calm" | "off"
+  text: "wrap-narrow",                                          // long text wraps on a phone instead of "…"
+})))
+```
+
+`<LpConfigProvider :config>` says it for a section of a page: a prop on the
+component wins, then the nearest section, then the app. `ui` beats the classes
+of a component's states too. A component's marked element carries `data-size`,
+`data-variant` and `data-tone`, for CSS of the app's own. The whole order, and
+the limits: [docs/flex.md](docs/flex.md).
+
 ### For AI agents
 
 The package ships a description of itself for an agent writing code against
@@ -970,8 +987,9 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Theming</b> (5)</summary>
+<summary><b>Theming</b> (6)</summary>
 
+- `LpConfigProvider`: The kit's config for a section of a page, over the app's: denser rows in a sidebar, other words in a widget, another link component in an embed.
 - `LpLocaleSelect`: The language picker: each language named in itself ("Deutsch", "Русский"), the kit's packs by default.
 - `LpSoundToggle`: The person's switch for interface sounds, for a header or a settings page: a speaker that turns sound on and off, and beside it a chevron that opens the rest (the volume, and which pack, each with…
 - `LpThemeProvider`: Applies a theme to a subtree instead of the whole page: a dark sidebar in a light app, a live preview of a theme being edited, an embedded widget that keeps its own look.

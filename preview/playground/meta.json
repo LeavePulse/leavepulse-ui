@@ -5232,6 +5232,24 @@
    ]
   }
  },
+ "LpConfigProvider": {
+  "props": [
+   {
+    "name": "config",
+    "type": "Omit<LpConfig, \"text\" | \"motion\"> | undefined",
+    "required": false,
+    "description": "What `lpConfig()` takes, for what is inside."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "default",
+    "type": "any",
+    "description": "The section."
+   }
+  ]
+ },
  "LpConfirmDialog": {
   "props": [
    {
@@ -14207,14 +14225,15 @@
    },
    {
     "name": "size",
-    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "type": "\"md\" | \"sm\" | \"lg\" | \"xs\" | undefined",
     "required": false,
     "default": "\"md\"",
-    "description": "Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list.",
+    "description": "Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list, `xs`\n32px for one read like a menu (a lighter title, a smaller chip). Under a\nfinger every size keeps at least 44px.",
     "choices": [
      "md",
      "sm",
-     "lg"
+     "lg",
+     "xs"
     ]
    },
    {
@@ -14223,6 +14242,20 @@
     "required": false,
     "default": "1",
     "description": "Lines the title and the plain `sub` text may take before they end in an\nellipsis: 1 (default) keeps the row one even line, 2 lets a long name or\na long line about it wrap once (a narrow column, a phone) and the row\ngrows to fit. The `sub` slot's content is not clamped."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Long texts wrap instead of ending in an ellipsis; false cuts them where\nthe app or a section asked for wrapping (`lpConfig({ text })`,\n`data-lp-text`). Unset follows what is around the row."
+   },
+   {
+    "name": "actionsWrap",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The actions move under the text when beside it they would leave it less\nthan about 10rem (a phone, a narrow column). Off by default: they stay\nat the end of the line."
    },
    {
     "name": "loading",
@@ -14318,6 +14351,7 @@
     "skeleton",
     "body",
     "title",
+    "text",
     "meta",
     "sub",
     "content",
@@ -15482,13 +15516,14 @@
    },
    {
     "name": "size",
-    "type": "\"md\" | \"sm\" | \"lg\" | undefined",
+    "type": "\"md\" | \"sm\" | \"lg\" | \"xs\" | undefined",
     "required": false,
     "default": "\"md\"",
     "choices": [
      "md",
      "sm",
-     "lg"
+     "lg",
+     "xs"
     ]
    },
    {
@@ -15497,6 +15532,20 @@
     "required": false,
     "default": "1",
     "description": "Lines the name and the handle may take before their ellipsis: 1 (default) or 2 for a long name in a narrow column."
+   },
+   {
+    "name": "wrap",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Long names wrap instead of ending in an ellipsis (LpObjectRow's `wrap`)."
+   },
+   {
+    "name": "actionsWrap",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The actions move under the name when it is short of room beside them (LpObjectRow's `actionsWrap`)."
    },
    {
     "name": "loading",
@@ -15561,6 +15610,7 @@
     "skeleton",
     "body",
     "title",
+    "text",
     "meta",
     "sub",
     "content",

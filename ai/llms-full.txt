@@ -2617,6 +2617,31 @@ sidebar, other words in a widget, another link component in an embed.
 - `motion` and `text` belong to the whole document and are not read here:
   for a section, put `data-lp-text` on an element around it.
 
+Props:
+- config?: Omit<LpConfig, "text" | "motion"> — What `lpConfig()` takes, for what is inside.
+
+Slots: #default any
+
+Example (Defaults for a section):
+```vue
+<div class="flex w-full max-w-lg flex-col gap-4">
+  <div class="flex flex-wrap items-center gap-4">
+    <LpSegmented v-model="size" size="sm" :options="['xs', 'sm', 'md', 'lg']" aria-label="Row size" />
+    <LpSwitch v-model="wrap" label="Wrap" />
+    <LpSwitch v-model="narrow" label="Narrow" />
+  </div>
+  <LpConfigProvider :config="config">
+    <div class="rounded-card bg-surface-raised p-2" :class="narrow ? 'w-72 max-w-full' : ''">
+      <LpObjectRow icon="lucide:server" title="survival-01.eu-central" sub="Frankfurt · backed up an hour ago" interactive>
+        <template #actions><LpButton variant="soft">Restart</LpButton><LpButton variant="ghost">Console</LpButton></template>
+      </LpObjectRow>
+      <LpObjectRow icon="lucide:server" title="creative-02" sub="Helsinki" value="61 %" interactive />
+      <LpObjectRow icon="lucide:server" size="lg" title="This row says lg itself" interactive />
+    </div>
+  </LpConfigProvider>
+</div>
+```
+
 ## LpConfirmDialog
 
 import { LpConfirmDialog } from "@leavepulse/ui"
@@ -7376,8 +7401,10 @@ Props:
 - selectedLook?: "fill" | "quiet" = "fill" — How `selected` looks. `fill` (default) is the selection fill. `quiet` leaves the row's background alone and marks it with the brand: the title and icon chip in the brand colour, with no edge decoration. For a list beside its detail (a list of servers, a picker), where a filled row would weigh as much as the page it opens.
 - pinned?: boolean = false — Stays in view while the list scrolls, stuck to whichever edge it would leave by: under the app shell's sticky header and above its bottom bar when the window scrolls, at the edges of the list's own scroller otherwise.
 - disabled?: boolean = false
-- size?: "md" | "sm" | "lg" = "md" — Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list.
+- size?: "md" | "sm" | "lg" | "xs" = "md" — Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list, `xs` 32px for one read like a menu (a lighter title, a smaller chip). Under a finger every size keeps at least 44px.
 - lines?: 1 | 2 = 1 — Lines the title and the plain `sub` text may take before they end in an ellipsis: 1 (default) keeps the row one even line, 2 lets a long name or a long line about it wrap once (a narrow column, a phone) and the row grows to fit. The `sub` slot's content is not clamped.
+- wrap?: boolean = undefined — Long texts wrap instead of ending in an ellipsis; false cuts them where the app or a section asked for wrapping (`lpConfig({ text })`, `data-lp-text`). Unset follows what is around the row.
+- actionsWrap?: boolean = false — The actions move under the text when beside it they would leave it less than about 10rem (a phone, a narrow column). Off by default: they stay at the end of the line.
 - loading?: boolean = false
 - label?: string — Accessible name of the row's link or button, when the title alone does not say what opens.
 - menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button.
@@ -7390,7 +7417,7 @@ Events: select []
 
 Slots: #default any; #leading any; #title any; #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, skeleton, body, title, meta, sub, content, trailing, value, valueHint, actions, chevron, link
+Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, skeleton, body, title, text, meta, sub, content, trailing, value, valueHint, actions, chevron, link
 
 Example (Object and person rows):
 ```vue
@@ -8261,8 +8288,10 @@ Props:
 - selected?: boolean = false
 - selectedLook?: "fill" | "quiet" — How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour).
 - disabled?: boolean = false
-- size?: "md" | "sm" | "lg" = "md"
+- size?: "md" | "sm" | "lg" | "xs" = "md"
 - lines?: 1 | 2 = 1 — Lines the name and the handle may take before their ellipsis: 1 (default) or 2 for a long name in a narrow column.
+- wrap?: boolean = undefined — Long names wrap instead of ending in an ellipsis (LpObjectRow's `wrap`).
+- actionsWrap?: boolean = false — The actions move under the name when it is short of room beside them (LpObjectRow's `actionsWrap`).
 - loading?: boolean = false
 - labels?: Partial<PersonRowLabels>
 - menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch), opened anywhere on the row.
@@ -8273,7 +8302,7 @@ Events: select []
 
 Slots: #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, skeleton, body, title, meta, sub, content, trailing, value, valueHint, actions, chevron, link
+Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, skeleton, body, title, text, meta, sub, content, trailing, value, valueHint, actions, chevron, link
 
 Example (Object and person rows):
 ```vue
