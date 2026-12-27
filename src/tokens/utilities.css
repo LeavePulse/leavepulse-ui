@@ -188,6 +188,8 @@ html:has([data-lp-app-shell][data-scroll="region"]) > body {
  * text is smaller than 16px takes focus, and leaves it zoomed after the field
  * loses it. Every kit field that takes typing carries this class, so on a
  * coarse pointer its text is 16px; a mouse keeps the size it was drawn at.
+ * Not narrowed to iOS: Firefox on Android zooms into small fields too, and a
+ * form keeps one height on every phone.
  * Unlayered on purpose: it has to win over the field's own `text-sm`.
  */
 @media (hover: none) and (pointer: coarse) {
