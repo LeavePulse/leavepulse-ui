@@ -171,6 +171,7 @@ const ending = computed(() => (props.remaining ? `-${clock(Math.max(0, total.val
         :aria-label="text.seek"
         :value="now"
         :max="total"
+        :pace="player.rate.value"
         :disabled="!ready"
         :live="false"
         :wheel="wheel"

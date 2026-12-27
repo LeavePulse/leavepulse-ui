@@ -755,6 +755,7 @@ const frameStyle = computed(() => {
           :aria-label="text.seek"
           :value="time"
           :max="duration"
+          :pace="rate"
           :disabled="!ready"
           :step="NUDGE"
           :keys="false"

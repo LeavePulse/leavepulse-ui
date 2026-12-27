@@ -208,7 +208,8 @@ test("the volume pops up over its button, moves nothing, and survives the way to
   await page.waitForTimeout(400)
   await expect(panel).toBeVisible()
   await page.mouse.down()
-  await page.mouse.move(box.x + 300, box.y + 9, { steps: 6 })
+  // Past the top end, so that the popup's own way in does not matter.
+  await page.mouse.move(box.x + 300, box.y - 40, { steps: 6 })
   await page.waitForTimeout(400)
   await expect(panel).toBeVisible()
   expect(await vol(page)).toBeGreaterThan(0.95)
@@ -614,4 +615,32 @@ test("the clock never shows the old digits after the new second has come", async
     return [...out]
   })
   expect(seen).toEqual(["0:08", "0:09", "0:10"])
+})
+
+test("the volume slides to where a key puts it, while the value is there at once", async ({ page }) => {
+  await open(page, "part=looks")
+  await set(page, "setVolume", 0.2)
+  await page.getByTestId("popover").locator("[data-action=volume] button").hover()
+  const panel = page.getByRole("dialog", { name: "Volume" })
+  await expect(panel).toBeVisible()
+  await page.waitForTimeout(500)
+  const way = await panel.evaluate(async (el) => {
+    const thumb = el.querySelector("[role=slider]")!
+    const y = () => thumb.getBoundingClientRect().y
+    const from = y()
+    ;(window as never as { player: { setVolume: (to: number) => void } }).player.setVolume(0.9)
+    const seen: number[] = []
+    const start = performance.now()
+    let told = ""
+    while (performance.now() - start < 900) {
+      await new Promise(requestAnimationFrame)
+      told ||= thumb.getAttribute("aria-valuenow")!
+      seen.push(y())
+    }
+    return { from, seen, told }
+  })
+  const end = way.seen.at(-1)!
+  expect(way.told).toBe("90")
+  expect(way.from - end).toBeGreaterThan(40)
+  expect(way.seen.filter((at) => at < way.from - 3 && at > end + 3).length).toBeGreaterThan(1)
 })

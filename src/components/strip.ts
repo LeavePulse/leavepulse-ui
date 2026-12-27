@@ -198,6 +198,8 @@ export function useStrip(o: StripOptions) {
 
 /** A change shorter than this on the screen is the value running, not a jump. */
 const JUMP_PX = 4
+/** The longest a value is taken to have been running unseen: a busy page's frame, or a source that tells four times a second. */
+const UNSEEN_MS = 400
 
 /**
  * A share (0 to 1) as it is drawn: it runs with its source, and when the
@@ -205,11 +207,19 @@ const JUMP_PX = 4
  * over to it instead. What springs is only the distance still to go, so the
  * running goes on underneath and a second jump on the way takes over at the
  * speed of the first. Under reduced motion it is simply there.
+ *
+ * `pace` is how fast the source runs by itself, in shares a second: what a
+ * long frame has let it cover is still the run, not a jump.
  */
-export function useGlide(source: () => number, o: { width: () => number; direct: () => boolean; view: () => Window | undefined }): ComputedRef<number> {
+export function useGlide(source: () => number, o: { width: () => number; pace?: () => number; direct: () => boolean; view: () => Window | undefined }): ComputedRef<number> {
   const behind = useSpring(0, { bounce: 0 }, o.view)
+  let seen = 0
   watch(source, (now, was) => {
-    if (o.direct() || Math.abs(now - was) * o.width() < JUMP_PX) return
+    const at = performance.now()
+    const ran = (Math.min(at - seen, UNSEEN_MS) / 1000) * (o.pace?.() ?? 0)
+    seen = at
+    const beyond = now > was ? Math.max(0, now - was - ran) : was - now
+    if (o.direct() || beyond * o.width() < JUMP_PX) return
     const velocity = behind.velocity.value
     behind.set(behind.value.value + was - now)
     void behind.to(0, { velocity })

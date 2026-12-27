@@ -11,7 +11,7 @@ export type SliderPart = "root" | "track" | "fill" | "thumb" | "label" | "readin
 <script setup lang="ts">
 import FieldWrapper from "./FieldWrapper.vue"
 import SliderRail, { RAIL_FILL, RAIL_TRACK } from "./SliderRail.vue"
-import SliderStrip, { STRIP, type SliderMark } from "./SliderStrip.vue"
+import type { SliderMark } from "./SliderStrip.vue"
 import type { StripWheel } from "./strip"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 /*
@@ -45,7 +45,7 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  *   stretch and the bars do not rise.
  */
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from "reka-ui"
-import { computed, ref, watch } from "vue"
+import { computed, defineAsyncComponent, h, ref, watch } from "vue"
 import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
@@ -159,14 +159,16 @@ function onCommit(v: number[] | undefined) {
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 
-// A slider is full-width by default; putting one in a toolbar means constraining it, and a fixed h-5 has to yield to a denser row.
+/** The seek look loads with the first one, in a row of its height. */
+const SliderSeek = defineAsyncComponent({ loader: () => import("./SliderSeek.vue"), delay: 0, loadingComponent: () => h("div", { class: "h-5 any-pointer-coarse:h-11" }) })
 const NO_STRIP = { buffered: "", reach: "", mark: "", hint: "" }
+// A slider is full-width by default; putting one in a toolbar means constraining it, and a fixed h-5 has to yield to a denser row.
 const upright = computed(() => props.variant === "rail" && props.orientation === "vertical")
 const ui = useUi<SliderPart>(
   "slider",
   () =>
     props.variant === "seek"
-      ? { ...STRIP, label: "", reading: "", bar: "", pill: "" }
+      ? { ...NO_STRIP, root: "", track: "", fill: "", thumb: "", label: "", reading: "", bar: "", pill: "" }
       : props.variant === "field"
       ? {
           ...NO_STRIP,
@@ -322,7 +324,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
 
 <template>
   <FieldWrapper v-bind="wrapper">
-  <SliderStrip
+  <SliderSeek
     v-if="variant === 'seek'"
     :id="field.id"
     :class="[rootClass, field.disabled ? 'opacity-55' : '']"
@@ -353,7 +355,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     <template v-if="$slots.track" #track="given"><slot name="track" v-bind="given" /></template>
     <template v-if="$slots.hint" #hint="given"><slot name="hint" v-bind="given" /></template>
     <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
-  </SliderStrip>
+  </SliderSeek>
   <SliderRoot
     v-else
     ref="root"

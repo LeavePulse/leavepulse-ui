@@ -45,6 +45,8 @@ const props = withDefaults(
     disabled?: boolean
     step?: number
     page?: number
+    /** What the value runs by itself in a second (a playing thing), so that a long frame is not taken for a jump. */
+    pace?: number
     live?: boolean
     /** False leaves the keys to whoever is around it. */
     keys?: boolean
@@ -60,7 +62,7 @@ const props = withDefaults(
     /** The parts' `data-part` names, where the owner calls them something else. */
     names?: Partial<Record<StripPart, string>>
   }>(),
-  { min: 0, step: 5, page: 30, live: true, keys: true, wheel: true, buffered: undefined, marks: undefined, format: String, describe: undefined, names: undefined },
+  { min: 0, step: 5, page: 30, pace: 0, live: true, keys: true, wheel: true, buffered: undefined, marks: undefined, format: String, describe: undefined, names: undefined },
 )
 const emit = defineEmits<{
   (e: "update", value: number): void
@@ -98,7 +100,7 @@ const strip = useStrip({
 const { shown, hover, holding } = strip
 watch(strip.held, (value) => emit("held", value), { flush: "sync" })
 const share = (value: number) => (props.max > props.min ? Math.min(1, Math.max(0, (value - props.min) / (props.max - props.min))) : 0)
-const drawn = useGlide(() => share(shown.value), { width: () => width.value, direct: () => strip.dragged.value, view: () => (el.value ? nodeWindow(el.value) : undefined) })
+const drawn = useGlide(() => share(shown.value), { width: () => width.value, pace: () => (props.max > props.min ? props.pace / (props.max - props.min) : 0), direct: () => strip.dragged.value, view: () => (el.value ? nodeWindow(el.value) : undefined) })
 const percent = (part: number) => `${part * 100}%`
 
 const pieces = computed(() => (typeof props.buffered === "number" ? [[props.min, props.buffered] as const] : (props.buffered ?? [])))
