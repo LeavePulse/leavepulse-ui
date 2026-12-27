@@ -7,13 +7,13 @@ import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpPopover from "./LpPopover.vue"
 import LpSegmented from "./LpSegmented.vue"
 import { RATES, rateItems, repeatItems } from "./playerMenus"
-import { playerScope, type PlayerLook, type PlayerScope, type PlayerSlot } from "./playerParts"
+import { playerScope, type PlayerVariant, type PlayerScope, type PlayerSlot } from "./playerParts"
 import type { PlayerLabels } from "./playerProp"
 import { nextSpeed } from "./speed"
 import SteadyText from "./SteadyText.vue"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ kind: "rate" | "repeat"; look: PlayerLook; scope: PlayerScope; text: PlayerLabels; label: string; buttonClass?: string; disabled?: boolean }>()
+const props = defineProps<{ kind: "rate" | "repeat"; variant: PlayerVariant; scope: PlayerScope; text: PlayerLabels; label: string; buttonClass?: string; disabled?: boolean }>()
 const slots = defineSlots<{ default?(): unknown; panel?: PlayerSlot }>()
 
 const player = props.scope.player
@@ -53,8 +53,8 @@ const pick = (value: string | undefined) => value && (props.kind === "rate" ? pl
 </script>
 
 <template>
-  <LpSegmented v-if="look === 'row'" size="sm" :options="options" :model-value="kind === 'rate' ? String(player.rate.value) : player.repeat.value" :aria-label="label" v-bind="$attrs" @update:model-value="pick" @wheel="wheel" />
-  <LpButton v-else-if="look === 'button'" v-bind="{ ...button, ...$attrs }" @click="step(1, true)">
+  <LpSegmented v-if="variant === 'row'" size="sm" :options="options" :model-value="kind === 'rate' ? String(player.rate.value) : player.repeat.value" :aria-label="label" v-bind="$attrs" @update:model-value="pick" @wheel="wheel" />
+  <LpButton v-else-if="variant === 'button'" v-bind="{ ...button, ...$attrs }" @click="step(1, true)">
     <slot><SteadyText :text="`${player.rate.value}×`" widest="1.25×" /></slot>
   </LpButton>
   <LpPopover v-else-if="slots.panel" v-model:open="open" side="top" :aria-label="label" panel-class="w-auto min-w-0">

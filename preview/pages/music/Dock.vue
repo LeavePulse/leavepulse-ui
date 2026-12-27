@@ -8,7 +8,7 @@ const player = useAudioPlayer({ resolve: soundOf })
 </script>
 
 <template>
-  <LpPlayerBar :player="player" position="static" :hotkeys="hotkeys" source="Small Hours">
+  <LpPlayerBar :player="player" position="static" :hotkeys="hotkeys" playing-from="Small Hours">
     <template #actions="{ track }">
       <LpButton variant="muted" square :class="['size-11 rounded-pill', track && liked.has(track.id) ? 'text-brand [&_path]:fill-current' : '']" :aria-pressed="!!track && liked.has(track.id)" aria-label="Like" @click="like(track?.id)"><LpIcon name="lucide:heart" :size="18" /></LpButton>
     </template>

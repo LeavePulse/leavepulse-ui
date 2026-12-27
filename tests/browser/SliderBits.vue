@@ -28,7 +28,7 @@ const tone = ref<"black" | "white">("black")
     <LpSlider v-model="place" variant="seek" :max="120" :step="5" :page-step="30" :marks="PARTS" :buffered="[[0, 40], [60, 90]]" aria-label="Place" data-testid="seek" @change="(v) => (told += `${Math.round(v)} `)" @hold="(on) => (told += on ? '[' : ']')" />
     <p data-testid="told">{{ told }}</p>
     <button type="button" @click="place = 110">Jump</button>
-    <LpSlider v-model="held" variant="seek" :max="120" :live="false" aria-label="Held" data-testid="held" />
+    <LpSlider v-model="held" variant="seek" :max="120" commit-on-release aria-label="Held" data-testid="held" />
     <p data-testid="held-value">{{ held }}</p>
     <LpSlider v-model="up" orientation="vertical" aria-label="Up" data-testid="up" />
     <LpDynamicIsland :view="view" :tone="tone" :bounce="40" data-testid="island">

@@ -150,7 +150,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 ## Music player
 
 - LpChapterList: The chapters of what is playing, from the track's `chapters`: a podcast, an audiobook, a long set. The one playing is marked, a press goes to its start. LpNowPlaying shows it as the `chapters` view.
-- LpCover: Artwork of a track, an album or a playlist: a square that keeps its place while the picture loads, and a drawn stand-in when there is none. The stand-in's hue comes from `seed`, so tracks of one album
+- LpCoverArt: Artwork of a track, an album or a playlist: a square that keeps its place while the picture loads, and a drawn stand-in when there is none. The stand-in's hue comes from `seed`, so tracks of one album
 - LpLyrics: Lyrics that follow the song. The line being sung is bright and stands a third of the way down; pressing a line goes to it. LRC, LRC with word times, TTML, plain text or an array of lines.
 - LpNowPlaying: The whole player in one view: artwork, title, seek bar, transport, and the queue or the lyrics beside them. The player bar opens it by itself; put it in a page to give it a place of its own.
 - LpPlayerBar: The strip at the bottom of an app that plays music. `<LpPlayerBar />` in the layout is the whole player: it rises in with the first track, holds everything in one row in a wide place and becomes a min

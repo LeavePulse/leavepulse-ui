@@ -72,8 +72,8 @@ export interface AudioPlayerOptions {
   mediaSession?: boolean
   /** "Previous" further in than this many seconds starts the track over (default 3). */
   rewindAfter?: number
-  /** Seconds the "back" and "forward" buttons step by (default 15). */
-  skip?: number
+  /** One step for the "back" and "forward" buttons, J and L, and the lock screen, in seconds (default 15). */
+  skipSeconds?: number
 }
 
 interface Settings {
@@ -124,7 +124,7 @@ export interface AudioPlayer extends Raw<object> {
   readonly chapters: ComputedRef<readonly PlayerChapter[]>
   readonly chapter: ComputedRef<number>
   /** Seconds a step back or forward takes. */
-  readonly skip: number
+  readonly skipSeconds: number
   readonly hasNext: ComputedRef<boolean>
   readonly hasPrevious: ComputedRef<boolean>
   readonly volume: ComputedRef<number>
@@ -178,6 +178,7 @@ export function createAudioPlayer(options: AudioPlayerOptions = {}): AudioPlayer
 
 function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   const remember = options.remember ?? true
+  const skipSeconds = options.skipSeconds ?? 15
   const settings = usePersisted<Settings>(remember && `lp-player:${remember === true ? "sound" : remember}`, DEFAULTS, { validate: isSettings })
 
   const queue = shallowRef<QueueState>({ ...EMPTY_QUEUE, shuffle: settings.value.shuffle })
@@ -494,8 +495,8 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
       ["nexttrack", next],
       ["previoustrack", previous],
       ["seekto", (d) => d.seekTime !== undefined && seek(d.seekTime)],
-      ["seekbackward", (d) => seek(position() - (d.seekOffset ?? options.skip ?? 10))],
-      ["seekforward", (d) => seek(position() + (d.seekOffset ?? options.skip ?? 10))],
+      ["seekbackward", (d) => seek(position() - (d.seekOffset ?? skipSeconds))],
+      ["seekforward", (d) => seek(position() + (d.seekOffset ?? skipSeconds))],
     ]
     for (const [name, run] of actions) {
       // An engine that does not know an action throws on it.
@@ -557,7 +558,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     showsPause: computed(() => wantsPlay.value && status.value !== "blocked"),
     chapters,
     chapter: computed(() => chapterAt(chapters.value, time.value)),
-    skip: options.skip ?? 15,
+    skipSeconds,
     hasNext: computed(() => stepFrom(queue.value, 1, settings.value.repeat !== "off") >= 0),
     hasPrevious: computed(() => !!entry.value),
     volume: computed(() => settings.value.volume),

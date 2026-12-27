@@ -19,11 +19,11 @@ export type PlayerBarPart = "root" | "wide" | "track" | "cover" | "tools" | "min
  *   top edge. A press on the cover, or anywhere on the mini player, opens the
  *   full view, which grows out of the bar; a finger pulls it up and down.
  * - The buttons are lists: `controls`, `tools` and `mini` name them in order,
- *   each with a `look` if you like, and a name of your own is drawn by the
+ *   each with a `variant` if you like, and a name of your own is drawn by the
  *   slot of that name.
  * - Every part can be changed at three depths: a prop, a slot for its inside
  *   (`volume-panel`, `seek-rail`, `cover-art`, `title-lines`, `notice`), a slot
- *   for the whole of it (`volume`, `seek`, `cover`, `title`, `wide`, `narrow`,
+ *   for the whole of it (`volume`, `seek`, `cover`, `title`, `wide`, `mini`,
  *   `full`). Every slot is given the same `PlayerScope`.
  * - Keys, a right click and the wheel work by themselves; `keys`, `menus` and
  *   `wheel` change them, `hotkeys` lets the keys work from anywhere.
@@ -42,7 +42,7 @@ import { useClipboard } from "../composables/useClipboard"
 import { usePlayerHotkeys, type PlayerKeyMap } from "../composables/usePlayerHotkeys"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpContextMenu from "./LpContextMenu.vue"
-import LpCover from "./LpCover.vue"
+import LpCoverArt from "./LpCoverArt.vue"
 import LpPlayerControls from "./LpPlayerControls.vue"
 import LpPlayerSeek from "./LpPlayerSeek.vue"
 import PlayerGlyph from "./PlayerGlyph.vue"
@@ -66,11 +66,11 @@ const props = withDefaults(
     /** The full view: a sheet that grows out of the bar, or none (the app opens its own page on `open`). */
     full?: "sheet" | "none"
     /** Stays when nothing is chosen, with a line that says so. */
-    always?: boolean
+    showEmpty?: boolean
     /** `sticky` keeps it at the bottom of what scrolls; `static` leaves it where it is put. */
     position?: "sticky" | "static"
     /** The full view's top line: where the music plays from. */
-    source?: string
+    playingFrom?: string
     /** The keys work from anywhere in the app, not only while the focus is in the player. */
     hotkeys?: boolean
     /** Other keys, false to leave one out, and actions of your own (see `PLAYER_HOTKEYS`). */
@@ -92,7 +92,7 @@ const props = withDefaults(
     tools: () => ["volume", "lyrics", "queue"],
     mini: () => ["play", "next"],
     full: "sheet",
-    always: false,
+    showEmpty: false,
     position: "sticky",
     hotkeys: false,
     motion: true,
@@ -113,7 +113,7 @@ const emit = defineEmits<{
 const slots = defineSlots<{
   /** The whole wide bar, or the whole mini player. */
   wide?: PlayerSlot
-  narrow?: PlayerSlot
+  mini?: PlayerSlot
   /** In place of the full view, inside the sheet. Give its cover's parent `data-player-cover` and it flies there. */
   full?: PlayerSlot
   /** A wide bar, before the transport and after the tools. */
@@ -134,13 +134,13 @@ const slots = defineSlots<{
   [item: string]: PlayerSlot | undefined
 }>()
 /** The bar's own; everything else goes on to the full view, and to the rows of buttons. */
-const REGIONS = new Set(["wide", "narrow", "full", "start", "end", "cover", "title", "seek", "default"])
+const REGIONS = new Set(["wide", "mini", "full", "start", "end", "cover", "title", "seek", "default"])
 const passed = computed(() => Object.keys(slots).filter((name) => !REGIONS.has(name)))
 
 const player = playerOf(props.player)
 const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
 const track = player.track
-const shown = computed(() => props.always || !!track.value)
+const shown = computed(() => props.showEmpty || !!track.value)
 
 const root = ref<HTMLElement | null>(null)
 /* The sheet and what is in it come together, so the first opening moves like every other. */
@@ -267,7 +267,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <slot name="cover" v-bind="scope">
             <button type="button" class="group/cover relative shrink-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring" :aria-label="text.open" :title="text.open" :disabled="!track" aria-haspopup="dialog" @click="open()">
               <span class="block" data-player-cover>
-                <slot name="cover-art" v-bind="scope"><LpCover :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" /></slot>
+                <slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" /></slot>
               </span>
               <span class="absolute inset-0 grid place-items-center rounded-control bg-black/55 text-white opacity-0 transition-opacity duration-(--duration-fast) group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 group-disabled/cover:hidden motion-reduce:transition-none"><PlayerGlyph name="expand" :size="20" /></span>
             </button>
@@ -298,12 +298,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <LpPlayerSeek v-if="track && !player.live.value" :player="player" times="none" :class="ui.progress" data-part="progress" :ui="{ bar: 'h-0.5! min-h-0! items-start', rail: 'h-0.5! rounded-none', progress: 'rounded-none', thumb: 'hidden', buffered: 'hidden', chapter: 'hidden' }" />
       </div>
       <div :class="ui.mini" data-part="mini" @pointerdown="full === 'sheet' && track && down($event)">
-        <slot name="narrow" v-bind="scope">
+        <slot name="mini" v-bind="scope">
           <LpContextMenu :items="trackMenu" :title="track ? titleOf(track) : undefined">
           <div class="relative flex h-full min-w-0 flex-1 touch-none items-center gap-3 ps-3">
             <button type="button" class="absolute inset-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" :aria-label="text.open" :disabled="!track" aria-haspopup="dialog" @click="open()" />
             <span class="pointer-events-none block shrink-0" data-player-cover>
-              <slot name="cover-art" v-bind="scope"><LpCover :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" /></slot>
+              <slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="ui.cover" /></slot>
             </span>
             <div class="pointer-events-none min-w-0 flex-1 [&_button]:pointer-events-auto">
               <slot name="title" v-bind="scope"><PlayerTitle :scope="scope" :text="text" live>
@@ -325,7 +325,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   </Transition>
   <component :is="sheet.Sheet" v-if="sheet && full === 'sheet'" ref="sheetEl" v-model:open="sheetOpen" :title="text.nowPlaying" :origin="() => root" :motion="motion" :history="history">
     <slot name="full" v-bind="fullScope">
-      <component :is="sheet.Full" v-model:view="view" :player="player" :source="source" :labels="labels" hotkeys :keys="props.keys" :menus="menus" :wheel="wheel" closable @close="expanded = false">
+      <component :is="sheet.Full" v-model:view="view" :player="player" :playing-from="playingFrom" :labels="labels" hotkeys :keys="props.keys" :menus="menus" :wheel="wheel" closable @close="expanded = false">
         <template v-for="name in passed" :key="name" #[name]="given"><slot :name="name" v-bind="given" /></template>
       </component>
     </slot>

@@ -76,7 +76,7 @@ export function wordsOf(pieces: readonly LyricPiece[], end?: number): LyricWord[
 }
 
 /** Text with times in it, split into words; `words` is left out when there are none. */
-function timedText(raw: string, shift: number, start?: number): { text: string; time?: number; end?: number; words?: LyricWord[] } {
+function timedText(raw: string, shift: number, start?: number): { text: string; start?: number; end?: number; words?: LyricWord[] } {
   const parts = raw.split(new RegExp(INSIDE.source, "g"))
   const clean = parts.filter((_, i) => i % 3 === 0).join("").replace(/\s+/g, " ").trim()
   if (parts.length === 1) return { text: clean }
@@ -90,7 +90,7 @@ function timedText(raw: string, shift: number, start?: number): { text: string; 
   const last = pieces.at(-1)!
   const end = last.text.trim() ? undefined : last.start
   const words = wordsOf(end === undefined ? pieces : pieces.slice(0, -1), end)
-  return { text: clean, time: pieces[0]!.start, ...(end === undefined ? {} : { end }), ...(words.length ? { words } : {}) }
+  return { text: clean, start: pieces[0]!.start, ...(end === undefined ? {} : { end }), ...(words.length ? { words } : {}) }
 }
 
 /** Whether a text is TTML, which `parseTtml` reads, and not LRC or plain words. */
@@ -102,15 +102,15 @@ export function parseLyrics(source: string | readonly LyricLine[] | undefined): 
   if (typeof source !== "string") return source
   if (isTtml(source)) return []
   const shift = -Number(source.match(/\[offset:\s*([+-]?\d{1,7})\s*\]/i)?.[1] ?? 0) / 1000
-  const timed: (LyricLine & { time: number })[] = []
+  const timed: (LyricLine & { start: number })[] = []
   const plain: LyricLine[] = []
   /** The lines the last row of text made, which a backing row belongs to. */
-  let latest: (LyricLine & { time: number })[] = []
+  let latest: (LyricLine & { start: number })[] = []
   for (const raw of source.replace(/^\uFEFF/, "").split(/\r?\n/)) {
     const behind = raw.match(BACKING)
     if (behind) {
       for (const line of latest) {
-        const backing = timedText(behind[1]!, shift + line.time - latest[0]!.time, line.time)
+        const backing = timedText(behind[1]!, shift + line.start - latest[0]!.start, line.start)
         if (backing.text) line.backing = [...(line.backing ?? []), backing satisfies LyricBacking]
       }
       continue
@@ -128,10 +128,10 @@ export function parseLyrics(source: string | readonly LyricLine[] | undefined): 
     }
     const voice = rest.match(VOICE)
     if (voice) rest = rest.slice(voice[0].length)
-    latest = times.map((time) => ({ ...timedText(rest, shift + time - times[0]!, time), time, ...(voice ? { voice: voice[1]!.toLowerCase() } : {}) }))
+    latest = times.map((time) => ({ ...timedText(rest, shift + time - times[0]!, time), start: time, ...(voice ? { voice: voice[1]!.toLowerCase() } : {}) }))
     timed.push(...latest)
   }
-  if (timed.length) return timed.sort((a, b) => a.time - b.time)
+  if (timed.length) return timed.sort((a, b) => a.start - b.start)
   while (plain.length && !plain[0]!.text) plain.shift()
   while (plain.length && !plain[plain.length - 1]!.text) plain.pop()
   return plain

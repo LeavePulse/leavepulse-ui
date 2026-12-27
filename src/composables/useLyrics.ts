@@ -7,11 +7,11 @@ import type { AudioPlayer } from "./useAudioPlayer"
  * Lyrics on a clock, with no look of their own: which rows are being sung,
  * and a frame call for what fills up inside them.
  *
- *   const { rows, active, now, onFrame } = useLyrics({ player })
+ *   const { rows, active, position, onFrame } = useLyrics({ player })
  *   onFrame((time) => paint(time))
  *
  * The change of a row is waited for with one timer. Frames are asked for only
- * while something listens, the sound moves and `watched` says somebody can see
+ * while something listens, the sound moves and `enabled` says somebody can see
  * it, so a paused song or a hidden window costs nothing.
  */
 export interface UseLyricsOptions {
@@ -23,7 +23,7 @@ export interface UseLyricsOptions {
   /** Seconds the words are late against the sound: a positive number brings them forward. */
   offset?: MaybeRefOrGetter<number | undefined>
   /** False while nobody can see it: no frames. */
-  watched?: MaybeRefOrGetter<boolean>
+  enabled?: MaybeRefOrGetter<boolean>
 }
 
 export interface UseLyrics {
@@ -36,11 +36,11 @@ export interface UseLyrics {
   /** The row to keep in view: the first one being sung, or the last one that was. */
   focus: ShallowRef<number>
   /** The time inside the lyrics, with `offset` counted in. */
-  now: () => number
+  position: () => number
   /** Called every frame while the song moves, and once after any jump or pause. Returns a way to stop. */
   onFrame: (paint: (time: number) => void) => () => void
   /** Look at the clock again, after a seek the player has not reported yet. */
-  sync: () => void
+  refresh: () => void
 }
 
 /** A row lights a moment early: the eye should be there before the voice. */
@@ -57,16 +57,16 @@ export function useLyrics(options: UseLyricsOptions): UseLyrics {
   const active = shallowRef<readonly number[]>([])
   const focus = shallowRef(-1)
 
-  const now = () => (own() ?? player?.position() ?? 0) + (toValue(options.offset) ?? 0)
+  const position = () => (own() ?? player?.position() ?? 0) + (toValue(options.offset) ?? 0)
   const moving = () => own() === undefined && player?.status.value === "playing"
 
   const painters = new Set<(time: number) => void>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let frame = 0
 
-  function sync() {
+  function refresh() {
     clearTimeout(timer)
-    const time = now()
+    const time = position()
     const found = rowsAt(rows.value, time, LEAD)
     if (!same(found, active.value)) active.value = found
     let last = found[0] ?? -1
@@ -74,17 +74,17 @@ export function useLyrics(options: UseLyricsOptions): UseLyrics {
     focus.value = last
     if (moving()) {
       const next = nextChange(rows.value, time, LEAD)
-      if (next !== undefined) timer = setTimeout(sync, Math.max(16, ((next - time) / player!.rate.value) * 1000))
+      if (next !== undefined) timer = setTimeout(refresh, Math.max(16, ((next - time) / player!.rate.value) * 1000))
     }
     paint()
   }
   function paint() {
-    const time = now()
+    const time = position()
     for (const painter of painters) painter(time)
     turn()
   }
   function turn() {
-    if (frame || !painters.size || !moving() || toValue(options.watched) === false || typeof requestAnimationFrame === "undefined") return
+    if (frame || !painters.size || !moving() || toValue(options.enabled) === false || typeof requestAnimationFrame === "undefined") return
     frame = requestAnimationFrame(() => {
       frame = 0
       paint()
@@ -92,7 +92,7 @@ export function useLyrics(options: UseLyricsOptions): UseLyrics {
   }
   function onFrame(painter: (time: number) => void) {
     painters.add(painter)
-    painter(now())
+    painter(position())
     turn()
     return () => void painters.delete(painter)
   }
@@ -108,12 +108,12 @@ export function useLyrics(options: UseLyricsOptions): UseLyrics {
     },
     { immediate: true },
   )
-  watch([rows, own, () => toValue(options.offset), () => player?.time.value, () => player?.status.value, () => player?.rate.value, () => toValue(options.watched)], sync, { immediate: true })
+  watch([rows, own, () => toValue(options.offset), () => player?.time.value, () => player?.status.value, () => player?.rate.value, () => toValue(options.enabled)], refresh, { immediate: true })
   function stop() {
     clearTimeout(timer)
     if (frame) cancelAnimationFrame(frame)
     painters.clear()
   }
   if (getCurrentScope()) onScopeDispose(stop)
-  return { lines, rows, timed, active, focus, now, onFrame, sync }
+  return { lines, rows, timed, active, focus, position, onFrame, refresh }
 }

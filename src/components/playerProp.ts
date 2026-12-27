@@ -11,7 +11,7 @@ export const PLAYER_LABELS = {
   pause: "Pause",
   previous: "Previous track",
   next: "Next track",
-  /** Steps inside the track; `{seconds}` is the player's `skip`. */
+  /** Steps inside the track; `{seconds}` is the player's `skipSeconds`. */
   back: "Back {seconds} seconds",
   forward: "Forward {seconds} seconds",
   shuffle: "Shuffle",
@@ -69,8 +69,6 @@ export const PLAYER_LABELS = {
   volumeUp: "Volume up",
   volumeDown: "Volume down",
   playPause: "Play or pause",
-  rewind: "Back 10 seconds",
-  skipOn: "Forward 10 seconds",
   jumpTo: "Jump to a tenth of the track",
   keys: "Player keys",
   sleepTimer: "Sleep timer",

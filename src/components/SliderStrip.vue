@@ -47,7 +47,7 @@ const props = withDefaults(
     page?: number
     /** What the value runs by itself in a second (a playing thing), so that a long frame is not taken for a jump. */
     pace?: number
-    live?: boolean
+    commitOnRelease?: boolean
     /** False leaves the keys to whoever is around it. */
     keys?: boolean
     wheel?: StripWheel
@@ -62,19 +62,19 @@ const props = withDefaults(
     /** The parts' `data-part` names, where the owner calls them something else. */
     names?: Partial<Record<StripPart, string>>
   }>(),
-  { min: 0, step: 5, page: 30, pace: 0, live: true, keys: true, wheel: true, buffered: undefined, marks: undefined, format: String, describe: undefined, names: undefined },
+  { min: 0, step: 5, page: 30, pace: 0, keys: true, wheel: true, buffered: undefined, marks: undefined, format: String, describe: undefined, names: undefined },
 )
 const emit = defineEmits<{
   (e: "update", value: number): void
   (e: "change", value: number): void
   (e: "hold", held: boolean): void
-  /** Where a hand keeps the thumb while the value stays (`live` off), null once it has let go. */
+  /** Where a hand keeps the thumb while the value stays (`commitOnRelease`), null once it has let go. */
   (e: "held", value: number | null): void
   (e: "hover", value: number | null, pointerType: string): void
 }>()
 const slots = defineSlots<{
-  /** In place of the line, the marks and the thumb. `share` is 0 to 1, as drawn. */
-  track?(props: { value: number; share: number; holding: boolean }): unknown
+  /** In place of the line, the marks and the thumb. `progress` is 0 to 1, as drawn. */
+  track?(props: { value: number; progress: number; holding: boolean }): unknown
   /** In place of the words over the pointer. */
   hint?(props: { value: number; mark: SliderMark | undefined }): unknown
   default?(): unknown
@@ -91,7 +91,7 @@ const strip = useStrip({
   enabled: () => !props.disabled,
   step: () => props.step,
   page: () => props.page,
-  live: () => props.live,
+  commitOnRelease: () => props.commitOnRelease,
   wheel: () => props.wheel,
   set: (value) => emit("update", value),
   commit: (value) => emit("change", value),
@@ -136,7 +136,7 @@ defineExpose({ el, valueAt: strip.valueAt })
     @keydown="keys && strip.onKeydown($event)"
     @wheel="strip.onWheel"
   >
-    <slot v-if="slots.track" name="track" :value="shown" :share="drawn" :holding="holding" />
+    <slot v-if="slots.track" name="track" :value="shown" :progress="drawn" :holding="holding" />
     <template v-else>
       <div :class="ui.track" :data-part="named('track')">
         <span v-for="(piece, i) in pieces" :key="i" :class="ui.buffered" :data-part="named('buffered')" :style="{ insetInlineStart: percent(share(piece[0])), width: percent(share(piece[1]) - share(piece[0])) }" />

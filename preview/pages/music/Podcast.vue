@@ -10,7 +10,7 @@ const emit = defineEmits<{ share: [id: string] }>()
   <LpNowPlaying
     :player="player"
     view="chapters"
-    source="The Night Desk"
+    playing-from="The Night Desk"
     :controls="['rate', 'back', 'play', 'forward', 'share']"
     :tools="['volume', 'chapters', 'queue']"
     :ui="{ cover: 'w-full aspect-video max-h-full rounded-panel' }"

@@ -10,9 +10,9 @@ export type PlayerVolumePart = "root" | "button"
  * The volume of a music player.
  *
  *   <LpPlayerVolume />                    a slider over the button; nothing beside it moves
- *   <LpPlayerVolume look="row" />         always open in the row
- *   <LpPlayerVolume look="slide" />       opens in the row
- *   <LpPlayerVolume look="button" />      mute alone
+ *   <LpPlayerVolume variant="row" />         always open in the row
+ *   <LpPlayerVolume variant="slide" />       opens in the row
+ *   <LpPlayerVolume variant="button" />      mute alone
  *   <LpPlayerVolume><template #panel="{ volume, setVolume }">...</template></LpPlayerVolume>
  *
  * - A press mutes; a finger's first tap opens the slider, with mute inside.
@@ -42,7 +42,7 @@ const props = withDefaults(
   defineProps<{
     /** The player to drive; the app's own by default. */
     player?: AudioPlayer
-    look?: "popover" | "row" | "slide" | "button"
+    variant?: "popover" | "row" | "slide" | "button"
     size?: "md" | "lg"
     /** The right-click menu: false for none, or a function that changes its items. */
     menu?: PlayerMenu
@@ -52,7 +52,7 @@ const props = withDefaults(
     /** Classes for the parts: root, button. */
     ui?: UiOverrides<PlayerVolumePart>
   }>(),
-  { look: "popover", size: "md", menu: undefined, wheel: undefined },
+  { variant: "popover", size: "md", menu: undefined, wheel: undefined },
 )
 defineSlots<{
   /** In place of the speaker on the button. */
@@ -83,7 +83,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <LpContextMenu :items="items" :title="text.volume">
-    <VideoVolume ref="volume" :class="rootClass" v-bind="rest" :media="player" :labels="text" :look="look" :button-class="ui.button" :icon-size="size === 'lg' ? 20 : 17" :wheel="wheel" :tip="(name) => tipOf(name, firstCombo(keys.mute), apple)" data-lp-player-volume data-part="root" data-action="volume">
+    <VideoVolume ref="volume" :class="rootClass" v-bind="rest" :media="player" :labels="text" :variant="variant" :button-class="ui.button" :icon-size="size === 'lg' ? 20 : 17" :wheel="wheel" :tip="(name) => tipOf(name, firstCombo(keys.mute), apple)" data-lp-player-volume data-part="root" data-action="volume">
       <template v-if="slots.icon" #icon><slot name="icon" v-bind="scope" /></template>
       <template v-if="slots.panel" #panel><slot name="panel" v-bind="scope" /></template>
     </VideoVolume>

@@ -38,8 +38,8 @@ const emit = defineEmits<{
   (e: "select", chapter: PlayerChapter, index: number): void
 }>()
 defineSlots<{
-  /** The inside of a row; the press stays. `share` is how far the current one is, from 0 to 1. */
-  chapter?(props: { chapter: PlayerChapter; index: number; current: boolean; share: number; go: () => void }): unknown
+  /** The inside of a row; the press stays. `progress` is how far the current one is, from 0 to 1. */
+  chapter?(props: { chapter: PlayerChapter; index: number; current: boolean; progress: number; go: () => void }): unknown
   /** After the title: a length, a mark. */
   trailing?(props: { chapter: PlayerChapter; index: number; current: boolean }): unknown
   /** In place of "no chapters". */
@@ -50,7 +50,7 @@ const player = playerOf(props.player)
 const scope = usePartScope(player)
 const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
 const list = computed(() => props.chapters ?? player.chapters.value)
-const share = computed(() => {
+const progress = computed(() => {
   const at = player.chapter.value
   const start = list.value[at]?.start ?? 0
   const end = list.value[at + 1]?.start ?? player.duration.value
@@ -81,11 +81,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   <ol v-else :class="rootClass" v-bind="rest" :aria-label="text.chapters" data-lp-chapter-list data-part="root">
     <li v-for="(chapter, index) in list" :key="index">
       <button type="button" :class="[ui.row, index === player.chapter.value ? ui.current : '']" :aria-current="index === player.chapter.value ? 'true' : undefined" data-part="row" @click="go(chapter, index)">
-        <slot name="chapter" :chapter="chapter" :index="index" :current="index === player.chapter.value" :share="index === player.chapter.value ? share : 0" :go="() => go(chapter, index)">
+        <slot name="chapter" :chapter="chapter" :index="index" :current="index === player.chapter.value" :progress="index === player.chapter.value ? progress : 0" :go="() => go(chapter, index)">
         <span :class="ui.time" data-part="time">{{ formatTime(chapter.start * 1000, "clock") }}</span>
         <span :class="ui.title" data-part="title">{{ chapter.title }}</span>
         <slot name="trailing" :chapter="chapter" :index="index" :current="index === player.chapter.value" />
-        <span v-if="index === player.chapter.value" :class="ui.bar" data-part="bar" :style="{ transform: `scaleX(${share})` }" aria-hidden="true" />
+        <span v-if="index === player.chapter.value" :class="ui.bar" data-part="bar" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true" />
         </slot>
       </button>
     </li>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /*
  * Sound for LpVideoPlayer, LpVideoTrim and LpPlayerVolume: the mute button and
- * a slider, in one of four ways (`look`).
+ * a slider, in one of four ways (`variant`).
  *
  * - `popover`: over the button, moving nothing. It opens under a resting
  *   pointer and with the keyboard's focus, stays on the way to it and while it
@@ -36,7 +36,7 @@ const props = withDefaults(
       setVolume: (volume: number) => void
     }
     labels: { mute: string; unmute: string; volume: string }
-    look?: "popover" | "row" | "slide" | "button"
+    variant?: "popover" | "row" | "slide" | "button"
     disabled?: boolean
     /** Over the picture (white on the video) rather than on the page. */
     overlay?: boolean
@@ -47,7 +47,7 @@ const props = withDefaults(
     /** The button's tip from its name, to say a key with it. */
     tip?: (name: string) => string
   }>(),
-  { look: "slide", iconSize: 16, buttonClass: "", wheel: undefined, tip: undefined },
+  { variant: "slide", iconSize: 16, buttonClass: "", wheel: undefined, tip: undefined },
 )
 defineSlots<{
   /** In place of the speaker. */
@@ -60,7 +60,7 @@ const level = computed(() => (props.media.muted.value ? 0 : props.media.volume.v
 const icon = computed(() => (level.value === 0 ? "lucide:volume-x" : level.value < 0.5 ? "lucide:volume-1" : "lucide:volume-2"))
 const name = computed(() => (props.media.muted.value ? props.labels.unmute : props.labels.mute))
 const kitTurn = useTurn((steps) => turnVolume(props.media, steps * 0.05), () => !props.disabled)
-const onWheel = (event: WheelEvent) => (typeof props.wheel === "function" ? props.wheel(event) : (props.wheel ?? props.look !== "slide") && kitTurn(event))
+const onWheel = (event: WheelEvent) => (typeof props.wheel === "function" ? props.wheel(event) : (props.wheel ?? props.variant !== "slide") && kitTurn(event))
 
 const percent = (value: number) => `${Math.round(value)}%`
 
@@ -77,7 +77,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 function set(now: boolean, after = 0) {
   clearTimeout(timer)
-  if (props.look !== "popover" || props.disabled) return
+  if (props.variant !== "popover" || props.disabled) return
   wanted.value = true
   if (after) timer = setTimeout(() => (open.value = now), after)
   else open.value = now
@@ -94,12 +94,12 @@ const blurred = () => !held && !byTouch.value && set(false, CLOSE_AFTER)
 
 const pressed = (event: PointerEvent) => void (byTouch.value = event.pointerType !== "mouse")
 function press(event: MouseEvent) {
-  if (props.look === "popover" && byTouch.value && event.detail > 0) return set(!open.value)
+  if (props.variant === "popover" && byTouch.value && event.detail > 0) return set(!open.value)
   props.media.setMuted(!props.media.muted.value)
 }
 function onKey(event: KeyboardEvent) {
   const by = ({ ArrowUp: 0.05, ArrowDown: -0.05 } as Record<string, number>)[event.key]
-  if (!by || props.look !== "popover" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  if (!by || props.variant !== "popover" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
   event.preventDefault()
   // The slider's own step is finer, for the pointer.
   event.stopPropagation()
@@ -124,9 +124,9 @@ defineExpose({ close })
       :class="[overlay ? OVERLAY_BUTTON : '', buttonClass]"
       :disabled="disabled"
       :aria-label="name"
-      :title="look === 'popover' ? undefined : tip?.(name) ?? name"
+      :title="variant === 'popover' ? undefined : tip?.(name) ?? name"
       :aria-pressed="media.muted.value"
-      :aria-expanded="look === 'popover' ? open : undefined"
+      :aria-expanded="variant === 'popover' ? open : undefined"
       @pointerdown="pressed"
       @focus="focused"
       @blur="blurred"
@@ -141,7 +141,7 @@ defineExpose({ close })
       </slot>
     </LpButton>
     <LpPopover
-      v-if="look === 'popover' && wanted"
+      v-if="variant === 'popover' && wanted"
       v-model:open="open"
       :anchor="root"
       side="top"
@@ -176,9 +176,9 @@ defineExpose({ close })
       </slot>
     </LpPopover>
     <div
-      v-else-if="look === 'slide' || look === 'row'"
+      v-else-if="variant === 'slide' || variant === 'row'"
       :class="
-        look === 'row'
+        variant === 'row'
           ? ''
           : 'w-0 overflow-hidden opacity-0 transition-[width,opacity] duration-(--duration-medium) ease-(--ease-emphasized) group-hover/volume:w-20 group-hover/volume:opacity-100 group-focus-within/volume:w-20 group-focus-within/volume:opacity-100 pointer-coarse:hidden motion-reduce:transition-none'
       "
@@ -190,7 +190,7 @@ defineExpose({ close })
         :max="100"
         :step="5"
         :disabled="disabled"
-        :wheel="look === 'slide'"
+        :wheel="variant === 'slide'"
         :aria-label="labels.volume"
         :ui="overlay ? OVERLAY_SLIDER : undefined"
         @update:model-value="(v: number) => media.setVolume(v / 100)"

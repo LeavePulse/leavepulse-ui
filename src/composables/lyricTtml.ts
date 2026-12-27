@@ -105,11 +105,11 @@ function pieces(node: Node, extras: Extras, into: LyricPiece[] = []): LyricPiece
 }
 
 function lineOf(node: Node, timed: readonly LyricPiece[]): LyricBacking {
-  const time = ttmlTime(attr(node, "begin")) ?? timed[0]?.start
+  const start = ttmlTime(attr(node, "begin")) ?? timed[0]?.start
   const end = ttmlTime(attr(node, "end")) ?? timed.at(-1)?.end
   const words = wordsOf(timed, end)
   const text = words.length ? words.map((word) => word.text + (word.joined ? "" : " ")).join("") : textOf({ ...node, kids: node.kids.filter((kid) => !isNode(kid) || !attr(kid, "role")) })
-  return { text: tidy(text), ...(time === undefined ? {} : { time }), ...(end === undefined || end < (time ?? 0) ? {} : { end }), ...(words.length ? { words } : {}) }
+  return { text: tidy(text), ...(start === undefined ? {} : { start }), ...(end === undefined || end < (start ?? 0) ? {} : { end }), ...(words.length ? { words } : {}) }
 }
 
 /** TTML lyrics as lines. */

@@ -21,7 +21,7 @@ export type LyricsPart = "root" | "lines" | "line" | "current" | "backing" | "be
  *   still reading.
  * - Words with times of their own fill as they are sung, and a word held long
  *   swells by its letters. A line that only knows its own time lights up
- *   whole: no pace is invented unless `guess` asks for one.
+ *   whole: no pace is invented unless `estimateWords` asks for one.
  * - Two voices may be lit at once, the second on the far side; a backing line
  *   stands under its line with its own times.
  * - A translation or the sound in another alphabet stands under its line, or
@@ -73,9 +73,9 @@ const props = withDefaults(
     /** Size of the words: `lg` for a full view. */
     size?: "md" | "lg"
     /** How the singing is shown where the words have times: a whole line, word by word, or with the letters of a held word moving too. */
-    look?: "line" | "word" | "letter"
-    /** Fill lines that know only their own time by a guess at the pace. */
-    guess?: boolean
+    variant?: "line" | "word" | "letter"
+    /** Fill lines that know only their own time by an estimate of the pace. */
+    estimateWords?: boolean
     /** Seconds to bring the words forward when they are late against the sound. */
     offset?: number
     /** What a press goes to: the line, or the word under the pointer when it has a time. */
@@ -90,7 +90,7 @@ const props = withDefaults(
     /** Classes for the parts: root, lines (the scrolled column), line, current, backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line). */
     ui?: UiOverrides<LyricsPart>
   }>(),
-  { size: "md", look: "letter", press: "line", voices: undefined, menu: undefined },
+  { size: "md", variant: "letter", press: "line", voices: undefined, menu: undefined },
 )
 const emit = defineEmits<{
   /** A line was pressed (its time in seconds). The player, when there is one, has already gone there. */
@@ -118,12 +118,12 @@ const scope = usePartScope(player)
 const own = computed(() => props.time === undefined)
 const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
 const { el, inView } = useInView({ idle: false, rootMargin: "20%" })
-const { lines, rows, timed, active, focus, onFrame, sync } = useLyrics({
+const { lines, rows, timed, active, focus, onFrame, refresh } = useLyrics({
   lyrics: () => props.lyrics,
   player: own.value ? player : undefined,
   time: () => props.time,
   offset: () => props.offset,
-  watched: inView,
+  enabled: inView,
 })
 const calm = usePrefersReducedMotion()
 const lit = computed(() => new Set(active.value))
@@ -208,18 +208,18 @@ function resume() {
 /** Where a press on a line leads: its own time, or that of the word under the pointer. */
 function goFrom(event: MouseEvent, line: LyricLine) {
   const word = props.press === "word" ? (event.target as Element).closest?.("[data-at]") : null
-  go(word ? Number(word.getAttribute("data-at")) : line.time)
+  go(word ? Number(word.getAttribute("data-at")) : line.start)
 }
 function go(seconds: number | undefined) {
   if (seconds === undefined) return
   if (own.value) player.seek(seconds)
   emit("seek", seconds)
   following.value = true
-  sync()
+  refresh()
   scrollToCurrent()
 }
 const letGo = () => void (timed.value && (following.value = false))
-const lineScope = (line: LyricLine, index: number) => ({ line, index, current: lit.value.has(index), far: index - focus.value, go: () => go(line.time) })
+const lineScope = (line: LyricLine, index: number) => ({ line, index, current: lit.value.has(index), far: index - focus.value, go: () => go(line.start) })
 
 /* One menu for all the lines, about the one that was pressed. */
 const { copy } = useClipboard()
@@ -229,7 +229,7 @@ const items = useMenu("line", () => props.menu, () => {
   const line = rows.value[pressed.value]?.line
   const say = (words: string) => void copy(words, { toast: text.value.copied, errorToast: text.value.copyFailed })
   const whole = lines.value.map((one) => one.text).join("\n")
-  return line ? lineItems({ text: text.value, copy: say }, line.text, whole, line.time === undefined ? undefined : () => go(line.time)) : []
+  return line ? lineItems({ text: text.value, copy: say }, line.text, whole, line.start === undefined ? undefined : () => go(line.start)) : []
 }, scope)
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"])
 
@@ -291,7 +291,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             data-part="line"
             @click="goFrom($event, row.line)"
           ><LyricProgress v-if="slots.line" v-slot="{ progress }" :start="row.from" :end="row.to" :lit="lit.has(index)" :on-frame="onFrame"><slot name="line" v-bind="lineScope(row.line, index)" :progress="progress" /></LyricProgress>
-            <LyricLineText v-else :row="row" :lit="lit.has(index)" :look="look" :guess="guess" :calm="calm" :on-frame="onFrame" :backing-class="ui.backing" :beside-class="ui.beside" :beside="languages" :columns="columns">
+            <LyricLineText v-else :row="row" :lit="lit.has(index)" :variant="variant" :estimate-words="estimateWords" :calm="calm" :on-frame="onFrame" :backing-class="ui.backing" :beside-class="ui.beside" :beside="languages" :columns="columns">
               <template v-if="slots.word" #word="given"><slot name="word" v-bind="given" /></template>
               <template v-if="slots.backing" #backing="given"><slot name="backing" v-bind="given" /></template>
             </LyricLineText></button>

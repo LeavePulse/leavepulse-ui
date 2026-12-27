@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* What stands in one row of lyrics: the words, who sings behind them, and the same line in other languages (inside LpLyrics). */
 import { computed } from "vue"
-import { guessWords, type LyricBacking, type LyricRow, type LyricWord } from "../composables/lyrics"
+import { estimateWords, type LyricBacking, type LyricRow, type LyricWord } from "../composables/lyrics"
 import type { UseLyrics } from "../composables/useLyrics"
 import LyricProgress from "./LyricProgress"
 import LyricWords from "./LyricWords.vue"
@@ -9,8 +9,8 @@ import LyricWords from "./LyricWords.vue"
 const props = defineProps<{
   row: LyricRow
   lit: boolean
-  look: "line" | "word" | "letter"
-  guess: boolean
+  variant: "line" | "word" | "letter"
+  estimateWords: boolean
   calm: boolean
   onFrame: UseLyrics["onFrame"]
   backingClass: string
@@ -27,10 +27,10 @@ const slots = defineSlots<{
 
 const line = computed(() => props.row.line!)
 const words = computed(() => {
-  if (props.look === "line") return undefined
-  return line.value.words ?? (props.guess && props.row.from !== undefined ? guessWords(line.value, props.row.to!) : undefined)
+  if (props.variant === "line") return undefined
+  return line.value.words ?? (props.estimateWords && props.row.from !== undefined ? estimateWords(line.value, props.row.to!) : undefined)
 })
-const by = computed(() => (props.look === "letter" && line.value.words ? "letter" : "word"))
+const by = computed(() => (props.variant === "letter" && line.value.words ? "letter" : "word"))
 const others = computed(() =>
   props.beside.flatMap((lang) => {
     const text = lang === "roman" ? line.value.roman : line.value.translations?.[lang]
@@ -44,12 +44,12 @@ const others = computed(() =>
     <span class="block min-w-0">
       <span dir="auto" class="block">
         <template v-if="slots.word && words?.length"><template v-for="(word, i) in words" :key="i"><LyricProgress v-slot="{ progress }" :start="word.start" :end="word.end" :lit="lit" :on-frame="onFrame"><slot name="word" :word="word" :progress="progress" /></LyricProgress>{{ word.joined ? "" : " " }}</template></template>
-        <LyricWords v-else-if="words?.length" :words="words" :lit="lit" :look="by" :on-frame="onFrame" :calm="calm" />
+        <LyricWords v-else-if="words?.length" :words="words" :lit="lit" :variant="by" :on-frame="onFrame" :calm="calm" />
         <template v-else>{{ line.text }}</template>
       </span>
       <span v-for="(back, i) in line.backing" :key="i" dir="auto" :class="backingClass" :data-lit="lit || undefined" data-part="backing">
-        <LyricProgress v-if="slots.backing" v-slot="{ progress }" :start="back.time ?? row.from" :end="back.end ?? row.to" :lit="lit" :on-frame="onFrame"><slot name="backing" :backing="back" :progress="progress" /></LyricProgress>
-        <LyricWords v-else-if="look !== 'line' && back.words?.length" :words="back.words" :lit="lit" look="word" :on-frame="onFrame" :calm="calm" />
+        <LyricProgress v-if="slots.backing" v-slot="{ progress }" :start="back.start ?? row.from" :end="back.end ?? row.to" :lit="lit" :on-frame="onFrame"><slot name="backing" :backing="back" :progress="progress" /></LyricProgress>
+        <LyricWords v-else-if="variant !== 'line' && back.words?.length" :words="back.words" :lit="lit" variant="word" :on-frame="onFrame" :calm="calm" />
         <template v-else>{{ back.text }}</template>
       </span>
     </span>

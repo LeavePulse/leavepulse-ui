@@ -2,7 +2,7 @@
 
 `LpLyrics` shows lyrics on the player's clock; `useLyrics` is the same clock with no look. What is shown follows what
 the text knows: a line with times only for itself lights up whole, a word with times fills, a word held long moves by its
-letters. Nothing is invented unless `guess` asks for it.
+letters. Nothing is invented unless `estimateWords` asks for it.
 
 ## Text
 
@@ -22,9 +22,9 @@ The text is not trusted: it becomes strings and numbers, never markup, and a tim
 
 | Depth | What |
 | --- | --- |
-| Props | `look` (`line`, `word`, `letter`), `guess`, `offset`, `press` (`line`, `word`), `columns`, `voices` (name, colour, side), `v-model:languages`, `size`, `menu`, `ui` |
+| Props | `variant` (`line`, `word`, `letter`), `estimateWords`, `offset`, `press` (`line`, `word`), `columns`, `voices` (name, colour, side), `v-model:languages`, `size`, `menu`, `ui` |
 | Slots | `word` (`word`, `progress`), `backing` (`backing`, `progress`), `line` (`line`, `index`, `current`, `far`, `progress`, `go`), `empty`, `return` |
-| No look | `useLyrics({ player })`: `rows`, `active`, `focus`, `now()`, `onFrame(paint)`, `sync()` |
+| No look | `useLyrics({ player })`: `rows`, `active`, `focus`, `position()`, `onFrame(paint)`, `refresh()` |
 
 `LpNowPlaying backdrop` puts the cover's own colours behind the full view in large pools that wander slowly
 (`LpShaderBackdrop preset="bloom" :colors`). Their brightness is held near the surface's, so the text keeps a contrast of

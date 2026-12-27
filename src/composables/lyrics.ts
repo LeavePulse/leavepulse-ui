@@ -27,14 +27,14 @@ export interface LyricWord {
 /** Words sung behind a line, with their own times: they may start before it and end after it. */
 export interface LyricBacking {
   text: string
-  time?: number
+  start?: number
   end?: number
   words?: readonly LyricWord[]
 }
 
-/** One line of lyrics; without `time` it is shown but not followed. */
+/** One line of lyrics; without `start` it is shown but not followed. */
 export interface LyricLine {
-  time?: number
+  start?: number
   /** When it is over. Left out, it lasts to the next line. */
   end?: number
   text: string
@@ -76,23 +76,23 @@ const lastEnd = (line: LyricLine) => line.end ?? line.words?.at(-1)?.end
 
 /** The backing may outlast its line; the pair is lit until both are over. */
 const backingEnd = (line: LyricLine) => Math.max(0, ...(line.backing ?? []).map((b) => b.end ?? b.words?.at(-1)?.end ?? 0))
-const backingStart = (line: LyricLine) => Math.min(Infinity, ...(line.backing ?? []).map((b) => b.time ?? b.words?.[0]?.start ?? Infinity))
+const backingStart = (line: LyricLine) => Math.min(Infinity, ...(line.backing ?? []).map((b) => b.start ?? b.words?.[0]?.start ?? Infinity))
 
 /** Lines in the order they are sung, each with its span, and the waits between them. */
 export function lyricRows(lines: readonly LyricLine[]): readonly LyricRow[] {
-  if (!lines.some((line) => line.time !== undefined)) return lines.map((line) => ({ line }))
-  const timed = lines.filter((line) => line.time !== undefined).sort((a, b) => a.time! - b.time!)
+  if (!lines.some((line) => line.start !== undefined)) return lines.map((line) => ({ line }))
+  const timed = lines.filter((line) => line.start !== undefined).sort((a, b) => a.start! - b.start!)
   const rows: LyricRow[] = []
   let over = 0
   timed.forEach((line, i) => {
     // A line with no text says only that the one before it is over.
     if (!line.text && !line.backing?.length) return
-    const from = Math.min(line.time!, backingStart(line))
+    const from = Math.min(line.start!, backingStart(line))
     if (from - over >= WAIT_SECONDS) rows.push({ from: over, to: from })
-    const later = timed.slice(i + 1).filter((other) => other.time! > line.time!)
-    let to = Math.max(from, lastEnd(line) ?? later[0]?.time ?? Infinity, backingEnd(line))
+    const later = timed.slice(i + 1).filter((other) => other.start! > line.start!)
+    let to = Math.max(from, lastEnd(line) ?? later[0]?.start ?? Infinity, backingEnd(line))
     // A short breath is not dark: the line stays lit until the next one.
-    const next = later.find((other) => other.text)?.time
+    const next = later.find((other) => other.text)?.start
     if (next !== undefined && next > to && next - to < WAIT_SECONDS) to = next
     const sung = Math.max(line.words?.at(-1)?.end ?? 0, line.backing?.some((b) => b.words) ? backingEnd(line) : 0)
     rows.push({ line, from, to, ...(sung ? { sung } : {}) })
@@ -143,11 +143,11 @@ export function wordShare(word: LyricWord, time: number, shares?: readonly numbe
 }
 
 /**
- * A guess at when each word of a line is sung, from its length: for lyrics that
+ * An estimate of when each word of a line is sung, from its length: for lyrics that
  * only know their lines, and only when asked for. It never claims a held word.
  */
-export function guessWords(line: LyricLine, to: number): LyricWord[] {
-  const from = line.time ?? 0
+export function estimateWords(line: LyricLine, to: number): LyricWord[] {
+  const from = line.start ?? 0
   const tokens = line.text.split(/\s+/).filter(Boolean)
   const weight = (token: string) => token.length + 1.5
   const all = tokens.reduce((sum, token) => sum + weight(token), 0)

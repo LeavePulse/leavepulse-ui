@@ -32,8 +32,8 @@ export interface StripOptions {
   step: () => number
   /** What Page Up and Page Down move by. */
   page: () => number
-  /** False: a drag moves the thumb alone, and the value comes once, at the release. */
-  live?: () => boolean
+  /** A drag moves the thumb alone, and the value comes once, at the release. */
+  commitOnRelease?: () => boolean
   wheel?: () => StripWheel
   /** A new value, as it comes. */
   set: (value: number) => void
@@ -46,7 +46,7 @@ export interface StripOptions {
 export function useStrip(o: StripOptions) {
   const min = () => o.min?.() ?? 0
   const within = (value: number) => clamp(value, min(), Math.max(min(), o.max()))
-  /** Where a drag that is not `live` keeps the thumb. */
+  /** Where a drag keeps the thumb with `commitOnRelease`. */
   const held = ref<number | null>(null)
   /** The value under the pointer, and what pointer it was. */
   const hover = ref<number | null>(null)
@@ -67,7 +67,7 @@ export function useStrip(o: StripOptions) {
     return min() + (isRtl() ? 1 - part : part) * (o.max() - min())
   }
   function put(value: number) {
-    if (o.live?.() === false) held.value = value
+    if (o.commitOnRelease?.()) held.value = value
     else o.set(value)
   }
   function take() {

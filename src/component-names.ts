@@ -53,7 +53,7 @@ export const COMPONENT_NAMES = [
   "LpContextSwitcher",
   "LpCopyButton",
   "LpCountdown",
-  "LpCover",
+  "LpCoverArt",
   "LpDataList",
   "LpDatePicker",
   "LpDateRangePicker",

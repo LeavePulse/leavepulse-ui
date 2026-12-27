@@ -17,9 +17,9 @@ export type PlayerAction = "previous" | "back" | "play" | "forward" | "next" | "
  * - repeat: `button` (a press takes the next), `popover` (a menu), `row`
  * - queue, lyrics, chapters: `popover`, `side` (a drawer), `view` (the full view)
  */
-export type PlayerLook = "popover" | "row" | "slide" | "button" | "side" | "view"
+export type PlayerVariant = "popover" | "row" | "slide" | "button" | "side" | "view"
 /** A button in a row: one of the player's own, one with a look, or a name of the app's, drawn by the slot of that name. */
-export type PlayerItem = PlayerAction | (string & {}) | { action: PlayerAction; look?: PlayerLook }
+export type PlayerItem = PlayerAction | (string & {}) | { action: PlayerAction; variant?: PlayerVariant }
 
 export const PLAYER_ACTIONS: ReadonlySet<string> = new Set<PlayerAction>(["previous", "back", "play", "forward", "next", "shuffle", "repeat", "rate", "volume", "lyrics", "queue", "chapters"])
 
@@ -36,7 +36,7 @@ export interface PlayerScope {
   duration: number
   buffered: number
   /** Played, from 0 to 1. */
-  share: number
+  progress: number
   /** The seek bar is held. */
   dragging: boolean
   live: boolean
@@ -90,7 +90,7 @@ export function playerScope(player: AudioPlayer, more: Partial<PlayerScope> = {}
     get playing() {
       return player.showsPause.value
     },
-    get share(): number {
+    get progress(): number {
       const { time, duration } = scope as unknown as PlayerScope
       return duration ? Math.min(1, time / duration) : 0
     },

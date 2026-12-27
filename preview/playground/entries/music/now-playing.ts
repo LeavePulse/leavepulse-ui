@@ -10,6 +10,6 @@ export default {
   components: { LpNowPlaying },
   state: () => ({ player: staged("paused", ALBUM.slice(0, 3), 38) }),
   stage: "context",
-  template: `<div class="h-[40rem] w-full"><LpNowPlaying :player="player" view="lyrics" backdrop source="Small Hours" /></div>`,
+  template: `<div class="h-[40rem] w-full"><LpNowPlaying :player="player" view="lyrics" backdrop playing-from="Small Hours" /></div>`,
   thumb: `<div class="h-80 w-56 [zoom:0.6]"><LpNowPlaying :player="player" /></div>`,
 } satisfies EntryDef

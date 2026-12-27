@@ -1089,8 +1089,6 @@ export const ru: KitLabels = {
     volumeUp: "Громче",
     volumeDown: "Тише",
     playPause: "Играть или пауза",
-    rewind: "Назад на 10 секунд",
-    skipOn: "Вперёд на 10 секунд",
     jumpTo: "К десятой доле песни",
     keys: "Клавиши плеера",
     sleepTimer: "Таймер сна",

@@ -1088,8 +1088,6 @@ export const pl: KitLabels = {
     volumeUp: "Głośniej",
     volumeDown: "Ciszej",
     playPause: "Odtwórz lub wstrzymaj",
-    rewind: "Cofnij o 10 sekund",
-    skipOn: "Do przodu o 10 sekund",
     jumpTo: "Do dziesiątej części utworu",
     keys: "Klawisze odtwarzacza",
     sleepTimer: "Wyłącznik czasowy",

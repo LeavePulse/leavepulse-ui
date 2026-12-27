@@ -11,7 +11,7 @@ export type PlayerSeekPart = "root" | "bar" | "rail" | "buffered" | "reach" | "p
  *
  *   <LpPlayerSeek />                     the bar with a time at each end
  *   <LpPlayerSeek times="below" />       the times under it, for a big view
- *   <LpPlayerSeek look="wave" />         the track's `levels` as bars instead of a line
+ *   <LpPlayerSeek variant="wave" />         the track's `levels` as bars instead of a line
  *
  * - A drag only moves the thumb; the sound jumps once, at the release, so
  *   scrubbing does not stutter through the track.
@@ -54,7 +54,7 @@ const props = withDefaults(
     /** The end time counts down what is left instead of showing the length. */
     remaining?: boolean
     /** A line, or the track's `levels` as bars (a line until a track has them). */
-    look?: "bar" | "wave"
+    variant?: "bar" | "wave"
     /** The right-click menu: false for none, or a function that changes its items. */
     menu?: PlayerMenu
     /** The wheel: false leaves it to the page, a function takes the steps turned. */
@@ -63,10 +63,10 @@ const props = withDefaults(
     /** Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, reach (the part up to the pointer), progress, chapter (a gap where one begins), thumb, tooltip, time (both clocks), live (the stream's mark). */
     ui?: UiOverrides<PlayerSeekPart>
   }>(),
-  { times: "sides", look: "bar", menu: undefined, wheel: undefined },
+  { times: "sides", variant: "bar", menu: undefined, wheel: undefined },
 )
 defineSlots<{
-  /** In place of the line or the wave. `time` and `share` follow the finger while `dragging`. */
+  /** In place of the line or the wave. `time` and `progress` follow the finger while `dragging`. */
   rail?: PlayerSlot
   /** In place of a stream's mark. */
   live?: PlayerSlot
@@ -98,7 +98,7 @@ const scope = usePartScope(player, {
 /** The clocks tick over plainly and roll to where a jump went; under a finger they keep up with it. */
 const roll = ref(0)
 watch(shown, (at, was) => (roll.value = !holding.value && Math.abs(at - was) > 2 ? 240 : 0))
-const levels = computed(() => (props.look === "wave" ? player.track.value?.levels : undefined))
+const levels = computed(() => (props.variant === "wave" ? player.track.value?.levels : undefined))
 const stepMs = computed(() => {
   const all = levels.value
   const count = typeof all === "string" ? Math.floor((all.length * 3) / 4) - (all.endsWith("==") ? 2 : all.endsWith("=") ? 1 : 0) : (all?.length ?? 1)
@@ -173,7 +173,7 @@ const ending = computed(() => (props.remaining ? `-${clock(Math.max(0, total.val
         :max="total"
         :pace="player.rate.value"
         :disabled="!ready"
-        :live="false"
+        commit-on-release
         :wheel="wheel"
         :buffered="player.buffered.value"
         :marks="marks"
@@ -186,9 +186,9 @@ const ending = computed(() => (props.remaining ? `-${clock(Math.max(0, total.val
         @held="held = $event"
         @contextmenu.capture="aim"
       >
-        <template v-if="slots.rail || levels" #track="{ share }">
+        <template v-if="slots.rail || levels" #track="{ progress }">
           <slot v-if="slots.rail" name="rail" v-bind="scope" />
-          <LpWaveform v-else class="pointer-events-none w-full" :levels="levels" :step-ms="stepMs" :duration="total" :progress="share * total" :height="48" :interactive="false" :menu="false" aria-hidden="true" />
+          <LpWaveform v-else class="pointer-events-none w-full" :levels="levels" :step-ms="stepMs" :duration="total" :progress="progress * total" :height="48" :interactive="false" :menu="false" aria-hidden="true" />
         </template>
       </SliderStrip>
       </LpContextMenu>

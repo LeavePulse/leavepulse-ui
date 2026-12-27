@@ -327,7 +327,7 @@ test(`each slot takes its part's place with live data: ${name}`, async ({ page }
   }
 })
 test("the mini player and the way back to the current line are slots too", async ({ page }) => {
-  await open(page, "part=slot&of=bar&slot=narrow", 390, 780)
+  await open(page, "part=slot&of=bar&slot=mini", 390, 780)
   await expect(page.getByTestId("mine").locator("visible=true")).toContainText("Paper Moons")
   await open(page, "part=slot&of=lyrics&slot=return&scene=playing", 390, 420)
   await expect(page.getByTestId("mine")).toHaveCount(0)
@@ -369,8 +369,15 @@ test("keys: with the focus inside always, by place on another layout, replaced a
   expect(await read(page, "shuffle")).toBe(false)
   await page.keyboard.press("5")
   await expect.poll(async () => Math.round((((await read(page, "time")) as number) / ((await read(page, "duration")) as number)) * 10)).toBe(5)
+  // The step of J and L is the one of the buttons.
+  const at = (await read(page, "time")) as number
+  await page.keyboard.press("j")
+  await expect.poll(() => read(page, "time")).toBeCloseTo(at - 15)
+  await page.keyboard.press("l")
+  await expect.poll(() => read(page, "time")).toBeCloseTo(at)
   await page.keyboard.press("?")
   await expect(page.getByRole("dialog", { name: "Player keys" })).toBeVisible()
+  await expect(page.getByRole("dialog").getByText("Forward 15 seconds")).toBeVisible()
 })
 
 test("the list: arrows from row to row, Enter plays, Delete takes out, the wheel's button queues", async ({ page, browserName }) => {
@@ -536,13 +543,13 @@ test("a player kept in data() or in reactive() works in every component", async 
   expect(errors).toEqual([])
 })
 
-const PAGES = ["component/now-playing", "component/player-bar", "component/player-controls", "component/player-seek", "component/player-button", "component/player-volume", "component/track-list", "component/lyrics", "component/chapter-list", "component/cover", "page/music"]
+const PAGES = ["component/now-playing", "component/player-bar", "component/player-controls", "component/player-seek", "component/player-button", "component/player-volume", "component/track-list", "component/lyrics", "component/chapter-list", "component/cover-art", "page/music"]
 test("no page of the preview's music section shows an error in place of its example", async ({ page }) => {
   test.setTimeout(300_000)
   // An error thrown on the way fails the test by itself (fixtures.ts).
   for (const at of PAGES) {
     await page.goto(`/${at}`)
-    await expect(page.locator("[data-lp-player-bar], [data-lp-now-playing], [data-lp-player-seek], [data-lp-player-volume], [data-lp-track-list], [data-lp-lyrics], [data-lp-chapter-list], [data-lp-cover], [data-action]").first()).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator("[data-lp-player-bar], [data-lp-now-playing], [data-lp-player-seek], [data-lp-player-volume], [data-lp-track-list], [data-lp-lyrics], [data-lp-chapter-list], [data-lp-cover-art], [data-action]").first()).toBeVisible({ timeout: 20_000 })
     await expect(page.locator(".text-danger.font-mono"), at).toHaveCount(0)
   }
 })

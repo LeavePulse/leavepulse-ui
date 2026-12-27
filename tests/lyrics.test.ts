@@ -6,7 +6,7 @@ import { parseLyrics } from "../src/composables/lyricText"
 describe("parseLyrics", () => {
   test("LRC lines, sorted, with an offset and tags left out", () => {
     const lines = parseLyrics("[ar:Nobody]\n[offset:500]\n[00:10.50]Second\n[00:02.5]First")
-    expect(lines).toEqual([{ time: 2, text: "First" }, { time: 10, text: "Second" }])
+    expect(lines).toEqual([{ start: 2, text: "First" }, { start: 10, text: "Second" }])
   })
   test("plain text has no times and keeps its blank lines inside", () => {
     expect(parseLyrics("\nOne\n\nTwo\n")).toEqual([{ text: "One" }, { text: "" }, { text: "Two" }])
@@ -30,7 +30,7 @@ describe("parseLyrics", () => {
   })
   test("voices and a backing line", () => {
     const [line, other] = parseLyrics("[00:01.00]v1: Hello\n[bg: <00:01.40>oh <00:01.80>yes<00:02.20>]\n[00:01.00]v2: Goodbye")
-    expect(line).toMatchObject({ voice: "v1", text: "Hello", backing: [{ text: "oh yes", time: 1.4, end: 2.2 }] })
+    expect(line).toMatchObject({ voice: "v1", text: "Hello", backing: [{ text: "oh yes", start: 1.4, end: 2.2 }] })
     expect(other).toMatchObject({ voice: "v2", text: "Goodbye" })
     expect(other!.backing).toBeUndefined()
   })
@@ -49,7 +49,7 @@ describe("parseLyrics", () => {
 
 describe("time", () => {
   test("two voices are lit together, each until it is over", () => {
-    const rows = lyricRows([{ time: 1, end: 5, text: "A", voice: "a" }, { time: 3, end: 8, text: "B", voice: "b" }])
+    const rows = lyricRows([{ start: 1, end: 5, text: "A", voice: "a" }, { start: 3, end: 8, text: "B", voice: "b" }])
     expect(rowsAt(rows, 2)).toEqual([0])
     expect(rowsAt(rows, 4)).toEqual([0, 1])
     expect(rowsAt(rows, 6)).toEqual([1])
@@ -68,7 +68,7 @@ describe("time", () => {
     expect(rows.map((r) => [r.line?.text, r.from, r.to])).toEqual([[undefined, 0, 6], ["A", 6, 12], ["B", 12, 15], [undefined, 15, 25], ["C", 25, Infinity]])
   })
   test("a backing line may start before its line and end after it", () => {
-    const [, row] = lyricRows([{ time: 5, end: 7, text: "A", backing: [{ text: "ah", time: 4.5, end: 9 }] }])
+    const [, row] = lyricRows([{ start: 5, end: 7, text: "A", backing: [{ text: "ah", start: 4.5, end: 9 }] }])
     expect([row!.from, row!.to]).toEqual([4.5, 9])
   })
   test("a word fills by its syllables and waits between them", () => {

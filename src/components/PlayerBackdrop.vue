@@ -6,7 +6,7 @@
  * screen, in a hidden window and with reduced motion, holds the colours close
  * enough to the surface for text, and pours one song's colours into the
  * next's; here it also stops with the music. The cover is read once, at 16
- * pixels. Without one the colours are those of the stand-in LpCover draws; one
+ * pixels. Without one the colours are those of the stand-in LpCoverArt draws; one
  * that may not be read (another site without CORS) leaves the theme's.
  */
 import { onBeforeUnmount, ref, shallowRef, watch } from "vue"

@@ -237,7 +237,7 @@ test("seek: under reduced motion a jump is simply there", async ({ page }) => {
   expect(width).toBeGreaterThan(91)
 })
 
-test("seek: with live off the value waits for the release", async ({ page }) => {
+test("seek: with commitOnRelease the value waits for the release", async ({ page }) => {
   const held = page.getByRole("slider", { name: "Held" })
   const box = (await held.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

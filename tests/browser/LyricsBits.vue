@@ -21,6 +21,6 @@ Object.assign(window, { lyrics: reactive({ time, pressed }), player })
 <template>
   <div class="max-w-xl p-4">
     <LpLyrics v-if="query.has('player')" :player="player" class="h-80" size="lg" />
-    <LpLyrics v-else :lyrics="words" :time="time" :class="query.has('low') ? 'h-40' : 'h-80'" size="lg" press="word" :guess="query.has('guess')" @seek="(at) => pressed.push(at)" />
+    <LpLyrics v-else :lyrics="words" :time="time" :class="query.has('low') ? 'h-40' : 'h-80'" size="lg" press="word" :estimate-words="query.has('estimate')" @seek="(at) => pressed.push(at)" />
   </div>
 </template>

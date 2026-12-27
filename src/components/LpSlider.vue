@@ -28,7 +28,7 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * - `variant="seek"`: a place in something long, a track or a recording. The
  *   pointer goes anywhere (`step` and `pageStep` are for the keys and the
  *   wheel), the place under it is told over the line, `buffered` and `marks`
- *   show what has loaded and where the parts begin, and with `live` off the
+ *   show what has loaded and where the parts begin, with `commitOnRelease` the
  *   value comes once, at the release. A jump from outside (a key, another
  *   part pressed) springs over; the running of the value is followed as it is.
  * - `orientation="vertical"` stands the rail up: a volume in a popup.
@@ -85,8 +85,8 @@ const props = withDefaults(
     orientation?: "horizontal" | "vertical"
     /** `seek`: what Page Up and Page Down move by (default ten steps). */
     pageStep?: number
-    /** `seek`: false moves the thumb alone while dragging, and gives the value once, at the release. */
-    live?: boolean
+    /** `seek`: a drag moves the thumb alone and gives the value once, at the release. */
+    commitOnRelease?: boolean
     /** `seek`: how far it has loaded, or the pieces that have. */
     buffered?: number | readonly (readonly [number, number])[]
     /** `seek`: where parts begin; the hint names the one under the pointer. */
@@ -129,7 +129,7 @@ const props = withDefaults(
     /** What the menu's "Reset to default" puts back. */
     defaultValue?: number
   }>(),
-  { palette: undefined, modelValue: 0, min: 0, max: 100, step: 1, variant: "rail", orientation: "horizontal", pageStep: undefined, live: true, buffered: undefined, marks: undefined, wheel: true, valuePill: false, lag: 50, rubber: false, menu: true },
+  { palette: undefined, modelValue: 0, min: 0, max: 100, step: 1, variant: "rail", orientation: "horizontal", pageStep: undefined, buffered: undefined, marks: undefined, wheel: true, valuePill: false, lag: 50, rubber: false, menu: true },
 )
 
 const emit = defineEmits<{
@@ -141,8 +141,8 @@ const emit = defineEmits<{
   (e: "hold", held: boolean): void
 }>()
 defineSlots<{
-  /** `seek`: in place of the line and the thumb. `share` is 0 to 1, as drawn; dragging, the keys and the wheel stay. */
-  track?(props: { value: number; share: number; holding: boolean }): unknown
+  /** `seek`: in place of the line and the thumb. `progress` is 0 to 1, as drawn; dragging, the keys and the wheel stay. */
+  track?(props: { value: number; progress: number; holding: boolean }): unknown
   /** `seek`: in place of the words over the pointer. */
   hint?(props: { value: number; mark: SliderMark | undefined }): unknown
 }>()
@@ -342,7 +342,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :step="step"
     :page="pageStep ?? step * 10"
     :disabled="field.disabled"
-    :live="live"
+    :commit-on-release="commitOnRelease"
     :wheel="props.wheel"
     :buffered="buffered"
     :marks="marks"

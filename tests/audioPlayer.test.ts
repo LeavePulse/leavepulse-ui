@@ -173,10 +173,33 @@ describe("player", () => {
     expect(player.track.value!.id).toBe("a")
   })
 
+  test("the lock screen steps as far as the buttons do", () => {
+    const handlers: Record<string, (details: object) => void> = {}
+    const given = globalThis as { MediaMetadata?: unknown }
+    const { MediaMetadata: before } = given
+    given.MediaMetadata = class {}
+    Object.defineProperty(navigator, "mediaSession", {
+      configurable: true,
+      value: { setActionHandler: (name: string, run: never) => void (handlers[name] = run), setPositionState() {} },
+    })
+    try {
+      const { player } = rig({ mediaSession: true })
+      player.play({ id: "a", title: "A", src: "/a", duration: 100 })
+      handlers.seekforward!({})
+      handlers.seekforward!({})
+      handlers.seekbackward!({})
+      expect([player.skipSeconds, player.time.value]).toEqual([15, 15])
+      player.destroy()
+    } finally {
+      delete (navigator as { mediaSession?: unknown }).mediaSession
+      given.MediaMetadata = before
+    }
+  })
+
   test("seek stays inside the track; a stream has nowhere to go", () => {
-    const { player, calls, say } = rig({ skip: 30 })
+    const { player, calls, say } = rig({ skipSeconds: 30 })
     player.play({ id: "a", title: "A", src: "/a", duration: 100, chapters: [{ start: 0, title: "x" }, { start: 50, title: "y" }] })
-    player.seekBy(player.skip)
+    player.seekBy(player.skipSeconds)
     expect([player.time.value, player.chapter.value]).toEqual([30, 0])
     player.seek(500)
     expect([player.time.value, player.chapter.value]).toEqual([100, 1])

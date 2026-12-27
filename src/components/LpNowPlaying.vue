@@ -38,7 +38,7 @@ import { usePlayerHotkeys, type PlayerKeyMap } from "../composables/usePlayerHot
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
 import LpContextMenu from "./LpContextMenu.vue"
-import LpCover from "./LpCover.vue"
+import LpCoverArt from "./LpCoverArt.vue"
 import LpIcon from "./LpIcon.vue"
 import LpPlayerControls from "./LpPlayerControls.vue"
 import LpPlayerSeek from "./LpPlayerSeek.vue"
@@ -63,7 +63,7 @@ const props = withDefaults(
     /** Shows the close button at the top (`close`). */
     closable?: boolean
     /** The line at the top: where the music plays from. "Now playing" by default. */
-    source?: string
+    playingFrom?: string
     /** The cover's colours drifting slowly behind it all; still while the music is, and with reduced motion. */
     backdrop?: boolean
     /** The keys work from anywhere in the app, not only while the focus is in the player. */
@@ -217,7 +217,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <slot name="top" v-bind="scope">
       <div :class="ui.top" data-part="top">
         <LpButton v-if="closable" variant="ghost" square class="size-11 rounded-pill" :aria-label="text.close" :title="text.close" @click="emit('close')"><LpIcon name="lucide:chevron-down" :size="22" /></LpButton>
-        <span class="min-w-0 flex-1 truncate text-center text-sm font-medium text-muted">{{ source ?? text.nowPlaying }}</span>
+        <span class="min-w-0 flex-1 truncate text-center text-sm font-medium text-muted">{{ playingFrom ?? text.nowPlaying }}</span>
         <span v-if="closable" class="w-11" aria-hidden="true" />
       </div>
     </slot>
@@ -225,7 +225,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <div ref="body" :class="ui.body" :data-open="open || undefined" data-part="body">
         <LpContextMenu :items="trackMenu" :title="track ? titleOf(track) : undefined">
         <div class="lp-now-cover" data-moves="scale" data-player-cover @wheel="onCoverWheel">
-          <slot name="cover" v-bind="scope"><slot name="cover-art" v-bind="scope"><LpCover :src="track?.cover" :seed="track?.album ?? track?.id" :class="[ui.cover, 'lp-now-art']" /></slot></slot>
+          <slot name="cover" v-bind="scope"><slot name="cover-art" v-bind="scope"><LpCoverArt :src="track?.cover" :seed="track?.album ?? track?.id" :class="[ui.cover, 'lp-now-art']" /></slot></slot>
         </div>
         </LpContextMenu>
         <LpContextMenu :items="trackMenu" :title="track ? titleOf(track) : undefined">

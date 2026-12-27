@@ -1085,8 +1085,6 @@ export const es: KitLabels = {
     volumeUp: "Subir volumen",
     volumeDown: "Bajar volumen",
     playPause: "Reproducir o pausar",
-    rewind: "Retroceder 10 segundos",
-    skipOn: "Avanzar 10 segundos",
     jumpTo: "A una décima parte de la canción",
     keys: "Teclas del reproductor",
     sleepTimer: "Temporizador",

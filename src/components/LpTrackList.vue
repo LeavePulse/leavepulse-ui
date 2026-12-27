@@ -34,7 +34,7 @@ export interface TrackRowScope {
  *   are drawn, whatever scrolls the page.
  * - Right click, long press and the "…" button open the same menu: play, play
  *   next, add to queue (or remove from it), and what `menu` makes of them;
- *   `activate` changes what a press does, `middle` what the wheel's button does
+ *   `activate` changes what a press does, `middleClick` what the wheel's button does
  *   (to the end of the queue; a link inside a row keeps its new tab).
  * - Up and down go from row to row, Enter plays, Delete takes a row out of
  *   the queue.
@@ -52,7 +52,7 @@ import type { PlayerTrack } from "../composables/playerQueue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useVirtualRows } from "../composables/useVirtualRows"
 import LpButton from "./LpButton.vue"
-import LpCover from "./LpCover.vue"
+import LpCoverArt from "./LpCoverArt.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
@@ -86,14 +86,14 @@ const props = withDefaults(
     /** What a press on a row does instead of playing from it. `play` is that usual action. */
     activate?: (track: PlayerTrack, index: number, play: () => void) => void
     /** What a press with the wheel does: puts the track at the end of the queue, nothing (false), or your own. */
-    middle?: boolean | ((track: PlayerTrack, index: number) => void)
+    middleClick?: boolean | ((track: PlayerTrack, index: number) => void)
     /** The list's accessible name. */
     label?: string
     labels?: Partial<PlayerLabels>
     /** Classes for the parts: root, row, cover, number, duration, grip. */
     ui?: UiOverrides<TrackListPart>
   }>(),
-  { tracks: () => [], menu: true, activate: undefined, middle: true },
+  { tracks: () => [], menu: true, activate: undefined, middleClick: true },
 )
 const emit = defineEmits<{
   /** A row was pressed; the kit has already acted on it. */
@@ -156,9 +156,9 @@ const rowScope = (row: Row, index: number): TrackRowScope => {
   return { player, track: row.track, index, current, playing: current && player.status.value === "playing", press: () => press(row, index) }
 }
 function onMiddle(event: MouseEvent, row: Row, index: number) {
-  if (event.button !== 1 || !props.middle || (event.target as Element).closest("a[href]")) return
+  if (event.button !== 1 || !props.middleClick || (event.target as Element).closest("a[href]")) return
   event.preventDefault()
-  if (typeof props.middle === "function") return props.middle(row.track, index)
+  if (typeof props.middleClick === "function") return props.middleClick(row.track, index)
   if (row.track.unavailable) return
   if (props.queue) moveTo(index, rows.value.length - 1)
   else {
@@ -167,7 +167,7 @@ function onMiddle(event: MouseEvent, row: Row, index: number) {
   }
 }
 /** The page would start to scroll by itself. */
-const noAutoscroll = (event: MouseEvent) => event.button === 1 && props.middle && !(event.target as Element).closest("a[href]") && event.preventDefault()
+const noAutoscroll = (event: MouseEvent) => event.button === 1 && props.middleClick && !(event.target as Element).closest("a[href]") && event.preventDefault()
 
 /* From row to row; what is inside a row keeps its own keys. */
 function onListKeydown(event: KeyboardEvent) {
@@ -325,7 +325,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <template #leading>
             <slot name="leading" v-bind="rowScope(rows[index]!, index)">
             <span class="relative block" :class="numbered ? ui.number : ''">
-              <LpCover v-if="!numbered" :src="rows[index]!.track.cover" :seed="rows[index]!.track.album ?? rows[index]!.track.id" :class="[ui.cover, rows[index]!.track.unavailable ? 'opacity-45' : '']" data-part="cover" />
+              <LpCoverArt v-if="!numbered" :src="rows[index]!.track.cover" :seed="rows[index]!.track.album ?? rows[index]!.track.id" :class="[ui.cover, rows[index]!.track.unavailable ? 'opacity-45' : '']" data-part="cover" />
               <span v-else-if="!isCurrent(rows[index]!)" class="pointer-fine:group-hover/track:opacity-0">{{ index + 1 }}</span>
               <span
                 class="absolute inset-0 grid place-items-center rounded-control transition-opacity duration-(--duration-fast) motion-reduce:transition-none"

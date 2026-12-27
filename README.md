@@ -857,7 +857,7 @@ from the comment that opens the component.
 <summary><b>Music player</b> (10)</summary>
 
 - `LpChapterList`: The chapters of a podcast or an audiobook: press one to go to it.
-- `LpCover`: Artwork of a track, an album or a playlist: a square that keeps its place while the picture loads, and a drawn stand-in when there is none.
+- `LpCoverArt`: Artwork of a track, an album or a playlist: a square that keeps its place while the picture loads, and a drawn stand-in when there is none.
 - `LpLyrics`: Lyrics that follow the song.
 - `LpNowPlaying`: The whole player: artwork, what is playing, the transport, and beside it the queue, the lyrics or the chapters.
 - `LpPlayerBar`: The strip at the bottom of an app that plays music: what is on, where it is, and the transport.

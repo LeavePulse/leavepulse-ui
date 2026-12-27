@@ -10,15 +10,15 @@ export type PlayerButtonPart = "root" | "dot"
  * One button of a music player, by what it does, for a layout of your own.
  *
  *   <LpPlayerButton action="play" size="lg" />
- *   <LpPlayerButton action="forward" />            15 seconds on (the player's `skip`)
+ *   <LpPlayerButton action="forward" />            15 seconds on (the player's `skipSeconds`)
  *   <LpPlayerButton action="next"><MyIcon /></LpPlayerButton>
  *
  * - Its name, its pressed and disabled states and its key in the tip come
  *   with it; the slot swaps the icon alone.
- * - `look` is how it gives what it has: the volume over the button or in the
+ * - `variant` is how it gives what it has: the volume over the button or in the
  *   row, the speed as a menu or a press at a time, the queue in a popup, in a
- *   drawer or in the full view (see `PlayerLook`).
- * - `lyrics`, `queue` and `chapters` with the `view` look open in the
+ *   drawer or in the full view (see `PlayerVariant`).
+ * - `lyrics`, `queue` and `chapters` with the `view` variant open in the
  *   LpPlayerBar or LpNowPlaying they stand in, and say so (`view`).
  * - The `panel` slot is what a popup or a drawer holds, with the opening, the
  *   focus and the closing kept.
@@ -32,7 +32,7 @@ import { firstCombo, type PlayerHotkey } from "../composables/usePlayerHotkeys"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
 import PlayerGlyph, { type PlayerGlyphName } from "./PlayerGlyph.vue"
-import { tipOf, usePartScope, usePlace, type PlayerAction, type PlayerLook, type PlayerSlot } from "./playerParts"
+import { tipOf, usePartScope, usePlace, type PlayerAction, type PlayerVariant, type PlayerSlot } from "./playerParts"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
 import PlayGlyph from "./PlayGlyph.vue"
 import LpPlayerVolume from "./LpPlayerVolume.vue"
@@ -48,7 +48,7 @@ const props = withDefaults(
     player?: AudioPlayer
     size?: "md" | "lg"
     /** How it gives what it has; each action has its own usual one. */
-    look?: PlayerLook
+    variant?: PlayerVariant
     labels?: Partial<PlayerLabels>
     /** Classes for the parts: root, dot (under shuffle and repeat while they are on). */
     ui?: UiOverrides<PlayerButtonPart>
@@ -75,8 +75,8 @@ const none = computed(() => !player.entries.value.length)
 
 const VIEWS = new Set<PlayerAction>(["lyrics", "queue", "chapters"])
 const MODES = new Set<PlayerAction>(["shuffle", "repeat"])
-const look = computed<PlayerLook>(() => {
-  if (props.look) return props.look
+const variant = computed<PlayerVariant>(() => {
+  if (props.variant) return props.variant
   if (props.action === "repeat") return "button"
   // In a full view a list stands beside the cover; in a bar the queue is a glance over it; with neither around, a popup.
   if (VIEWS.has(props.action)) return place && (place.view.value !== null || props.action !== "queue") ? "view" : "popover"
@@ -111,7 +111,7 @@ const name = computed(() => {
       return { off: t.repeat, all: t.repeatAll, one: t.repeatOne }[player.repeat.value]
     case "back":
     case "forward":
-      return t[props.action].replace("{seconds}", String(player.skip))
+      return t[props.action].replace("{seconds}", String(player.skipSeconds))
     case "rate":
       return t.speed
     default:
@@ -136,9 +136,9 @@ function press() {
     case "next":
       return player.next()
     case "back":
-      return player.seekBy(-player.skip)
+      return player.seekBy(-player.skipSeconds)
     case "forward":
-      return player.seekBy(player.skip)
+      return player.seekBy(player.skipSeconds)
     case "shuffle":
       return player.setShuffle(!player.shuffle.value)
     case "repeat":
@@ -177,15 +177,15 @@ const shell = computed(() => ({
 </script>
 
 <template>
-  <LpPlayerVolume v-if="action === 'volume'" :player="player" :size="size" :look="look as 'popover'" :labels="labels" :ui="{ button: ui.root }" v-bind="$attrs">
+  <LpPlayerVolume v-if="action === 'volume'" :player="player" :size="size" :variant="variant as 'popover'" :labels="labels" :ui="{ button: ui.root }" v-bind="$attrs">
     <template v-if="slots.default" #icon><slot v-bind="scope" /></template>
     <template v-if="slots.panel" #panel="inside"><slot name="panel" v-bind="inside" /></template>
   </LpPlayerVolume>
-  <PlayerChoice v-else-if="action === 'rate' || (action === 'repeat' && look !== 'button')" :kind="action" :look="look" :scope="scope" :text="text" :label="name" :button-class="rootClass" :disabled="disabled" v-bind="rest">
+  <PlayerChoice v-else-if="action === 'rate' || (action === 'repeat' && variant !== 'button')" :kind="action" :variant="variant" :scope="scope" :text="text" :label="name" :button-class="rootClass" :disabled="disabled" v-bind="rest">
     <template v-if="slots.default || action === 'repeat'" #default><slot v-bind="scope"><PlayerGlyph :name="glyph" :size="px" /></slot></template>
     <template v-if="slots.panel" #panel="inside"><slot name="panel" v-bind="inside" /></template>
   </PlayerChoice>
-  <PlayerOpens v-else-if="VIEWS.has(action) && look !== 'view'" :view="action as 'queue'" :side="look === 'side'" :scope="scope" :text="text" :labels="labels" :button="shell" v-bind="rest">
+  <PlayerOpens v-else-if="VIEWS.has(action) && variant !== 'view'" :view="action as 'queue'" :side="variant === 'side'" :scope="scope" :text="text" :labels="labels" :button="shell" v-bind="rest">
     <slot v-bind="scope"><PlayerGlyph :name="glyph" :size="px" /></slot>
     <template v-if="slots.panel" #panel="inside"><slot name="panel" v-bind="inside" /></template>
   </PlayerOpens>
@@ -193,7 +193,7 @@ const shell = computed(() => ({
     <slot v-bind="scope">
       <PlayGlyph v-if="action === 'play'" :playing="player.showsPause.value" :size="large ? 26 : 17" />
       <Transition v-else v-bind="ICON_SWAP">
-        <PlayerGlyph :key="glyph" :name="glyph" :size="px" :seconds="player.skip" />
+        <PlayerGlyph :key="glyph" :name="glyph" :size="px" :seconds="player.skipSeconds" />
       </Transition>
     </slot>
     <span v-if="MODES.has(action)" :class="[ui.dot, active ? '' : 'scale-0']" data-part="dot" aria-hidden="true" />

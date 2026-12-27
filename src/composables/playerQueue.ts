@@ -35,7 +35,7 @@ export interface PlayerTrack {
   lyrics?: string | readonly LyricLine[]
   /** Named parts of a long recording (a podcast, an audiobook), in order. */
   chapters?: readonly PlayerChapter[]
-  /** Loudness for `<LpPlayerSeek look="wave">`: one byte per step, evenly over the track, as numbers or base64 (`audioLevels`). */
+  /** Loudness for `<LpPlayerSeek variant="wave">`: one byte per step, evenly over the track, as numbers or base64 (`audioLevels`). */
   levels?: Uint8Array | readonly number[] | string
   /** Cannot be played (gone, not in this region): shown dimmed and passed over. */
   unavailable?: boolean

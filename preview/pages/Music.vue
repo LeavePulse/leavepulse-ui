@@ -4,7 +4,7 @@
  * in, side by side, on players that make no sound.
  */
 import { computed, onBeforeUnmount, ref } from "vue"
-import { LpBottomNav, LpButton, LpCover, LpIcon, LpLyrics, LpNowPlaying, LpPlayerBar, LpSegmented, LpTrackList, useAudioPlayer, useToast, type AudioPlayer, type PlayerTrack } from "../../src"
+import { LpBottomNav, LpButton, LpCoverArt, LpIcon, LpLyrics, LpNowPlaying, LpPlayerBar, LpSegmented, LpTrackList, useAudioPlayer, useToast, type AudioPlayer, type PlayerTrack } from "../../src"
 import { ALBUM, EPISODE, like, liked, RADIO, soundOf } from "../playground/support/music"
 import { staged, type Scene } from "../playground/support/music-stage"
 import Depths from "./music/Depths.vue"
@@ -33,7 +33,7 @@ const BARS: { name: string; player: AudioPlayer }[] = [
   { name: "Refused by the browser", player: hold("blocked", ALBUM) },
   { name: "No network", player: hold("offline", ALBUM, 30) },
   { name: "A track that will not play", player: hold("error", [ALBUM[2]!]) },
-  { name: "Nothing chosen (always)", player: hold("empty") },
+  { name: "Nothing chosen (show-empty)", player: hold("empty") },
 ]
 const full = hold("playing", ALBUM, 38)
 const cover = hold("playing", ALBUM, 38)
@@ -121,13 +121,13 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
       <h2 class="text-lg font-semibold text-ink">The bar in each state</h2>
       <div v-for="bar in BARS" :key="bar.name" class="flex flex-col gap-1.5">
         <p class="text-sm text-muted">{{ bar.name }}</p>
-        <LpPlayerBar :player="bar.player" always position="static" class="rounded-card shadow-none" />
+        <LpPlayerBar :player="bar.player" show-empty position="static" class="rounded-card shadow-none" />
       </div>
     </section>
 
     <section class="flex flex-col gap-4 max-sm:hidden" data-shot="wide">
       <h2 class="text-lg font-semibold text-ink">Full view, wide</h2>
-      <div class="h-[44rem]"><LpNowPlaying :player="full" view="lyrics" backdrop source="Small Hours" /></div>
+      <div class="h-[44rem]"><LpNowPlaying :player="full" view="lyrics" backdrop playing-from="Small Hours" /></div>
     </section>
 
     <section class="flex flex-col gap-4" data-shot="phones">
@@ -150,8 +150,8 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
     <section class="flex flex-col gap-3" data-shot="covers">
       <h2 class="text-lg font-semibold text-ink">Covers</h2>
       <div class="flex flex-wrap gap-4">
-        <LpCover v-for="t in ALBUM" :key="t.id" :src="t.cover" :seed="t.album" class="size-24" />
-        <LpCover v-for="seed in ['One', 'Two', 'Three', 'Four']" :key="seed" :seed="seed" class="size-24" />
+        <LpCoverArt v-for="t in ALBUM" :key="t.id" :src="t.cover" :seed="t.album" class="size-24" />
+        <LpCoverArt v-for="seed in ['One', 'Two', 'Three', 'Four']" :key="seed" :seed="seed" class="size-24" />
       </div>
     </section>
 

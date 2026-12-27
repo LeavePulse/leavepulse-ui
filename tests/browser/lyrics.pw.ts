@@ -46,12 +46,12 @@ test("the letters of a held word swell over their own places; nothing changes it
   await expect(page.locator("[data-letter]")).toHaveCount(0)
 })
 
-test("a line that knows only its own time is not cut into words, unless a guess is asked for", async ({ page }) => {
+test("a line that knows only its own time is not cut into words, unless an estimate is asked for", async ({ page }) => {
   await open(page)
   await at(page, 8.5)
   await expect(lit(page)).toHaveText("Whole line")
   await expect(lit(page).locator("[data-word]")).toHaveCount(0)
-  await open(page, "guess")
+  await open(page, "estimate")
   await expect(page.locator("[data-part=line]", { hasText: "Whole line" }).locator("[data-word]")).toHaveCount(2)
 })
 

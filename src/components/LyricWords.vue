@@ -18,7 +18,7 @@ const props = defineProps<{
   /** The line is being sung. */
   lit: boolean
   /** `letter` also moves the letters of a word that is held. */
-  look: "word" | "letter"
+  variant: "word" | "letter"
   onFrame: UseLyrics["onFrame"]
   /** Colour and nothing else. */
   calm: boolean
@@ -40,7 +40,7 @@ let drawn: Drawn[] = []
 
 function collect() {
   drop()
-  drawn = [...(root.value?.querySelectorAll<HTMLElement>("[data-word]") ?? [])].map((el, i) => ({ el, text: el.firstChild as Text, state: "ahead", rtl: false, hold: props.look === "letter" && !props.calm && props.words[i] ? holdOf(props.words[i]) : 0 }))
+  drawn = [...(root.value?.querySelectorAll<HTMLElement>("[data-word]") ?? [])].map((el, i) => ({ el, text: el.firstChild as Text, state: "ahead", rtl: false, hold: props.variant === "letter" && !props.calm && props.words[i] ? holdOf(props.words[i]) : 0 }))
 }
 function drop() {
   for (const word of drawn) unletter(word)
@@ -117,7 +117,7 @@ function follow() {
 }
 onMounted(() => {
   watch(
-    () => [props.words, props.look, props.calm, props.onFrame] as const,
+    () => [props.words, props.variant, props.calm, props.onFrame] as const,
     () => {
       collect()
       follow()

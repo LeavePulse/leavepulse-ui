@@ -15,18 +15,18 @@ const SONG = `<?xml version="1.0"?>
 describe("TTML", () => {
   const [one, two, all] = parseTtml(SONG)
   test("words, syllables and their times", () => {
-    expect(one).toMatchObject({ text: "Every word", time: 1, end: 4.5, voice: "Ada" })
+    expect(one).toMatchObject({ text: "Every word", start: 1, end: 4.5, voice: "Ada" })
     expect(one!.words!.map((w) => [w.text, w.start, w.end])).toEqual([["Every", 1, 2], ["word", 2, 4]])
     expect(one!.words![0]!.syllables).toHaveLength(2)
   })
   test("backing, translations and another alphabet stand beside the line", () => {
-    expect(one!.backing).toMatchObject([{ text: "oh yes", time: 3.5, end: 5 }])
+    expect(one!.backing).toMatchObject([{ text: "oh yes", start: 3.5, end: 5 }])
     expect(one!.translations).toEqual({ en: "All words" })
     expect(one!.roman).toBe("evri")
     expect(two!.translations).toEqual({ de: "Zwei & drei" })
   })
   test("a line without words, voices by id, a group without a side; markup stays text", () => {
-    expect(two).toMatchObject({ text: "Two <b> three", time: 6, end: 8, voice: "v2" })
+    expect(two).toMatchObject({ text: "Two <b> three", start: 6, end: 8, voice: "v2" })
     expect(two!.words).toBeUndefined()
     expect(all!.voice).toBeUndefined()
   })

@@ -1,8 +1,8 @@
 <script lang="ts">
 export default { inheritAttrs: false }
 
-/** The cover's parts, for its `ui` prop, `lpConfig({ ui: { cover } })` and `[data-part]` CSS. */
-export type CoverPart = "root" | "image" | "fallback"
+/** The cover's parts, for its `ui` prop, `lpConfig({ ui: { coverArt } })` and `[data-part]` CSS. */
+export type CoverArtPart = "root" | "image" | "fallback"
 </script>
 
 <script setup lang="ts">
@@ -10,7 +10,7 @@ export type CoverPart = "root" | "image" | "fallback"
  * Artwork of a track, an album or a playlist: a square that keeps its place
  * while the picture loads, and a drawn stand-in when there is none.
  *
- *   <LpCover :src="track.cover" :seed="track.album" class="size-12" />
+ *   <LpCoverArt :src="track.cover" :seed="track.album" class="size-12" />
  *
  * - It fills the width it is given; size it with a class.
  * - Without a picture (or with one that failed) it is a flat tint with a
@@ -34,7 +34,7 @@ const props = withDefaults(
     /** What the stand-in's colour comes from: an album's name or id. */
     seed?: string
     /** Classes for the parts: root (the square), image, fallback (the drawn stand-in). */
-    ui?: UiOverrides<CoverPart>
+    ui?: UiOverrides<CoverArtPart>
   }>(),
   { alt: "", seed: "" },
 )
@@ -88,8 +88,8 @@ const tint = computed(() => ({
   color: `color-mix(in oklab, hsl(${hue.value} 50% 50%) 55%, var(--color-ink))`,
 }))
 
-const ui = useUi<CoverPart>(
-  "cover",
+const ui = useUi<CoverArtPart>(
+  "coverArt",
   () => ({
     root: "relative block aspect-square shrink-0 overflow-hidden rounded-control bg-surface-soft",
     image: "absolute inset-0 size-full object-cover transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
@@ -101,7 +101,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <span :class="rootClass" v-bind="rest" data-lp-cover data-part="root" :role="alt && !shown ? 'img' : undefined" :aria-label="alt && !shown ? alt : undefined">
+  <span :class="rootClass" v-bind="rest" data-lp-cover-art data-part="root" :role="alt && !shown ? 'img' : undefined" :aria-label="alt && !shown ? alt : undefined">
     <span v-if="!shown || !loaded" :class="ui.fallback" :style="tint" data-part="fallback" aria-hidden="true">
       <slot :name="shown ? 'loading' : 'fallback'" :seed="seed" :tint="tint">
         <svg viewBox="0 0 48 48" class="size-full" fill="none" stroke="currentColor">

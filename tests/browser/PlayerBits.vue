@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, reactive, ref } from "vue"
-import { LpAppShell, LpButton, LpChapterList, LpCover, LpLyrics, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpTrackList, type AudioPlayer, type PlayerTrack } from "../../src"
+import { LpAppShell, LpButton, LpChapterList, LpCoverArt, LpLyrics, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpTrackList, type AudioPlayer, type PlayerTrack } from "../../src"
 import { staged, type Scene } from "../../preview/playground/support/music-stage"
 import { ALBUM, EPISODE, RADIO } from "../../preview/playground/support/music"
 
@@ -25,7 +25,7 @@ const menus = query.has("menu") ? { player: false as const, seek: (items: { labe
 const linkOf = (track: PlayerTrack) => `#${track.id}`
 /** `&slot=name` fills that one slot of the component `&of=` names. */
 const slot = query.get("slot") ?? ""
-const PARTS = { bar: LpPlayerBar, full: LpNowPlaying, list: LpTrackList, lyrics: LpLyrics, chapters: LpChapterList, cover: LpCover }
+const PARTS = { bar: LpPlayerBar, full: LpNowPlaying, list: LpTrackList, lyrics: LpLyrics, chapters: LpChapterList, cover: LpCoverArt }
 const of = (query.get("of") ?? "bar") as keyof typeof PARTS
 const slotted = PARTS[of]
 const given = JSON.parse(query.get("props") ?? "{}")
@@ -56,9 +56,9 @@ const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" 
     <p data-testid="order">{{ order }}</p>
   </div>
   <div v-else-if="part === 'looks'" class="flex flex-col gap-24 p-4 pt-60">
-    <LpPlayerControls v-for="look in ['popover', 'row', 'slide', 'button'] as const" :key="look" :data-testid="look" :player="player" :items="['shuffle', { action: 'volume', look }, 'next']" />
-    <LpPlayerControls data-testid="others" :player="player" :items="[{ action: 'rate', look: 'button' }, 'rate', { action: 'repeat', look: 'popover' }, { action: 'queue', look: 'side' }, { action: 'lyrics', look: 'popover' }]" />
-    <LpPlayerControls data-testid="rows" :player="player" :items="[{ action: 'rate', look: 'row' }, { action: 'repeat', look: 'row' }]" />
+    <LpPlayerControls v-for="variant in ['popover', 'row', 'slide', 'button'] as const" :key="variant" :data-testid="variant" :player="player" :items="['shuffle', { action: 'volume', variant }, 'next']" />
+    <LpPlayerControls data-testid="others" :player="player" :items="[{ action: 'rate', variant: 'button' }, 'rate', { action: 'repeat', variant: 'popover' }, { action: 'queue', variant: 'side' }, { action: 'lyrics', variant: 'popover' }]" />
+    <LpPlayerControls data-testid="rows" :player="player" :items="[{ action: 'rate', variant: 'row' }, { action: 'repeat', variant: 'row' }]" />
   </div>
   <div v-else-if="part === 'slot'" :class="of === 'full' ? 'h-dvh' : 'p-4 pt-60'">
     <component :is="slotted" v-bind="{ ...(of === 'cover' ? {} : { player }), ...(of === 'list' && !given.queue ? { tracks: list } : {}), ...given }">
