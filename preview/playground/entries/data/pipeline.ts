@@ -6,7 +6,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Pipeline",
   description:
-    "A run of jobs and the state each is in: pending, running, success, failed, skipped, cancelled.\n\n- Durations come from `duration` or from `startedAt`/`finishedAt`; a running step's clock ticks on its own, paused while the tab is hidden.\n- The line fills behind passed steps and breaks where the run stopped; a running step sends a light along it.\n- Layouts: vertical (default) folds sub-steps and a `detail` slot under a step and opens failed or running ones by itself; horizontal is a strip; compact turns it into marks with tooltips.\n- `follow` keeps the current step in view.\n- Not LpStepper: that is a wizard with one current step, this is a monitor where every step has its own state. LpStepMark is the glyph on its own.",
+    "A run of jobs and the state each is in: pending, running, success, failed, skipped, cancelled.\n\n- Durations come from `duration` or from `startedAt`/`finishedAt`; a running step's clock ticks on its own, paused while the tab is hidden.\n- The line fills behind passed steps and breaks where the run stopped; a running step sends a light along it.\n- Layouts: vertical (default) folds sub-steps and a `detail` slot under a step and opens failed or running ones by itself; horizontal is a strip, each description in a narrow column under its state; compact turns it into marks with tooltips.\n- `follow` keeps the current step in view.\n- Not LpStepper: that is a wizard with one current step, this is a monitor where every step has its own state. LpStepMark is the glyph on its own.",
   components: { LpPipeline, LpButton, LpSwitch, LpSegmented, LpBadge, LpStepMark },
   state: () => {
     const s = reactive({

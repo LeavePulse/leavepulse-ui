@@ -75,7 +75,8 @@ const props = withDefaults(
     /**
      * `vertical` (default) is the job list: room for descriptions, durations
      * and folded sub-steps. `horizontal` is the strip across a card or a
-     * header, where the run is read at a glance.
+     * header, where the run is read at a glance: a step's description goes
+     * under its state, wrapped in a narrow column.
      */
     orientation?: "horizontal" | "vertical"
     /**
@@ -269,7 +270,7 @@ const ui = useUi<PipelinePart>(
       : `flex w-full min-w-0 items-start overflow-x-auto ${props.compact ? "gap-1.5 py-1" : "gap-3 pb-1"}`,
     step: vertical.value
       ? "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3"
-      : "flex min-w-0 flex-1 items-start last:flex-none " + (props.compact ? "min-w-6 gap-1.5" : "min-w-28 gap-3"),
+      : "flex min-w-0 flex-1 items-start last:flex-none " + (props.compact ? "min-w-6 gap-1.5" : props.steps.some((s) => s.description) ? "min-w-48 gap-3" : "min-w-28 gap-3"),
     rail: "flex flex-col items-center",
     mark: vertical.value ? (props.compact ? "mt-0.5" : "mt-px") : "",
     connector: vertical.value ? "my-1 min-h-3" : `min-w-4 self-start ${props.compact ? "mt-[7px]" : "mt-[11px]"}`,
@@ -280,7 +281,7 @@ const ui = useUi<PipelinePart>(
     label: vertical.value
       ? `truncate transition-colors duration-(--duration-medium) ${props.compact ? "text-xs" : "text-sm"}`
       : "truncate text-sm transition-colors duration-(--duration-medium)",
-    description: "text-xs text-muted [overflow-wrap:anywhere]",
+    description: `text-xs text-muted [overflow-wrap:anywhere] ${vertical.value ? "" : "mt-0.5 max-w-56"}`,
     meta: vertical.value
       ? "flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums"
       : "flex h-4 items-center gap-1.5 font-mono text-[11px] tabular-nums",
@@ -467,6 +468,7 @@ const host = useMenuHost<number>(
                 </LpShift>
                 <span v-if="progressText(step)" :class="ui.progress || undefined" data-part="progress">· {{ progressText(step) }}</span>
               </span>
+              <span v-if="step.description" :class="ui.description" data-part="description">{{ step.description }}</span>
             </span>
           </template>
           <StepConnector
