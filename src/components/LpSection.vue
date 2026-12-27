@@ -3,14 +3,14 @@
 export default { inheritAttrs: false }
 
 /** The section's parts, for its `ui` prop, `lpConfig({ ui: { section } })` and `[data-part]` CSS. */
-export type SectionPart = "root" | "title" | "description" | "actions" | "count"
+export type SectionPart = "root" | "title" | "description" | "actions" | "count" | "body"
 </script>
 
 <script setup lang="ts">
 /*
- * A section heading with no default slot: a title, an optional line under
- * it and actions on the right; the section's content goes after it, not
- * inside.
+ * A section heading: a title, an optional line under it and actions on the
+ * right. The section's content usually goes after it; put inside, in the
+ * default slot, it takes the full width under the heading.
  *
  *   <LpSection title="Recent invoices">
  *     <template #actions><LpButton size="sm">Export</LpButton></template>
@@ -40,6 +40,7 @@ import { computed } from "vue"
 import { tv, type VariantProps } from "tailwind-variants"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { warnUnknownSlots } from "../composables/devWarn"
 import LpIcon from "./LpIcon.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 
@@ -120,6 +121,8 @@ const props = withDefaults(
  * back to hand-writing the block the component exists to standardise.
  */
 const slots = defineSlots<{
+  /** The section's content, full width under the heading, for a section kept as one element. */
+  default?: () => unknown
   /** Title markup, when a plain string is not enough. */
   title?: () => unknown
   /** Description markup, when a plain string is not enough. */
@@ -129,6 +132,8 @@ const slots = defineSlots<{
   /** Extra content beside the title: a badge, a count, a status dot. */
   meta?: () => unknown
 }>()
+
+warnUnknownSlots("LpSection", slots, ["default", "title", "description", "actions", "meta"])
 
 // Either form counts as "described": the actions align against a two-line
 // block whether the second line came from the prop or the slot.
@@ -145,6 +150,7 @@ const ui = useUi<SectionPart>(
     description: classes.value.description(),
     actions: classes.value.actions(),
     count: classes.value.count(),
+    body: "min-w-0 basis-full",
   }),
   () => props.ui,
 )
@@ -185,6 +191,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
     <div v-if="$slots.actions" :class="ui.actions" data-part="actions">
       <slot name="actions" />
+    </div>
+
+    <div v-if="$slots.default" :class="ui.body" data-part="body">
+      <slot />
     </div>
   </div>
 </template>

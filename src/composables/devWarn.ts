@@ -17,3 +17,15 @@ export function isDev(): boolean {
 export function devWarn(message: string): void {
   if (isDev()) console.warn(`[@leavepulse/ui] ${message}`)
 }
+
+/**
+ * Says so when a component was handed content for a slot it does not draw: Vue
+ * drops it without a word, and the content is simply missing from the page.
+ */
+export function warnUnknownSlots(component: string, slots: object, known: readonly string[]): void {
+  if (!isDev()) return
+  for (const name of Object.keys(slots)) {
+    if (known.includes(name) || name.startsWith("_") || name.startsWith("$")) continue
+    devWarn(`${component} has no slot "${name}", so what was passed to it is not drawn. Its slots: ${known.join(", ")}.`)
+  }
+}
