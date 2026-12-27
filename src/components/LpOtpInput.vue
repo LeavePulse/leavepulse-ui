@@ -10,6 +10,8 @@ export type OtpInputLabels = {
   verified: string
   /** Announced when the code is refused, as the digits drain out. */
   rejected: string
+  /** One cell's accessible name: {n} is its place, {total} the length. */
+  cell: string
 }
 
 /** The one-time code field's parts, for its `ui` prop, `lpConfig({ ui: { otpInput } })` and `[data-part]` CSS. */
@@ -58,7 +60,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { codeFromText, groupBreaks, joinCells, splitCode, upperCells, type OtpCells } from "./otp"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
-import { joinMenus, useMenuItems } from "./menuItems"
+import { fillLabel, joinMenus, useMenuItems } from "./menuItems"
 
 const props = withDefaults(
   defineProps<{
@@ -67,6 +69,12 @@ const props = withDefaults(
     /** Number of cells. */
     length?: number
     disabled?: boolean
+    /** The code's name, shown above the cells as LpInput's label is. Without it name the code with `aria-label` or an LpFormField. */
+    label?: string
+    /** A line under the cells: where the code was sent, how long it lives. */
+    hint?: string
+    /** Marks the label and the cells as required. */
+    required?: boolean
     /** Mask entered characters (•) — for sensitive codes. */
     mask?: boolean
     /** Allow letters too (backup codes). Default: digits only (TOTP). */
@@ -160,7 +168,12 @@ const cells = computed<string[]>({
   },
 })
 
-const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid,
+const { field, wrapper, ownAttrs } = useOwnField(() => ({
+  label: props.label,
+  hint: props.hint,
+  error: props.error,
+  required: props.required,
+  invalid: props.invalid,
   disabled: props.disabled,
 }))
 
@@ -227,7 +240,7 @@ const cellSize = {
   lg: "max-w-13 text-xl",
 }
 
-const labels = useLabels<OtpInputLabels>("otpInput", { verified: "Verified", rejected: "Wrong code" }, () => props.labels)
+const labels = useLabels<OtpInputLabels>("otpInput", { verified: "Verified", rejected: "Wrong code", cell: "pin input {n} of {total}" }, () => props.labels)
 const live = useAnnounce()
 const sound = useSound()
 const gooId = `lp-otp-goo-${useId()}`
@@ -400,6 +413,8 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
     :disabled="field.disabled"
     :required="field.required"
     otp
+    role="group"
+    :aria-labelledby="rest['aria-label'] ? undefined : field.labelId"
     :class="[rootClass, 'lp-otp', { 'lp-otp--drain': phase === 'drain', 'lp-otp--shiver': phase === 'shiver' }]"
     :style="{ '--lp-otp-n': Math.max(1, length - 1) }"
     v-bind="rest"
@@ -425,6 +440,7 @@ const tinted = computed(() => phase.value === "tint" || fusing.value)
         <PinInputInput
           :index="i - 1"
           :id="i === 1 ? field.id : undefined"
+          :aria-label="fillLabel(labels.cell, { n: i, total: length })"
           :aria-invalid="invalid || undefined"
           :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
           :autocapitalize="upper ? 'characters' : 'none'"

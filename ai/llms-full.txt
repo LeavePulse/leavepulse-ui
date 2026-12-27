@@ -7284,6 +7284,9 @@ Props:
 - modelValue?: string — The code as one string, e.g. "123456". Bind with v-model.
 - length?: number = 6 — Number of cells.
 - disabled?: boolean
+- label?: string — The code's name, shown above the cells as LpInput's label is. Without it name the code with `aria-label` or an LpFormField.
+- hint?: string — A line under the cells: where the code was sent, how long it lives.
+- required?: boolean — Marks the label and the cells as required.
 - mask?: boolean — Mask entered characters (•) — for sensitive codes.
 - alphanumeric?: boolean = false — Allow letters too (backup codes). Default: digits only (TOTP).
 - uppercase?: boolean = undefined — Turn typed letters into capitals, and open a phone's keyboard in capitals. Default: on with `alphanumeric`, where codes are printed in capitals and compared without regard to case; pass `false` for a case-sensitive code.
@@ -7304,7 +7307,7 @@ Parts (`ui` prop, lpConfig({ ui: { otpInput } }), [data-part]): root, cell, inpu
 Example (OtpInput):
 ```vue
 <div class="flex flex-col gap-3">
-  <LpOtpInput v-model="code" v-model:status="status" :group="3" @complete="done = $event; status = $event === '123456' ? 'success' : 'error'" />
+  <LpOtpInput v-model="code" v-model:status="status" label="Code from the app" hint="It changes every 30 seconds" :group="3" @complete="done = $event; status = $event === '123456' ? 'success' : 'error'" />
   <p class="text-xs text-muted">Code: {{ code || "—" }}</p>
   <p v-if="done" class="text-xs text-action">Completed: {{ done }} <button v-if="status === 'success'" type="button" class="underline" @click="status = 'idle'; code = ''">again</button></p>
   <div class="w-[300px] rounded-control border border-dashed border-line p-2">

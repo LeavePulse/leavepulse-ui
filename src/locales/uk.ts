@@ -388,7 +388,7 @@ export const uk: KitLabels = {
   imageAccordion: { openImage: "Відкрити зображення в новій вкладці", copyAddress: "Копіювати адресу зображення" },
   timeScrubber: { name: "Час", now: "Зараз", roundHour: "Округлити до години", hourEarlier: "На годину раніше", hourLater: "На годину пізніше" },
   contextMeter: { title: "Контекст", of: "з {limit} токенів", reading: "{used} з {limit} токенів ({percent})", copy: "Копіювати розподіл" },
-  otpInput: { verified: "Підтверджено", rejected: "Невірний код" },
+  otpInput: { verified: "Підтверджено", rejected: "Невірний код", cell: "символ {n} з {total}" },
   waveform: { position: "{time} з {total}", seek: "Позиція" },
   emojiPicker: {
     search: "Пошук емодзі",

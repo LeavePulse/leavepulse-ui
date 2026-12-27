@@ -78,7 +78,7 @@ export const pl: KitLabels = {
   imageAccordion: { openImage: "Otwórz obraz w nowej karcie", copyAddress: "Kopiuj adres obrazu" },
   timeScrubber: { name: "Godzina", now: "Teraz", roundHour: "Zaokrąglij do pełnej godziny", hourEarlier: "Godzinę wcześniej", hourLater: "Godzinę później" },
   contextMeter: { title: "Kontekst", of: "z {limit} tokenów", reading: "{used} z {limit} tokenów ({percent})", copy: "Kopiuj podział" },
-  otpInput: { verified: "Zweryfikowano", rejected: "Błędny kod" },
+  otpInput: { verified: "Zweryfikowano", rejected: "Błędny kod", cell: "znak {n} z {total}" },
   waveform: { position: "{time} z {total}", seek: "Pozycja" },
   emojiPicker: {
     search: "Szukaj emoji",

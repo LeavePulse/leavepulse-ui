@@ -13848,6 +13848,24 @@
     "required": false
    },
    {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The code's name, shown above the cells as LpInput's label is. Without it name the code with `aria-label` or an LpFormField."
+   },
+   {
+    "name": "hint",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A line under the cells: where the code was sent, how long it lives."
+   },
+   {
+    "name": "required",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Marks the label and the cells as required."
+   },
+   {
     "name": "mask",
     "type": "boolean | undefined",
     "required": false,

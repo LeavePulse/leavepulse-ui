@@ -79,7 +79,7 @@ export const ru: KitLabels = {
   imageAccordion: { openImage: "Открыть изображение в новой вкладке", copyAddress: "Копировать адрес изображения" },
   timeScrubber: { name: "Время", now: "Сейчас", roundHour: "Округлить до часа", hourEarlier: "На час раньше", hourLater: "На час позже" },
   contextMeter: { title: "Контекст", of: "из {limit} токенов", reading: "{used} из {limit} токенов ({percent})", copy: "Копировать разбивку" },
-  otpInput: { verified: "Подтверждено", rejected: "Неверный код" },
+  otpInput: { verified: "Подтверждено", rejected: "Неверный код", cell: "символ {n} из {total}" },
   waveform: { position: "{time} из {total}", seek: "Позиция" },
   emojiPicker: {
     search: "Поиск эмодзи",
