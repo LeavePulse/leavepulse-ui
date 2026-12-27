@@ -21,6 +21,13 @@ entry is deleted, not ticked: the commit says what changed.
   `window.print()` itself.** `beforeprint` then runs in the same task as the
   layout for paper, before Vue has drawn the bars at their height. Lines and
   areas are covered by CSS, the browser's own Print and a tool's PDF are fine.
+- **Two browser tests fail on 0.135.1 as released** (seen with no change of
+  ours in the tree): `virtualRows.pw.ts` "the focused row stays drawn" in
+  Chromium (after the wheel, an arrow key moves the focus to `srv-2` but does
+  not scroll it into view) and `overlayHistory.pw.ts` "Back pressed while the
+  engine's own step is on its way" in WebKit, and in Chromium on a busy machine
+  (Back lands on the first page, not the other one). Each is either a race in
+  the test or a real one in the list and the history engine.
 
 ## Ideas
 
