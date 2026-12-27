@@ -231,7 +231,9 @@ const ui = useUi<FilterBarPart>(
   () => ({
     root: "flex min-w-0 flex-col",
     strip: "flex min-w-0 flex-wrap items-center gap-2",
-    search: "min-w-48 max-w-sm flex-1",
+    // On a phone a search with several buttons after it takes a row of its own,
+    // so they share the next one instead of the last being left there alone.
+    search: `min-w-48 max-w-sm flex-1 ${inline.value.length + (rest.value.length ? 1 : 0) > 1 ? "max-sm:max-w-none max-sm:basis-full" : ""}`,
     chips: "flex min-w-0 flex-wrap items-center gap-1.5 pt-2",
     chip: "",
     end: "ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-2 max-sm:ml-0",
