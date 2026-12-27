@@ -76,7 +76,7 @@ const props = withDefaults(
     variant?: "solid" | "action" | "outline" | "soft" | "ghost" | "muted"
     /**
      * Visible text beside the icon. Without it the button is a square icon
-     * button and the tip names it.
+     * button and the tip names it; with it the tip only says how the copy went.
      */
     label?: string
     /** A toast on success too, for a copy whose button is about to leave the screen (a menu, a closing dialog). */
@@ -196,7 +196,7 @@ const ui = useUi<CopyButtonPart>(
 </script>
 
 <template>
-  <LpTooltip :content="tip" :label="!label" :side="side">
+  <LpTooltip :content="tip" :label="!label" :side="side" :disabled="!!label && state === 'idle'">
     <LpButton
       ref="button"
       data-lp-copy-button
