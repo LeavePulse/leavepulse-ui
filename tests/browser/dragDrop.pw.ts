@@ -111,10 +111,27 @@ test("a board that renders after mounting (behind a loader) still drags", async 
 test("a dropped item eases into its new place instead of jumping", async ({ page }) => {
   await page.goto(URL)
   await drag(page, item(page, "u1"), page.getByTestId("zone-b"), async () => {
+    // Watched by the page itself, frame by frame: a look from outside can come after the whole glide.
+    await page.evaluate(() => {
+      const frames: { x: number; y: number; moving: boolean }[] = []
+      Object.assign(window, { frames })
+      const look = () => {
+        const el = document.querySelector('[data-testid="zone-b"] [data-drag-key="u1"]')
+        if (el) {
+          const { x, y } = el.getBoundingClientRect()
+          frames.push({ x, y, moving: el.getAnimations().length > 0 })
+        }
+        if (!frames.length || frames.at(-1)!.moving) requestAnimationFrame(look)
+      }
+      requestAnimationFrame(look)
+    })
     await page.mouse.up()
-    await expect.poll(() => item(page, "u1").evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0)
   })
-  await expect.poll(() => item(page, "u1").evaluate((el) => el.getAnimations().length)).toBe(0)
+  const frames = () => page.evaluate(() => (window as never as { frames: { x: number; y: number; moving: boolean }[] }).frames)
+  await expect.poll(async () => (await frames()).at(-1)?.moving).toBe(false)
+  const [first, last] = [(await frames())[0]!, (await frames()).at(-1)!]
+  expect(first.moving).toBe(true)
+  expect(Math.hypot(first.x - last.x, first.y - last.y)).toBeGreaterThan(5)
 })
 
 test("under reduced motion the drop lands without animation", async ({ page }) => {
