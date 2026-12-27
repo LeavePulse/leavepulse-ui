@@ -1,6 +1,7 @@
 import { computed, type ComputedRef } from "vue"
 import { useLook } from "../looks/look"
 import { useLpConfig } from "./useLpConfig"
+import { markAll } from "./classMarks"
 import { mergeClass } from "./useMergedClass"
 
 /*
@@ -20,6 +21,10 @@ import { mergeClass } from "./useMergedClass"
  * `data-lp-*` marker), so plain CSS reaches it too:
  *
  *   [data-lp-modal] [data-part="header"] { border-bottom: 1px solid … }
+ *
+ * What the template adds for a state (active, invalid) stands between the look
+ * and the config, so 2 and 3 win over it too: the string says which classes
+ * are the app's (useMergedClass.ts), and `partClass` puts them last.
  *
  * The consumer's `class` still goes on the root and wins over all of it, as it
  * always has: `ui.root` is for the app's defaults, `class` for this one place.
@@ -58,7 +63,9 @@ export function useUi<Part extends string>(
     const mine = instance()
     const out = {} as Record<Part, string>
     for (const part of Object.keys(base) as Part[]) {
-      out[part] = mergeClass(base[part], fromLook?.[part], fromConfig?.[part], mine?.[part])
+      // The instance's is marked already, where the app wrote it (kitComponent.ts).
+      const configured = fromConfig?.[part]
+      out[part] = mergeClass(base[part], fromLook?.[part], configured && markAll(configured), mine?.[part])
     }
     return out
   })

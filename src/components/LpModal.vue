@@ -28,6 +28,7 @@ export type ModalLabels = {
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { useSound } from "../sound/useSound"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { isElement } from "../composables/realm"
 import {
@@ -345,6 +346,7 @@ const ui = useUi<ModalPart>(
 )
 /* The consumer's class wins over everything on the panel; other attributes land there too. */
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const panelAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
@@ -357,7 +359,7 @@ const panelClass = computed(() =>
     frosted.value ? (layer.value.nested ? "lp-glass-overlay lp-glass-overlay--nested" : "lp-glass-overlay") : "bg-surface-raised",
     widthClass.value,
     tweening.value ? "transition-[height] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none" : "",
-    attrs.class as string | undefined,
+    givenClass(),
   ),
 )
 

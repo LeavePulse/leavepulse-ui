@@ -14,6 +14,7 @@ export type AutocompletePart = "panel" | "list" | "option" | "empty"
 
 <script setup lang="ts">
 import FieldWrapper from "./FieldWrapper.vue"
+import { useGivenClass } from "../composables/classMarks"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import IconCloseButton from "./IconCloseButton.vue"
 import { CONTROL_SIZE } from "./controlSize"
@@ -144,6 +145,7 @@ const inputAttrs = computed(() => {
 })
 
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid || isInvalid(props.modelValue), disabled: props.disabled }))
 const isInvalidState = computed(() => field.value.invalid)
 const labels = useLabels<AutocompleteLabels>(
@@ -312,7 +314,7 @@ const ui = useUi<AutocompletePart>(
     :reset-search-term-on-blur="false"
     :reset-search-term-on-select="false"
     :disabled="field.disabled"
-    :class="['relative', ownAttrs() ? attrs.class : undefined]"
+    :class="['relative', ownAttrs() ? givenClass() : undefined]"
     :style="ownAttrs() ? (attrs.style as never) : undefined"
     @update:open="onOpenChange"
   >

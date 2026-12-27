@@ -18,6 +18,7 @@ import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
 import type { DraftsConfig } from "./draftStorage"
 import type { NativeMenuPolicy } from "./menuRoot"
 import type { TimeConfig } from "./useTimeConfig"
+import type { ComponentDefaults } from "../component-defaults"
 import { useMotionSetting, type MotionSetting } from "./motionLevel"
 
 /*
@@ -90,6 +91,13 @@ export interface LpConfig {
    * app's rail is not headed by an empty band.
    */
   app?: AppIdentity
+  /**
+   * Props a component takes when they are not written on it: `{ button: {
+   * size: "sm" }, badge: { menu: false } }`. Keys as in `ui`. A prop on the
+   * component wins, then the nearest LpConfigProvider, then the app. The
+   * buttons and fields the kit draws inside its own components keep theirs.
+   */
+  defaults?: ComponentDefaults
   /**
    * How much moves, for the whole document: "system" (default), "full",
    * "calm", "off", or `{ level, speed }`, where `speed: 2` is twice as fast.
@@ -167,6 +175,14 @@ export function useDocumentConfig(config: () => LpConfig | undefined): void {
   onScopeDispose(() => setText(outer))
 }
 
+/** Prop defaults, the inner winning per prop. */
+function mergeDefaults(outer: ComponentDefaults | undefined, inner: ComponentDefaults | undefined): ComponentDefaults | undefined {
+  if (!outer || !inner) return inner ?? outer
+  const out: Record<string, object | undefined> = { ...outer }
+  for (const [name, props] of Object.entries(inner)) out[name] = { ...out[name], ...props }
+  return out as ComponentDefaults
+}
+
 /*
  * A nested config refines the one above it rather than replacing it: an app's
  * own labels must not drop the link component a framework plugin provided.
@@ -192,6 +208,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     time: outer.time || inner.time ? { ...outer.time, ...inner.time } : undefined,
     app: outer.app || inner.app ? { ...outer.app, ...inner.app } : undefined,
     ui: mergeUiConfig(outer.ui, inner.ui),
+    defaults: mergeDefaults(outer.defaults, inner.defaults),
     motion: inner.motion ?? outer.motion,
     text: inner.text ?? outer.text,
     labels,

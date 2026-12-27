@@ -49,6 +49,7 @@ import {
 } from "vaul-vue"
 import { computed, onBeforeUnmount, ref, useAttrs, useSlots, watch } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { CLOSE_ICON } from "./dropdown"
 import { prefersReducedMotion } from "../composables/easing"
@@ -487,6 +488,7 @@ const ui = useUi<DrawerPart>(
 )
 /* The consumer's class wins over everything on the panel; other attributes land there too. */
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const panelAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
@@ -494,7 +496,7 @@ const panelAttrs = computed(() => {
 const panelClass = computed(() => mergeClass(
   ui.value.panel,
   tweening.value ? "transition-[height] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none" : "",
-  attrs.class as string | undefined,
+  givenClass(),
 ))
 
 // vaul aborts a drag whose pointerdown lands on (or inside) a [data-vaul-no-drag]

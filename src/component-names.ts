@@ -45,6 +45,7 @@ export const COMPONENT_NAMES = [
   "LpCommandPalette",
   "LpCommandScope",
   "LpConfigForm",
+  "LpConfigProvider",
   "LpConfirmDialog",
   "LpConfirmHost",
   "LpConsoleInput",

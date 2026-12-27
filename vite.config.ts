@@ -1,5 +1,5 @@
 import tailwind from "@tailwindcss/vite"
-import vue from "@vitejs/plugin-vue"
+import { kitSfc } from "./scripts/kitSfc"
 import { existsSync } from "node:fs"
 import { defineConfig, type PluginOption } from "vite"
 
@@ -12,7 +12,7 @@ const localPlugin = new URL("./preview/local/vite-plugin.ts", import.meta.url).p
 const local: PluginOption[] = existsSync(localPlugin) ? [(await import(localPlugin)).default()] : []
 
 export default defineConfig({
-  plugins: [vue(), tailwind(), ...local],
+  plugins: [...kitSfc(), tailwind(), ...local],
   // Preview output goes to its own dir so a `vite build` of the demo never
   // clobbers the library's dist (which is built by vite.lib.config.ts).
   build: { outDir: "dist-preview" },

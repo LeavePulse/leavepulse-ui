@@ -9,6 +9,7 @@ export type DropdownMenuPart = "panel" | "item"
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, useAttrs } from "vue"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useMenuPalette, type PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -73,7 +74,8 @@ const ui = useUi<DropdownMenuPart>(
 )
 /* The panel's classes, the instance's class over all: submenus open in the same panel. */
 const attrs = useAttrs()
-const PANEL = computed(() => mergeClass(ui.value.panel, attrs.class as string | undefined))
+const givenClass = useGivenClass()
+const PANEL = computed(() => mergeClass(ui.value.panel, givenClass()))
 const panelAttrs = computed(() => {
   const { class: _class, ...rest } = attrs
   return rest

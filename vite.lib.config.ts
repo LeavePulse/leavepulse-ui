@@ -1,4 +1,4 @@
-import vue from "@vitejs/plugin-vue"
+import { kitSfc } from "./scripts/kitSfc"
 import { readdirSync } from "node:fs"
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
@@ -51,7 +51,7 @@ function collectEntries() {
  */
 export default defineConfig({
   plugins: [
-    vue(),
+    ...kitSfc(),
     // Injects each component's scoped CSS into its own chunk via an import,
     // so a consumer importing one component still gets its styles. Requires
     // the multiple-entry (not preserveModules) layout above.

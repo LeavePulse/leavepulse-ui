@@ -19,6 +19,7 @@ import { fieldWrapperBinds, isAttrOn, mergeDescribedBy, useField, useFieldContro
 import { useLabels } from "../composables/useLpConfig"
 import { useInputFilter } from "../composables/useInputFilter"
 import { DEFAULT_MASK_TOKENS, useInputMask, type MaskSpec, type MaskTokens } from "../composables/useInputMask"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
@@ -197,6 +198,7 @@ const patternInvalid = computed(() => isInvalid(props.modelValue))
 
 const slots = useSlots()
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const hasLeading = computed(() => !!slots.leading || !!props.icon)
 const hasTrailing = computed(() => !!slots.trailing || showClear.value)
 const outerFieldOf = useField()
@@ -284,7 +286,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       data-lp-ring-owner
       data-lp-input
       data-part="root"
-      :class="mergeClass(ui.root, hasLeading && !hasPrefix ? 'pl-2.5' : '', (hasTrailing || counter) && !hasSuffix ? 'pr-1.5' : '', hasField ? '' : (attrs.class as string))"
+      :class="mergeClass(ui.root, hasLeading && !hasPrefix ? 'pl-2.5' : '', (hasTrailing || counter) && !hasSuffix ? 'pr-1.5' : '', hasField ? '' : givenClass())"
       :style="hasField ? undefined : attrs.style"
       @contextmenu="menuHost.onContextMenu"
     >

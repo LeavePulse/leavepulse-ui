@@ -1,6 +1,6 @@
-import { computed, useAttrs, type ComputedRef, type MaybeRefOrGetter, toValue } from "vue"
+import { computed, mergeProps, normalizeClass, useAttrs, type ComputedRef, type MaybeRefOrGetter, toValue } from "vue"
 import { extendTailwindMerge } from "tailwind-merge"
-import { cx } from "tailwind-variants"
+import { flat, MARK, splitMarks, useGivenClass } from "./classMarks"
 
 /*
  * "The class the consumer passed should win."
@@ -34,17 +34,49 @@ import { cx } from "tailwind-variants"
 const kitMerge = extendTailwindMerge({
   extend: {
     theme: {
-      radius: ["control", "card", "pill", "inner", "small", "tile"],
+      radius: ["control", "card", "pill", "inner", "small", "tile", "field", "field-wrap", "pill-max"],
       text: ["metric", "page"],
       shadow: ["panel"],
-      ease: ["emphasized", "travel", "settle"],
+      ease: ["emphasized", "travel", "settle", "spring"],
+    },
+    classGroups: {
+      z: [{ z: ["sticky", "dropdown", "overlay", "modal", "popover", "tour", "toast", "tooltip"] }],
+      duration: [{ duration: ["fast", "medium", "slow"] }],
     },
   },
 })
 
+/** The kit's classes with the app's after them, conflicts settled for the app, its own marked. */
+export function joinMarks(kit: string, app: string): string {
+  const own = kitMerge(app)
+  if (!own) return kitMerge(kit)
+  // An `!important` of the kit's is a group of its own to the merge, and would still win in the stylesheet.
+  const beatable = kit.replace(/\S*!\S*/g, (name) => (kitMerge(`${name.replace("!", "")} ${own}`) === own ? "" : name))
+  const all = kitMerge(`${beatable} ${own}`)
+  return all.slice(0, all.length - own.length) + own.replace(/\S+/g, `${MARK}$&`)
+}
+
+/**
+ * Vue's `normalizeClass` for the kit's templates (the build puts it there): the
+ * app's classes win over the state's. They stay marked, for a component of the
+ * kit the class is handed on to.
+ */
+export function partClass(value: unknown): string {
+  const text = flat(value)
+  return text.includes(MARK) ? joinMarks(...splitMarks(text)) : normalizeClass(value)
+}
+
+/** Vue's `mergeProps`, with `partClass` for the class. */
+export const partProps: typeof mergeProps = (...args) => {
+  const props = mergeProps(...args)
+  const classes = args.map((arg) => arg?.class)
+  if (flat(classes).includes(MARK)) props.class = partClass(classes)
+  return props
+}
+
 function merge(...classes: (string | undefined | null | false)[]): string {
-  const joined = cx(...classes)
-  return joined ? kitMerge(joined) : ""
+  const joined = flat(classes)
+  return joined.includes(MARK) ? joinMarks(...splitMarks(joined)) : kitMerge(joined)
 }
 
 /**
@@ -66,10 +98,8 @@ export function useMergedClass(
   /** False while something else takes the consumer's class (a field wrapper). */
   takesAttrs: () => boolean = () => true,
 ): ComputedRef<string> {
-  const attrs = useAttrs()
-  // `cn` returns undefined when everything it was given was empty; a class
-  // binding is happier with "" than with undefined.
-  return computed(() => merge(toValue(own), takesAttrs() ? (attrs.class as string | undefined) : undefined))
+  const givenClass = useGivenClass()
+  return computed(() => merge(toValue(own), takesAttrs() ? givenClass() : undefined))
 }
 
 /**

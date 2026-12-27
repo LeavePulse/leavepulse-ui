@@ -53,6 +53,7 @@ import {
 } from "reka-ui"
 import { computed, h, nextTick, onBeforeUnmount, ref, shallowRef, useAttrs, useId, watch } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { mergePaletteCommands, suppressPaletteDiscovery, usePaletteScope } from "../composables/usePaletteCommands"
 import { useToast } from "../composables/useToast"
@@ -267,6 +268,7 @@ const ui = useUi<CommandPalettePart>(
 )
 /* The consumer's class wins over everything on the dialog; other attributes land there too. */
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const dialogAttrs = computed(() => {
   const { class: _class, ...rest } = attrs
   return rest
@@ -278,7 +280,7 @@ const dialogClass = computed(() =>
     DIALOG_MOTION,
     frosted.value ? (layer.value.nested ? "lp-glass-overlay lp-glass-overlay--nested" : "lp-glass-overlay") : "bg-surface-raised",
     props.previewPane ? "lp-cmd-split" : "",
-    attrs.class as string | undefined,
+    givenClass(),
   ),
 )
 

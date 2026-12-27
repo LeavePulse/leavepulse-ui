@@ -21,12 +21,14 @@ export type ScrollStripPart = "root" | "row" | "button"
  */
 import { computed, ref, useAttrs } from "vue"
 import { useScrollStrip } from "../composables/useScrollStrip"
+import { useGivenClass } from "../composables/classMarks"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import ScrollStripButtons from "./ScrollStripButtons.vue"
 import { STRIP_BUTTON } from "./scrollStrip"
 
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const rowAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
@@ -76,7 +78,7 @@ const ui = useUi<ScrollStripPart>(
 </script>
 
 <template>
-  <div :class="[ui.root, inline ? 'inline-flex max-w-full' : 'flex', attrs.class]" :style="attrs.style as never" data-lp-strip data-part="root">
+  <div :class="[ui.root, inline ? 'inline-flex max-w-full' : 'flex', givenClass()]" :style="attrs.style as never" data-lp-strip data-part="root">
     <component
       :is="as"
       v-bind="rowAttrs"

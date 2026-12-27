@@ -47,13 +47,18 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
  * Modal to 81 on 2026-12-27 (80.1): a change of height keeps the scroll position
  * around it (useShift) and a press on a desktop app's window bar no longer
  * dismisses a dialog. What only the phone sheet needs moved out to load with it.
+ * Button to 54.5, modal to 82.5, topology to 181.5 and icon to 19 the same day
+ * (53.9, 81.8, 180.9, 18.3): what every component now carries of docs/flex.md,
+ * about 1.2 KB once per app. The app's `ui` told apart from a state's classes,
+ * its prop defaults, its motion level; rewriting the stylesheets for a level
+ * loads only when one is set.
  */
 const SCENARIOS = {
-  button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
-  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 81 },
+  button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 54.5 },
+  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 82.5 },
   palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 117 },
-  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 179.5 },
-  icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },
+  topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 181.5 },
+  icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 19 },
 }
 
 mkdirSync(OUT, { recursive: true })

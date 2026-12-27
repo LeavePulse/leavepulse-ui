@@ -19,6 +19,7 @@ import {
   ToastViewport,
 } from "reka-ui"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { prefersReducedMotion } from "../composables/easing"
@@ -48,6 +49,7 @@ export type ToasterPosition = "top-left" | "top-center" | "top-right" | "bottom-
 /** The toaster's parts, for its `ui` prop, `lpConfig({ ui: { toaster } })` and `[data-part]` CSS. */
 export type ToasterPart = "viewport" | "toast" | "icon" | "title" | "message" | "actions" | "action" | "close" | "progress"
 
+const givenClass = useGivenClass()
 const props = withDefaults(
   defineProps<{
     labels?: Partial<ToasterLabels>
@@ -743,7 +745,7 @@ const viewportAttrs = computed(() => {
         @pointerenter="stacked && (fanned = true)"
         @pointerleave="(e: PointerEvent) => stacked && onFrameLeave(e)"
         :data-lp-toasts="viewportId"
-        :class="mergeClass(ui.viewport, $attrs.class as string | undefined)"
+        :class="mergeClass(ui.viewport, givenClass())"
         :style="[place.shift, viewportStyle]"
         data-part="viewport"
         :data-position="position"

@@ -43,6 +43,7 @@ import { prefersReducedMotion } from "../composables/easing"
 import { useScramble } from "../composables/useScramble"
 import { useLabels } from "../composables/useLpConfig"
 import { useFieldControl } from "../composables/useField"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
@@ -56,6 +57,7 @@ import RevealToggle from "./RevealToggle.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import { joinMenus, useMenuItems } from "./menuItems"
 
+const givenClass = useGivenClass()
 const props = withDefaults(
   defineProps<{
     /** The secret, for the read-only display. */
@@ -301,11 +303,11 @@ suppressPaletteDiscovery()
     :label="label"
     :hint="hint"
     :error="error"
-    :class="$attrs.class"
+    :class="givenClass()"
     :style="$attrs.style"
   >
     <LpContextMenu :items="displayMenu">
-    <div :class="mergeClass(ui.root, label || hint || error ? '' : ($attrs.class as string))" data-lp-secret data-lp-secret-field data-part="root">
+    <div :class="mergeClass(ui.root, label || hint || error ? '' : givenClass())" data-lp-secret data-lp-secret-field data-part="root">
       <LpShift axis="height" class="min-w-0 flex-1">
         <!-- `aria-labelledby` would need the label's id; the field context
              gives the control `id`, which LpFormField points its label at. -->

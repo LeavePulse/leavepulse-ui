@@ -53,6 +53,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useTextHistory } from "../composables/useTextHistory"
 import { editField, useFieldMenu } from "../composables/useFieldMenu"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpFieldNotice from "./LpFieldNotice.vue"
@@ -165,6 +166,7 @@ const text = useLabels<TagsInputLabels>(
 )
 
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const outerFieldOf = useField()
 const hasField = computed(() => wrapsItself(props, outerFieldOf))
 /*
@@ -569,7 +571,7 @@ const ui = useUi<TagsInputPart>(
         :class="
           mergeClass(
             ui.root,
-            hasField ? '' : (attrs.class as string),
+            hasField ? '' : givenClass(),
             tweening
               ? 'transition-[height,border-color,box-shadow] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none'
               : '',

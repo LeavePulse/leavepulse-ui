@@ -34,6 +34,7 @@ import { nodeWindow } from "../composables/realm"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { computed, nextTick, onMounted, ref, useAttrs, useId, watch } from "vue"
 import { wrapsItself, useField, fieldWrapperBinds, useFieldControl, mergeDescribedBy } from "../composables/useField"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
 import CharCounter from "./CharCounter.vue"
@@ -187,6 +188,7 @@ const inline = computed(() => !!props.attachments && props.attachmentsPlace === 
 // when it stands alone; every other attr (name, maxlength, autofocus, @blur…)
 // belongs to the <textarea> itself.
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const textareaAttrs = computed(() => {
   const { class: _c, style: _s, ...rest } = attrs
   return rest
@@ -315,7 +317,7 @@ const textareaClass = computed(() =>
   props.attachments
     ? // The frame is the field, wherever the chips sit: the box itself goes bare.
       mergeClass(ui.value.control, "pe-10 border-0 bg-transparent focus:ring-0 focus:border-transparent")
-    : mergeClass(ui.value.control, hasField.value ? "" : (attrs.class as string)),
+    : mergeClass(ui.value.control, hasField.value ? "" : givenClass()),
 )
 const boxBinds = computed(() => ({
   ...textareaAttrs.value,
@@ -349,7 +351,7 @@ const inlineField = computed(() => ({
   menu: props.menu,
   menuItems: props.menuItems,
   ui: { frame: ui.value.frame, control: props.ui?.control, attach: ui.value.attach, refusals: ui.value.refusals, refused: ui.value.refused },
-  class: hasField.value ? undefined : (attrs.class as string),
+  class: hasField.value ? undefined : givenClass(),
   style: hasField.value ? undefined : (attrs.style as never),
   attributes: {
     id: field.value.id,
@@ -384,7 +386,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
       :model-value="modelValue"
       :field="inlineField"
       :box="boxBinds"
-      :control="mergeClass(ui.control, hasField ? '' : (attrs.class as string))"
+      :control="mergeClass(ui.control, hasField ? '' : givenClass())"
       data-lp-textarea-inline
       @update:model-value="(text: string) => $emit('update:modelValue', text)"
       @rejected="(reason: FileRejection[]) => $emit('rejected', reason)"
@@ -396,7 +398,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
     <div
       v-else
       class="flex w-full flex-col [overflow-anchor:none]"
-      :class="hasField ? undefined : (attrs.class as string)"
+      :class="hasField ? undefined : givenClass()"
       :style="hasField ? undefined : (attrs.style as never)"
       data-lp-textarea-attachments
     >

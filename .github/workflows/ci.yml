@@ -68,5 +68,8 @@ jobs:
       - name: Check no component compares a letter key by hand
         run: bun run check:keys
 
+      - name: Check the app's overrides reach every component
+        run: bun run check:flex
+
       - name: Check package contents
         run: npm run check:pack

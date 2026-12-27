@@ -7,6 +7,7 @@ export default { inheritAttrs: false }
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toDisplayString, useAttrs, useId, useSlots, watch, type Directive } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
+import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import { suppressPaletteDiscovery, usePaletteCommands, usePaletteScope } from "../composables/usePaletteCommands"
 import { menuPaletteCommands } from "./commandPalette"
@@ -676,6 +677,7 @@ const text = computed<TableLabels>(() => ({
  * `max-height` keeps capping the scrolling part.
  */
 const attrs = useAttrs()
+const givenClass = useGivenClass()
 const ui = useUi<TablePart>(
   "table",
   () => ({
@@ -705,7 +707,7 @@ function CellValue(p: { col: TableColumn<T>; row: T }) {
   return h("span", { class: ui.value.emptyCell, "data-part": "emptyCell" }, placeholder)
 }
 /* Merged, so the page's class wins over the table's own where they conflict (it was appended before). */
-const rootClass = computed(() => mergeClass(ui.value.root, attrs.class as string | undefined))
+const rootClass = computed(() => mergeClass(ui.value.root, givenClass()))
 const scrollAttrs = computed(() => {
   const { class: _class, ...rest } = attrs
   return rest
