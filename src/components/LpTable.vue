@@ -5,7 +5,7 @@ export default { inheritAttrs: false }
 </script>
 
 <script setup lang="ts" generic="T extends Record<string, unknown>">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toDisplayString, useAttrs, useId, useSlots, watch } from "vue"
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toDisplayString, useAttrs, useId, useSlots, watch, type Directive } from "vue"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { mergeClass } from "../composables/useMergedClass"
 import { suppressPaletteDiscovery, usePaletteCommands, usePaletteScope } from "../composables/usePaletteCommands"
@@ -710,6 +710,23 @@ const scrollAttrs = computed(() => {
   const { class: _class, ...rest } = attrs
   return rest
 })
+
+/*
+ * A cell drawn as two lines of text (a name over a team) reads as one fact in
+ * a list line: "Anya, Infrastructure". Only plain texts are joined; a cell with
+ * anything else in it keeps its own layout, on the line's baseline. Read here
+ * and not in CSS: `:has(> * > *)` on any page with a table made Chromium
+ * restyle the whole document for every element added anywhere.
+ */
+function markLineFacts(value: HTMLElement) {
+  for (const block of value.children) {
+    const texts = Array.from(block.children)
+    const stacked = block.classList.contains("flex-col") || (block.tagName === "DIV" && texts.some((el) => el.tagName === "DIV" || el.tagName === "P"))
+    const plain = texts.every((el) => !el.childElementCount && !!el.textContent)
+    block.toggleAttribute("data-lp-line-fact", stacked && plain)
+  }
+}
+const vLineFact: Directive<HTMLElement> = { mounted: markLineFacts, updated: markLineFacts }
 
 const emit = defineEmits<{
   (e: "update:selected", value: RowKey[]): void
@@ -2787,7 +2804,7 @@ usePaletteCommands(() => {
                   <template v-for="col in lineColumns" :key="col.key">
                   <span v-if="lineMode(col, entry.row) !== false" class="lp-line-field min-w-0 truncate" :title="col.label">
                     <span v-if="lineMode(col, entry.row) === 'label'" class="lp-line-label">{{ `${col.label} ` }}</span>
-                    <span class="lp-line-value"><slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu"><LpTruncate v-if="col.truncate && !isBlank(entry.row[col.key])" :text="String(entry.row[col.key])" :tab-stop="false" /><template v-else>{{ entry.row[col.key] }}</template></slot></span>
+                    <span v-line-fact class="lp-line-value"><slot :name="`cell-${col.key}`" :row="entry.row" :value="entry.row[col.key]" :open-menu="openRowMenu"><LpTruncate v-if="col.truncate && !isBlank(entry.row[col.key])" :text="String(entry.row[col.key])" :tab-stop="false" /><template v-else>{{ entry.row[col.key] }}</template></slot></span>
                   </span>
                   </template>
                 </div>
@@ -2862,22 +2879,21 @@ usePaletteCommands(() => {
   text-align: center;
 }
 
-/* A cell drawn as two lines of text (a name over a team) reads as one fact
-   here: "Anya, Infrastructure". Only plain texts are joined; a cell with
-   anything else in it keeps its own layout, on the line's baseline. Flex, not
-   inline: each text stays a block, so a copy does not glue the two words. */
-.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty))) {
+/* Texts one over another in a cell, on one line here (vLineFact marks them).
+   Flex, not inline: each text stays a block, so a copy does not glue the two
+   words. */
+.lp-line-value :deep(> [data-lp-line-fact]) {
   display: flex;
   flex-direction: row;
   align-items: baseline;
   gap: 0.3em;
 }
-.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty)) > *) {
+.lp-line-value :deep(> [data-lp-line-fact] > *) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty)) > :not(:last-child))::after {
+.lp-line-value :deep(> [data-lp-line-fact] > :not(:last-child))::after {
   content: ",";
 }
 .lp-line-field:has(> .lp-line-value:empty) {
