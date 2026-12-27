@@ -26,15 +26,27 @@ export interface StickyStep {
  * - The active step is the one crossing the middle of the viewport; the others
  *   dim. The media swaps with a short cross-fade (none under reduced motion).
  * - `#step` draws a step's text instead of the title and description.
- * - On a phone the media sits above each step instead of beside them.
+ * - On a phone the media sits above each step instead of beside them; with
+ *   `phone="pinned"` one picture stays at the top and changes, and the steps
+ *   pass under it close together: a calmer read for a tour of a few short steps.
  */
 import { prefersReducedMotion } from "../composables/easing"
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import LpShift from "./LpShift.vue"
+import { nodeWindow } from "../composables/realm"
+import { scrollParent } from "../composables/scroll"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = defineProps<{
   steps: StickyStep[]
+  /**
+   * Below `md`, where there is no room beside the steps. `each` (default):
+   * every step under its own picture, a screen's breath apart. `pinned`: one
+   * picture stuck to the top (under LpAppShell's header) that changes with the
+   * step, and the steps' text under it with an ordinary gap.
+   */
+  phone?: "each" | "pinned"
   /**
    * Class overrides per part: root, steps (the list of steps), step (one step),
    * stepMedia (the picture above a step on a phone), title, description,
@@ -43,6 +55,7 @@ const props = defineProps<{
   ui?: UiOverrides<StickyScrollPart>
 }>()
 const emit = defineEmits<{ (e: "change", step: StickyStep): void }>()
+const pinned = computed(() => props.phone === "pinned")
 const active = ref(0)
 const list = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | undefined
@@ -58,8 +71,61 @@ function onFocusIn(event: FocusEvent, i: number) {
   activate(i)
   const li = event.currentTarget as HTMLElement
   const smooth = !prefersReducedMotion(li.ownerDocument.defaultView ?? undefined)
+  // Pinned, the step only has to come out from under the picture, if it is there.
+  if (pinnedNow(nodeWindow(li))) {
+    li.style.scrollMarginTop = `${(mediaEl.value?.offsetHeight ?? 0) + LINE_GAP}px`
+    li.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" })
+    return
+  }
   li.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" })
 }
+
+/*
+ * Pinned on a phone the steps are short and stand close together, so several
+ * cross the middle of the screen at once. The step shown is the last one whose
+ * top has reached a line just under the picture, and as the page runs out of
+ * room to scroll the line comes down to the foot of the screen: every step has
+ * its turn even in a tour that ends the page.
+ */
+const mediaEl = ref<HTMLElement | null>(null)
+const LINE_GAP = 32
+let frame = 0
+const pinnedNow = (win: Window) => pinned.value && !win.matchMedia("(min-width: 48rem)").matches
+function pickPinned() {
+  frame = 0
+  const host = list.value
+  const media = mediaEl.value
+  if (!host || !media) return
+  const win = nodeWindow(host)
+  if (!pinnedNow(win)) return
+  const scroller = scrollParent(host) ?? (host.ownerDocument.scrollingElement as HTMLElement | null)
+  const foot = scrollParent(host)?.getBoundingClientRect().bottom ?? win.innerHeight
+  const under = media.getBoundingClientRect().bottom
+  const room = scroller ? scroller.scrollHeight - scroller.clientHeight : 0
+  const reach = Math.min(room, Math.max(0, foot - under))
+  const left = scroller ? Math.max(0, room - scroller.scrollTop) : 0
+  const line = under + LINE_GAP + (reach > 0 ? Math.max(0, 1 - left / reach) * (foot - under) : 0)
+  let at = 0
+  for (const step of host.querySelectorAll<HTMLElement>(":scope > [data-index]"))
+    if (step.getBoundingClientRect().top <= line) at = Number(step.dataset.index)
+  activate(at)
+}
+function onScroll() {
+  if (pinned.value && !frame) frame = requestAnimationFrame(pickPinned)
+}
+let stopScroll = () => {}
+onMounted(() => {
+  const doc = list.value?.ownerDocument
+  if (!doc) return
+  // Capture: whichever box scrolls the tour, the page or one of its own.
+  doc.addEventListener("scroll", onScroll, { capture: true, passive: true })
+  stopScroll = () => doc.removeEventListener("scroll", onScroll, true)
+  onScroll()
+})
+onBeforeUnmount(() => {
+  stopScroll()
+  cancelAnimationFrame(frame)
+})
 
 function observeSteps() {
   const host = list.value
@@ -69,6 +135,7 @@ function observeSteps() {
   observer?.disconnect()
   observer = new win.IntersectionObserver(
     (entries) => {
+      if (pinnedNow(win)) return
       for (const e of entries) {
         if (!e.isIntersecting) continue
         activate(Number((e.target as HTMLElement).dataset.index))
@@ -86,14 +153,14 @@ onBeforeUnmount(() => observer?.disconnect())
 const ui = useUi<StickyScrollPart>(
   "stickyScroll",
   () => ({
-    root: "grid gap-8 md:grid-cols-2",
-    steps: "m-0 flex list-none flex-col gap-[min(30svh,16rem)] p-0 py-[min(20svh,10rem)]",
+    root: pinned.value ? "flex flex-col gap-6 md:grid md:grid-cols-2 md:gap-8" : "grid gap-8 md:grid-cols-2",
+    steps: `m-0 flex list-none flex-col p-0 ${pinned.value ? "gap-8 pb-[min(20svh,10rem)] md:gap-[min(30svh,16rem)] md:py-[min(20svh,10rem)]" : "gap-[min(30svh,16rem)] py-[min(20svh,10rem)]"}`,
     step: "transition-opacity duration-[var(--duration-medium)]",
     stepMedia: "mb-4 overflow-hidden rounded-card md:hidden",
     title: "m-0 text-xl font-semibold text-ink",
     description: "mt-2 text-muted",
-    aside: "relative max-md:hidden",
-    media: "sticky top-[15vh] overflow-hidden rounded-card",
+    aside: pinned.value ? "relative max-md:sticky max-md:top-[var(--lp-shell-top,0px)] max-md:z-[1] max-md:order-first" : "relative max-md:hidden",
+    media: pinned.value ? "overflow-hidden rounded-card md:sticky md:top-[15vh]" : "sticky top-[15vh] overflow-hidden rounded-card",
   }),
   () => props.ui,
 )
@@ -112,15 +179,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :class="[ui.step, i === active ? 'opacity-100' : 'opacity-40']"
         data-part="step"
       >
-        <div :class="ui.stepMedia" data-part="stepMedia"><slot name="media" :step="step" :index="i" /></div>
+        <div v-if="!pinned" :class="ui.stepMedia" data-part="stepMedia"><slot name="media" :step="step" :index="i" /></div>
         <slot name="step" :step="step" :index="i" :active="i === active">
           <h3 :class="ui.title" data-part="title">{{ step.title }}</h3>
           <p v-if="step.description" :class="ui.description" data-part="description">{{ step.description }}</p>
         </slot>
       </li>
     </ol>
-    <div :class="ui.aside" data-part="aside">
-      <div :class="ui.media" data-part="media">
+    <div ref="mediaEl" :class="ui.aside" data-part="aside">
+      <!-- Pinned, the picture pushes the steps under it: one of another height eases them there. -->
+      <component :is="pinned ? LpShift : 'div'" :class="ui.media" data-part="media">
         <Transition
           mode="out-in"
           enter-active-class="transition-[opacity,scale] duration-[var(--duration-medium)] ease-[var(--ease-emphasized)] motion-reduce:transition-none"
@@ -132,7 +200,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             <slot v-if="steps[active]" name="media" :step="steps[active]!" :index="active" />
           </div>
         </Transition>
-      </div>
+      </component>
     </div>
   </div>
 </template>

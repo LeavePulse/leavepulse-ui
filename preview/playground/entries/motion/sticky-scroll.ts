@@ -4,7 +4,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Sticky scroll",
   description:
-    "A product tour told by scrolling: steps of text go by on one side while the picture beside them stays put and changes to the step crossing the middle of the screen. `#media` draws a step's picture, `#step` its text (title and description by default); `change` reports the step. On a phone each picture sits above its step instead.",
+    "A product tour told by scrolling: steps of text go by on one side while the picture beside them stays put and changes to the step crossing the middle of the screen. `#media` draws a step's picture, `#step` its text (title and description by default); `change` reports the step. On a phone each picture sits above its step instead; `phone=\"pinned\"` keeps one picture at the top there, changing with the step, and the steps close together under it.",
   components: { LpStickyScroll },
   state: () => ({
     steps: [
