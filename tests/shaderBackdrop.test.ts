@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { approach, frameDue, PRESET_NAMES, PRESETS, tooSlow } from "../src/components/shaderBackdrop"
+import { approach, frameDue, held, PRESET_NAMES, PRESETS, tooSlow } from "../src/components/shaderBackdrop"
 import { presets } from "../src/theme/presets"
 
 describe("shader backdrop", () => {
@@ -45,6 +45,9 @@ describe("shader backdrop", () => {
       const [ground, bright] = [channels(surface), channels(ink)]
       const reach = Math.abs(lum(bright) - lum(ground)) * 0.25 * 0.75
       const furthest = linear(Math.min(1, Math.max(0, lum(ground) + (theme.mode === "dark" ? reach : -reach))))
+      // The still holds its colours the same way.
+      for (const color of [[1, 1, 0], [0, 0, 1], [0, 0, 0], [1, 1, 1], [0.8, 0.2, 0.3]] as const)
+        expect(Math.abs(lum([...held(color, ground as never, bright as never, 0.75)]) - lum(ground)), theme.name).toBeLessThanOrEqual(reach + 0.004)
       const text = weigh(channels(mutedStrong).map((part, i) => part * 0.9 + ground[i]! * 0.1), linear)
       const contrast = (Math.max(text, furthest) + 0.05) / (Math.min(text, furthest) + 0.05)
       expect(contrast, theme.name).toBeGreaterThanOrEqual(4.5)

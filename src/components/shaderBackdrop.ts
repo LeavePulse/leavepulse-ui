@@ -314,13 +314,19 @@ void main() {
     scale: 0.5,
     fragment: `
 float lum(vec3 c) { return sqrt(dot(c * c, vec3(0.2126, 0.7152, 0.0722))); }
+vec3 kept(vec3 c, float bg, float reach) {
+  return mix(u_bg, c, min(1.0, reach / max(abs(lum(c) - bg), 0.001)));
+}
 vec3 held(vec3 c) {
   float bg = lum(u_bg);
   float reach = abs(lum(u_ink) - bg) * 0.25 * u_k;
-  vec3 near = mix(u_bg, c, min(1.0, reach / max(abs(lum(c) - bg), 0.001)));
+  vec3 near = kept(kept(c, bg, reach), bg, reach);
   float l = lum(near);
   vec3 vivid = clamp(mix(vec3(l), near, 1.7), 0.0, 1.0);
-  return clamp(vivid * l / max(lum(vivid), 0.001), 0.0, 1.0);
+  vivid *= l / max(lum(vivid), 0.001);
+  float top = max(vivid.r, max(vivid.g, vivid.b));
+  vivid = mix(vec3(l), vivid, min(1.0, (1.0 - l) / max(top - l, 0.001)));
+  return kept(kept(vivid, bg, reach), bg, reach);
 }
 float pool(vec2 uv, vec2 at, float size) {
   float s = sqrt(u_res.x / u_res.y);
@@ -339,9 +345,9 @@ void main() {
   gl_FragColor = vec4(col + grain / 255.0, 1.0);
 }`,
     fallback: [
-      `radial-gradient(55% 60% at 78% 28%, ${mix("accent", 20)}, transparent 75%)`,
-      `radial-gradient(45% 50% at 22% 84%, ${mix("action", 20)}, transparent 75%)`,
-      `radial-gradient(90% 90% at 25% 30%, ${mix("brand", 26)}, ${mix("brand", 12)} 80%)`,
+      `radial-gradient(60% 70% at 78% 28%, var(--lp-bloom-accent, ${mix("accent", 20)}), transparent 80%)`,
+      `radial-gradient(45% 55% at 22% 84%, var(--lp-bloom-action, ${mix("action", 20)}), transparent 80%)`,
+      `linear-gradient(var(--lp-bloom-brand, ${mix("brand", 20)}) 0 0)`,
     ].join(", "),
   },
 }
@@ -373,4 +379,18 @@ export type Vec3 = [number, number, number]
 /** Move `from` toward `to` by share `k` (0–1): theme changes blend over a few frames instead of snapping. */
 export function approach(from: Vec3, to: Vec3, k: number): Vec3 {
   return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k]
+}
+
+/** `bloom`'s own `held()` in numbers, for its still: the colour's hue, no further from the surface than quiet text can bear. */
+export function held(color: Vec3, surface: Vec3, ink: Vec3, intensity: number): Vec3 {
+  const lum = (c: Vec3) => Math.sqrt(c[0] * c[0] * 0.2126 + c[1] * c[1] * 0.7152 + c[2] * c[2] * 0.0722)
+  const ground = lum(surface)
+  const reach = Math.abs(lum(ink) - ground) * 0.25 * intensity
+  const kept = (c: Vec3) => approach(surface, c, Math.min(1, reach / Math.max(Math.abs(lum(c) - ground), 0.001)))
+  const near = kept(kept(color))
+  const light = lum(near)
+  const grey: Vec3 = [light, light, light]
+  const vivid = approach(grey, near, 1.7).map((part) => Math.min(1, Math.max(0, part))) as Vec3
+  const even = vivid.map((part) => (part * light) / Math.max(lum(vivid), 0.001)) as Vec3
+  return kept(kept(approach(grey, even, Math.min(1, (1 - light) / Math.max(Math.max(...even) - light, 0.001)))))
 }

@@ -22,7 +22,7 @@ export type CoverPart = "root" | "image" | "fallback"
  *   through a queue never flashes an empty square.
  */
 import { computed, onMounted, ref, watch } from "vue"
-import { hashString } from "./identicon"
+import { coverHue } from "./identicon"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
@@ -82,7 +82,7 @@ defineSlots<{
   loading?(props: { seed: string; tint: { backgroundColor: string; color: string } }): unknown
 }>()
 
-const hue = computed(() => hashString(props.seed || "lp") % 360)
+const hue = computed(() => coverHue(props.seed))
 const tint = computed(() => ({
   backgroundColor: `color-mix(in oklab, hsl(${hue.value} 45% 50%) 26%, var(--color-surface-soft))`,
   color: `color-mix(in oklab, hsl(${hue.value} 50% 50%) 55%, var(--color-ink))`,

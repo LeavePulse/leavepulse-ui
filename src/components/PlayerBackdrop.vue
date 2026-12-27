@@ -6,11 +6,12 @@
  * screen, in a hidden window and with reduced motion, holds the colours close
  * enough to the surface for text, and pours one song's colours into the
  * next's; here it also stops with the music. The cover is read once, at 16
- * pixels. One that may not be read (another site without CORS) or is missing
- * leaves the theme's colours.
+ * pixels. Without one the colours are those of the stand-in LpCover draws; one
+ * that may not be read (another site without CORS) leaves the theme's.
  */
 import { onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { coverColors, type CoverColors } from "../composables/coverColors"
+import { coverHue } from "./identicon"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import LpShaderBackdrop from "./LpShaderBackdrop.vue"
 
@@ -20,10 +21,12 @@ const root = ref<HTMLElement | null>(null)
 const colors = shallowRef<CoverColors | null>(null)
 let latest = 0
 watch(
-  [() => props.player.track.value?.cover, root],
-  async ([cover, el]) => {
+  [() => props.player.track.value?.cover, () => props.player.track.value?.album ?? props.player.track.value?.id ?? "", root],
+  async ([cover, seed, el]) => {
     const mine = ++latest
-    const found = cover && el ? await coverColors(cover, el.ownerDocument) : null
+    const hue = coverHue(seed)
+    const drawn: CoverColors = [`hsl(${hue} 45% 50%)`, `hsl(${hue + 24} 50% 58%)`, `hsl(${hue - 24} 45% 42%)`]
+    const found = cover ? el && (await coverColors(cover, el.ownerDocument)) : drawn
     if (mine === latest) colors.value = found
   },
   { immediate: true, flush: "post" },

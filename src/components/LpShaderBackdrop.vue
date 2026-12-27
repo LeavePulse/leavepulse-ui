@@ -47,7 +47,7 @@ import { nodeWindow } from "../composables/useView"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useLook } from "../looks/look"
 import { parseColor } from "./color"
-import { approach, frameDue, FRAGMENT_HEADER, PRESETS, tooSlow, VERTEX_SHADER, type ShaderPreset, type Vec3 } from "./shaderBackdrop"
+import { approach, frameDue, FRAGMENT_HEADER, held, PRESETS, tooSlow, VERTEX_SHADER, type ShaderPreset, type Vec3 } from "./shaderBackdrop"
 import { isBrokenBackdropEngine } from "../theme/backdrop"
 import { durationToken } from "../composables/easing"
 import { useInView } from "../composables/useInView"
@@ -111,7 +111,16 @@ const animating = computed(() => !props.paused && inView.value)
  */
 const weakEngine = typeof navigator !== "undefined" && isBrokenBackdropEngine()
 
-const fallbackStyle = computed(() => ({ background: PRESETS[preset.value].fallback, opacity: Math.min(1, clamp01(props.intensity) * 1.15) }))
+/** The still of `bloom` in the very colours the canvas has, once they can be read. */
+const bloomStill = ref<Record<string, string>>()
+const fallbackStyle = computed(() => ({ background: PRESETS[preset.value].fallback, ...(bloomStill.value ?? { opacity: Math.min(1, clamp01(props.intensity) * 1.15) }) }))
+
+function matchStill() {
+  if (preset.value !== "bloom") return void (bloomStill.value = undefined)
+  const { surface, ink, ...pools } = readPalette()
+  const vars = Object.entries(pools).map(([name, color]) => [`--lp-bloom-${name}`, `rgb(${held(color, surface, ink, clamp01(props.intensity)).map((part) => Math.round(part * 255)).join(" ")})`])
+  bloomStill.value = Object.fromEntries(vars) as Record<string, string>
+}
 
 const ownColors = computed(() => (props.colors ? { "--color-brand": props.colors[0], "--color-accent": props.colors[1], "--color-action": props.colors[2] } : undefined))
 
@@ -385,6 +394,7 @@ function sync() {
 
 let themeObserver: MutationObserver | undefined
 let schemeQuery: MediaQueryList | undefined
+let onScheme = () => {}
 
 useResizeObserver(root, () => {
   sizeCanvas()
@@ -398,12 +408,16 @@ onMounted(() => {
   root.value?.appendChild(probe)
 
   // Themes are applied as variables and attributes on <html>; a scheme switch can also come from the OS.
-  themeObserver = new (nodeWindow(page).MutationObserver)(() => {
+  const recolor = () => {
+    matchStill()
     if (gl) refreshPalette()
-  })
+  }
+  onScheme = recolor
+  matchStill()
+  themeObserver = new (nodeWindow(page).MutationObserver)(recolor)
   themeObserver.observe(page.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-theme", "data-theme-mode"] })
   schemeQuery = nodeWindow(page).matchMedia?.("(prefers-color-scheme: dark)")
-  schemeQuery?.addEventListener("change", refreshPalette)
+  schemeQuery?.addEventListener("change", onScheme)
 
   if (wantGl.value) start()
 })
@@ -414,6 +428,7 @@ watch(wantGl, (on) => {
 })
 watch([animating, inView], sync)
 watch(() => props.colors?.join(), pour, { flush: "post" })
+watch([() => props.colors?.join(), () => props.intensity, preset], matchStill, { flush: "post" })
 
 /*
  * A new look fades the canvas out to the still of the new look (which has
@@ -448,7 +463,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(swapTimer)
   release()
   themeObserver?.disconnect()
-  schemeQuery?.removeEventListener("change", refreshPalette)
+  schemeQuery?.removeEventListener("change", onScheme)
   probe?.remove()
 })
 

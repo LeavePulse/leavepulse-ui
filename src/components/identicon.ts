@@ -52,6 +52,9 @@ export function hashString(seed: string): number {
   return h >>> 0
 }
 
+/** The hue of the stand-in drawn for a cover that is missing: one album, one colour. */
+export const coverHue = (seed: string): number => hashString(seed || "lp") % 360
+
 /*
  * A small seeded generator (mulberry32). The hash alone has 32 bits, and a
  * 7×7 grid wants more than that; drawing from a generator seeded with it
