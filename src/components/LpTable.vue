@@ -1984,7 +1984,22 @@ const tabRow = computed(() => {
   if (!virtual.on.value || viewEntries.value.some((entry) => entry.id === active)) return active
   return viewEntries.value.find((entry) => entry.kind === "row")?.id
 })
-const rowFocus = (id: string) => ({ ...roving.itemProps(id), tabindex: tabRow.value === id ? 0 : -1 })
+/*
+ * The row a person last stood on, by a press or a key. Only that one is marked
+ * active: the cursor starts on the first row, and falls back to it when a filter
+ * takes its own away, so that Tab has somewhere to land, not because anyone
+ * chose that row.
+ */
+const visitedId = ref<string>()
+const rowFocus = (id: string) => ({
+  ...roving.itemProps(id),
+  tabindex: tabRow.value === id ? 0 : -1,
+  "data-active": roving.activeId.value === id && visitedId.value === id ? "" : undefined,
+  onFocus: () => {
+    visitedId.value = id
+    roving.focus(id)
+  },
+})
 /* A key that leads to a row not drawn yet: scroll there first, then hand it the focus. */
 watch(roving.activeId, async (id) => {
   const body = rowsEl.value

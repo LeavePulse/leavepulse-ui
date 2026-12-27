@@ -428,6 +428,30 @@ test("table: the header's labels stand on one line, whatever their side, sorting
   }
 })
 
+for (const layout of ["table", "list"])
+  test(`${layout}: no row is marked until someone stands on it, and Tab still lands on the first`, async ({ page }) => {
+    await open(page, "marks", `&${layout}`)
+    const rows = page.locator("[data-roving-id]")
+    const back = (n: number) => rows.nth(n).evaluate((el) => getComputedStyle(el).backgroundColor)
+    await expect(page.locator("[data-roving-id][data-active]")).toHaveCount(0)
+    const plain = await back(1)
+    expect(await back(0)).toBe(plain)
+    const find = page.getByRole("textbox", { name: "Find" })
+    await rows.nth(1).focus()
+    await page.keyboard.press("ArrowUp")
+    await expect(rows.nth(0)).toBeFocused()
+    await expect(rows.nth(0)).toHaveAttribute("data-active", "")
+    await page.keyboard.press("ArrowDown")
+    await expect(rows.nth(1)).toHaveAttribute("data-active", "")
+    await expect(page.locator("[data-roving-id][data-active]")).toHaveCount(1)
+    // Its row filtered away, the Tab stop falls back to the first one; the mark does not.
+    const first = (await rows.nth(0).getAttribute("data-roving-id"))!
+    await find.fill(first)
+    await expect(rows).toHaveCount(1)
+    await expect(page.locator("[data-roving-id][data-active]")).toHaveCount(0)
+    await expect(rows.nth(0)).toHaveAttribute("tabindex", "0")
+  })
+
 test("segmented, block: the shares are equal on a phone, a long label gives way to a short one", async ({ page }) => {
   await page.setViewportSize(PHONE)
   await open(page, "shares")

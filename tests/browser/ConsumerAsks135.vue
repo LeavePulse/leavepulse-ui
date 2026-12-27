@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import {
-  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpCommandPalette, LpCopyButton, LpDrawer, LpFilterBar, LpLightbox, LpModal, LpFormField, LpObjectRow, LpOtpInput, LpObjectRowGroup, LpPersonRow,
+  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpCommandPalette, LpCopyButton, LpDrawer, LpFilterBar, LpLightbox, LpInput,
+  LpModal, LpFormField, LpObjectRow, LpOtpInput, LpObjectRowGroup, LpPersonRow,
   LpPipeline, LpRadio, LpRadioGroup, LpSection, LpSegmented, LpStepper, LpStickyScroll, LpSwap, LpTable, LpTabs, provideLpConfig, useTheme, type FilterBarValue,
 } from "../../src"
 import { graphiteLook } from "../../src/look-graphite"
@@ -18,6 +19,7 @@ const period = ref("week")
 const periods = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]
 const tab = ref("day")
 const presses = ref(0)
+const needle = ref("")
 
 const network = ref("lan")
 const loader = ref("a")
@@ -164,6 +166,12 @@ Object.assign(window, { asks: { headerHeight, step, current, setSystem: (first: 
       <LpDrawer v-if="over === 'drawer'" v-model:open="modal" title="Drawer" :direction="side" :snap-points="params.has('snaps') ? [0.5, 1] : undefined" :fit="params.has('fit')" :size="params.has('full') ? 'full' : undefined"><p v-for="n in 60" :key="n">Line {{ n }}</p></LpDrawer>
       <LpCommandPalette v-if="over === 'palette'" v-model:open="modal" :commands="[{ id: 'a', label: 'Alpha' }]" />
       <LpLightbox v-if="over === 'lightbox'" v-model:open="modal" :items="[{ src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22900%22 height=%22900%22/%3E' }]" />
+    </template>
+
+    <template v-if="part === 'marks'">
+      <LpInput v-model="needle" label="Find" />
+      <LpTable :layout="params.has('list') ? 'list' : 'table'" :rows="servers.filter((row) => row.name.includes(needle))" row-key="name" :columns="[{ key: 'name', label: 'File' }, { key: 'owner', label: 'Owner' }]" />
+      <LpButton data-test="beyond">Beyond</LpButton>
     </template>
 
     <template v-if="part === 'heads'">
