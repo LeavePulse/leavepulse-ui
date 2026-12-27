@@ -1,0 +1,48 @@
+/* Players held in one state each, for looking at: an engine that makes no sound and reports what it is told. */
+import { createAudioPlayer, type AudioPlayer, type PlayerEngineEvents, type PlayerTrack } from "../../../src"
+
+export type Scene = "playing" | "paused" | "loading" | "blocked" | "offline" | "error" | "empty"
+
+export function staged(scene: Scene, tracks: readonly PlayerTrack[] = [], at = 0, start = 0): AudioPlayer {
+  let events!: PlayerEngineEvents
+  let clock: ReturnType<typeof setInterval> | undefined
+  let place = 0
+  const player = createAudioPlayer({
+    remember: false,
+    exclusive: false,
+    mediaSession: false,
+    engine: (given) => {
+      events = given
+      const run = () => {
+        clearInterval(clock)
+        events.playing()
+        clock = setInterval(() => events.time((place += 0.25)), 250)
+      }
+      return {
+        load(_source, options) {
+          place = options.at || at
+          events.time(place)
+          events.buffered(place + 40)
+          if (scene === "error") events.error("load")
+          else if (scene === "offline") {
+            // The player asks the browser whether there is a network: for this one report there is none.
+            Object.defineProperty(navigator, "onLine", { value: false, configurable: true })
+            events.error("load")
+            delete (navigator as { onLine?: boolean }).onLine
+          } else if (scene === "blocked") events.blocked()
+          else if (scene !== "loading" && options.play) run()
+        },
+        play: run,
+        pause: () => clearInterval(clock),
+        seek: (seconds) => events.time((place = seconds)),
+        setVolume() {},
+        unload: () => clearInterval(clock),
+        destroy: () => clearInterval(clock),
+      }
+    },
+  })
+  if (scene === "empty") return player
+  if (scene === "paused") player.load(tracks, start, at)
+  else player.play(tracks, start)
+  return player
+}

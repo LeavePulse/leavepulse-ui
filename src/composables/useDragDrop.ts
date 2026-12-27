@@ -180,6 +180,8 @@ export function useDragDrop<I = string, Z = string>(options: UseDragDropOptions<
     ghost.removeAttribute("data-drag-key")
     ghost.removeAttribute("id")
     ghost.setAttribute("aria-hidden", "true")
+    // A context menu's trigger turns pointer events back on for itself, and a copied one would hide the zone beneath.
+    ghost.inert = true
     Object.assign(ghost.style, {
       position: "fixed",
       left: `${box.left}px`,

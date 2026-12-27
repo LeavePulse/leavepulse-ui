@@ -9,7 +9,7 @@
  * Routes:
  *   /                     → home
  *   /component/<id>       → a registry entry's live example
- *   /page/<id>            → a showcase page (layout, infra, showcase, appshell)
+ *   /page/<id>            → a showcase page (layout, infra, showcase, appshell, music)
  */
 import { ref, type Ref } from "vue"
 

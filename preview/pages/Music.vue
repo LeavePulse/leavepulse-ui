@@ -1,0 +1,126 @@
+<script setup lang="ts">
+/*
+ * The music player: a working one (press a track), then every state it can be
+ * in, side by side, on players that make no sound.
+ */
+import { computed, onBeforeUnmount, ref } from "vue"
+import { LpBottomNav, LpButton, LpCard, LpCover, LpIcon, LpNowPlaying, LpPlayerBar, LpSegmented, LpTrackList, useAudioPlayer, type AudioPlayer, type PlayerTrack } from "../../src"
+import { ALBUM, RADIO, soundOf } from "../playground/support/music"
+import { staged, type Scene } from "../playground/support/music-stage"
+
+const player = useAudioPlayer({ resolve: soundOf })
+const tracks = ref<PlayerTrack[]>([...ALBUM])
+const long = Array.from({ length: 2000 }, (_, i) => ({ ...ALBUM[i % 4 === 3 ? 5 : i % 4]!, id: `${ALBUM[i % 4 === 3 ? 5 : i % 4]!.id}-${i}` }))
+const LISTS = { playlist: tracks, long: ref(long), loading: ref([]) }
+const which = ref<keyof typeof LISTS>("playlist")
+const liked = ref(new Set<string>(["harbour"]))
+const like = (id?: string) => id && (liked.value.has(id) ? liked.value.delete(id) : liked.value.add(id))
+
+const made: AudioPlayer[] = []
+const hold = (scene: Scene, list?: readonly PlayerTrack[], at?: number, start?: number) => {
+  const one = staged(scene, list, at, start)
+  made.push(one)
+  return one
+}
+const BARS: { name: string; player: AudioPlayer }[] = [
+  { name: "Playing", player: hold("playing", ALBUM, 41) },
+  { name: "Long names, paused", player: hold("paused", ALBUM, 23, 1) },
+  { name: "No cover", player: hold("paused", ALBUM, 12, 3) },
+  { name: "Loading", player: hold("loading", ALBUM, 0, 2) },
+  { name: "Live, no length", player: hold("playing", [RADIO], 754) },
+  { name: "Refused by the browser", player: hold("blocked", ALBUM) },
+  { name: "No network", player: hold("offline", ALBUM, 30) },
+  { name: "A track that will not play", player: hold("error", [ALBUM[2]!]) },
+  { name: "Nothing chosen (always)", player: hold("empty") },
+]
+const full = hold("playing", ALBUM, 38)
+const cover = hold("playing", ALBUM, 38)
+const queue = hold("paused", ALBUM, 38)
+const lyrics = hold("playing", ALBUM, 38)
+const noWords = hold("paused", ALBUM, 12, 3)
+const nothing = hold("empty")
+const plain = hold("paused", ALBUM, 12, 2)
+const PHONES = computed(() => [
+  { name: "Cover", player: cover, view: "cover" as const },
+  { name: "Queue", player: queue, view: "queue" as const },
+  { name: "Lyrics", player: lyrics, view: "lyrics" as const },
+  { name: "Lyrics without times", player: plain, view: "lyrics" as const },
+  { name: "No cover, no lyrics", player: noWords, view: "lyrics" as const },
+  { name: "Nothing chosen", player: nothing, view: "queue" as const },
+])
+const NAV = [
+  { id: "home", label: "Home", icon: "lucide:house" },
+  { id: "search", label: "Search", icon: "lucide:search" },
+  { id: "library", label: "Library", icon: "lucide:library" },
+]
+onBeforeUnmount(() => made.forEach((one) => one.destroy()))
+</script>
+
+<template>
+  <div class="mx-auto flex max-w-6xl flex-col gap-12 py-6">
+    <header class="flex flex-col gap-1">
+      <h1 class="text-2xl font-semibold text-ink">Music player</h1>
+      <p class="max-w-2xl text-muted">Press a track: it plays, and the bar at the bottom is the app's one line. The tunes are synthesized in this page.</p>
+    </header>
+
+    <section class="flex flex-col gap-3" data-shot="list">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold text-ink">Tracks</h2>
+        <LpSegmented v-model="which" size="sm" :options="[{ value: 'playlist', label: 'Playlist' }, { value: 'long', label: '2,000 tracks' }, { value: 'loading', label: 'Loading' }]" />
+      </div>
+      <LpCard class="p-2 sm:p-2">
+        <LpTrackList v-if="which === 'playlist'" :tracks="tracks">
+          <template #trailing="{ track }">
+            <LpButton variant="muted" size="sm" square :class="['relative z-1 pointer-coarse:size-11 max-sm:hidden', liked.has(track.id) ? 'text-brand [&_path]:fill-current' : '']" :aria-pressed="liked.has(track.id)" :aria-label="`Like ${track.title}`" @click="like(track.id)"><LpIcon name="lucide:heart" :size="15" /></LpButton>
+          </template>
+        </LpTrackList>
+        <LpTrackList v-else :tracks="LISTS[which].value" :loading="which === 'loading'" numbered />
+      </LpCard>
+    </section>
+
+    <section class="flex flex-col gap-5" data-shot="bars">
+      <h2 class="text-lg font-semibold text-ink">The bar in each state</h2>
+      <div v-for="bar in BARS" :key="bar.name" class="flex flex-col gap-1.5">
+        <p class="text-sm text-muted">{{ bar.name }}</p>
+        <LpPlayerBar :player="bar.player" always position="static" class="overflow-hidden rounded-card border border-line" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4 max-sm:hidden" data-shot="wide">
+      <h2 class="text-lg font-semibold text-ink">Full view, wide</h2>
+      <div class="h-[44rem] overflow-hidden rounded-card border border-line"><LpNowPlaying :player="full" view="lyrics" source="Small Hours" /></div>
+    </section>
+
+    <section class="flex flex-col gap-4" data-shot="phones">
+      <h2 class="text-lg font-semibold text-ink">Full view, narrow</h2>
+      <div class="grid justify-items-center gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <figure v-for="phone in PHONES" :key="phone.name" class="flex w-full max-w-[24.375rem] flex-col gap-2">
+          <figcaption class="text-sm text-muted">{{ phone.name }}</figcaption>
+          <div class="h-[46rem] overflow-hidden rounded-card border border-line"><LpNowPlaying :player="phone.player" :view="phone.view" closable /></div>
+        </figure>
+        <figure class="flex w-full max-w-[24.375rem] flex-col gap-2">
+          <figcaption class="text-sm text-muted">Mini player over the navigation</figcaption>
+          <div class="flex flex-col overflow-hidden rounded-card border border-line">
+            <LpPlayerBar :player="cover" position="static" />
+            <LpBottomNav :items="NAV" model-value="library" class="static" />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-3" data-shot="covers">
+      <h2 class="text-lg font-semibold text-ink">Covers</h2>
+      <div class="flex flex-wrap gap-4">
+        <LpCover v-for="t in ALBUM" :key="t.id" :src="t.cover" :seed="t.album" class="size-24" />
+        <LpCover v-for="seed in ['One', 'Two', 'Three', 'Four']" :key="seed" :seed="seed" class="size-24" />
+      </div>
+    </section>
+
+    <LpPlayerBar class="-mx-4 w-auto md:-mx-6">
+      <template #actions="{ track }">
+        <LpButton variant="muted" square :class="['size-11 rounded-pill', track && liked.has(track.id) ? 'text-brand [&_path]:fill-current' : '']" :aria-pressed="!!track && liked.has(track.id)" aria-label="Like" @click="like(track?.id)"><LpIcon name="lucide:heart" :size="18" /></LpButton>
+      </template>
+    </LpPlayerBar>
+    <span class="sr-only">{{ player.status.value }}</span>
+  </div>
+</template>

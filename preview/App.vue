@@ -37,6 +37,7 @@ import LookSwitcher from "./LookSwitcher.vue"
 import Home from "./pages/Home.vue"
 import InfraCanvas from "./pages/InfraCanvas.vue"
 import Layout from "./pages/Layout.vue"
+import Music from "./pages/Music.vue"
 import Showcase from "./pages/Showcase.vue"
 
 // Real URLs (/component/<id>, /page/<id>) so Back/Forward and reload work.
@@ -65,6 +66,7 @@ const PAGE_TITLES: Record<string, string> = {
   showcase: "Landing showcase",
   infra: "Infra canvas",
   appshell: "App shell",
+  music: "Music player",
 }
 
 const crumb = computed(() => {
@@ -237,6 +239,7 @@ const GOTO = [
   { key: "l", combo: "G L", label: "Layout canvas", go: () => navigate({ kind: "page", id: "layout" }), page: "layout" },
   { key: "i", combo: "G I", label: "Infra canvas", go: () => navigate({ kind: "page", id: "infra" }), page: "infra" },
   { key: "a", combo: "G A", label: "App shell", go: () => navigate({ kind: "page", id: "appshell" }), page: "appshell" },
+  { key: "m", combo: "G M", label: "Music player", go: () => navigate({ kind: "page", id: "music" }), page: "music" },
 ]
 useHotkeys(
   GOTO.map((g) => ({
@@ -322,6 +325,7 @@ const SITE_KEYS: ShortcutGroup[] = [
     <ComponentPage v-else-if="componentEntry" :entry="componentEntry" class="w-full" />
     <Showcase v-else-if="pageId === 'showcase'" class="w-full" />
     <AppShellDemo v-else-if="pageId === 'appshell'" class="w-full" />
+    <Music v-else-if="pageId === 'music'" class="w-full" />
     <component :is="localPages[pageId].default" v-else-if="pageId && localPages[pageId]" class="w-full" />
     <Home v-else class="w-full" @search="paletteOpen = true" />
 

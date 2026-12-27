@@ -24,6 +24,7 @@ const showcasePages = [
   { id: "appshell", title: "App shell", icon: "lucide:panels-top-left", desc: "The full application frame: sidebar, header and one scroll region, with a burger drawer on a phone." },
   { id: "layout", title: "Layout canvas", icon: "lucide:layout-grid", desc: "Blocks you drag to split, tab and resize, with undo and redo." },
   { id: "showcase", title: "Landing showcase", icon: "lucide:sparkles", desc: "A landing page built only from kit components." },
+  { id: "music", title: "Music player", icon: "lucide:audio-lines", desc: "A working player: a list, the bar, the full view with the queue and the lyrics, and every state it can be in." },
   { id: "infra", title: "Infra canvas", icon: "lucide:network", desc: "A topology graph with swimlanes, node roles and live edges. Click a node." },
 ]
 

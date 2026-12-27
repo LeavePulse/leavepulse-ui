@@ -5875,6 +5875,45 @@
    ]
   }
  },
+ "LpCover": {
+  "props": [
+   {
+    "name": "src",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "alt",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\"",
+    "description": "What the picture is of. Left out it is decorative: the title is usually beside it."
+   },
+   {
+    "name": "seed",
+    "type": "string | undefined",
+    "required": false,
+    "default": "\"\"",
+    "description": "What the stand-in's colour comes from: an album's name or id."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<CoverPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root (the square), image, fallback (the drawn stand-in)."
+   }
+  ],
+  "events": [],
+  "slots": [],
+  "ui": {
+   "key": "cover",
+   "parts": [
+    "root",
+    "image",
+    "fallback"
+   ]
+  }
+ },
  "LpDataList": {
   "props": [
    {
@@ -11808,6 +11847,66 @@
    ]
   }
  },
+ "LpLyrics": {
+  "props": [
+   {
+    "name": "lyrics",
+    "type": "string | readonly LyricLine[] | undefined",
+    "required": false,
+    "description": "LRC text, plain text or lines. Left out, the current track's own."
+   },
+   {
+    "name": "time",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Seconds, for lyrics shown without a player."
+   },
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "description": "Size of the words: `lg` for a full view.",
+    "choices": [
+     "md",
+     "lg"
+    ]
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<LyricsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, lines (the scrolled column), line, current, return (the button back to the current line)."
+   }
+  ],
+  "events": [
+   {
+    "name": "seek",
+    "type": "[seconds: number]"
+   }
+  ],
+  "slots": [],
+  "ui": {
+   "key": "lyrics",
+   "parts": [
+    "root",
+    "lines",
+    "line",
+    "current",
+    "return"
+   ]
+  }
+ },
  "LpMagnetic": {
   "props": [
    {
@@ -13271,6 +13370,85 @@
    ]
   }
  },
+ "LpNowPlaying": {
+  "props": [
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false
+   },
+   {
+    "name": "closable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Shows the close button at the top (`close`)."
+   },
+   {
+    "name": "source",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The line at the top: where the music plays from. \"Now playing\" by default."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<NowPlayingPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, top (the line at the top), head (cover and title), cover, title, pane (queue or lyrics), deck (seek bar and controls), tools (the row under them)."
+   },
+   {
+    "name": "view",
+    "type": "NowPlayingView | undefined",
+    "required": false,
+    "default": "\"cover\"",
+    "choices": [
+     "cover",
+     "queue",
+     "lyrics"
+    ]
+   }
+  ],
+  "events": [
+   {
+    "name": "close",
+    "type": "[]"
+   },
+   {
+    "name": "update:view",
+    "type": "[value: NowPlayingView]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "actions",
+    "type": "{ track: PlayerTrack | null; }",
+    "description": "Beside the title: a heart, a menu."
+   },
+   {
+    "name": "tools",
+    "type": "{ track: PlayerTrack | null; }",
+    "description": "In the row under the controls, between the volume and the lyrics."
+   }
+  ],
+  "ui": {
+   "key": "nowPlaying",
+   "parts": [
+    "root",
+    "top",
+    "head",
+    "cover",
+    "title",
+    "pane",
+    "deck",
+    "tools"
+   ]
+  }
+ },
  "LpNumberField": {
   "props": [
    {
@@ -13693,6 +13871,13 @@
     "type": "ContextMenuItemDef[] | undefined",
     "required": false,
     "description": "The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button."
+   },
+   {
+    "name": "menuTouch",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Whether a long press on touch opens that menu. Turn off where holding a row drags it, and the actions button has the same items."
    },
    {
     "name": "menuTitle",
@@ -15510,6 +15695,212 @@
     "chevron",
     "detail",
     "nested"
+   ]
+  }
+ },
+ "LpPlayerBar": {
+  "props": [
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false
+   },
+   {
+    "name": "full",
+    "type": "\"none\" | \"sheet\" | undefined",
+    "required": false,
+    "default": "\"sheet\"",
+    "description": "The full view: a full-screen sheet, or none (the app opens its own page on `open`).",
+    "choices": [
+     "none",
+     "sheet"
+    ]
+   },
+   {
+    "name": "always",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Stays when nothing is chosen, with a line that says so."
+   },
+   {
+    "name": "position",
+    "type": "\"sticky\" | \"static\" | undefined",
+    "required": false,
+    "default": "\"sticky\"",
+    "description": "`sticky` keeps it at the bottom of what scrolls; `static` leaves it where it is put.",
+    "choices": [
+     "sticky",
+     "static"
+    ]
+   },
+   {
+    "name": "source",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The full view's top line: where the music plays from."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PlayerBarPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, track (cover, title and seek bar), cover, tools (the buttons at the end)."
+   },
+   {
+    "name": "expanded",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The full view is open."
+   },
+   {
+    "name": "view",
+    "type": "NowPlayingView | undefined",
+    "required": false,
+    "default": "\"cover\""
+   }
+  ],
+  "events": [
+   {
+    "name": "open",
+    "type": "[view: NowPlayingView]"
+   },
+   {
+    "name": "update:expanded",
+    "type": "[value: boolean]"
+   },
+   {
+    "name": "update:view",
+    "type": "[value: NowPlayingView]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "actions",
+    "type": "{ track: PlayerTrack | null; }",
+    "description": "After the title: a heart. Not shown in the mini player."
+   },
+   {
+    "name": "tools",
+    "type": "{ track: PlayerTrack | null; }",
+    "description": "Before the volume: a device picker, a sleep timer."
+   }
+  ],
+  "ui": {
+   "key": "playerBar",
+   "parts": [
+    "root",
+    "track",
+    "cover",
+    "tools"
+   ]
+  }
+ },
+ "LpPlayerControls": {
+  "props": [
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false,
+    "description": "The player to drive; the app's own by default."
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "lg"
+    ]
+   },
+   {
+    "name": "modes",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Shuffle and repeat at the ends."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PlayerControlsPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, button (every one but play), play."
+   }
+  ],
+  "events": [],
+  "slots": [],
+  "ui": {
+   "key": "playerControls",
+   "parts": [
+    "root",
+    "button",
+    "play"
+   ]
+  }
+ },
+ "LpPlayerSeek": {
+  "props": [
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false,
+    "description": "The player to show; the app's own by default."
+   },
+   {
+    "name": "times",
+    "type": "\"none\" | \"sides\" | \"below\" | undefined",
+    "required": false,
+    "default": "\"sides\"",
+    "description": "Where the elapsed and full times stand: beside the bar, under it, or nowhere.",
+    "choices": [
+     "none",
+     "sides",
+     "below"
+    ]
+   },
+   {
+    "name": "remaining",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The end time counts down what is left instead of showing the length."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PlayerSeekPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, progress, thumb, tooltip, time (both clocks), live (the stream's mark)."
+   }
+  ],
+  "events": [],
+  "slots": [],
+  "ui": {
+   "key": "playerSeek",
+   "parts": [
+    "root",
+    "bar",
+    "rail",
+    "buffered",
+    "progress",
+    "thumb",
+    "tooltip",
+    "time",
+    "live"
    ]
   }
  },
@@ -24904,6 +25295,107 @@
     "footer",
     "progress",
     "buttons"
+   ]
+  }
+ },
+ "LpTrackList": {
+  "props": [
+   {
+    "name": "tracks",
+    "type": "readonly PlayerTrack[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "What to list. Left out with `queue`."
+   },
+   {
+    "name": "queue",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Shows the player's own queue from the current track on, to jump in, reorder and clear out."
+   },
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false,
+    "description": "The player to play in; the app's own by default."
+   },
+   {
+    "name": "numbered",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The place in the list instead of the cover: an album, whose tracks share one picture."
+   },
+   {
+    "name": "sortable",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Rows can be put in another order (`update:tracks`, `move`)."
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Placeholder rows while the list is on its way."
+   },
+   {
+    "name": "menuItems",
+    "type": "((track: PlayerTrack, index: number) => ContextMenuItemDef[]) | undefined",
+    "required": false,
+    "description": "The app's own items for a track's menu, after the kit's."
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The list's accessible name."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TrackListPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, row, cover, number, duration, grip."
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[track: PlayerTrack, index: number]"
+   },
+   {
+    "name": "move",
+    "type": "[track: PlayerTrack, from: number, to: number]"
+   },
+   {
+    "name": "update:tracks",
+    "type": "[tracks: PlayerTrack[]]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "trailing",
+    "type": "{ track: PlayerTrack; index: number; }",
+    "description": "After the title and the artist, before the length: a heart, a badge."
+   },
+   {
+    "name": "empty",
+    "type": "any",
+    "description": "In place of the built-in empty state."
+   }
+  ],
+  "ui": {
+   "key": "trackList",
+   "parts": [
+    "root",
+    "row",
+    "cover",
+    "number",
+    "duration",
+    "grip"
    ]
   }
  },

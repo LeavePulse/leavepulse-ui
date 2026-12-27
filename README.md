@@ -687,7 +687,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-241 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+248 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (50)</summary>
@@ -850,6 +850,19 @@ from the comment that opens the component.
 - `LpTimeline`: What happened, in order: a server's restarts and deploys, an audit log, a backup history, the launcher's patch notes.
 - `LpUptimeBar`: Uptime over a period as a row of slices, each coloured by the state it was in.
 - `LpWaveform`: A sound as bars, as a voice message shows it: loud moments tall, silence a flat line, the part played in colour and the rest muted.
+
+</details>
+
+<details>
+<summary><b>Music player</b> (7)</summary>
+
+- `LpCover`: Artwork of a track, an album or a playlist: a square that keeps its place while the picture loads, and a drawn stand-in when there is none.
+- `LpLyrics`: Lyrics that follow the song.
+- `LpNowPlaying`: The whole player: artwork, what is playing, the transport, and beside it the queue or the lyrics.
+- `LpPlayerBar`: The strip at the bottom of an app that plays music: what is on, where it is, and the transport.
+- `LpPlayerControls`: The transport: shuffle, previous, play, next, repeat.
+- `LpPlayerSeek`: Where the music is, and the way to go elsewhere in it.
+- `LpTrackList`: Tracks to play: an album, a playlist, search results, or the queue itself.
 
 </details>
 

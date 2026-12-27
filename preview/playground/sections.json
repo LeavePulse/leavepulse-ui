@@ -4,6 +4,7 @@
   {"id": "forms", "title": "Forms", "icon": "lucide:text-cursor-input", "lead": "Fields, pickers and uploads, each with its own validation and notices."},
   {"id": "editor", "title": "Editor", "icon": "lucide:file-pen-line", "lead": "A block editor built from plugins, alone or with others in one document.", "catalogue": false},
   {"id": "data", "title": "Data", "icon": "lucide:chart-column", "lead": "Charts, tables, stats and logs that load, empty and update without jumping."},
+  {"id": "music", "title": "Music player", "icon": "lucide:audio-lines", "lead": "One player for the whole app: the bar, the full view, lists, lyrics and the parts to build another from."},
   {"id": "navigation", "title": "Navigation", "icon": "lucide:compass", "lead": "Tabs, menus, the command palette and keyboard and gamepad movement."},
   {"id": "ai", "title": "AI", "icon": "lucide:sparkles", "lead": "An assistant's turn: what it is doing, where the message is written, the rest of a line offered while typing."},
   {"id": "overlays", "title": "Overlays and feedback", "icon": "lucide:layers", "lead": "Dialogs, drawers, toasts and the notification bell."},

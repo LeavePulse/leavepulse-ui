@@ -2934,6 +2934,42 @@ Example (Countdown):
 </div>
 ```
 
+## LpCover
+
+import { LpCover } from "@leavepulse/ui"
+
+Section: Music player
+
+Artwork of a track, an album or a playlist: a square that keeps its place
+while the picture loads, and a drawn stand-in when there is none.
+
+  <LpCover :src="track.cover" :seed="track.album" class="size-12" />
+
+- It fills the width it is given; size it with a class.
+- Without a picture (or with one that failed) it is a flat tint with a
+  record drawn on it, the hue taken from `seed`: tracks of one album match,
+  different albums can be told apart, and nothing pretends to be artwork.
+- A new picture fades in over the old one once it has loaded, so skipping
+  through a queue never flashes an empty square.
+
+Props:
+- src?: string
+- alt?: string = "" — What the picture is of. Left out it is decorative: the title is usually beside it.
+- seed?: string = "" — What the stand-in's colour comes from: an album's name or id.
+- ui?: Partial<Record<CoverPart, string>> — Classes for the parts: root (the square), image, fallback (the drawn stand-in).
+
+Parts (`ui` prop, lpConfig({ ui: { cover } }), [data-part]): root, image, fallback
+
+Example (Cover):
+```vue
+<div class="flex flex-wrap items-end gap-4">
+  <LpCover :src="cover" class="size-32" />
+  <LpCover :src="second" class="size-24 rounded-full" />
+  <LpCover seed="Small Hours" class="size-20" />
+  <LpCover seed="Field Notes" class="size-20" />
+</div>
+```
+
 ## LpDataList
 
 import { LpDataList } from "@leavepulse/ui"
@@ -6153,6 +6189,44 @@ Example (Log Viewer):
 </div>
 ```
 
+## LpLyrics
+
+import { LpLyrics } from "@leavepulse/ui"
+
+Section: Music player
+
+Lyrics that follow the song.
+
+  <LpLyrics />                          the current track's `lyrics`
+  <LpLyrics :lyrics="lrc" :time="t" @seek="..." />   without a player
+
+- The line being sung is bright and stands about a third of the way down;
+  pressing a line goes to it. Text without times is simply there to read.
+- It never fights the reader: a wheel, a finger or a key that scrolls it
+  stops the following, and a "Back to the current line" button appears. The
+  button, a press on a line, or a new track picks the following up again.
+  It does not come back by a timer, which would pull away a line someone is
+  still reading.
+- The next line is waited for by the clock, not looked for every frame.
+- Lines are not read aloud as they change: they would talk over the song.
+
+Props:
+- lyrics?: string | readonly LyricLine[] — LRC text, plain text or lines. Left out, the current track's own.
+- time?: number — Seconds, for lyrics shown without a player.
+- player?: AudioPlayer
+- size?: "md" | "lg" = "md" — Size of the words: `lg` for a full view.
+- labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }>
+- ui?: Partial<Record<LyricsPart, string>> — Classes for the parts: root, lines (the scrolled column), line, current, return (the button back to the current line).
+
+Events: seek [seconds: number]
+
+Parts (`ui` prop, lpConfig({ ui: { lyrics } }), [data-part]): root, lines, line, current, return
+
+Example (Lyrics):
+```vue
+<LpLyrics class="h-96 w-full max-w-lg" :player="player" size="lg" />
+```
+
 ## LpMagnetic
 
 import { LpMagnetic } from "@leavepulse/ui"
@@ -6903,6 +6977,44 @@ Slots: #empty { filter: string; }; #item { item: NotificationItem; markRead: () 
 
 Parts (`ui` prop, lpConfig({ ui: { notificationFeed } }), [data-part]): item, day, body, more
 
+## LpNowPlaying
+
+import { LpNowPlaying } from "@leavepulse/ui"
+
+Section: Music player
+
+The whole player: artwork, what is playing, the transport, and beside it
+the queue or the lyrics.
+
+  <LpNowPlaying />            fills the box it is in; LpPlayerBar opens it
+  <LpNowPlaying view="lyrics" />
+
+- On a wide box the queue or the lyrics stand to the side and the cover
+  keeps its place. On a phone they take the cover's room, and the cover
+  glides into the corner beside the title, so what is playing and the
+  transport never leave the screen or move under the thumb.
+- It looks at its own box, not the window: the same component is a phone
+  screen, a page and a side panel.
+
+Props:
+- player?: AudioPlayer
+- closable?: boolean = false — Shows the close button at the top (`close`).
+- source?: string — The line at the top: where the music plays from. "Now playing" by default.
+- labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }>
+- ui?: Partial<Record<NowPlayingPart, string>> — Classes for the parts: root, top (the line at the top), head (cover and title), cover, title, pane (queue or lyrics), deck (seek bar and controls), tools (the row under them).
+- view?: NowPlayingView = "cover"
+
+Events: close []; update:view [value: NowPlayingView]
+
+Slots: #actions { track: PlayerTrack | null; }; #tools { track: PlayerTrack | null; }
+
+Parts (`ui` prop, lpConfig({ ui: { nowPlaying } }), [data-part]): root, top, head, cover, title, pane, deck, tools
+
+Example (Now playing):
+```vue
+<div class="h-[40rem] w-full"><LpNowPlaying :player="player" view="lyrics" source="Small Hours" /></div>
+```
+
 ## LpNumberField
 
 import { LpNumberField } from "@leavepulse/ui"
@@ -7122,6 +7234,7 @@ Props:
 - loading?: boolean = false
 - label?: string — Accessible name of the row's link or button, when the title alone does not say what opens.
 - menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button.
+- menuTouch?: boolean = true — Whether a long press on touch opens that menu. Turn off where holding a row drags it, and the actions button has the same items.
 - menuTitle?: string — Heading of that menu; the title by default.
 - option?: string — This row's value in an LpObjectRowGroup: the row becomes one of the group's radios, picked by a press, Space or the arrow keys, and wears `selected` while it is the group's value. Outside a group it does nothing.
 - ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row).
@@ -8324,6 +8437,121 @@ Example (Pipeline):
     <span class="inline-flex items-center gap-1.5"><LpStepMark status="skipped" /> skipped</span>
     <span class="inline-flex items-center gap-1.5"><LpStepMark status="cancelled" /> cancelled</span>
   </div>
+</div>
+```
+
+## LpPlayerBar
+
+import { LpPlayerBar } from "@leavepulse/ui"
+
+Section: Music player
+
+The strip at the bottom of an app that plays music: what is on, where it
+is, and the transport. One line in the app's layout is the whole player:
+
+  <LpPlayerBar />
+
+- Nothing chosen, nothing shown: it rises in with the first track.
+- In a wide place it holds everything in one row, the seek bar right under
+  the title it belongs to. In a narrow one (a phone, a small window) it is
+  a mini player: cover, title, play and next, with the progress along its
+  top edge; a press anywhere else, or a swipe up, opens the full view.
+- The full view (LpNowPlaying in a full-screen LpDrawer) loads when it is
+  first opened. `full="none"` leaves opening to the app (`open`).
+- It sticks to the bottom of what scrolls it; above a bottom navigation put
+  it in LpAppShell's `#player` slot.
+
+Props:
+- player?: AudioPlayer
+- full?: "none" | "sheet" = "sheet" — The full view: a full-screen sheet, or none (the app opens its own page on `open`).
+- always?: boolean = false — Stays when nothing is chosen, with a line that says so.
+- position?: "sticky" | "static" = "sticky" — `sticky` keeps it at the bottom of what scrolls; `static` leaves it where it is put.
+- source?: string — The full view's top line: where the music plays from.
+- labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }>
+- ui?: Partial<Record<PlayerBarPart, string>> — Classes for the parts: root, track (cover, title and seek bar), cover, tools (the buttons at the end).
+- expanded?: boolean = false — The full view is open.
+- view?: NowPlayingView = "cover"
+
+Events: open [view: NowPlayingView]; update:expanded [value: boolean]; update:view [value: NowPlayingView]
+
+Slots: #actions { track: PlayerTrack | null; }; #tools { track: PlayerTrack | null; }
+
+Parts (`ui` prop, lpConfig({ ui: { playerBar } }), [data-part]): root, track, cover, tools
+
+Example (Player bar):
+```vue
+<div class="w-full">
+  <LpTrackList :tracks="tracks" />
+  <LpPlayerBar :player="player" always position="static" class="mt-4" />
+</div>
+```
+
+## LpPlayerControls
+
+import { LpPlayerControls } from "@leavepulse/ui"
+
+Section: Music player
+
+The transport: shuffle, previous, play, next, repeat.
+
+  <LpPlayerControls />
+  <LpPlayerControls size="lg" />       a full view
+  <LpPlayerControls :modes="false" />  just the three
+
+Play is the one filled button; what is on (shuffle, repeat) is told by the
+brand colour and a dot under it, so it reads without colour too. While a
+track is loading the play button keeps its place and a ring turns round it.
+
+Props:
+- player?: AudioPlayer — The player to drive; the app's own by default.
+- size?: "md" | "lg" = "md"
+- modes?: boolean = true — Shuffle and repeat at the ends.
+- labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }>
+- ui?: Partial<Record<PlayerControlsPart, string>> — Classes for the parts: root, button (every one but play), play.
+
+Parts (`ui` prop, lpConfig({ ui: { playerControls } }), [data-part]): root, button, play
+
+Example (Player controls):
+```vue
+<div class="flex w-full max-w-sm flex-col items-center gap-8">
+  <LpPlayerControls :player="player" />
+  <LpPlayerControls :player="player" size="lg" class="w-full" />
+</div>
+```
+
+## LpPlayerSeek
+
+import { LpPlayerSeek } from "@leavepulse/ui"
+
+Section: Music player
+
+Where the music is, and the way to go elsewhere in it.
+
+  <LpPlayerSeek />                     the bar with a time at each end
+  <LpPlayerSeek times="below" />       the times under it, for a big view
+
+- A drag only moves the thumb; the sound jumps once, at the release, so
+  scrubbing does not stutter through the track.
+- The keyboard: arrows 5 seconds, Page Up and Page Down 30, Home and End.
+  The wheel over the bar steps the same 5 seconds.
+- A stream has no place to go to: the bar gives way to a "Live" mark.
+- It redraws only when the thumb would move by half a pixel or the clock by
+  a second, not sixty times a second: a music player runs for hours.
+
+Props:
+- player?: AudioPlayer — The player to show; the app's own by default.
+- times?: "none" | "sides" | "below" = "sides" — Where the elapsed and full times stand: beside the bar, under it, or nowhere.
+- remaining?: boolean — The end time counts down what is left instead of showing the length.
+- labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }>
+- ui?: Partial<Record<PlayerSeekPart, string>> — Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, progress, thumb, tooltip, time (both clocks), live (the stream's mark).
+
+Parts (`ui` prop, lpConfig({ ui: { playerSeek } }), [data-part]): root, bar, rail, buffered, progress, thumb, tooltip, time, live
+
+Example (Player seek):
+```vue
+<div class="flex w-full max-w-lg flex-col gap-8">
+  <LpPlayerSeek :player="player" />
+  <LpPlayerSeek :player="player" times="below" remaining />
 </div>
 ```
 
@@ -13830,6 +14058,50 @@ Example (Tour):
   </div>
   <LpTour v-model:open="open" v-model:step="step" :steps="steps" @finish="log = 'Finished'" @dismiss="(at) => log = 'Closed on step ' + (at + 1)" />
 </div>
+```
+
+## LpTrackList
+
+import { LpTrackList } from "@leavepulse/ui"
+
+Section: Music player
+
+Tracks to play: an album, a playlist, search results, or the queue itself.
+
+  <LpTrackList :tracks="album.tracks" numbered />
+  <LpTrackList v-model:tracks="playlist.tracks" sortable />
+  <LpTrackList queue />
+
+- A press on a row plays the list from there; on the current one, pauses.
+  The current track is marked by the brand on its title and by moving bars.
+- `sortable` gives each row a grip: drag it, or hold it with Space and move
+  it with the arrows. The queue is sortable by nature.
+- Rows are LpObjectRow, one height each, and past fifty only those in view
+  are drawn, whatever scrolls the page.
+- Right click, long press and the "…" button open the same menu: play next,
+  add to queue (or remove from it), then the app's own `menuItems`.
+
+Props:
+- tracks?: readonly PlayerTrack[] = [] — What to list. Left out with `queue`.
+- queue?: boolean — Shows the player's own queue from the current track on, to jump in, reorder and clear out.
+- player?: AudioPlayer — The player to play in; the app's own by default.
+- numbered?: boolean — The place in the list instead of the cover: an album, whose tracks share one picture.
+- sortable?: boolean — Rows can be put in another order (`update:tracks`, `move`).
+- loading?: boolean — Placeholder rows while the list is on its way.
+- menuItems?: ((track: PlayerTrack, index: number) => ContextMenuItemDef[]) — The app's own items for a track's menu, after the kit's.
+- label?: string — The list's accessible name.
+- labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }>
+- ui?: Partial<Record<TrackListPart, string>> — Classes for the parts: root, row, cover, number, duration, grip.
+
+Events: select [track: PlayerTrack, index: number]; move [track: PlayerTrack, from: number, to: number]; update:tracks [tracks: PlayerTrack[]]
+
+Slots: #trailing { track: PlayerTrack; index: number; }; #empty any
+
+Parts (`ui` prop, lpConfig({ ui: { trackList } }), [data-part]): root, row, cover, number, duration, grip
+
+Example (Track list):
+```vue
+<LpTrackList v-model:tracks="tracks" class="w-full max-w-2xl" :player="player" sortable />
 ```
 
 ## LpTreeSelect

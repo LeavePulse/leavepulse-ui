@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /*
- * Sound for LpVideoPlayer and LpVideoTrim: the mute button, and beside it a
+ * Sound for LpVideoPlayer, LpVideoTrim and the music player: the mute button, and beside it a
  * volume slider that opens while the pointer or the focus is on either, the
  * way most players keep it out of the way until it is reached for. On a touch
  * screen the slider stays closed: a phone's own buttons set the volume, and a
@@ -9,11 +9,17 @@
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpSlider from "./LpSlider.vue"
-import type { VideoMedia } from "../composables/useVideoMedia"
+import type { Ref } from "vue"
 import { ICON_SWAP, OVERLAY_BUTTON, OVERLAY_SLIDER } from "./videoMotion"
 
 const props = defineProps<{
-  media: VideoMedia
+  /** What it turns up and down: a video's media, an audio player. */
+  media: {
+    muted: Readonly<Ref<boolean>>
+    volume: Readonly<Ref<number>>
+    setMuted: (muted: boolean) => void
+    setVolume: (volume: number) => void
+  }
   labels: { mute: string; unmute: string; volume: string }
   disabled?: boolean
   /** Over the picture (white on the video) rather than on the page. */

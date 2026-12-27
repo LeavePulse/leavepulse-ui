@@ -1,0 +1,14 @@
+import { LpNowPlaying } from "../../../../src"
+import { ALBUM } from "../../support/music"
+import { staged } from "../../support/music-stage"
+import type { EntryDef } from "../shared"
+
+export default {
+  name: "Now playing",
+  description:
+    "The whole player in one view: artwork, title, seek bar, transport, and the queue or the lyrics beside them. The player bar opens it by itself; put it in a page to give it a place of its own.\n\n- It looks at its own box, not the window: the same component is a phone screen, a page and a side panel.\n- `v-model:view` is what stands beside the cover: `cover`, `queue` or `lyrics`.",
+  components: { LpNowPlaying },
+  state: () => ({ player: staged("paused", ALBUM, 38) }),
+  template: `<div class="h-[40rem] w-full"><LpNowPlaying :player="player" view="lyrics" source="Small Hours" /></div>`,
+  thumb: `<div class="h-80 w-56 [zoom:0.6]"><LpNowPlaying :player="player" /></div>`,
+} satisfies EntryDef

@@ -117,6 +117,8 @@ const props = withDefaults(
     label?: string
     /** The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button. */
     menu?: ContextMenuItemDef[]
+    /** Whether a long press on touch opens that menu. Turn off where holding a row drags it, and the actions button has the same items. */
+    menuTouch?: boolean
     /** Heading of that menu; the title by default. */
     menuTitle?: string
     /**
@@ -128,7 +130,7 @@ const props = withDefaults(
     /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { size: "md", lines: 1, interactive: false, chevron: false, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
+  { size: "md", lines: 1, interactive: false, chevron: false, menuTouch: true, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
 )
 
 const emit = defineEmits<{
@@ -158,7 +160,7 @@ const linkComponent = useLinkComponent()
    The lone node is returned bare, not in a fragment, so the row has a real root: a TransitionGroup moves it and a directive lands on it. */
 const Bare = defineComponent({ setup: (_, { slots: inner }) => () => { const nodes = inner.default?.(); return nodes?.length === 1 ? nodes[0] : nodes } })
 const shell = computed(() => (props.menu ? LpContextMenu : Bare))
-const shellProps = computed(() => (props.menu ? { items: props.menu, title: props.menuTitle ?? props.title } : {}))
+const shellProps = computed(() => (props.menu ? { items: props.menu, title: props.menuTitle ?? props.title, touch: props.menuTouch } : {}))
 
 /* A click on the meta (above the link, for its tooltips) opens the row the way the link would, unless it landed on a control of its own. */
 function metaClick(event: MouseEvent) {
