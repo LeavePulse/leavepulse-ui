@@ -143,3 +143,51 @@ catch the app's own).
 - parts `chip` (the icon's tile) and `text` (the title's words).
 
 All three are off by default, and an app turns them on once with `defaults`.
+
+## 7. To fix in the player when this branch is moved over it
+
+Read off the source at 57b780c; nothing here was run. Lines are that commit's.
+Names are changing on the player's branch (`look` to `variant`, `LpCover` to
+`LpCoverArt`, the slot `narrow` to `mini`), so go by the place. Delete this
+section once it is done.
+
+The ten public components take the app's class through `useMergedAttrs`, their
+parts through `useUi`, and every state glued on in a template goes through
+`partClass` once built. No default is read past `props`, no `matchMedia` is
+asked directly, and no radius, ease or z token is new. What is left:
+
+### The app's word does not arrive
+
+1. **Words sung by time ignore `ui.current` and `ui.line`** (LyricWords.vue, `<style scoped>`). The rules are outside any layer, so they beat every utility, and name `--color-ink` and `--color-muted` themselves. `ui: { current: 'text-brand' }` colours a plain line and not a timed one. Colour from `currentColor` (the unsung part mixed from it, or a variable the line sets) and put the rules in `@layer components`. The dots of LyricWait (`bg-ink`) want the same.
+2. **A button drawn as a row loses its classes** (PlayerChoice.vue:56). The row gets `$attrs`, from which LpPlayerButton has taken the class; `buttonClass` goes to the other three branches only. Pass it, or a part of its own: the kit's round `size-9` must not land on the row.
+3. **Volume splits `class` from `ui.root`** (LpPlayerButton.vue:180). `ui.root` goes to the speaker, `class` to the box round it; on every other action both are the button.
+4. **`data-part` overwritten**. LpCover.vue:104, LpPlayerControls.vue:63 and LpPlayerSeek.vue:158 write `data-part="root"` after `v-bind="rest"`, so what the owner calls them is lost: `cover` (LpTrackList.vue:328), `tools` (LpNowPlaying.vue:262), `progress` (LpPlayerBar.vue:298). Put the bind last. Never given at all: `cover` in LpNowPlaying and LpPlayerBar, `tools` in LpPlayerBar.
+5. **Kit classes joined by Vue's fallthrough**: VideoVolume's root (`flex items-center`, under LpPlayerVolume's class) and SteadyText's (`inline-grid whitespace-nowrap`, under `ui.time`). Neither merges, so the stylesheet picks: `class="flex-col"` or `ui: { time: 'hidden' }` may do nothing. `useMergedAttrs` in both.
+6. **The mini line takes the whole seek bar's look** (LpPlayerBar.vue:298). It thins itself with `h-0.5!`, but `lpConfig({ ui: { playerSeek: { rail: 'h-2' } } })` now beats the kit's `!` too and makes the line thick. Draw the line plainly, or as SliderStrip, not as an LpPlayerSeek with half its parts hidden.
+7. **`display: none !important`** on the cover and the title (LpNowPlaying.vue, the small window). `ui.title` cannot bring them back. Without `!important` the title's own `flex` wins, so move that `flex` into the same layer.
+
+### Nothing to name
+
+8. LpPlayerButton: the icon's size is a number in script (`px`), so `ui: { root: 'size-14' }` leaves a 19px icon in it. Parts `icon` and `ring` (the loading ring).
+9. PlayerTitle: the title, the artist, the notice and the live mark have neither parts nor `data-part`; only the box round them is reachable. Parts of the bar and of the full view.
+10. LpTrackList: the `<li>` with the lifted row's `bg-brand/10 ring-1`, the veil over the cover, the title and the artist. LpObjectRow's own parts are reachable only for the whole app (`objectRow`), not for one list.
+11. Popup sizes in script: `w-[26rem] max-h-[60vh]` and `h-[50vh]` (PlayerOpens.vue), the volume popup's slider (VideoVolume.vue). Also the close button and the top line of LpNowPlaying, the pane's heading (PlayerPane.vue), the expand veil on the bar's cover, PlayerSheet's scrim and panel.
+
+### Defaults
+
+12. **Defaults stop at the bar.** What the kit places inside its own components takes none (3, above). LpPlayerBar draws LpNowPlaying, LpLyrics and LpTrackList itself and passes on neither `controls`, `tools` and `backdrop` nor the lyrics' look, so `defaults: { lyrics: { … }, nowPlaying: { … } }` works on a page and not in the sheet. These are whole views, not a button laid out for its size: let the build mark them as taking the app's defaults wherever they stand, or give the bar a prop for each.
+13. **A default of a part beats what is written on the bar round it** (`useMenu` and the wheel in playerParts.ts and LpPlayerSeek.vue:127: `props.wheel ?? place?.wheel ?? true`). With an LpPlayerSeek in the app's own slot, `defaults: { playerSeek: { wheel: false } }` wins over `:wheel` on that bar, though the bar is nearer. Ask the bar before the app's default.
+14. **`data-size` and `data-variant` on LpPlayerButton are LpButton's** (`md`, `muted`). Its marker sits in a script object (`shell`) and the root is a chain of `v-if`, so the build finds no element to mark. Put both in `shell`, with the variant in force: the `variant` prop is unset when the button picks for itself, and `$props.variant` would say nothing. The same for LpPlayerVolume and LpPlayerControls, which pass `variant` on.
+15. **One `variant` for twelve actions**: `defaults: { playerButton: { variant: 'view' } }` reaches the volume and the speed too, where it means nothing (the volume is left with a mute button). A variant an action does not have falls back to that action's own.
+16. The computed `look` in LpPlayerButton shadows the prop of that name; renamed to `variant` it would also stand beside LpButton's in `shell`. Give the resolved one another name.
+17. After the rename to LpCoverArt the key is `coverArt` in `useUi` and the config, and the marker `data-lp-cover-art`: `component-names.ts` is generated, those two are written by hand.
+
+### Motion, text, sizes
+
+18. Times written in script past `paced()`: PlayerSheet.vue:188 and 191 (160, 120), the lines' glide in LpLyrics.vue:201 (`duration` from `springEasing`, and the 35ms a line). LpUploadList's `FLY` is the kit's older case of the same.
+19. `truncate` to `lp-cut`: LpTrackList.vue:320 and 323, LpNowPlaying.vue:220; the hint in SliderStrip.vue:20 can stay. The titles are LpTruncate, which answers to `text: "wrap"` only if it learns to.
+20. LpTrackList counts on rows of 60px past 50 tracks (`ROW`), while `ui.row` is free to say `h-10` and wrapped texts to grow: the long list then stands in the wrong place. Measure the first row, or have the row's height as a prop that sets both.
+
+### For `check:flex`
+
+It would have caught none of 1, 4 and 5. Worth adding: a `<style>` in `src/components` with a class rule outside `@layer`, `data-part` after `v-bind="rest"` in one tag, and a component of the kit with classes on its root and no `useMergedAttrs` that another gives a class.
