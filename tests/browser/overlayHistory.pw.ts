@@ -201,7 +201,7 @@ test("a route change closes overlays, and Back afterwards returns to the page in
   await expect.poll(() => page.evaluate(() => history.state?.__lpOverlay ?? null)).toBeNull()
   await expect(outer).toBeHidden()
   await page.goForward()
-  await expect(page.getByText("Other page")).toBeVisible()
+  await expect(page.getByText("Other page", { exact: true })).toBeVisible()
 })
 
 test("router.push from script closes overlays too", async ({ page }) => {
@@ -209,7 +209,7 @@ test("router.push from script closes overlays too", async ({ page }) => {
   await page.getByRole("button", { name: "Open outer" }).click()
   await expect(dialog(page, "Outer")).toBeVisible()
   await page.evaluate(() => (window as unknown as { overlayRouter: { push(to: string): Promise<unknown> } }).overlayRouter.push("/other"))
-  await expect(page.getByText("Other page")).toBeVisible()
+  await expect(page.getByText("Other page", { exact: true })).toBeVisible()
   await page.goBack()
   await expect(page.getByText("Home page")).toBeVisible()
   await expect(dialog(page, "Outer")).toBeHidden()
@@ -244,13 +244,13 @@ test("a jump of several entries from an overlay still navigates", async ({ page 
   await start(page)
   type Router = { push(to: string): Promise<unknown> }
   await page.evaluate(() => (window as unknown as { overlayRouter: Router }).overlayRouter.push("/other"))
-  await expect(page.getByText("Other page")).toBeVisible()
+  await expect(page.getByText("Other page", { exact: true })).toBeVisible()
   await page.evaluate(() => (window as unknown as { overlayRouter: Router }).overlayRouter.push("/"))
   await expect(page.getByText("Home page")).toBeVisible()
   await page.getByRole("button", { name: "Open outer" }).click()
   await expect(dialog(page, "Outer")).toBeVisible()
   await page.evaluate(() => history.go(-2))
-  await expect(page.getByText("Other page")).toBeVisible()
+  await expect(page.getByText("Other page", { exact: true })).toBeVisible()
   await expect(dialog(page, "Outer")).toBeHidden()
   await page.goForward()
   await expect(page.getByText("Home page")).toBeVisible()
@@ -291,7 +291,7 @@ const engine = (page: Page) =>
     return { silent: s.silent, waiting: s.waiting.length, live: s.live.length, dead: s.dead.size, closed: s.closed.size }
   })
 const push = (page: Page, path: string) => page.evaluate((to) => (window as unknown as { overlayRouter: { push(to: string): Promise<unknown> } }).overlayRouter.push(to), path)
-const other = (page: Page) => page.getByText("Other page")
+const other = (page: Page) => page.getByText("Other page", { exact: true })
 const home = (page: Page) => page.getByText("Home page")
 const onKitEntry = (page: Page) => page.evaluate(() => history.state?.__lpOverlay ?? null)
 
@@ -479,26 +479,41 @@ test("Back pressed twice in a row closes nested overlays without a navigation", 
   expect((await stats(page)).navigations).toBe(1)
 })
 
-test("Back pressed while the engine's own step is on its way does not wedge it", async ({ page, browserName }) => {
-  await start(page)
-  await push(page, "/other")
-  await push(page, "/")
-  await expect(home(page)).toBeVisible()
-  await open(page)
-  // WebKit drops a step asked for in the first moments of another one, whoever asks.
-  await page.evaluate((delay) => {
-    ;(window as unknown as { setOuter(v: boolean): void }).setOuter(false)
-    setTimeout(() => history.back(), delay)
-  }, browserName === "webkit" ? 30 : 0)
-  await expect(other(page)).toBeVisible()
-  await expect.poll(async () => (await engine(page)).silent, { timeout: 5000 }).toBe(0)
-  await page.goForward()
-  await expect(home(page)).toBeVisible()
-  await open(page)
-  await page.goBack()
-  await expect(dialog(page, "Outer")).toBeHidden()
-  await expect(home(page)).toBeVisible()
-})
+for (const when of ["with the step itself", "a task later"])
+  test(`Back pressed while the engine's own step is on its way does not wedge it: ${when}`, async ({ page, browserName }) => {
+    await start(page)
+    await push(page, "/other")
+    await push(page, "/")
+    await expect(home(page)).toBeVisible()
+    await open(page)
+    // From the step the engine asks for, not from the close: a render between the two takes as long as the machine is busy.
+    await page.evaluate((later) => {
+      const go = history.go
+      history.go = function (delta) {
+        history.go = go
+        go.call(history, delta)
+        if (later) setTimeout(() => history.back(), 0)
+        else history.back()
+      }
+      ;(window as unknown as { setOuter(v: boolean): void }).setOuter(false)
+    }, when === "a task later")
+    await expect(dialog(page, "Outer")).toBeHidden()
+    await expect.poll(async () => (await engine(page)).silent, { timeout: 5000 }).toBe(0)
+    if (browserName === "webkit") {
+      // WebKit drops a step asked for before the one under way has landed, the kit in the page or not.
+      // Whether it did, the kit's entry is out and one press leaves the page.
+      await page.waitForTimeout(100)
+      expect(await onKitEntry(page)).toBeNull()
+      if (await home(page).isVisible()) await page.evaluate(() => history.back())
+    }
+    await expect(other(page)).toBeVisible()
+    await page.goForward()
+    await expect(home(page)).toBeVisible()
+    await open(page)
+    await page.goBack()
+    await expect(dialog(page, "Outer")).toBeHidden()
+    await expect(home(page)).toBeVisible()
+  })
 
 for (const name of ["lightbox", "palette"]) {
   test(`Back closes the ${name} without leaving the page`, async ({ page }) => {
@@ -527,7 +542,7 @@ for (const how of ["close, then push", "push, then close", "a link inside that c
         if (how === "close, then push") { w.setOuter(false); go() }
         else { go(); w.setOuter(false) }
       }, how)
-    await expect(page.getByText("Other page")).toBeVisible()
+    await expect(page.getByText("Other page", { exact: true })).toBeVisible()
     await expect.poll(() => page.evaluate(() => location.pathname + location.search)).toBe("/tests/browser/other?user=1")
     expect(await page.evaluate(() => history.state?.__lpOverlay ?? null)).toBeNull()
 
