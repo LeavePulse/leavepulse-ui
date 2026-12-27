@@ -335,7 +335,7 @@ test("modal as a sheet: when the sheet cannot load it opens as a dialog, closes,
 })
 
 test("modal as a sheet: opened before the sheet arrived it stays a dialog, the next opening is the sheet", async ({ page }) => {
-  await page.setViewportSize(PHONE)
+  await page.setViewportSize({ width: 1000, height: 844 })
   let arrive = () => {}
   const held = new Promise<void>((resolve) => (arrive = resolve))
   await page.route(SHEET_MODULE, async (route) => {
@@ -344,6 +344,10 @@ test("modal as a sheet: opened before the sheet arrived it stays a dialog, the n
   })
   await watchForm(page)
   await open(page, "modal")
+  // Asked for only now: Firefox holds the page's load event for a module on its way.
+  const asked = page.waitForRequest(SHEET_MODULE)
+  await page.setViewportSize(PHONE)
+  await asked
   const opener = page.getByRole("button", { name: "Open", exact: true })
   const dialog = page.getByRole("dialog")
   await opener.click()
