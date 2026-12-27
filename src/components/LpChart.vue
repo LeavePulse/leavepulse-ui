@@ -748,7 +748,8 @@ const ui = useUi<ChartPart>(
     svg: "block overflow-visible touch-none select-none",
     yLabel: "fill-[var(--color-muted)] text-[10px] tabular-nums",
     xLabel: "fill-[var(--color-muted)] text-[10px]",
-    markLabel: "text-[10px]",
+    // The halo keeps the words readable over the curves and grid they sit on.
+    markLabel: "text-[11px] font-medium [paint-order:stroke] stroke-surface [stroke-width:3px] [stroke-linejoin:round]",
     tooltip: "",
     tooltipLabel: "",
     tooltipRow: "",
@@ -890,15 +891,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <line x1="0" y1="0" x2="0" y2="7" stroke="var(--color-line-strong)" stroke-width="2" />
             </pattern>
             <clipPath :id="`${clipId}-reveal`">
-              <!-- Closed both while the wipe is running (SMIL opens it) and
-                   while the chart is still waiting to be scrolled to; only a
-                   chart with no entrance at all starts open. -->
+              <!-- Closed while the chart is still waiting to be scrolled to.
+                   Once it is seen the rect itself is open and only the wipe
+                   over it is SMIL's, so a copy of the chart (a snapshot, an
+                   exported DOM) has its marks without replaying anything. -->
               <rect
                 :key="revealKey"
                 :x="box.left"
                 :y="0"
                 :height="height"
-                :width="wipes ? 0 : plotWidth(box)"
+                :width="wipes && !revealed ? 0 : plotWidth(box)"
               >
                 <!-- keySplines is --ease-travel written out: SMIL cannot read a
                      CSS custom property, so the curve is duplicated here. Change
@@ -909,7 +911,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                   :from="0"
                   :to="plotWidth(box)"
                   dur="0.95s"
-                  fill="freeze"
                   calcMode="spline"
                   keySplines="0.2 0.25 0.5 0.85"
                   keyTimes="0;1"
@@ -983,7 +984,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           <!-- stretches of the x axis sit under the data -->
           <g v-for="b in bandMarks" :key="`x-band-${b.key}`">
             <rect :x="b.x" :y="box.top" :width="b.width" :height="plotHeight(box)" :fill="b.color" opacity="0.1" />
-            <text v-if="b.label" :x="b.x + 4" :y="box.top + 9" :class="ui.markLabel" data-part="markLabel" :fill="b.color">{{ b.label }}</text>
+            <text v-if="b.label" :x="b.x + 4" :y="box.top + 9" :class="ui.markLabel" data-part="markLabel" :fill="b.text">{{ b.label }}</text>
           </g>
 
           <!-- threshold bands sit under the data -->
@@ -998,7 +999,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             opacity="0.08"
           />
 
-          <g :clip-path="`url(#${clipId}-reveal)`">
+          <g :clip-path="`url(#${clipId}-reveal)`" class="lp-chart-reveal">
             <!-- the slots still to come, under the bars -->
             <path
               v-for="f in futureColumns"
@@ -1086,7 +1087,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               text-anchor="end"
               :class="ui.markLabel"
               data-part="markLabel"
-              :fill="t.color"
+              :fill="t.text"
             >
               {{ t.label }}
             </text>
@@ -1109,7 +1110,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               :text-anchor="m.flip ? 'end' : 'start'"
               :class="ui.markLabel"
               data-part="markLabel"
-              :fill="m.color"
+              :fill="m.text"
             >
               {{ m.label }}
             </text>
@@ -1226,6 +1227,12 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 
 <style scoped>
+/* On paper the plot is whole, however far its wipe has got. */
+@media print {
+  .lp-chart-reveal {
+    clip-path: none;
+  }
+}
 /* A column's colour eases to and from the surface as the hover moves. */
 .lp-chart-bar {
   transition: fill var(--duration-fast) var(--ease-emphasized);

@@ -545,6 +545,19 @@ const gradientId = `lp-spark-${Math.random().toString(36).slice(2, 9)}`
   }
 }
 
+/* On paper the line is whole, however far its drawing has got. */
+@media print {
+  .lp-spark__line.lp-spark__line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .lp-spark__area.lp-spark__area,
+  .lp-spark__dot.lp-spark__dot {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-spark__line,
   .lp-spark__area,

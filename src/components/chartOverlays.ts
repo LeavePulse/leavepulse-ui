@@ -45,8 +45,10 @@ export interface ChartOverlayOptions {
 
 /** Room between a marker's line and its label, and between two labels. */
 const MARK_GAP = 4
-/** A marker label's width at the 10px label size, near enough to keep two apart. */
-const labelWidth = (label: string): number => label.length * 5.6
+/** A marker label's width at the 11px label size, near enough to keep two apart. */
+const labelWidth = (label: string): number => label.length * 6.2
+/** A label's colour where the app gave none: the line's own is a hairline's, far too faint for words. */
+const LABEL = "var(--color-muted-strong)"
 
 export function useChartOverlays(options: ChartOverlayOptions) {
   const { view, fullLabels, fullCount, fullSeries, hidden, width, box, count, banded, scale, rightScale } = options
@@ -65,6 +67,7 @@ export function useChartOverlays(options: ChartOverlayOptions) {
           height: to == null ? 0 : Math.abs(to - y),
           label: t.label,
           color: t.color ?? "var(--color-line-strong)",
+          text: t.color ?? LABEL,
           solid: !!t.solid,
         },
       ]
@@ -94,7 +97,7 @@ export function useChartOverlays(options: ChartOverlayOptions) {
         shown = !taken.some(([a, b]) => span[0] < b + MARK_GAP && span[1] > a - MARK_GAP)
         if (shown) taken.push(span)
       }
-      return [{ key: i, x, label: m.label, shown, flip, color: m.color ?? "var(--color-line-strong)" }]
+      return [{ key: i, x, label: m.label, shown, flip, color: m.color ?? "var(--color-line-strong)", text: m.color ?? LABEL }]
     })
   })
 
@@ -113,7 +116,7 @@ export function useChartOverlays(options: ChartOverlayOptions) {
       const to = Math.max(...ends)
       if (to < view.value.start || from > view.value.end) return []
       const x = xOfSource(from)
-      return [{ key: i, x, width: xOfSource(to) - x, label: b.label, color: b.color ?? "var(--color-line-strong)" }]
+      return [{ key: i, x, width: xOfSource(to) - x, label: b.label, color: b.color ?? "var(--color-line-strong)", text: b.color ?? LABEL }]
     }),
   )
 

@@ -1,3 +1,4 @@
+import { isPrinting } from "./printing"
 /*
  * Easing curves for animations driven in JAVASCRIPT rather than by CSS.
  *
@@ -34,11 +35,12 @@
  * media query's own change event, so it stops without a new action; a CSS
  * transition uses `prefers-reduced-motion` in CSS.
  *
- * `win` is the window to ask, for a caller inside an LpFrame.
+ * `win` is the window to ask, for a caller inside an LpFrame. True as well
+ * while that window is being printed: paper has no second frame.
  */
 export const prefersReducedMotion = (win?: Window): boolean => {
   const target = win ?? (typeof window === "undefined" ? undefined : window)
-  return target?.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+  return isPrinting(target) || (target?.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
 }
 
 /*

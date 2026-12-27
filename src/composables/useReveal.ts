@@ -1,6 +1,7 @@
 import { nodeWindow } from "./realm"
 import { onBeforeUnmount, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
 import { prefersReducedMotion } from "./easing"
+import { onPrint } from "./printing"
 
 /*
  * "Has this element actually been SEEN yet?"
@@ -26,6 +27,9 @@ import { prefersReducedMotion } from "./easing"
  *
  * Reduced motion resolves immediately: there is no entrance to protect, and
  * making the content wait for an observer would only delay it.
+ *
+ * Printing counts as being seen: the page goes to paper whole, and what is
+ * below the fold would come out blank.
  *
  * Every animated element in the kit routes through this, so "animate on
  * appearance" means the same thing in a sparkline, a chart and a progress bar,
@@ -77,8 +81,11 @@ export function useReveal(options: UseRevealOptions = {}): UseReveal {
   const revealed = ref(!!toValue(options.immediate))
 
   let observer: IntersectionObserver | null = null
+  let stopPrint: (() => void) | null = null
 
   function stop() {
+    stopPrint?.()
+    stopPrint = null
     observer?.disconnect()
     observer = null
   }
@@ -98,6 +105,7 @@ export function useReveal(options: UseRevealOptions = {}): UseReveal {
       }
       stop()
       if (!node) return
+      stopPrint = onPrint(nodeWindow(node), reveal)
 
       // No IntersectionObserver (older WebKitGTK in the launcher shell, jsdom
       // under test): show the animation rather than withholding the content.
