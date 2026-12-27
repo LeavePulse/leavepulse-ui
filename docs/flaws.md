@@ -40,6 +40,10 @@ entry is deleted, not ticked: the commit says what changed.
   Each of the two (LpModal or LpDrawer, as a sheet too) marks everything beside
   itself `aria-hidden` as it mounts, so neither is announced and `getByRole`
   finds none; the pointer works. One opened after the other is fine.
+- **A window under another stays in the accessibility tree as an empty frame.**
+  Its content is hidden, but the frame is still there with its own name. A live
+  region (`aria-live`) inside it is the likely reason: whatever hides the rest
+  spares it and with it the frame around it. Not verified.
 - **LpSidebarNav is in the catalogue but is not exported.** `ai/llms.txt` lists
   it (and LpSidebarRow, LpTabFace, LpTableFilter) beside components
   an app can import. Either export it, or leave the inner parts out of the
