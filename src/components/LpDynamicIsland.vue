@@ -37,6 +37,7 @@ export default { inheritAttrs: false }
  *   app's: buttons in it work, and Tab reaches them, as anywhere.
  * - Under reduced motion it changes size at once, with no swell.
  */
+import { paced } from "../composables/motionLevel"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch } from "vue"
@@ -193,7 +194,7 @@ function swell() {
   if (swellFrame) w.cancelAnimationFrame(swellFrame)
   const start = w.performance.now()
   const tick = (now: number) => {
-    const t = (now - start) / SWELL_MS
+    const t = (now - start) / paced(SWELL_MS)
     if (t >= 1) {
       scale.value = 1
       swellFrame = 0

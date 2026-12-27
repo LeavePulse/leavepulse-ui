@@ -32,6 +32,7 @@ export type RollingTextPart = "root" | "column" | "text"
  * then the 1). For a count that moves by small steps, where an odometer
  * would be too much (LpLikeButton's).
  */
+import { paced } from "../composables/motionLevel"
 import { computed, onMounted, ref, useSlots, watch } from "vue"
 import { splitChange } from "./rolling"
 import { useUi, type UiOverrides } from "../composables/useUi"
@@ -137,7 +138,7 @@ const ui = useUi<RollingTextPart>(
 )
 
 const style = computed(() => ({
-  "--lp-roll-duration": `${props.duration}ms`,
+  "--lp-roll-duration": `${paced(props.duration)}ms`,
   // The leaving copy is taken out of flow so both can occupy the same line;
   // without this the box would grow to hold two lines mid-transition.
   "--lp-roll-perspective": props.mode === "flip" ? "300px" : "none",

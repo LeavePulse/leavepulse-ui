@@ -1,3 +1,4 @@
+import { paced } from "./motionLevel"
 import { computed, onScopeDispose, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from "vue"
 import {
   planScramble,
@@ -111,7 +112,7 @@ export function useScramble(source: MaybeRefOrGetter<string>, options: UseScramb
 
   function step(now: number) {
     const elapsed = now - started
-    const duration = Math.max(1, toValue(options.duration) ?? 900)
+    const duration = Math.max(1, paced(toValue(options.duration) ?? 900))
     if (elapsed >= duration) return settle()
     if (now - lastRoll >= tick) {
       lastRoll = now
@@ -136,7 +137,7 @@ export function useScramble(source: MaybeRefOrGetter<string>, options: UseScramb
 
   function play() {
     const to = toValue(source)
-    const duration = toValue(options.duration) ?? 900
+    const duration = paced(toValue(options.duration) ?? 900)
     if (prefersReducedMotion() || duration <= 0 || typeof requestAnimationFrame === "undefined") return settle()
     stopFrame()
     // From what is DRAWN: a change that lands mid-run carries on from the

@@ -35,6 +35,7 @@ export type ShiftPart = "root"
  * component's render, which would render the whole content again at both ends
  * of every tween. See docs/migrations/lpshift-resizing-slot.md.
  */
+import { paced } from "../composables/motionLevel"
 import { isElement, isHTMLElement, nodeWindow } from "../composables/useView"
 import { computed, onBeforeUnmount, onUpdated, watch } from "vue"
 import { animateOnce, cancelRunning } from "../composables/animateOnce"
@@ -133,7 +134,7 @@ let presenceObserver: MutationObserver | undefined
 let rememberTimer: ReturnType<typeof setTimeout> | undefined
 let presenceSize: ResizeObserver | undefined
 
-function rememberSoon(box: HTMLElement, wait = PRESENCE_MS + 80) {
+function rememberSoon(box: HTMLElement, wait = paced(PRESENCE_MS) + 80) {
   clearTimeout(rememberTimer)
   rememberTimer = setTimeout(() => remember(box), wait)
 }
@@ -219,7 +220,7 @@ function ghost(box: HTMLElement, node: Element) {
       { opacity: 1, transform: "none", filter: "blur(0)" },
       { opacity: 0, transform: `translateX(${offset()}px) scale(0.96)`, filter: "blur(2px)" },
     ],
-    { duration: PRESENCE_MS, easing: EASE, fill: "forwards" },
+    { duration: paced(PRESENCE_MS), easing: EASE, fill: "forwards" },
   )
     .finished.catch(() => undefined)
     .finally(() => copy.remove())
@@ -233,7 +234,7 @@ function arrive(node: Element) {
       { opacity: 0, transform: `translateX(${offset()}px) scale(0.96)`, filter: "blur(2px)" },
       { opacity: 1, transform: "none", filter: "blur(0)" },
     ],
-    { duration: PRESENCE_MS, delay: 40, easing: EASE, fill: "backwards" },
+    { duration: paced(PRESENCE_MS), delay: 40, easing: EASE, fill: "backwards" },
   )
 }
 
@@ -247,7 +248,7 @@ function glide(node: Element) {
   const dx = was.x - now.left
   const dy = was.y - now.top
   if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return
-  animateOnce(node, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: MOVE_MS, easing: EASE }, GLIDE)
+  animateOnce(node, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: paced(MOVE_MS), easing: EASE }, GLIDE)
 }
 
 watch(

@@ -26,6 +26,7 @@ export type SparklinePart = "root" | "loading" | "empty" | "bar" | "area" | "lin
  * so the end dot stays round and bars keep their gaps at any width; before the
  * first measure (a server render) the viewBox stretches to fit instead.
  */
+import { paced } from "../composables/motionLevel"
 import { computed, ref } from "vue"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { LazyMenu, useReadingMenu } from "../composables/menuHost"
@@ -320,7 +321,7 @@ const revealStyle = computed(() =>
   props.animate
     ? {
         "--lp-spark-len": `${pathLength.value}`,
-        "--lp-spark-dur": `${props.duration}ms`,
+        "--lp-spark-dur": `${paced(props.duration)}ms`,
       }
     : undefined,
 )

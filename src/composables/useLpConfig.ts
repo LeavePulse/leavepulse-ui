@@ -17,6 +17,7 @@ import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
 import type { DraftsConfig } from "./draftStorage"
 import type { NativeMenuPolicy } from "./menuRoot"
 import type { TimeConfig } from "./useTimeConfig"
+import { useMotionSetting, type MotionSetting } from "./motionLevel"
 
 /*
  * App-wide kit configuration, said once at the root instead of on every call
@@ -88,6 +89,13 @@ export interface LpConfig {
    * app's rail is not headed by an empty band.
    */
   app?: AppIdentity
+  /**
+   * How much moves, for the whole document: "system" (default), "full",
+   * "calm", "off", or `{ level, speed }`, where `speed: 2` is twice as fast.
+   * "full" plays motion on a device that asks for less: only for an app that
+   * asked the person, or whose shell is known to report wrongly.
+   */
+  motion?: MotionSetting
 }
 
 /** The app's name and icon, as `lpConfig({ app })` gives them. */
@@ -123,6 +131,7 @@ export function lpConfig(config: MaybeRefOrGetter<LpConfig>) {
       const merged = layered(outer, config)
       app.provide(LP_CONFIG, merged)
       if (typeof document !== "undefined") {
+        useMotionSetting(() => merged().motion)
         watchEffect(() => {
           const motion = merged().look?.motion
           if (motion && motion !== "smooth") document.documentElement.dataset.lpMotion = motion
@@ -134,6 +143,12 @@ export function lpConfig(config: MaybeRefOrGetter<LpConfig>) {
       }
     },
   }
+}
+
+/** What a config given in a template (LpApp) says about the whole document, as `lpConfig` does at install. */
+export function useDocumentConfig(config: () => LpConfig | undefined): void {
+  if (typeof document === "undefined") return
+  useMotionSetting(() => config()?.motion)
 }
 
 /*
@@ -161,6 +176,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     time: outer.time || inner.time ? { ...outer.time, ...inner.time } : undefined,
     app: outer.app || inner.app ? { ...outer.app, ...inner.app } : undefined,
     ui: mergeUiConfig(outer.ui, inner.ui),
+    motion: inner.motion ?? outer.motion,
     labels,
   }
 }

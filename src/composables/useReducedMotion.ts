@@ -1,4 +1,5 @@
-import type { Ref } from "vue"
+import { computed, type Ref } from "vue"
+import { forcedReduced } from "./motionLevel"
 import { useMediaQuery } from "./useMediaQuery"
 
 /*
@@ -15,8 +16,10 @@ import { useMediaQuery } from "./useMediaQuery"
  * this asks the window the component renders in (an LpFrame's, say).
  *
  * False until mounted, like every media query here, so a server render and the
- * hydrating client agree; nothing animates before mount anyway.
+ * hydrating client agree; nothing animates before mount anyway. The app's own
+ * answer (`lpConfig({ motion })`) goes over the device's.
  */
 export function usePrefersReducedMotion(): Ref<boolean> {
-  return useMediaQuery("(prefers-reduced-motion: reduce)")
+  const device = useMediaQuery("(prefers-reduced-motion: reduce)")
+  return computed(() => forcedReduced() ?? device.value)
 }

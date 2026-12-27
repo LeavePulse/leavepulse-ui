@@ -1,3 +1,4 @@
+import { forcedReduced, paced } from "./motionLevel"
 import { isPrinting } from "./printing"
 /*
  * Easing curves for animations driven in JAVASCRIPT rather than by CSS.
@@ -20,7 +21,8 @@ import { isPrinting } from "./printing"
  */
 
 /**
- * Does the OS ask for less motion?
+ * Should things move less? The device's setting, unless the app's config
+ * decides (`lpConfig({ motion })`).
  *
  * Written out in eight places before this, in two different shapes — some
  * guarded against SSR, some not, which is a crash in a Nuxt app rather than a
@@ -40,7 +42,7 @@ import { isPrinting } from "./printing"
  */
 export const prefersReducedMotion = (win?: Window): boolean => {
   const target = win ?? (typeof window === "undefined" ? undefined : window)
-  return isPrinting(target) || (target?.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
+  return isPrinting(target) || (forcedReduced() ?? target?.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
 }
 
 /*
@@ -201,5 +203,5 @@ export const tokenEase = (
  */
 export function flightFraction(now: number, started: number, duration: number): number {
   if (duration <= 0) return 1
-  return Math.min(1, Math.max(0, (now - started) / duration))
+  return Math.min(1, Math.max(0, (now - started) / paced(duration)))
 }

@@ -2,6 +2,7 @@ import { clamp } from "./clamp"
 import { useView } from "./useView"
 import { hasInjectionContext, type MaybeRefOrGetter, onScopeDispose, shallowRef, type ShallowRef, toValue, watch } from "vue"
 import { durationToken, prefersReducedMotion, tokenEase } from "./easing"
+import { paced } from "./motionLevel"
 
 /*
  * A value that travels to its new state instead of jumping there.
@@ -64,7 +65,8 @@ export function useTween<T>(
     if (options.equal?.(target, to)) return
     target = to
     const scope = view?.value?.document
-    const ms = toValue(options.duration) ?? durationToken("duration-medium", undefined, scope)
+    const own = toValue(options.duration)
+    const ms = own !== undefined ? paced(own) : durationToken("duration-medium", undefined, scope)
     if (
       toValue(options.enabled) === false ||
       ms <= 0 ||

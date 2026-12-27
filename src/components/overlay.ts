@@ -1,3 +1,4 @@
+import { paced } from "../composables/motionLevel"
 import { markRaw, ref, shallowReactive, type Component, type Ref } from "vue"
 import { durationToken } from "../composables/easing"
 
@@ -89,7 +90,7 @@ function create<P extends Record<string, unknown> = Record<string, unknown>, R =
           remove(closing)
           if (entry === closing) entry = null
         }
-      }, Math.max(durationToken("duration-slow", 320), 500) + 150)
+      }, Math.max(durationToken("duration-slow", 320), paced(500)) + 150)
   }
 
   function open(props: Partial<P> = {}) {

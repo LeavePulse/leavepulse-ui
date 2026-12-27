@@ -1,3 +1,4 @@
+import { paced } from "./motionLevel"
 import { isElement, nodeWindow } from "./useView"
 import { nextTick, onBeforeUnmount, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
 import { prefersReducedMotion } from "./easing"
@@ -331,7 +332,7 @@ export function useShift(
     tweenStart = performance.now()
     resizing.value = true
     clearTimeout(settleTimer)
-    const wait = prefersReducedMotion(nodeWindow(node)) ? 0 : (toValue(options.duration) ?? TWEEN_MS)
+    const wait = prefersReducedMotion(nodeWindow(node)) ? 0 : paced(toValue(options.duration) ?? TWEEN_MS)
     settleTimer = setTimeout(() => {
       inFlight = false
       resizing.value = false

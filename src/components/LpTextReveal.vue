@@ -32,6 +32,7 @@ export default { inheritAttrs: false }
  * them, so the sentence is not read as a list of separate words. The pieces
  * are inline boxes separated by real spaces, so the text wraps like any other.
  */
+import { paced } from "../composables/motionLevel"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -121,7 +122,7 @@ function scheduleDone() {
   clearTimeout(doneTimer)
   if (!ready.value) return
   const count = order.value.count
-  const ms = prefersReducedMotion() || count === 0 ? 0 : props.duration + stagger.value * (count - 1)
+  const ms = prefersReducedMotion() || count === 0 ? 0 : paced(props.duration) + stagger.value * (count - 1)
   doneTimer = setTimeout(() => emit("done"), ms)
 }
 
@@ -159,7 +160,7 @@ onBeforeUnmount(() => {
 })
 
 const style = computed(() => ({
-  "--lp-reveal-duration": `${props.duration}ms`,
+  "--lp-reveal-duration": `${paced(props.duration)}ms`,
   "--lp-reveal-stagger": `${stagger.value}ms`,
   "--lp-reveal-rise": `${props.rise}px`,
   "--lp-reveal-blur": props.blur ? "4px" : "0px",

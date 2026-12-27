@@ -33,6 +33,7 @@ export type FramePart = "root"
  * nothing to centre in.
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue"
+import { followMotion } from "../composables/motionLevel"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { forwardViewEvents, provideView, type LpView } from "../composables/useView"
@@ -163,6 +164,7 @@ function setup() {
   mirrorHead(doc)
   mirrorRoot(doc)
   liftForeignLocks(doc)
+  cleanups.push(followMotion(doc))
   cleanups.push(forwardViewEvents(doc, document))
   const content = doc.createElement("div")
   doc.body.appendChild(content)

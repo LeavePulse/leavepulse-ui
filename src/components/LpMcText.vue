@@ -18,6 +18,7 @@ export type McTextPart = "root" | "run" | "raw"
  * under reduced motion.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { useInView } from "../composables/useInView"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { readMcText, type McMarkup, type McRun } from "./mcText"
@@ -66,11 +67,12 @@ const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$
 const tick = ref(0)
 const hasObfuscated = computed(() => runs.value.some((r) => r.style.obfuscated))
 const { el: root, inView } = useInView()
-const still = ref(true)
-onMounted(() => (still.value = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches))
+const mounted = ref(false)
+onMounted(() => (mounted.value = true))
+const calm = usePrefersReducedMotion()
 let timer: ReturnType<typeof setInterval> | undefined
 watch(
-  () => hasObfuscated.value && inView.value && !still.value,
+  () => hasObfuscated.value && inView.value && mounted.value && !calm.value,
   (run) => {
     clearInterval(timer)
     timer = run ? setInterval(() => tick.value++, 90) : undefined

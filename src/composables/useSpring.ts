@@ -1,4 +1,5 @@
 import { onScopeDispose, getCurrentScope, ref, toValue, type MaybeRefOrGetter, type Ref } from "vue"
+import { motionSpeed } from "./motionLevel"
 import { prefersReducedMotion } from "./easing"
 
 /*
@@ -129,7 +130,7 @@ export function useSpring(initial = 0, feel: MaybeRefOrGetter<SpringFeel> = {}, 
   }
 
   function tick(now: number) {
-    const dt = Math.min(0.064, Math.max(0, (now - last) / 1000))
+    const dt = Math.min(0.064, Math.max(0, (now - last) / 1000)) * motionSpeed()
     last = now
     const s = params()
     // Substeps keep a stiff spring stable on a slow frame.

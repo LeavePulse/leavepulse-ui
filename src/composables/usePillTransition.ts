@@ -1,4 +1,5 @@
 import { computed, type ComputedRef } from "vue"
+import { motionSpeed } from "./motionLevel"
 import { usePrefersReducedMotion } from "./useReducedMotion"
 import { useLook } from "../looks/look"
 
@@ -40,9 +41,13 @@ export function usePillTransition(feel: PillFeel = "pill"): ComputedRef<PillTran
   const reduceMotion = usePrefersReducedMotion()
   const look = useLook()
   // A stepped look (pixel) moves in steps: a glide on a spring has no place there, the pill lands at once.
-  return computed<PillTransition>(() =>
-    reduceMotion.value || look.value.motion === "stepped" ? { duration: 0 } : SPRING[feel],
-  )
+  return computed<PillTransition>(() => {
+    if (reduceMotion.value || look.value.motion === "stepped") return { duration: 0 }
+    const pace = motionSpeed()
+    const spring = SPRING[feel]
+    // The same curve in less or more time: stiffness goes with the square of the pace.
+    return pace === 1 ? spring : { ...spring, stiffness: spring.stiffness * pace ** 2, damping: spring.damping * pace }
+  })
 }
 
 /*
@@ -86,7 +91,7 @@ export function springStep(
   dt = 1 / 60,
 ): SpringState {
   const { stiffness, damping } = STEP_SPRING[feel]
-  const step = Math.min(dt, 1 / 30)
+  const step = Math.min(dt, 1 / 30) * Math.min(2, motionSpeed())
   const force = (target - state.value) * stiffness
   const drag = state.velocity * damping
   const velocity = state.velocity + (force - drag) * step

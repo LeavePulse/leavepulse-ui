@@ -14,7 +14,7 @@
  *   leave one out for an app that mounts its own.
  * - It renders no element of its own; the slot is the page.
  */
-import { provideLpConfig, type LpConfig } from "../composables/useLpConfig"
+import { provideLpConfig, useDocumentConfig, type LpConfig } from "../composables/useLpConfig"
 import LpConfirmHost from "./LpConfirmHost.vue"
 import LpOverlayHost from "./LpOverlayHost.vue"
 import LpToaster, { type ToasterPosition } from "./LpToaster.vue"
@@ -31,6 +31,7 @@ const props = withDefaults(
 )
 
 provideLpConfig(() => props.config ?? {})
+useDocumentConfig(() => props.config)
 </script>
 
 <template>

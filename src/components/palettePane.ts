@@ -1,3 +1,4 @@
+import { paced } from "../composables/motionLevel"
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue"
 import { commandHasPreview } from "./commandPalette"
 import type { Command } from "./commandPaletteTypes"
@@ -50,7 +51,7 @@ export function usePalettePane(options: PalettePaneOptions) {
         return
       }
       if (!paneCommand.value) return
-      lingerTimer = setTimeout(() => (paneCommand.value = undefined), PANE_LINGER_MS)
+      lingerTimer = setTimeout(() => (paneCommand.value = undefined), paced(PANE_LINGER_MS))
     },
     { immediate: true },
   )
