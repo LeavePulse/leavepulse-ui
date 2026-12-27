@@ -539,14 +539,12 @@ test("a player kept in data() or in reactive() works in every component", async 
 const PAGES = ["component/now-playing", "component/player-bar", "component/player-controls", "component/player-seek", "component/player-button", "component/player-volume", "component/track-list", "component/lyrics", "component/chapter-list", "component/cover", "page/music"]
 test("no page of the preview's music section shows an error in place of its example", async ({ page }) => {
   test.setTimeout(300_000)
-  const errors: string[] = []
-  page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`))
+  // An error thrown on the way fails the test by itself (fixtures.ts).
   for (const at of PAGES) {
     await page.goto(`/${at}`)
     await expect(page.locator("[data-lp-player-bar], [data-lp-now-playing], [data-lp-player-seek], [data-lp-player-volume], [data-lp-track-list], [data-lp-lyrics], [data-lp-chapter-list], [data-lp-cover], [data-action]").first()).toBeVisible({ timeout: 20_000 })
     await expect(page.locator(".text-danger.font-mono"), at).toHaveCount(0)
   }
-  expect(errors).toEqual([])
 })
 
 test("a jump in the track moves the bar over, not in one frame, while a drag is right under the finger", async ({ page }) => {
