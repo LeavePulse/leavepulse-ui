@@ -690,7 +690,7 @@ from the comment that opens the component.
 - `LpReactions`: Reactions under a message, a post, a changelog entry: a pill per emoji with its count, the viewer's own ones lit, and a button to add one from a short palette.
 - `LpRelativeTime`: A date said the way people say it ("3 min ago", "in 2 h"), kept true as time passes, with the exact date one hover away.
 - `LpScrollArea`: Drawn overlay scrollbar (reka ScrollArea).
-- `LpSection`: A section heading with no default slot: a title, an optional line under it and actions on the right; the section's content goes after it, not inside.
+- `LpSection`: A section heading: a title, an optional line under it and actions on the right.
 - `LpShell`: An application frame of the app's own, from parts: the same grid of named areas LpAppShell stands on (shellLayout.ts), with the app deciding what goes in each.
 - `LpShellAside`: A column beside the page, in an LpShell: details, a preview, help.
 - `LpShellBottom`: A bar at the frame's foot, in an LpShell: a phone's tab bar, a status line.
@@ -1459,6 +1459,15 @@ A phone app whose pages carry their own large title drops the header below
 `mobileBreakpoint` with `header="desktop"` (`false` drops it everywhere);
 `--lp-shell-top` loses it there too. The bottom bar shows More only when the
 drawer behind it holds something the bar does not (`bottomMore` forces it).
+
+### App shell: a lower header
+
+`headerHeight` sets the height of LpAppShell's header (4rem by default):
+`:header-height="40"` for a desktop window's bar. The rail's header, the row of
+sub-pages, `--lp-shell-top` and `--lp-page-height` follow it, and a new
+value eases in. It is the variable `--lp-header-height` on the shell's root, so a
+breakpoint can set it from a class: `class="lg:[--lp-header-height:2.5rem]"`.
+LpShellHeader and LpSidebar read the same variable in a frame of the app's own.
 
 ### App shell: a phone held sideways
 

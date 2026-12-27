@@ -971,7 +971,7 @@
     "type": "\"document\" | \"region\" | undefined",
     "required": false,
     "default": "\"document\"",
-    "description": "What scrolls. `\"document\"` (the default): the window, with the rail,\nheader and bottom bar sticky; a page that filled main with `h-full`\ngrows with its content now, so a page meant to fill the screen asks for\n`min-h-[calc(100dvh-4rem)]` or `fullBleed`. `\"region\"`: the shell is\nthe viewport and the page scrolls inside main. Read once: changing it\nremounts the page. In `\"region\"` the window never overscrolls (no glow\nor stretch on html and body, the root carries `data-scroll=\"region\"`),\nthe region contains its own overscroll, and a page that fits is no\nscroller at all, so a phone's WebView plays nothing on it.\n\nA page's own sticky parts keep clear of the shell's with two variables\nset inside it: `--lp-shell-top`, how much of the window's top the shell\ncovers (the header, 0 while `headerCollapse` has it away, plus the\nsub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom\nbar). Both change as those do, and are 0px in `\"region\"` and on a\n`fullBleed` page, where nothing of the shell's lies over the page:\n`position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky\nlayers under `--z-sticky`, the shell's.\n\nA page that fills the window rather than growing with its content (a\nconsole, a map) sizes itself with two more: `--lp-page-height`, the\nheight left to the page (the dynamic viewport less the header, sub-page\nrow, banner and bottom bar, or the region's height), and\n`--lp-content-height`, the same inside the page's padding:\n`class=\"h-(--lp-content-height)\"`. Inside LpPage, `--lp-body-height` is\nwhat is left under its header, tabs and toolbar.",
+    "description": "What scrolls. `\"document\"` (the default): the window, with the rail,\nheader and bottom bar sticky; a page that filled main with `h-full`\ngrows with its content now, so a page meant to fill the screen asks for\n`min-h-(--lp-page-height)` or `fullBleed`. `\"region\"`: the shell is\nthe viewport and the page scrolls inside main. Read once: changing it\nremounts the page. In `\"region\"` the window never overscrolls (no glow\nor stretch on html and body, the root carries `data-scroll=\"region\"`),\nthe region contains its own overscroll, and a page that fits is no\nscroller at all, so a phone's WebView plays nothing on it.\n\nA page's own sticky parts keep clear of the shell's with two variables\nset inside it: `--lp-shell-top`, how much of the window's top the shell\ncovers (the header, 0 while `headerCollapse` has it away, plus the\nsub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom\nbar). Both change as those do, and are 0px in `\"region\"` and on a\n`fullBleed` page, where nothing of the shell's lies over the page:\n`position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky\nlayers under `--z-sticky`, the shell's.\n\nA page that fills the window rather than growing with its content (a\nconsole, a map) sizes itself with two more: `--lp-page-height`, the\nheight left to the page (the dynamic viewport less the header, sub-page\nrow, banner and bottom bar, or the region's height), and\n`--lp-content-height`, the same inside the page's padding:\n`class=\"h-(--lp-content-height)\"`. Inside LpPage, `--lp-body-height` is\nwhat is left under its header, tabs and toolbar.",
     "choices": [
      "document",
      "region"
@@ -1096,6 +1096,12 @@
      "rail",
      "bar"
     ]
+   },
+   {
+    "name": "headerHeight",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "The header's height: a CSS length, or a number of px (4rem by default),\nwithout the safe area, which `safeArea` adds. The rail's own header, the\nsticky row of sub-pages, `--lp-shell-top` and `--lp-page-height` follow\nit, and a new value eases in. It is `--lp-header-height` on the shell's root,\nso a breakpoint can set it from a class instead:\n`class=\"lg:[--lp-header-height:2.5rem]\"` (a desktop window's title bar)."
    },
    {
     "name": "headerCollapse",
@@ -5707,7 +5713,7 @@
    },
    {
     "name": "sheen",
-    "type": "boolean | HTMLElement | null | undefined",
+    "type": "Unchecked<boolean | HTMLElement | null> | undefined",
     "required": false,
     "default": "false",
     "description": "A soft band of light crosses the copied text when the copy lands.\n`true` runs it over the element holding the button (the field it sits\nin, beside its text); an element runs it over that one. Off by default."
@@ -6975,6 +6981,18 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "The body fills the panel's height instead of scrolling as a whole: a\nflex column the content sizes itself in, for content that scrolls on\nits own — a log, an editor, a list beside a preview. Off, the body\nscrolls and its content keeps its natural height."
+   },
+   {
+    "name": "fit",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "A top or bottom sheet as tall as its content, up to 94dvh and easing as\nthe content changes, instead of the height `size` names: a short question\nstays short, a long form gets the screen. `snapPoints` and\n`size=\"full\"` keep their own heights."
+   },
+   {
+    "name": "scrollKey",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "Which content the body shows (a wizard's step, a section's id): a new\nvalue takes the body back to its top, or the next step would open where\nthe last one was scrolled to."
    },
    {
     "name": "history",
@@ -9925,6 +9943,12 @@
     "description": "additional data of node"
    },
    {
+    "name": "resizing",
+    "type": "boolean",
+    "required": true,
+    "description": "is node currently resizing"
+   },
+   {
     "name": "events",
     "type": "NodeEventsOn<object>",
     "required": true
@@ -9967,12 +9991,6 @@
     "type": "boolean",
     "required": true,
     "description": "is node currently dragging"
-   },
-   {
-    "name": "resizing",
-    "type": "boolean",
-    "required": true,
-    "description": "is node currently resizing"
    },
    {
     "name": "zIndex",
@@ -10344,7 +10362,7 @@
     "name": "ui",
     "type": "Partial<Record<InsightPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, icon (the chip), body, title, detail, actions, secondary (the quiet toggle), more (the folded details)."
+    "description": "Classes for the parts: root, icon (the chip), content (the text and the actions beside the icon), body, title, detail, actions, secondary (the quiet toggle), more (the folded details)."
    },
    {
     "name": "moreOpen",
@@ -10395,6 +10413,7 @@
    "parts": [
     "root",
     "icon",
+    "content",
     "body",
     "title",
     "detail",
@@ -11965,7 +11984,7 @@
    },
    {
     "name": "mention",
-    "type": "false | RegExp | undefined",
+    "type": "Unchecked<false | RegExp> | undefined",
     "required": false,
     "default": "undefined",
     "description": "What a mention looks like, matched where a word starts. False: no mentions. Default `@name`."
@@ -12571,7 +12590,13 @@
     "name": "drawerBelow",
     "type": "number | \"md\" | \"sm\" | \"lg\" | undefined",
     "required": false,
-    "description": "Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it\nopens as a bottom LpDrawer instead, with the same title, slots, guard\nand history: a sheet a thumb can reach and swipe away on a phone."
+    "description": "Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it\nopens as a bottom LpDrawer instead, with the same title, slots, guard\nand history: a sheet a thumb can reach and swipe away on a phone, as\ntall as its content (LpDrawer's `fit`), or nearly the whole screen with\n`fillBody`."
+   },
+   {
+    "name": "scrollKey",
+    "type": "string | number | undefined",
+    "required": false,
+    "description": "Which content the body shows (a wizard's step, a section's id): a new\nvalue takes the body back to its top, or the next step would open where\nthe last one was scrolled to."
    }
   ],
   "events": [
@@ -12595,7 +12620,7 @@
    },
    {
     "name": "default",
-    "type": "{}"
+    "type": "{ close: () => Promise<void>; }"
    },
    {
     "name": "footer",
@@ -13557,7 +13582,7 @@
     "name": "valueHint",
     "type": "string | undefined",
     "required": false,
-    "description": "A quiet line under the value."
+    "description": "A quiet line under the value; without a value it stands there alone."
    },
    {
     "name": "valueTone",
@@ -13574,6 +13599,13 @@
     "name": "href",
     "type": "string | undefined",
     "required": false
+   },
+   {
+    "name": "chevron",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "An arrow at the row's end that says it leads further. Drawn only while\nthe row opens something (a link, a `select` listener, `interactive`), so\na disabled row does not promise it. For a list where some rows open and\nsome do not; where all of them do, the hover says enough."
    },
    {
     "name": "external",
@@ -13673,7 +13705,7 @@
     "name": "ui",
     "type": "Partial<Record<ObjectRowPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row)."
+    "description": "Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row)."
    }
   ],
   "events": [
@@ -13732,6 +13764,7 @@
     "value",
     "valueHint",
     "actions",
+    "chevron",
     "link"
    ]
   }
@@ -14829,6 +14862,13 @@
     "default": "false"
    },
    {
+    "name": "chevron",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "An arrow at the row's end that says it leads further, while the row opens something."
+   },
+   {
     "name": "selected",
     "type": "boolean | undefined",
     "required": false,
@@ -14937,6 +14977,7 @@
     "value",
     "valueHint",
     "actions",
+    "chevron",
     "link"
    ]
   }
@@ -15315,7 +15356,7 @@
     "type": "\"horizontal\" | \"vertical\" | undefined",
     "required": false,
     "default": "\"vertical\"",
-    "description": "`vertical` (default) is the job list: room for descriptions, durations\nand folded sub-steps. `horizontal` is the strip across a card or a\nheader, where the run is read at a glance.",
+    "description": "`vertical` (default) is the job list: room for descriptions, durations\nand folded sub-steps. `horizontal` is the strip across a card or a\nheader, where the run is read at a glance: a step's description goes\nunder its state, wrapped in a narrow column.",
     "choices": [
      "horizontal",
      "vertical"
@@ -18107,6 +18148,11 @@
   "events": [],
   "slots": [
    {
+    "name": "default",
+    "type": "any",
+    "description": "The section's content, full width under the heading, for a section kept as one element."
+   },
+   {
     "name": "title",
     "type": "any",
     "description": "Title markup, when a plain string is not enough."
@@ -18134,7 +18180,8 @@
     "title",
     "description",
     "actions",
-    "count"
+    "count",
+    "body"
    ]
   }
  },
@@ -18631,6 +18678,12 @@
     "description": "additional data of node"
    },
    {
+    "name": "resizing",
+    "type": "boolean",
+    "required": true,
+    "description": "is node currently resizing"
+   },
+   {
     "name": "events",
     "type": "NodeEventsOn<object>",
     "required": true
@@ -18673,12 +18726,6 @@
     "type": "boolean",
     "required": true,
     "description": "is node currently dragging"
-   },
-   {
-    "name": "resizing",
-    "type": "boolean",
-    "required": true,
-    "description": "is node currently resizing"
    },
    {
     "name": "zIndex",
@@ -21579,6 +21626,12 @@
     "description": "Steps a click (or Enter / Space) goes back to, with `v-model:current`:\n`true` or `\"completed\"` the finished ones, `\"all\"` any step but the current."
    },
    {
+    "name": "labels",
+    "type": "Partial<StepperLabels> | undefined",
+    "required": false,
+    "description": "Words read after a step's name by a screen reader (scope \"stepper\")."
+   },
+   {
     "name": "onUpdate:current",
     "type": "((value: string | number) => void) | undefined",
     "required": false,
@@ -21604,6 +21657,16 @@
     "name": "steps",
     "type": "StickyStep[]",
     "required": true
+   },
+   {
+    "name": "phone",
+    "type": "\"pinned\" | \"each\" | undefined",
+    "required": false,
+    "description": "Below `md`, where there is no room beside the steps. `each` (default):\nevery step under its own picture, a screen's breath apart. `pinned`: one\npicture stuck to the top (under LpAppShell's header) that changes with the\nstep, and the steps' text under it with an ordinary gap.",
+    "choices": [
+     "pinned",
+     "each"
+    ]
    },
    {
     "name": "ui",

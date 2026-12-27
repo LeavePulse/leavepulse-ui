@@ -576,7 +576,7 @@ Props:
 - ui?: Partial<Record<AppShellPart, string>> — Classes for the shell's parts: root, rail, header, title, actions, nav (the header's links in `topbar`), page (the page's box: its width, `mx-auto w-full max-w-6xl` by default, and padding) and aside (its width above all).
 - fullBleed?: boolean — Full-bleed main: render the page slot directly into main with NO scroll-area wrapper and NO padding, so the page owns the whole region (for a canvas / map / graph that fills the viewport and pans internally).
 - bare?: boolean — The page takes the whole window: no rail, header, row of sub-pages, bottom bar or aside, for onboarding, sign-in, a pairing or QR screen, a full-screen editor. The page keeps clear of the safe area on every side. Switched, the chrome slides off its edges and fades, and back; nothing is remounted. The shell does not read the router: pass it from the route, `:bare="!!route.meta.bare"`. With `fullBleed` the page also loses its padding.
-- scroll?: "document" | "region" = "document" — What scrolls. `"document"` (the default): the window, with the rail, header and bottom bar sticky; a page that filled main with `h-full` grows with its content now, so a page meant to fill the screen asks for `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is the viewport and the page scrolls inside main. Read once: changing it remounts the page. In `"region"` the window never overscrolls (no glow or stretch on html and body, the root carries `data-scroll="region"`), the region contains its own overscroll, and a page that fits is no scroller at all, so a phone's WebView plays nothing on it. A page's own sticky parts keep clear of the shell's with two variables set inside it: `--lp-shell-top`, how much of the window's top the shell covers (the header, 0 while `headerCollapse` has it away, plus the sub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom bar). Both change as those do, and are 0px in `"region"` and on a `fullBleed` page, where nothing of the shell's lies over the page: `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky layers under `--z-sticky`, the shell's. A page that fills the window rather than growing with its content (a console, a map) sizes itself with two more: `--lp-page-height`, the height left to the page (the dynamic viewport less the header, sub-page row, banner and bottom bar, or the region's height), and `--lp-content-height`, the same inside the page's padding: `class="h-(--lp-content-height)"`. Inside LpPage, `--lp-body-height` is what is left under its header, tabs and toolbar.
+- scroll?: "document" | "region" = "document" — What scrolls. `"document"` (the default): the window, with the rail, header and bottom bar sticky; a page that filled main with `h-full` grows with its content now, so a page meant to fill the screen asks for `min-h-(--lp-page-height)` or `fullBleed`. `"region"`: the shell is the viewport and the page scrolls inside main. Read once: changing it remounts the page. In `"region"` the window never overscrolls (no glow or stretch on html and body, the root carries `data-scroll="region"`), the region contains its own overscroll, and a page that fits is no scroller at all, so a phone's WebView plays nothing on it. A page's own sticky parts keep clear of the shell's with two variables set inside it: `--lp-shell-top`, how much of the window's top the shell covers (the header, 0 while `headerCollapse` has it away, plus the sub-page row), and `--lp-shell-bottom`, how much of its foot (the bottom bar). Both change as those do, and are 0px in `"region"` and on a `fullBleed` page, where nothing of the shell's lies over the page: `position: sticky; top: var(--lp-shell-top)`. Keep the page's sticky layers under `--z-sticky`, the shell's. A page that fills the window rather than growing with its content (a console, a map) sizes itself with two more: `--lp-page-height`, the height left to the page (the dynamic viewport less the header, sub-page row, banner and bottom bar, or the region's height), and `--lp-content-height`, the same inside the page's padding: `class="h-(--lp-content-height)"`. Inside LpPage, `--lp-body-height` is what is left under its header, tabs and toolbar.
 - pageScrollbar?: boolean = true — While the document scrolls, draw the kit's overlay bar for it (LpPageScrollbar) under the header and above the bottom bar, in place of the browser's, which takes width from the page. `false` keeps the browser's. Where the browser's bars float anyway (phones) it draws none.
 - loading?: boolean — Loading skeleton for the nav.
 - labels?: Partial<AppShellLabels> — Text overrides: the burger's name and the skip link.
@@ -596,6 +596,7 @@ Props:
 - bottomNav?: number | boolean | string[] — On phones, the main pages along the bottom instead of the burger, with "More" for the rest (it opens the drawer). `true` takes the first four pages, a number that many, a list of ids those pages. Top-level pages only: an id from `children` is ignored, and such a page stays behind "More".
 - bottomMore?: boolean | "auto" = "auto" — The bottom bar's "More", which opens the drawer. `"auto"`: only when the drawer holds something the bar does not: a page or sub-page left out of it, or the #sidebar-footer, #sidebar-actions, the context switcher or an app's own #sidebar. `true` or `false` forces it.
 - bottomNavLandscape?: "rail" | "bar" = "rail" — Where `bottomNav` goes on a phone held sideways (PHONE_LANDSCAPE_QUERY). `"rail"` (the default): a column of the same pages on the rail's side, so the short screen keeps its height for the page. `"bar"`: the bar stays along the bottom, for an app whose landscape is laid out around it.
+- headerHeight?: string | number — The header's height: a CSS length, or a number of px (4rem by default), without the safe area, which `safeArea` adds. The rail's own header, the sticky row of sub-pages, `--lp-shell-top` and `--lp-page-height` follow it, and a new value eases in. It is `--lp-header-height` on the shell's root, so a breakpoint can set it from a class instead: `class="lg:[--lp-header-height:2.5rem]"` (a desktop window's title bar).
 - headerCollapse?: boolean — The header leaves as the page scrolls down and returns on the way up, giving a small screen its height back. A keyboard user tabbing into it brings it back too. A full-bleed page owns its scrolling, so the header stays there.
 - backToTop?: number | boolean — A button back to the top of a long page; a number sets how far down it appears, in px.
 - density?: ShellDensity — How tight the page sits in main. Unset keeps the shell's own padding.
@@ -2833,7 +2834,7 @@ Props:
 - copied?: boolean — Show the tick now, for a copy made some other way: a Ctrl+C shortcut on the row, a "Copy" item in its menu. The button then confirms it too, so there is one place that says the clipboard holds this value.
 - disabled?: boolean
 - side?: "top" | "bottom" | "left" | "right" = "top" — Where the tip opens.
-- sheen?: boolean | HTMLElement | null = false — A soft band of light crosses the copied text when the copy lands. `true` runs it over the element holding the button (the field it sits in, beside its text); an element runs it over that one. Off by default.
+- sheen?: Unchecked<boolean | HTMLElement | null> = false — A soft band of light crosses the copied text when the copy lands. `true` runs it over the element holding the button (the field it sits in, beside its text); an element runs it over that one. Off by default.
 - labels?: Partial<CopyButtonLabels>
 - ui?: Partial<Record<CopyButtonPart, string>> — Classes for the parts: root (the button), glyph (the icon's box), pages (the copy icon), check (the tick), failed (the cross), label (the visible text).
 
@@ -3490,6 +3491,8 @@ Props:
 - glass?: boolean = undefined — Frosted glass instead of a solid panel: the page shows through, blurred, under a lighter scrim (.lp-glass-overlay, .lp-scrim--light). A look, not a behaviour, so it is the app's call: unset follows `provideGlass`, and without one it is off.
 - ariaLabel?: string — Accessible name for a drawer without a visible `title`.
 - fill?: boolean — The body fills the panel's height instead of scrolling as a whole: a flex column the content sizes itself in, for content that scrolls on its own — a log, an editor, a list beside a preview. Off, the body scrolls and its content keeps its natural height.
+- fit?: boolean — A top or bottom sheet as tall as its content, up to 94dvh and easing as the content changes, instead of the height `size` names: a short question stays short, a long form gets the screen. `snapPoints` and `size="full"` keep their own heights.
+- scrollKey?: string | number — Which content the body shows (a wizard's step, a section's id): a new value takes the body back to its top, or the next step would open where the last one was scrolled to.
 - history?: OverlayHistoryMode = undefined — Browser Back closes it, and opening it adds a history entry. Unset follows `provideOverlayHistory` (off without one); `"reopen"` also opens it again on Forward; `false` keeps it out of history, for an overlay the app already drives from its route.
 - labels?: Partial<DrawerLabels>
 - draft?: DraftNoticeModel | null — A `useFormDraft` session: its LpDraftNotice is drawn at the top of the body (Restore / Discard for a waiting draft, a quiet line after one was put back) and folds away when there is nothing to say.
@@ -5284,6 +5287,7 @@ Props:
 - label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component
 - position: XYPosition
 - data: InfraNodeData — additional data of node
+- resizing: boolean — is node currently resizing
 - events: NodeEventsOn<object>
 - connectable: HandleConnectable — can node handles be connected, you need to forward this to your handles for this prop to have any effect
 - dimensions: Dimensions — dom element dimensions (width, height)
@@ -5292,7 +5296,6 @@ Props:
 - parent?: string
 - parentNodeId?: string — todo: rename to `parentId` in next major release parent node id
 - dragging: boolean — is node currently dragging
-- resizing: boolean — is node currently resizing
 - zIndex: number — node z-index
 - targetPosition?: Position — handle position
 - sourcePosition?: Position — handle position
@@ -5414,14 +5417,14 @@ Props:
 - surface?: "inset" | "card" | "plain" = "card" — `card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface.
 - more?: string — Details for whoever has to dig further (an error id, a trace, the request): folded under a quiet "Details" beside the action, shown in monospace with a copy button. It does not spend the one action.
 - labels?: Partial<InsightLabels>
-- ui?: Partial<Record<InsightPart, string>> — Classes for the parts: root, icon (the chip), body, title, detail, actions, secondary (the quiet toggle), more (the folded details).
+- ui?: Partial<Record<InsightPart, string>> — Classes for the parts: root, icon (the chip), content (the text and the actions beside the icon), body, title, detail, actions, secondary (the quiet toggle), more (the folded details).
 - moreOpen?: boolean = false — The details are unfolded (v-model:moreOpen).
 
 Events: action []; update:moreOpen [value: boolean]
 
 Slots: #title any; #detail any; #actions any; #secondary any; #more any
 
-Parts (`ui` prop, lpConfig({ ui: { insight } }), [data-part]): root, icon, body, title, detail, actions, secondary, more
+Parts (`ui` prop, lpConfig({ ui: { insight } }), [data-part]): root, icon, content, body, title, detail, actions, secondary, more
 
 Example (Insight):
 ```vue
@@ -6270,7 +6273,7 @@ Props:
 - streaming?: boolean = false — The text is still arriving: read its end as meant, show the caret, fade new blocks in.
 - headingLevel?: number = 3 — The element `#` is drawn as: 1..6, 3 by default; deeper headings follow, capped at h6.
 - breaks?: boolean = true — A single line break inside a paragraph breaks the line (chat). Off, it is a space (documents).
-- mention?: false | RegExp = undefined — What a mention looks like, matched where a word starts. False: no mentions. Default `@name`.
+- mention?: Unchecked<false | RegExp> = undefined — What a mention looks like, matched where a word starts. False: no mentions. Default `@name`.
 - underline?: boolean — `__words__` underlines, as Discord writes it, instead of bold.
 - linkTarget?: "_blank" | "_self" = undefined — Where links open. Default a new tab for addresses with a scheme, the same tab for paths.
 - ui?: Partial<Record<MarkdownPart, string>> — Classes for the parts: root, paragraph, heading, list, item, quote, code (a fenced block's frame), inlineCode, link, mention, rule, caret.
@@ -6576,11 +6579,12 @@ Props:
 - draft?: DraftNoticeModel | null — A `useFormDraft` session: its LpDraftNotice is drawn at the top of the body (Restore / Discard for a waiting draft, a quiet line after one was put back) and folds away when there is nothing to say.
 - closable?: boolean = true — Show the close button in the header (the default). Escape and the scrim still close it unless `dismissible` is false.
 - ui?: Partial<Record<ModalPart, string>> — Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside.
-- drawerBelow?: number | "md" | "sm" | "lg" — Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it opens as a bottom LpDrawer instead, with the same title, slots, guard and history: a sheet a thumb can reach and swipe away on a phone.
+- drawerBelow?: number | "md" | "sm" | "lg" — Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it opens as a bottom LpDrawer instead, with the same title, slots, guard and history: a sheet a thumb can reach and swipe away on a phone, as tall as its content (LpDrawer's `fit`), or nearly the whole screen with `fillBody`.
+- scrollKey?: string | number — Which content the body shows (a wizard's step, a section's id): a new value takes the body back to its top, or the next step would open where the last one was scrolled to.
 
 Events: update:open [value: boolean]
 
-Slots: #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #default; #footer { close: () => Promise<void>; }; #aside; #actions; #asideEnd
+Slots: #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #default { close: () => Promise<void>; }; #footer { close: () => Promise<void>; }; #aside; #actions; #asideEnd
 
 Parts (`ui` prop, lpConfig({ ui: { modal } }), [data-part]): panel, header, title, description, actions, close, body, footer, aside
 
@@ -7102,10 +7106,11 @@ Props:
 - icon?: string — Iconify name in the leading chip (a status, a kind). The `leading` slot takes anything else.
 - iconTone?: ToneName — Colour of the leading chip.
 - value?: string | number — The value on the right: a time, an amount, a count.
-- valueHint?: string — A quiet line under the value.
+- valueHint?: string — A quiet line under the value; without a value it stands there alone.
 - valueTone?: ToneName — Colour of the value.
 - to?: LinkTarget
 - href?: string
+- chevron?: boolean = false — An arrow at the row's end that says it leads further. Drawn only while the row opens something (a link, a `select` listener, `interactive`), so a disabled row does not promise it. For a list where some rows open and some do not; where all of them do, the hover says enough.
 - external?: boolean = false — The row's link opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`).
 - interactive?: boolean = false — A button even without a `select` listener (a row the app handles by delegation).
 - selected?: boolean = false — Marked as the selected one, with the selection fill.
@@ -7119,19 +7124,19 @@ Props:
 - menu?: ContextMenuItemDef[] — The row's own right-click menu (long-press on touch): anywhere on the row opens it, not just the actions button.
 - menuTitle?: string — Heading of that menu; the title by default.
 - option?: string — This row's value in an LpObjectRowGroup: the row becomes one of the group's radios, picked by a press, Space or the arrow keys, and wears `selected` while it is the group's value. Outside a group it does nothing.
-- ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, link (the surface that opens the row).
+- ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row).
 
 Events: select []
 
 Slots: #default any; #leading any; #title any; #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, body, title, meta, sub, content, trailing, value, valueHint, actions, link
+Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, body, title, meta, sub, content, trailing, value, valueHint, actions, chevron, link
 
 Example (Object and person rows):
 ```vue
 <div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
   <div class="flex flex-col">
-    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" />
+    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" chevron />
     <LpObjectRow icon="lucide:hourglass" icon-tone="warning" title="Keycard request" sub="Oren · asked 2 h ago" interactive>
       <template #actions>
         <LpButton size="sm" variant="soft" icon="lucide:check">Approve</LpButton>
@@ -7203,7 +7208,7 @@ Example (Object and person rows):
 ```vue
 <div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
   <div class="flex flex-col">
-    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" />
+    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" chevron />
     <LpObjectRow icon="lucide:hourglass" icon-tone="warning" title="Keycard request" sub="Oren · asked 2 h ago" interactive>
       <template #actions>
         <LpButton size="sm" variant="soft" icon="lucide:check">Approve</LpButton>
@@ -7987,6 +7992,7 @@ Props:
 - to?: LinkTarget
 - href?: string
 - interactive?: boolean = false
+- chevron?: boolean = false — An arrow at the row's end that says it leads further, while the row opens something.
 - selected?: boolean = false
 - selectedLook?: "fill" | "quiet" — How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour).
 - disabled?: boolean = false
@@ -8002,13 +8008,13 @@ Events: select []
 
 Slots: #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, body, title, meta, sub, content, trailing, value, valueHint, actions, link
+Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, body, title, meta, sub, content, trailing, value, valueHint, actions, chevron, link
 
 Example (Object and person rows):
 ```vue
 <div class="grid w-full max-w-4xl gap-6 md:grid-cols-2">
   <div class="flex flex-col">
-    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" />
+    <LpObjectRow icon="lucide:key-round" icon-tone="success" title="Keycard A-112" sub="Held by Mira · approved by Lex" value="12 d left" href="#" chevron />
     <LpObjectRow icon="lucide:hourglass" icon-tone="warning" title="Keycard request" sub="Oren · asked 2 h ago" interactive>
       <template #actions>
         <LpButton size="sm" variant="soft" icon="lucide:check">Approve</LpButton>
@@ -8255,7 +8261,7 @@ reader user learns about the run the way a sighted one glances at it.
 
 Props:
 - steps: PipelineStep[]
-- orientation?: "horizontal" | "vertical" = "vertical" — `vertical` (default) is the job list: room for descriptions, durations and folded sub-steps. `horizontal` is the strip across a card or a header, where the run is read at a glance.
+- orientation?: "horizontal" | "vertical" = "vertical" — `vertical` (default) is the job list: room for descriptions, durations and folded sub-steps. `horizontal` is the strip across a card or a header, where the run is read at a glance: a step's description goes under its state, wrapped in a narrow column.
 - compact?: boolean — Smaller marks, no descriptions. Horizontal and compact is marks and lines only, each step named in a tooltip — a run in a table cell.
 - numbered?: boolean — Number the pending marks, for a run whose order is part of its meaning.
 - follow?: boolean — Keep the current step (see `currentStepIndex`) scrolled into view as the run advances: a long job list, or a horizontal strip wider than its box. It moves only when the current step changes, so a status update inside a step leaves the reader's scroll alone.
@@ -9841,9 +9847,9 @@ import { LpSection } from "@leavepulse/ui"
 
 Section: Basics
 
-A section heading with no default slot: a title, an optional line under
-it and actions on the right; the section's content goes after it, not
-inside.
+A section heading: a title, an optional line under it and actions on the
+right. The section's content usually goes after it; put inside, in the
+default slot, it takes the full width under the heading.
 
   <LpSection title="Recent invoices">
     <template #actions><LpButton size="sm">Export</LpButton></template>
@@ -9879,9 +9885,9 @@ Props:
 - as?: "h1" | "h2" | "h3" | "h4" | "p" = "h2" — The heading element to render. Pick it for the document outline.
 - ui?: Partial<Record<SectionPart, string>> — Classes for the parts: root, title, description, actions, count.
 
-Slots: #title any; #description any; #actions any; #meta any
+Slots: #default any; #title any; #description any; #actions any; #meta any
 
-Parts (`ui` prop, lpConfig({ ui: { section } }), [data-part]): root, title, description, actions, count
+Parts (`ui` prop, lpConfig({ ui: { section } }), [data-part]): root, title, description, actions, count, body
 
 Example (Section):
 ```vue
@@ -10120,6 +10126,7 @@ Props:
 - label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component
 - position: XYPosition
 - data: ServiceNodeData — additional data of node
+- resizing: boolean — is node currently resizing
 - events: NodeEventsOn<object>
 - connectable: HandleConnectable — can node handles be connected, you need to forward this to your handles for this prop to have any effect
 - dimensions: Dimensions — dom element dimensions (width, height)
@@ -10128,7 +10135,6 @@ Props:
 - parent?: string
 - parentNodeId?: string — todo: rename to `parentId` in next major release parent node id
 - dragging: boolean — is node currently dragging
-- resizing: boolean — is node currently resizing
 - zIndex: number — node z-index
 - targetPosition?: Position — handle position
 - sourcePosition?: Position — handle position
@@ -12176,6 +12182,7 @@ Props:
 - menu?: boolean = true — The right-click menu, for a stepper bound with `v-model:current`: Go to step (each step, the current one ticked) and Start over. False leaves the browser's own menu. Words: scope "menu".
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the stepper's.
 - navigable?: StepperNavigable = false — Steps a click (or Enter / Space) goes back to, with `v-model:current`: `true` or `"completed"` the finished ones, `"all"` any step but the current.
+- labels?: Partial<StepperLabels> — Words read after a step's name by a screen reader (scope "stepper").
 - onUpdate:current?: ((value: string | number) => void) — `v-model:current`: the menu moves to the step picked (its key when `current` is one, else its index).
 
 Parts (`ui` prop, lpConfig({ ui: { stepper } }), [data-part]): root, step, mark, label, connector
@@ -12214,10 +12221,13 @@ landing page's "how it works" and a launcher's first run.
 - The active step is the one crossing the middle of the viewport; the others
   dim. The media swaps with a short cross-fade (none under reduced motion).
 - `#step` draws a step's text instead of the title and description.
-- On a phone the media sits above each step instead of beside them.
+- On a phone the media sits above each step instead of beside them; with
+  `phone="pinned"` one picture stays at the top and changes, and the steps
+  pass under it close together: a calmer read for a tour of a few short steps.
 
 Props:
 - steps: StickyStep[]
+- phone?: "pinned" | "each" — Below `md`, where there is no room beside the steps. `each` (default): every step under its own picture, a screen's breath apart. `pinned`: one picture stuck to the top (under LpAppShell's header) that changes with the step, and the steps' text under it with an ordinary gap.
 - ui?: Partial<Record<StickyScrollPart, string>> — Class overrides per part: root, steps (the list of steps), step (one step), stepMedia (the picture above a step on a phone), title, description, aside (the column beside the steps), media (the sticky frame of the picture).
 
 Events: change [step: StickyStep]

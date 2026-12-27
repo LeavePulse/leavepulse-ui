@@ -330,7 +330,8 @@ test("options unset leave the region shell's markup as it was", async ({ page })
   await expect(page.locator("main")).not.toHaveAttribute("data-lp-density", /.*/)
   // A grid area since the shell became a grid (shellLayout.ts): it fills its row, and min-w-0 keeps a wide page from stretching its column.
   await expect(page.locator("main")).toHaveClass("flex min-h-0 min-w-0 flex-col outline-none")
-  await expect(page.locator("header").first()).toHaveClass("relative flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-6")
+  await expect(page.locator("header").first()).toHaveClass("relative flex h-(--lp-header-height,4rem) shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-6")
+  expect((await page.locator("header").first().boundingBox())!.height).toBe(64)
   await expect(page.locator("aside")).toHaveCount(0)
 })
 
