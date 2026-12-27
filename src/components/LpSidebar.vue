@@ -572,6 +572,9 @@ const chromeClass = computed(() =>
     : `${props.side === "right" ? "border-l" : "border-r"} border-line bg-surface-raised`,
 )
 
+/* As tall as the shell's header beside it (`--lp-header-height`, LpAppShell's `headerHeight`). */
+const HEADER_ROW = "-mt-3 h-(--lp-header-height,4rem) transition-[height] duration-(--duration-medium) ease-(--ease-settle) motion-reduce:transition-none"
+
 const ui = useUi<SidebarPart>(
   "sidebar",
   () => ({
@@ -585,7 +588,7 @@ const ui = useUi<SidebarPart>(
     ),
     header: mergeClass(
       "mb-3 flex shrink-0 items-center",
-      props.variant === "panel" ? "pb-3" : isCompact.value ? "-mx-2 -mt-3 h-16 overflow-hidden" : "-mx-3 -mt-3 h-16 px-3",
+      props.variant === "panel" ? "pb-3" : isCompact.value ? `${HEADER_ROW} -mx-2 overflow-hidden` : `${HEADER_ROW} -mx-3 px-3`,
       props.divider ? "border-b border-line" : "",
     ),
     title: "flex min-w-0 items-center gap-2.5 text-base font-semibold text-ink",
@@ -665,7 +668,7 @@ const searchField = computed(() => ({
     >
       {{ env.label }}
     </span>
-    <!-- Rail: edge-to-edge (negative margins cancel the p-3) and h-16 to match
+    <!-- Rail: edge-to-edge (negative margins cancel the p-3) and the shell's header height to match
          the app header, so its bottom hairline continues the header's border-b.
          Panel: kept inside the padding — bleeding to the edge would cut across
          the rounded corners. -->

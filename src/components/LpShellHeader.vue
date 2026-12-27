@@ -20,7 +20,7 @@ useResizeObserver(el, (_, target) => (shell.headerHeight.value = (target as HTML
 
 const own = computed(() =>
   [
-    "relative z-(--z-sticky) flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-6",
+    "relative z-(--z-sticky) flex h-(--lp-header-height,4rem) shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-6",
     shell.windowScrolls.value ? "sticky top-0" : "",
     shell.inset.value ? insetClasses(shell.side.value, shell.layout.value).header : "",
   ].join(" "),

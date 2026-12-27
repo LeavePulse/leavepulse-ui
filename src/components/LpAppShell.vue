@@ -217,7 +217,7 @@ const props = withDefaults(
      * What scrolls. `"document"` (the default): the window, with the rail,
      * header and bottom bar sticky; a page that filled main with `h-full`
      * grows with its content now, so a page meant to fill the screen asks for
-     * `min-h-[calc(100dvh-4rem)]` or `fullBleed`. `"region"`: the shell is
+     * `min-h-(--lp-page-height)` or `fullBleed`. `"region"`: the shell is
      * the viewport and the page scrolls inside main. Read once: changing it
      * remounts the page. In `"region"` the window never overscrolls (no glow
      * or stretch on html and body, the root carries `data-scroll="region"`),
@@ -307,6 +307,15 @@ const props = withDefaults(
      * stays along the bottom, for an app whose landscape is laid out around it.
      */
     bottomNavLandscape?: "rail" | "bar"
+    /**
+     * The header's height: a CSS length, or a number of px (4rem by default),
+     * without the safe area, which `safeArea` adds. The rail's own header, the
+     * sticky row of sub-pages, `--lp-shell-top` and `--lp-page-height` follow
+     * it, and a new value eases in. It is `--lp-header-height` on the shell's root,
+     * so a breakpoint can set it from a class instead:
+     * `class="lg:[--lp-header-height:2.5rem]"` (a desktop window's title bar).
+     */
+    headerHeight?: string | number
     /**
      * The header leaves as the page scrolls down and returns on the way up,
      * giving a small screen its height back. A keyboard user tabbing into it
@@ -536,8 +545,9 @@ const mainSafeTop = computed(() => {
   if (!props.safeArea || props.header === true) return undefined
   return props.header === false ? "pt-(--lp-safe-top)" : SAFE_TOP_BELOW[props.mobileBreakpoint]
 })
-const HEADER_HEIGHT = "4rem"
-const headerHeight = computed(() => (props.safeArea ? `calc(${HEADER_HEIGHT} + var(--lp-safe-top))` : HEADER_HEIGHT))
+/* Read through the variable, so a class on the root sets it as well as the prop. */
+const HEADER_HEIGHT = "var(--lp-header-height, 4rem)"
+const headerSize = computed(() => (props.safeArea ? `calc(${HEADER_HEIGHT} + var(--lp-safe-top))` : HEADER_HEIGHT))
 
 /*
  * A full-bleed page shrinks the document to the viewport, which loses the
@@ -634,14 +644,14 @@ function scrollToTop() {
 
 const headerClass = computed(() =>
   mergeClass(
-    "relative flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-6",
+    "relative flex h-(--lp-header-height,4rem) shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-6",
     windowScrolls.value && `${STICKY} top-0`,
-    props.headerCollapse &&
-      (windowScrolls.value ? "transition-transform" : "transition-[margin-top]") + " duration-[var(--duration-medium)] ease-[var(--ease-settle)]",
+    (props.headerCollapse || props.headerHeight !== undefined) &&
+      (windowScrolls.value ? "transition-[transform,height]" : "transition-[margin-top,height]") + " duration-[var(--duration-medium)] ease-[var(--ease-settle)] motion-reduce:transition-none",
     props.header === false && "hidden",
     props.header === "desktop" && NAV_VISIBLE[props.mobileBreakpoint],
     props.safeArea &&
-      "h-[calc(4rem+var(--lp-safe-top))] pt-[var(--lp-safe-top)] pl-[max(1rem,var(--lp-safe-left))] pr-[max(1rem,var(--lp-safe-right))] md:pl-[max(1.5rem,var(--lp-safe-left))] md:pr-[max(1.5rem,var(--lp-safe-right))]",
+      "h-[calc(var(--lp-header-height,4rem)+var(--lp-safe-top))] pt-[var(--lp-safe-top)] pl-[max(1rem,var(--lp-safe-left))] pr-[max(1rem,var(--lp-safe-right))] md:pl-[max(1.5rem,var(--lp-safe-left))] md:pr-[max(1.5rem,var(--lp-safe-right))]",
     props.safeArea && navRail.value && (props.side === "right" ? "pr-4 md:pr-6" : "pl-4 md:pl-6"),
   ),
 )
@@ -859,6 +869,7 @@ const rootStyle = computed(() => ({
   gridTemplateAreas: grid.value.areas,
   gridTemplateColumns: grid.value.columns,
   gridTemplateRows: SHELL_ROWS,
+  ...(props.headerHeight === undefined ? {} : { "--lp-header-height": typeof props.headerHeight === "number" ? `${props.headerHeight}px` : props.headerHeight }),
   ...shellVars.value,
   ...pageHeightVars.value,
 }))
@@ -1071,7 +1082,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
  * bar). Both are 0px where the page scrolls in its own region or is full bleed.
  */
 const STICKY = "sticky z-(--z-sticky)"
-const shellHeader = computed(() => (headerHidden.value || !headerShown.value || props.bare ? "0px" : headerHeight.value))
+const shellHeader = computed(() => (headerHidden.value || !headerShown.value || props.bare ? "0px" : headerSize.value))
 const shellVars = computed(() =>
   windowScrolls.value
     ? {
@@ -1200,7 +1211,7 @@ const backToTopClass = computed(() =>
         :class="ui.header"
         style="grid-area: header"
         data-part="header"
-        :style="headerHidden ? (windowScrolls ? { transform: 'translateY(-100%)' } : { marginTop: `calc(-1 * ${headerHeight})` }) : undefined"
+        :style="headerHidden ? (windowScrolls ? { transform: 'translateY(-100%)' } : { marginTop: `calc(-1 * ${headerSize})` }) : undefined"
         @focusin="headerCollapsed = false"
       >
         <!-- #header is the whole bar's content, the app's own; the bar itself
