@@ -49,6 +49,16 @@ export interface LyricLine {
   roman?: string
 }
 
+/** How a voice is shown. */
+export interface LyricVoice {
+  /** Over its first line, and again after another voice. */
+  name?: string
+  /** Any CSS colour, for its words as they are sung. */
+  color?: string
+  /** The near or the far side; by turns when left out. */
+  side?: "start" | "end"
+}
+
 /** A line as it stands on the clock, or a wait long enough to be counted down. */
 export interface LyricRow {
   /** Undefined for a wait. */

@@ -4,7 +4,7 @@
  * in, side by side, on players that make no sound.
  */
 import { computed, onBeforeUnmount, ref } from "vue"
-import { LpBottomNav, LpButton, LpCover, LpIcon, LpNowPlaying, LpPlayerBar, LpSegmented, LpTrackList, useAudioPlayer, useToast, type AudioPlayer, type PlayerTrack } from "../../src"
+import { LpBottomNav, LpButton, LpCover, LpIcon, LpLyrics, LpNowPlaying, LpPlayerBar, LpSegmented, LpTrackList, useAudioPlayer, useToast, type AudioPlayer, type PlayerTrack } from "../../src"
 import { ALBUM, EPISODE, like, liked, RADIO, soundOf } from "../playground/support/music"
 import { staged, type Scene } from "../playground/support/music-stage"
 import Depths from "./music/Depths.vue"
@@ -39,7 +39,7 @@ const full = hold("playing", ALBUM, 38)
 const cover = hold("playing", ALBUM, 38)
 const queue = hold("paused", ALBUM, 38)
 const lyrics = hold("playing", ALBUM, 38)
-const noWords = hold("paused", ALBUM, 12, 3)
+const noWords = hold("paused", [{ ...ALBUM[3]!, lyrics: undefined }], 12)
 const nothing = hold("empty")
 const plain = hold("paused", ALBUM, 12, 2)
 const PHONES = computed(() => [
@@ -54,6 +54,8 @@ const widget = hold("paused", ALBUM, 41)
 const podcast = hold("paused", [EPISODE, ...ALBUM.slice(0, 2)], 764)
 const depths = hold("paused", ALBUM, 38)
 const stage = hold("paused", ALBUM, 38)
+const ownWords = hold("paused", ALBUM, 5.6)
+const twoColumns = hold("paused", ALBUM, 2, 3)
 const toast = useToast()
 const NAV = [
   { id: "home", label: "Home", icon: "lucide:house" },
@@ -101,6 +103,20 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
       <Depths :player="depths" />
     </section>
 
+    <section class="flex flex-col gap-6" data-shot="lyrics">
+      <div class="flex max-w-2xl flex-col gap-1">
+        <h2 class="text-lg font-semibold text-ink">Lyrics drawn your way</h2>
+        <p class="text-muted">A slot for a word gets how much of it has been sung; a translation takes a second column where there is room. The rest, with its code, is on the Lyrics page.</p>
+      </div>
+      <LpButton size="sm" class="self-start" @click="(ownWords.toggle(), twoColumns.toggle())">Play or pause both</LpButton>
+      <div class="grid gap-6 lg:grid-cols-[2fr_3fr]">
+        <LpLyrics class="h-80" :player="ownWords" size="lg">
+          <template #word="{ word, progress }"><span class="inline-block rounded-control" :style="{ background: `color-mix(in oklab, var(--color-brand) ${progress * 35}%, transparent)` }">{{ word.text }}</span></template>
+        </LpLyrics>
+        <LpLyrics class="h-80" :player="twoColumns" :languages="['roman', 'en']" columns size="lg" />
+      </div>
+    </section>
+
     <section class="flex flex-col gap-5" data-shot="bars">
       <h2 class="text-lg font-semibold text-ink">The bar in each state</h2>
       <div v-for="bar in BARS" :key="bar.name" class="flex flex-col gap-1.5">
@@ -111,7 +127,7 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
 
     <section class="flex flex-col gap-4 max-sm:hidden" data-shot="wide">
       <h2 class="text-lg font-semibold text-ink">Full view, wide</h2>
-      <div class="h-[44rem]"><LpNowPlaying :player="full" view="lyrics" source="Small Hours" /></div>
+      <div class="h-[44rem]"><LpNowPlaying :player="full" view="lyrics" backdrop source="Small Hours" /></div>
     </section>
 
     <section class="flex flex-col gap-4" data-shot="phones">

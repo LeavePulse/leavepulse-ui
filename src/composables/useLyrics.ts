@@ -101,7 +101,7 @@ export function useLyrics(options: UseLyricsOptions): UseLyrics {
     () => toValue(options.lyrics) ?? (own() === undefined ? player?.track.value?.lyrics : undefined),
     (source, _, onCleanup) => {
       lines.value = parseLyrics(source)
-      if (!isTtml(source)) return
+      if (typeof source !== "string" || !isTtml(source)) return
       let current = true
       onCleanup(() => (current = false))
       void import("./lyricTtml").then(({ parseTtml }) => current && (lines.value = parseTtml(source)))

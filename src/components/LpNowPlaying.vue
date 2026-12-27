@@ -50,6 +50,7 @@ import PlayerTitle from "./PlayerTitle.vue"
 import { PLAYER_LABELS, playerOf, usePlayerNotice, type PlayerLabels } from "./playerProp"
 import { FADE } from "./videoMotion"
 
+const PlayerBackdrop = defineAsyncComponent(() => import("./PlayerBackdrop.vue"))
 const LpShortcutsDialog = defineAsyncComponent(() => import("./LpShortcutsDialog.vue"))
 
 const props = withDefaults(
@@ -63,6 +64,8 @@ const props = withDefaults(
     closable?: boolean
     /** The line at the top: where the music plays from. "Now playing" by default. */
     source?: string
+    /** The cover's colours drifting slowly behind it all; still while the music is, and with reduced motion. */
+    backdrop?: boolean
     /** The keys work from anywhere in the app, not only while the focus is in the player. */
     hotkeys?: boolean
     /** Other keys, false to leave one out, and actions of your own (see `PLAYER_HOTKEYS`). */
@@ -208,7 +211,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 <template>
   <LpContextMenu :items="mainMenu">
   <section ref="rootEl" @contextmenu.capture="yieldMenu" :class="rootClass" v-bind="rest" :aria-label="text.nowPlaying" data-lp-now-playing data-part="root">
-    <slot name="background" v-bind="scope" />
+    <slot name="background" v-bind="scope"><PlayerBackdrop v-if="backdrop" :player="scope.player" /></slot>
     <slot v-bind="scope">
     <slot name="top" v-bind="scope">
       <div :class="ui.top" data-part="top">

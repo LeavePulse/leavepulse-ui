@@ -22,7 +22,7 @@ lyrics. Everything talks to one `useAudioPlayer()`, so no component needs wiring
 | `LpPlayerBar` | The bar at the bottom. From a container width of `@3xl` it is one row; below it is the mini player. |
 | `LpNowPlaying` | The full view: cover, controls, and a pane for the queue, lyrics, chapters or your own. The bar opens it in a sheet that grows out of it, loaded on demand. |
 | `LpTrackList` | An album, a playlist or, with `queue`, the player's own queue. Virtual past 50 rows. |
-| `LpLyrics` | Lines by time (LRC, plain text or an array). |
+| `LpLyrics` | Lines, words and letters by time (LRC, TTML, plain text or an array), voices, backing, translations: [lyrics.md](./lyrics.md). |
 | `LpCover` | A cover with a drawn stand-in. |
 | `LpPlayerButton`, `LpPlayerControls` | One button by what it does, and a row of them in any order with your own among them. |
 | `LpPlayerVolume` | The volume: over its button, in the row, or mute alone. |
@@ -30,7 +30,7 @@ lyrics. Everything talks to one `useAudioPlayer()`, so no component needs wiring
 | `LpChapterList` | The chapters of a podcast or a book. |
 | `usePlayerHotkeys(options?)` | The player's keys for a player of your own; the bar and the full view bind them by themselves. |
 
-Internal: `playerQueue.ts` (pure queue and lyrics logic), `playerEngine.ts` (the sound), `PlayerGlyph`, `PlayerTitle`,
+Internal: `playerQueue.ts` (pure queue logic), `lyrics.ts`, `lyricText.ts`, `lyricTtml.ts` (lyrics as data), `playerEngine.ts` (the sound), `PlayerGlyph`, `PlayerTitle`,
 `PlayingBars`, `PlayerSheet` (the full view growing out of the bar), `PlayerChoice` (the looks of the speed and repeat), `PlayerOpens`
 and `PlayerPane` (the queue, lyrics and chapters in a popup, a drawer or beside the cover),
 `playerParts.ts` (the scope every slot gets), `playerMenus.ts`, `usePlayerWheel.ts`, `playerProp.ts` (labels).
@@ -117,7 +117,7 @@ All take `player`, `labels` and `ui` (classes per part) unless noted.
 | `LpPlayerBar` | `controls`, `tools`, `mini` (lists of buttons), `full: "sheet" \| "none"`, `always`, `position`, `source`, `hotkeys`, `keys`, `menus`, `wheel`, `motion`, `v-model:expanded`, `v-model:view` | `open(view)` | see below |
 | `LpNowPlaying` | `controls`, `tools`, `closable`, `source`, `hotkeys`, `keys`, `menus`, `wheel`, `v-model:view` | `close` | see below |
 | `LpTrackList` | `tracks`, `queue`, `numbered`, `sortable`, `loading`, `menu`, `activate`, `middle`, `label` | `select`, `update:tracks`, `move` | see below |
-| `LpLyrics` | `lyrics`, `time` (without a player), `size`, `menu` | `seek(seconds)` | see below |
+| `LpLyrics` | `lyrics`, `time` (without a player), `size`, `look`, `guess`, `offset`, `press`, `columns`, `voices`, `languages` (v-model), `menu` | `seek(seconds)` | see below |
 | `LpPlayerButton` | `action`, `look`, `size` | `view` | default (the icon), `panel` |
 | `LpPlayerControls` | `items`, `size` | | any button by name, `-icon`, `-panel` |
 | `LpPlayerVolume` | `look`, `size`, `menu`, `wheel` | | `icon`, `panel` |
@@ -158,7 +158,7 @@ The lists:
 | Component | Ready looks | Inside | Whole |
 | --- | --- | --- | --- |
 | `LpTrackList` | `numbered`, `sortable`, `queue`, `ui` | `leading`, `playing` (the moving bars), `title`, `trailing`: `track`, `index`, `current`, `playing`, `press`, `player` | `row` (the same), `empty`, `loading`, `menu` |
-| `LpLyrics` | `size`, `ui` | `line`: `line`, `index`, `current`, `far`, `go` | `empty` (the scope), `return`: `resume` |
+| `LpLyrics` | `size`, `ui` | `word`: `word`, `progress`; `backing`: `backing`, `progress`; `line`: `line`, `index`, `current`, `far`, `progress`, `go` | `empty` (the scope), `return`: `resume` |
 | `LpChapterList` | `ui` | `trailing`: `chapter`, `index`, `current` | `chapter`: the same with `share`, `go`; `empty` (the scope) |
 | `LpCover` | classes, `ui` | `fallback`, `loading`: `seed`, `tint` | your own picture in `cover-art` |
 

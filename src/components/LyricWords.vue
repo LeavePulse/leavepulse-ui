@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span ref="root" class="lp-lyric-words" :data-lit="lit || undefined" :data-calm="calm || undefined"><template v-for="(word, i) in words" :key="i"><span class="lp-lyric-word" data-word="ahead">{{ word.text }}</span>{{ word.joined ? "" : " " }}</template></span>
+  <span ref="root" class="lp-lyric-words" :data-lit="lit || undefined" :data-calm="calm || undefined"><template v-for="(word, i) in words" :key="i"><span class="lp-lyric-word" data-word="ahead" :data-at="word.start">{{ word.text }}</span>{{ word.joined ? "" : " " }}</template></span>
 </template>
 
 <style scoped>

@@ -5,7 +5,7 @@
  */
 import { reactive } from "vue"
 import type { PlayerTrack } from "../../../src"
-import { HARBOUR_WORDS, KETTLE_WORDS } from "./music-words"
+import { HARBOUR_WORDS, KETTLE_WORDS, SNOW_WORDS } from "./music-words"
 
 const RATE = 16000
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12)
@@ -106,7 +106,7 @@ export const ALBUM: PlayerTrack[] = [
   track("harbour", "Harbour Lights", "Low Tide Choir", "Small Hours", HARBOUR, { lyrics: HARBOUR_WORDS, levels: levels(3) }),
   track("paper", "Paper Moons over a Very Long Street That Never Quite Reaches the Sea", "Ada Fennel and the Extraordinarily Patient Neighbours", "Cut-outs", PAPER),
   track("tram", "Last Tram", "Oskar Field", "Timetable", TRAM, { lyrics: "Nothing here is timed.\n\nJust words to read\nwhile the tram goes by." }),
-  track("snow", "Snow on the Router", "Quiet Machines", "Uptime"),
+  track("snow", "Snow on the Router", "Quiet Machines", "Uptime", undefined, { lyrics: SNOW_WORDS }),
   track("lost", "Lost Tape", "Quiet Machines", "Uptime", undefined, { unavailable: true, duration: 201 }),
   track("kettle", "Kettle Song", "Low Tide Choir", "Small Hours", HARBOUR, { lyrics: KETTLE_WORDS }),
 ]

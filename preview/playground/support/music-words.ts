@@ -57,3 +57,20 @@ export const KETTLE_WORDS = sing(120, [
   [44, "Cups are on the win-dow-sill~3", "v1"],
   [52, "One of them is yours~5", "v2"],
 ])
+
+/** Snow on the Router, as TTML: a translation, the sound in another alphabet and a long wait. */
+export const SNOW_WORDS = (() => {
+  const beat = 60 / 100
+  const rows = [
+    [4, "雪が|静かに|降る|夜", "yuki ga shizuka ni furu yoru", "A night when snow falls quietly", "Eine Nacht, in der leise Schnee fällt"],
+    [12, "青い|ランプが|まばたく", "aoi ranpu ga mabataku", "The blue lamp blinks", "Die blaue Lampe blinzelt"],
+    [28, "誰も|いない|部屋で", "dare mo inai heya de", "In a room with nobody in it", "In einem Zimmer ohne jemanden"],
+    [36, "まだ|つながって|いる", "mada tsunagatte iru", "Still connected", "Noch immer verbunden"],
+  ] as const
+  const lines = rows.map(([at, words, roman, en, de]) => {
+    const parts = words.split("|")
+    const spans = parts.map((word, i) => `<span begin="${((at + i * 1.5) * beat).toFixed(2)}" end="${((at + (i + 1) * 1.5) * beat).toFixed(2)}">${word}</span>`).join("")
+    return `<p begin="${(at * beat).toFixed(2)}" end="${((at + parts.length * 1.5) * beat).toFixed(2)}">${spans}<span ttm:role="x-roman">${roman}</span><span ttm:role="x-translation" xml:lang="en">${en}</span><span ttm:role="x-translation" xml:lang="de">${de}</span></p>`
+  })
+  return `<tt xmlns="http://www.w3.org/ns/ttml"><body><div>${lines.join("")}</div></body></tt>`
+})()

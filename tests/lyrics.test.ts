@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { lyricRows, nextChange, rowsAt, wordShare } from "../src/composables/lyrics"
+import { mainColors } from "../src/composables/coverColors"
 import { parseLyrics } from "../src/composables/lyricText"
 
 describe("parseLyrics", () => {
@@ -74,5 +75,17 @@ describe("time", () => {
     const word = { text: "aabb", start: 1, end: 4, syllables: [{ text: "aa", start: 1, end: 2 }, { text: "bb", start: 3, end: 4 }] }
     expect([0, 1.5, 2.5, 3.5, 5].map((t) => wordShare(word, t))).toEqual([0, 0.25, 0.5, 0.75, 1])
     expect(wordShare(word, 2.5, [0.7, 0.3])).toBe(0.7)
+  })
+})
+
+describe("mainColors", () => {
+  const paint = (...parts: [number, number[]][]) => parts.flatMap(([n, rgb]) => Array.from({ length: n }, () => [...rgb, 255]).flat())
+  test("the most present first, colour before grey, and three that differ", () => {
+    const colors = mainColors(paint([120, [20, 90, 110]], [60, [220, 160, 60]], [40, [200, 60, 60]], [36, [128, 128, 128]]))
+    expect(colors).toEqual(["rgb(20 90 110)", "rgb(220 160 60)", "rgb(200 60 60)"])
+  })
+  test("one colour gives its shades, nothing gives nothing", () => {
+    expect(new Set(mainColors(paint([256, [40, 80, 40]]))).size).toBe(3)
+    expect(mainColors([0, 0, 0, 0])).toBeNull()
   })
 })

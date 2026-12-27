@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The lyrics' parts, for its `ui` prop, `lpConfig({ ui: { lyrics } })` and `[data-part]` CSS. */
-export type LyricsPart = "root" | "lines" | "line" | "current" | "backing" | "return"
+export type LyricsPart = "root" | "lines" | "line" | "current" | "backing" | "beside" | "voice" | "tools" | "return"
 </script>
 
 <script setup lang="ts">
@@ -24,9 +24,13 @@ export type LyricsPart = "root" | "lines" | "line" | "current" | "backing" | "re
  *   whole: no pace is invented unless `guess` asks for one.
  * - Two voices may be lit at once, the second on the far side; a backing line
  *   stands under its line with its own times.
+ * - A translation or the sound in another alphabet stands under its line, or
+ *   in a second column of a wide box (`columns`); the reader picks which.
+ * - A pause of four seconds or more is counted down by three dots.
  * - The next line is waited for by the clock, not looked for every frame.
  * - A right click on a line plays from it or copies it, or all of them.
- * - The `line` slot draws a line inside its button, `empty` stands in for
+ * - The `word`, `backing` and `line` slots draw their part with its progress,
+ *   the press and the following stay; `empty` stands in for
  *   "no lyrics", `return` for the button back.
  * - Lines are not read aloud as they change: they would talk over the song.
  */
@@ -34,19 +38,24 @@ import { computed, nextTick, onMounted, ref, watch } from "vue"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import type { LyricLine } from "../composables/lyrics"
+import type { LyricBacking, LyricLine, LyricVoice, LyricWord } from "../composables/lyrics"
 import type { PlayerTrack } from "../composables/playerQueue"
 import { useInView } from "../composables/useInView"
 import { useLyrics } from "../composables/useLyrics"
+import { useLocale } from "../composables/useLocale"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
 import { springEasing } from "../composables/useSpring"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useClipboard } from "../composables/useClipboard"
 import LpButton from "./LpButton.vue"
-import LpContextMenu from "./LpContextMenu.vue"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
+import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
+import LpIcon from "./LpIcon.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LyricLineText from "./LyricLineText.vue"
+import LyricProgress from "./LyricProgress"
+import LyricWait from "./LyricWait.vue"
 import PlayerGlyph from "./PlayerGlyph.vue"
 import { lineItems } from "./playerMenus"
 import { useMenu, usePartScope, type PlayerMenu, type PlayerSlot } from "./playerParts"
@@ -68,22 +77,35 @@ const props = withDefaults(
     guess?: boolean
     /** Seconds to bring the words forward when they are late against the sound. */
     offset?: number
+    /** What a press goes to: the line, or the word under the pointer when it has a time. */
+    press?: "line" | "word"
+    /** Put a translation in a second column when the box is wide enough, not under the line. */
+    columns?: boolean
+    /** Who the voices are, by their name in the lyrics: the name to show, a colour, a side. */
+    voices?: Readonly<Record<string, LyricVoice>>
     /** A line's right-click menu: false for none, or a function that changes its items. */
     menu?: PlayerMenu
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, lines (the scrolled column), line, current, backing (sung behind a line), return (the button back to the current line). */
+    /** Classes for the parts: root, lines (the scrolled column), line, current, backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line). */
     ui?: UiOverrides<LyricsPart>
   }>(),
-  { size: "md", look: "letter", menu: undefined },
+  { size: "md", look: "letter", press: "line", voices: undefined, menu: undefined },
 )
 const emit = defineEmits<{
   /** A line was pressed (its time in seconds). The player, when there is one, has already gone there. */
   (e: "seek", seconds: number): void
 }>()
 
-defineSlots<{
+/** Languages shown beside the lines, by their code in the lyrics; `roman` for the sound in another alphabet. */
+const languages = defineModel<readonly string[]>("languages", { default: () => [] })
+
+const slots = defineSlots<{
+  /** One word; `progress` is how much of it has been sung, 0 to 1. */
+  word?(props: { word: LyricWord; progress: number }): unknown
+  /** The words sung behind a line. */
+  backing?(props: { backing: LyricBacking; progress: number }): unknown
   /** What is inside a line; the press, the following and the reader's button stay. `far` is how many lines it is from the current one. */
-  line?(props: { line: LyricLine; index: number; current: boolean; far: number; go: () => void }): unknown
+  line?(props: { line: LyricLine; index: number; current: boolean; far: number; progress: number; go: () => void }): unknown
   /** In place of "no lyrics". */
   empty?: PlayerSlot
   /** In place of the button back to the current line. */
@@ -105,8 +127,50 @@ const { lines, rows, timed, active, focus, onFrame, sync } = useLyrics({
 const calm = usePrefersReducedMotion()
 const lit = computed(() => new Set(active.value))
 /* Voices in the order they come in: the first keeps the near side, the next one the far side, and so on by turns. */
-const voices = computed(() => [...new Set(rows.value.flatMap((row) => row.line?.voice ?? []))])
-const far = (voice: string | undefined) => !!voice && voices.value.indexOf(voice) % 2 === 1
+const singers = computed(() => [...new Set(rows.value.flatMap((row) => row.line?.voice ?? []))])
+const far = (voice: string | undefined) => {
+  if (!voice) return false
+  const side = props.voices?.[voice]?.side
+  return side ? side === "end" : singers.value.indexOf(voice) % 2 === 1
+}
+/** The name over a line whose voice has just come in; the bare marks of the format (v1, F) are not names. */
+function nameAt(index: number): string | undefined {
+  const voice = rows.value[index]?.line?.voice
+  if (!voice) return undefined
+  for (let i = index - 1; i >= 0; i--) {
+    const before = rows.value[i]!.line
+    if (before) {
+      if (before.voice === voice) return undefined
+      break
+    }
+  }
+  return props.voices?.[voice]?.name ?? (/^(?:v\d+|[fmd])$/i.test(voice) ? undefined : voice)
+}
+
+/* What there is to show beside the lines, and the menu that picks it. */
+const locale = useLocale()
+const offered = computed(() => {
+  const codes = new Set<string>()
+  for (const line of lines.value) {
+    if (line.roman) codes.add("roman")
+    for (const code in line.translations) codes.add(code)
+  }
+  return [...codes]
+})
+function languageName(code: string): string {
+  if (code === "roman") return text.value.pronunciation
+  try {
+    return (code && new Intl.DisplayNames(locale.value ?? [], { type: "language" }).of(code)) || text.value.translation
+  } catch {
+    return code
+  }
+}
+const languageItems = computed<ContextMenuItemDef[]>(() =>
+  offered.value.map((code) => {
+    const checked = languages.value.includes(code)
+    return { label: languageName(code), checked, onSelect: () => (languages.value = checked ? languages.value.filter((one) => one !== code) : [...languages.value, code]) }
+  }),
+)
 
 const area = ref<{ viewportEl: HTMLElement | null } | null>(null)
 const following = ref(true)
@@ -136,6 +200,11 @@ function resume() {
   following.value = true
   scrollToCurrent()
 }
+/** Where a press on a line leads: its own time, or that of the word under the pointer. */
+function goFrom(event: MouseEvent, line: LyricLine) {
+  const word = props.press === "word" ? (event.target as Element).closest?.("[data-at]") : null
+  go(word ? Number(word.getAttribute("data-at")) : line.time)
+}
 function go(seconds: number | undefined) {
   if (seconds === undefined) return
   if (own.value) player.seek(seconds)
@@ -161,6 +230,7 @@ const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home
 
 onMounted(() => {
   watch(focus, () => following.value && void nextTick(() => scrollToCurrent()))
+  watch([languages, () => props.columns], () => following.value && void nextTick(() => scrollToCurrent(false)))
   watch(rows, () => {
     following.value = true
     void nextTick(() => scrollToCurrent(false))
@@ -172,10 +242,13 @@ const ui = useUi<LyricsPart>(
   "lyrics",
   () => ({
     root: "relative flex min-h-0 flex-col",
-    lines: `flex flex-col items-start ${props.size === "lg" ? "gap-1 text-2xl leading-snug @max-md:text-xl" : "gap-0.5 text-base"} ${timed.value ? "pb-[45vh] font-semibold" : "py-4 text-base! font-normal"}`,
-    line: "w-full rounded-control px-3 py-1.5 text-start text-pretty outline-none transition-colors duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
+    lines: `flex flex-col items-start ${props.size === "lg" ? "gap-1 text-2xl leading-snug @max-md:text-xl" : "gap-0.5 text-base"} ${offered.value.length ? "pe-10" : ""} ${timed.value ? "pb-[45vh] font-semibold" : "py-4 text-base! font-normal"}`,
+    line: "w-full rounded-control px-3 py-1.5 text-start data-[side=start]:pe-[12%] data-[side=end]:ps-[12%] data-[side=end]:text-end text-pretty outline-none transition-colors duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
     current: "text-ink",
-    backing: "block pt-0.5 [text-align:match-parent] text-[0.72em] leading-snug font-medium",
+    backing: "block pt-0.5 [text-align:match-parent] text-[0.72em] leading-snug font-medium transition-[scale,opacity] duration-(--duration-slow) ease-(--ease-emphasized) not-data-lit:scale-[0.96] ltr:origin-left rtl:origin-right motion-reduce:transition-none motion-reduce:scale-none",
+    beside: "block pt-0.5 text-[0.66em] leading-snug font-medium text-muted",
+    voice: "block px-3 pt-3 text-xs font-medium text-muted",
+    tools: "absolute top-1 end-3 z-1",
     return: "absolute bottom-4 start-1/2 -translate-x-1/2 rtl:translate-x-1/2",
   }),
   () => props.ui,
@@ -194,21 +267,33 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <LpContextMenu :items="items" always no-hint>
       <div :class="ui.lines" data-part="lines" @contextmenu.capture="point" @pointerdown.capture="point">
         <template v-for="(row, index) in rows" :key="index">
-          <p v-if="!row.line" :data-line="index" :class="[ui.line, lit.has(index) ? ui.current : 'text-muted']" data-part="line">♪</p>
+          <span v-if="nameAt(index)" :class="[ui.voice, far(row.line?.voice) ? 'self-end' : '']" data-part="voice">{{ nameAt(index) }}</span>
+          <p v-if="!row.line" :data-line="index" :class="ui.line" data-part="line"><LyricWait :start="row.from" :end="row.to" :lit="lit.has(index)" :on-frame="onFrame" :calm="calm" /></p>
           <button
             v-else-if="row.from !== undefined"
             type="button"
             :data-line="index"
-            :class="[ui.line, 'cursor-pointer hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring', far(row.line.voice) ? 'ps-[12%] text-end' : voices.length > 1 ? 'pe-[12%]' : '', lit.has(index) ? ui.current : 'text-muted']"
+            :data-side="singers.length > 1 ? (far(row.line.voice) ? 'end' : 'start') : undefined"
+            :class="[ui.line, 'cursor-pointer hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring', lit.has(index) ? ui.current : 'text-muted']"
+            :style="voices?.[row.line.voice ?? '']?.color ? { '--color-ink': voices[row.line.voice!]!.color } : undefined"
             :aria-current="lit.has(index) ? 'true' : undefined"
             data-part="line"
-            @click="go(row.line.time)"
-          ><slot name="line" v-bind="lineScope(row.line, index)"><LyricLineText :row="row" :lit="lit.has(index)" :look="look" :guess="guess" :calm="calm" :on-frame="onFrame" :backing-class="ui.backing" /></slot></button>
-          <p v-else :data-line="index" :class="[ui.line, 'min-h-6 py-0.5 text-ink']" data-part="line"><slot name="line" v-bind="lineScope(row.line, index)"><span dir="auto" class="block [text-align:match-parent]">{{ row.line.text }}</span></slot></p>
+            @click="goFrom($event, row.line)"
+          ><LyricProgress v-if="slots.line" v-slot="{ progress }" :start="row.from" :end="row.to" :lit="lit.has(index)" :on-frame="onFrame"><slot name="line" v-bind="lineScope(row.line, index)" :progress="progress" /></LyricProgress>
+            <LyricLineText v-else :row="row" :lit="lit.has(index)" :look="look" :guess="guess" :calm="calm" :on-frame="onFrame" :backing-class="ui.backing" :beside-class="ui.beside" :beside="languages" :columns="columns">
+              <template v-if="slots.word" #word="given"><slot name="word" v-bind="given" /></template>
+              <template v-if="slots.backing" #backing="given"><slot name="backing" v-bind="given" /></template>
+            </LyricLineText></button>
+          <p v-else :data-line="index" :class="[ui.line, 'min-h-6 py-0.5 text-ink']" data-part="line"><slot name="line" v-bind="lineScope(row.line, index)" :progress="0"><span dir="auto" class="block [text-align:match-parent]">{{ row.line.text }}</span></slot></p>
         </template>
       </div>
       </LpContextMenu>
     </LpScrollArea>
+    <div v-if="offered.length" :class="ui.tools" data-part="tools">
+      <LpDropdownMenu :items="languageItems" :title="text.languages">
+        <template #trigger><LpButton size="sm" variant="ghost" square :aria-label="text.languages" :title="text.languages"><LpIcon name="lucide:languages" :size="18" /></LpButton></template>
+      </LpDropdownMenu>
+    </div>
     <Transition v-bind="FADE_SCALE">
       <div v-if="timed && !following" :class="ui.return" data-part="return">
         <slot name="return" :resume="resume"><LpButton size="sm" variant="soft" class="rounded-pill bg-surface-raised shadow-panel" @click="resume">{{ text.toCurrentLine }}</LpButton></slot>
