@@ -155,12 +155,20 @@ const onCoverWheel = usePlayerWheel("cover", scope, volumeSteps(player), () => p
  * so a second press on the way turns them round without a jump.
  */
 const body = ref<HTMLElement | null>(null)
+/** The pane on its way out stays where it was and gives its room back at once: the rest lands in one go, not again when it is gone. */
+function pin(pane: HTMLElement, box: DOMRect) {
+  const home = body.value!.getBoundingClientRect()
+  Object.assign(pane.style, { position: "absolute", gridArea: "auto", left: `${box.left - home.left}px`, top: `${box.top - home.top}px`, width: `${box.width}px`, height: `${box.height}px` })
+}
 watch(
   open,
-  () => {
+  (opens) => {
+    const leaving = opens ? null : body.value?.querySelector<HTMLElement>(":scope > [data-part=pane]")
+    const left = leaving?.getBoundingClientRect()
     const moved = [...(body.value?.querySelectorAll<HTMLElement>(":scope > [data-moves]") ?? [])].map((el) => (el.dataset.moves === "scale" ? (el.firstElementChild as HTMLElement) : el))
     const before = moved.map((el) => el.getBoundingClientRect())
     void nextTick(() => {
+      if (leaving?.isConnected) pin(leaving, left!)
       if (prefersReducedMotion()) return
       for (const el of moved) for (const one of el.getAnimations()) one.cancel()
       const after = moved.map((el) => el.getBoundingClientRect())
@@ -273,6 +281,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   .lp-now-body {
     --lp-now-deck: 20.5rem;
     --lp-now-column: clamp(18rem, 100cqh - var(--lp-now-deck), max(34rem, 54cqh));
+    position: relative;
     display: grid;
     box-sizing: border-box;
     height: 100%;

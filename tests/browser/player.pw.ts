@@ -581,3 +581,21 @@ test("a jump in the track moves the bar over, not in one frame, while a drag is 
   expect(lag).toBeCloseTo(20, 0)
   await page.mouse.up()
 })
+
+for (const [name, width, height] of [["phone", 390, 780], ["desktop", 1440, 900]] as const)
+test(`the lyrics go and the cover comes back in one move: ${name}`, async ({ page }) => {
+  await open(page, "part=full&view=lyrics", width, height)
+  await page.waitForTimeout(400)
+  await page.getByRole("button", { name: "Lyrics" }).first().click()
+  const far = await page.evaluate(async () => {
+    const parts = ["[data-part=title]", "[data-part=deck]"].map((one) => document.querySelector(`[data-lp-now-playing] ${one}`)!)
+    const widths = new Set<number>()
+    for (let i = 0; i < 50; i++) {
+      await new Promise(requestAnimationFrame)
+      widths.add(Math.round(parts[1]!.getBoundingClientRect().width))
+    }
+    return widths.size
+  })
+  // One layout, and a journey on transforms: the width is the new one from the first frame.
+  expect(far).toBe(1)
+})
