@@ -16253,7 +16253,7 @@
     "name": "ui",
     "type": "Partial<Record<PlayerSeekPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, progress, chapter (a gap where one begins), thumb, tooltip, time (both clocks), live (the stream's mark)."
+    "description": "Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, reach (the part up to the pointer), progress, chapter (a gap where one begins), thumb, tooltip, time (both clocks), live (the stream's mark)."
    }
   ],
   "events": [],
@@ -16276,6 +16276,7 @@
     "bar",
     "rail",
     "buffered",
+    "reach",
     "progress",
     "thumb",
     "chapter",
@@ -21397,15 +21398,62 @@
    },
    {
     "name": "variant",
-    "type": "\"field\" | \"rail\" | \"wake\" | undefined",
+    "type": "\"field\" | \"rail\" | \"seek\" | \"wake\" | undefined",
     "required": false,
     "default": "\"rail\"",
     "description": "`field`: the slider is a whole control row, a knob on an instrument\npanel. The fill is the value, the name sits inside at the start and the\nreading at the end (\"Bend 60\"); drag anywhere along it, or use the keys.",
     "choices": [
      "field",
      "rail",
+     "seek",
      "wake"
     ]
+   },
+   {
+    "name": "orientation",
+    "type": "\"horizontal\" | \"vertical\" | undefined",
+    "required": false,
+    "default": "\"horizontal\"",
+    "description": "`rail`: which way it lies. A vertical one is as tall as its box, more at the top; without a pill or `rubber`.",
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "name": "pageStep",
+    "type": "number | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "`seek`: what Page Up and Page Down move by (default ten steps)."
+   },
+   {
+    "name": "live",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "`seek`: false moves the thumb alone while dragging, and gives the value once, at the release."
+   },
+   {
+    "name": "buffered",
+    "type": "number | readonly (readonly [number, number])[] | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "`seek`: how far it has loaded, or the pieces that have."
+   },
+   {
+    "name": "marks",
+    "type": "readonly SliderMark[] | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "`seek`: where parts begin; the hint names the one under the pointer."
+   },
+   {
+    "name": "wheel",
+    "type": "StripWheel | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The wheel: false leaves it to the page. On `seek` also \"hover\", whose\nnotches step without the focus, and a function that gets the steps\nturned instead."
    },
    {
     "name": "label",
@@ -21444,7 +21492,7 @@
     "name": "ui",
     "type": "Partial<Record<SliderPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts, per variant: root (the row: under `field` its\nheight, radius and background are the whole control), track (the rail,\nor the field's full-row track), fill (the filled run, the field's value\nwash), thumb (the knob, the field's thin line, the wake's hidden one),\nlabel (the field's name), reading (the field's value), bar (each of the\nwake's bars), pill (the value tag over the knob)."
+    "description": "Classes for the parts, per variant: root (the row: under `field` its\nheight, radius and background are the whole control), track (the rail,\nor the field's full-row track), fill (the filled run, the field's value\nwash), thumb (the knob, the field's thin line, the wake's hidden one),\nlabel (the field's name), reading (the field's value), bar (each of the\nwake's bars), pill (the value tag over the knob). `seek` has\nbuffered, reach (the part up to the pointer), mark and hint (the words\nover the pointer) besides."
    },
    {
     "name": "menu",
@@ -21472,11 +21520,26 @@
     "type": "[value: number]"
    },
    {
+    "name": "hold",
+    "type": "[held: boolean]"
+   },
+   {
     "name": "change",
     "type": "[value: number]"
    }
   ],
-  "slots": [],
+  "slots": [
+   {
+    "name": "track",
+    "type": "{ value: number; share: number; holding: boolean; }",
+    "description": "`seek`: in place of the line and the thumb. `share` is 0 to 1, as drawn; dragging, the keys and the wheel stay."
+   },
+   {
+    "name": "hint",
+    "type": "{ value: number; mark: SliderMark | undefined; }",
+    "description": "`seek`: in place of the words over the pointer."
+   }
+  ],
   "ui": {
    "key": "slider",
    "parts": [
@@ -21487,7 +21550,11 @@
     "label",
     "reading",
     "bar",
-    "pill"
+    "pill",
+    "buffered",
+    "reach",
+    "mark",
+    "hint"
    ]
   }
  },
@@ -26845,7 +26912,7 @@
   "props": [
    {
     "name": "levels",
-    "type": "string | Uint8Array<ArrayBufferLike> | readonly number[] | undefined",
+    "type": "string | readonly number[] | Uint8Array<ArrayBufferLike> | undefined",
     "required": false
    },
    {

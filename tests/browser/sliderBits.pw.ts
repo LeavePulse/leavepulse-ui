@@ -253,6 +253,7 @@ test("a vertical rail has more at the top, by pointer and by keys", async ({ pag
   const root = page.getByTestId("up")
   const thumb = page.getByRole("slider", { name: "Up" })
   await expect(thumb).toHaveAttribute("aria-orientation", "vertical")
+  await root.scrollIntoViewIfNeeded()
   const box = (await root.boundingBox())!
   expect(box.height).toBeGreaterThan(box.width)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.1)

@@ -8678,11 +8678,11 @@ Props:
 - menu?: PlayerMenu = undefined — The right-click menu: false for none, or a function that changes its items.
 - wheel?: PlayerWheelAct = undefined — The wheel: false leaves it to the page, a function takes the steps turned.
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<PlayerSeekPart, string>> — Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, progress, chapter (a gap where one begins), thumb, tooltip, time (both clocks), live (the stream's mark).
+- ui?: Partial<Record<PlayerSeekPart, string>> — Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, reach (the part up to the pointer), progress, chapter (a gap where one begins), thumb, tooltip, time (both clocks), live (the stream's mark).
 
 Slots: #rail PlayerScope; #live PlayerScope
 
-Parts (`ui` prop, lpConfig({ ui: { playerSeek } }), [data-part]): root, bar, rail, buffered, progress, thumb, chapter, tooltip, time, live
+Parts (`ui` prop, lpConfig({ ui: { playerSeek } }), [data-part]): root, bar, rail, buffered, reach, progress, thumb, chapter, tooltip, time, live
 
 Example (Player seek):
 ```vue
@@ -11925,20 +11925,28 @@ Props:
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
 - ariaLabel?: string — Accessible name for the thumb when there's no visible label.
-- variant?: "field" | "rail" | "wake" = "rail" — `field`: the slider is a whole control row, a knob on an instrument panel. The fill is the value, the name sits inside at the start and the reading at the end ("Bend 60"); drag anywhere along it, or use the keys.
+- variant?: "field" | "rail" | "seek" | "wake" = "rail" — `field`: the slider is a whole control row, a knob on an instrument panel. The fill is the value, the name sits inside at the start and the reading at the end ("Bend 60"); drag anywhere along it, or use the keys.
+- orientation?: "horizontal" | "vertical" = "horizontal" — `rail`: which way it lies. A vertical one is as tall as its box, more at the top; without a pill or `rubber`.
+- pageStep?: number = undefined — `seek`: what Page Up and Page Down move by (default ten steps).
+- live?: boolean = true — `seek`: false moves the thumb alone while dragging, and gives the value once, at the release.
+- buffered?: number | readonly (readonly [number, number])[] = undefined — `seek`: how far it has loaded, or the pieces that have.
+- marks?: readonly SliderMark[] = undefined — `seek`: where parts begin; the hint names the one under the pointer.
+- wheel?: StripWheel = true — The wheel: false leaves it to the page. On `seek` also "hover", whose notches step without the focus, and a function that gets the steps turned instead.
 - label?: string — `field`: the name inside the row (also its accessible name).
 - format?: ((value: number) => string) — How the reading is written, in the `field` row, the value pill and to a screen reader (default: the number, in the locale).
 - valuePill?: boolean = false — `rail`, `wake`: the value in a tag over the knob while hovered, focused or dragged, trailing it on a softer spring.
 - lag?: number = 50 — 0..100: how far the value pill hangs back behind the knob (0 keeps up, 100 trails well behind).
 - rubber?: boolean = false — Dragging past either end stretches the track with diminishing returns and springs back when let go.
-- ui?: Partial<Record<SliderPart, string>> — Classes for the parts, per variant: root (the row: under `field` its height, radius and background are the whole control), track (the rail, or the field's full-row track), fill (the filled run, the field's value wash), thumb (the knob, the field's thin line, the wake's hidden one), label (the field's name), reading (the field's value), bar (each of the wake's bars), pill (the value tag over the knob).
+- ui?: Partial<Record<SliderPart, string>> — Classes for the parts, per variant: root (the row: under `field` its height, radius and background are the whole control), track (the rail, or the field's full-row track), fill (the filled run, the field's value wash), thumb (the knob, the field's thin line, the wake's hidden one), label (the field's name), reading (the field's value), bar (each of the wake's bars), pill (the value tag over the knob). `seek` has buffered, reach (the part up to the pointer), mark and hint (the words over the pointer) besides.
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): Copy the reading, Reset to default, Set to minimum, Set to maximum. False leaves the browser's own menu. Words: scope "menu".
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the slider's.
 - defaultValue?: number — What the menu's "Reset to default" puts back.
 
-Events: update:modelValue [value: number]; change [value: number]
+Events: update:modelValue [value: number]; hold [held: boolean]; change [value: number]
 
-Parts (`ui` prop, lpConfig({ ui: { slider } }), [data-part]): root, track, fill, thumb, label, reading, bar, pill
+Slots: #track { value: number; share: number; holding: boolean; }; #hint { value: number; mark: SliderMark | undefined; }
+
+Parts (`ui` prop, lpConfig({ ui: { slider } }), [data-part]): root, track, fill, thumb, label, reading, bar, pill, buffered, reach, mark, hint
 
 Example (Slider):
 ```vue
@@ -11950,6 +11958,8 @@ Example (Slider):
   <LpSlider v-model="pill" value-pill :lag="lag" :rubber="rubber" aria-label="With a value pill" />
   <LpSlider v-model="wake" variant="wake" value-pill :lag="lag" :rubber="rubber" aria-label="Wake" />
   <LpSlider v-model="bend" variant="field" label="Bend" :min="0" :max="1" :step="0.01" :rubber="rubber" />
+  <LpSlider v-model="place" variant="seek" :max="200" :step="5" :page-step="30" :buffered="140" :marks="parts" :format="clock" aria-label="Place in a recording" />
+  <LpSlider v-model="level" orientation="vertical" aria-label="Level" />
   <!-- The field row reshaped through `ui` alone: a fat pill, the fill in the brand tone, the words bold inside. -->
   <LpSlider
     v-model="volume"
@@ -14865,7 +14875,7 @@ one timeline (a recording, one row per speaker) show who spoke when.
   draws it only.
 
 Props:
-- levels?: string | Uint8Array<ArrayBufferLike> | readonly number[]
+- levels?: string | readonly number[] | Uint8Array<ArrayBufferLike>
 - stepMs?: number = 100 — How many ms one level covers.
 - duration?: number — The track's length, s (default: levels × step).
 - offset?: number = 0 — Where the track starts on the shared timeline, s.

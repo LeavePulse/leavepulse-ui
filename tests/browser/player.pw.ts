@@ -203,8 +203,7 @@ test("the volume pops up over its button, moves nothing, and survives the way to
   const panel = page.getByRole("dialog", { name: "Volume" })
   await expect(panel).toBeVisible()
   expect(await places()).toEqual(before)
-  const slider = panel.getByRole("slider")
-  const box = (await slider.boundingBox())!
+  const box = (await panel.locator("[data-lp-slider]").boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 6, { steps: 12 })
   await page.waitForTimeout(400)
   await expect(panel).toBeVisible()
@@ -255,7 +254,7 @@ test("a video takes the volume popup too: nothing in its controls moves", async 
   await player.hover()
   const mute = player.getByRole("button", { name: "Mute" })
   await expect(mute).toBeEnabled()
-  const widths = () => player.locator("button").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)))
+  const widths = () => player.locator("[data-lp-player-controls] button").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)))
   const before = await widths()
   await mute.hover()
   const slider = page.getByRole("dialog", { name: "Volume" }).getByRole("slider")
