@@ -12224,8 +12224,8 @@ landing page's "how it works" and a launcher's first run.
     <template #media="{ step }"><img :src="shots[step.id]" :alt="step.title" /></template>
   </LpStickyScroll>
 
-- The active step is the one crossing the middle of the viewport; the others
-  dim. The media swaps with a short cross-fade (none under reduced motion).
+- The active step is the last one to have reached the middle of the viewport;
+  the others dim. The media swaps with a short cross-fade (none under reduced motion).
 - `#step` draws a step's text instead of the title and description.
 - On a phone the media sits above each step instead of beside them; with
   `phone="pinned"` one picture stays at the top and changes, and the steps
