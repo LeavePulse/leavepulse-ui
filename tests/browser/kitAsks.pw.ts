@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures"
+import { expect, sheetLoaded, test } from "./fixtures"
 
 test.beforeEach(async ({ page }) => page.goto("/tests/browser/?scenario=kit-asks"))
 
@@ -117,6 +117,7 @@ test("drawerBelow: wide it is a modal, narrow the same content is a bottom sheet
   await expect(page.getByRole("dialog", { name: "Rename" })).toBeHidden()
   await page.setViewportSize({ width: 400, height: 800 })
   await page.reload()
+  await sheetLoaded(page)
   await page.getByTestId("open-sheet").click()
   const sheet = page.getByRole("dialog", { name: "Rename" })
   await expect(sheet).toBeVisible()

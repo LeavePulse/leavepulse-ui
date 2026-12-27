@@ -12595,7 +12595,7 @@
     "name": "drawerBelow",
     "type": "number | \"md\" | \"sm\" | \"lg\" | undefined",
     "required": false,
-    "description": "Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it\nopens as a bottom LpDrawer instead, with the same title, slots, guard\nand history: a sheet a thumb can reach and swipe away on a phone, as\ntall as its content (LpDrawer's `fit`), or nearly the whole screen with\n`fillBody`."
+    "description": "Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it\nopens as a bottom LpDrawer instead, with the same title, slots, guard\nand history: a sheet a thumb can reach and swipe away on a phone, as\ntall as its content (LpDrawer's `fit`), or nearly the whole screen with\n`fillBody`. The sheet loads with the first modal that asks for it; one\nopened before it arrived stays a plain dialog until it closes."
    },
    {
     "name": "scrollKey",

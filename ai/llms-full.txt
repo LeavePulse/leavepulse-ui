@@ -6579,7 +6579,7 @@ Props:
 - draft?: DraftNoticeModel | null — A `useFormDraft` session: its LpDraftNotice is drawn at the top of the body (Restore / Discard for a waiting draft, a quiet line after one was put back) and folds away when there is nothing to say.
 - closable?: boolean = true — Show the close button in the header (the default). Escape and the scrim still close it unless `dismissible` is false.
 - ui?: Partial<Record<ModalPart, string>> — Classes for the modal's parts: panel, header, title, description, actions, close, body, footer, aside.
-- drawerBelow?: number | "md" | "sm" | "lg" — Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it opens as a bottom LpDrawer instead, with the same title, slots, guard and history: a sheet a thumb can reach and swipe away on a phone, as tall as its content (LpDrawer's `fit`), or nearly the whole screen with `fillBody`.
+- drawerBelow?: number | "md" | "sm" | "lg" — Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it opens as a bottom LpDrawer instead, with the same title, slots, guard and history: a sheet a thumb can reach and swipe away on a phone, as tall as its content (LpDrawer's `fit`), or nearly the whole screen with `fillBody`. The sheet loads with the first modal that asks for it; one opened before it arrived stays a plain dialog until it closes.
 - scrollKey?: string | number — Which content the body shows (a wizard's step, a section's id): a new value takes the body back to its top, or the next step would open where the last one was scrolled to.
 
 Events: update:open [value: boolean]

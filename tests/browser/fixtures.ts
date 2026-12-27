@@ -125,3 +125,6 @@ export const test = base.extend({
     expect(errors).toEqual([])
   },
 })
+
+/** The sheet a modal turns into (`drawerBelow`) is loaded: one opened sooner would rightly stay a dialog. */
+export const sheetLoaded = (page: Page) => page.evaluate((path) => import(/* @vite-ignore */ path).then(() => {}), "/src/components/modalSheet.ts")

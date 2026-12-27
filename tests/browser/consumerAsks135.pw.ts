@@ -1,8 +1,13 @@
 import type { Page } from "@playwright/test"
-import { expect, test } from "./fixtures"
+import { expect, sheetLoaded, test } from "./fixtures"
 
 const open = (page: Page, part: string, extra = "") => page.goto(`/tests/browser/?scenario=consumer-asks-135&part=${part}${extra}`)
 const PHONE = { width: 390, height: 844 }
+const openSheet = async (page: Page, extra = "") => {
+  await open(page, "modal", extra)
+  await sheetLoaded(page)
+  await page.getByRole("button", { name: "Open", exact: true }).click()
+}
 const alphaOf = (color: string) => {
   const m = /[\d.]+\)$/.exec(color)
   return color.startsWith("rgba") || color.includes("/") ? Number.parseFloat(m?.[0] ?? "1") : 1
@@ -69,7 +74,7 @@ test("section: content in the default slot stands under the heading, full width"
 
 test("modal as a sheet: as tall as its content, and a new step starts from its top", async ({ page }) => {
   await page.setViewportSize(PHONE)
-  await open(page, "modal", "&open")
+  await openSheet(page)
   const sheet = page.locator("[data-lp-drawer]")
   await expect(sheet).toBeVisible()
   await expect.poll(async () => (await sheet.boundingBox())!.height).toBeGreaterThan(700)
@@ -269,7 +274,7 @@ test("stepper in a narrow place: the current step has the room for its name", as
 test("modal as a sheet: its actions and its classes come along", async ({ page }) => {
   for (const size of [PHONE, { width: 1440, height: 900 }]) {
     await page.setViewportSize(size)
-    await open(page, "modal", "&open&dressed")
+    await openSheet(page, "&dressed")
     const sheet = page.locator("[data-lp-drawer]")
     await expect(sheet).toHaveCount(size === PHONE ? 1 : 0)
     const dialog = page.getByRole("dialog")
@@ -286,10 +291,92 @@ test("modal as a sheet: its actions and its classes come along", async ({ page }
   }
   // The panel an app gives its modals describes the card, not the sheet.
   await page.setViewportSize(PHONE)
-  await open(page, "modal", "&open&dressed")
+  await openSheet(page, "&dressed")
   await expect(page.locator("[data-lp-drawer]")).toHaveClass(/border-brand/)
   await expect(page.locator("[data-lp-drawer]")).not.toHaveClass(/rounded-none/)
 })
+
+const SHEET_MODULE = "**/modalSheet.ts*"
+/** What each frame shows of the overlay: which form, where its panel stands and how opaque it is. */
+const watchForm = (page: Page) =>
+  page.addInitScript(() => {
+    const seen: { at: number; form: string; middle: number; opacity: number }[] = []
+    Object.assign(window, { seen })
+    const look = () => {
+      const panel = document.querySelector<HTMLElement>("[role=dialog]")
+      if (panel) {
+        const box = panel.getBoundingClientRect()
+        seen.push({ at: performance.now(), form: panel.closest("[data-lp-drawer]") ? "sheet" : "dialog", middle: (box.top + box.height / 2) / innerHeight, opacity: Number(getComputedStyle(panel).opacity) })
+      } else seen.push({ at: performance.now(), form: "none", middle: 0, opacity: 0 })
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+type Seen = { at: number; form: string; middle: number; opacity: number }[]
+const seenBy = (page: Page) => page.evaluate(() => (window as unknown as { seen: Seen }).seen)
+
+test("modal as a sheet: when the sheet cannot load it opens as a dialog, closes, and gives focus back", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await page.route(SHEET_MODULE, (route) => route.abort())
+  await open(page, "modal")
+  const opener = page.getByRole("button", { name: "Open", exact: true })
+  const dialog = page.getByRole("dialog")
+  for (const way of ["Escape", "button"]) {
+    await opener.focus()
+    await page.keyboard.press("Enter")
+    await expect(dialog).toBeVisible()
+    await expect(page.locator("[data-lp-drawer]")).toHaveCount(0)
+    await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+    if (way === "Escape") await page.keyboard.press("Escape")
+    else await dialog.locator("[data-part=close]").click()
+    await expect(dialog).toHaveCount(0)
+    await expect(opener).toBeFocused()
+  }
+})
+
+test("modal as a sheet: opened before the sheet arrived it stays a dialog, the next opening is the sheet", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  let arrive = () => {}
+  const held = new Promise<void>((resolve) => (arrive = resolve))
+  await page.route(SHEET_MODULE, async (route) => {
+    await held
+    await route.continue()
+  })
+  await watchForm(page)
+  await open(page, "modal")
+  const opener = page.getByRole("button", { name: "Open", exact: true })
+  const dialog = page.getByRole("dialog")
+  await opener.click()
+  await expect(dialog).toBeVisible()
+  const landed = page.waitForResponse(SHEET_MODULE)
+  arrive()
+  await landed
+  await page.waitForTimeout(400)
+  expect(new Set((await seenBy(page)).map((frame) => frame.form))).toEqual(new Set(["none", "dialog"]))
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  await opener.click()
+  await expect(page.locator("[data-lp-drawer]")).toBeVisible()
+})
+
+for (const delay of [0, 300, 500])
+  test(`modal as a sheet: mounted open with the sheet ${delay} ms away, it never changes its form`, async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await page.route(SHEET_MODULE, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, delay))
+      await route.continue()
+    })
+    await watchForm(page)
+    await open(page, "modal", "&open")
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await page.waitForTimeout(delay + 700)
+    const frames = await seenBy(page)
+    const first = frames.findIndex((frame) => frame.form !== "none")
+    const { form } = frames[first]!
+    if (delay) expect(form).toBe("dialog")
+    expect(frames.slice(first).every((frame) => frame.form === form), JSON.stringify(frames.slice(first))).toBe(true)
+    if (form === "dialog") for (const frame of frames.slice(first)) expect(Math.abs(frame.middle - 0.5)).toBeLessThan(0.05)
+  })
 
 test("pipeline across on a phone: the row scrolls to its last step, and its edges say there is more", async ({ page }) => {
   await page.setViewportSize(PHONE)
@@ -414,7 +501,7 @@ test("otp input: a label of its own names the cells as one group and focuses the
 
 test("modal as a sheet on a phone is as tall as its content, the footer's button in view", async ({ page }) => {
   await page.setViewportSize(PHONE)
-  await open(page, "modal", "&open")
+  await openSheet(page)
   const sheet = page.locator("[data-lp-drawer]")
   await expect.poll(async () => (await sheet.boundingBox())!.height).toBeGreaterThan(PHONE.height * 0.9)
   await expect(page.locator("[data-test=next]")).toBeInViewport({ ratio: 1 })

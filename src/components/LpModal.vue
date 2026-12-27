@@ -1,4 +1,16 @@
 <script lang="ts">
+import { shallowRef, type Component } from "vue"
+
+/*
+ * The sheet a modal turns into on a narrow screen, shared by every modal and
+ * loaded by the first that needs it: every app with a modal would carry vaul
+ * otherwise. A load that failed leaves it empty, and the next opening asks again.
+ */
+const sheet = shallowRef<Component>()
+const loadSheet = () => import("./modalSheet").then((module) => void (sheet.value = module.default), () => {})
+/* How long an opening waits for a sheet still on its way: short enough to go unseen. */
+const SHEET_WAIT_MS = 100
+
 // The root is DialogRoot, which renders nothing of its own: the consumer's
 // class and attributes go on the panel, the box the dialog actually is.
 export default { inheritAttrs: false }
@@ -27,7 +39,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui"
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, useAttrs, useSlots, watch } from "vue"
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useSlots, watch } from "vue"
 import { useCloseGuard, type CloseGuard } from "../composables/useCloseGuard"
 import { useGlass } from "../composables/useGlass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
@@ -62,9 +74,6 @@ import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 const panelRef = ref<HTMLElement | null>(null)
 const { claim, release, layer } = useModalLayer({ element: () => panelRef.value?.parentElement })
 
-
-// Loaded only when a modal actually turns into a sheet: every app with a modal would carry vaul otherwise.
-const LpModalSheet = defineAsyncComponent(() => import("./modalSheet"))
 const LpDraftNotice = defineAsyncComponent(() => import("./LpDraftNotice.vue"))
 
 const props = withDefaults(
@@ -159,7 +168,8 @@ const props = withDefaults(
      * opens as a bottom LpDrawer instead, with the same title, slots, guard
      * and history: a sheet a thumb can reach and swipe away on a phone, as
      * tall as its content (LpDrawer's `fit`), or nearly the whole screen with
-     * `fillBody`.
+     * `fillBody`. The sheet loads with the first modal that asks for it; one
+     * opened before it arrived stays a plain dialog until it closes.
      */
     drawerBelow?: number | "sm" | "md" | "lg"
     /**
@@ -180,7 +190,35 @@ const narrowQuery = computed(() => {
   if (below === undefined) return "not all"
   return `(max-width: ${(typeof below === "number" ? below : BREAKPOINTS[below]) - 0.02}px)`
 })
-const asDrawer = useMediaQuery(narrowQuery.value)
+const narrow = useMediaQuery(narrowQuery.value)
+/*
+ * An opening keeps the form it began with. Without the sheet at hand (a slow or
+ * failed load) it is the plain dialog until it closes, rather than nothing on
+ * screen, or a dialog that jumps down into a sheet when the module lands.
+ */
+const plain = ref(false)
+const asDrawer = computed(() => narrow.value && !!sheet.value && !plain.value)
+const asDialog = computed(() => !narrow.value || plain.value)
+let mounted = false
+let waiting: ReturnType<typeof setTimeout> | undefined
+onMounted(() => void nextTick(() => (mounted = true)))
+onBeforeUnmount(() => clearTimeout(waiting))
+watch(
+  [narrow, () => !!props.open],
+  ([isNarrow, open], [, wasOpen]) => {
+    clearTimeout(waiting)
+    if (!isNarrow || (open && !wasOpen)) plain.value = false
+    if (!isNarrow || sheet.value) return
+    const fallBack = () => {
+      if (props.open && narrow.value && !sheet.value) plain.value = true
+    }
+    // Already on screen as a dialog when the window narrowed: it stays one.
+    if (open && wasOpen && mounted) fallBack()
+    else if (open) waiting = setTimeout(fallBack, SHEET_WAIT_MS)
+    void loadSheet().then(fallBack)
+  },
+  { immediate: true },
+)
 
 const frosted = useGlass(() => props.glass)
 
@@ -268,7 +306,7 @@ const hasAside = computed(() => Boolean(slots.aside || slots.asideEnd))
  * paint, or its scrim lands on the default one for a frame.
  */
 // As a drawer the drawer keeps the layer; the modal stays out of the stack.
-watch(() => props.open && !asDrawer.value, (open) => (open ? claim() : release()), { immediate: true })
+watch(() => props.open && asDialog.value, (open) => (open ? claim() : release()), { immediate: true })
 const sound = useSound()
 // Immediate: one mounted already open (by useOverlay, behind a v-if) opens with its sound too.
 watch(() => props.open, (open, was) => {
@@ -336,7 +374,7 @@ const panelClass = computed(() =>
 const dialogFocus = useDialogFocus({
   panel: () => panelRef.value,
   container: () => panelRef.value?.parentElement,
-  open: () => !!props.open && !asDrawer.value,
+  open: () => !!props.open && asDialog.value,
   initialFocus: () => props.initialFocus ?? props.autoFocus,
   enterSubmits: () => props.enterSubmits,
   alert: () => props.role === "alertdialog",
@@ -354,7 +392,7 @@ watch(
     if (open) {
       restore()
       restore = () => {}
-    } else if (was && !asDrawer.value) {
+    } else if (was && asDialog.value) {
       restore = leaveAsOne(panelRef.value?.parentElement)
     }
   },
@@ -394,10 +432,10 @@ const guardOutside = useOutsideGuard({ windowBar: true })
 </script>
 
 <template>
-  <LpModalSheet v-if="asDrawer" :modal="props" v-bind="$attrs" @update:open="(v: boolean) => emit('update:open', v)">
+  <component :is="sheet" v-if="asDrawer" :modal="props" v-bind="$attrs" @update:open="(v: boolean) => emit('update:open', v)">
     <template v-for="(_, name) in $slots" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
-  </LpModalSheet>
-  <DialogRoot v-else :open="open" @update:open="onOpenChange">
+  </component>
+  <DialogRoot v-else-if="asDialog" :open="open" @update:open="onOpenChange">
     <DialogPortal :to="portalTo">
       <DialogOverlay
         :class="[SCRIM_MOTION, { 'lp-scrim--light': frosted, 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }]"

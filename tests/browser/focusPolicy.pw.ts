@@ -1,7 +1,10 @@
-import { expect, test } from "./fixtures"
+import { expect, sheetLoaded, test } from "./fixtures"
 import type { Page } from "@playwright/test"
 
-const open = (page: Page, query = "") => page.goto(`/tests/browser/?scenario=focus-policy${query}`)
+const open = async (page: Page, query = "") => {
+  await page.goto(`/tests/browser/?scenario=focus-policy${query}`)
+  if (query.includes("drawer")) await sheetLoaded(page)
+}
 const log = (page: Page) => page.getByTestId("log")
 const active = (page: Page) =>
   page.evaluate(() => {
