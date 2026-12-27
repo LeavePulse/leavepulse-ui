@@ -15,7 +15,7 @@ export type ModalLabels = {
 <script setup lang="ts">
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { useSound } from "../sound/useSound"
-import { useUi, useUiOverrides, type UiOverrides } from "../composables/useUi"
+import { useUi, type UiOverrides } from "../composables/useUi"
 import { mergeClass } from "../composables/useMergedClass"
 import { isElement } from "../composables/realm"
 import {
@@ -64,7 +64,7 @@ const { claim, release, layer } = useModalLayer({ element: () => panelRef.value?
 
 
 // Loaded only when a modal actually turns into a sheet: every app with a modal would carry vaul otherwise.
-const LpDrawer = defineAsyncComponent(() => import("./LpDrawer.vue"))
+const LpModalSheet = defineAsyncComponent(() => import("./modalSheet"))
 const LpDraftNotice = defineAsyncComponent(() => import("./LpDraftNotice.vue"))
 
 const props = withDefaults(
@@ -200,7 +200,7 @@ async function onOpenChange(next: boolean) {
  * question. Handed to the default and footer slots, and exposed.
  */
 function close() {
-  void onOpenChange(false)
+  return onOpenChange(false)
 }
 
 useModelOverlayHistory({
@@ -305,17 +305,6 @@ const ui = useUi<ModalPart>(
   }),
   () => props.ui,
 )
-/*
- * The sheet's parts of the same names, with the modal's overrides. The panel
- * takes this instance's only: what an app or a look gives every modal's panel
- * describes a card in the middle of the screen, and a sheet has a panel of its
- * own to describe (`ui.drawer.panel`). An aside has no place in a sheet.
- */
-const overrides = useUiOverrides<ModalPart>("modal", () => props.ui)
-const sheetUi = computed(() => {
-  const { aside: _aside, ...parts } = overrides.value
-  return { ...parts, panel: props.ui?.panel }
-})
 /* The consumer's class wins over everything on the panel; other attributes land there too. */
 const attrs = useAttrs()
 const panelAttrs = computed(() => {
@@ -405,37 +394,9 @@ const guardOutside = useOutsideGuard({ windowBar: true })
 </script>
 
 <template>
-  <LpDrawer
-    v-if="asDrawer"
-    :open="open"
-    direction="bottom"
-    :title="title"
-    :description="description"
-    :dismissible="dismissible"
-    :guard="guard"
-    :history="history"
-    :closable="closable"
-    :glass="glass"
-    :draft="draft"
-    :initial-focus="initialFocus ?? autoFocus"
-    :enter-submits="enterSubmits"
-    :aria-label="ariaLabel"
-    :labels="labels"
-    :fit="!fillBody"
-    :fill="fillBody"
-    :size="fillBody ? 'xl' : 'sm'"
-    :scroll-key="scrollKey"
-    :ui="sheetUi"
-    v-bind="$attrs"
-    @update:open="(v: boolean) => emit('update:open', v)"
-  >
-    <template v-if="$slots.header" #header="scope"><slot name="header" v-bind="scope" /></template>
-    <template v-if="$slots.title" #title><slot name="title" /></template>
-    <template v-if="$slots.description" #description><slot name="description" /></template>
-    <template v-if="$slots.actions" #actions><slot name="actions" /></template>
-    <template #default="scope"><slot v-bind="scope" /></template>
-    <template v-if="$slots.footer" #footer="scope"><slot name="footer" v-bind="scope" /></template>
-  </LpDrawer>
+  <LpModalSheet v-if="asDrawer" :modal="props" v-bind="$attrs" @update:open="(v: boolean) => emit('update:open', v)">
+    <template v-for="(_, name) in $slots" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+  </LpModalSheet>
   <DialogRoot v-else :open="open" @update:open="onOpenChange">
     <DialogPortal :to="portalTo">
       <DialogOverlay

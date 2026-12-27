@@ -44,10 +44,13 @@ const ALIAS = { "@leavepulse/ui": fileURLToPath(new URL("../dist/index.js", impo
  * Topology to 179.5 on 2026-12-19 (178.9): every edge is the kit's own, so a
  * routed edge keeps its label and labels take spots clear of each other and of
  * the cards. The layered layout moved out to load on the first autoLayout.
+ * Modal to 81 on 2026-12-27 (80.1): a change of height keeps the scroll position
+ * around it (useShift) and a press on a desktop app's window bar no longer
+ * dismisses a dialog. What only the phone sheet needs moved out to load with it.
  */
 const SCENARIOS = {
   button: { code: 'export { LpButton } from "@leavepulse/ui"', budget: 53 },
-  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 80 },
+  modal: { code: 'export { LpButton, LpModal } from "@leavepulse/ui"', budget: 81 },
   palette: { code: 'export { LpCommandPalette } from "@leavepulse/ui"', budget: 117 },
   topology: { code: 'export { LpTopologyCanvas } from "@leavepulse/ui"', budget: 179.5 },
   icon: { code: 'export { LpIcon } from "@leavepulse/ui"', budget: 18 },

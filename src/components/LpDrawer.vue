@@ -71,7 +71,8 @@ import { createDragSession, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSess
 import { anywhereLock, cssPx, ownsSideways, pullStarts, SHEET_CLOSE_RATIO, sheetCloses, sheetSnapAfter, type PullFrom } from "./drawerPull"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
 import { isHTMLElement } from "../composables/realm"
-import { isElement, nodeWindow, useOutsideGuard, useWindowBarPress, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
+import { isElement, nodeWindow, useOutsideGuard, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
+import { useWindowBarPress } from "../composables/windowBarPress"
 
 type Direction = "top" | "bottom" | "left" | "right"
 

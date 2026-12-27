@@ -12612,6 +12612,10 @@
   ],
   "slots": [
    {
+    "name": "aside",
+    "type": "{}"
+   },
+   {
     "name": "header",
     "type": "{ close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }"
    },
@@ -12634,10 +12638,6 @@
    {
     "name": "footer",
     "type": "{ close: () => Promise<void>; }"
-   },
-   {
-    "name": "aside",
-    "type": "{}"
    },
    {
     "name": "asideEnd",
