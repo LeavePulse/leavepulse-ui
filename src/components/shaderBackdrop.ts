@@ -50,6 +50,9 @@ uniform vec3 u_ink;
 `
 
 const mix = (token: string, share: number) => `color-mix(in oklab, var(--color-${token}) ${share}%, transparent)`
+/** A pool of `bloom`'s still: a bell of stops, since two would show a bright point in the middle. */
+const soft = (token: string) =>
+  [[100, 0], [88, 20], [58, 42], [27, 62], [8, 82], [0, 100]].map(([share, at]) => `color-mix(in srgb, var(--lp-bloom-${token}, ${mix(token, 20)}) ${share}%, transparent) ${at}%`).join(", ")
 
 /*
  * Film grain for the CSS still: SVG turbulence, rendered once by the engine
@@ -345,8 +348,8 @@ void main() {
   gl_FragColor = vec4(col + grain / 255.0, 1.0);
 }`,
     fallback: [
-      `radial-gradient(60% 70% at 78% 28%, var(--lp-bloom-accent, ${mix("accent", 20)}), transparent 80%)`,
-      `radial-gradient(45% 55% at 22% 84%, var(--lp-bloom-action, ${mix("action", 20)}), transparent 80%)`,
+      `radial-gradient(60% 70% at 78% 28%, ${soft("accent")})`,
+      `radial-gradient(45% 55% at 22% 84%, ${soft("action")})`,
       `linear-gradient(var(--lp-bloom-brand, ${mix("brand", 20)}) 0 0)`,
     ].join(", "),
   },

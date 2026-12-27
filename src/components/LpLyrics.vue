@@ -252,7 +252,8 @@ const ui = useUi<LyricsPart>(
   () => ({
     // Sides are the page's and named outright: a line in another script has a direction of its own, and `start` would follow that.
     root: "relative flex min-h-0 flex-col",
-    lines: `flex flex-col items-start ${props.size === "lg" ? "gap-1 text-2xl leading-snug @max-md:text-xl" : "gap-0.5 text-base"} ${offered.value.length ? "pe-10" : ""} ${timed.value ? "pb-[45vh] font-semibold" : "py-4 text-base! font-normal"}`,
+    // Firefox anchors its scroll to a line that is still gliding, and would scroll twice as far.
+    lines: `flex flex-col items-start [overflow-anchor:none] ${props.size === "lg" ? "gap-1 text-2xl leading-snug @max-md:text-xl" : "gap-0.5 text-base"} ${offered.value.length ? "pe-10" : ""} ${timed.value ? "pb-[45vh] font-semibold" : "py-4 text-base! font-normal"}`,
     line: "w-full rounded-control px-3 py-1.5 text-left rtl:text-right data-[side=start]:pe-[12%] data-[side=end]:ps-[12%] data-[side=end]:text-right rtl:data-[side=end]:text-left text-pretty outline-none transition-colors duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
     current: "text-ink",
     backing: "block pt-0.5 text-[0.72em] leading-snug font-medium transition-[scale,opacity] duration-(--duration-slow) ease-(--ease-emphasized) not-data-lit:scale-[0.96] ltr:origin-left rtl:origin-right motion-reduce:transition-none motion-reduce:scale-none",

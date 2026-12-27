@@ -60,7 +60,7 @@ test("two voices are lit at once, on their own sides", async ({ page }) => {
   await at(page, 18)
   await expect(lit(page)).toHaveCount(2)
   const aligns = await lit(page).evaluateAll((els) => els.map((el) => getComputedStyle(el).textAlign))
-  expect(aligns).toEqual(["start", "end"])
+  expect(aligns).toEqual(["left", "right"])
 })
 
 for (const low of ["", "&low"]) {
