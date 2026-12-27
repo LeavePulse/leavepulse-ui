@@ -507,6 +507,20 @@ setGlassBackdrop("url(/wallpaper.jpg) center / cover no-repeat, #0b0f14")
 Only the wallpaper is softened; live content under a panel stays sharp behind
 its tint. Nothing changes in engines where the real blur works.
 
+The same switch turns the blur off by choice, for a "reduce effects" setting or
+a weak machine: set the attribute yourself, after `detectBackdropFilter()`,
+which rewrites it. Scrims behind dialogs and drawers then only dim, a little
+more than usual, and glass panels are solid; no `backdrop-filter` is left to
+composite. To keep the glass and drop only the blur behind dialogs, set
+`--scrim-blur: 0px` on `:root`.
+
+```ts
+import { detectBackdropFilter, NO_BACKDROP_ATTR } from "@leavepulse/ui"
+
+const usable = detectBackdropFilter()
+document.documentElement.toggleAttribute(NO_BACKDROP_ATTR, !usable || settings.reduceEffects)
+```
+
 ### Native scrollbar skin (opt-in)
 
 `LpScrollArea` skins the scroll it owns. For everything it can't — the page
