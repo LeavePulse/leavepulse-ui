@@ -146,8 +146,9 @@ test("table as a list: a two-line cell reads as one fact, on the line with the r
   )
   for (const bottom of tops) expect(Math.abs(bottom - tops[0]!)).toBeLessThan(4)
   const owner = row.locator(".lp-line-field", { hasText: "Anya" })
+  expect((await owner.innerText()).split(/\s+/)).toEqual(["Anya", "Infrastructure"])
   expect((await owner.boundingBox())!.height).toBeLessThan(22)
-  expect(await owner.getByText("Anya", { exact: true }).evaluate((el) => getComputedStyle(el, "::after").content)).toBe('", "')
+  expect(await owner.getByText("Anya", { exact: true }).evaluate((el) => getComputedStyle(el, "::after").content)).toBe('","')
 })
 
 test("filter bar on a phone: the search has a row, the filters share the next", async ({ page }) => {

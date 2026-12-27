@@ -2864,13 +2864,21 @@ usePaletteCommands(() => {
 
 /* A cell drawn as two lines of text (a name over a team) reads as one fact
    here: "Anya, Infrastructure". Only plain texts are joined; a cell with
-   anything else in it keeps its own layout, on the line's baseline. */
-.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty))),
+   anything else in it keeps its own layout, on the line's baseline. Flex, not
+   inline: each text stays a block, so a copy does not glue the two words. */
+.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty))) {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.3em;
+}
 .lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty)) > *) {
-  display: inline;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty)) > :not(:last-child))::after {
-  content: ", ";
+  content: ",";
 }
 .lp-line-field:has(> .lp-line-value:empty) {
   display: none;
