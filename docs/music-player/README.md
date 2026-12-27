@@ -236,6 +236,7 @@ Checked by `tests/browser/player.pw.ts`, the riskiest pairs rather than every on
 | The bar at the same widths, both directions | The cover and the controls apart |
 | Touch and a mouse on one screen | A tap opens the volume, a click mutes |
 | The screen turns while the player opens | It lands whole |
+| A notch at the side and a home bar under a phone on its side | The controls clear of both, the ground to the very edge |
 | A press while it opens; a finger that lets go halfway | It turns round where it is |
 | Reduced motion, dark, right to left, 360 px | It is there at once; the arrows follow the direction |
 | Text at 200% upright, on its side, and in a 420 px column of a wide window | No button cut |
