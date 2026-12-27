@@ -474,8 +474,14 @@ const guardOutside = useOutsideGuard({ windowBar: true })
            be generated. The gap in particular has to go with the aside — kept
            here, it survives an aside hidden at a breakpoint this file knows
            nothing about, and pushes the dialog off centre by its own width. -->
+      <!-- The row is in the page while the dialog is closed too, and a window
+           opening beside it hides every other element from assistive tech, this
+           one included: opened next, the dialog stood inside a hidden element.
+           What hides the others passes over live regions, and "off" is a live
+           region that announces nothing. -->
       <div
         class="fixed inset-x-0 top-(--lp-window-top) bottom-0 flex items-center justify-center pointer-events-none"
+        :aria-live="open ? undefined : 'off'"
         :style="{ zIndex: layer.panel }"
       >
       <!-- The dialog and its asides stand in one row, and that row IS the
