@@ -1,5 +1,5 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from "vue"
-import { parseLyrics } from "./lyricText"
+import { isTtml, parseLyrics } from "./lyricText"
 import { lyricRows, nextChange, rowsAt, type LyricLine, type LyricRow } from "./lyrics"
 import type { AudioPlayer } from "./useAudioPlayer"
 
@@ -15,7 +15,7 @@ import type { AudioPlayer } from "./useAudioPlayer"
  * it, so a paused song or a hidden window costs nothing.
  */
 export interface UseLyricsOptions {
-  /** LRC, plain text or lines. Left out, the player's track's own. */
+  /** LRC, TTML, plain text or lines. Left out, the player's track's own. */
   lyrics?: MaybeRefOrGetter<string | readonly LyricLine[] | undefined>
   player?: AudioPlayer
   /** Seconds, for a clock that is not a player's. */
@@ -99,7 +99,13 @@ export function useLyrics(options: UseLyricsOptions): UseLyrics {
 
   watch(
     () => toValue(options.lyrics) ?? (own() === undefined ? player?.track.value?.lyrics : undefined),
-    (source) => void (lines.value = parseLyrics(source)),
+    (source, _, onCleanup) => {
+      lines.value = parseLyrics(source)
+      if (!isTtml(source)) return
+      let current = true
+      onCleanup(() => (current = false))
+      void import("./lyricTtml").then(({ parseTtml }) => current && (lines.value = parseTtml(source)))
+    },
     { immediate: true },
   )
   watch([rows, own, () => toValue(options.offset), () => player?.time.value, () => player?.status.value, () => player?.rate.value, () => toValue(options.watched)], sync, { immediate: true })

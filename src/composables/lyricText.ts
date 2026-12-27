@@ -93,10 +93,14 @@ function timedText(raw: string, shift: number, start?: number): { text: string; 
   return { text: clean, time: pieces[0]!.start, ...(end === undefined ? {} : { end }), ...(words.length ? { words } : {}) }
 }
 
-/** Lyrics as lines: text with times is split and sorted by them, plain text keeps its lines without times. */
+/** Whether a text is TTML, which `parseTtml` reads, and not LRC or plain words. */
+export const isTtml = (source: unknown): source is string => typeof source === "string" && /^\uFEFF?\s*(?:<\?xml|<!--|<tt[\s>:])/.test(source)
+
+/** Lyrics as lines: text with times is split and sorted by them, plain text keeps its lines without times. TTML gives none here: see `parseTtml`. */
 export function parseLyrics(source: string | readonly LyricLine[] | undefined): readonly LyricLine[] {
   if (!source) return []
   if (typeof source !== "string") return source
+  if (isTtml(source)) return []
   const shift = -Number(source.match(/\[offset:\s*([+-]?\d{1,7})\s*\]/i)?.[1] ?? 0) / 1000
   const timed: (LyricLine & { time: number })[] = []
   const plain: LyricLine[] = []

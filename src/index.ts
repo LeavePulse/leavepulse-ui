@@ -1064,5 +1064,6 @@ export { createAudioPlayer, useAudioPlayer, type AudioPlayer, type AudioPlayerOp
 export { createHtmlEngine, type PlayerEngine, type PlayerEngineEvents, type PlayerEngineFactory, type PlayerErrorCause, type PlayerSource } from "./composables/playerEngine"
 export type { LyricBacking, LyricLine, LyricSyllable, LyricWord } from "./composables/lyrics"
 export { parseLyrics } from "./composables/lyricText"
+export { parseTtml } from "./composables/lyricTtml"
 export { useLyrics, type UseLyrics, type UseLyricsOptions } from "./composables/useLyrics"
 export { type PlayerChapter, type PlayerTrack, type QueueEntry, type RepeatMode } from "./composables/playerQueue"
