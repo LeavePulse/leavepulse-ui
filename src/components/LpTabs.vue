@@ -394,7 +394,7 @@ const fill = useFillSelection()
 const ui = useUi<TabsPart>(
   "tabs",
   () => ({
-    list: props.variant === "contained" && !bottom.value ? (fill.value ? "rounded-control border border-transparent bg-surface-inset" : "rounded-control border border-line bg-surface-soft") : "",
+    list: props.variant === "contained" && !bottom.value ? (fill.value ? "rounded-control border border-line-strong bg-surface-inset" : "rounded-control border border-line bg-surface-soft") : "",
     trigger: [
       "relative inline-flex items-center outline-none transition-[color,opacity] duration-[var(--duration-fast)] focus-visible:ring-2 focus-visible:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45",
       vertical.value ? "w-full justify-start gap-2 text-start text-sm" : "justify-center",

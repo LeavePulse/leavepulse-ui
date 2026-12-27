@@ -152,7 +152,7 @@ const ui = useUi<SegmentedPart>(
   "segmented",
   () => ({
     root: [
-      fill.value ? "inline-flex min-w-0 max-w-full items-center rounded-control border border-transparent bg-surface-inset p-1" : "inline-flex min-w-0 max-w-full items-center rounded-control border border-line bg-surface-soft p-1",
+      fill.value ? "inline-flex min-w-0 max-w-full items-center rounded-control border border-line-strong bg-surface-inset p-1" : "inline-flex min-w-0 max-w-full items-center rounded-control border border-line bg-surface-soft p-1",
       sizeCls[props.size],
       // `w-fit`, not left to the parent: in a column a flex item stretches, and
       // the options sat on the left of an empty bar (the theme studio met it).
