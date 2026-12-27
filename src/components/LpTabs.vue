@@ -27,6 +27,7 @@ import { usePaletteCommands, usePaletteScope } from "../composables/usePaletteCo
 import { Motion } from "motion-v"
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "reka-ui"
 import { computed, nextTick, onMounted, ref, useId, useSlots, watch, type FunctionalComponent } from "vue"
+import { useBarLabels } from "../composables/useBarLabels"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { prefersReducedMotion } from "../composables/easing"
 import { useMediaQuery } from "../composables/useMediaQuery"
@@ -298,6 +299,10 @@ function revealActive(smooth: boolean) {
 }
 watch(current, () => void nextTick(() => revealActive(true)))
 onMounted(() => requestAnimationFrame(() => revealActive(false)))
+const barLabels = useBarLabels(() => list.value?.$el as HTMLElement | undefined, {
+  content: () => props.items.map((item) => item.label).join("\n"),
+  enabled: () => bottom.value,
+})
 useResizeObserver(() => (bottom.value ? list.value?.$el : strip.value?.scroller), () => revealActive(false))
 
 /*
@@ -508,7 +513,7 @@ usePaletteCommands(() => props.items.map(item => ({
         />
         <!-- #tab draws the tab's face; the trigger (its role, keys and marker) stays the kit's. -->
         <slot name="tab" :item="item" :active="current === item.value">
-          <LpTabFace :item="item" :bottom="bottom" :compact="compact" :active="current === item.value" :icon-size="iconSize" :ui="vertical ? VERTICAL_FACE : undefined" />
+          <LpTabFace :item="item" :bottom="bottom" :labels="bottom ? barLabels : undefined" :compact="compact" :active="current === item.value" :icon-size="iconSize" :ui="vertical ? VERTICAL_FACE : undefined" />
         </slot>
       </TabsTrigger>
       </LpContextMenu>

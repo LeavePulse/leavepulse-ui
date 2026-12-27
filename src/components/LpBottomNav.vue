@@ -33,6 +33,7 @@ export type BottomNavPart = "bar" | "item" | "marker"
  */
 import { Motion } from "motion-v"
 import { computed, ref, useId } from "vue"
+import { useBarLabels } from "../composables/useBarLabels"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import { usePillTransition } from "../composables/usePillTransition"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
@@ -153,6 +154,10 @@ const { class: barClass, attrs: rest } = useMergedAttrs(() => ui.value.bar)
 
 const MORE = "lp:more"
 const navRef = ref<HTMLElement | null>(null)
+const barLabels = useBarLabels(() => navRef.value, {
+  content: () => [props.items.map((item) => item.label).join("\n"), props.more, text.value.more, jelly.value],
+  expand: () => jelly.value,
+})
 const jellyKey = computed(() => {
   if (!jelly.value) return null
   if (props.more && props.moreActive) return MORE
@@ -195,7 +200,7 @@ const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jelly
       <Motion v-if="!jelly && active(item)" :layout-id="`${markerId}-${orientation}`" :transition="pillTransition" :class="ui.marker" data-part="marker" />
       <!-- #item draws the tab's face; the link around it stays the bar's. -->
       <slot name="item" :item="item" :active="active(item)">
-        <LpTabFace :item="item" bottom :expand="jelly" :active="active(item)" />
+        <LpTabFace :item="item" bottom :expand="jelly" :labels="barLabels" :active="active(item)" />
       </slot>
     </component>
     <button
@@ -211,7 +216,7 @@ const jellyPill = useJellyPill({ container: () => navRef.value, key: () => jelly
       @click="emit('more')"
     >
       <Motion v-if="!jelly && moreActive" :layout-id="`${markerId}-${orientation}`" :transition="pillTransition" :class="ui.marker" data-part="marker" />
-      <LpTabFace :item="{ label: text.more, icon: 'lucide:menu' }" bottom :expand="jelly" :active="moreActive" />
+      <LpTabFace :item="{ label: text.more, icon: 'lucide:menu' }" bottom :expand="jelly" :labels="barLabels" :active="moreActive" />
     </button>
     <LazyMenu v-if="entryMenu.wanted.value" v-bind="entryMenu.props" />
   </nav>

@@ -36,7 +36,8 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * stays their name and shows in a tooltip); past that the row scrolls
  * sideways inside the bar (LpScrollStrip: wheel, drag, edges faded over a
  * couple of letters) with the segment that is on kept in view. A bar that
- * fits looks exactly as before.
+ * fits looks exactly as before. Under a larger system font no label is cut
+ * (fitGrown, below).
  * The scrolling row reaches 12px above and below the bar (padding taken back
  * by a negative margin): a scroller clips what it holds, and the segments'
  * thumb-sized hit areas reach past their edges. The row itself lets presses
@@ -46,6 +47,7 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
 import { Motion } from "motion-v"
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue"
+import { textGrowth } from "../composables/textGrowth"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import LpScrollStrip from "./LpScrollStrip.vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
@@ -255,9 +257,19 @@ const menuHost = useMenuHost(
  */
 const LABEL_FLOOR = 56
 const STUB_LETTERS = 3
-interface ItemSize { base: number; gap: number; label: number; stub: number; icon: boolean }
+interface ItemSize { base: number; gap: number; label: number; stub: number; pad: number; icon: boolean }
 const sizes = ref<Record<string, ItemSize>>({})
 const iconOnly = ref(false)
+/*
+ * Under a larger system font a label is not cut: the labels and the padding
+ * beside them give back as much of the growth as the row needs, never past the
+ * usual size; then a label of several words takes two lines and the bar grows
+ * taller for them. Only a row still too wide scrolls.
+ */
+const TWO_LINES = 2.3
+const textScale = ref(1)
+/** The bar's height with labels on two lines, 0 while they are on one. */
+const twoLines = ref(0)
 const container = shallowRef<HTMLElement | null>(null)
 let ruler: HTMLCanvasElement | null = null
 function textWidth(el: HTMLElement, text: string): number {
@@ -305,10 +317,15 @@ function measureFloors() {
     const others = flow.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0)
     const gap = parseFloat(style.columnGap) || 0
     const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
-    next[item.dataset.pillKey!] = { base: pad + others + gap * Math.max(0, flow.length - 1), gap: flow.length ? gap : 0, ...labelFloor(label), icon: !!item.querySelector(":scope > [data-part=icon]") }
+    next[item.dataset.pillKey!] = { pad, base: pad + others + gap * Math.max(0, flow.length - 1), gap: flow.length ? gap : 0, ...labelFloor(label), icon: !!item.querySelector(":scope > [data-part=icon]") }
   }
   const all = Object.values(next)
   const between = (parseFloat(view.getComputedStyle(row).columnGap) || 0) * Math.max(0, row.querySelectorAll("[data-pill-key]").length - 1)
+  const growth = textGrowth(row)
+  if (growth === 1) {
+    textScale.value = 1
+    twoLines.value = 0
+  } else fitGrown(row, next, growth, between)
   const needed = all.reduce((sum, size) => sum + Math.ceil(size.base + size.gap + size.label + 1), 0) + between
   iconOnly.value = all.some((size) => size.icon) && needed > room(row) + 0.5
   if (props.block && !iconOnly.value) {
@@ -318,11 +335,44 @@ function measureFloors() {
   }
   sizes.value = next
 }
+/** The narrowest a label gets on two lines (its whole width when it is one word). */
+function foldedWidth(label: HTMLElement, text: string): number {
+  const words = text.trim().split(/\s+/)
+  return Math.min(...words.map((_, at) => Math.max(textWidth(label, words.slice(0, at).join(" ")), textWidth(label, words.slice(at).join(" ")))))
+}
+function fitGrown(row: HTMLElement, all: Record<string, ItemSize>, growth: number, between: number) {
+  const drawn = textScale.value
+  const items = [...row.querySelectorAll<HTMLElement>("[data-pill-key]")].flatMap((item) => {
+    const size = all[item.dataset.pillKey!]
+    const label = item.querySelector<HTMLElement>(":scope > [data-part=label]")
+    if (!size || !label) return []
+    const text = label.textContent ?? ""
+    return [{ size, pad: size.pad / drawn, still: size.base - size.pad + size.gap + 3, line: textWidth(label, text) / drawn, folded: foldedWidth(label, text) / drawn }]
+  })
+  const free = room(row) - between - items.reduce((sum, item) => sum + item.still, 0)
+  const fit = (width: "line" | "folded") => Math.floor((free / items.reduce((sum, item) => sum + item[width] + item.pad, 0)) * 100) / 100
+  const least = 1 / growth
+  const first = row.querySelector<HTMLElement>("[data-pill-key]")
+  const usual = first ? Number.parseFloat(nodeWindow(row).getComputedStyle(first).fontSize) * least : 0
+  const fold = fit("line") < least && fit("folded") >= least
+  let scale = Math.min(1, Math.max(least, fit(fold ? "folded" : "line")))
+  // A step this small is rounding, not a change.
+  if (Math.abs(scale - drawn) <= 0.005) scale = drawn
+  textScale.value = scale
+  const bar = row.parentElement?.parentElement
+  // The segments fill the bar, so what is left over is its padding and border.
+  twoLines.value = fold && bar && first ? Math.ceil(bar.offsetHeight - first.offsetHeight + (usual / least) * scale * TWO_LINES) : 0
+  for (const { size, pad, line, folded } of items) {
+    size.base += pad * scale - size.pad
+    size.label = size.stub = Math.ceil((fold ? folded : line) * scale) + 1
+  }
+}
 const compact = (opt: SegmentedOption) => iconOnly.value && !!opt.icon && !!opt.label
 function floorStyle(opt: SegmentedOption) {
   const size = sizes.value[opt.value]
   if (!size) return undefined
-  return { minWidth: `${Math.ceil(compact(opt) ? size.base : size.base + size.gap + size.label + 1)}px` }
+  const pad = textScale.value < 1 ? { paddingInline: `calc(${props.size === "lg" ? 1 : 0.75}rem * ${textScale.value})` } : undefined
+  return { minWidth: `${Math.ceil(compact(opt) ? size.base : size.base + size.gap + size.label + 1)}px`, ...pad }
 }
 
 /* The segment that is on stays in view when the row scrolls: on a pick (eased) and on a resize (at once). */
@@ -362,6 +412,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :aria-labelledby="field.labelId"
     :rovingFocus="true"
     :class="rootClass"
+    :style="twoLines ? { minHeight: `${twoLines}px` } : undefined"
     v-bind="rest"
     :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
     :aria-invalid="field.invalid || undefined"
@@ -418,7 +469,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         <LpIcon :name="opt.icon" :size="size === 'lg' ? 16 : 14" />
         <AttentionDot v-if="opt.dot && (!opt.label || compact(opt))" corner />
       </span>
-      <span v-if="opt.label" :class="compact(opt) ? 'sr-only' : ui.label" data-part="label">{{ opt.label }}</span>
+      <span v-if="opt.label" :class="compact(opt) ? 'sr-only' : twoLines ? mergeClass(ui.label, 'whitespace-normal text-center leading-[1.1] text-clip') : ui.label" :style="textScale < 1 ? { fontSize: `${textScale}em` } : undefined" data-part="label">{{ opt.label }}</span>
       <AttentionDot v-if="opt.dot && opt.label && !compact(opt)" class="mt-1.5" />
     </ToggleGroupItem>
     </LpTooltip>

@@ -15,10 +15,12 @@ export type TabFacePart = "icon" | "label" | "badge"
  * The label stays in the accessibility tree while folded, so the tab keeps
  * its name.
  */
+import { computed } from "vue"
 import AttentionDot from "./AttentionDot.vue"
 import LpBadge from "./LpBadge.vue"
 import LpIcon from "./LpIcon.vue"
 import LpRollingText from "./LpRollingText.vue"
+import type { BarLabels } from "../composables/useBarLabels"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 const props = defineProps<{
@@ -29,6 +31,8 @@ const props = defineProps<{
   iconSize?: number
   /** Bottom bar only: the label opens beside the icon while active, folded otherwise. */
   expand?: boolean
+  /** Bottom bar only: how the labels fit under a larger system font (useBarLabels). */
+  labels?: BarLabels
   /** Classes for the face's parts: icon (the icon with its corner dot or count), label, badge (the count chip). */
   ui?: UiOverrides<TabFacePart>
 }>()
@@ -44,6 +48,7 @@ const ui = useUi<TabFacePart>(
   }),
   () => props.ui,
 )
+const scaled = computed(() => (props.labels && props.labels.scale < 1 ? { fontSize: `${props.labels.scale}em` } : undefined))
 </script>
 
 <template>
@@ -65,14 +70,15 @@ const ui = useUi<TabFacePart>(
     </Transition>
   </span>
   <span
-    v-if="expand && item.icon"
+    v-if="expand && item.icon && !labels?.iconsOnly"
+    :style="scaled"
     :class="[ui.label, active ? 'grid-cols-[1fr] opacity-100' : 'grid-cols-[0fr] opacity-0']"
     data-lp-tab-label
     data-part="label"
   >
     <span class="min-w-0 truncate"><span class="ps-1.5">{{ item.label }}</span></span>
   </span>
-  <span v-else :class="[ui.label, bottom ? 'max-w-full truncate' : compact && item.icon ? 'sr-only' : '']" data-part="label">{{ item.label }}</span>
+  <span v-else :class="labels?.iconsOnly && item.icon ? 'sr-only' : [ui.label, bottom ? 'max-w-full truncate' : compact && item.icon ? 'sr-only' : '']" :style="scaled" data-part="label">{{ item.label }}</span>
   <AttentionDot v-if="item.dot && !item.icon" />
   <!-- The count rolls when it changes, and the chip scales in and out
        rather than popping. -->
