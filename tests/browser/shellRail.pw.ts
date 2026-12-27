@@ -11,8 +11,9 @@ const box = (page: Page, selector: string) =>
     const r = el.getBoundingClientRect()
     return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width) }
   })
+/* Under reduced motion a transition still runs for 0.01 ms, which is no motion. */
 const marginAnimations = (page: Page) =>
-  page.evaluate(() => document.getAnimations().filter((a) => Object.keys((a.effect as KeyframeEffect).getKeyframes()[0] ?? {}).some((k) => k.startsWith("margin"))).length)
+  page.evaluate(() => document.getAnimations().filter((a) => Number(a.effect!.getTiming().duration) > 1 && Object.keys((a.effect as KeyframeEffect).getKeyframes()[0] ?? {}).some((k) => k.startsWith("margin"))).length)
 
 for (const scroll of ["document", "region"] as const) {
   test(`in landscape the bar is a rail on the left and the page has the rest (${scroll})`, async ({ page }) => {
