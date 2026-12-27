@@ -34,7 +34,7 @@ onBeforeUnmount(() => void latest++)
   <div ref="root" class="pointer-events-none absolute inset-0 -z-1 overflow-hidden rounded-[inherit]" aria-hidden="true" data-part="backdrop">
     <Transition v-bind="FADE">
       <div :key="colors?.join() ?? ''" class="absolute inset-0" :style="colors ? { '--color-brand': colors[0], '--color-accent': colors[1], '--color-action': colors[2] } : undefined">
-        <LpShaderBackdrop preset="drift" :intensity="0.45" :speed="0.6" :fps="24" :paused="player.status.value !== 'playing'" />
+        <LpShaderBackdrop preset="aurora" :intensity="0.35" :speed="0.6" :fps="24" :paused="player.status.value !== 'playing'" />
       </div>
     </Transition>
   </div>

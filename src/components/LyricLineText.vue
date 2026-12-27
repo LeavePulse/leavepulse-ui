@@ -40,7 +40,7 @@ const others = computed(() =>
 </script>
 
 <template>
-  <span :class="['block', columns && others.length ? '@3xl:grid @3xl:grid-cols-2 @3xl:gap-x-8' : '']">
+  <span :class="['block', columns && others.length ? '@xl:grid @xl:grid-cols-2 @xl:gap-x-8' : '']">
     <span class="block min-w-0 [text-align:match-parent]">
       <span dir="auto" class="block [text-align:match-parent]">
         <template v-if="slots.word && words?.length"><template v-for="(word, i) in words" :key="i"><LyricProgress v-slot="{ progress }" :start="word.start" :end="word.end" :lit="lit" :on-frame="onFrame"><slot name="word" :word="word" :progress="progress" /></LyricProgress>{{ word.joined ? "" : " " }}</template></template>

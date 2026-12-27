@@ -31,7 +31,7 @@ test("a word fills with the clock, forward and back, and only the one being sung
 test("the letters of a held word swell over their own places; nothing changes its size", async ({ page }) => {
   await open(page)
   await at(page, 0)
-  const sizes = () => page.locator("[data-word], [data-part=line]").evaluateAll((els) => els.map((el) => [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetTop, (el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight].join()))
+  const sizes = () => page.locator("[data-word]:not([data-part=backing] *), [data-part=line]").evaluateAll((els) => els.map((el) => [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetTop, (el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight].join()))
   const before = await sizes()
   await at(page, 3.3)
   await expect(word(page, "looong").locator("[data-letter]")).toHaveCount(6)
@@ -62,6 +62,22 @@ test("two voices are lit at once, on their own sides", async ({ page }) => {
   const aligns = await lit(page).evaluateAll((els) => els.map((el) => getComputedStyle(el).textAlign))
   expect(aligns).toEqual(["start", "end"])
 })
+
+for (const low of ["", "&low"]) {
+  test(`a backing that outlasts its line keeps both in sight in the middle of a song${low && ", in a low box too"}`, async ({ page }) => {
+    await open(page, `words=harbour${low}`)
+    await at(page, 40)
+    // "Every name" is sung on while "If the tide" has begun.
+    await at(page, 46)
+    await expect(lit(page)).toHaveCount(2)
+    const inside = () =>
+      lit(page).evaluateAll((els) => {
+        const box = document.querySelector("[data-lp-lyrics]")!.getBoundingClientRect()
+        return els.map((el) => el.getBoundingClientRect()).map((rect) => rect.top >= box.top && rect.bottom <= box.bottom)
+      })
+    await expect.poll(inside).toEqual([true, true])
+  })
+}
 
 test("a press goes to the word, or to the line beside the words", async ({ page }) => {
   await open(page)

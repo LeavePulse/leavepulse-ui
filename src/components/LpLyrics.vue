@@ -185,7 +185,11 @@ function scrollToCurrent(smooth = true) {
   const line = viewport?.querySelector<HTMLElement>(`[data-line="${Math.max(0, focus.value)}"]`)
   if (!viewport || !line) return
   const before = viewport.scrollTop
-  viewport.scrollTo({ top: line.offsetTop - viewport.clientHeight * 0.32, behavior: "instant" })
+  // Lines sung together are all kept in sight: a tall set stands higher, never over the top edge.
+  const last = viewport.querySelector<HTMLElement>(`[data-line="${active.value.at(-1) ?? -1}"]`) ?? line
+  const rest = line.offsetTop - viewport.clientHeight * 0.32
+  const low = last.offsetTop + last.offsetHeight - viewport.clientHeight * 0.9
+  viewport.scrollTo({ top: Math.min(Math.max(rest, low), line.offsetTop - 8), behavior: "instant" })
   const moved = viewport.scrollTop - before
   if (!smooth || calm.value || !moved || !inView.value) return
   const top = viewport.scrollTop - viewport.clientHeight / 2 - Math.abs(moved)
@@ -229,7 +233,7 @@ const items = useMenu("line", () => props.menu, () => {
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"])
 
 onMounted(() => {
-  watch(focus, () => following.value && void nextTick(() => scrollToCurrent()))
+  watch([focus, active], () => following.value && void nextTick(() => scrollToCurrent()))
   watch([languages, () => props.columns], () => following.value && void nextTick(() => scrollToCurrent(false)))
   watch(rows, () => {
     following.value = true

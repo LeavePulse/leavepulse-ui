@@ -14,7 +14,7 @@ export default {
   components: { LpButton, LpIcon, LpLyrics, LpSegmented },
   stage: "context",
   state: () => {
-    const players = { held: staged("paused", [song("harbour")], 5.6), duet: staged("paused", [song("kettle")], 15.9), snow: staged("paused", [song("snow")], 2), lines: staged("paused", [lineOnly], 12) }
+    const players = { held: staged("paused", [song("harbour")], 8.4), duet: staged("paused", [song("kettle")], 15.9), snow: staged("paused", [song("snow")], 2), lines: staged("paused", [lineOnly], 12) }
     const view = reactive({ shown: "held" as keyof typeof players, languages: ["roman", "en"] })
     return {
       view,

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue"
 import { LpLyrics } from "../../src"
-import { KETTLE_WORDS, SNOW_WORDS } from "../../preview/playground/support/music-words"
+import { HARBOUR_WORDS, KETTLE_WORDS, SNOW_WORDS } from "../../preview/playground/support/music-words"
 import { staged } from "../../preview/playground/support/music-stage"
 
 const query = new URLSearchParams(location.search)
 const HELD = "[00:01.00]<00:01.00>Short <00:01.40>and <00:01.80>looong<00:04.80>\n[bg: <00:03.00>behind<00:05.50>]\n[00:06.00]<00:06.00>office <00:06.50>end<00:07.00>\n[00:08.00]Whole line"
-const words = { held: HELD, duet: KETTLE_WORDS, snow: SNOW_WORDS }[query.get("words") ?? "held"]!
+const words = { held: HELD, duet: KETTLE_WORDS, snow: SNOW_WORDS, harbour: HARBOUR_WORDS }[query.get("words") ?? "held"]!
 
 /* By hand: the time is whatever the test says. */
 const time = ref(0)
@@ -19,6 +19,6 @@ Object.assign(window, { lyrics: reactive({ time, pressed }), player })
 <template>
   <div class="max-w-xl p-4">
     <LpLyrics v-if="query.has('player')" :player="player" class="h-80" size="lg" />
-    <LpLyrics v-else :lyrics="words" :time="time" class="h-80" size="lg" press="word" :guess="query.has('guess')" @seek="(at) => pressed.push(at)" />
+    <LpLyrics v-else :lyrics="words" :time="time" :class="query.has('low') ? 'h-40' : 'h-80'" size="lg" press="word" :guess="query.has('guess')" @seek="(at) => pressed.push(at)" />
   </div>
 </template>
