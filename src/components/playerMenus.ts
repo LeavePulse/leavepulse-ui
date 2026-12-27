@@ -5,6 +5,7 @@ import { firstCombo, type PlayerHotkey, type PlayerKeyMap } from "../composables
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import type { NowPlayingView } from "./playerParts"
 import type { PlayerLabels } from "./playerProp"
+import { speedItems } from "./speed"
 import { formatTime } from "./timeSpan"
 
 export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const
@@ -24,7 +25,7 @@ export const apart = (items: ContextMenuItemDef[]): ContextMenuItemDef[] => item
 export const clock = (seconds: number): string => formatTime(Math.floor(seconds) * 1000, "clock")
 
 export const rateItems = ({ player, text }: Pick<MenuContext, "player" | "text">): ContextMenuItemDef[] =>
-  RATES.map((rate) => ({ label: rate === 1 ? text.normalSpeed : `${rate}×`, selected: near(rate, player.rate.value), onSelect: () => player.setRate(rate) }))
+  speedItems(RATES, player.rate.value, text.normalSpeed, player.setRate)
 
 export const repeatItems = ({ player, text }: Pick<MenuContext, "player" | "text">): ContextMenuItemDef[] =>
   ([["off", text.repeatOff], ["all", text.repeatAll], ["one", text.repeatOne]] as const).map(([mode, label]) => ({ label, selected: player.repeat.value === mode, onSelect: () => player.setRepeat(mode) }))

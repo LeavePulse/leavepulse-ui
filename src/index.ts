@@ -287,6 +287,7 @@ export { default as LpSkeleton, type SkeletonPart } from "./components/LpSkeleto
 export { default as LpSlider, type SliderPart } from "./components/LpSlider.vue"
 export { default as LpSlideConfirm, type SlideConfirmPart } from "./components/LpSlideConfirm.vue"
 export type { SlideConfirmLabels } from "./components/LpSlideConfirm.vue"
+export type { SliderMark } from "./components/SliderStrip.vue"
 export { default as LpRangeSlider, type RangeSliderPart } from "./components/LpRangeSlider.vue"
 export { default as LpVideoBackdrop, type VideoBackdropPart } from "./components/LpVideoBackdrop.vue"
 export { formatClipTime, isNativeLoop, planLoop, seamProgress, seamReached } from "./components/videoBackdrop"

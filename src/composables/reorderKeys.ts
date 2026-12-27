@@ -1,4 +1,5 @@
 import { shallowRef, type ShallowRef } from "vue"
+import type { ContextMenuItemDef } from "../components/LpContextMenu.vue"
 import { matchesCombo } from "./useHotkeys"
 
 /*
@@ -50,4 +51,15 @@ export function useReorderKeys(options: ReorderKeysOptions): ReorderKeys {
     }
   }
   return { grabbed, onKeydown, onBlur: (key) => void (grabbed.value?.key === key && (grabbed.value = null)) }
+}
+
+/** "Move up" and "Move down" for a row's menu, with the two ends of the list when they have a name. */
+export function reorderItems(words: { up: string; down: string; top?: string; bottom?: string }, index: number, last: number, go: (to: number) => void): ContextMenuItemDef[] {
+  const item = (label: string | undefined, icon: string, to: number, there: boolean): ContextMenuItemDef[] => (label ? [{ label, icon, disabled: there, onSelect: () => go(to) }] : [])
+  return [
+    ...item(words.top, "lucide:arrow-up-to-line", 0, index === 0),
+    ...item(words.up, "lucide:arrow-up", index - 1, index === 0),
+    ...item(words.down, "lucide:arrow-down", index + 1, index === last),
+    ...item(words.bottom, "lucide:arrow-down-to-line", last, index === last),
+  ]
 }

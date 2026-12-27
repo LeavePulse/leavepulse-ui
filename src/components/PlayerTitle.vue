@@ -38,7 +38,7 @@ const failed = computed(() => props.scope.status === "error")
         <div class="flex min-w-0 items-baseline gap-x-2" :class="inline ? 'max-w-[60%] shrink-0 text-sm' : large ? 'text-base' : 'text-xs'" :role="notice ? 'status' : undefined">
           <slot v-if="notice && slots.notice" name="notice" v-bind="scope" />
           <slot v-else-if="live && !notice && scope.live && slots.live" name="live" v-bind="scope" />
-          <span v-else-if="notice" class="min-w-0 truncate" :class="failed ? 'text-danger' : 'text-muted-strong'" :title="notice">{{ notice }}</span>
+          <LpTruncate v-else-if="notice" :text="notice" :menu="false" class="min-w-0" :class="failed ? 'text-danger' : 'text-muted-strong'" />
           <span v-else-if="live && scope.live" class="inline-flex shrink-0 items-center gap-1.5 font-medium text-ink"><span class="size-1.5 rounded-full bg-danger" aria-hidden="true" />{{ text.live }}</span>
           <LpTruncate v-if="!notice" :text="track ? (track.artist ?? track.album ?? '') : text.nothingHint" :menu="false" dir="auto" class="min-w-0 text-muted" />
           <LpButton v-if="failed && !slots.notice" variant="link" class="relative z-1 shrink-0" :class="large ? 'text-sm' : 'text-xs'" @click.stop="scope.retry()">{{ text.retry }}</LpButton>

@@ -32,13 +32,12 @@ export type WaveformLabels = { position: string; seek: string }
  */
 import { computed, ref } from "vue"
 import { decodeLevels } from "../composables/audioLevels"
-import { nodeWindow } from "../composables/realm"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { startPointerDrag } from "../composables/pointerDrag"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import LpSkeleton from "./LpSkeleton.vue"
+import { useStrip } from "./strip"
 import { LazyMenu, useMenuHost } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { joinMenus } from "./menuItems"
@@ -150,49 +149,19 @@ const color = computed(() => toneColor(props.tone))
 const clock = (s: number) => formatTime(Math.max(0, Math.round(s)) * 1000, "clock")
 const valueText = computed(() => labels.value.position.replace("{time}", clock(progress.value)).replace("{total}", clock(total.value)))
 function seekTo(seconds: number) {
-  const s = Math.min(total.value, Math.max(0, seconds))
-  progress.value = s
-  emit("seek", s)
+  progress.value = seconds
+  emit("seek", seconds)
 }
-function secondsAt(clientX: number) {
-  const box = root.value!.getBoundingClientRect()
-  const rtl = getDirection() === "rtl"
-  const f = (clientX - box.left) / (box.width || 1)
-  return (rtl ? 1 - f : f) * total.value
-}
-const getDirection = () => (root.value ? nodeWindow(root.value).getComputedStyle(root.value).direction : "ltr")
-function onPointerdown(event: PointerEvent) {
-  if (!props.interactive || props.loading || event.button !== 0) return
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-  seekTo(secondsAt(event.clientX))
-  startPointerDrag(event, { move: (e) => seekTo(secondsAt(e.clientX)), end: () => {} })
-}
-function onKeydown(event: KeyboardEvent) {
-  if (!props.interactive) return
-  const rtl = getDirection() === "rtl"
-  const step: Record<string, number> = {
-    ArrowRight: rtl ? -5 : 5,
-    ArrowLeft: rtl ? 5 : -5,
-    ArrowUp: 5,
-    ArrowDown: -5,
-    PageUp: 30,
-    PageDown: -30,
-  }
-  if (event.key in step) seekTo(progress.value + step[event.key]!)
-  else if (event.key === "Home") seekTo(0)
-  else if (event.key === "End") seekTo(total.value)
-  else return
-  event.preventDefault()
-}
-
-/* The time under the pointer, shown while hovering. */
-const hoverX = ref<number | null>(null)
-function onPointermove(event: PointerEvent) {
-  if (!props.interactive || event.pointerType === "touch") return
-  const box = root.value!.getBoundingClientRect()
-  hoverX.value = Math.min(box.width, Math.max(0, event.clientX - box.left))
-}
-const hoverTime = computed(() => (hoverX.value === null || !root.value ? "" : clock((hoverX.value / (root.value.clientWidth || 1)) * total.value)))
+const strip = useStrip({
+  el: () => root.value,
+  value: () => progress.value,
+  max: () => total.value,
+  enabled: () => props.interactive && !props.loading,
+  step: () => 5,
+  page: () => 30,
+  set: seekTo,
+})
+const { hover } = strip
 
 const ui = useUi<WaveformPart>(
   "waveform",
@@ -202,7 +171,7 @@ const ui = useUi<WaveformPart>(
     bars: "absolute inset-0 size-full overflow-visible rtl:-scale-x-100",
     bar: "transition-[fill] duration-[var(--duration-fast)]",
     hoverTime:
-      "pointer-events-none absolute -top-6 -translate-x-1/2 rounded-inner bg-surface-raised px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-ink shadow-sm ring-1 ring-line",
+      "pointer-events-none absolute -top-6 -translate-x-1/2 rtl:translate-x-1/2 rounded-inner bg-surface-raised px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-ink shadow-sm ring-1 ring-line",
   }),
   () => props.ui,
 )
@@ -226,10 +195,10 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     data-lp-waveform
     data-part="root"
     :data-muted="muted ? '' : undefined"
-    @pointerdown="onPointerdown"
-    @pointermove="onPointermove"
-    @pointerleave="hoverX = null"
-    @keydown="onKeydown"
+    @pointerdown="strip.onPointerdown"
+    @pointermove="strip.onPointermove"
+    @pointerleave="strip.onPointerleave"
+    @keydown="strip.onKeydown"
     @contextmenu="trackMenu.onContextMenu"
   >
     <LazyMenu v-if="trackMenu.wanted.value" v-bind="trackMenu.props" />
@@ -251,11 +220,11 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </template>
     </svg>
     <span
-      v-if="hoverTime && !loading"
+      v-if="hover !== null && !loading"
       :class="ui.hoverTime"
-      :style="{ left: `${hoverX}px` }"
+      :style="{ insetInlineStart: `${(hover / total) * 100}%` }"
       aria-hidden="true"
       data-part="hover-time"
-    >{{ hoverTime }}</span>
+    >{{ clock(hover) }}</span>
   </div>
 </template>

@@ -45,7 +45,7 @@ import { computed, nextTick, ref } from "vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useDragDrop } from "../composables/useDragDrop"
-import { useReorderKeys } from "../composables/reorderKeys"
+import { reorderItems, useReorderKeys } from "../composables/reorderKeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import type { PlayerTrack } from "../composables/playerQueue"
@@ -62,6 +62,7 @@ import LpObjectRow from "./LpObjectRow.vue"
 import PlayerGlyph from "./PlayerGlyph.vue"
 import PlayGlyph from "./PlayGlyph.vue"
 import PlayingBars from "./PlayingBars.vue"
+import { apart } from "./playerMenus"
 import { usePartScope, type PlayerSlot } from "./playerParts"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
 import { formatTime } from "./timeSpan"
@@ -252,11 +253,7 @@ function menuOf(row: Row, index: number): ContextMenuItemDef[] {
         { label: text.value.addToQueue, icon: "lucide:plus", disabled: row.track.unavailable, onSelect: () => player.add(row.track) },
       ]))
   // The grip is not shown to a finger, which holds the row instead; these are the way for a screen reader there.
-  if (sorts.value)
-    kit.push(
-      { label: text.value.moveUp, icon: "lucide:arrow-up", disabled: index === 0, separatorBefore: true, onSelect: () => animateReorder(() => moveTo(index, index - 1)) },
-      { label: text.value.moveDown, icon: "lucide:arrow-down", disabled: index === rows.value.length - 1, onSelect: () => animateReorder(() => moveTo(index, index + 1)) },
-    )
+  if (sorts.value) kit.push(...apart(reorderItems({ up: text.value.moveUp, down: text.value.moveDown }, index, rows.value.length - 1, (to) => animateReorder(() => moveTo(index, to)))))
   return typeof props.menu === "function" ? props.menu(kit, row.track, index) : kit
 }
 const lengthOf = (track: PlayerTrack) => (track.live ? text.value.live : track.duration ? formatTime(track.duration * 1000, "clock") : "")

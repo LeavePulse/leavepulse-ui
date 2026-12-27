@@ -48,27 +48,27 @@ export type VideoPlayerPart = "root" | "frame" | "stage" | "video" | "bigPlay" |
  *     </template>
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
-import { startPointerDrag } from "../composables/pointerDrag"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
 import { useClipboard } from "../composables/useClipboard"
-import { matchesCombo } from "../composables/useHotkeys"
+import { MEDIA_KEYS, pressedKey } from "../composables/mediaKeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useToast } from "../composables/useToast"
 import { useVideoMedia, type VideoErrorCause } from "../composables/useVideoMedia"
-import { useWheelValue } from "../composables/useWheelValue"
 import { provideView, useView } from "../composables/useView"
 import LpButton from "./LpButton.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLoader from "./LpLoader.vue"
+import SliderStrip from "./SliderStrip.vue"
 import SteadyText from "./SteadyText.vue"
 import VideoFlash from "./VideoFlash.vue"
 import PlayGlyph from "./PlayGlyph.vue"
 import SkipGlyph from "./SkipGlyph.vue"
 import VideoVolume from "./VideoVolume.vue"
+import { nextSpeed, speedItems } from "./speed"
 import { formatClipTime } from "./videoBackdrop"
 import { FrameSampler } from "./videoFrames"
 import { FADE, FADE_SCALE, ICON_SWAP, OVERLAY_BUTTON } from "./videoMotion"
@@ -291,15 +291,12 @@ function setVolumeBy(delta: number) {
   media.setVolume(media.volume.value + delta)
   say(`${Math.round(media.volume.value * 100)}%`)
 }
-const rateLabel = (r: number) => (r === 1 ? text.value.normalSpeed : `${r}×`)
 function setRate(r: number) {
   media.setRate(r)
   say(`${r}×`)
 }
 function stepRate(direction: 1 | -1) {
-  const list = [...props.rates].sort((a, b) => a - b)
-  const at = list.findIndex((r) => r >= rate.value - 1e-6)
-  const next = list[Math.min(list.length - 1, Math.max(0, (at < 0 ? list.length - 1 : at) + direction))]
+  const next = nextSpeed(props.rates, rate.value, direction)
   if (next !== undefined) setRate(next)
 }
 
@@ -400,76 +397,24 @@ function toggleCaptions() {
 
 /* ---------- seek bar ---------- */
 
-const barEl = ref<HTMLElement | null>(null)
-/** Fraction of the bar under the pointer, or null when it is not over it. */
-const hover = ref<number | null>(null)
-const pct = (t: number) => `${duration.value ? (t / duration.value) * 100 : 0}%`
-
-function fractionAt(clientX: number): number {
-  const box = barEl.value?.getBoundingClientRect()
-  if (!box || !box.width) return 0
-  return Math.min(1, Math.max(0, (clientX - box.left) / box.width))
+const loadedParts = computed(() => buffered.value.map((b) => [b[0] * duration.value, b[1] * duration.value] as const))
+let resumes = false
+/** A hand on the bar holds the video still; it goes on from where it was let go. */
+function onHold(held: boolean) {
+  scrubbing.value = held
+  if (held) {
+    resumes = media.wantsPlay.value
+    media.pause({ instant: true })
+  } else if (resumes) media.play()
 }
-function onBarDown(event: PointerEvent) {
-  if (!ready.value || event.button !== 0) return
-  const wasPlaying = media.wantsPlay.value
-  media.pause({ instant: true })
-  scrubbing.value = true
-  media.seek(fractionAt(event.clientX) * duration.value)
-  startPointerDrag(event, {
-    move: (e) => {
-      hover.value = fractionAt(e.clientX)
-      media.seek(hover.value * duration.value)
-    },
-    end: () => {
-      scrubbing.value = false
-      if (wasPlaying) media.play()
-    },
-  })
+/** Off the hand it is a notch of the wheel, which nudges as an arrow does. */
+function onBar(to: number) {
+  if (scrubbing.value) media.seek(to)
+  else skip(Math.sign(to - time.value) * NUDGE.value)
 }
-function onBarHover(event: PointerEvent) {
-  if (!ready.value) return
-  hover.value = fractionAt(event.clientX)
-  if (props.preview && event.pointerType === "mouse") wantPreview(hover.value * duration.value)
+function onBarHover(at: number | null, pointerType: string) {
+  if (props.preview && at !== null && pointerType === "mouse") wantPreview(at)
 }
-
-/*
- * The wheel on the seek bar: a sideways swipe (or Shift + wheel) scrubs it,
- * the bar's width being the whole video, paused while the fingers move as a
- * drag is; a notch nudges as an arrow does, only while the bar has focus.
- */
-let wheelResume: boolean | null = null
-const onBarWheel = useWheelValue({
-  enabled: () => ready.value && (!scrubbing.value || wheelResume !== null),
-  page: () => barEl.value?.clientWidth ?? 0,
-  // A thin bar inside the player is pointed at on purpose: a notch steps it on
-  // hover too (the page still scrolls when the bar is at an end).
-  notchNeedsFocus: false,
-  notch(dir) {
-    if (dir < 0 ? time.value <= 0 : time.value >= duration.value) return false
-    skip(dir * NUDGE.value)
-    return true
-  },
-  pixels(delta) {
-    const width = barEl.value?.clientWidth
-    const to = Math.min(duration.value, Math.max(0, time.value + (delta / (width || 1)) * duration.value))
-    if (!width || to === time.value) return false
-    if (wheelResume === null) {
-      wheelResume = media.wantsPlay.value
-      media.pause({ instant: true })
-      scrubbing.value = true
-    }
-    media.seek(to)
-    hover.value = to / duration.value
-    if (props.preview) wantPreview(to)
-    return true
-  },
-  rest() {
-    scrubbing.value = false
-    if (wheelResume) media.play()
-    wheelResume = null
-  },
-})
 
 /* The still under the pointer: a second, hidden element, mounted the first time someone hovers. */
 const PREVIEW = { width: 160, height: 90 }
@@ -508,42 +453,36 @@ const previewSize = computed(() => {
 
 /* ---------- keys and taps ---------- */
 
-const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+const KEYS = { ...MEDIA_KEYS, captions: "C", slower: "<", faster: ">", start: "Home", end: "End" } as const
+const ACTS: Record<keyof typeof KEYS, (tenth: number) => void> = {
+  toggle: togglePlayback,
+  back: () => skip(-NUDGE.value),
+  forward: () => skip(NUDGE.value),
+  rewind: () => skip(-SKIP.value),
+  skip: () => skip(SKIP.value),
+  volumeUp: () => setVolumeBy(0.1),
+  volumeDown: () => setVolumeBy(-0.1),
+  mute: () => media.setMuted(!muted.value),
+  full: toggleFullscreen,
+  jump: (tenth) => media.seek((tenth / 10) * duration.value),
+  captions: toggleCaptions,
+  slower: () => stepRate(-1),
+  faster: () => stepRate(1),
+  start: () => media.seek(0),
+  end: () => media.seek(duration.value),
+}
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
   if (target.closest("input, textarea, select, [contenteditable='true']")) return
-  // The volume slider and the seek bar's own keys stay theirs.
-  if (target.getAttribute("role") === "slider" && target !== barEl.value) return
-  const key = event.key
-  const keys: Record<string, () => void> = {
-    " ": togglePlayback,
-    ArrowLeft: () => skip(-NUDGE.value),
-    ArrowRight: () => skip(NUDGE.value),
-    ArrowUp: () => setVolumeBy(0.1),
-    ArrowDown: () => setVolumeBy(-0.1),
-    Home: () => media.seek(0),
-    End: () => media.seek(duration.value),
-  }
-  // Letters and digits by their place too, so K still plays on a Cyrillic layout.
-  const chords: [string, () => void][] = [
-    ["K", togglePlayback],
-    ["J", () => skip(-SKIP.value)],
-    ["L", () => skip(SKIP.value)],
-    ["M", () => media.setMuted(!muted.value)],
-    ["F", () => toggleFullscreen()],
-    ["C", () => toggleCaptions()],
-    ["<", () => stepRate(-1)],
-    [">", () => stepRate(1)],
-  ]
-  const digit = DIGITS.findIndex((d) => matchesCombo(event, d))
-  const run = keys[key]
-    ?? chords.find(([combo]) => matchesCombo(event, combo))?.[1]
-    ?? (digit >= 0 ? () => media.seek((digit / 10) * duration.value) : undefined)
-  // A button's own Space and Enter stay the button's.
-  if (!run || (key === " " && target.tagName === "BUTTON") || (!ready.value && key !== " ")) return
+  // The volume slider's own keys stay its own.
+  if (target.getAttribute("role") === "slider" && target.dataset.part !== "seek") return
+  const pressed = pressedKey(event, KEYS)
+  const space = event.key === " "
+  // A button's own Space stays the button's.
+  if (!pressed || (space && target.tagName === "BUTTON") || (!ready.value && !space)) return
   event.preventDefault()
-  run()
+  ACTS[pressed.name](pressed.tenth)
   wake()
 }
 
@@ -580,9 +519,7 @@ function onPictureClick(event: MouseEvent) {
 
 /* ---------- menus ---------- */
 
-const rateItems = computed<ContextMenuItemDef[]>(() =>
-  props.rates.map((r) => ({ label: rateLabel(r), icon: Math.abs(r - rate.value) < 1e-6 ? "lucide:check" : undefined, onSelect: () => setRate(r) })),
-)
+const rateItems = computed(() => speedItems(props.rates, rate.value, text.value.normalSpeed, setRate))
 const menu = computed<ContextMenuItemDef[]>(() => {
   if (!ready.value) return []
   const items: ContextMenuItemDef[] = [
@@ -806,56 +743,38 @@ const frameStyle = computed(() => {
         data-part="controls"
         data-lp-player-controls
         @pointerenter="overControls = true"
-        @pointerleave="overControls = false; hover = null"
+        @pointerleave="overControls = false"
       >
         <!-- Seek bar: a taller strip than it looks, so it is easy to catch; it thickens under the pointer.
              A finger gets a thumb-tall strip, a thicker line and the knob in view, since nothing hovers. -->
-        <div
-          ref="barEl"
+        <SliderStrip
           :class="ui.seek" data-part="seek"
-          role="slider"
-          tabindex="0"
+          dir="ltr"
           :aria-label="text.seek"
-          :aria-valuemin="0"
-          :aria-valuemax="Math.round(duration * 10) / 10"
-          :aria-valuenow="Math.round(time * 10) / 10"
-          :aria-valuetext="formatClipTime(time, 'fixed')"
-          :aria-disabled="!ready || undefined"
-          @pointerdown="onBarDown"
-          @pointermove="onBarHover"
-          @pointerleave="!scrubbing && (hover = null)"
-          @wheel="onBarWheel"
+          :value="time"
+          :max="duration"
+          :disabled="!ready"
+          :step="NUDGE"
+          :keys="false"
+          wheel="hover"
+          :buffered="loadedParts"
+          :format="(s: number) => formatClipTime(s, 'fixed')"
+          :ui="{ track: ui.rail, buffered: ui.buffered, reach: ui.hover, fill: ui.progress, mark: '', thumb: ui.thumb, hint: ui.tooltip }"
+          :names="{ track: 'rail', reach: 'hover', fill: 'progress', hint: 'tooltip' }"
+          @update="onBar"
+          @hold="onHold"
+          @hover="onBarHover"
         >
-          <div :class="ui.rail" data-part="rail">
-            <span v-for="(b, i) in buffered" :key="i" :class="ui.buffered" data-part="buffered" :style="{ left: `${b[0] * 100}%`, width: `${(b[1] - b[0]) * 100}%` }" />
+          <template #hint="{ value }">
             <span
-              v-if="hover !== null"
-              :class="ui.hover" data-part="hover"
-              :style="{ width: `${hover * 100}%` }"
+              v-if="preview && previewFrame"
+              :ref="(el) => mountPreview(el as Element | null)"
+              :class="[ui.preview, 'block']" data-part="preview"
+              :style="{ width: `${previewSize.width}px`, height: `${previewSize.height}px` }"
             />
-            <span :class="ui.progress" data-part="progress" :style="{ width: pct(time) }" />
-          </div>
-          <span
-            :class="[ui.thumb, scrubbing ? 'scale-100' : '']"
-            data-part="thumb"
-            :style="{ left: pct(time) }"
-          />
-          <Transition v-bind="FADE">
-            <div
-              v-if="hover !== null && ready"
-              :class="ui.tooltip" data-part="tooltip"
-              :style="{ left: `clamp(${preview && previewFrame ? previewSize.width / 2 : 28}px, ${hover * 100}%, calc(100% - ${preview && previewFrame ? previewSize.width / 2 : 28}px))` }"
-            >
-              <div
-                v-if="preview && previewFrame"
-                :ref="(el) => mountPreview(el as Element | null)"
-                :class="ui.preview" data-part="preview"
-                :style="{ width: `${previewSize.width}px`, height: `${previewSize.height}px` }"
-              />
-              <span :class="ui.time" data-part="time">{{ formatClipTime(hover * duration, "fixed") }}</span>
-            </div>
-          </Transition>
-        </div>
+            <span :class="ui.time" data-part="time">{{ formatClipTime(value, "fixed") }}</span>
+          </template>
+        </SliderStrip>
 
         <div :class="ui.toolbar" data-part="toolbar">
           <LpButton size="sm" variant="ghost" square :class="ui.button" data-part="button" :disabled="!ready" :aria-label="wantsPlay ? text.pause : ended ? text.replay : text.play" :title="wantsPlay ? text.pause : text.play" @click="media.toggle()">

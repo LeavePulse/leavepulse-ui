@@ -25,6 +25,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { clamp } from "../composables/clamp"
 import { useDialogFocus } from "../composables/dialogFocus"
 import { prefersReducedMotion } from "../composables/easing"
+import { DISMISS_RATIO, shouldDismiss } from "../composables/gesture"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { useSpring, type SpringFeel } from "../composables/useSpring"
@@ -232,10 +233,13 @@ async function start(state: GestureState) {
 }
 function finish(end: GestureEnd) {
   gestureOn = false
-  const speed = flight ? (-end.velocity.y * 1000) / Math.max(120, flight.from.y) : 0
-  const to = end.cancelled ? open.value : Math.abs(speed) > 0.6 ? speed > 0 : spring.value.value > (open.value ? 0.72 : 0.28)
+  const room = Math.max(120, flight?.from.y ?? 0)
+  const travelled = open.value ? 1 - spring.value.value : spring.value.value
+  // The same release as a bottom sheet's, to the other end from whichever it began at.
+  const turns = !end.cancelled && !!flight && shouldDismiss({ offset: travelled * room, velocity: end.velocity.y * (open.value ? 1 : -1), size: room, ratio: DISMISS_RATIO })
+  const to = turns ? !open.value : open.value
   if (to !== open.value) open.value = to
-  void go(to ? 1 : 0, speed)
+  void go(to ? 1 : 0, (-end.velocity.y * 1000) / room)
 }
 /** For a press on the bar; the bar binds these. */
 const pull = createGesture({ axis: "y", pointerTypes: ["touch", "pen"], followWindow: true, onDragStart: start, onDrag: hold, onDragEnd: finish })

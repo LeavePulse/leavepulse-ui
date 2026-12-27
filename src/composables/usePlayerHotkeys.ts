@@ -1,5 +1,6 @@
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "../components/playerProp"
+import { MEDIA_KEYS, type MediaKey } from "./mediaKeys"
 import type { AudioPlayer } from "./useAudioPlayer"
 import { parseCombo, useHotkeys, type HotkeyBinding } from "./useHotkeys"
 import { useLabels } from "./useLpConfig"
@@ -21,24 +22,7 @@ import { useLabels } from "./useLpConfig"
  * plain up and down arrows stay the page's.
  */
 
-export type PlayerHotkey =
-  | "toggle"
-  | "back"
-  | "forward"
-  | "rewind"
-  | "skip"
-  | "previous"
-  | "next"
-  | "volumeUp"
-  | "volumeDown"
-  | "mute"
-  | "shuffle"
-  | "repeat"
-  | "queue"
-  | "lyrics"
-  | "full"
-  | "jump"
-  | "help"
+export type PlayerHotkey = MediaKey | "previous" | "next" | "shuffle" | "repeat" | "queue" | "lyrics" | "help"
 
 /** A key of the app's own among the player's. */
 export interface PlayerKeyAction {
@@ -51,24 +35,17 @@ export interface PlayerKeyAction {
 export type PlayerKey = string | readonly string[] | false
 export type PlayerKeyMap = { readonly [name in PlayerHotkey]?: PlayerKey } & { readonly [name: string]: PlayerKey | PlayerKeyAction | undefined }
 
-/** The keys of LpVideoPlayer where they mean the same. `jump` is the ten digits, on or off. */
 export const PLAYER_HOTKEYS: Record<PlayerHotkey, PlayerKey> = {
-  toggle: ["Space", "K"],
-  back: "Left",
-  forward: "Right",
-  rewind: "J",
-  skip: "L",
-  previous: ["Shift+Left", "Shift+P"],
-  next: ["Shift+Right", "Shift+N"],
+  ...MEDIA_KEYS,
+  // Shift frees the arrow from the page where the keys work from anywhere.
   volumeUp: ["Up", "Shift+Up"],
   volumeDown: ["Down", "Shift+Down"],
-  mute: "M",
+  previous: ["Shift+Left", "Shift+P"],
+  next: ["Shift+Right", "Shift+N"],
   shuffle: "S",
   repeat: "R",
   queue: "Q",
   lyrics: "T",
-  full: "F",
-  jump: "0-9",
   help: "?",
 }
 

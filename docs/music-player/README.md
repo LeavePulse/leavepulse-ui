@@ -32,10 +32,35 @@ lyrics. Everything talks to one `useAudioPlayer()`, so no component needs wiring
 
 Internal: `playerQueue.ts` (pure queue and lyrics logic), `playerEngine.ts` (the sound), `PlayerGlyph`, `PlayerTitle`,
 `PlayingBars`, `PlayerSheet` (the full view growing out of the bar), `PlayerChoice` (the looks of the speed and repeat), `PlayerOpens`
-and `PlayerPane` (the queue, lyrics and chapters in a popup, a drawer or beside the cover), `VolumeColumn`,
+and `PlayerPane` (the queue, lyrics and chapters in a popup, a drawer or beside the cover),
 `playerParts.ts` (the scope every slot gets), `playerMenus.ts`, `usePlayerWheel.ts`, `playerProp.ts` (labels).
 
-Changed in the kit: `VideoVolume` accepts any object with volume and mute and has a `look`, which `LpVideoPlayer` gives as `volumeLook`
+## What it shares with the rest of the kit
+
+One implementation each; the player's component is the thin one that knows the player.
+
+| Part | Lives in | Used by |
+| --- | --- | --- |
+| The seek bar: pointer, keys, wheel, right to left, buffered, marks, hint, the glide of a jump | `LpSlider variant="seek"` (`SliderStrip`, `useStrip`, `useGlide`) | `LpPlayerSeek`, `LpVideoPlayer`; `LpWaveform` takes the hand part |
+| The volume and its four looks | `VideoVolume` on `LpSlider`, standing up in the popup | `LpPlayerVolume`, `LpVideoPlayer`, `LpVideoTrim` |
+| The keys of any player | `mediaKeys.ts` | `usePlayerHotkeys`, `LpVideoPlayer`, each adding its own |
+| The speed menu and its steps | `speed.ts` | `PlayerChoice`, `LpVideoPlayer` |
+| Reordering by keys and by the menu | `reorderKeys.ts` | `LpTrackList`, `LpSortableList` |
+| History, focus, the layer, the rule of letting go | the kit's dialogs and `shouldDismiss` | `PlayerSheet`, whose own part is only the cover's flight |
+
+Why each public name is not something the kit had:
+
+| Name | Nearest | What that one cannot do |
+| --- | --- | --- |
+| `LpPlayerSeek` | `LpSlider` | It is one, given the player's time, chapters and menu, so an app wires nothing |
+| `LpPlayerVolume` | `LpVideoPlayer`'s volume | The same component, given the player |
+| `LpPlayerButton`, `LpPlayerControls` | `LpButton`, `LpButtonGroup` | The state, the name and the key of a player's action; a list of them with yours between |
+| `LpTrackList` | `LpSortableList`, `LpObjectRow` | It draws `LpObjectRow`s, thousands of them, and knows which one plays |
+| `LpChapterList` | `LpTimeline` | Presses, and the progress inside the current one |
+| `LpCover` | `LpAvatar`, `VideoThumb` | An avatar is a person: initials, a circle, a hard swap. A cover fades from the old picture to the new without passing through the stand-in, whose tint comes from the name. Useful for any artwork: books, games, albums |
+| `LpNowPlaying`, `LpPlayerBar`, `LpLyrics` | none | |
+
+Changed in the kit: `LpSlider` got `variant="seek"` and `orientation="vertical"`; `VideoVolume` accepts any object with volume and mute and has a `look`, which `LpVideoPlayer` gives as `volumeLook`
 (the same `slide` by default); `useWheelValue` got `vertical`, off by default; in
 `useDragDrop` the dragged copy is `inert`, because a row wrapped in a context menu made its copy take the pointer and
 the drop found no zone. `LpObjectRow` got `menuTouch` (default true): off, a long press
@@ -226,6 +251,9 @@ Checked by `tests/browser/player.pw.ts`, the riskiest pairs rather than every on
 - **Shuffle reorders only what has not played** and nothing repeats within a round; turning it off restores the order.
 - **A broken track is passed over**; a full round of failures stops instead of spinning. Offline waits for the network.
 - **A refused autoplay is its own status**: the button shows play and the line says to press it.
+- **A jump glides, the running does not.** After a press on a line, a key or a new track the fill and the thumb spring over
+  and the clocks roll; the sound and what a screen reader is told are there at once. Under a finger nothing is late, a second
+  jump takes over on the way, and reduced motion skips it.
 - **Dragging the seek bar seeks once, on release.** Time redraws only when the thumb moves half a pixel or the second
   changes; there is no permanent animation frame.
 - **Lyrics never fight the person.** A wheel, a touch or a scroll key stops the following; a button, a line press or a
@@ -260,7 +288,7 @@ Checked by `tests/browser/player.pw.ts`, the riskiest pairs rather than every on
 | Artwork behind the full view by default | Unreadable text on some covers | `#background` |
 | The wave by default | Needs `levels`, which an app has to compute once | `look="wave"`, `audioLevels` |
 | Lyrics returning by a timer | Pulls the text from under someone reading | |
-| `LpSortableList` for tracks | Not virtual; 2,000 rows would all be drawn | |
+| `LpSortableList` for tracks | Not virtual; 2,000 rows would all be drawn. The reordering itself is shared | |
 | A separate queue component | It is the same list: `queue` | |
 | Keys from anywhere by default | Takes Space from the page | `hotkeys` |
 | A side drawer for the queue on a desktop | Covers the page for a glance at what is next | `{ action: "queue", look: "side" }` |

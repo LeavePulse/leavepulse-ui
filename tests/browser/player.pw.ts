@@ -548,3 +548,36 @@ test("no page of the preview's music section shows an error in place of its exam
   }
   expect(errors).toEqual([])
 })
+
+test("a jump in the track moves the bar over, not in one frame, while a drag is right under the finger", async ({ page }) => {
+  await open(page, "part=full&view=lyrics")
+  const steps = await page.evaluate(async () => {
+    const fill = document.querySelector<HTMLElement>("[data-lp-player-seek] [data-part=progress]")!
+    const player = (window as never as { player: { seek: (at: number) => void; duration: { value: number } } }).player
+    const from = Number.parseFloat(fill.style.width)
+    player.seek(player.duration.value * 0.9)
+    const out: number[] = []
+    for (let i = 0; i < 60; i++) {
+      await new Promise(requestAnimationFrame)
+      out.push(Number.parseFloat(fill.style.width))
+    }
+    return { from, out, now: document.querySelector("[data-lp-player-seek] [role=slider]")!.getAttribute("aria-valuenow"), full: player.duration.value }
+  })
+  expect(steps.out.filter((at) => at > steps.from + 3 && at < 87).length).toBeGreaterThan(2)
+  expect(steps.out.at(-1)).toBeCloseTo(90, 0)
+  expect(Number(steps.now)).toBeCloseTo(steps.full * 0.9, -1)
+  const seek = page.getByRole("slider", { name: "Seek" }).first()
+  const box = (await seek.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.55, box.y + box.height / 2)
+  await page.waitForTimeout(600)
+  const lag = await seek.evaluate(async (el) => {
+    const { left, width, top } = el.getBoundingClientRect()
+    el.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: left + width * 0.2, clientY: top + 5, bubbles: true }))
+    await new Promise(requestAnimationFrame)
+    return Number.parseFloat(el.querySelector<HTMLElement>("[data-part=progress]")!.style.width)
+  })
+  expect(lag).toBeCloseTo(20, 0)
+  await page.mouse.up()
+})

@@ -51,7 +51,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
-import { useReorderKeys } from "../composables/reorderKeys"
+import { reorderItems, useReorderKeys } from "../composables/reorderKeys"
 import { computed, nextTick, ref, useId } from "vue"
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
@@ -167,17 +167,11 @@ const onGripBlur = (item: T) => grip.onBlur(keyOf(item))
  */
 function rowMenu(item: T): ContextMenuItemDef[] {
   const index = model.value.indexOf(item)
-  const last = model.value.length - 1
-  const go = (to: number) => () => {
+  const { moveTop, moveUp, moveDown, moveBottom, moved } = labels.value
+  const moves = reorderItems({ top: moveTop, up: moveUp, down: moveDown, bottom: moveBottom }, index, model.value.length - 1, (to) => {
     moveTo(index, to, true)
-    say(labels.value.moved, item, to)
-  }
-  const moves: ContextMenuItemDef[] = [
-    { label: labels.value.moveTop, icon: "lucide:arrow-up-to-line", disabled: index === 0, onSelect: go(0) },
-    { label: labels.value.moveUp, icon: "lucide:arrow-up", disabled: index === 0, onSelect: go(index - 1) },
-    { label: labels.value.moveDown, icon: "lucide:arrow-down", disabled: index === last, onSelect: go(index + 1) },
-    { label: labels.value.moveBottom, icon: "lucide:arrow-down-to-line", disabled: index === last, onSelect: go(last) },
-  ]
+    say(moved, item, to)
+  })
   const own = props.itemMenu?.(item) ?? []
   return own.length ? [...moves, { ...own[0]!, separatorBefore: true }, ...own.slice(1)] : moves
 }

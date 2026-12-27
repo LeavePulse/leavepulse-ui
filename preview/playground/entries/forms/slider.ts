@@ -5,9 +5,9 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Slider",
   description:
-    "Single-value slider, min/max/step. Arrows, Page keys, Home and End move it.\n\n- `variant`: `rail` (a thumb on a track), `field` (the whole row is the knob; the thumb line fades while it would run under the name or the reading) or `wake` (a thumbless row of 36 bars: the bars swept over rise with the speed of the sweep, up to 2.6x, and sink back together, so the wave is tallest at the hand).\n- `valuePill`: the value rises out of the knob while hovered, focused or dragged and trails it on a softer spring, leaning into the move; `lag` 0..100 sets how far behind.\n- `rubber`: drag past either end and the track stretches with diminishing returns, then springs back with a small overshoot.\n- `ui` reshapes any part: the last row is the `field` variant turned into a fat pill (`root`, `fill`, `label`, `reading`, `thumb`).\n- Wheel: while focused a mouse notch steps it (rolling down is more); a sideways touchpad swipe or Shift + wheel moves it on hover too. A wheel it cannot use scrolls the page.",
+    "Single-value slider, min/max/step. Arrows, Page keys, Home and End move it.\n\n- `variant`: `rail` (a thumb on a track), `field` (the whole row is the knob; the thumb line fades while it would run under the name or the reading) or `wake` (a thumbless row of 36 bars: the bars swept over rise with the speed of the sweep, up to 2.6x, and sink back together, so the wave is tallest at the hand).\n- `variant=\"seek\"`: a place in something long, a track or a recording. The place under the pointer is told over the line, `buffered` and `marks` show what has loaded and where the parts begin, a jump springs over, and `:live=\"false\"` gives the value once, at the release.\n- `orientation=\"vertical\"` stands the rail up, more at the top.\n- `valuePill`: the value rises out of the knob while hovered, focused or dragged and trails it on a softer spring, leaning into the move; `lag` 0..100 sets how far behind.\n- `rubber`: drag past either end and the track stretches with diminishing returns, then springs back with a small overshoot.\n- `ui` reshapes any part: the last row is the `field` variant turned into a fat pill (`root`, `fill`, `label`, `reading`, `thumb`).\n- Wheel: while focused a mouse notch steps it (rolling down is more); a sideways touchpad swipe or Shift + wheel moves it on hover too. A wheel it cannot use scrolls the page.",
   components: { LpSlider },
-  state: () => reactive({ value: 40, pill: 60, wake: 30, bend: 0.6, volume: 64, lag: 50, rubber: true }),
+  state: () => reactive({ value: 40, pill: 60, wake: 30, bend: 0.6, volume: 64, place: 74, level: 60, lag: 50, rubber: true, parts: [{ value: 0, label: "Intro" }, { value: 60, label: "Verse" }, { value: 150, label: "Outro" }], clock: (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` }),
   template: `<div class="flex w-72 flex-col gap-8 pt-6">
   <div>
     <LpSlider v-model="value" :min="0" :max="100" />
@@ -16,6 +16,8 @@ export default {
   <LpSlider v-model="pill" value-pill :lag="lag" :rubber="rubber" aria-label="With a value pill" />
   <LpSlider v-model="wake" variant="wake" value-pill :lag="lag" :rubber="rubber" aria-label="Wake" />
   <LpSlider v-model="bend" variant="field" label="Bend" :min="0" :max="1" :step="0.01" :rubber="rubber" />
+  <LpSlider v-model="place" variant="seek" :max="200" :step="5" :page-step="30" :buffered="140" :marks="parts" :format="clock" aria-label="Place in a recording" />
+  <LpSlider v-model="level" orientation="vertical" aria-label="Level" />
   <!-- The field row reshaped through \`ui\` alone: a fat pill, the fill in the brand tone, the words bold inside. -->
   <LpSlider
     v-model="volume"

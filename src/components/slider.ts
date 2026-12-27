@@ -15,6 +15,10 @@ import { isHTMLElement, nodeWindow } from "../composables/realm"
 export const SLIDER_GLIDE =
   "[&_[style*=left]]:transition-[left,right] [&_[style*=left]]:duration-(--duration-medium) [&_[style*=left]]:ease-(--ease-emphasized) data-[dragging]:[&_[style*=left]]:transition-none motion-reduce:[&_[style*=left]]:transition-none"
 
+/** The same for a rail that stands up, which reka places by `bottom` and `top`. */
+export const SLIDER_GLIDE_UP =
+  "[&_[style*=bottom]]:transition-[bottom,top] [&_[style*=bottom]]:duration-(--duration-medium) [&_[style*=bottom]]:ease-(--ease-emphasized) data-[dragging]:[&_[style*=bottom]]:transition-none motion-reduce:[&_[style*=bottom]]:transition-none"
+
 /* How far past an end the track gives, px at most, and how soon it stiffens. */
 const RUBBER_MAX = 28
 const RUBBER_GIVE = 0.55
@@ -235,6 +239,8 @@ export function useSliderWheel(o: {
   minGap?: () => number
   disabled: () => boolean
   root: () => Element | null
+  /** It stands up: rolling up is more. */
+  upright?: () => boolean
   /** The new values, live. */
   set: (values: number[]) => void
   /** The values once a notch lands or a swipe rests. */
@@ -264,7 +270,8 @@ export function useSliderWheel(o: {
     enabled: () => !o.disabled(),
     page: () => o.root()?.clientWidth ?? 0,
     notchNeedsFocus: true,
-    notch(dir) {
+    notch(rolled) {
+      const dir = o.upright?.() ? -rolled : rolled
       const values = o.values()
       const [lo, hi] = bounds(index, values)
       const next = clamp(snap(values[index]! + dir * o.step()), lo, hi)
@@ -274,11 +281,11 @@ export function useSliderWheel(o: {
     },
     pixels(delta, axis) {
       const el = o.root()
-      const width = el?.clientWidth
+      const width = o.upright?.() ? el?.clientHeight : el?.clientWidth
       if (!el || !width) return false
       const values = o.values()
       const [lo, hi] = bounds(index, values)
-      const flip = axis === "x" && nodeWindow(el).getComputedStyle(el).direction === "rtl" ? -1 : 1
+      const flip = o.upright?.() && axis === "y" ? -1 : axis === "x" && nodeWindow(el).getComputedStyle(el).direction === "rtl" ? -1 : 1
       const from = drift ?? values[index]!
       const next = clamp(from + (flip * delta * (o.max() - o.min())) / width, lo, hi)
       if (next === from) return false

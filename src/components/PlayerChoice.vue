@@ -9,6 +9,7 @@ import LpSegmented from "./LpSegmented.vue"
 import { RATES, rateItems, repeatItems } from "./playerMenus"
 import { playerScope, type PlayerLook, type PlayerScope, type PlayerSlot } from "./playerParts"
 import type { PlayerLabels } from "./playerProp"
+import { nextSpeed } from "./speed"
 import SteadyText from "./SteadyText.vue"
 
 defineOptions({ inheritAttrs: false })
@@ -22,8 +23,7 @@ const inside = playerScope(player, { show: props.scope.show, close: () => void (
 
 /** The next speed up or down; round again for a press, never for the wheel. */
 function step(by: 1 | -1, round = false): boolean {
-  const rate = player.rate.value
-  const next = by > 0 ? RATES.find((one) => one > rate + 0.005) : [...RATES].reverse().find((one) => one < rate - 0.005)
+  const next = nextSpeed(RATES, player.rate.value, by)
   if (next === undefined && !round) return false
   player.setRate(next ?? RATES[0])
   return true

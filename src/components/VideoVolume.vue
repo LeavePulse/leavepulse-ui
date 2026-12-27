@@ -21,10 +21,10 @@ import { turnVolume, useTurn } from "../composables/usePlayerWheel"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpSlider from "./LpSlider.vue"
+import SteadyText from "./SteadyText.vue"
 import { ICON_SWAP, OVERLAY_BUTTON, OVERLAY_SLIDER } from "./videoMotion"
 
 const LpPopover = defineAsyncComponent(() => import("./LpPopover.vue"))
-const VolumeColumn = defineAsyncComponent(() => import("./VolumeColumn.vue"))
 
 const props = withDefaults(
   defineProps<{
@@ -61,6 +61,8 @@ const icon = computed(() => (level.value === 0 ? "lucide:volume-x" : level.value
 const name = computed(() => (props.media.muted.value ? props.labels.unmute : props.labels.mute))
 const kitTurn = useTurn((steps) => turnVolume(props.media, steps * 0.05), () => !props.disabled)
 const onWheel = (event: WheelEvent) => (typeof props.wheel === "function" ? props.wheel(event) : (props.wheel ?? props.look !== "slide") && kitTurn(event))
+
+const percent = (value: number) => `${Math.round(value)}%`
 
 const root = ref<HTMLElement | null>(null)
 const open = ref(false)
@@ -99,6 +101,8 @@ function onKey(event: KeyboardEvent) {
   const by = ({ ArrowUp: 0.05, ArrowDown: -0.05 } as Record<string, number>)[event.key]
   if (!by || props.look !== "popover" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
   event.preventDefault()
+  // The slider's own step is finer, for the pointer.
+  event.stopPropagation()
   turnVolume(props.media, by)
   set(true)
 }
@@ -154,7 +158,20 @@ defineExpose({ close })
       @wheel="onWheel"
     >
       <slot name="panel" :close="close">
-        <VolumeColumn :value="level" :label="labels.volume" @change="media.setVolume" @hold="hold" />
+        <div class="flex flex-col items-center gap-2 select-none" @keydown.capture="onKey">
+          <SteadyText class="text-xs font-medium tabular-nums text-ink" :text="percent(level * 100)" widest="100%" aria-hidden="true" />
+          <LpSlider
+            orientation="vertical"
+            class="w-10 py-2 any-pointer-coarse:w-12"
+            :model-value="Math.round(level * 100)"
+            :format="percent"
+            :wheel="false"
+            :menu="false"
+            :aria-label="labels.volume"
+            @update:model-value="(v: number) => media.setVolume(v / 100)"
+            @hold="hold"
+          />
+        </div>
         <LpButton v-if="byTouch" variant="muted" square class="mx-auto mt-1 size-11 rounded-pill" :aria-label="name" :aria-pressed="media.muted.value" @click="media.setMuted(!media.muted.value)"><LpIcon :name="icon" :size="18" /></LpButton>
       </slot>
     </LpPopover>
@@ -173,6 +190,7 @@ defineExpose({ close })
         :max="100"
         :step="5"
         :disabled="disabled"
+        :wheel="look === 'slide'"
         :aria-label="labels.volume"
         :ui="overlay ? OVERLAY_SLIDER : undefined"
         @update:model-value="(v: number) => media.setVolume(v / 100)"

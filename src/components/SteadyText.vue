@@ -8,14 +8,15 @@
  * layout under it up and down with it.
  *
  * `widest` is the longest the text can be, its digits as zeros: with
- * tabular figures every digit is as wide as a zero.
+ * tabular figures every digit is as wide as a zero. The slot is for text that
+ * moves as it changes, an LpRollingText.
  */
-defineProps<{ text: string; widest: string }>()
+defineProps<{ text?: string; widest: string }>()
 </script>
 
 <template>
   <span class="inline-grid whitespace-nowrap tabular-nums">
     <span aria-hidden="true" class="invisible col-start-1 row-start-1">{{ widest }}</span>
-    <span class="col-start-1 row-start-1">{{ text }}</span>
+    <span class="col-start-1 row-start-1"><slot>{{ text }}</slot></span>
   </span>
 </template>

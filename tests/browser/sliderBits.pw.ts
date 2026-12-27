@@ -184,3 +184,80 @@ test("island: under reduced motion it lands at once", async ({ page }) => {
   await page.waitForTimeout(50)
   expect(await island.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(256)
 })
+
+test("seek: goes anywhere under the pointer, steps by keys, names the part, and tells the hand", async ({ page }) => {
+  const seek = page.getByRole("slider", { name: "Place" })
+  const box = (await seek.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2)
+  await expect(seek.locator("[data-part=hint]")).toHaveText("90 Middle")
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(seek).toHaveAttribute("aria-valuenow", "90")
+  await expect(page.getByTestId("told")).toHaveText("[90 ]")
+  await seek.press("ArrowRight")
+  await expect(seek).toHaveAttribute("aria-valuenow", "95")
+  await seek.press("PageDown")
+  await expect(seek).toHaveAttribute("aria-valuenow", "65")
+  await expect(seek.locator("[data-part=buffered]")).toHaveCount(2)
+  await expect(seek.locator("[data-part=mark]")).toHaveCount(1)
+})
+
+test("seek: a jump from outside springs over while the value is there at once; a second one takes over on the way", async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const el = document.querySelector("[data-testid=seek]")!
+    const fill = el.querySelector<HTMLElement>("[data-part=fill]")!
+    const jump = [...document.querySelectorAll("button")].find((one) => one.textContent === "Jump")!
+    const out: { drawn: number; told: number }[] = []
+    const frames = async (count: number) => {
+      for (let i = 0; i < count; i++) {
+        await new Promise(requestAnimationFrame)
+        out.push({ drawn: Number.parseFloat(fill.style.width), told: Number(el.getAttribute("aria-valuenow")) })
+      }
+    }
+    jump.click()
+    await frames(6)
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }))
+    await frames(60)
+    return out
+  })
+  expect(seen[1]!.told).toBe(110)
+  expect(seen[1]!.drawn).toBeLessThan(60)
+  // No frame moves by more than a fraction of the way.
+  for (let i = 1; i < seen.length; i++) expect(Math.abs(seen[i]!.drawn - seen[i - 1]!.drawn)).toBeLessThan(35)
+  expect(seen.at(-1)).toEqual({ drawn: 0, told: 0 })
+})
+
+test("seek: under reduced motion a jump is simply there", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.getByRole("button", { name: "Jump" }).click()
+  const width = await page.getByTestId("seek").locator("[data-part=fill]").evaluate(async (el) => {
+    await new Promise(requestAnimationFrame)
+    return Number.parseFloat((el as HTMLElement).style.width)
+  })
+  expect(width).toBeGreaterThan(91)
+})
+
+test("seek: with live off the value waits for the release", async ({ page }) => {
+  const held = page.getByRole("slider", { name: "Held" })
+  const box = (await held.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2, { steps: 4 })
+  await expect(held).toHaveAttribute("aria-valuenow", "30")
+  await expect(page.getByTestId("held-value")).toHaveText("60")
+  await page.mouse.up()
+  await expect(page.getByTestId("held-value")).toHaveText("30")
+})
+
+test("a vertical rail has more at the top, by pointer and by keys", async ({ page }) => {
+  const root = page.getByTestId("up")
+  const thumb = page.getByRole("slider", { name: "Up" })
+  await expect(thumb).toHaveAttribute("aria-orientation", "vertical")
+  const box = (await root.boundingBox())!
+  expect(box.height).toBeGreaterThan(box.width)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.1)
+  expect(Number(await thumb.getAttribute("aria-valuenow"))).toBeGreaterThan(85)
+  await thumb.press("ArrowDown")
+  await thumb.press("Home")
+  await expect(thumb).toHaveAttribute("aria-valuenow", "0")
+})
