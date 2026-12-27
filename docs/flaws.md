@@ -47,6 +47,24 @@ entry is deleted, not ticked: the commit says what changed.
   and `unknown` with a label of their own.
 - **LpAvatar takes no `name`.** The initials have to be worked out by the app and
   passed as `fallback`, and the name again as `alt`.
+- **LpChart keeps the screen's width on paper.** It does not measure itself again
+  for the sheet, so a chart wider than the paper is cut and a narrow one leaves
+  the rest empty. Seen in a mockup of a printed page.
+- **LpPage lays blocks over each other in print.** Seen in a mockup of a printed
+  page; the cause is not found yet.
+- **LpDataList has no icon on an item.** A `label-<key>` slot per row does it by
+  hand. The same goes for a plain list with a heading over it: there is no
+  component between LpDataList and LpResultList.
+- **LpStickyScroll fades a waiting step to 40 % and `ui` cannot change it.** The
+  opacity is a class beside the part's own, not in it (`LpStickyScroll.vue`), so
+  long text on a site falls below a readable contrast.
+- **LpQuota rounds fractions and always says what is left.** From 10 up
+  `formatAmount` drops the fraction (12.5 reads "13"); a `unit` function is the
+  way round it. The line under the bar has no switch.
+- **LpSection has no size for a site.** `xl` is `text-xl`, a panel's heading; a
+  landing page's section needs one or two steps above it.
+- **No numbered steps without a state.** LpStepper always has a current step. "How
+  it works, 1 2 3" on a site is drawn by hand.
 
 ## Ideas
 
