@@ -5678,7 +5678,7 @@
     "name": "label",
     "type": "string | undefined",
     "required": false,
-    "description": "Visible text beside the icon. Without it the button is a square icon\nbutton and the tip names it."
+    "description": "Visible text beside the icon. Without it the button is a square icon\nbutton and the tip names it; with it the tip only says how the copy went."
    },
    {
     "name": "toast",

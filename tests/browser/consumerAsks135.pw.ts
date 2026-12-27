@@ -419,3 +419,76 @@ test("modal as a sheet on a phone is as tall as its content, the footer's button
   await expect.poll(async () => (await sheet.boundingBox())!.height).toBeGreaterThan(PHONE.height * 0.9)
   await expect(page.locator("[data-test=next]")).toBeInViewport({ ratio: 1 })
 })
+
+type Asks = { asks: { step: { value: number }; setSystem: (first: boolean) => void } }
+
+for (const [name, extra] of [["", ""], [", a step", "&slide"], [", motion off", "&still"], [", content drawn a moment later", "&late=30"]] as const)
+  test(`swap${name}: a scrolled page keeps its place when the content changes`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 })
+    await open(page, "swap", extra)
+    await page.evaluate(() => window.scrollTo(0, 600))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600)
+    const lowest = await page.evaluate(async () => {
+      let low = window.scrollY
+      ;(window as unknown as Asks).asks.step.value = 2
+      const end = performance.now() + 900
+      while (performance.now() < end) {
+        await new Promise((done) => requestAnimationFrame(done))
+        low = Math.min(low, window.scrollY)
+      }
+      return low
+    })
+    await expect(page.getByText("Section 2")).toBeVisible()
+    expect(lowest).toBe(600)
+  })
+
+test("swap: shorter content takes a scrolled page along with the easing box, not in one jump", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 })
+  await open(page, "swap", "&shrink")
+  await page.evaluate(() => window.scrollTo(0, 9999))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(700)
+  const seen = await page.evaluate(async () => {
+    const at = new Set<number>()
+    ;(window as unknown as Asks).asks.step.value = 2
+    const end = performance.now() + 900
+    while (performance.now() < end) {
+      await new Promise((done) => requestAnimationFrame(done))
+      at.add(Math.round(window.scrollY))
+    }
+    return [...at]
+  })
+  expect(seen.length).toBeGreaterThan(3)
+  await expect(page.getByText("Section 2")).toBeVisible()
+})
+
+test("setSystem with the theme the page already wears plays no reveal, a real change does", async ({ page, browserName }) => {
+  test.skip(browserName === "firefox", "older Firefox has no view transitions")
+  await page.addInitScript(() => {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+    const real = doc.startViewTransition?.bind(doc)
+    if (!real) return
+    doc.startViewTransition = (cb) => {
+      document.documentElement.dataset.reveals = String(Number(document.documentElement.dataset.reveals ?? 0) + 1)
+      return real(cb)
+    }
+  })
+  await page.emulateMedia({ colorScheme: "dark" })
+  await open(page, "theme")
+  const set = (first: boolean) => page.evaluate((v) => (window as unknown as Asks).asks.setSystem(v), first)
+  const reveals = () => page.evaluate(() => Number(document.documentElement.dataset.reveals ?? 0))
+  await set(true)
+  expect(await reveals()).toBe(0)
+  await set(false)
+  expect(await reveals()).toBe(1)
+})
+
+test("copy button: with a label of its own it raises no tip that repeats it", async ({ page }) => {
+  await open(page, "theme")
+  await page.getByRole("button", { name: "Copy", exact: true }).hover()
+  await expect(page.locator("[data-lp-tooltip]")).toHaveCount(1)
+  await page.mouse.move(700, 600)
+  await expect(page.locator("[data-lp-tooltip]")).toHaveCount(0)
+  await page.getByRole("button", { name: "Copy the key" }).hover()
+  await page.waitForTimeout(700)
+  await expect(page.locator("[data-lp-tooltip]")).toHaveCount(0)
+})

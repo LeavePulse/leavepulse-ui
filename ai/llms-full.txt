@@ -2829,7 +2829,7 @@ Props:
 - size?: "md" | "sm" | "lg" | "xs" = "sm" — LpButton's sizes, so it sits in a toolbar of buttons at the same height.
 - iconSize?: number — Glyph size in px, for a toolbar whose other icons are drawn at their own size (the lightbox's 18px row). Defaults to what suits `size`.
 - variant?: "action" | "soft" | "muted" | "outline" | "solid" | "ghost" = "ghost" — LpButton's look. `ghost` by default: a copy button is a helper beside something, not a call to action.
-- label?: string — Visible text beside the icon. Without it the button is a square icon button and the tip names it.
+- label?: string — Visible text beside the icon. Without it the button is a square icon button and the tip names it; with it the tip only says how the copy went.
 - toast?: string | false = false — A toast on success too, for a copy whose button is about to leave the screen (a menu, a closing dialog).
 - copied?: boolean — Show the tick now, for a copy made some other way: a Ctrl+C shortcut on the row, a "Copy" item in its menu. The button then confirms it too, so there is one place that says the clipboard holds this value.
 - disabled?: boolean

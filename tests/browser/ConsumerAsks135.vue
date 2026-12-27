@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import {
-  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpCommandPalette, LpDrawer, LpFilterBar, LpLightbox, LpModal, LpFormField, LpObjectRow, LpOtpInput, LpObjectRowGroup, LpPersonRow,
-  LpPipeline, LpRadio, LpRadioGroup, LpSection, LpSegmented, LpStepper, LpStickyScroll, LpTable, LpTabs, provideLpConfig, type FilterBarValue,
+  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpCommandPalette, LpCopyButton, LpDrawer, LpFilterBar, LpLightbox, LpModal, LpFormField, LpObjectRow, LpOtpInput, LpObjectRowGroup, LpPersonRow,
+  LpPipeline, LpRadio, LpRadioGroup, LpSection, LpSegmented, LpStepper, LpStickyScroll, LpSwap, LpTable, LpTabs, provideLpConfig, useTheme, type FilterBarValue,
 } from "../../src"
 import { graphiteLook } from "../../src/look-graphite"
 
@@ -26,6 +26,13 @@ const current = ref(1)
 
 const modal = ref(params.has("open"))
 const step = ref(1)
+const late = params.get("late")
+const filled = ref(true)
+watch(step, () => {
+  if (late === null) return
+  filled.value = false
+  setTimeout(() => (filled.value = true), 160 + Number(late))
+}, { flush: "sync" })
 const lines = computed(() => (step.value === 3 ? 1 : 30))
 
 const columns = [
@@ -69,7 +76,7 @@ const over = params.get("over")
 const side = (params.get("side") ?? "bottom") as "bottom" | "right" | "top" | "left"
 if (part === "window") document.documentElement.style.setProperty("--lp-window-top", params.get("bar") ?? "40px")
 const headerHeight = ref<string | number | undefined>(params.get("header") ?? undefined)
-Object.assign(window, { asks: { headerHeight, step, current } })
+Object.assign(window, { asks: { headerHeight, step, current, setSystem: (first: boolean) => useTheme().setSystem(first ? { light, dark } : { light: dark, dark: light }) } })
 </script>
 
 <template>
@@ -137,6 +144,17 @@ Object.assign(window, { asks: { headerHeight, step, current } })
       <LpOtpInput label="Code from the app" hint="It changes every 30 seconds" required />
       <LpFormField label="Backup code"><LpOtpInput alphanumeric :length="8" /></LpFormField>
       <LpOtpInput aria-label="Unseen name" />
+    </template>
+
+    <template v-if="part === 'theme'">
+      <LpCopyButton value="x" label="Copy the key" />
+      <LpCopyButton value="y" />
+    </template>
+
+    <template v-if="part === 'swap'">
+      <div class="h-[500px]">Above</div>
+      <LpSwap :swap-key="step" :direction="params.has('slide') ? 'forward' : 'none'" :disabled="params.has('still')"><div class="bg-surface-soft" :style="{ height: !filled ? '0px' : params.has('shrink') && step === 2 ? '150px' : '700px' }">Section {{ step }}</div></LpSwap>
+      <p>Below</p>
     </template>
 
     <template v-if="part === 'window'">
