@@ -378,7 +378,8 @@ function floorStyle(opt: SegmentedOption) {
 /* The segment that is on stays in view when the row scrolls: on a pick (eased) and on a resize (at once). */
 function revealOn(smooth: boolean) {
   const value = props.modelValue
-  if (typeof value !== "string" || !strip.value?.overflowing) return
+  // Asked for even while everything fits: the strip keeps it in view if a web font widens the row later.
+  if (typeof value !== "string" || !strip.value) return
   strip.value.reveal(strip.value.scroller?.querySelector(`[data-pill-key="${CSS.escape(value)}"]`), { smooth })
 }
 watch(() => props.modelValue, () => void nextTick(() => revealOn(true)))

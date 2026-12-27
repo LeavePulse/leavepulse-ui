@@ -27,6 +27,9 @@ import { useGesture } from "./useGesture"
  * - The focused item is kept in view, scrolling the row and nothing else
  *   (scrollIntoView would move every scrollable ancestor too).
  * - Touch keeps the browser's own scrolling and scroll snap.
+ * - What was last brought into view stays there when a web font arrives and
+ *   widens the items, which resizes nothing that is observed. Not once the
+ *   person has scrolled the row themselves.
  *
  * `atStart`/`atEnd`/`overflowing` drive the edge fades and the buttons.
  */
@@ -86,6 +89,9 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
   let goal: number | null = null
   let restoreBehavior: (() => void) | null = null
   let restoreSnap: (() => void) | null = null
+  /* What `reveal` last brought into view, until the person scrolls. */
+  let kept: { item: Element; block: "nearest" | "center" } | null = null
+  const letGo = () => (kept = null)
 
   /* Where a snapping row can come to rest: each snapping item's place, within the row's reach. */
   function snapStops(box: HTMLElement): number[] {
@@ -180,6 +186,7 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
   function scrollBy(px: number) {
     const box = el()
     if (!box) return
+    letGo()
     const from = goal ?? box.scrollLeft
     if (snaps(box) || restoreSnap) {
       const stop = snapFor(box, from, px)
@@ -199,6 +206,7 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
     const box = el()
     if (!box || !item || !box.contains(item)) return
     stopEase()
+    kept = { item, block }
     const behavior = smooth && !prefersReducedMotion(nodeWindow(box)) ? "smooth" : "auto"
     scrollToElement(item, { axis: "x", container: box, margin: options.focusMargin ?? 24, behavior, block })
   }
@@ -206,7 +214,10 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
   function onWheel(e: WheelEvent) {
     const box = el()
     if (!box || toValue(options.wheel) === false || e.ctrlKey || e.defaultPrevented) return
-    if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return
+    if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) {
+      letGo()
+      return
+    }
     const max = maxScroll(box)
     if (max <= 1) return
     const px = wheelPixels(e.shiftKey ? e.deltaX || e.deltaY : e.deltaY, e.deltaMode, box.clientWidth)
@@ -216,6 +227,7 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
     const notch = e.deltaMode !== 0 || Math.abs(px) >= 50
     if (notch) scrollBy(px)
     else {
+      letGo()
       stopEase()
       box.scrollLeft += px
     }
@@ -277,7 +289,19 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
       })
       observeAll()
       mutations.observe(box, { childList: true })
+      let waiting = 0
+      const onFonts = () => {
+        win.cancelAnimationFrame(waiting)
+        // A frame later: the row's owner may set widths of its own from the new font first.
+        waiting = win.requestAnimationFrame(() => {
+          measure()
+          if (kept) reveal(kept.item, { smooth: false, block: kept.block })
+        })
+      }
+      const { fonts } = win.document
+      fonts?.addEventListener("loadingdone", onFonts)
       box.addEventListener("scroll", measure, { passive: true })
+      box.addEventListener("pointerdown", letGo, { passive: true })
       box.addEventListener("pointerenter", measure)
       box.addEventListener("transitionend", measure)
       box.addEventListener("animationend", measure)
@@ -288,7 +312,10 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
       onCleanup(() => {
         resize.disconnect()
         mutations.disconnect()
+        win.cancelAnimationFrame(waiting)
+        fonts?.removeEventListener("loadingdone", onFonts)
         box.removeEventListener("scroll", measure)
+        box.removeEventListener("pointerdown", letGo)
         box.removeEventListener("pointerenter", measure)
         box.removeEventListener("transitionend", measure)
         box.removeEventListener("animationend", measure)
