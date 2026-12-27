@@ -204,3 +204,113 @@ test("stepper: what is read after a step's name is a label", async ({ page }) =>
   await expect(own.nth(0)).toContainText("(ready)")
   await expect(own.nth(1)).toContainText("(you are here)")
 })
+
+for (const group of ["manual", "children", "rows"])
+  test(`activation-mode="manual", ${group}: arrows only move the focus, Space and Enter pick`, async ({ page }) => {
+    await open(page, "choice")
+    const radios = page.locator(`[data-test=${group}]`).getByRole("radio")
+    const last = (await radios.count()) - 1
+    await radios.first().focus()
+    // Held down for a while and tapped: neither picks.
+    await page.keyboard.down("ArrowDown")
+    await expect(radios.nth(1)).toBeFocused()
+    await page.waitForTimeout(80)
+    await page.keyboard.up("ArrowDown")
+    await expect(radios.first()).toBeChecked()
+    await page.keyboard.press("ArrowDown")
+    await expect(radios.nth(last)).toBeFocused()
+    await page.waitForTimeout(50)
+    await expect(radios.first()).toBeChecked()
+    await page.keyboard.press("Space")
+    await expect(radios.nth(last)).toBeChecked()
+    await page.keyboard.press("ArrowUp")
+    await expect(radios.nth(1)).toBeFocused()
+    await expect(radios.nth(last)).toBeChecked()
+    await page.keyboard.press("Enter")
+    await expect(radios.nth(1)).toBeChecked()
+    await radios.first().click()
+    await expect(radios.first()).toBeChecked()
+    // One Tab stop, on the picked option again once the focus has left.
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("Tab")
+    await expect(page.locator(`[data-test=${group}] :focus`)).toHaveCount(0)
+    await page.keyboard.press("Shift+Tab")
+    await expect(radios.first()).toBeFocused()
+  })
+
+test("radio group: arrows pick without activation-mode", async ({ page }) => {
+  await open(page, "choice")
+  const radios = page.locator("[data-test=automatic]").getByRole("radio")
+  await radios.first().focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(radios.nth(1)).toBeChecked()
+})
+
+test("stepper in a narrow place: the current step has the room for its name", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await open(page, "wizard")
+  const labels = page.locator("[data-test=wizard] [data-part=label]")
+  const cut = (i: number) => labels.nth(i).evaluate((el) => el.scrollWidth - el.clientWidth)
+  const marks = () => page.locator("[data-test=wizard] [data-part=step]").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().right)))
+  await expect.poll(() => cut(1)).toBeLessThanOrEqual(0)
+  expect(Math.max(...(await marks()))).toBeLessThanOrEqual(PHONE.width - 16)
+  for (const at of [0, 3]) {
+    await page.evaluate((n) => ((window as unknown as { asks: { current: { value: number } } }).asks.current.value = n), at)
+    await expect.poll(() => cut(at)).toBeLessThanOrEqual(0)
+    await expect.poll(async () => Math.max(...(await marks()))).toBeLessThanOrEqual(PHONE.width - 16)
+  }
+  // No room even so: the name gives way, not the marks of the others.
+  await page.setViewportSize({ width: 250, height: 800 })
+  await page.evaluate(() => ((window as unknown as { asks: { current: { value: number } } }).asks.current.value = 1))
+  await expect.poll(() => cut(1)).toBeGreaterThan(0)
+  await expect.poll(async () => Math.max(...(await marks()))).toBeLessThanOrEqual(250 - 16)
+})
+
+test("modal as a sheet: its actions and its classes come along", async ({ page }) => {
+  for (const size of [PHONE, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size)
+    await open(page, "modal", "&open&dressed")
+    const sheet = page.locator("[data-lp-drawer]")
+    await expect(sheet).toHaveCount(size === PHONE ? 1 : 0)
+    const dialog = page.getByRole("dialog")
+    const action = dialog.locator("[data-part=actions] [data-test=action]")
+    await expect(action).toBeVisible()
+    await action.click()
+    const right = async (part: string) => (await dialog.locator(`[data-part=${part}]`).boundingBox())!.x
+    expect(await right("actions")).toBeGreaterThan(await right("title"))
+    expect(await right("close")).toBeGreaterThan(await right("actions"))
+    await expect(dialog.locator("[data-part=title]")).toHaveCSS("text-transform", "uppercase")
+    await expect(dialog.locator("[data-part=body]")).toHaveCSS("font-family", /mono/i)
+    await expect(dialog.locator("[data-part=footer]")).toHaveCSS("border-top-width", "1px")
+    await expect(dialog.locator("[data-part=footer]")).toHaveCSS("justify-content", "flex-start")
+  }
+  // The panel an app gives its modals describes the card, not the sheet.
+  await page.setViewportSize(PHONE)
+  await open(page, "modal", "&open&dressed")
+  await expect(page.locator("[data-lp-drawer]")).toHaveClass(/border-brand/)
+  await expect(page.locator("[data-lp-drawer]")).not.toHaveClass(/rounded-none/)
+})
+
+test("pipeline across on a phone: the row scrolls to its last step, and its edges say there is more", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await open(page, "steps")
+  const row = page.locator("[data-test=pipeline]")
+  const last = row.locator("[data-part=step]").last()
+  await expect(row).toHaveAttribute("data-lp-more-end", "")
+  await expect(row).not.toHaveAttribute("data-lp-more-start")
+  expect(await row.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)).toContain("gradient")
+  await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
+  await expect(last).toBeInViewport({ ratio: 0.99 })
+  await expect(row).not.toHaveAttribute("data-lp-more-end")
+  await expect(row).toHaveAttribute("data-lp-more-start", "")
+  // The keyboard brings a step in too, clear of the fade.
+  await row.evaluate((el) => el.scrollTo({ left: 0 }))
+  await row.locator("[data-part=step] > [data-part=text]").first().focus()
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Tab")
+  await expect(last.locator("> [data-part=text]")).toBeFocused()
+  await expect(last.locator("> [data-part=text]")).toBeInViewport({ ratio: 0.99 })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(row).not.toHaveAttribute("data-lp-more-end")
+  await expect(row).not.toHaveAttribute("data-lp-more-start")
+})

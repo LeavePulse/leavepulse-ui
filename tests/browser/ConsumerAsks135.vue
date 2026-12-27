@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import {
   applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpFilterBar, LpModal, LpObjectRow, LpObjectRowGroup, LpPersonRow,
-  LpPipeline, LpSection, LpSegmented, LpStepper, LpStickyScroll, LpTable, LpTabs, provideLpConfig, type FilterBarValue,
+  LpPipeline, LpRadio, LpRadioGroup, LpSection, LpSegmented, LpStepper, LpStickyScroll, LpTable, LpTabs, provideLpConfig, type FilterBarValue,
 } from "../../src"
 import { graphiteLook } from "../../src/look-graphite"
 
@@ -12,11 +12,17 @@ const look = params.get("look") === "graphite"
 const lit = params.get("mode") === "light"
 applyTheme(look ? (lit ? graphiteLight : graphite) : lit ? light : dark)
 if (look) provideLpConfig({ look: graphiteLook })
+if (part === "modal" && params.has("dressed")) provideLpConfig({ ui: { modal: { panel: "rounded-none", title: "uppercase", footer: "border-t" } } })
 
 const period = ref("week")
 const periods = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]
 const tab = ref("day")
 const presses = ref(0)
+
+const network = ref("lan")
+const loader = ref("a")
+const server = ref("a")
+const current = ref(1)
 
 const modal = ref(params.has("open"))
 const step = ref(1)
@@ -59,7 +65,7 @@ const tour = [
 ]
 const hue: Record<string, number> = { create: 200, mods: 150, invite: 30 }
 const headerHeight = ref<string | number | undefined>(params.get("header") ?? undefined)
-Object.assign(window, { asks: { headerHeight, step } })
+Object.assign(window, { asks: { headerHeight, step, current } })
 </script>
 
 <template>
@@ -98,7 +104,8 @@ Object.assign(window, { asks: { headerHeight, step } })
 
     <template v-if="part === 'modal'">
       <LpButton @click="modal = true">Open</LpButton>
-      <LpModal v-model:open="modal" title="Set up" drawer-below="sm" :scroll-key="step">
+      <LpModal v-model:open="modal" title="Set up" drawer-below="sm" :scroll-key="step" :ui="params.has('dressed') ? { footer: 'justify-start', body: 'font-mono', panel: 'border-brand' } : undefined">
+        <template v-if="params.has('dressed')" #actions><LpButton size="sm" variant="ghost" data-test="action" @click="presses++">Reset</LpButton></template>
         <p v-for="n in lines" :key="n" class="py-1">Step {{ step }}, line {{ n }}</p>
         <template #footer><LpButton data-test="next" @click="step = (step % 3) + 1">Next</LpButton></template>
       </LpModal>
@@ -126,6 +133,20 @@ Object.assign(window, { asks: { headerHeight, step } })
       <LpStepper :steps="[{ label: 'Account' }, { label: 'Plan' }, { label: 'Pay' }]" :current="1" data-test="stepper" />
       <LpStepper :steps="[{ label: 'Account' }, { label: 'Plan' }]" :current="1" :labels="{ completed: 'ready', current: 'you are here' }" data-test="stepper-own" />
       <LpPipeline :steps="steps" orientation="horizontal" data-test="pipeline" />
+    </template>
+
+    <template v-if="part === 'wizard'">
+      <LpStepper :steps="[{ label: 'Account' }, { label: 'Payment details' }, { label: 'Pay' }, { label: 'Done' }]" :current="current" data-test="wizard" />
+    </template>
+
+    <template v-if="part === 'choice'">
+      <LpRadioGroup v-model="network" activation-mode="manual" aria-label="Network" data-test="manual" :options="[{ value: 'lan', label: 'LAN' }, { value: 'vpn', label: 'VPN' }, { value: 'off', label: 'Off', disabled: true }, { value: 'web', label: 'Web' }]" />
+      <LpButton>Between</LpButton>
+      <LpRadioGroup v-model="loader" activation-mode="manual" aria-label="Loader" data-test="children"><LpRadio v-for="v in ['a', 'b', 'c']" :key="v" :value="v" :label="v" /></LpRadioGroup>
+      <LpButton>Between</LpButton>
+      <LpObjectRowGroup v-model="server" activation-mode="manual" label="Server" data-test="rows"><LpObjectRow v-for="v in ['a', 'b', 'c']" :key="v" :option="v" :title="`Server ${v}`" /></LpObjectRowGroup>
+      <LpButton>Between</LpButton>
+      <LpRadioGroup v-model="loader" aria-label="As before" data-test="automatic" :options="['a', 'b', 'c'].map((value) => ({ value, label: value }))" />
     </template>
 
     <template v-if="part === 'sticky'">

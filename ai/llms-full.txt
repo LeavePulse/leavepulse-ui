@@ -3499,13 +3499,13 @@ Props:
 - closable?: boolean = true — Show the close button in the header (the default).
 - initialFocus?: DialogInitialFocus = undefined — Where the keyboard lands when the drawer opens, by the kit's one window focus policy (see `DialogInitialFocus`): `"auto"` (default) puts a new, empty form on its first field, a form being edited or a view on the drawer itself (no ring; Tab goes to the first control), a declared primary action on that action. Never the close button.
 - enterSubmits?: boolean = true — Enter in a one-line field presses the primary action, Ctrl/Cmd+Enter presses it from anywhere in the drawer. On by default; a field opts out with `data-lp-no-enter-submit`.
-- ui?: Partial<Record<DrawerPart, string>> — Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer.
+- ui?: Partial<Record<DrawerPart, string>> — Classes for the drawer's parts: panel, handle, header, title, description, actions, close, body, footer.
 
 Events: update:open [value: boolean]
 
-Slots: #default; #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #footer { close: () => Promise<void>; }
+Slots: #default; #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #actions { close: () => Promise<void>; }; #footer { close: () => Promise<void>; }
 
-Parts (`ui` prop, lpConfig({ ui: { drawer } }), [data-part]): panel, handle, header, title, description, close, body, footer
+Parts (`ui` prop, lpConfig({ ui: { drawer } }), [data-part]): panel, handle, header, title, description, actions, close, body, footer
 
 Example (Drawer):
 ```vue
@@ -6584,7 +6584,7 @@ Props:
 
 Events: update:open [value: boolean]
 
-Slots: #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #default { close: () => Promise<void>; }; #footer { close: () => Promise<void>; }; #aside; #actions; #asideEnd
+Slots: #header { close: () => Promise<void>; titleComponent: __VLS_WithSlots$346<DefineComponent<DialogTitleProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogTitleProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; descriptionComponent: __VLS_WithSlots$350<DefineComponent<DialogDescriptionProps, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, Readonly<DialogDescriptionProps> & Readonly<{}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>, { default?: ((props: {}) => any) | undefined; }>; }; #title; #description; #actions; #default { close: () => Promise<void>; }; #footer { close: () => Promise<void>; }; #aside; #asideEnd
 
 Parts (`ui` prop, lpConfig({ ui: { modal } }), [data-part]): panel, header, title, description, actions, close, body, footer, aside
 
@@ -7185,7 +7185,8 @@ a job, a person to hand a case to, a plan. The group is a radio group and
 each row with an `option` one of its radios, so a screen reader hears "radio,
 2 of 5, checked", the list is one Tab stop, and Up and Down (Left and Right
 too, Home and End) move the choice from row to row, as a native radio group
-does. The picked row wears `selected`, in the rows' own `selectedLook`.
+does (`activation-mode="manual"` leaves the picking to Space and Enter).
+The picked row wears `selected`, in the rows' own `selectedLook`.
 
   <LpObjectRowGroup v-model="server" label="Server">
     <LpObjectRow v-for="s in servers" :key="s.id" :option="s.id" :title="s.name" :sub="s.region" selected-look="quiet" />
@@ -7199,6 +7200,7 @@ Props:
 - label?: string — What the choice is, for assistive tech ("Server"). A heading's id in `aria-labelledby` does as well.
 - disabled?: boolean = false — Nothing can be picked.
 - required?: boolean = false — A choice must be made: announced to assistive tech.
+- activationMode?: "automatic" | "manual" = "automatic" — What the arrow keys do. `automatic` picks the row they reach. `manual` only moves the focus, and Space or Enter picks: for a choice that costs something at once.
 
 Events: update:modelValue [value: string]
 
@@ -8882,6 +8884,7 @@ Props:
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key): the options as one-of items, Copy (the picked option's name), Reset to default. False leaves the browser's own menu. Words: scope "menu".
 - menuItems?: ContextMenuItemDef[] — The app's own items, below the group's.
 - defaultValue?: string — What the menu's "Reset to default" puts back.
+- activationMode?: "automatic" | "manual" = "automatic" — What the arrow keys do. `automatic` picks the option they reach, as native radios do. `manual` only moves the focus, and Space or Enter picks: for a choice that costs something at once (a network, a running mode). A click picks either way.
 
 Events: update:modelValue [value: string]
 

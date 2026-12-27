@@ -7037,7 +7037,7 @@
     "name": "ui",
     "type": "Partial<Record<DrawerPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer."
+    "description": "Classes for the drawer's parts: panel, handle, header, title, description, actions, close, body, footer."
    }
   ],
   "events": [
@@ -7064,6 +7064,10 @@
     "type": "{}"
    },
    {
+    "name": "actions",
+    "type": "{ close: () => Promise<void>; }"
+   },
+   {
     "name": "footer",
     "type": "{ close: () => Promise<void>; }"
    }
@@ -7076,6 +7080,7 @@
     "header",
     "title",
     "description",
+    "actions",
     "close",
     "body",
     "footer"
@@ -12619,6 +12624,10 @@
     "type": "{}"
    },
    {
+    "name": "actions",
+    "type": "{}"
+   },
+   {
     "name": "default",
     "type": "{ close: () => Promise<void>; }"
    },
@@ -12628,10 +12637,6 @@
    },
    {
     "name": "aside",
-    "type": "{}"
-   },
-   {
-    "name": "actions",
     "type": "{}"
    },
    {
@@ -13796,6 +13801,17 @@
     "required": false,
     "default": "false",
     "description": "A choice must be made: announced to assistive tech."
+   },
+   {
+    "name": "activationMode",
+    "type": "\"automatic\" | \"manual\" | undefined",
+    "required": false,
+    "default": "\"automatic\"",
+    "description": "What the arrow keys do. `automatic` picks the row they reach. `manual`\nonly moves the focus, and Space or Enter picks: for a choice that costs\nsomething at once.",
+    "choices": [
+     "automatic",
+     "manual"
+    ]
    }
   ],
   "events": [
@@ -16359,6 +16375,17 @@
     "type": "string | undefined",
     "required": false,
     "description": "What the menu's \"Reset to default\" puts back."
+   },
+   {
+    "name": "activationMode",
+    "type": "\"automatic\" | \"manual\" | undefined",
+    "required": false,
+    "default": "\"automatic\"",
+    "description": "What the arrow keys do. `automatic` picks the option they reach, as native\nradios do. `manual` only moves the focus, and Space or Enter picks: for a\nchoice that costs something at once (a network, a running mode). A click\npicks either way.",
+    "choices": [
+     "automatic",
+     "manual"
+    ]
    }
   ],
   "events": [
