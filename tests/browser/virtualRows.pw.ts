@@ -87,6 +87,20 @@ test("a list with no scroller of its own windows over the page", async ({ page }
   expect(await list.locator(ROW).count()).toBeLessThan(60)
 })
 
+/* `mouse.wheel` resolves before the steps are applied: a key pressed among them is followed by the rest of the wheel. */
+async function wheelLanded(scroller: Locator, travel: number) {
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop), { timeout: 10_000 }).toBeGreaterThan(5000)
+  let last = -1
+  await expect
+    .poll(async () => {
+      const now = await scroller.evaluate((el) => el.scrollTop)
+      const still = now === last || now >= travel
+      last = now
+      return still
+    }, { intervals: [250], timeout: 10_000 })
+    .toBe(true)
+}
+
 test("the focused row stays drawn while the wheel takes it out of the window, and the keys go on from it", async ({ page }) => {
   const steps = page.getByTestId("steps")
   await steps.locator("[data-part=check]").first().focus()
@@ -94,7 +108,7 @@ test("the focused row stays drawn while the wheel takes it out of the window, an
   await expect(page.locator(":focus")).toHaveAttribute("aria-label", "Step 2")
   await steps.hover()
   for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 900)
-  await expect.poll(() => steps.evaluate((el) => el.scrollTop)).toBeGreaterThan(5000)
+  await wheelLanded(steps, 20 * 900)
   await expect(page.locator(":focus")).toHaveAttribute("aria-label", "Step 2")
   expect(await steps.locator("[data-part=item]").count()).toBeLessThan(40)
   await page.keyboard.press("ArrowDown")
@@ -103,16 +117,24 @@ test("the focused row stays drawn while the wheel takes it out of the window, an
 
   const table = page.getByTestId("table")
   const viewport = table.locator("[data-reka-scroll-area-viewport]")
+  const belowHeader = async () =>
+    (await page.locator(":focus").evaluate((el) => el.getBoundingClientRect().top)) - (await table.locator("thead").evaluate((el) => el.getBoundingClientRect().bottom))
   await table.locator("tbody tr[tabindex]").first().focus()
   await page.keyboard.press("ArrowDown")
   await expect(page.locator(":focus")).toContainText("srv-1")
   await table.hover()
   for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 900)
-  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(5000)
+  await wheelLanded(viewport, 20 * 900)
   await expect(page.locator(":focus")).toHaveAttribute("data-roving-id", "srv-1")
   await page.keyboard.press("ArrowDown")
   await expect(page.locator(":focus")).toHaveAttribute("data-roving-id", "srv-2")
   await expect(page.locator(":focus")).toBeInViewport()
+  expect(await belowHeader()).toBeGreaterThanOrEqual(-0.5)
+  // And with the row already drawn, where focus alone brings it into view.
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowDown")
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowUp")
+  await expect(page.locator(":focus")).toHaveAttribute("data-roving-id", "srv-2")
+  await expect.poll(belowHeader).toBeGreaterThanOrEqual(-0.5)
   await page.keyboard.press("End")
   await expect(page.locator(":focus")).toHaveAttribute("aria-rowindex", (await table.locator("[aria-rowcount]").getAttribute("aria-rowcount"))!)
   await expect(page.locator(":focus")).toBeInViewport()

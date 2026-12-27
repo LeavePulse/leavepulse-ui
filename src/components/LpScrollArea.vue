@@ -55,7 +55,9 @@ import {
 // both ends. Flush to a wall, a half-rounded thumb reads as part of the frame;
 // in the middle of a card the same thumb looks sliced off.
 // `barInsetTop` (any CSS length) pulls the vertical scrollbar down by that much,
-// so it doesn't run under a sticky header pinned at the top of the viewport.
+// so it doesn't run under a sticky header pinned at the top of the viewport. It
+// is the viewport's scroll-padding too: a row brought into view by focus stops
+// below that header rather than under it.
 // Wheel and keyboard scrolling ease by default. `instant` opts back out, and
 // any consumer that DRIVES the scroll itself needs it: CSS scroll-behaviour
 // also governs programmatic scrolling, overriding `scrollTo({behavior:"auto"})`
@@ -379,7 +381,10 @@ function onThumbPointerDown(event: PointerEvent) {
         instant ? '' : 'scroll-smooth motion-reduce:scroll-auto',
         pointerFocus ? '' : 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       ]"
-      :style="fade ? { maskImage: fadeMask, WebkitMaskImage: fadeMask } : undefined"
+      :style="{
+        ...(fade ? { maskImage: fadeMask, WebkitMaskImage: fadeMask } : undefined),
+        ...(barInsetTop ? { scrollPaddingTop: barInsetTop } : undefined),
+      }"
       @scroll.passive="onViewportScroll"
       @pointerdown="onViewportPointerDown"
       @focusout="(e: FocusEvent) => e.target === e.currentTarget && onViewportBlur()"

@@ -125,7 +125,10 @@ export interface VirtualRows {
   rows: ComputedRef<number[]>
   /** Attributes for the drawn row at `index`: its key for measuring, and its height when fixed. */
   rowAttrs: (index: number) => { "data-lp-virtual-row": string; style?: { height: string } }
-  /** Scroll so the row at `index` is in view; resolves once it is drawn. */
+  /**
+   * Scroll so the row at `index` is in view, clear of the scroller's
+   * `scroll-padding-top` (a sticky header); resolves once it is drawn.
+   */
   scrollToIndex: (index: number, block?: "nearest" | "start" | "center") => Promise<void>
   /** Rows the list has, loaded or not: the larger of `count` and `total`. */
   size: ComputedRef<number>
@@ -244,6 +247,15 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
   function edge() {
     const scroller = scrollerEl.value
     return scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0
+  }
+
+  /* What covers the top of the view, a sticky header: the scroller's own `scroll-padding-top`, as native focus reads it. */
+  function covered() {
+    const list = listEl.value
+    if (!list) return 0
+    const box = scrollerEl.value ?? list.ownerDocument.documentElement
+    const padding = nodeWindow(list).getComputedStyle(box).scrollPaddingTop
+    return padding.endsWith("px") ? Number.parseFloat(padding) || 0 : 0
   }
 
   function position() {
@@ -403,7 +415,9 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     const stride = fixed.value ? fixed.value + gap.value : 0
     const top = stride ? index * stride : offsets.value[index]!
     const height = stride ? fixed.value! : offsets.value[index + 1]! - top - gap.value
-    const guess = shift(top, height, scrollTop.value, viewport.value, block)
+    const inset = covered()
+    const view = viewport.value - inset
+    const guess = shift(top, height, scrollTop.value + inset, view, block)
     if (guess) {
       scrollTop.value += guess
       scrollBy(guess)
@@ -412,7 +426,7 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     const el = list.querySelector<HTMLElement>(`[${ROW_ATTR}="${nodeWindow(list).CSS.escape(keyAt(index))}"]`)
     if (!el) return
     const box = el.getBoundingClientRect()
-    const exact = shift(box.top - edge(), box.height, 0, viewport.value, block)
+    const exact = shift(box.top - edge(), box.height, inset, view, block)
     if (Math.abs(exact) >= 0.5) {
       scrollTop.value += exact
       scrollBy(exact)
