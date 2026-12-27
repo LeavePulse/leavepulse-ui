@@ -314,3 +314,25 @@ test("pipeline across on a phone: the row scrolls to its last step, and its edge
   await expect(row).not.toHaveAttribute("data-lp-more-end")
   await expect(row).not.toHaveAttribute("data-lp-more-start")
 })
+
+test("table: the header's labels stand on one line, whatever their side, sorting and filter", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, "heads")
+  for (const density of ["compact", "comfortable"]) {
+    const spread = () =>
+      page.locator(`[data-test=${density}] [data-part=headCell]`).evaluateAll((cells) => {
+        const bottoms = cells.map((cell) => {
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT))
+          const range = document.createRange()
+          range.selectNodeContents(walker.nextNode()!)
+          return range.getBoundingClientRect().bottom
+        })
+        return Math.max(...bottoms) - Math.min(...bottoms)
+      })
+    expect(await spread(), density).toBeLessThan(0.6)
+    // Sorted, a column shows another icon and may show its place in the order.
+    await page.locator(`[data-test=${density}]`).getByRole("button", { name: "Size" }).click()
+    await page.locator(`[data-test=${density}]`).getByRole("button", { name: "File" }).click({ modifiers: ["Shift"] })
+    expect(await spread(), density).toBeLessThan(0.6)
+  }
+})

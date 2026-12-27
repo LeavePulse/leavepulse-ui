@@ -2340,7 +2340,7 @@ usePaletteCommands(() => {
             <LpContextMenu v-if="col.sortable || col.filterable" :items="headerMenu(col)">
             <button
               type="button"
-              class="group/sort -mx-1 inline-flex items-center gap-1 rounded-small px-1 outline-none [text-transform:inherit] transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+              class="group/sort -mx-1 inline-flex items-baseline gap-1 rounded-small px-1 outline-none [text-transform:inherit] transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
               :class="[
                 col.align === 'right' ? 'flex-row-reverse' : '',
                 sortOf(col) ? 'text-ink' : '',
@@ -2352,7 +2352,7 @@ usePaletteCommands(() => {
                 v-if="col.sortable"
                 :name="sortIcon(col)"
                 :size="13"
-                class="shrink-0 transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)]"
+                class="shrink-0 self-center transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)]"
                 :class="
                   sortOf(col)
                     ? 'opacity-100'
@@ -2376,7 +2376,7 @@ usePaletteCommands(() => {
               <template #trigger>
                 <button
                   type="button"
-                  class="ml-0.5 inline-grid size-5 place-items-center rounded-small align-middle outline-none transition-colors duration-fast hover:bg-surface-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:relative pointer-coarse:ml-3 pointer-coarse:after:absolute pointer-coarse:after:-left-1.5 pointer-coarse:after:-right-2.5 pointer-coarse:after:content-['']"
+                  class="-my-1 ml-0.5 inline-grid size-5 place-items-center rounded-small align-middle outline-none transition-colors duration-fast hover:bg-surface-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:relative pointer-coarse:ml-3 pointer-coarse:after:absolute pointer-coarse:after:-left-1.5 pointer-coarse:after:-right-2.5 pointer-coarse:after:content-['']"
                   :class="[hiddenValues[col.key]?.size ? 'text-brand' : 'opacity-60', density === 'compact' ? 'pointer-coarse:after:-inset-y-1.5' : 'pointer-coarse:after:-inset-y-2.5']"
                   :aria-label="text.filterColumn.replace('{column}', col.label)"
                   :data-lp-filter="col.key"

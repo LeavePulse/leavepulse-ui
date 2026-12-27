@@ -125,6 +125,17 @@ Object.assign(window, { asks: { headerHeight, step, current } })
       </LpTable>
     </template>
 
+    <template v-if="part === 'heads'">
+      <LpTable v-for="density in (['compact', 'comfortable'] as const)" :key="density" :data-test="density" :density="density" :rows="servers" row-key="name" :columns="[
+        { key: 'name', label: 'File', sortable: true },
+        { key: 'owner', label: 'Plain' },
+        { key: 'state', label: 'Funnel', sortable: true, filterable: true },
+        { key: 'team', label: 'Middle', align: 'center', sortable: true },
+        { key: 'region', label: 'Right plain', align: 'right' },
+        { key: 'cores', label: 'Size', align: 'right', sortable: true },
+      ]" />
+    </template>
+
     <template v-if="part === 'filters'">
       <LpFilterBar v-model:search="search" v-model="picked" :filters="filters" data-test="filters" />
     </template>
