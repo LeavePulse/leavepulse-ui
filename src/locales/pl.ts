@@ -540,6 +540,10 @@ export const pl: KitLabels = {
     unknownCountry: "Nieznany kod kraju",
   },
   pie: { empty: "Brak danych", loading: "Ładowanie", other: "Inne", total: "łącznie", selected: "Wybrano: {n}" },
+  stepper: {
+    completed: "ukończono",
+    current: "bieżący krok",
+  },
   pipeline: {
     pending: "Oczekuje",
     running: "W toku",

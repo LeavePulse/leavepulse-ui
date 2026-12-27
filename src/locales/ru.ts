@@ -541,6 +541,10 @@ export const ru: KitLabels = {
     unknownCountry: "Неизвестный код страны",
   },
   pie: { empty: "Нет данных", loading: "Загрузка", other: "Прочее", total: "всего", selected: "Выбрано: {n}" },
+  stepper: {
+    completed: "завершён",
+    current: "текущий шаг",
+  },
   pipeline: {
     pending: "Ожидает",
     running: "Выполняется",

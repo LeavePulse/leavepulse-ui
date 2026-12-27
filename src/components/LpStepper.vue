@@ -6,6 +6,14 @@ export default { inheritAttrs: false }
 
 /** The stepper's parts, for its `ui` prop, `lpConfig({ ui: { stepper } })` and `[data-part]` CSS. */
 export type StepperPart = "root" | "step" | "mark" | "label" | "connector"
+
+/** What a screen reader hears after a step's name. */
+export interface StepperLabels extends Record<string, string> {
+  /** A finished step. */
+  completed: string
+  /** The step the flow is on. */
+  current: string
+}
 </script>
 
 <script setup lang="ts">
@@ -13,6 +21,7 @@ import { computed } from "vue"
 import LpStepMark from "./LpStepMark.vue"
 import StepConnector from "./StepConnector.vue"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useLabels } from "../composables/useLpConfig"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { LazyMenu, useMenuHost } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
@@ -55,9 +64,13 @@ const props = withDefaults(defineProps<{
    * `true` or `"completed"` the finished ones, `"all"` any step but the current.
    */
   navigable?: StepperNavigable
+  /** Words read after a step's name by a screen reader (scope "stepper"). */
+  labels?: Partial<StepperLabels>
   /** `v-model:current`: the menu moves to the step picked (its key when `current` is one, else its index). */
   "onUpdate:current"?: (value: number | string) => void
 }>(), { menu: true, navigable: false })
+
+const text = useLabels<StepperLabels>("stepper", { completed: "completed", current: "current step" }, () => props.labels)
 
 const move = (i: number) => props["onUpdate:current"]?.(stepValue(props.current, props.steps, i))
 
@@ -176,9 +189,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <!-- Status for screen readers; the colour/check are visual only. -->
               <span class="sr-only">{{
                 isCompleted(step, i)
-                  ? "(completed)"
+                  ? `(${text.completed})`
                   : isCurrent(i)
-                    ? "(current step)"
+                    ? `(${text.current})`
                     : ""
               }}</span>
             </span>

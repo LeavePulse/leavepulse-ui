@@ -4,7 +4,7 @@ import type { EntryDef } from "../shared"
 
 export default {
   name: "Stepper",
-  description: "Multi-step progress indicator. `current` takes an index or a step key; pass `completed` when a flow finishes steps out of order. Moving on fills the connector and turns the number into a tick.\n\n- `navigable` with `v-model:current` turns finished steps into buttons that go back to them (click, Enter or Space); `navigable=\"all\"` makes every step but the current one a button.",
+  description: "Multi-step progress indicator. `current` takes an index or a step key; pass `completed` when a flow finishes steps out of order. Moving on fills the connector and turns the number into a tick.\n\n- `navigable` with `v-model:current` turns finished steps into buttons that go back to them (click, Enter or Space); `navigable=\"all\"` makes every step but the current one a button.\n- `labels` are the words a screen reader hears after a step's name: `completed` and `current` (scope `stepper` in the locale packs).",
   components: { LpStepper, LpButton },
   state: () =>
     reactive({

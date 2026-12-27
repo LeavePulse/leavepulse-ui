@@ -322,7 +322,7 @@ export { default as LpFilterBar, FILTER_BAR_LABELS, type FilterBarLabels, type F
 export { activeCount as filterBarActiveCount, filterChips, isSet as filterIsSet, type FilterBarFieldValue, type FilterBarFilter, type FilterBarOption, type FilterBarValue, type FilterChip } from "./components/filterBar"
 export { default as LpRatingSummary, RATING_SUMMARY_LABELS, type RatingSummaryLabels, type RatingSummaryPart } from "./components/LpRatingSummary.vue"
 export { ratingAverage, ratingBars, type RatingBar } from "./components/ratingSummary"
-export { default as LpStepper, type StepperPart } from "./components/LpStepper.vue"
+export { default as LpStepper, type StepperLabels, type StepperPart } from "./components/LpStepper.vue"
 export type { Step } from "./components/LpStepper.vue"
 export { default as LpSwitch, type SwitchPart } from "./components/LpSwitch.vue"
 export { default as LpTable } from "./components/LpTable.vue"

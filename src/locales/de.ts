@@ -537,6 +537,10 @@ export const de: KitLabels = {
     unknownCountry: "Unbekannte Ländervorwahl",
   },
   pie: { empty: "Keine Daten", loading: "Wird geladen", other: "Sonstige", total: "gesamt", selected: "Ausgewählt: {n}" },
+  stepper: {
+    completed: "abgeschlossen",
+    current: "aktueller Schritt",
+  },
   pipeline: {
     pending: "Ausstehend",
     running: "Läuft",

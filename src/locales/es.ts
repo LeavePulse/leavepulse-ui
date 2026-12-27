@@ -537,6 +537,10 @@ export const es: KitLabels = {
     unknownCountry: "Prefijo de país desconocido",
   },
   pie: { empty: "Sin datos", loading: "Cargando", other: "Otros", total: "total", selected: "Seleccionados: {n}" },
+  stepper: {
+    completed: "completado",
+    current: "paso actual",
+  },
   pipeline: {
     pending: "Pendiente",
     running: "En curso",

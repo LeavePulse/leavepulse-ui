@@ -89,6 +89,7 @@ import type { PaletteThemeLabels } from "../components/LpPaletteTheme.vue"
 import type { PasswordInputLabels } from "../components/LpPasswordInput.vue"
 import type { PhoneInputLabels } from "../components/LpPhoneInput.vue"
 import type { PieText } from "../components/LpPie.vue"
+import type { StepperLabels } from "../components/LpStepper.vue"
 import type { PipelineLabels } from "../components/LpPipeline.vue"
 import type { QuotaLabels } from "../components/LpQuota.vue"
 import type { RangeCalendarLabels } from "../components/LpRangeCalendar.vue"
@@ -235,6 +236,7 @@ export type KitLabels = {
   passwordInput: FullLabels<PasswordInputLabels>
   phoneInput: FullLabels<PhoneInputLabels>
   pie: FullLabels<PieText>
+  stepper: FullLabels<StepperLabels>
   pipeline: FullLabels<PipelineLabels>
   quota: FullLabels<QuotaLabels>
   rangeCalendar: FullLabels<RangeCalendarLabels>
@@ -848,6 +850,10 @@ export const uk: KitLabels = {
     unknownCountry: "Невідомий код країни",
   },
   pie: { empty: "Немає даних", loading: "Завантаження", other: "Інше", total: "усього", selected: "Вибрано: {n}" },
+  stepper: {
+    completed: "завершено",
+    current: "поточний крок",
+  },
   pipeline: {
     pending: "Очікує",
     running: "Виконується",
