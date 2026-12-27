@@ -336,3 +336,66 @@ test("table: the header's labels stand on one line, whatever their side, sorting
     expect(await spread(), density).toBeLessThan(0.6)
   }
 })
+
+test("segmented, block: the shares are equal on a phone, a long label gives way to a short one", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await open(page, "shares")
+  for (const bar of await page.locator("[data-shares]").all())
+    await expect.poll(async () => {
+      const widths = await bar.locator("[data-pill-key]").evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width))
+      return Math.max(...widths) - Math.min(...widths)
+    }).toBeLessThan(1)
+})
+
+const LAYERS = [
+  ["modal", "", "[role=dialog]"],
+  ["sheet", "", "[role=dialog]"],
+  ["drawer", "&side=right", "[data-lp-drawer]"],
+  ["drawer", "&side=top", "[data-lp-drawer]"],
+  ["drawer", "&side=bottom&full", "[data-lp-drawer]"],
+  ["drawer", "&side=bottom&fit", "[data-lp-drawer]"],
+  ["drawer", "&side=bottom&snaps", "[data-lp-drawer]"],
+  ["palette", "", "[role=dialog]"],
+  ["lightbox", "", "[role=dialog]"],
+] as const
+
+for (const [over, extra, panel] of LAYERS)
+  for (const size of [PHONE, { width: 1440, height: 900 }])
+    test(`window bar, ${size.width}px: ${over}${extra} and its scrim begin under it, its buttons work`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await open(page, "window", `&over=${over}${extra}&open`)
+      const dialog = page.locator(panel).first()
+      await expect(dialog).toBeVisible()
+      if (extra.includes("snaps")) await page.locator("[data-part=handle]").click()
+      const top = async () => (await dialog.boundingBox())!.y
+      const exact = extra.includes("right") || extra.includes("top") || extra.includes("full") || extra.includes("snaps") || over === "lightbox"
+      await expect.poll(async () => (exact ? Math.round(await top()) === 40 : (await top()) >= 40)).toBe(true)
+      await expect.poll(async () => { const box = (await dialog.boundingBox())!; return box.y + box.height }).toBeLessThanOrEqual(size.height + 1)
+      expect((await page.locator(".lp-scrim").first().boundingBox())!.y).toBe(40)
+      await page.locator("[data-test=minimise]").click()
+      await expect(page.locator("[data-test=presses]")).toHaveText("1")
+      await page.waitForTimeout(400)
+      await expect(dialog).toBeVisible()
+    })
+
+test("no window bar: the scrim and a full sheet still cover the window", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await open(page, "window", "&over=drawer&full&open&bar=0px")
+  await expect.poll(async () => Math.round((await page.locator("[data-lp-drawer]").boundingBox())!.y)).toBe(0)
+  expect((await page.locator(".lp-scrim").first().boundingBox())!.y).toBe(0)
+})
+
+for (const [over, panel] of [["modal", "[role=dialog]"], ["drawer", "[data-lp-drawer]"]] as const)
+  test(`data-lp-no-backdrop: ${over} opens without any backdrop filter`, async ({ page }) => {
+    await open(page, "window", `&over=${over}&open`)
+    const blurred = () => page.evaluate(() => [...document.querySelectorAll("body *")].filter((el) => {
+      const style = getComputedStyle(el)
+      return /blur/.test(style.backdropFilter || style.getPropertyValue("-webkit-backdrop-filter"))
+    }).length)
+    await expect(page.locator(panel)).toBeVisible()
+    // The Linux WebKit is flagged on start: it blurs nothing.
+    await page.evaluate(() => document.documentElement.removeAttribute("data-lp-no-backdrop"))
+    await expect.poll(blurred).toBeGreaterThan(0)
+    await page.evaluate(() => document.documentElement.setAttribute("data-lp-no-backdrop", ""))
+    await expect.poll(blurred).toBe(0)
+  })

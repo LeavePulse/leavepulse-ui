@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import {
-  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpFilterBar, LpModal, LpObjectRow, LpObjectRowGroup, LpPersonRow,
+  applyTheme, dark, graphite, graphiteLight, light, LpAppShell, LpButton, LpChart, LpCommandPalette, LpDrawer, LpFilterBar, LpLightbox, LpModal, LpObjectRow, LpObjectRowGroup, LpPersonRow,
   LpPipeline, LpRadio, LpRadioGroup, LpSection, LpSegmented, LpStepper, LpStickyScroll, LpTable, LpTabs, provideLpConfig, type FilterBarValue,
 } from "../../src"
 import { graphiteLook } from "../../src/look-graphite"
@@ -64,6 +64,10 @@ const tour = [
   { id: "invite", title: "Invite your friends", description: "Share the address, or let them join from the launcher." },
 ]
 const hue: Record<string, number> = { create: 200, mods: 150, invite: 30 }
+const shares = [["On", "Off", "Automatic"], ["All", "Installed", "Updates available"], ["A", "Configuration", "Networks and routes", "B", "C"]]
+const over = params.get("over")
+const side = (params.get("side") ?? "bottom") as "bottom" | "right" | "top" | "left"
+if (part === "window") document.documentElement.style.setProperty("--lp-window-top", params.get("bar") ?? "40px")
 const headerHeight = ref<string | number | undefined>(params.get("header") ?? undefined)
 Object.assign(window, { asks: { headerHeight, step, current } })
 </script>
@@ -123,6 +127,19 @@ Object.assign(window, { asks: { headerHeight, step, current } })
       <LpTable data-test="table" :columns="columns" :rows="servers" row-key="name" layout="list">
         <template #cell-owner="{ row }"><div class="flex flex-col leading-tight"><span>{{ row.owner }}</span><span class="text-xs text-muted">{{ row.team }}</span></div></template>
       </LpTable>
+    </template>
+
+    <template v-if="part === 'shares'">
+      <LpSegmented v-for="(set, i) in shares" :key="i" block :data-shares="i" aria-label="Shares" :model-value="set[0]" :options="set.map((v) => ({ value: v, label: v }))" />
+    </template>
+
+    <template v-if="part === 'window'">
+      <div data-lp-window-bar class="fixed inset-x-0 top-0 flex h-10 items-center border-b border-line bg-surface-raised px-3"><button type="button" data-test="minimise" @click="presses++">Minimise</button></div>
+      <output data-test="presses" class="mt-10">{{ presses }}</output>
+      <LpModal v-if="over === 'modal' || over === 'sheet'" v-model:open="modal" title="Long" :drawer-below="over === 'sheet' ? 'sm' : undefined"><p v-for="n in 60" :key="n">Line {{ n }}</p></LpModal>
+      <LpDrawer v-if="over === 'drawer'" v-model:open="modal" title="Drawer" :direction="side" :snap-points="params.has('snaps') ? [0.5, 1] : undefined" :fit="params.has('fit')" :size="params.has('full') ? 'full' : undefined"><p v-for="n in 60" :key="n">Line {{ n }}</p></LpDrawer>
+      <LpCommandPalette v-if="over === 'palette'" v-model:open="modal" :commands="[{ id: 'a', label: 'Alpha' }]" />
+      <LpLightbox v-if="over === 'lightbox'" v-model:open="modal" :items="[{ src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22900%22 height=%22900%22/%3E' }]" />
     </template>
 
     <template v-if="part === 'heads'">

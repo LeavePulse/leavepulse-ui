@@ -9957,7 +9957,7 @@ Props:
 - options: SegmentedOption[]
 - multiple?: Multiple = undefined — Several segments on at once; `v-model` is then the array of values on.
 - size?: "md" | "sm" | "lg" = "md"
-- block?: boolean = false — Stretch to fill the container with equal-width segments.
+- block?: boolean = false — Stretch to fill the container with equal-width segments; a label too long for its share is cut, down to three letters.
 - disabled?: boolean
 - error?: string — A message under the control, as on LpInput: it marks it invalid and shows under it (what `form.field()` hands it).
 - invalid?: boolean — Marks it invalid without a message of its own (what `form.field()` hands it beside `error`).
