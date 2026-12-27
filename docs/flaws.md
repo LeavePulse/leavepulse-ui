@@ -15,7 +15,8 @@ entry is deleted, not ticked: the commit says what changed.
 - **A bar chart below the fold may print empty when the page calls
   `window.print()` itself.** `beforeprint` then runs in the same task as the
   layout for paper, before Vue has drawn the bars at their height. Lines and
-  areas are covered by CSS, the browser's own Print and a tool's PDF are fine.
+  areas are covered by CSS, the browser's own Print and a tool's PDF are fine. Seen
+  again in a mockup with the chart's animation on.
 - **Firefox stops twice on the way back out of a radio group.** Shift+Tab from
   the picked radio of LpRadioGroup lands on the group's own box first, and only
   the next press leaves it. reka's roving focus takes the box out of the tab
@@ -27,6 +28,25 @@ entry is deleted, not ticked: the commit says what changed.
   moves 70 to 107 px in one frame even on an empty page, which reads as a jump.
   The duration should grow with the distance up to a ceiling, with an evener
   curve for big changes (`useShift.ts`).
+- **Two windows opened in the same tick hide each other from assistive tech.**
+  Each of the two (LpModal or LpDrawer, as a sheet too) marks everything beside
+  itself `aria-hidden` as it mounts, so neither is announced and `getByRole`
+  finds none; the pointer works. One opened after the other is fine.
+- **LpSidebarNav is in the catalogue but is not exported.** `ai/llms.txt` lists
+  it (and LpSidebarRow, LpTabFace, LpTableFilter) beside components
+  an app can import. Either export it, or leave the inner parts out of the
+  catalogue.
+- **LpPipeline cuts a long step label.** A step's `description` wraps, its
+  `label` is `truncate` in both orientations, so a reason for a failure put
+  there loses its end.
+- **LpInsight has one action by prop.** A second button ("Not now") means the
+  `secondary` or `actions` slot and an LpButton sized by hand.
+- **LpDataList draws a value as one line of text.** A second line under it, or a
+  bar for a share, takes a `value` slot and the app's own layout.
+- **LpStatus has no "applying" and no "no data".** Apps make them of `starting`
+  and `unknown` with a label of their own.
+- **LpAvatar takes no `name`.** The initials have to be worked out by the app and
+  passed as `fallback`, and the name again as `alt`.
 
 ## Ideas
 
