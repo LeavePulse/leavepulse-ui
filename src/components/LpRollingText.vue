@@ -207,8 +207,10 @@ const style = computed(() => ({
   white-space: pre;
 }
 
+/* On several lines it hangs from its first one, which is what a label beside it lines up with. */
 .lp-roll--wrap {
   max-width: 100%;
+  vertical-align: top;
 }
 
 .lp-roll--wrap .lp-roll__item {

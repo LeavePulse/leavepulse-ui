@@ -46,7 +46,8 @@ import LpNumberFlow from "./LpNumberFlow.vue"
 
 const section = tv({
   slots: {
-    root: "flex flex-wrap justify-between gap-x-4 gap-y-2",
+    // `min-w-0`: as a grid or flex item it would be as wide as a table or a chart inside, and push the page out.
+    root: "flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-2",
     title: "font-semibold text-ink",
     description: "mt-1 text-sm text-muted",
     actions: "flex min-w-0 shrink flex-wrap items-center gap-2",

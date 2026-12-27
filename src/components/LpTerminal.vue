@@ -121,6 +121,12 @@ const menu = computed<ContextMenuItemDef[]>(() => [
 ])
 
 const firstCommand = computed(() => props.lines.find((l) => l.type === "command")?.text)
+/*
+ * The window is dark in every theme, and the tones are the theme's: a light
+ * theme's are dark, for a light page, and vanished here. Each keeps its hue and
+ * is raised to a lightness that reads on this ground; one light enough stays.
+ */
+const LIFT = "supports-[color:oklch(from_white_l_c_h)]:text-[oklch(from_currentcolor_max(l,0.68)_c_h)]"
 const toneText = (tone?: string) => (tone === "muted" || !tone ? "text-muted-strong" : toneLook(tone).text)
 const ui = useUi<TerminalPart>(
   "terminal",
@@ -166,9 +172,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <div :class="ui.body" aria-hidden="true" data-part="body">
       <div v-for="(line, i) in lines.slice(0, shownLines + 1)" :key="i" :class="[ui.line, i === shownLines && line.type === 'output' ? 'hidden' : '']" data-part="line">
         <template v-if="line.type === 'command'">
-          <span :class="ui.prompt" data-part="prompt">{{ prompt }}</span><span :class="ui.command || undefined" data-part="command">{{ i < shownLines ? line.text : line.text.slice(0, typed) }}</span><span v-if="i === shownLines" :class="ui.cursor" data-part="cursor" data-lp-ambient />
+          <span :class="ui.prompt" data-part="prompt"><span :class="LIFT">{{ prompt }}</span></span><span :class="ui.command || undefined" data-part="command">{{ i < shownLines ? line.text : line.text.slice(0, typed) }}</span><span v-if="i === shownLines" :class="ui.cursor" data-part="cursor" data-lp-ambient />
         </template>
-        <span v-else :class="mergeClass(toneText(line.tone), ui.output)" data-part="output">{{ line.text }}</span>
+        <span v-else :class="mergeClass(toneText(line.tone), ui.output)" data-part="output"><span :class="LIFT">{{ line.text }}</span></span>
       </div>
     </div>
       </div>

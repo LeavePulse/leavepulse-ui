@@ -22041,6 +22041,12 @@
     "description": "Bottom bar only: the label opens beside the icon while active, folded otherwise."
    },
    {
+    "name": "labels",
+    "type": "BarLabels | undefined",
+    "required": false,
+    "description": "Bottom bar only: how the labels fit under a larger system font (useBarLabels)."
+   },
+   {
     "name": "ui",
     "type": "Partial<Record<TabFacePart, string>> | undefined",
     "required": false,

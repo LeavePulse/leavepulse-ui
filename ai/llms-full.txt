@@ -12483,6 +12483,7 @@ Props:
 - active?: boolean
 - iconSize?: number
 - expand?: boolean — Bottom bar only: the label opens beside the icon while active, folded otherwise.
+- labels?: BarLabels — Bottom bar only: how the labels fit under a larger system font (useBarLabels).
 - ui?: Partial<Record<TabFacePart, string>> — Classes for the face's parts: icon (the icon with its corner dot or count), label, badge (the count chip).
 
 Parts (`ui` prop, lpConfig({ ui: { tabFace } }), [data-part]): icon, label, badge
