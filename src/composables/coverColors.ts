@@ -34,12 +34,7 @@ export function mainColors(pixels: ArrayLike<number>): CoverColors | null {
     if (taken.every((other) => Math.hypot(rgb[0] - other[0], rgb[1] - other[1], rgb[2] - other[2]) > 60)) taken.push(rgb)
   }
   while (taken.length < 3) taken.push(taken.at(-1)!.map((part) => part * 0.7 + (taken.length === 1 ? 76 : 0)) as unknown as (typeof taken)[0])
-  // Text stands over these: a near-white cover must not take its contrast.
-  const calm = taken.map((rgb) => {
-    const light = (0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]) / 200
-    return light > 1 ? rgb.map((part) => part / light) : rgb
-  })
-  return calm.map((rgb) => `rgb(${rgb.map(Math.round).join(" ")})`) as unknown as CoverColors
+  return taken.map((rgb) => `rgb(${rgb.map(Math.round).join(" ")})`) as unknown as CoverColors
 }
 
 /** The colours of the picture at `src`, or null when it cannot be loaded or read. */

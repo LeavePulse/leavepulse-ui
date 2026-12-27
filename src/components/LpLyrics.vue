@@ -44,6 +44,7 @@ import { useInView } from "../composables/useInView"
 import { useLyrics } from "../composables/useLyrics"
 import { useLocale } from "../composables/useLocale"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
+import { useResizeObserver } from "../composables/useResizeObserver"
 import { springEasing } from "../composables/useSpring"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useClipboard } from "../composables/useClipboard"
@@ -241,15 +242,20 @@ onMounted(() => {
   })
   void nextTick(() => scrollToCurrent(false))
 })
+/* A font that has just come, a turned phone, a pane dragged wider: the lines take other heights, and the current one its place again. */
+const column = ref<HTMLElement | null>(null)
+useResizeObserver(column, () => following.value && scrollToCurrent(false))
+useResizeObserver(el, () => following.value && scrollToCurrent(false))
 
 const ui = useUi<LyricsPart>(
   "lyrics",
   () => ({
+    // Sides are the page's and named outright: a line in another script has a direction of its own, and `start` would follow that.
     root: "relative flex min-h-0 flex-col",
     lines: `flex flex-col items-start ${props.size === "lg" ? "gap-1 text-2xl leading-snug @max-md:text-xl" : "gap-0.5 text-base"} ${offered.value.length ? "pe-10" : ""} ${timed.value ? "pb-[45vh] font-semibold" : "py-4 text-base! font-normal"}`,
-    line: "w-full rounded-control px-3 py-1.5 text-start data-[side=start]:pe-[12%] data-[side=end]:ps-[12%] data-[side=end]:text-end text-pretty outline-none transition-colors duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
+    line: "w-full rounded-control px-3 py-1.5 text-left rtl:text-right data-[side=start]:pe-[12%] data-[side=end]:ps-[12%] data-[side=end]:text-right rtl:data-[side=end]:text-left text-pretty outline-none transition-colors duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
     current: "text-ink",
-    backing: "block pt-0.5 [text-align:match-parent] text-[0.72em] leading-snug font-medium transition-[scale,opacity] duration-(--duration-slow) ease-(--ease-emphasized) not-data-lit:scale-[0.96] ltr:origin-left rtl:origin-right motion-reduce:transition-none motion-reduce:scale-none",
+    backing: "block pt-0.5 text-[0.72em] leading-snug font-medium transition-[scale,opacity] duration-(--duration-slow) ease-(--ease-emphasized) not-data-lit:scale-[0.96] ltr:origin-left rtl:origin-right motion-reduce:transition-none motion-reduce:scale-none",
     beside: "block pt-0.5 text-[0.66em] leading-snug font-medium text-muted",
     voice: "block px-3 pt-3 text-xs font-medium text-muted",
     tools: "absolute top-1 end-3 z-1",
@@ -269,7 +275,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     </slot>
     <LpScrollArea v-else ref="area" instant class="min-h-0 flex-1 @container" @wheel.passive="letGo" @touchmove.passive="letGo">
       <LpContextMenu :items="items" always no-hint>
-      <div :class="ui.lines" data-part="lines" @contextmenu.capture="point" @pointerdown.capture="point">
+      <div ref="column" :class="ui.lines" data-part="lines" @contextmenu.capture="point" @pointerdown.capture="point">
         <template v-for="(row, index) in rows" :key="index">
           <span v-if="nameAt(index)" :class="[ui.voice, far(row.line?.voice) ? 'self-end' : '']" data-part="voice">{{ nameAt(index) }}</span>
           <p v-if="!row.line" :data-line="index" :class="ui.line" data-part="line"><LyricWait :start="row.from" :end="row.to" :lit="lit.has(index)" :on-frame="onFrame" :calm="calm" /></p>
@@ -288,7 +294,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <template v-if="slots.word" #word="given"><slot name="word" v-bind="given" /></template>
               <template v-if="slots.backing" #backing="given"><slot name="backing" v-bind="given" /></template>
             </LyricLineText></button>
-          <p v-else :data-line="index" :class="[ui.line, 'min-h-6 py-0.5 text-ink']" data-part="line"><slot name="line" v-bind="lineScope(row.line, index)" :progress="0"><span dir="auto" class="block [text-align:match-parent]">{{ row.line.text }}</span></slot></p>
+          <p v-else :data-line="index" :class="[ui.line, 'min-h-6 py-0.5 text-ink']" data-part="line"><slot name="line" v-bind="lineScope(row.line, index)" :progress="0"><span dir="auto" class="block">{{ row.line.text }}</span></slot></p>
         </template>
       </div>
       </LpContextMenu>

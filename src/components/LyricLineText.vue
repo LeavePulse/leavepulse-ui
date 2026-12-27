@@ -41,8 +41,8 @@ const others = computed(() =>
 
 <template>
   <span :class="['block', columns && others.length ? '@xl:grid @xl:grid-cols-2 @xl:gap-x-8' : '']">
-    <span class="block min-w-0 [text-align:match-parent]">
-      <span dir="auto" class="block [text-align:match-parent]">
+    <span class="block min-w-0">
+      <span dir="auto" class="block">
         <template v-if="slots.word && words?.length"><template v-for="(word, i) in words" :key="i"><LyricProgress v-slot="{ progress }" :start="word.start" :end="word.end" :lit="lit" :on-frame="onFrame"><slot name="word" :word="word" :progress="progress" /></LyricProgress>{{ word.joined ? "" : " " }}</template></template>
         <LyricWords v-else-if="words?.length" :words="words" :lit="lit" :look="by" :on-frame="onFrame" :calm="calm" />
         <template v-else>{{ line.text }}</template>
@@ -53,7 +53,7 @@ const others = computed(() =>
         <template v-else>{{ back.text }}</template>
       </span>
     </span>
-    <span v-if="others.length" class="block min-w-0 [text-align:match-parent]">
+    <span v-if="others.length" class="block min-w-0">
       <span v-for="other in others" :key="other.lang" dir="auto" :lang="other.lang === 'roman' ? undefined : other.lang || undefined" :class="besideClass" data-part="beside">{{ other.text }}</span>
     </span>
   </span>

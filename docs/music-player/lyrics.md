@@ -26,7 +26,9 @@ The text is not trusted: it becomes strings and numbers, never markup, and a tim
 | Slots | `word` (`word`, `progress`), `backing` (`backing`, `progress`), `line` (`line`, `index`, `current`, `far`, `progress`, `go`), `empty`, `return` |
 | No look | `useLyrics({ player })`: `rows`, `active`, `focus`, `now()`, `onFrame(paint)`, `sync()` |
 
-`LpNowPlaying backdrop` puts the cover's colours behind the full view, drifting slowly.
+`LpNowPlaying backdrop` puts the cover's own colours behind the full view in large pools that wander slowly
+(`LpShaderBackdrop preset="bloom" :colors`). Their brightness is held near the surface's, so the text keeps a contrast of
+4.5 in every theme of the kit; another song pours its colours in, and a pause or reduced motion holds them still.
 
 ## How it works
 

@@ -19,7 +19,7 @@
  * looks are drawn at half resolution for the same reason.
  */
 
-export type ShaderPreset = "aurora" | "silk" | "grain" | "dots" | "dither" | "contours" | "drift" | "vortex"
+export type ShaderPreset = "aurora" | "silk" | "grain" | "dots" | "dither" | "contours" | "drift" | "vortex" | "bloom"
 
 export interface PresetDef {
   /** Body of the fragment shader, after the shared header. */
@@ -299,6 +299,49 @@ void main() {
     fallback: [
       `conic-gradient(from 0deg at 50% 50%, ${mix("brand", 18)}, transparent 12%, ${mix("accent", 12)} 25%, transparent 37%, ${mix("brand", 18)} 50%, transparent 62%, ${mix("accent", 12)} 75%, transparent 87%, ${mix("brand", 18)})`,
       `radial-gradient(circle at 50% 50%, var(--color-surface) 6%, transparent 45%)`,
+    ].join(", "),
+  },
+
+  /*
+   * Large soft pools of colour that wander and run into each other over the
+   * whole box, the first colour the widest. Made for colours that are not the
+   * theme's (`colors`, from a cover or a picture): each keeps its hue, but its
+   * brightness is held within a quarter of the way from the surface to the ink,
+   * so any picture can stand behind text, in a light theme and in a dark one.
+   * A last grain below one step of colour keeps the slopes from banding.
+   */
+  bloom: {
+    scale: 0.5,
+    fragment: `
+float lum(vec3 c) { return sqrt(dot(c * c, vec3(0.2126, 0.7152, 0.0722))); }
+vec3 held(vec3 c) {
+  float bg = lum(u_bg);
+  float reach = abs(lum(u_ink) - bg) * 0.25 * u_k;
+  vec3 near = mix(u_bg, c, min(1.0, reach / max(abs(lum(c) - bg), 0.001)));
+  float l = lum(near);
+  vec3 vivid = clamp(mix(vec3(l), near, 1.7), 0.0, 1.0);
+  return clamp(vivid * l / max(lum(vivid), 0.001), 0.0, 1.0);
+}
+float pool(vec2 uv, vec2 at, float size) {
+  float s = sqrt(u_res.x / u_res.y);
+  vec2 d = (uv - at) * vec2(s, 1.0 / s) / size;
+  return exp(-dot(d, d));
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_res;
+  float t = u_time * 0.12;
+  float a = 0.22 + pool(uv, vec2(0.2 + 0.12 * sin(t), 0.75 + 0.12 * cos(t * 0.8)), 0.42)
+    + pool(uv, vec2(0.62 + 0.14 * cos(t * 0.7), 0.1 + 0.1 * sin(t * 1.1)), 0.34);
+  float b = 1.15 * pool(uv, vec2(0.78 + 0.12 * sin(t * 0.9 + 2.0), 0.72 + 0.14 * cos(t * 0.6 + 1.0)), 0.34);
+  float c = pool(uv, vec2(0.22 + 0.14 * cos(t * 0.75 + 4.0), 0.16 + 0.12 * sin(t + 3.0)), 0.27);
+  vec3 col = (held(u_brand) * a + held(u_accent) * b + held(u_action) * c) / (a + b + c);
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  gl_FragColor = vec4(col + grain / 255.0, 1.0);
+}`,
+    fallback: [
+      `radial-gradient(55% 60% at 78% 28%, ${mix("accent", 20)}, transparent 75%)`,
+      `radial-gradient(45% 50% at 22% 84%, ${mix("action", 20)}, transparent 75%)`,
+      `radial-gradient(90% 90% at 25% 30%, ${mix("brand", 26)}, ${mix("brand", 12)} 80%)`,
     ].join(", "),
   },
 }

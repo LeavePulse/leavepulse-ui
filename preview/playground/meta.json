@@ -3176,7 +3176,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -11953,6 +11953,54 @@
     ]
    },
    {
+    "name": "look",
+    "type": "\"line\" | \"letter\" | \"word\" | undefined",
+    "required": false,
+    "default": "\"letter\"",
+    "description": "How the singing is shown where the words have times: a whole line, word by word, or with the letters of a held word moving too.",
+    "choices": [
+     "line",
+     "letter",
+     "word"
+    ]
+   },
+   {
+    "name": "guess",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Fill lines that know only their own time by a guess at the pace."
+   },
+   {
+    "name": "offset",
+    "type": "number | undefined",
+    "required": false,
+    "description": "Seconds to bring the words forward when they are late against the sound."
+   },
+   {
+    "name": "press",
+    "type": "\"line\" | \"word\" | undefined",
+    "required": false,
+    "default": "\"line\"",
+    "description": "What a press goes to: the line, or the word under the pointer when it has a time.",
+    "choices": [
+     "line",
+     "word"
+    ]
+   },
+   {
+    "name": "columns",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Put a translation in a second column when the box is wide enough, not under the line."
+   },
+   {
+    "name": "voices",
+    "type": "Readonly<Record<string, LyricVoice>> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Who the voices are, by their name in the lyrics: the name to show, a colour, a side."
+   },
+   {
     "name": "menu",
     "type": "PlayerMenu | undefined",
     "required": false,
@@ -11961,26 +12009,47 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
     "name": "ui",
     "type": "Partial<Record<LyricsPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, lines (the scrolled column), line, current, return (the button back to the current line)."
+    "description": "Classes for the parts: root, lines (the scrolled column), line, current, backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line)."
+   },
+   {
+    "name": "languages",
+    "type": "readonly string[] | undefined",
+    "required": false,
+    "default": "[]",
+    "description": "Languages shown beside the lines, by their code in the lyrics; `roman` for the sound in another alphabet."
    }
   ],
   "events": [
    {
     "name": "seek",
     "type": "[seconds: number]"
+   },
+   {
+    "name": "update:languages",
+    "type": "[value: readonly string[]]"
    }
   ],
   "slots": [
    {
+    "name": "word",
+    "type": "{ word: LyricWord; progress: number; }",
+    "description": "One word; `progress` is how much of it has been sung, 0 to 1."
+   },
+   {
+    "name": "backing",
+    "type": "{ backing: LyricBacking; progress: number; }",
+    "description": "The words sung behind a line."
+   },
+   {
     "name": "line",
-    "type": "{ line: LyricLine; index: number; current: boolean; far: number; go: () => void; }",
+    "type": "{ line: LyricLine; index: number; current: boolean; far: number; progress: number; go: () => void; }",
     "description": "What is inside a line; the press, the following and the reader's button stay. `far` is how many lines it is from the current one."
    },
    {
@@ -12001,6 +12070,10 @@
     "lines",
     "line",
     "current",
+    "backing",
+    "beside",
+    "voice",
+    "tools",
     "return"
    ]
   }
@@ -13503,6 +13576,12 @@
     "description": "The line at the top: where the music plays from. \"Now playing\" by default."
    },
    {
+    "name": "backdrop",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The cover's colours drifting slowly behind it all; still while the music is, and with reduced motion."
+   },
+   {
     "name": "hotkeys",
     "type": "boolean | undefined",
     "required": false,
@@ -13532,7 +13611,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -15976,7 +16055,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -16111,7 +16190,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -16174,7 +16253,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -16246,7 +16325,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -16332,7 +16411,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -19686,11 +19765,18 @@
     "required": false
    },
    {
+    "name": "colors",
+    "type": "readonly [string, string, string] | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Three CSS colours in place of the theme's brand, accent and action, the main one first. New ones pour in over a second."
+   },
+   {
     "name": "intensity",
     "type": "number | undefined",
     "required": false,
     "default": "0.7",
-    "description": "How strongly the theme colours show over the surface, 0–1. Lower for a backdrop under body text."
+    "description": "How strongly the colours show over the surface, 0–1. Lower for a backdrop under body text."
    },
    {
     "name": "speed",
@@ -25892,7 +25978,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {

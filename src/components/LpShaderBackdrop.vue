@@ -25,8 +25,9 @@ export default { inheritAttrs: false }
  * (a dot grid with a travelling ripple), `dither` (rolling hills in coarse
  * pixels and ordered dither), `contours` (a topographic map of a breathing
  * landscape), `drift` (banks of mist at three depths), `vortex` (a slow
- * whirlpool of spiral arms). All are coloured from the theme's
- * tokens and follow a theme change, blending to the new colours.
+ * whirlpool of spiral arms), `bloom` (large soft pools, made for `colors` of a
+ * cover or a picture). All are coloured from the theme's
+ * tokens, or from `colors`, and blend to new ones.
  *
  * What makes it safe to drop in anywhere:
  * - A CSS still of the same look is always underneath. It is what shows
@@ -58,7 +59,9 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 const props = withDefaults(
   defineProps<{
     preset?: ShaderPreset
-    /** How strongly the theme colours show over the surface, 0–1. Lower for a backdrop under body text. */
+    /** Three CSS colours in place of the theme's brand, accent and action, the main one first. New ones pour in over a second. */
+    colors?: readonly [string, string, string]
+    /** How strongly the colours show over the surface, 0–1. Lower for a backdrop under body text. */
     intensity?: number
     /** Motion speed; 1 is a calm drift, 0.5 half as fast. */
     speed?: number
@@ -71,7 +74,7 @@ const props = withDefaults(
     /** Class overrides per part: root, fallback (the CSS still under the canvas), canvas (the WebGL picture). */
     ui?: UiOverrides<ShaderBackdropPart>
   }>(),
-  { intensity: 0.7, speed: 1, fps: 30, paused: false, still: false },
+  { colors: undefined, intensity: 0.7, speed: 1, fps: 30, paused: false, still: false },
 )
 
 /* The preset asked for, else the look's (the pixel look's dither), else aurora. */
@@ -109,6 +112,8 @@ const animating = computed(() => !props.paused && inView.value)
 const weakEngine = typeof navigator !== "undefined" && isBrokenBackdropEngine()
 
 const fallbackStyle = computed(() => ({ background: PRESETS[preset.value].fallback, opacity: Math.min(1, clamp01(props.intensity) * 1.15) }))
+
+const ownColors = computed(() => (props.colors ? { "--color-brand": props.colors[0], "--color-accent": props.colors[1], "--color-action": props.colors[2] } : undefined))
 
 function clamp01(n: number) {
   return clamp(n, 0, 1)
@@ -153,7 +158,23 @@ function readPalette(): Palette {
 let target: Palette | null = null
 let current: Palette | null = null
 
+/** How long a colour takes to come most of the way, in ms. */
+const THEME_BLEND = 160
+const COLORS_BLEND = 420
+let blend = THEME_BLEND
+/** Time left for new `colors` to pour in while the motion is held. */
+let pouring = 0
+
+function pour() {
+  if (!gl) return
+  blend = COLORS_BLEND
+  pouring = COLORS_BLEND * 6
+  target = readPalette()
+  sync()
+}
+
 function refreshPalette() {
+  blend = THEME_BLEND
   target = readPalette()
   // Mid-animation the loop blends toward it; otherwise there is no next frame to blend in, so it lands now.
   if (!current || !running) {
@@ -325,9 +346,9 @@ function tick(now: number) {
   const dt = last ? now - last : 0
   last = now
   // A long gap (a stalled tab) is skipped over, not caught up on.
-  time += (Math.min(dt, 100) / 1000) * props.speed
+  if (animating.value) time += (Math.min(dt, 100) / 1000) * props.speed
   if (current && target) {
-    const k = Math.min(1, dt / 160)
+    const k = 1 - Math.exp(-dt / blend)
     for (const name of TOKENS) current[name] = approach(current[name], target[name], k)
   }
   drawFrame()
@@ -339,6 +360,10 @@ function tick(now: number) {
       giveUp("slow")
     }
   }
+  if (pouring > 0) {
+    pouring -= dt
+    if (pouring <= 0) sync()
+  }
 }
 
 function stop() {
@@ -348,7 +373,7 @@ function stop() {
 }
 
 function sync() {
-  if (gl && animating.value) {
+  if (gl && (animating.value || (pouring > 0 && inView.value))) {
     if (running) return
     running = true
     last = 0
@@ -387,7 +412,8 @@ watch(wantGl, (on) => {
   if (on) requestAnimationFrame(start)
   else release()
 })
-watch(animating, sync)
+watch([animating, inView], sync)
+watch(() => props.colors?.join(), pour, { flush: "post" })
 
 /*
  * A new look fades the canvas out to the still of the new look (which has
@@ -439,14 +465,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" :class="rootClass" v-bind="rest" aria-hidden="true" data-lp-shader-backdrop data-part="root" :data-mode="shown ? 'gl' : 'css'">
+  <div ref="root" :class="rootClass" v-bind="rest" :style="ownColors" aria-hidden="true" data-lp-shader-backdrop data-part="root" :data-mode="shown ? 'gl' : 'css'">
     <Transition
       enter-active-class="transition-opacity duration-medium ease-out motion-reduce:transition-none"
       leave-active-class="transition-opacity duration-medium ease-out motion-reduce:transition-none"
       enter-from-class="opacity-0"
       leave-to-class="opacity-0"
     >
-      <div :key="preset" class="absolute inset-0">
+      <div :key="preset + (colors?.join() ?? '')" class="absolute inset-0" :style="ownColors">
         <div :class="ui.fallback" data-part="fallback" :style="fallbackStyle" />
       </div>
     </Transition>

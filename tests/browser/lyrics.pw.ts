@@ -79,6 +79,29 @@ for (const low of ["", "&low"]) {
   })
 }
 
+for (const dir of ["ltr", "rtl"]) {
+  test(`voices take their sides from the page, and an Arabic word fills from its right (${dir})`, async ({ page }) => {
+    for (const words of ["arabic", "duet"]) {
+      await open(page, `words=${words}&dir=${dir}`)
+      await at(page, words === "arabic" ? 2.5 : 9)
+      const sides = await page.locator("[data-line][data-side]").evaluateAll((els) =>
+        els.slice(0, 2).map((el) => {
+          const box = el.getBoundingClientRect()
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          const text = range.getBoundingClientRect()
+          const word = el.querySelector("[data-word]")!.getBoundingClientRect()
+          const last = [...el.querySelectorAll("[data-word]")].at(-1)!.getBoundingClientRect()
+          const [left, right] = [Math.min(word.left, last.left) - box.left, box.right - Math.max(word.right, last.right)]
+          return text.width && left < right ? "left" : "right"
+        }),
+      )
+      expect(sides, words).toEqual(dir === "ltr" ? ["left", "right"] : ["right", "left"])
+      if (words === "arabic") expect(await page.locator('[data-word="now"]').first().evaluate((el) => (el as HTMLElement).style.getPropertyValue("--lp-lyric-side"))).toBe("to left")
+    }
+  })
+}
+
 test("a press goes to the word, or to the line beside the words", async ({ page }) => {
   await open(page)
   await word(page, "and").click()

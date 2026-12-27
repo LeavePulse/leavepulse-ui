@@ -26,6 +26,7 @@ import {
   ScrollAreaViewport,
 } from "reka-ui"
 import { nodeWindow } from "../composables/useView"
+import { usePageDirection } from "../composables/usePageDirection"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import {
@@ -110,6 +111,7 @@ const viewportEl = computed<HTMLElement | null>(
   () => viewportRef.value?.viewportElement ?? null,
 )
 defineExpose({ viewportEl })
+const direction = usePageDirection(() => viewportEl.value?.closest<HTMLElement>("[data-lp-scroll-area]"))
 
 /*
  * The viewport is focusable so the keyboard can scroll it, and Chrome marks it
@@ -310,6 +312,7 @@ function onThumbPointerDown(event: PointerEvent) {
 
 <template>
   <ScrollAreaRoot
+    :dir="direction"
     :class="[ui.root, dragging ? 'select-none' : undefined]"
     data-lp-scroll-area
     data-part="root"

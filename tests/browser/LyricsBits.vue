@@ -6,7 +6,9 @@ import { staged } from "../../preview/playground/support/music-stage"
 
 const query = new URLSearchParams(location.search)
 const HELD = "[00:01.00]<00:01.00>Short <00:01.40>and <00:01.80>looong<00:04.80>\n[bg: <00:03.00>behind<00:05.50>]\n[00:06.00]<00:06.00>office <00:06.50>end<00:07.00>\n[00:08.00]Whole line"
-const words = { held: HELD, duet: KETTLE_WORDS, snow: SNOW_WORDS, harbour: HARBOUR_WORDS }[query.get("words") ?? "held"]!
+const ARABIC = "[00:01.00]v1: <00:01.00>ضوء <00:02.00>القمر <00:03.00>بعيد<00:05.00>\n[00:06.00]v2: <00:06.00>قل <00:07.00>لي<00:08.00>\n[00:09.00]v1: <00:09.00>نعم<00:10.00>"
+if (query.get("dir")) document.documentElement.dir = query.get("dir")!
+const words = { held: HELD, duet: KETTLE_WORDS, snow: SNOW_WORDS, harbour: HARBOUR_WORDS, arabic: ARABIC }[query.get("words") ?? "held"]!
 
 /* By hand: the time is whatever the test says. */
 const time = ref(0)
