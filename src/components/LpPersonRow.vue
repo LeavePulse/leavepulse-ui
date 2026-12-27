@@ -61,9 +61,13 @@ const props = withDefaults(
     /** How `selected` looks: the selection fill, or `quiet` (a bar at the left edge and the name in the brand colour). */
     selectedLook?: "fill" | "quiet"
     disabled?: boolean
-    size?: "sm" | "md" | "lg"
+    size?: "xs" | "sm" | "md" | "lg"
     /** Lines the name and the handle may take before their ellipsis: 1 (default) or 2 for a long name in a narrow column. */
     lines?: 1 | 2
+    /** Long names wrap instead of ending in an ellipsis (LpObjectRow's `wrap`). */
+    wrap?: boolean
+    /** The actions move under the name when it is short of room beside them (LpObjectRow's `actionsWrap`). */
+    actionsWrap?: boolean
     loading?: boolean
     labels?: Partial<PersonRowLabels>
     /** The row's own right-click menu (long-press on touch), opened anywhere on the row. */
@@ -74,7 +78,7 @@ const props = withDefaults(
     /* lp-ui: none — the row is LpObjectRow, whose parts this `ui` reaches */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { you: false, pinned: false, interactive: false, chevron: false, selected: false, disabled: false, size: "md", lines: 1, loading: false },
+  { you: false, pinned: false, interactive: false, chevron: false, selected: false, disabled: false, size: "md", lines: 1, wrap: undefined, actionsWrap: false, loading: false },
 )
 
 const emit = defineEmits<{
@@ -115,6 +119,8 @@ const hasSelect = computed(() => !!instance?.vnode.props?.onSelect)
     :disabled="disabled"
     :size="size"
     :lines="lines"
+    :wrap="wrap"
+    :actions-wrap="actionsWrap"
     :loading="loading"
     :ui="ui"
     :menu="menu"

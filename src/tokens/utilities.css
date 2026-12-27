@@ -364,3 +364,54 @@ html:has([data-lp-app-shell][data-scroll="region"]) > body {
     z-index: 3;
   }
 }
+
+/*
+ * Long text where the kit has one line for it, or a few: cut with an ellipsis,
+ * unless the app would rather have it wrap (docs/flex.md, 5). The answer is
+ * inherited, so it can be given for the document (`lpConfig({ text })`), for a
+ * section (`data-lp-text`) or by a component's own prop, the nearest winning.
+ * In the components layer: a utility in `ui` (`whitespace-normal`) beats it.
+ */
+@layer components {
+  .lp-cut {
+    overflow: var(--lp-text-overflow, hidden);
+    overflow-wrap: var(--lp-text-break, normal);
+    text-overflow: ellipsis;
+    white-space: var(--lp-text-space, nowrap);
+  }
+  .lp-cut-2,
+  .lp-cut-3,
+  .lp-cut-4 {
+    display: -webkit-box;
+    overflow: var(--lp-text-overflow, hidden);
+    overflow-wrap: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--lp-text-lines, 2);
+  }
+  .lp-cut-3 {
+    -webkit-line-clamp: var(--lp-text-lines, 3);
+  }
+  .lp-cut-4 {
+    -webkit-line-clamp: var(--lp-text-lines, 4);
+  }
+}
+[data-lp-text="wrap"] {
+  --lp-text-overflow: visible;
+  --lp-text-break: break-word;
+  --lp-text-space: normal;
+  --lp-text-lines: none;
+}
+@media (max-width: 39.99rem) {
+  [data-lp-text="wrap-narrow"] {
+    --lp-text-overflow: visible;
+    --lp-text-break: break-word;
+    --lp-text-space: normal;
+    --lp-text-lines: none;
+  }
+}
+[data-lp-text="cut"] {
+  --lp-text-overflow: initial;
+  --lp-text-break: initial;
+  --lp-text-space: initial;
+  --lp-text-lines: initial;
+}

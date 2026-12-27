@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The row's parts, for its `ui` prop, `lpConfig({ ui: { objectRow } })` and `[data-part]` CSS. */
-export type ObjectRowPart = "root" | "leading" | "skeleton" | "body" | "title" | "meta" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "chevron" | "link"
+export type ObjectRowPart = "root" | "leading" | "skeleton" | "chip" | "body" | "title" | "text" | "meta" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "chevron" | "link"
 </script>
 
 <script setup lang="ts">
@@ -103,8 +103,12 @@ const props = withDefaults(
      */
     pinned?: boolean
     disabled?: boolean
-    /** Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list. */
-    size?: "sm" | "md" | "lg"
+    /**
+     * Height: `md` 56px (default), `lg` 64px, `sm` 44px for a dense list, `xs`
+     * 32px for one read like a menu (a lighter title, a smaller chip). Under a
+     * finger every size keeps at least 44px.
+     */
+    size?: "xs" | "sm" | "md" | "lg"
     /**
      * Lines the title and the plain `sub` text may take before they end in an
      * ellipsis: 1 (default) keeps the row one even line, 2 lets a long name or
@@ -112,6 +116,18 @@ const props = withDefaults(
      * grows to fit. The `sub` slot's content is not clamped.
      */
     lines?: 1 | 2
+    /**
+     * Long texts wrap instead of ending in an ellipsis; false cuts them where
+     * the app or a section asked for wrapping (`lpConfig({ text })`,
+     * `data-lp-text`). Unset follows what is around the row.
+     */
+    wrap?: boolean
+    /**
+     * The actions move under the text when beside it they would leave it less
+     * than about 10rem (a phone, a narrow column). Off by default: they stay
+     * at the end of the line.
+     */
+    actionsWrap?: boolean
     loading?: boolean
     /** Accessible name of the row's link or button, when the title alone does not say what opens. */
     label?: string
@@ -127,10 +143,10 @@ const props = withDefaults(
      * `selected` while it is the group's value. Outside a group it does nothing.
      */
     option?: string
-    /** Classes for the parts: root, leading, skeleton (what stands in for the picture while loading: a tile for an icon, else a circle), body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row). */
+    /** Classes for the parts: root, leading, skeleton (what stands in for the picture while loading: a tile for an icon, else a circle), chip (the icon's tile), body, title, text (the title's words), sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
-  { size: "md", lines: 1, interactive: false, chevron: false, menuTouch: true, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
+  { size: "md", lines: 1, interactive: false, chevron: false, menuTouch: true, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false, wrap: undefined, actionsWrap: false },
 )
 
 const emit = defineEmits<{
@@ -209,42 +225,47 @@ if (group && props.option !== undefined) {
 const quiet = computed(() => props.selectedLook === "quiet")
 const quietSelected = computed(() => quiet.value && isSelected.value)
 
-/* The plain text's ellipsis; slot content is left to lay itself out. */
-const CLAMP = { 1: "truncate", 2: "line-clamp-2 break-words" } as const
+/* The plain text's ellipsis, unless it wraps (`wrap`, lpConfig's `text`); slot content is left to lay itself out. */
+const CLAMP = { 1: "lp-cut", 2: "lp-cut-2" } as const
 
-const HEIGHT = { sm: "min-h-11 py-1.5", md: "min-h-14 py-2", lg: "min-h-16 py-2.5" } as const
+const HEIGHT = { xs: "min-h-8 gap-2 px-2 py-1 pointer-coarse:min-h-11", sm: "min-h-11 py-1.5", md: "min-h-14 py-2", lg: "min-h-16 py-2.5" } as const
+
+const chipTone = computed(() => {
+  const look = TONES[toneOf(quietSelected.value ? "brand" : (props.iconTone ?? "neutral"))]
+  return `${look.softBg} ${look.text}`
+})
 
 const ui = useUi<ObjectRowPart>(
   "objectRow",
   () => ({
     root: [
-      `group/row relative flex min-w-0 ${slots.default ? "items-start" : "items-center"} gap-3 rounded-tile px-3 transition-[background-color,box-shadow,opacity] duration-(--duration-medium) ease-[var(--ease-settle)] motion-reduce:transition-none`,
+      `group/row relative flex min-w-0 ${slots.default ? "items-start" : "items-center"} ${props.size === "xs" ? "" : "gap-3 px-3"} rounded-tile transition-[background-color,box-shadow,opacity] duration-(--duration-medium) ease-[var(--ease-settle)] motion-reduce:transition-none`,
       HEIGHT[props.size],
       props.pinned ? `sticky ${PIN_EDGES.value} z-[3] shadow-[0_0_0_1px_var(--color-line),0_4px_16px_rgb(0_0_0/0.12)]` : "",
       isSelected.value && !quiet.value ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
       props.disabled ? "opacity-55" : "",
+      props.actionsWrap ? "flex-wrap" : "",
     ].join(" "),
     leading: "relative flex shrink-0 items-center",
-    skeleton: props.icon ? "size-9 rounded-tile" : "size-9 rounded-pill",
-    body: "min-w-0 flex-1",
-    title: `flex min-w-0 items-center gap-2 text-sm font-medium transition-colors duration-(--duration-medium) motion-reduce:transition-none ${quietSelected.value ? "text-brand" : "text-ink"}`,
+    skeleton: `${props.size === "xs" ? "size-6" : "size-9"} ${props.icon ? "rounded-tile" : "rounded-pill"}`,
+    chip: `grid ${props.size === "xs" ? "size-6" : "size-9"} place-items-center rounded-tile transition-colors duration-(--duration-medium) motion-reduce:transition-none ${chipTone.value}`,
+    // The basis is what the text keeps before the actions go under it; it grows from there.
+    body: `min-w-0 ${props.actionsWrap ? "flex-[1_1_min(10rem,55%)]" : "flex-1"}`,
+    text: `min-w-0 ${CLAMP[props.lines]}`,
+    title: `flex min-w-0 items-center gap-2 text-sm ${props.size === "xs" ? "" : "font-medium"} transition-colors duration-(--duration-medium) motion-reduce:transition-none ${quietSelected.value ? "text-brand" : "text-ink"}`,
     meta: "relative z-[2] inline-flex min-w-0 shrink-0 items-center gap-2",
     sub: `mt-0.5 min-w-0 text-xs text-muted ${link.value || pressable.value ? "transition-colors duration-(--duration-medium) group-hover/row:text-muted-strong motion-reduce:transition-none" : ""} ${slots.sub ? "" : CLAMP[props.lines]}`,
     content: `${props.title || slots.title || props.sub || slots.sub ? "mt-1 " : ""}whitespace-pre-line break-words text-sm text-muted-strong`,
     trailing: "flex shrink-0 flex-col items-end text-right",
     value: `text-sm font-medium tabular-nums ${props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
     valueHint: "text-xs text-muted tabular-nums",
-    actions: "relative z-[2] flex shrink-0 items-center gap-1",
+    actions: `relative z-[2] flex items-center gap-1 ${props.actionsWrap ? "ms-auto max-w-full flex-wrap justify-end" : "shrink-0"}`,
     chevron: `flex shrink-0 items-center text-muted transition-[color,translate] duration-(--duration-fast) group-hover/row:translate-x-0.5 group-hover/row:text-ink rtl:group-hover/row:-translate-x-0.5 motion-reduce:transition-none ${slots.default ? "h-9" : ""}`,
     link: "absolute inset-0 z-[1] rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
   }),
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
-const chip = computed(() => {
-  const look = TONES[toneOf(quietSelected.value ? "brand" : (props.iconTone ?? "neutral"))]
-  return `grid size-9 place-items-center rounded-tile transition-colors duration-(--duration-medium) motion-reduce:transition-none ${look.softBg} ${look.text}`
-})
 </script>
 
 <template>
@@ -255,6 +276,7 @@ const chip = computed(() => {
     :class="rootClass"
     :data-selected="isSelected || undefined"
     :data-pinned="pinned || undefined"
+    :data-lp-text="wrap === undefined ? undefined : wrap ? 'wrap' : 'cut'"
     :aria-busy="loading || undefined"
     data-lp-object-row
     data-part="root"
@@ -275,7 +297,7 @@ const chip = computed(() => {
     <div v-if="$slots.leading || icon || loading" :class="ui.leading" data-part="leading">
       <LpSkeleton v-if="loading" :class="ui.skeleton" data-part="skeleton" />
       <slot v-else name="leading">
-        <span :class="chip" aria-hidden="true"><LpIcon :name="icon!" :size="17" /></span>
+        <span :class="ui.chip" aria-hidden="true" data-part="chip"><LpIcon :name="icon!" :size="size === 'xs' ? 14 : 17" /></span>
       </slot>
     </div>
     <div :class="ui.body" data-part="body">
@@ -285,7 +307,7 @@ const chip = computed(() => {
       </template>
       <template v-else>
         <div v-if="title || $slots.title || $slots.meta || !$slots.default" :class="ui.title" data-part="title">
-          <span :class="['min-w-0', CLAMP[lines]]"><slot name="title">{{ title }}</slot></span>
+          <span :class="ui.text" data-part="text"><slot name="title">{{ title }}</slot></span>
           <span v-if="$slots.meta" :class="ui.meta" data-part="meta" @click="metaClick"><slot name="meta" /></span>
         </div>
         <div v-if="sub || $slots.sub" :class="ui.sub" data-part="sub">

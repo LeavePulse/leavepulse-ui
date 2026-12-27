@@ -1,6 +1,7 @@
 import {
   computed,
   inject,
+  onScopeDispose,
   provide,
   toValue,
   type App,
@@ -96,6 +97,12 @@ export interface LpConfig {
    * asked the person, or whose shell is known to report wrongly.
    */
   motion?: MotionSetting
+  /**
+   * What long text does where the kit cuts it with an ellipsis: "cut"
+   * (default), "wrap", or "wrap-narrow" under 40rem. For the whole document; a
+   * `data-lp-text` attribute ("cut" or "wrap") answers for what is inside it.
+   */
+  text?: "cut" | "wrap" | "wrap-narrow"
 }
 
 /** The app's name and icon, as `lpConfig({ app })` gives them. */
@@ -133,6 +140,7 @@ export function lpConfig(config: MaybeRefOrGetter<LpConfig>) {
       if (typeof document !== "undefined") {
         useMotionSetting(() => merged().motion)
         watchEffect(() => {
+          setText(merged().text)
           const motion = merged().look?.motion
           if (motion && motion !== "smooth") document.documentElement.dataset.lpMotion = motion
           else delete document.documentElement.dataset.lpMotion
@@ -145,10 +153,18 @@ export function lpConfig(config: MaybeRefOrGetter<LpConfig>) {
   }
 }
 
+function setText(text: LpConfig["text"]) {
+  if (text) document.documentElement.dataset.lpText = text
+  else delete document.documentElement.dataset.lpText
+}
+
 /** What a config given in a template (LpApp) says about the whole document, as `lpConfig` does at install. */
 export function useDocumentConfig(config: () => LpConfig | undefined): void {
   if (typeof document === "undefined") return
   useMotionSetting(() => config()?.motion)
+  const outer = document.documentElement.dataset.lpText as LpConfig["text"]
+  watchEffect(() => setText(config()?.text ?? outer))
+  onScopeDispose(() => setText(outer))
 }
 
 /*
@@ -177,6 +193,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     app: outer.app || inner.app ? { ...outer.app, ...inner.app } : undefined,
     ui: mergeUiConfig(outer.ui, inner.ui),
     motion: inner.motion ?? outer.motion,
+    text: inner.text ?? outer.text,
     labels,
   }
 }
