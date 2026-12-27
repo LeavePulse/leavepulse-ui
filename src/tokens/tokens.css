@@ -260,6 +260,33 @@
   --lp-safe-left: var(--discord-safe-area-inset-left, env(safe-area-inset-left));
 }
 
+/* ── the app's own title bar ─────────────────────
+   A desktop window without a system frame: the app draws the bar with the
+   window's buttons and says how tall it is, `:root { --lp-window-top: 40px }`.
+   Dialogs, sheets, the command palette, the lightbox, their scrims and toasts
+   then begin under it. Registered, so a script reads it in px. The bar itself
+   carries `data-lp-window-bar`: it stays clickable while a dialog is open, and
+   a press on it does not count as one outside the dialog. */
+@property --lp-window-top {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* What is left of the notch below that bar. */
+:root {
+  --lp-overlay-safe-top: max(0px, calc(var(--lp-safe-top) - var(--lp-window-top)));
+}
+
+[data-lp-window-bar] {
+  pointer-events: auto;
+}
+
+/* vaul paints a top sheet on past its upper edge, for a pull further down: over that bar. */
+[data-lp-drawer][data-vaul-drawer][data-vaul-drawer-direction="top"]::after {
+  height: max(0px, calc(200% - var(--lp-window-top) * 1000));
+}
+
 /* ── overlay enter/exit animations ───────────────
    reka keeps content mounted while data-state=closed as long as a CSS
    animation is declared for that state (via its Presence wrapper). */
@@ -698,6 +725,7 @@
  * leaves the stacked case legible.
  */
 .lp-scrim {
+  margin-top: var(--lp-window-top);
   background-color: rgb(0 0 0 / var(--scrim-opacity, 0.5));
   -webkit-backdrop-filter: blur(var(--scrim-blur, 4px));
   backdrop-filter: blur(var(--scrim-blur, 4px));
@@ -760,6 +788,11 @@
 /* Lighter: the scrim below still tints, and opacity compounds. */
 .lp-scrim--nested {
   --scrim-opacity: 0.24;
+}
+
+/* A tour's scrim is cut around its target in the whole window's coordinates. */
+.lp-tour .lp-scrim {
+  margin-top: 0;
 }
 
 /* A tour fading out is already over: the click that ended it, or the next one, reaches the page. */

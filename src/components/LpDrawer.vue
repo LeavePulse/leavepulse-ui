@@ -71,7 +71,7 @@ import { createDragSession, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSess
 import { anywhereLock, cssPx, ownsSideways, pullStarts, SHEET_CLOSE_RATIO, sheetCloses, sheetSnapAfter, type PullFrom } from "./drawerPull"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
 import { isHTMLElement } from "../composables/realm"
-import { isElement, nodeWindow, useOutsideGuard, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
+import { isElement, nodeWindow, useOutsideGuard, useWindowBarPress, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
 
 type Direction = "top" | "bottom" | "left" | "right"
 
@@ -330,9 +330,9 @@ const contentClass = computed(() => {
   // on a phone with a notch or a home indicator its header, close button and
   // last row stay clear of them while its surface still reaches the edge.
   const map: Record<Direction, string> = {
-    left: "inset-y-0 left-0 border-r rounded-r-card pt-[var(--lp-safe-top)] pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)]",
-    right: "inset-y-0 right-0 border-l rounded-l-card pt-[var(--lp-safe-top)] pb-[var(--lp-safe-bottom)] pr-[var(--lp-safe-right)]",
-    top: "inset-x-0 top-0 border-b rounded-b-card pt-[var(--lp-safe-top)] pl-[var(--lp-safe-left)] pr-[var(--lp-safe-right)]",
+    left: "top-(--lp-window-top) bottom-0 left-0 border-r rounded-r-card pt-[var(--lp-overlay-safe-top)] pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)]",
+    right: "top-(--lp-window-top) bottom-0 right-0 border-l rounded-l-card pt-[var(--lp-overlay-safe-top)] pb-[var(--lp-safe-bottom)] pr-[var(--lp-safe-right)]",
+    top: "inset-x-0 top-(--lp-window-top) border-b rounded-b-card pt-[var(--lp-overlay-safe-top)] pl-[var(--lp-safe-left)] pr-[var(--lp-safe-right)]",
     bottom: "inset-x-0 bottom-0 border-t rounded-t-card pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)] pr-[var(--lp-safe-right)]",
   }
   return [base, map[dir.value], full.value ? "rounded-none border-0" : ""]
@@ -387,18 +387,23 @@ function guardEscape(event: KeyboardEvent) {
 const scrollBody = ref<{ viewportEl: HTMLElement | null } | null>(null)
 watch(() => props.scrollKey, () => scrollBody.value?.viewportEl?.scrollTo({ top: 0, behavior: "instant" }), { flush: "post" })
 
+/* The app's own title bar (tokens.css), which a sheet stops under. */
+const WINDOW_TOP = "var(--lp-window-top)"
+const windowTop = (win: Window) => Number.parseFloat(win.getComputedStyle(win.document.documentElement).getPropertyValue("--lp-window-top")) || 0
+
 const sizeStyle = computed(() => {
-  if (fits.value) return { maxHeight: props.width ? `min(94dvh, ${props.width})` : "94dvh" }
+  const tall = `calc(94dvh - ${WINDOW_TOP})`
+  if (fits.value) return { maxHeight: props.width ? `min(${tall}, ${props.width})` : tall }
   // A snap sheet is as tall as the point it rests on; a drag sets it live (shutStyle).
   if (snaps.value) return { height: snapCss(snaps.value[snapIndex.value] ?? snaps.value[0]!) }
   // A live resize wins over the preset/width.
-  if (full.value) return isHorizontal.value ? { width: "100vw" } : { height: "100dvh" }
+  if (full.value) return isHorizontal.value ? { width: "100vw" } : { height: `calc(100dvh - ${WINDOW_TOP})` }
   if (props.resizable && isHorizontal.value && resizedPx.value != null) {
     // Capped live: a width dragged or remembered on a wide window must still
     // fit once the window shrinks or the device turns.
     return { width: `min(${resizedPx.value}px, ${props.maxSize})` }
   }
-  const len = props.width ?? `min(${isHorizontal.value ? "94vw" : "94dvh"}, ${SIZES[props.size as keyof typeof SIZES]}rem)`
+  const len = props.width ?? `min(${isHorizontal.value ? "94vw" : tall}, ${SIZES[props.size as keyof typeof SIZES]}rem)`
   return isHorizontal.value ? { width: len } : { height: len }
 })
 
@@ -765,12 +770,12 @@ const fits = computed(() => !!props.fit && isSheet.value && !full.value && !snap
 const { el: sizedEl, tweening, resizing } = useShift({ axis: "height", enabled: () => !!props.open && fits.value })
 watch(() => (props.open && fits.value ? (contentRef.value?.$el ?? null) : null), (panel) => (sizedEl.value = isHTMLElement(panel) ? panel : null), { flush: "post" })
 const snapIndex = ref(0)
-const snapCss = (point: number | string) => (typeof point === "number" ? `${point * 100}dvh` : point)
+const snapCss = (point: number | string) => (typeof point === "number" ? `calc((100dvh - ${WINDOW_TOP}) * ${point})` : point)
 function snapPx(point: number | string): number {
   const win = edgeWindow()
-  if (typeof point === "number") return point * win.innerHeight
+  if (typeof point === "number") return point * (win.innerHeight - windowTop(win))
   const px = toPx(point, win)
-  return Number.isFinite(px) ? px : win.innerHeight
+  return Number.isFinite(px) ? px : win.innerHeight - windowTop(win)
 }
 /* The sheet's height during a snap drag, px. */
 const sheetPull = ref<number | null>(null)
@@ -965,7 +970,8 @@ const previewStyle = computed(() => {
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
 // the page) is not "outside" for this layer.
-const guardOutside = useOutsideGuard()
+const guardOutside = useOutsideGuard({ windowBar: true })
+const barPressed = useWindowBarPress(() => !!props.open)
 </script>
 
 <template>
@@ -1001,7 +1007,7 @@ const guardOutside = useOutsideGuard()
     :dismissible="dismissible && !guarded"
     :handle-only="true"
     :should-scale-background="scaleBackground"
-    @update:open="(v: boolean) => emit('update:open', v)"
+    @update:open="(v: boolean) => { if (v || !barPressed()) emit('update:open', v) }"
   >
     <DrawerPortal :to="portalTo">
       <DrawerOverlay

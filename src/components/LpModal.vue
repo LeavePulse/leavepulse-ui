@@ -397,7 +397,7 @@ watch(() => props.scrollKey, () => scrollBody.value?.viewportEl?.scrollTo({ top:
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
 // the page) is not "outside" for this layer.
-const guardOutside = useOutsideGuard()
+const guardOutside = useOutsideGuard({ windowBar: true })
 // Template:
 // On a narrow screen with drawerBelow: the same content as a bottom sheet.
 // (Here, not as an HTML comment at the template's root: in dev that makes the root a fragment, so $el,
@@ -476,7 +476,7 @@ const guardOutside = useOutsideGuard()
            here, it survives an aside hidden at a breakpoint this file knows
            nothing about, and pushes the dialog off centre by its own width. -->
       <div
-        class="fixed inset-0 flex items-center justify-center pointer-events-none"
+        class="fixed inset-x-0 top-(--lp-window-top) bottom-0 flex items-center justify-center pointer-events-none"
         :style="{ zIndex: layer.panel }"
       >
       <!-- The dialog and its asides stand in one row, and that row IS the

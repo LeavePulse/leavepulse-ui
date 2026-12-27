@@ -1,5 +1,5 @@
-import { computed, inject, provide, type ComputedRef, type InjectionKey } from "vue"
-import { isNode } from "./realm"
+import { computed, inject, provide, watch, type ComputedRef, type InjectionKey } from "vue"
+import { isElement, isNode } from "./realm"
 import { isTextEntry } from "./textEntry"
 
 export { isElement, isHTMLElement, isInputElement, isNode, nodeWindow } from "./realm"
@@ -104,11 +104,52 @@ function originOf(event: Event): Document | null {
   return target.nodeType === 9 ? (target as Document) : target.ownerDocument
 }
 
-/** A layer's outside and Escape handler: ignores what happened in another document. */
-export function useOutsideGuard(): (event: Event) => void {
+/* The element an "outside" event of a layer started from; an Escape has none. */
+function pressedOn(event: Event): EventTarget | null {
+  const inner = (event as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent
+  return inner?.target ?? null
+}
+
+/**
+ * A layer's outside and Escape handler: ignores what happened in another
+ * document, and with `windowBar` (a layer over the whole window) a press on
+ * the app's own title bar, marked `data-lp-window-bar`: minimising a window
+ * does not answer the dialog in it.
+ */
+export function useOutsideGuard({ windowBar = false }: { windowBar?: boolean } = {}): (event: Event) => void {
   const view = useView()
   return (event) => {
     const origin = originOf(event)
     if (origin && origin !== viewDocument(view.value)) event.preventDefault()
+    const target = windowBar ? pressedOn(event) : null
+    if (isElement(target) && target.closest("[data-lp-window-bar]")) event.preventDefault()
   }
+}
+
+/**
+ * Whether the app's own title bar is being pressed right now. For a layer whose
+ * engine closes on an outside press before anyone can refuse it (vaul): the
+ * close it asks for during that press is dropped.
+ */
+export function useWindowBarPress(open: () => boolean): () => boolean {
+  const view = useView()
+  let pressed = false
+  if (typeof document === "undefined") return () => false
+  watch(open, (on, _, onCleanup) => {
+    if (!on) return
+    const doc = viewDocument(view.value)
+    // Touch reports the outside press with the click that follows.
+    const onPress = (event: Event) => {
+      if (!isElement(event.target) || !event.target.closest("[data-lp-window-bar]")) return
+      pressed = true
+      setTimeout(() => (pressed = false))
+    }
+    doc.addEventListener("pointerdown", onPress, true)
+    doc.addEventListener("click", onPress, true)
+    onCleanup(() => {
+      doc.removeEventListener("pointerdown", onPress, true)
+      doc.removeEventListener("click", onPress, true)
+    })
+  }, { immediate: true })
+  return () => pressed
 }

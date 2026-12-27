@@ -253,7 +253,7 @@ const props = withDefaults(
 const ui = useUi<CommandPalettePart>(
   "commandPalette",
   () => ({
-    dialog: "lp-cmd-dialog fixed left-1/2 top-[12vh] flex max-h-[76dvh] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-line shadow-panel outline-none",
+    dialog: "lp-cmd-dialog fixed left-1/2 top-[max(12vh,calc(var(--lp-window-top)+1rem))] flex max-h-[min(76dvh,calc(100dvh-var(--lp-window-top)-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-line shadow-panel outline-none",
     search: "relative flex shrink-0 items-center gap-2.5 border-b border-line px-4",
     input: "lp-entry h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted",
     list: "p-2",
@@ -1221,7 +1221,7 @@ useHotkeys(() =>
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
 // the page) is not "outside" for this layer.
-const guardOutside = useOutsideGuard()
+const guardOutside = useOutsideGuard({ windowBar: true })
 </script>
 
 <template>
@@ -1504,14 +1504,14 @@ const guardOutside = useOutsideGuard()
  */
 @media (hover: none) and (pointer: coarse) and (max-width: 639px) {
   .lp-cmd-dialog {
-    inset: var(--lp-cmd-vy, 0) auto auto var(--lp-cmd-vx, 0);
+    inset: max(var(--lp-cmd-vy, 0px), var(--lp-window-top)) auto auto var(--lp-cmd-vx, 0);
     translate: none;
     width: var(--lp-cmd-vw, 100%);
-    height: var(--lp-cmd-vh, 100dvh);
-    max-height: var(--lp-cmd-vh, 100dvh);
+    height: calc(var(--lp-cmd-vh, 100dvh) - var(--lp-window-top));
+    max-height: calc(var(--lp-cmd-vh, 100dvh) - var(--lp-window-top));
     border-width: 0;
     border-radius: 0;
-    padding-top: var(--lp-safe-top);
+    padding-top: var(--lp-overlay-safe-top);
     padding-bottom: var(--lp-safe-bottom);
   }
 }

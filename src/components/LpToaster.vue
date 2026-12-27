@@ -314,9 +314,9 @@ const variantIcon = computed(() => ({ ...VARIANT_ICON, ...props.icons }))
 
 /* Where the viewport stands, which way a toast arrives from, and which way it is swiped off. */
 const PLACE: Record<ToasterPosition, { box: string; shift: string; swipe: "left" | "right" | "up" | "down" }> = {
-  "top-left": { box: "top-0 left-0 pt-[max(1rem,var(--lp-safe-top))] pl-[max(1rem,var(--lp-safe-left))]", shift: "--lp-toast-dx:-16px", swipe: "left" },
-  "top-center": { box: "top-0 left-1/2 -translate-x-1/2 pt-[max(1rem,var(--lp-safe-top))]", shift: "--lp-toast-dx:0;--lp-toast-dy:-16px", swipe: "up" },
-  "top-right": { box: "top-0 right-0 pt-[max(1rem,var(--lp-safe-top))] pr-[max(1rem,var(--lp-safe-right))]", shift: "--lp-toast-dx:16px", swipe: "right" },
+  "top-left": { box: "top-(--lp-window-top) left-0 pt-[max(1rem,var(--lp-overlay-safe-top))] pl-[max(1rem,var(--lp-safe-left))]", shift: "--lp-toast-dx:-16px", swipe: "left" },
+  "top-center": { box: "top-(--lp-window-top) left-1/2 -translate-x-1/2 pt-[max(1rem,var(--lp-overlay-safe-top))]", shift: "--lp-toast-dx:0;--lp-toast-dy:-16px", swipe: "up" },
+  "top-right": { box: "top-(--lp-window-top) right-0 pt-[max(1rem,var(--lp-overlay-safe-top))] pr-[max(1rem,var(--lp-safe-right))]", shift: "--lp-toast-dx:16px", swipe: "right" },
   "bottom-left": { box: "bottom-0 left-0 pb-[max(1rem,var(--lp-safe-bottom))] pl-[max(1rem,var(--lp-safe-left))]", shift: "--lp-toast-dx:-16px", swipe: "left" },
   "bottom-center": { box: "bottom-0 left-1/2 -translate-x-1/2 pb-[max(1rem,var(--lp-safe-bottom))]", shift: "--lp-toast-dx:0;--lp-toast-dy:16px", swipe: "down" },
   "bottom-right": { box: "bottom-0 right-0 pb-[max(1rem,var(--lp-safe-bottom))] pr-[max(1rem,var(--lp-safe-right))]", shift: "--lp-toast-dx:16px", swipe: "right" },

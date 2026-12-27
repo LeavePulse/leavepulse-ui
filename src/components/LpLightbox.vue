@@ -599,7 +599,7 @@ const ui = useUi<LightboxPart>(
   "lightbox",
   () => ({
     overlay: "lp-scrim lp-scrim-motion fixed inset-0",
-    panel: "fixed inset-0 flex flex-col pt-[var(--lp-safe-top)] pr-[var(--lp-safe-right)] pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)] outline-none data-[state=open]:animate-[lightbox-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[lightbox-out_140ms_cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none",
+    panel: "fixed inset-x-0 top-(--lp-window-top) bottom-0 flex flex-col pt-[var(--lp-overlay-safe-top)] pr-[var(--lp-safe-right)] pb-[var(--lp-safe-bottom)] pl-[var(--lp-safe-left)] outline-none data-[state=open]:animate-[lightbox-in_var(--duration-medium)_var(--ease-emphasized)] data-[state=closed]:animate-[lightbox-out_140ms_cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none",
     toolbar: "flex shrink-0 items-center gap-1 p-3 text-sm text-white/70 [--chrome-from:-8px] animate-[lightbox-chrome-in_var(--duration-medium)_var(--ease-emphasized)_60ms_both] motion-reduce:animate-none",
     counter: "px-2 tabular-nums",
     actions: "ml-auto flex items-center gap-1",
@@ -626,7 +626,7 @@ const ui = useUi<LightboxPart>(
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
 // the page) is not "outside" for this layer.
-const guardOutside = useOutsideGuard()
+const guardOutside = useOutsideGuard({ windowBar: true })
 </script>
 
 <template>

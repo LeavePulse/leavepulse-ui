@@ -463,6 +463,27 @@ in the app's tsconfig turns that on, but it also reports attributes passed
 through on purpose (`id`, `title`, `aria-*`), so it suits a one-off sweep better
 than a standing gate.
 
+### A window without a system frame: the app's own title bar
+
+A desktop app that draws its own bar with the window's buttons (Tauri,
+Electron) says how tall it is and marks it:
+
+```css
+:root {
+  --lp-window-top: 40px;
+}
+```
+
+```html
+<header data-lp-window-bar>…minimise, close…</header>
+```
+
+Everything the kit draws over the whole window then begins under the bar:
+LpModal, LpDrawer (sheets and snap points measure the space that is left),
+LpCommandPalette, LpLightbox, their scrims, and toasts at the top. The marked
+bar stays clickable while a dialog is open, and a press on it does not close
+the dialog. Without the variable nothing changes.
+
 ### Glass on WebKitGTK (Tauri on Linux)
 
 WebKitGTK reports `backdrop-filter` as supported and then draws nothing, and on
