@@ -644,3 +644,24 @@ test("the volume slides to where a key puts it, while the value is there at once
   expect(way.from - end).toBeGreaterThan(40)
   expect(way.seen.filter((at) => at < way.from - 3 && at > end + 3).length).toBeGreaterThan(1)
 })
+
+test("a notch and a home bar: the bar and the full view keep clear of them, their ground does not", async ({ page }) => {
+  await open(page, "part=bar", 780, 360)
+  await page.addStyleTag({ content: ":root { --lp-safe-left: 44px !important; --lp-safe-right: 44px !important; --lp-safe-bottom: 21px !important }" })
+  const inside = (root: string) =>
+    page.locator(root).evaluate((el) => {
+      const own = el.getBoundingClientRect()
+      const all = [...el.querySelectorAll("button")].map((one) => one.getBoundingClientRect()).filter((box) => box.width)
+      return { ground: [own.left, own.right, own.bottom].map(Math.round), left: Math.min(...all.map((b) => b.left)), right: Math.max(...all.map((b) => b.right)), bottom: Math.max(...all.map((b) => b.bottom)) }
+    })
+  const clear = (seen: Awaited<ReturnType<typeof inside>>) => {
+    expect(seen.ground).toEqual([0, 780, 360])
+    expect(seen.left).toBeGreaterThanOrEqual(43)
+    expect(seen.right).toBeLessThanOrEqual(737)
+    expect(seen.bottom).toBeLessThanOrEqual(340)
+  }
+  clear(await inside("[data-lp-player-bar]"))
+  await bar(page).getByRole("button", { name: "Open player" }).locator("visible=true").first().click()
+  await page.waitForTimeout(900)
+  clear(await inside("[data-lp-now-playing]"))
+})

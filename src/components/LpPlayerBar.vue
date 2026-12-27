@@ -236,7 +236,7 @@ const ui = useUi<PlayerBarPart>(
   () => ({
     root: [
       "@container/bar z-20 w-full bg-surface-raised text-ink shadow-[0_-1px_0_var(--color-line)]",
-      props.position === "sticky" ? "sticky bottom-0 pb-(--lp-player-safe,var(--lp-safe-bottom))" : "relative",
+      props.position === "sticky" ? "sticky bottom-0 pr-(--lp-player-safe,var(--lp-safe-right)) pb-(--lp-player-safe,var(--lp-safe-bottom)) pl-(--lp-player-safe,var(--lp-safe-left))" : "relative",
     ].join(" "),
     wide: "hidden h-18 items-center gap-5 px-4 @3xl/bar:flex",
     track: "flex min-w-0 flex-1 items-center gap-3",

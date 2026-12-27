@@ -190,7 +190,8 @@ watch(
 const ui = useUi<NowPlayingPart>(
   "nowPlaying",
   () => ({
-    root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface text-ink",
+    // The sheet says what of the screen is cut away; in a page it is the page's to keep clear of.
+    root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface pt-(--lp-now-safe-top,0px) pr-(--lp-now-safe-right,0px) pb-(--lp-now-safe-bottom,0px) pl-(--lp-now-safe-left,0px) text-ink",
     top: "flex h-14 shrink-0 items-center gap-2 px-3",
     body: "lp-now-body",
     cover: "rounded-card shadow-panel",

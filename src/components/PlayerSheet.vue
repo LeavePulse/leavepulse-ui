@@ -293,7 +293,7 @@ defineExpose({ pull: pull.handlers })
         <DialogDescription class="sr-only" />
         <div
           ref="inner"
-          class="h-full touch-none"
+          class="h-full touch-none [--lp-now-safe-top:var(--lp-overlay-safe-top)] [--lp-now-safe-right:var(--lp-safe-right)] [--lp-now-safe-bottom:var(--lp-safe-bottom)] [--lp-now-safe-left:var(--lp-safe-left)]"
           @pointerdown="push.handlers.onPointerdown"
           @pointermove="push.handlers.onPointermove"
           @pointerup="push.handlers.onPointerup"
