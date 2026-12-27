@@ -26,6 +26,8 @@ const inside = playerScope(props.scope.player, { show: props.scope.show, close: 
     <template #trigger>
       <LpButton v-bind="{ ...button, ...$attrs }"><slot /></LpButton>
     </template>
-    <PlayerPane :view="view" :scope="inside" :text="text" :labels="labels" heading :class="view === 'lyrics' ? 'h-[50vh]' : ''"><template v-if="slots.panel" #panel><slot name="panel" v-bind="inside" /></template></PlayerPane>
+    <div class="flex min-h-0 flex-col" :class="view === 'lyrics' && !slots.panel ? 'h-[50vh]' : ''">
+      <PlayerPane :view="view" :scope="inside" :text="text" :labels="labels" heading><template v-if="slots.panel" #panel><slot name="panel" v-bind="inside" /></template></PlayerPane>
+    </div>
   </LpPopover>
 </template>
