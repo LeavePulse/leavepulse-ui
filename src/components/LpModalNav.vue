@@ -180,6 +180,7 @@ const railSlot = computed(() => (props.navSide === "end" ? "asideEnd" : "aside")
 
 <template>
   <LpModal
+    :scroll-key="modelValue"
     :glass="glass"
     :open="open"
     :title="title"

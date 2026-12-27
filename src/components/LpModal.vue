@@ -157,9 +157,17 @@ const props = withDefaults(
     /**
      * Narrower than this (px, or a breakpoint: sm 640, md 768, lg 1024) it
      * opens as a bottom LpDrawer instead, with the same title, slots, guard
-     * and history: a sheet a thumb can reach and swipe away on a phone.
+     * and history: a sheet a thumb can reach and swipe away on a phone, as
+     * tall as its content (LpDrawer's `fit`), or nearly the whole screen with
+     * `fillBody`.
      */
     drawerBelow?: number | "sm" | "md" | "lg"
+    /**
+     * Which content the body shows (a wizard's step, a section's id): a new
+     * value takes the body back to its top, or the next step would open where
+     * the last one was scrolled to.
+     */
+    scrollKey?: string | number
   }>(),
   { size: "md", initialFocus: undefined, autoFocus: undefined, enterSubmits: true, glass: undefined, dismissible: true, guard: undefined, history: undefined, closable: true },
 )
@@ -371,6 +379,9 @@ watch(
   { flush: "post" },
 )
 
+const scrollBody = ref<{ viewportEl: HTMLElement | null } | null>(null)
+watch(() => props.scrollKey, () => scrollBody.value?.viewportEl?.scrollTo({ top: 0, behavior: "instant" }), { flush: "post" })
+
 // Overlays open in the window this component renders in (an LpFrame's, inside one).
 const portalTo = usePortalTarget()
 // What happens in another document (the page around a frame, or a frame in
@@ -397,13 +408,19 @@ const guardOutside = useOutsideGuard()
     :draft="draft"
     :initial-focus="initialFocus ?? autoFocus"
     :enter-submits="enterSubmits"
+    :aria-label="ariaLabel"
+    :labels="labels"
+    :fit="!fillBody"
+    :fill="fillBody"
+    :size="fillBody ? 'xl' : 'sm'"
+    :scroll-key="scrollKey"
     v-bind="$attrs"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <template v-if="$slots.header" #header="scope"><slot name="header" v-bind="scope" /></template>
     <template v-if="$slots.title" #title><slot name="title" /></template>
     <template v-if="$slots.description" #description><slot name="description" /></template>
-    <slot />
+    <template #default="scope"><slot v-bind="scope" /></template>
     <template v-if="$slots.footer" #footer="scope"><slot name="footer" v-bind="scope" /></template>
   </LpDrawer>
   <DialogRoot v-else :open="open" @update:open="onOpenChange">
@@ -544,6 +561,7 @@ const guardOutside = useOutsideGuard()
              for the length of the tween leaves scrolling itself untouched. -->
         <LpScrollArea
           v-else
+          ref="scrollBody"
           class="min-h-0 flex-1 text-sm text-ink/90"
           :class="resizing ? '[&_[data-scrollbarimpl]]:invisible' : ''"
         >

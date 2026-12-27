@@ -58,6 +58,7 @@ import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/
 import { useDialogFocus, type DialogInitialFocus } from "../composables/dialogFocus"
 import { SCRIM_MOTION, leaveAsOne } from "./overlayMotion"
 import { useLabels } from "../composables/useLpConfig"
+import { useShift } from "../composables/useShift"
 import { usePersisted } from "../composables/usePersisted"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
@@ -69,6 +70,7 @@ import { startPointerDrag } from "../composables/pointerDrag"
 import { createDragSession, rubberBand, shouldDismiss, TOUCH_SLOP, type DragSession, type GesturePoint } from "../composables/gesture"
 import { anywhereLock, cssPx, ownsSideways, pullStarts, SHEET_CLOSE_RATIO, sheetCloses, sheetSnapAfter, type PullFrom } from "./drawerPull"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
+import { isHTMLElement } from "../composables/realm"
 import { isElement, nodeWindow, useOutsideGuard, usePortalTarget, useView, viewDocument, viewWindow } from "../composables/useView"
 
 type Direction = "top" | "bottom" | "left" | "right"
@@ -193,6 +195,19 @@ const props = withDefaults(
      * scrolls and its content keeps its natural height.
      */
     fill?: boolean
+    /**
+     * A top or bottom sheet as tall as its content, up to 94dvh and easing as
+     * the content changes, instead of the height `size` names: a short question
+     * stays short, a long form gets the screen. `snapPoints` and
+     * `size="full"` keep their own heights.
+     */
+    fit?: boolean
+    /**
+     * Which content the body shows (a wizard's step, a section's id): a new
+     * value takes the body back to its top, or the next step would open where
+     * the last one was scrolled to.
+     */
+    scrollKey?: string | number
     /**
      * Browser Back closes it, and opening it adds a history entry. Unset
      * follows `provideOverlayHistory` (off without one); `"reopen"` also
@@ -369,7 +384,11 @@ function guardEscape(event: KeyboardEvent) {
   void requestClose()
 }
 
+const scrollBody = ref<{ viewportEl: HTMLElement | null } | null>(null)
+watch(() => props.scrollKey, () => scrollBody.value?.viewportEl?.scrollTo({ top: 0, behavior: "instant" }), { flush: "post" })
+
 const sizeStyle = computed(() => {
+  if (fits.value) return { maxHeight: props.width ? `min(94dvh, ${props.width})` : "94dvh" }
   // A snap sheet is as tall as the point it rests on; a drag sets it live (shutStyle).
   if (snaps.value) return { height: snapCss(snaps.value[snapIndex.value] ?? snaps.value[0]!) }
   // A live resize wins over the preset/width.
@@ -465,7 +484,11 @@ const panelAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
 })
-const panelClass = computed(() => mergeClass(ui.value.panel, attrs.class as string | undefined))
+const panelClass = computed(() => mergeClass(
+  ui.value.panel,
+  tweening.value ? "transition-[height] duration-fast ease-[var(--ease-emphasized)] motion-reduce:transition-none" : "",
+  attrs.class as string | undefined,
+))
 
 // vaul aborts a drag whose pointerdown lands on (or inside) a [data-vaul-no-drag]
 // element. We tag interactive descendants so the drawer can't be dragged off a
@@ -736,6 +759,10 @@ const closeSwipe = {
 // are ours too: the sheet is as tall as the point it rests on, a drag changes
 // its height live, and below the smallest point it slides toward its edge.
 const snaps = computed(() => (isSheet.value && props.snapPoints?.length ? props.snapPoints : null))
+// A sheet as tall as its content: the height is the browser's, a change of it eased as LpModal's is.
+const fits = computed(() => !!props.fit && isSheet.value && !full.value && !snaps.value)
+const { el: sizedEl, tweening, resizing } = useShift({ axis: "height", enabled: () => !!props.open && fits.value })
+watch(() => (props.open && fits.value ? (contentRef.value?.$el ?? null) : null), (panel) => (sizedEl.value = isHTMLElement(panel) ? panel : null), { flush: "post" })
 const snapIndex = ref(0)
 const snapCss = (point: number | string) => (typeof point === "number" ? `${point * 100}dvh` : point)
 function snapPx(point: number | string): number {
@@ -1075,7 +1102,7 @@ const guardOutside = useOutsideGuard()
           <div v-if="fill" :class="mergeClass('flex min-h-0 min-w-0 flex-1 flex-col', ui.body)" data-part="body">
             <LpDraftNotice v-if="draft" :draft="draft" class="shrink-0" /><slot :close="requestClose" />
           </div>
-          <LpScrollArea v-else class="min-h-0 min-w-0 flex-1" content-class="min-w-0">
+          <LpScrollArea v-else ref="scrollBody" class="min-h-0 min-w-0 flex-1" :class="resizing ? '[&_[data-scrollbarimpl]]:invisible' : ''" content-class="min-w-0">
             <div :class="ui.body" data-part="body"><LpDraftNotice v-if="draft" :draft="draft" class="shrink-0" /><slot :close="requestClose" /></div>
           </LpScrollArea>
         </div>
