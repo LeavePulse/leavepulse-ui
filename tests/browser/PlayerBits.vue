@@ -35,11 +35,11 @@ const every = (one: AudioPlayer, queue = true) => EVERY.map((part) => h(part as 
 const Kept = defineComponent({
   data: () => ({ player: staged("paused", ALBUM, 12) }),
   render() {
-    return h("div", { "data-testid": "data" }, every(this.player as AudioPlayer))
+    return h("div", { "data-testid": "data" }, every(this.player))
   },
 })
 const state = reactive({ player })
-const Held = () => h("div", { "data-testid": "reactive" }, every(state.player as AudioPlayer))
+const Held = () => h("div", { "data-testid": "reactive" }, every(state.player))
 const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" }, { id: "b", label: "Search", icon: "lucide:search", to: "/b" }, { id: "c", label: "Library", icon: "lucide:library", to: "/c" }] }]
 </script>
 
@@ -61,7 +61,7 @@ const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" 
     <LpPlayerControls data-testid="rows" :player="player" :items="[{ action: 'rate', look: 'row' }, { action: 'repeat', look: 'row' }]" />
   </div>
   <div v-else-if="part === 'slot'" :class="of === 'full' ? 'h-dvh' : 'p-4 pt-60'">
-    <component :is="slotted" :player="of === 'cover' ? undefined : player" v-bind="of === 'list' && !given.queue ? { tracks: list, ...given } : given">
+    <component :is="slotted" v-bind="{ ...(of === 'cover' ? {} : { player }), ...(of === 'list' && !given.queue ? { tracks: list } : {}), ...given }">
       <template #[slot]="scope">
         <button type="button" data-testid="mine" @click="scope.setVolume?.(0.25)">mine {{ Math.round((scope.volume ?? 0) * 100) }} {{ scope.track?.title ?? scope.line?.text ?? scope.chapter?.title ?? "" }}</button>
       </template>

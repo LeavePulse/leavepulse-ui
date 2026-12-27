@@ -1,4 +1,4 @@
-import { computed, effectScope, getCurrentInstance, markRaw, onMounted, ref, shallowRef, watch, type ComputedRef, type EffectScope, type Ref } from "vue"
+import { computed, effectScope, getCurrentInstance, markRaw, onMounted, ref, shallowRef, watch, type ComputedRef, type EffectScope, type Raw, type Ref } from "vue"
 import { clamp } from "./clamp"
 import { usePersisted } from "./usePersisted"
 import { createPlayhead } from "./videoPlayhead"
@@ -99,7 +99,7 @@ export interface PlayerSleep {
   until?: number
 }
 
-export interface AudioPlayer {
+export interface AudioPlayer extends Raw<object> {
   /** The queue in the order it plays, played tracks included. */
   readonly entries: ComputedRef<readonly QueueEntry[]>
   readonly index: ComputedRef<number>

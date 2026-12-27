@@ -530,7 +530,7 @@ test("a player kept in data() or in reactive() works in every component", async 
     const side = page.getByTestId(home)
     await expect(side.locator("[data-lp-track-list] [role=listitem], [data-lp-track-list] li").first()).toBeVisible()
     await expect(side.locator("[data-lp-lyrics]").first()).toBeVisible()
-    await side.getByRole("button", { name: "Next", exact: true }).first().click()
+    await side.getByRole("button", { name: "Next track", exact: true }).first().click()
     await expect(side.locator("[data-lp-player-bar]")).toBeVisible()
   }
   expect(errors).toEqual([])
