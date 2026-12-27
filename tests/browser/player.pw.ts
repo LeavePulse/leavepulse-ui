@@ -568,13 +568,15 @@ test("a jump in the track moves the bar over, not in one frame, while a drag is 
   expect(Number(steps.now)).toBeCloseTo(steps.full * 0.9, -1)
   const seek = page.getByRole("slider", { name: "Seek" }).first()
   const box = (await seek.boundingBox())!
+  // A mouse is pointer 1 in Chromium and 0 in Firefox.
+  await page.evaluate(() => addEventListener("pointerdown", (event) => Object.assign(window, { heldBy: event.pointerId }), { capture: true, once: true }))
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.55, box.y + box.height / 2)
   await page.waitForTimeout(600)
   const lag = await seek.evaluate(async (el) => {
     const { left, width, top } = el.getBoundingClientRect()
-    el.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: left + width * 0.2, clientY: top + 5, bubbles: true }))
+    el.dispatchEvent(new PointerEvent("pointermove", { pointerId: (window as never as { heldBy: number }).heldBy, clientX: left + width * 0.2, clientY: top + 5, bubbles: true }))
     await new Promise(requestAnimationFrame)
     return Number.parseFloat(el.querySelector<HTMLElement>("[data-part=progress]")!.style.width)
   })
