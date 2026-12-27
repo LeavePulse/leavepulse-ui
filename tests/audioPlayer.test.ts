@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addTracks, chapterAt, createQueue, isSavedQueue, lineAt, moveEntry, parseLyrics, removeEntry, restart, restoreQueue, saveQueue, setShuffle, stepFrom, type PlayerTrack, type QueueState } from "../src/composables/playerQueue"
+import { addTracks, chapterAt, createQueue, isSavedQueue, moveEntry, removeEntry, restart, restoreQueue, saveQueue, setShuffle, stepFrom, type PlayerTrack, type QueueState } from "../src/composables/playerQueue"
 import { createAudioPlayer, type AudioPlayerOptions } from "../src/composables/useAudioPlayer"
 import type { PlayerEngineEvents } from "../src/composables/playerEngine"
 
@@ -74,14 +74,7 @@ describe("queue", () => {
   })
 })
 
-describe("lyrics and chapters", () => {
-  test("LRC with several stamps, an offset and tags; plain text keeps its lines", () => {
-    const lines = parseLyrics("[ar:Someone]\n[offset:500]\n[00:10.50][01:00]Chorus\n[00:02]First")
-    expect(lines).toEqual([{ time: 1.5, text: "First" }, { time: 10, text: "Chorus" }, { time: 59.5, text: "Chorus" }])
-    expect(lineAt(lines, 0)).toBe(-1)
-    expect(lineAt(lines, 30)).toBe(1)
-    expect(parseLyrics("\none\n\ntwo\n")).toEqual([{ text: "one" }, { text: "" }, { text: "two" }])
-  })
+describe("chapters", () => {
   test("the chapter at a time", () => {
     const chapters = [{ start: 0, title: "a" }, { start: 60, title: "b" }]
     expect([-1, 0, 59, 60, 900].map((time) => chapterAt(chapters, time))).toEqual([-1, 0, 0, 1, 1])

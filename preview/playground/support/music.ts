@@ -5,6 +5,7 @@
  */
 import { reactive } from "vue"
 import type { PlayerTrack } from "../../../src"
+import { HARBOUR_WORDS, KETTLE_WORDS } from "./music-words"
 
 const RATE = 16000
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12)
@@ -80,29 +81,6 @@ const HARBOUR = flat("#1f4e5f", '<circle cx="270" cy="140" r="62" fill="#f2c14e"
 const PAPER = flat("#e9dcc3", '<path d="M60 90h170v220H60z" fill="#c8553d"/><path d="M150 60h170v220H150z" fill="#2d3047"/><circle cx="235" cy="170" r="54" fill="#e9dcc3"/>')
 const TRAM = flat("#34513f", '<path d="M50 130h300v150H50z" fill="#e8b44c"/><path d="M75 155h60v60H75zM170 155h60v60h-60zM265 155h60v60h-60z" fill="#f6f0e2"/><circle cx="120" cy="292" r="24" fill="#1c2b22"/><circle cx="280" cy="292" r="24" fill="#1c2b22"/><path d="M40 90h320v8H40z" fill="#1c2b22"/>')
 
-/** Invented words, a line every five seconds or so. */
-const WORDS = [
-  "Boats come home before the rain",
-  "Ropes go quiet on the stone",
-  "Someone left a window lit",
-  "So the harbour's not alone",
-  "",
-  "Count the lamps along the bay",
-  "One for every name we know",
-  "If the tide should lose its way",
-  "Leave the smallest one to glow",
-  "",
-  "Morning folds the fog away",
-  "Coffee, gulls and yesterday",
-  "Everything we meant to say",
-  "Waits beside the water",
-  "Waits beside the water",
-]
-const LRC = WORDS.map((words, i) => {
-  const at = 4 + i * 4.8
-  return `[${String(Math.floor(at / 60)).padStart(2, "0")}:${(at % 60).toFixed(2).padStart(5, "0")}]${words}`
-}).join("\n")
-
 const track = (id: string, title: string, artist: string, album: string, cover?: string, more: Partial<PlayerTrack> = {}): PlayerTrack => ({ id, title, artist, album, cover, duration: TUNES[id] ? seconds(TUNES[id]!) : undefined, ...more })
 
 /* Loudness for the wave, drawn like a song's: verses, a louder chorus, a quiet end. */
@@ -125,12 +103,12 @@ export const EPISODE: PlayerTrack = track("episode", "How the Night Buses Find T
 })
 
 export const ALBUM: PlayerTrack[] = [
-  track("harbour", "Harbour Lights", "Low Tide Choir", "Small Hours", HARBOUR, { lyrics: LRC, levels: levels(3) }),
+  track("harbour", "Harbour Lights", "Low Tide Choir", "Small Hours", HARBOUR, { lyrics: HARBOUR_WORDS, levels: levels(3) }),
   track("paper", "Paper Moons over a Very Long Street That Never Quite Reaches the Sea", "Ada Fennel and the Extraordinarily Patient Neighbours", "Cut-outs", PAPER),
   track("tram", "Last Tram", "Oskar Field", "Timetable", TRAM, { lyrics: "Nothing here is timed.\n\nJust words to read\nwhile the tram goes by." }),
   track("snow", "Snow on the Router", "Quiet Machines", "Uptime"),
   track("lost", "Lost Tape", "Quiet Machines", "Uptime", undefined, { unavailable: true, duration: 201 }),
-  track("kettle", "Kettle Song", "Low Tide Choir", "Small Hours", HARBOUR),
+  track("kettle", "Kettle Song", "Low Tide Choir", "Small Hours", HARBOUR, { lyrics: KETTLE_WORDS }),
 ]
 export const RADIO: PlayerTrack = track("radio", "Night Shift Radio", "Until six in the morning", "Radio", undefined, { live: true })
 

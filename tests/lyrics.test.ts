@@ -56,6 +56,12 @@ describe("time", () => {
     expect(nextChange(rows, 4)).toBe(5)
     expect(nextChange(rows, 9)).toBeUndefined()
   })
+  test("the next line lights early, and a line being sung is not cut short for it", () => {
+    const rows = lyricRows(parseLyrics("[00:01.00]<00:01.00>One<00:03.00>\n[00:03.00]Two"))
+    expect(rowsAt(rows, 2.9, 0.2)).toEqual([0, 1])
+    expect(rowsAt(rows, 3, 0.2)).toEqual([1])
+    expect(nextChange(rows, 2.9, 0.2)).toBe(3)
+  })
   test("a long pause is a row of its own, a short one keeps the line lit", () => {
     const rows = lyricRows(parseLyrics("[00:06.00]A\n[00:10.00]\n[00:12.00]B\n[00:15.00]\n[00:25.00]C"))
     expect(rows.map((r) => [r.line?.text, r.from, r.to])).toEqual([[undefined, 0, 6], ["A", 6, 12], ["B", 12, 15], [undefined, 15, 25], ["C", 25, Infinity]])

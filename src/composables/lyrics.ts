@@ -55,6 +55,8 @@ export interface LyricRow {
   line?: LyricLine
   from?: number
   to?: number
+  /** When its last timed word is over: the row is never dark before that. */
+  sung?: number
 }
 
 /** A pause shorter than this is a breath, not a wait: the line before it stays lit. */
@@ -82,27 +84,32 @@ export function lyricRows(lines: readonly LyricLine[]): readonly LyricRow[] {
     // A short breath is not dark: the line stays lit until the next one.
     const next = later.find((other) => other.text)?.time
     if (next !== undefined && next > to && next - to < WAIT_SECONDS) to = next
-    rows.push({ line, from, to })
+    const sung = Math.max(line.words?.at(-1)?.end ?? 0, line.backing?.some((b) => b.words) ? backingEnd(line) : 0)
+    rows.push({ line, from, to, ...(sung ? { sung } : {}) })
     over = Math.max(over, to)
   })
   return rows
 }
 
-/** Which rows are being sung at `time`, in order; none in a pause. */
-export function rowsAt(rows: readonly LyricRow[], time: number): number[] {
+/**
+ * Which rows are being sung at `time`, in order; none in a pause. With `lead`
+ * the change of a row comes that much early, for the eye to be there before
+ * the voice; a row whose words are still being sung stays until they are over.
+ */
+export function rowsAt(rows: readonly LyricRow[], time: number, lead = 0): number[] {
   const found: number[] = []
-  rows.forEach((row, i) => {
-    if (row.from !== undefined && row.from <= time && time < row.to!) found.push(i)
+  rows.forEach(({ from, to, sung }, i) => {
+    if (from !== undefined && from <= time + lead && (time + lead < to! || time < (sung ?? 0))) found.push(i)
   })
   return found
 }
 
 /** The first moment after `time` when `rowsAt` changes. */
-export function nextChange(rows: readonly LyricRow[], time: number): number | undefined {
+export function nextChange(rows: readonly LyricRow[], time: number, lead = 0): number | undefined {
   let next = Infinity
-  for (const { from, to } of rows) {
-    if (from !== undefined && from > time) next = Math.min(next, from)
-    if (to !== undefined && to > time) next = Math.min(next, to)
+  for (const { from, to, sung } of rows) {
+    if (from === undefined) continue
+    for (const at of [from - lead, to! - lead, sung ?? 0]) if (at > time) next = Math.min(next, at)
   }
   return next === Infinity ? undefined : next
 }
@@ -123,4 +130,22 @@ export function wordShare(word: LyricWord, time: number, shares?: readonly numbe
     done += share
   }
   return Math.min(1, done)
+}
+
+/**
+ * A guess at when each word of a line is sung, from its length: for lyrics that
+ * only know their lines, and only when asked for. It never claims a held word.
+ */
+export function guessWords(line: LyricLine, to: number): LyricWord[] {
+  const from = line.time ?? 0
+  const tokens = line.text.split(/\s+/).filter(Boolean)
+  const weight = (token: string) => token.length + 1.5
+  const all = tokens.reduce((sum, token) => sum + weight(token), 0)
+  const length = Math.max(0.2, Math.min(to - from, all * 0.11) * 0.92)
+  let at = from
+  return tokens.map((text) => {
+    const start = at
+    at += (length * weight(text)) / all
+    return { text, start, end: at }
+  })
 }
