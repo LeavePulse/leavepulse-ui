@@ -18537,7 +18537,8 @@
     "name": "duration",
     "type": "number | undefined",
     "required": false,
-    "default": "320"
+    "default": "320",
+    "description": "Milliseconds. 0 changes the text in place, with no frame of the old one left."
    },
    {
     "name": "align",
@@ -27104,6 +27105,12 @@
     "required": false
    },
    {
+    "name": "labelStyle",
+    "type": "CSSProperties | undefined",
+    "required": false,
+    "description": "Label styles (CSSProperties)"
+   },
+   {
     "name": "sourceNode",
     "type": "GraphNode<any, any, string> | undefined",
     "required": false
@@ -27152,12 +27159,6 @@
     "name": "interactionWidth",
     "type": "number | undefined",
     "required": false
-   },
-   {
-    "name": "labelStyle",
-    "type": "CSSProperties | undefined",
-    "required": false,
-    "description": "Label styles (CSSProperties)"
    },
    {
     "name": "labelShowBg",

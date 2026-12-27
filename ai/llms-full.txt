@@ -9992,7 +9992,7 @@ Props:
 - value: string | number — The text. A change to this is what triggers the transition.
 - mode?: "slide" | "flip" = "slide"
 - direction?: "up" | "down" = "up" — Which way "slide" travels. `up` moves the old text up and out.
-- duration?: number = 320
+- duration?: number = 320 — Milliseconds. 0 changes the text in place, with no frame of the old one left.
 - align?: "center" | "end" | "start" = "center" — Alignment inside the clipped box, for when the two values differ in width — a value that grows shouldn't shove its neighbours.
 - wrap?: boolean — Wrap to the available width instead of keeping a single line.
 - stagger?: number — Roll per character: only the characters that changed move, each this many ms after the changed one to its right. 0 rolls the changed run as one piece. Ignored with a slot or `wrap`.
@@ -14923,6 +14923,7 @@ Props:
 - events?: EdgeEventsOn<object> — contextual and custom events of edge
 - targetPosition?: Position
 - sourcePosition?: Position
+- labelStyle?: CSSProperties — Label styles (CSSProperties)
 - sourceNode?: GraphNode<any, any, string>
 - targetNode?: GraphNode<any, any, string>
 - sourceHandleId?: string
@@ -14933,7 +14934,6 @@ Props:
 - markerEnd?: string
 - curvature?: number
 - interactionWidth?: number
-- labelStyle?: CSSProperties — Label styles (CSSProperties)
 - labelShowBg?: boolean = true — Show label bg
 - labelBgStyle?: CSSProperties — Label Bg styles (CSSProperties)
 - labelBgPadding?: [number, number] — Label Bg padding

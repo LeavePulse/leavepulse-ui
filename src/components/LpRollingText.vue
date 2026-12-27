@@ -43,6 +43,7 @@ const props = withDefaults(
     mode?: "slide" | "flip"
     /** Which way "slide" travels. `up` moves the old text up and out. */
     direction?: "up" | "down"
+    /** Milliseconds. 0 changes the text in place, with no frame of the old one left. */
     duration?: number
     /**
      * Alignment inside the clipped box, for when the two values differ in
@@ -156,7 +157,7 @@ const style = computed(() => ({
         data-part="column"
         :style="{ '--lp-roll-delay': `${col.delay}ms` }"
       >
-        <Transition :name="name" :appear="ready">
+        <Transition :name="name" :css="duration > 0" :appear="ready">
           <span :key="col.ch" :class="[ui.text, 'lp-roll__item--pre']" data-part="text">{{ col.ch }}</span>
         </Transition>
       </span>
@@ -164,13 +165,13 @@ const style = computed(() => ({
     <template v-else-if="partial">
       <span v-if="parts.head" class="whitespace-pre">{{ parts.head }}</span>
       <span :class="ui.column" data-part="column">
-        <Transition :name="name">
+        <Transition :name="name" :css="duration > 0">
           <span :key="midKey" :class="[ui.text, 'lp-roll__item--pre']" data-part="text">{{ parts.mid }}</span>
         </Transition>
       </span>
       <span v-if="parts.tail" class="whitespace-pre">{{ parts.tail }}</span>
     </template>
-    <Transition v-else :name="name">
+    <Transition v-else :name="name" :css="duration > 0">
       <span :key="key" :class="ui.text" data-part="text">
         <slot :value="value">{{ value }}</slot>
       </span>

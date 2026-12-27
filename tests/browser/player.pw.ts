@@ -598,3 +598,20 @@ test(`the lyrics go and the cover comes back in one move: ${name}`, async ({ pag
   // One layout, and a journey on transforms: the width is the new one from the first frame.
   expect(far).toBe(1)
 })
+
+test("the clock never shows the old digits after the new second has come", async ({ page }) => {
+  await open(page, "part=full")
+  const seen = await page.evaluate(async () => {
+    const player = (window as never as { player: { seek: (at: number) => void } }).player
+    player.seek(8.2)
+    await new Promise((done) => setTimeout(done, 700))
+    const out = new Set<string>()
+    for (let at = 8.4; at < 11; at += 0.2) {
+      player.seek(at)
+      await new Promise(requestAnimationFrame)
+      out.add(document.querySelector("[data-lp-player-seek] [data-part=time] [data-lp-rolling-text]")!.textContent!.replace(/\s/g, ""))
+    }
+    return [...out]
+  })
+  expect(seen).toEqual(["0:08", "0:09", "0:10"])
+})
