@@ -22,6 +22,14 @@ entry is deleted, not ticked: the commit says what changed.
   the next press leaves it. reka's roving focus takes the box out of the tab
   order a tick after the key, which Firefox has read by then; Chromium and
   WebKit are fine. The box has to lose its `tabindex` before the key is handled.
+- **A video paused in WebKit may start again by itself.** About 30 ms after
+  `video.pause()` the element fires `play` on its own and the player goes on
+  (Playwright's WebKit on Linux, LpVideoPlayer; the test "a pause leaves the bar
+  where it was drawn" fails there for the same reason). It follows the full rate
+  and volume being put back on the element right after the pause
+  (`applyThrottle(video, 1)` in `useVideoMedia.ts`), the likely cause. Space
+  pressed before a clip that plays on its own is ready is lost too, in
+  LpLightbox: there it starts the clip instead of keeping it still.
 - **LpShift and LpSwap ease any change of height in the same time.** Nearly the
   whole way is covered in about 170 ms, however long it is. Seen in an app in
   WebKit (about 30 frames a second in that measurement): over 166 px the box
