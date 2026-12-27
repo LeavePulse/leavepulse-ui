@@ -64,6 +64,20 @@ export function useUi<Part extends string>(
   })
 }
 
+/**
+ * What the look, the config and the instance add to a component's parts,
+ * without its own classes: for a component that draws itself as another one
+ * (a modal as a sheet) and hands its overrides on.
+ */
+export function useUiOverrides<Part extends string>(
+  component: string,
+  instance: () => UiOverrides<Part> | undefined,
+): ComputedRef<UiOverrides<Part>> {
+  const config = useLpConfig()
+  const look = useLook()
+  return computed(() => mergeUiConfig(mergeUiConfig(look.value.ui, config.value.ui), { [component]: instance() ?? {} })?.[component] as UiOverrides<Part>)
+}
+
 /** Merge two part-override tables, the second winning per part (a nested config refining an outer one). */
 export function mergeUiConfig(outer: UiParts | undefined, inner: UiParts | undefined): UiParts | undefined {
   if (!outer) return inner

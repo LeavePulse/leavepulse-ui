@@ -15,7 +15,7 @@ export type ModalLabels = {
 <script setup lang="ts">
 import { useMediaQuery } from "../composables/useMediaQuery"
 import { useSound } from "../sound/useSound"
-import { useUi, type UiOverrides } from "../composables/useUi"
+import { useUi, useUiOverrides, type UiOverrides } from "../composables/useUi"
 import { mergeClass } from "../composables/useMergedClass"
 import { isElement } from "../composables/realm"
 import {
@@ -305,6 +305,17 @@ const ui = useUi<ModalPart>(
   }),
   () => props.ui,
 )
+/*
+ * The sheet's parts of the same names, with the modal's overrides. The panel
+ * takes this instance's only: what an app or a look gives every modal's panel
+ * describes a card in the middle of the screen, and a sheet has a panel of its
+ * own to describe (`ui.drawer.panel`). An aside has no place in a sheet.
+ */
+const overrides = useUiOverrides<ModalPart>("modal", () => props.ui)
+const sheetUi = computed(() => {
+  const { aside: _aside, ...parts } = overrides.value
+  return { ...parts, panel: props.ui?.panel }
+})
 /* The consumer's class wins over everything on the panel; other attributes land there too. */
 const attrs = useAttrs()
 const panelAttrs = computed(() => {
@@ -414,12 +425,14 @@ const guardOutside = useOutsideGuard()
     :fill="fillBody"
     :size="fillBody ? 'xl' : 'sm'"
     :scroll-key="scrollKey"
+    :ui="sheetUi"
     v-bind="$attrs"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <template v-if="$slots.header" #header="scope"><slot name="header" v-bind="scope" /></template>
     <template v-if="$slots.title" #title><slot name="title" /></template>
     <template v-if="$slots.description" #description><slot name="description" /></template>
+    <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     <template #default="scope"><slot v-bind="scope" /></template>
     <template v-if="$slots.footer" #footer="scope"><slot name="footer" v-bind="scope" /></template>
   </LpDrawer>

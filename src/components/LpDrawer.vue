@@ -13,7 +13,7 @@ const edgeOwner = ((globalThis as GlobalWithEdge)[EDGE_KEY] ??= sharedRef<symbol
 export default { inheritAttrs: false }
 
 /** The drawer's parts, for its `ui` prop, `lpConfig({ ui: { drawer } })` and `[data-part]` CSS. */
-export type DrawerPart = "panel" | "handle" | "header" | "title" | "description" | "close" | "body" | "footer"
+export type DrawerPart = "panel" | "handle" | "header" | "title" | "description" | "actions" | "close" | "body" | "footer"
 
 /** Wording of the drawer's close button. */
 export type DrawerLabels = {
@@ -238,7 +238,7 @@ const props = withDefaults(
      * with `data-lp-no-enter-submit`.
      */
     enterSubmits?: boolean
-    /** Classes for the drawer's parts: panel, handle, header, title, description, close, body, footer. */
+    /** Classes for the drawer's parts: panel, handle, header, title, description, actions, close, body, footer. */
     ui?: UiOverrides<DrawerPart>
   }>(),
   {
@@ -472,6 +472,7 @@ const ui = useUi<DrawerPart>(
     header: `flex items-start justify-between gap-4 ${headerClass.value}`,
     title: "text-base font-semibold text-ink",
     description: "text-sm text-muted",
+    actions: "flex shrink-0 flex-wrap items-center justify-end gap-2",
     close: "group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
     body: `min-w-0 ${padClass.value}`,
     footer: "flex justify-end gap-2 px-5 pb-5 pt-4",
@@ -1055,7 +1056,7 @@ const guardOutside = useOutsideGuard()
         <header v-if="hasHeader" :class="ui.header" data-part="header">
           <!-- #header replaces the title block; the close button stays beside it. -->
           <slot name="header" :close="requestClose" :title-component="DrawerTitle" :description-component="DrawerDescription">
-          <div class="flex flex-col gap-1">
+          <div class="flex min-w-0 flex-col gap-1">
             <DrawerTitle :class="ui.title" data-part="title">
               <slot name="title">{{ title }}</slot>
             </DrawerTitle>
@@ -1064,6 +1065,10 @@ const guardOutside = useOutsideGuard()
             </DrawerDescription>
           </div>
           </slot>
+          <!-- Buttons of the app's own beside the close button, as in LpModal. -->
+          <div v-if="$slots.actions" :class="[ui.actions, 'ms-auto']" data-vaul-no-drag data-part="actions">
+            <slot name="actions" :close="requestClose" />
+          </div>
           <DrawerClose
             v-if="closable"
             data-lp-dialog-close
