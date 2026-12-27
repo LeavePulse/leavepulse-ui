@@ -253,6 +253,52 @@ test.describe("LpStickyScroll", () => {
     await page.keyboard.press("PageDown")
     await expect.poll(active).toBe("2")
   })
+
+  test("a jump past several steps shows the step the page stopped after, and the top shows the first", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await open(page, "sticky")
+    const active = () => page.locator('[data-lp-sticky-scroll] li[aria-current="step"]').getAttribute("data-index")
+    await expect.poll(active).toBe("0")
+    // The page ends with the middle of the screen in the gap after the third step.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect.poll(active).toBe("2")
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect.poll(active).toBe("0")
+  })
+
+  test("tabbing through the steps quickly ends on the one focused last", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await open(page, "sticky")
+    await page.getByTestId("before").focus()
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab")
+      await page.waitForTimeout(50)
+    }
+    await expect(page.getByTestId("step-four")).toBeFocused()
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - window.scrollY)).toBeLessThan(2)
+    await expect(page.locator('[data-lp-sticky-scroll] li[aria-current="step"]')).toHaveAttribute("data-index", "3")
+  })
+
+  test("a focused step keeps its place on the way to the middle, and scrolling on lets it go", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await open(page, "sticky")
+    const seen = await page.evaluate(async () => {
+      const at = new Set<string>()
+      const read = () => document.querySelector<HTMLElement>('[data-lp-sticky-scroll] li[aria-current="step"]')!.dataset.index!
+      document.querySelector<HTMLElement>('[data-testid="step-four"]')!.focus({ preventScroll: true })
+      const end = performance.now() + 1200
+      while (performance.now() < end) {
+        await new Promise((done) => requestAnimationFrame(done))
+        at.add(read())
+      }
+      return [...at]
+    })
+    expect(seen.at(-1)).toBe("3")
+    expect(seen.length).toBeLessThanOrEqual(2)
+    const active = () => page.locator('[data-lp-sticky-scroll] li[aria-current="step"]').getAttribute("data-index")
+    await page.evaluate(() => window.scrollTo(0, 150))
+    await expect.poll(active).toBe("1")
+  })
 })
 
 test.describe("LpBentoGrid / LpBentoCard", () => {

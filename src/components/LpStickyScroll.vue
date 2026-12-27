@@ -23,8 +23,8 @@ export interface StickyStep {
  *     <template #media="{ step }"><img :src="shots[step.id]" :alt="step.title" /></template>
  *   </LpStickyScroll>
  *
- * - The active step is the one crossing the middle of the viewport; the others
- *   dim. The media swaps with a short cross-fade (none under reduced motion).
+ * - The active step is the last one to have reached the middle of the viewport;
+ *   the others dim. The media swaps with a short cross-fade (none under reduced motion).
  * - `#step` draws a step's text instead of the title and description.
  * - On a phone the media sits above each step instead of beside them; with
  *   `phone="pinned"` one picture stays at the top and changes, and the steps
@@ -69,6 +69,7 @@ function activate(i: number) {
 /* Focus inside a step (Tab to its link) makes it the step shown, and brings it to the middle as scrolling would. */
 function onFocusIn(event: FocusEvent, i: number) {
   activate(i)
+  held = null
   const li = event.currentTarget as HTMLElement
   const smooth = !prefersReducedMotion(li.ownerDocument.defaultView ?? undefined)
   // Pinned, the step only has to come out from under the picture, if it is there.
@@ -77,7 +78,59 @@ function onFocusIn(event: FocusEvent, i: number) {
     li.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" })
     return
   }
+  held = { index: i, off: fromMiddle(li) }
   li.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" })
+}
+
+/*
+ * A focused step stays the one shown on its way to the middle, past the steps
+ * between, and at the page's end, where the last ones cannot get that far.
+ * Scrolling away from it hands the choice back to the position.
+ */
+let held: { index: number; off: number } | null = null
+const scrollerOf = (el: HTMLElement) => scrollParent(el) ?? (el.ownerDocument.scrollingElement as HTMLElement | null)
+
+/** How far the page still has to scroll for the step to stand in the middle, or as near it as there is room for. */
+function fromMiddle(step: HTMLElement): number {
+  const scroller = scrollerOf(step)
+  if (!scroller) return 0
+  const own = scrollParent(step)?.getBoundingClientRect()
+  const box = step.getBoundingClientRect()
+  const middle = own ? own.top + own.height / 2 : nodeWindow(step).innerHeight / 2
+  const to = scroller.scrollTop + box.top + box.height / 2 - middle
+  return Math.abs(Math.min(Math.max(to, 0), scroller.scrollHeight - scroller.clientHeight) - scroller.scrollTop)
+}
+function holds(): boolean {
+  const step = held && list.value?.querySelector<HTMLElement>(`:scope > [data-index="${held.index}"]`)
+  if (!held || !step) return false
+  const off = fromMiddle(step)
+  // Until it gets there the scroll it interrupted may still carry the page the other way for a few frames.
+  if (off > held.off + (held.off <= 2 ? 2 : nodeWindow(step).innerHeight / 4)) {
+    held = null
+    return false
+  }
+  held.off = Math.min(held.off, off)
+  return true
+}
+
+/*
+ * Read from where the steps stand, not from which one crossed the middle: a
+ * page scrolled fast, or on a busy machine, goes past a step between two
+ * frames and may stop in the gap after it, and the step shown was then one
+ * long gone.
+ */
+function pick() {
+  frame = 0
+  const host = list.value
+  if (!host) return
+  const win = nodeWindow(host)
+  if (pinnedNow(win)) return pickPinned()
+  if (holds()) return
+  const line = win.innerHeight * 0.55
+  let at = 0
+  for (const step of host.querySelectorAll<HTMLElement>(":scope > [data-index]"))
+    if (step.getBoundingClientRect().top <= line) at = Number(step.dataset.index)
+  activate(at)
 }
 
 /*
@@ -92,13 +145,11 @@ const LINE_GAP = 32
 let frame = 0
 const pinnedNow = (win: Window) => pinned.value && !win.matchMedia("(min-width: 48rem)").matches
 function pickPinned() {
-  frame = 0
   const host = list.value
   const media = mediaEl.value
   if (!host || !media) return
   const win = nodeWindow(host)
-  if (!pinnedNow(win)) return
-  const scroller = scrollParent(host) ?? (host.ownerDocument.scrollingElement as HTMLElement | null)
+  const scroller = scrollerOf(host)
   const foot = scrollParent(host)?.getBoundingClientRect().bottom ?? win.innerHeight
   const under = media.getBoundingClientRect().bottom
   const room = scroller ? scroller.scrollHeight - scroller.clientHeight : 0
@@ -110,8 +161,11 @@ function pickPinned() {
     if (step.getBoundingClientRect().top <= line) at = Number(step.dataset.index)
   activate(at)
 }
-function onScroll() {
-  if (pinned.value && !frame) frame = requestAnimationFrame(pickPinned)
+function repick() {
+  if (!frame) frame = requestAnimationFrame(pick)
+}
+function onScroll(event: Event) {
+  if (list.value && (event.target as Node).contains(list.value)) repick()
 }
 let stopScroll = () => {}
 onMounted(() => {
@@ -120,7 +174,7 @@ onMounted(() => {
   // Capture: whichever box scrolls the tour, the page or one of its own.
   doc.addEventListener("scroll", onScroll, { capture: true, passive: true })
   stopScroll = () => doc.removeEventListener("scroll", onScroll, true)
-  onScroll()
+  repick()
 })
 onBeforeUnmount(() => {
   stopScroll()
@@ -133,16 +187,8 @@ function observeSteps() {
   const win = host.ownerDocument.defaultView ?? window
   if (!("IntersectionObserver" in win)) return
   observer?.disconnect()
-  observer = new win.IntersectionObserver(
-    (entries) => {
-      if (pinnedNow(win)) return
-      for (const e of entries) {
-        if (!e.isIntersecting) continue
-        activate(Number((e.target as HTMLElement).dataset.index))
-      }
-    },
-    { rootMargin: "-45% 0px -45% 0px" },
-  )
+  // What moves the steps without a scroll: a picture that loads, a resized window.
+  observer = new win.IntersectionObserver(repick, { rootMargin: "-45% 0px -45% 0px" })
   host.querySelectorAll("[data-index]").forEach((el) => observer!.observe(el))
 }
 onMounted(observeSteps)
