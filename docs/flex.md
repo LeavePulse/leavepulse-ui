@@ -17,8 +17,10 @@ template after the parts were resolved, and the stylesheet's order picked.
 How: `useUi` and `useMergedAttrs` mark which classes in the string they return
 came from outside (a form feed before each, which HTML reads as a plain space). Where a template puts its class together, the kit's build
 calls `partClass` instead of Vue's `normalizeClass`; it moves the marked ones to
-the end and settles conflicts, an `!important` of the kit's included. Without an override there is no mark, and the
-result is Vue's own, character for character.
+the end and drops the kit's classes they conflict with, an `!important` one
+included. The kit's own classes are not settled against each other: that stays
+with the stylesheet. Without an override there is no mark, and the result is
+Vue's own, character for character.
 
 The build step is `kitSfc()` in `scripts/kitSfc.ts`, used by the library, the
 preview and the tests. `check:flex` fails when a built chunk still imports

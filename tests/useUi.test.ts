@@ -57,6 +57,12 @@ describe("useUi", () => {
     expect(partClass(["p-2  p-4", { "p-6": true }, ["opacity-40"]])).toBe("p-2  p-4 p-6 opacity-40")
   })
 
+  test("an override settles only what it speaks of: the kit's own conflicts stay the stylesheet's", () => {
+    const own = joinMarks("mx-auto rounded-card", "max-w-40")
+    expect(words(partClass([own, "m-0"]))).toEqual(["mx-auto", "rounded-card", "m-0", "max-w-40"])
+    expect(words(partClass([joinMarks("mx-auto", "m-2"), "m-0"]))).toEqual(["m-2"])
+  })
+
   test("a part with nothing of the kit's keeps the app's class over the state's", async () => {
     expect(words(partClass([joinMarks("", "opacity-100"), "opacity-40"]))).toEqual(["opacity-100"])
     expect(splitMarks("a \fb c \fd")).toEqual(["a c", "b d"])

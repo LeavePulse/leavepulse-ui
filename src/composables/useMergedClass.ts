@@ -46,14 +46,23 @@ const kitMerge = extendTailwindMerge({
   },
 })
 
-/** The kit's classes with the app's after them, conflicts settled for the app, its own marked. */
+/**
+ * The kit's classes the app's leave standing, then the app's, marked. What the
+ * kit's own say to each other is not settled here: a template's `mx-auto` with
+ * a static `m-0` is the stylesheet's to order, with an app's class or without.
+ */
 export function joinMarks(kit: string, app: string): string {
   const own = kitMerge(app)
-  if (!own) return kitMerge(kit)
-  // An `!important` of the kit's is a group of its own to the merge, and would still win in the stylesheet.
-  const beatable = kit.replace(/\S*!\S*/g, (name) => (kitMerge(`${name.replace("!", "")} ${own}`) === own ? "" : name))
-  const all = kitMerge(`${beatable} ${own}`)
-  return all.slice(0, all.length - own.length) + own.replace(/\S+/g, `${MARK}$&`)
+  if (!own) return kit
+  const left = new Set(kitMerge(`${kit} ${own}`).split(" "))
+  const mine = new Set(own.split(" "))
+  const stands = (name: string) => {
+    if (mine.has(name)) return false
+    // An `!important` of the kit's is a group of its own to the merge, and would still win in the stylesheet.
+    if (left.has(name) && !name.includes("!")) return true
+    return kitMerge(`${name.replace("!", "")} ${own}`) !== own
+  }
+  return [...kit.split(" ").filter((name) => name && stands(name)), ...[...mine].map((name) => MARK + name)].join(" ")
 }
 
 /**
@@ -76,7 +85,9 @@ export const partProps: typeof mergeProps = (...args) => {
 
 function merge(...classes: (string | undefined | null | false)[]): string {
   const joined = flat(classes)
-  return joined.includes(MARK) ? joinMarks(...splitMarks(joined)) : kitMerge(joined)
+  if (!joined.includes(MARK)) return kitMerge(joined)
+  const [kit, app] = splitMarks(joined)
+  return joinMarks(kitMerge(kit), app)
 }
 
 /**
