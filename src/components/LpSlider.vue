@@ -11,6 +11,7 @@ export type SliderPart = "root" | "track" | "fill" | "thumb" | "label" | "readin
 <script setup lang="ts">
 import FieldWrapper from "./FieldWrapper.vue"
 import SliderRail, { RAIL_FILL, RAIL_TRACK } from "./SliderRail.vue"
+import type SliderStrip from "./SliderStrip.vue"
 import type { SliderMark } from "./SliderStrip.vue"
 import type { StripWheel } from "./strip"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
@@ -160,7 +161,7 @@ function onCommit(v: number[] | undefined) {
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid, error: props.error, disabled: props.disabled }))
 
 /** The seek look loads with the first one, in a row of its height. */
-const SliderSeek = defineAsyncComponent({ loader: () => import("./SliderSeek.vue"), delay: 0, loadingComponent: () => h("div", { class: "h-5 any-pointer-coarse:h-11" }) })
+const SliderSeek = defineAsyncComponent({ loader: () => import("./SliderSeek.vue"), delay: 0, loadingComponent: () => h("div", { class: "h-5 any-pointer-coarse:h-11" }) }) as unknown as typeof SliderStrip
 const NO_STRIP = { buffered: "", reach: "", mark: "", hint: "" }
 // A slider is full-width by default; putting one in a toolbar means constraining it, and a fixed h-5 has to yield to a denser row.
 const upright = computed(() => props.variant === "rail" && props.orientation === "vertical")
