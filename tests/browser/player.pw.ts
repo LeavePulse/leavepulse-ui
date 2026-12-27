@@ -467,7 +467,7 @@ test("text at 200% on a phone, upright and on its side, and in a narrow column o
 })
 
 const SIZES = [
-  [300, 400], [320, 568], [360, 740], [390, 844], [430, 932], [600, 960], [640, 360], [768, 1024], [844, 390], [1024, 768], [1440, 900], [1920, 940], [2560, 1300],
+  [300, 400], [320, 568], [360, 740], [390, 844], [430, 932], [600, 960], [640, 360], [768, 1024], [844, 390], [860, 600], [1024, 768], [1440, 900], [1920, 940], [2560, 1300],
 ] as const
 for (const view of ["cover", "queue", "lyrics"]) {
   test(`the full view (${view}) shows every control at every size, with nothing cut or overlapping`, async ({ page }) => {
@@ -664,4 +664,31 @@ test("a notch and a home bar: the bar and the full view keep clear of them, thei
   await bar(page).getByRole("button", { name: "Open player" }).locator("visible=true").first().click()
   await page.waitForTimeout(900)
   clear(await inside("[data-lp-now-playing]"))
+})
+
+test("beside the words, the queue and the chapters the cover stays large wherever there is width for both", async ({ page }) => {
+  for (const view of ["lyrics", "queue", "chapters"]) {
+    await open(page, `part=full&view=${view}`)
+    for (const [width, height] of [[860, 600], [1024, 640], [1280, 700], [1440, 900]] as const) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(80)
+      const [art, pane, title] = await page.evaluate(() => [".lp-now-art", ".lp-now-pane", ".lp-now-title"].map((one) => document.querySelector(one)!.getBoundingClientRect().toJSON() as DOMRect))
+      expect.soft(art!.width, `${view} ${width}x${height}`).toBeGreaterThan(height / 4)
+      expect.soft(art!.right, `${view} ${width}x${height}`).toBeLessThan(pane!.left)
+      expect.soft(title!.top - art!.bottom, `${view} ${width}x${height}`).toBeLessThan(120)
+    }
+  }
+})
+
+test("the props playground gives the full view its height", async ({ page }) => {
+  await page.goto("/component/now-playing")
+  const box = page.locator("[data-playground] [data-lp-now-playing]")
+  await expect(box).toBeVisible()
+  const cut = await box.evaluate((el) => {
+    const own = el.getBoundingClientRect()
+    const low = Math.max(...[...el.querySelectorAll("[data-part=deck] button")].map((one) => one.getBoundingClientRect().bottom))
+    return { height: own.height, left: own.bottom - low }
+  })
+  expect(cut.height).toBeGreaterThan(500)
+  expect(cut.left).toBeGreaterThanOrEqual(0)
 })

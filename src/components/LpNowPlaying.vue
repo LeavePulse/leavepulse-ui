@@ -368,6 +368,17 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     }
   }
 
+  /* Low and wide, with room yet for a cover worth looking at: it stays large over the deck, the pane beside both. */
+  @container lp-now (min-height: 26rem) and (max-height: 38.99rem) and (min-width: 34rem) {
+    .lp-now-body[data-open] {
+      grid-template: "cover pane" minmax(0, 1fr) "title pane" auto "deck pane" auto / minmax(0, 1fr) minmax(0, 1.1fr);
+    }
+    .lp-now-body[data-open] .lp-now-cover {
+      height: auto;
+      justify-items: start;
+    }
+  }
+
   /* Small both ways: a little window. The cover beside the title, the deck under it. */
   @container lp-now (max-height: 26rem) and (max-width: 33.99rem) {
     .lp-now-body:not([data-open]) {

@@ -39,9 +39,10 @@ import LpIcon from "./LpIcon.vue"
 import LpInfraNode, { type InfraNodeData } from "./LpInfraNode.vue"
 /* The search field only when `search` is on: a canvas without it never loads the field and its menu. */
 const LpInput = defineAsyncComponent(() => import("./LpInput.vue"))
+/* The slider of versions only with a `timeline` of two or more; until it is here, its room. */
+const LpSlider = defineAsyncComponent({ loader: () => import("./LpSlider.vue"), delay: 0, loadingComponent: () => h("div", { class: "h-5 w-full" }) })
 import LpLaneNode from "./LpLaneNode.vue"
 import LpServiceNode, { type ServiceNodeData } from "./LpServiceNode.vue"
-import LpSlider from "./LpSlider.vue"
 import LpWaypointEdge from "./LpWaypointEdge.vue"
 import {
   absolutePositions,
