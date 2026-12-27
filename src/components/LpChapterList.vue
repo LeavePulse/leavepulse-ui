@@ -1,0 +1,93 @@
+<script lang="ts">
+export default { inheritAttrs: false }
+
+/** The chapter list's parts, for its `ui` prop, `lpConfig({ ui: { chapterList } })` and `[data-part]` CSS. */
+export type ChapterListPart = "root" | "row" | "current" | "time" | "title" | "bar"
+</script>
+
+<script setup lang="ts">
+/*
+ * The chapters of a podcast or an audiobook: press one to go to it.
+ *
+ *   <LpChapterList />                      the current track's `chapters`
+ *   <LpChapterList :chapters="list" @select="..." />
+ *
+ * The one being played is marked, with a line under it for how far it is.
+ */
+import { computed } from "vue"
+import type { AudioPlayer } from "../composables/useAudioPlayer"
+import type { PlayerChapter } from "../composables/playerQueue"
+import { useLabels } from "../composables/useLpConfig"
+import { useMergedAttrs } from "../composables/useMergedClass"
+import { useUi, type UiOverrides } from "../composables/useUi"
+import LpEmptyState from "./LpEmptyState.vue"
+import { usePartScope, type PlayerSlot } from "./playerParts"
+import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
+import { formatTime } from "./timeSpan"
+
+const props = defineProps<{
+  /** Left out, the current track's own. */
+  chapters?: readonly PlayerChapter[]
+  player?: AudioPlayer
+  labels?: Partial<PlayerLabels>
+  /** Classes for the parts: root, row, current (the row being played), time, title, bar (how far it is). */
+  ui?: UiOverrides<ChapterListPart>
+}>()
+const emit = defineEmits<{
+  /** A chapter was pressed; the player has already gone there. */
+  (e: "select", chapter: PlayerChapter, index: number): void
+}>()
+defineSlots<{
+  /** The inside of a row; the press stays. `share` is how far the current one is, from 0 to 1. */
+  chapter?(props: { chapter: PlayerChapter; index: number; current: boolean; share: number; go: () => void }): unknown
+  /** After the title: a length, a mark. */
+  trailing?(props: { chapter: PlayerChapter; index: number; current: boolean }): unknown
+  /** In place of "no chapters". */
+  empty?: PlayerSlot
+}>()
+
+const player = playerOf(props.player)
+const scope = usePartScope(player)
+const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
+const list = computed(() => props.chapters ?? player.chapters.value)
+const share = computed(() => {
+  const at = player.chapter.value
+  const start = list.value[at]?.start ?? 0
+  const end = list.value[at + 1]?.start ?? player.duration.value
+  return end > start ? Math.min(1, Math.max(0, (player.time.value - start) / (end - start))) : 0
+})
+function go(chapter: PlayerChapter, index: number) {
+  player.seek(chapter.start)
+  emit("select", chapter, index)
+}
+
+const ui = useUi<ChapterListPart>(
+  "chapterList",
+  () => ({
+    root: "m-0 flex list-none flex-col gap-0.5 p-0",
+    row: "relative flex min-h-11 w-full items-center gap-4 overflow-hidden rounded-control px-3 py-2 text-start text-sm outline-none lp-state hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+    current: "bg-brand-soft font-semibold",
+    time: "w-14 shrink-0 text-end tabular-nums text-muted",
+    title: "min-w-0 flex-1 text-pretty text-ink",
+    bar: "absolute inset-x-0 bottom-0 h-0.5 origin-left bg-brand transition-transform duration-(--duration-medium) ease-linear rtl:origin-right motion-reduce:transition-none",
+  }),
+  () => props.ui,
+)
+const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
+</script>
+
+<template>
+  <slot v-if="!list.length" name="empty" v-bind="scope"><LpEmptyState compact :title="text.noChapters" /></slot>
+  <ol v-else :class="rootClass" v-bind="rest" :aria-label="text.chapters" data-lp-chapter-list data-part="root">
+    <li v-for="(chapter, index) in list" :key="index">
+      <button type="button" :class="[ui.row, index === player.chapter.value ? ui.current : '']" :aria-current="index === player.chapter.value ? 'true' : undefined" data-part="row" @click="go(chapter, index)">
+        <slot name="chapter" :chapter="chapter" :index="index" :current="index === player.chapter.value" :share="index === player.chapter.value ? share : 0" :go="() => go(chapter, index)">
+        <span :class="ui.time" data-part="time">{{ formatTime(chapter.start * 1000, "clock") }}</span>
+        <span :class="ui.title" data-part="title">{{ chapter.title }}</span>
+        <slot name="trailing" :chapter="chapter" :index="index" :current="index === player.chapter.value" />
+        <span v-if="index === player.chapter.value" :class="ui.bar" data-part="bar" :style="{ transform: `scaleX(${share})` }" aria-hidden="true" />
+        </slot>
+      </button>
+    </li>
+  </ol>
+</template>

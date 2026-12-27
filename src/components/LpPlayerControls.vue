@@ -2,96 +2,72 @@
 export default { inheritAttrs: false }
 
 /** The transport's parts, for its `ui` prop, `lpConfig({ ui: { playerControls } })` and `[data-part]` CSS. */
-export type PlayerControlsPart = "root" | "button" | "play"
+export type PlayerControlsPart = "root"
 </script>
 
 <script setup lang="ts">
 /*
- * The transport: shuffle, previous, play, next, repeat.
+ * A row of player buttons: shuffle, previous, play, next and repeat, or any
+ * others in any order.
  *
  *   <LpPlayerControls />
- *   <LpPlayerControls size="lg" />       a full view
- *   <LpPlayerControls :modes="false" />  just the three
+ *   <LpPlayerControls :items="['back', 'play', 'forward', 'rate']" />
+ *   <LpPlayerControls :items="['play', 'share']"><template #share>...</template></LpPlayerControls>
  *
- * Play is the one filled button; what is on (shuffle, repeat) is told by the
- * brand colour and a dot under it, so it reads without colour too. While a
- * track is loading the play button keeps its place and a ring turns round it.
+ * For a button called X there are three depths to change it:
+ *   look    `{ action: 'volume', look: 'row' }` in place of its name
+ *   inside  the slots `X-icon` (what is on it) and `X-panel` (what it opens)
+ *   whole   the slot `X`: yours from top to bottom. A name the player does not
+ *           know is your own button and has only this.
+ * Every slot is given the same thing (`PlayerScope`): the player's state and
+ * what can be done with it.
  */
 import { computed } from "vue"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
-import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import LpButton from "./LpButton.vue"
-import PlayerGlyph from "./PlayerGlyph.vue"
-import PlayGlyph from "./PlayGlyph.vue"
-import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
-import { FADE, ICON_SWAP } from "./videoMotion"
+import LpPlayerButton from "./LpPlayerButton.vue"
+import { PLAYER_ACTIONS, usePartScope, type PlayerAction, type PlayerItem, type PlayerLook, type PlayerSlot } from "./playerParts"
+import { playerOf, type PlayerLabels } from "./playerProp"
 
 const props = withDefaults(
   defineProps<{
     /** The player to drive; the app's own by default. */
     player?: AudioPlayer
     size?: "md" | "lg"
-    /** Shuffle and repeat at the ends. */
-    modes?: boolean
+    /** The buttons, in order. */
+    items?: readonly PlayerItem[]
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, button (every one but play), play. */
+    /** Classes for the parts: root. A button's own are LpPlayerButton's. */
     ui?: UiOverrides<PlayerControlsPart>
   }>(),
-  { size: "md", modes: true },
+  { size: "md", items: () => ["shuffle", "previous", "play", "next", "repeat"] },
 )
+const slots = defineSlots<{
+  /** A button by its name in `items`; with `-icon` or `-panel` after it, the inside of one. */
+  [item: string]: PlayerSlot | undefined
+}>()
 
 const player = playerOf(props.player)
-const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
-const large = computed(() => props.size === "lg")
-const none = computed(() => !player.entries.value.length)
-
-const showsPause = computed(() => player.wantsPlay.value && player.status.value !== "blocked")
-const repeatName = computed(() => ({ off: text.value.repeat, all: text.value.repeatAll, one: text.value.repeatOne })[player.repeat.value])
-const cycleRepeat = () => player.setRepeat(({ off: "all", all: "one", one: "off" } as const)[player.repeat.value])
-
+const scope = usePartScope(player)
+const list = computed(() => props.items.map((item): { name: string; look?: PlayerLook } => (typeof item === "string" ? { name: item } : { name: item.action, look: item.look })))
 const ui = useUi<PlayerControlsPart>(
   "playerControls",
-  () => ({
-    root: large.value ? "flex items-center justify-between gap-2" : "flex items-center gap-1",
-    button: large.value ? "size-12 rounded-pill" : "size-9 rounded-pill pointer-coarse:size-11",
-    play: large.value ? "size-16 rounded-pill" : "size-10 rounded-pill pointer-coarse:size-11",
-  }),
+  () => ({ root: props.size === "lg" ? "flex items-center justify-between gap-2 @max-xs:gap-0" : "flex items-center gap-1" }),
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
-const icon = computed(() => (large.value ? 28 : 19))
-const mode = computed(() => (large.value ? 21 : 17))
-const DOT = "pointer-events-none absolute bottom-1 start-1/2 size-1 -translate-x-1/2 rounded-full bg-brand transition-[scale] duration-(--duration-fast) rtl:translate-x-1/2 motion-reduce:transition-none"
 </script>
 
 <template>
   <div :class="rootClass" v-bind="rest" data-lp-player-controls data-part="root">
-    <LpButton v-if="modes" variant="muted" square :class="[ui.button, 'relative', player.shuffle.value ? 'text-brand hover:text-brand' : '']" :disabled="none" :aria-label="text.shuffle" :title="text.shuffle" :aria-pressed="player.shuffle.value" data-part="button" @click="player.setShuffle(!player.shuffle.value)">
-      <PlayerGlyph name="shuffle" :size="mode" /><span :class="[DOT, player.shuffle.value ? '' : 'scale-0']" aria-hidden="true" />
-    </LpButton>
-    <LpButton variant="ghost" square :class="ui.button" :disabled="!player.hasPrevious.value" :aria-label="text.previous" :title="text.previous" data-part="button" @click="player.previous()">
-      <PlayerGlyph name="previous" :size="icon" />
-    </LpButton>
-    <span class="relative inline-flex">
-      <LpButton square :class="ui.play" :disabled="none" :aria-label="showsPause ? text.pause : text.play" :title="showsPause ? text.pause : text.play" data-part="play" @click="player.toggle()">
-        <PlayGlyph :playing="showsPause" :size="large ? 26 : 17" />
-      </LpButton>
-      <Transition v-bind="FADE">
-        <svg v-if="player.status.value === 'loading'" viewBox="0 0 48 48" class="pointer-events-none absolute -inset-1 size-[calc(100%+0.5rem)] animate-spin text-brand motion-reduce:animate-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="24" cy="24" r="22.5" stroke-dasharray="36 200" />
-        </svg>
-      </Transition>
-    </span>
-    <LpButton variant="ghost" square :class="ui.button" :disabled="!player.hasNext.value" :aria-label="text.next" :title="text.next" data-part="button" @click="player.next()">
-      <PlayerGlyph name="next" :size="icon" />
-    </LpButton>
-    <LpButton v-if="modes" variant="muted" square :class="[ui.button, 'relative', player.repeat.value !== 'off' ? 'text-brand hover:text-brand' : '']" :disabled="none" :aria-label="repeatName" :title="repeatName" :aria-pressed="player.repeat.value !== 'off'" data-part="button" @click="cycleRepeat">
-      <Transition v-bind="ICON_SWAP">
-        <PlayerGlyph :key="player.repeat.value === 'one' ? 'one' : 'all'" :name="player.repeat.value === 'one' ? 'repeatOne' : 'repeat'" :size="mode" />
-      </Transition>
-      <span :class="[DOT, player.repeat.value !== 'off' ? '' : 'scale-0']" aria-hidden="true" />
-    </LpButton>
+    <template v-for="{ name, look } in list" :key="name">
+      <slot :name="name" v-bind="scope">
+        <LpPlayerButton v-if="PLAYER_ACTIONS.has(name)" :action="name as PlayerAction" :look="look" :player="player" :size="size" :labels="labels">
+          <template v-if="slots[`${name}-icon`]" #default="inside"><slot :name="`${name}-icon`" v-bind="inside" /></template>
+          <template v-if="slots[`${name}-panel`]" #panel="inside"><slot :name="`${name}-panel`" v-bind="inside" /></template>
+        </LpPlayerButton>
+      </slot>
+    </template>
   </div>
 </template>

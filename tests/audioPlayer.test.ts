@@ -1,0 +1,292 @@
+import { describe, expect, test } from "bun:test"
+import { addTracks, chapterAt, createQueue, isSavedQueue, lineAt, moveEntry, parseLyrics, removeEntry, restart, restoreQueue, saveQueue, setShuffle, stepFrom, type PlayerTrack, type QueueState } from "../src/composables/playerQueue"
+import { createAudioPlayer, type AudioPlayerOptions } from "../src/composables/useAudioPlayer"
+import type { PlayerEngineEvents } from "../src/composables/playerEngine"
+
+const tracks = (...ids: string[]): PlayerTrack[] => ids.map((id) => ({ id, title: id.toUpperCase(), src: `/${id}.mp3` }))
+const ids = (state: QueueState) => state.entries.map((entry) => entry.track.id).join("")
+/** A repeatable "random". */
+const dice = (seed = 7) => () => ((seed = (seed * 9301 + 49297) % 233280) / 233280)
+
+describe("queue", () => {
+  test("shuffle keeps what played and the current track, deals the rest once, and gives the order back", () => {
+    const state = createQueue(tracks(..."abcdefgh"), 2)
+    const mixed = setShuffle(state, true, dice())
+    expect(ids(mixed).slice(0, 3)).toBe("abc")
+    expect([...ids(mixed)].sort().join("")).toBe("abcdefgh")
+    expect(ids(mixed)).not.toBe("abcdefgh")
+    const back = setShuffle(mixed, false)
+    expect(ids(back)).toBe("abcdefgh")
+    expect(back.entries[back.index]!.track.id).toBe("c")
+  })
+
+  test("a new queue under shuffle starts with the chosen track", () => {
+    const state = createQueue(tracks(..."abcde"), 3, true, dice())
+    // What stood before the chosen one counts as played.
+    expect(state.entries[state.index]!.track.id).toBe("d")
+  })
+
+  test("the same track twice is two entries, moved and removed on their own", () => {
+    const state = createQueue(tracks("a", "b", "a"))
+    const moved = moveEntry(state, state.entries[2]!.key, 0)
+    expect(ids(moved)).toBe("aab")
+    expect(moved.index).toBe(1)
+    expect(ids(removeEntry(moved, moved.entries[0]!.key))).toBe("ab")
+  })
+
+  test("play next goes right after the current one, and removing the current leaves the next in its place", () => {
+    const state = addTracks(createQueue(tracks("a", "b"), 0), tracks("x"), "next")
+    expect(ids(state)).toBe("axb")
+    const without = removeEntry(state, state.entries[0]!.key)
+    expect(without.entries[without.index]!.track.id).toBe("x")
+  })
+
+  test("steps pass over unavailable tracks, and find nothing among only such", () => {
+    const list = tracks("a", "b", "c")
+    list[1]!.unavailable = true
+    expect(stepFrom(createQueue(list), 1, false)).toBe(2)
+    expect(stepFrom(createQueue(list.map((track) => ({ ...track, unavailable: true }))), 1, true)).toBe(-1)
+  })
+
+  test("a shuffled queue that starts over never opens with the track that just ended", () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const state = { ...createQueue(tracks("a", "b", "c", "d"), 0, true, dice(seed)), index: 3 }
+      const last = state.entries[3]
+      expect(restart(state, dice(seed)).entries[0]).not.toBe(last)
+    }
+  })
+
+  test("what is saved comes back: order, home order, place; broken data is refused", () => {
+    const state = setShuffle(createQueue(tracks(..."abcdef"), 1), true, dice())
+    const saved = JSON.parse(JSON.stringify(saveQueue(state, 42)))
+    expect(isSavedQueue(saved)).toBe(true)
+    const back = restoreQueue(saved)
+    expect(ids(back)).toBe(ids(state))
+    expect(ids(setShuffle(back, false))).toBe("abcdef")
+    expect(saved.at).toBe(42)
+    for (const bad of [null, {}, { ...saved, home: [0] }, { ...saved, index: 99 }, { ...saved, tracks: [{}] }, { ...saved, home: saved.home.map(() => 0) }]) expect(isSavedQueue(bad)).toBe(false)
+  })
+
+  test("a long queue is saved around the current track", () => {
+    const saved = saveQueue(createQueue(tracks(...Array.from({ length: 1000 }, (_, i) => `t${i}`)), 700), 0)!
+    expect(saved.tracks).toHaveLength(300)
+    expect(saved.tracks[saved.index]!.id).toBe("t700")
+  })
+})
+
+describe("lyrics and chapters", () => {
+  test("LRC with several stamps, an offset and tags; plain text keeps its lines", () => {
+    const lines = parseLyrics("[ar:Someone]\n[offset:500]\n[00:10.50][01:00]Chorus\n[00:02]First")
+    expect(lines).toEqual([{ time: 1.5, text: "First" }, { time: 10, text: "Chorus" }, { time: 59.5, text: "Chorus" }])
+    expect(lineAt(lines, 0)).toBe(-1)
+    expect(lineAt(lines, 30)).toBe(1)
+    expect(parseLyrics("\none\n\ntwo\n")).toEqual([{ text: "one" }, { text: "" }, { text: "two" }])
+  })
+  test("the chapter at a time", () => {
+    const chapters = [{ start: 0, title: "a" }, { start: 60, title: "b" }]
+    expect([-1, 0, 59, 60, 900].map((time) => chapterAt(chapters, time))).toEqual([-1, 0, 0, 1, 1])
+    expect(chapterAt([], 5)).toBe(-1)
+  })
+})
+
+function rig(options: AudioPlayerOptions = {}) {
+  let events!: PlayerEngineEvents
+  const calls: string[] = []
+  const player = createAudioPlayer({
+    remember: false,
+    exclusive: false,
+    mediaSession: false,
+    engine: (given) => {
+      events = given
+      return {
+        load: (source, { play, at }) => void calls.push(`load ${source.track.id} ${play} ${at}`),
+        play: () => void calls.push("play"),
+        pause: () => void calls.push("pause"),
+        seek: (seconds) => void calls.push(`seek ${seconds}`),
+        setVolume: (volume) => void calls.push(`volume ${volume}`),
+        unload: () => void calls.push("unload"),
+        destroy() {},
+      }
+    },
+    ...options,
+  })
+  return { player, calls, say: () => events }
+}
+
+describe("player", () => {
+  // The player listens to the window for the network coming back.
+  const bare = globalThis as { window?: unknown }
+  if (!bare.window) bare.window = { addEventListener() {}, removeEventListener() {}, performance }
+
+  test("plays a list from a row, believes only the engine, and goes on by itself", () => {
+    const { player, calls, say } = rig()
+    player.play(tracks("a", "b"), 0)
+    expect(player.status.value).toBe("loading")
+    expect(player.showsPause.value).toBe(true)
+    say().playing()
+    expect(player.status.value).toBe("playing")
+    say().ended()
+    expect(player.track.value!.id).toBe("b")
+    say().playing()
+    say().ended()
+    // Past the end it rests on the first track, silent.
+    expect([player.track.value!.id, player.wantsPlay.value]).toEqual(["a", false])
+    expect(calls.filter((call) => call.startsWith("load"))).toEqual(["load a true 0", "load b true 0", "load a false 0"])
+  })
+
+  test("a refused start waits for a press and shows play", () => {
+    const { player, calls, say } = rig()
+    player.play(tracks("a"))
+    say().blocked()
+    expect([player.status.value, player.showsPause.value]).toEqual(["blocked", false])
+    player.toggle()
+    expect(calls.at(-1)).toBe("play")
+  })
+
+  test("a broken track is passed over; a queue of broken ones stops after one round", () => {
+    const { player, say } = rig()
+    player.play(tracks("a", "b", "c"))
+    say().error("decode")
+    expect(player.skipped.value!.id).toBe("a")
+    expect(player.track.value!.id).toBe("b")
+    say().error("load")
+    say().error("load")
+    expect([player.status.value, player.wantsPlay.value]).toEqual(["error", false])
+  })
+
+  test("repeat walks round: off, the queue, one track", () => {
+    const { player, calls, say } = rig()
+    player.play(tracks("a", "b"), 1)
+    player.cycleRepeat()
+    expect(player.repeat.value).toBe("all")
+    say().playing()
+    say().ended()
+    expect(player.track.value!.id).toBe("a")
+    const { cycleRepeat } = player
+    cycleRepeat()
+    say().ended()
+    expect(calls.slice(-2)).toEqual(["seek 0", "play"])
+    cycleRepeat()
+    expect(player.repeat.value).toBe("off")
+  })
+
+  test("previous starts the track over when it is well in, and steps back near its start", () => {
+    const { player, say } = rig()
+    player.play(tracks("a", "b"), 1)
+    say().time(20)
+    player.previous()
+    expect([player.track.value!.id, player.time.value]).toEqual(["b", 0])
+    player.previous()
+    expect(player.track.value!.id).toBe("a")
+  })
+
+  test("seek stays inside the track; a stream has nowhere to go", () => {
+    const { player, calls, say } = rig({ skip: 30 })
+    player.play({ id: "a", title: "A", src: "/a", duration: 100, chapters: [{ start: 0, title: "x" }, { start: 50, title: "y" }] })
+    player.seekBy(player.skip)
+    expect([player.time.value, player.chapter.value]).toEqual([30, 0])
+    player.seek(500)
+    expect([player.time.value, player.chapter.value]).toEqual([100, 1])
+    say().duration(Infinity)
+    const before = calls.length
+    player.seek(3)
+    expect([player.live.value, calls.length]).toEqual([true, before])
+  })
+
+  test("the queue and the place come back on the next visit, paused and without waking the engine", () => {
+    const store = new Map<string, string>()
+    const had = Object.getOwnPropertyDescriptor(bare.window as object, "localStorage")
+    Object.defineProperty(bare.window as object, "localStorage", { configurable: true, value: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key) } })
+    try {
+      const first = rig({ rememberQueue: "test" })
+      first.player.play(tracks("a", "b", "c"), 1)
+      first.say().playing()
+      first.say().time(33)
+      return Promise.resolve()
+        .then(() => first.player.pause())
+        .then(() => new Promise((done) => setTimeout(done, 5)))
+        .then(() => {
+          const second = rig({ rememberQueue: "test" })
+          expect([second.player.track.value!.id, second.player.time.value, second.player.status.value]).toEqual(["b", 33, "paused"])
+          expect(second.calls).toEqual([])
+          second.player.play()
+          expect(second.calls.at(-1)).toBe("load b true 33")
+        })
+    } finally {
+      if (had) setTimeout(() => Object.defineProperty(bare.window as object, "localStorage", had), 50)
+    }
+  })
+})
+
+describe("sleep timer and slots", () => {
+  const volumes: number[] = []
+  let events: PlayerEngineEvents
+  const quiet = () =>
+    createAudioPlayer({
+      remember: false,
+      rememberQueue: false,
+      exclusive: false,
+      mediaSession: false,
+      engine: ((to: PlayerEngineEvents) => {
+        events = to
+        return { load() {}, play() {}, pause() {}, seek() {}, unload() {}, destroy() {}, setVolume: (volume: number) => void volumes.push(volume) }
+      }) as AudioPlayerOptions["engine"],
+    })
+
+  test("minutes end in silence, the person's own volume kept; null calls it off", async () => {
+    const player = quiet()
+    player.play(tracks("a", "b"))
+    player.setVolume(0.8)
+    volumes.length = 0
+    player.setSleep(0.02 / 60)
+    expect(player.sleep.value?.after).toBeCloseTo(0.02 / 60)
+    await Bun.sleep(400)
+    expect(player.sleep.value).toBeNull()
+    expect(player.wantsPlay.value).toBe(false)
+    expect(player.volume.value).toBe(0.8)
+    expect(volumes.at(-1)).toBeCloseTo(0.8)
+    player.setSleep(30)
+    player.setSleep(null)
+    expect(player.sleep.value).toBeNull()
+    player.destroy()
+  })
+
+  test("the end of the track stops there, with the next one ready", () => {
+    const player = quiet()
+    player.play(tracks("a", "b"))
+    player.setSleep("track")
+    events.ended()
+    expect(player.track.value?.id).toBe("b")
+    expect(player.wantsPlay.value).toBe(false)
+    expect(player.sleep.value).toBeNull()
+    player.destroy()
+  })
+
+  test("a slot's scope is alive, and redraws only for what it reads", async () => {
+    const { effect } = await import("vue")
+    const { playerScope } = await import("../src/components/playerParts")
+    const player = quiet()
+    player.play(tracks("a"))
+    const scope = playerScope(player, { get time() { return 7 } })
+    let runs = 0
+    let seen = 0
+    effect(() => void (runs++, (seen = scope.volume)))
+    player.setVolume(0.3)
+    expect(seen).toBe(0.3)
+    const before = runs
+    events.time(3)
+    expect(runs).toBe(before)
+    expect(scope.time).toBe(7)
+    expect(scope.track?.id).toBe("a")
+    player.destroy()
+  })
+
+  test("kept in reactive() it is still the same player, its refs still refs", async () => {
+    const { isRef, reactive } = await import("vue")
+    const player = quiet()
+    const state = reactive({ player })
+    expect(state.player).toBe(player)
+    expect(isRef(state.player.entries)).toBe(true)
+    player.destroy()
+  })
+})

@@ -9,7 +9,7 @@
  *   topbar         no rail: the navigation lives in the header (and a drawer on a phone)
  *
  * `side` puts the rail on the right. Rows: header, the row of sub-pages
- * (context), the page, the bottom bar. An area nothing fills takes no room,
+ * (context), the page, a music player's bar, the bottom bar. An area nothing fills takes no room,
  * so one map serves a shell with or without an aside, sub-pages or a bar.
  *
  * Shared by LpAppShell and the LpShell parts an app composes its own frame from.
@@ -18,12 +18,12 @@
 export type ShellLayout = "sidebar" | "header-first" | "topbar"
 export type ShellSide = "left" | "right"
 
-export const SHELL_ROWS = "auto auto minmax(0,1fr) auto"
+export const SHELL_ROWS = "auto auto minmax(0,1fr) auto auto"
 
 /** grid-template-areas and grid-template-columns for a layout. */
 export function shellGrid(layout: ShellLayout, side: ShellSide): { areas: string; columns: string } {
   if (layout === "topbar") {
-    return { areas: `"header header" "context context" "main aside" "bottom bottom"`, columns: "minmax(0,1fr) auto" }
+    return { areas: `"header header" "context context" "main aside" "player player" "bottom bottom"`, columns: "minmax(0,1fr) auto" }
   }
   const across = layout === "header-first"
   if (side === "right") {
@@ -32,6 +32,7 @@ export function shellGrid(layout: ShellLayout, side: ShellSide): { areas: string
         across ? `"header header header"` : `"header header sidebar"`,
         `"context context sidebar"`,
         `"main aside sidebar"`,
+        `"player player sidebar"`,
         `"bottom bottom sidebar"`,
       ].join(" "),
       columns: "minmax(0,1fr) auto auto",
@@ -42,6 +43,7 @@ export function shellGrid(layout: ShellLayout, side: ShellSide): { areas: string
       across ? `"header header header"` : `"sidebar header header"`,
       `"sidebar context context"`,
       `"sidebar main aside"`,
+      `"sidebar player player"`,
       `"sidebar bottom bottom"`,
     ].join(" "),
     columns: "auto minmax(0,1fr) auto",

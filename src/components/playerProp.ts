@@ -1,3 +1,4 @@
+import { computed, getCurrentScope, onScopeDispose, ref, watch, type ComputedRef } from "vue"
 import { useAudioPlayer, type AudioPlayer } from "../composables/useAudioPlayer"
 
 /** The player a component was handed, else the app's own. */
@@ -10,14 +11,22 @@ export const PLAYER_LABELS = {
   pause: "Pause",
   previous: "Previous track",
   next: "Next track",
+  /** Steps inside the track; `{seconds}` is the player's `skip`. */
+  back: "Back {seconds} seconds",
+  forward: "Forward {seconds} seconds",
   shuffle: "Shuffle",
   repeat: "Repeat",
+  repeatOff: "Do not repeat",
   repeatAll: "Repeat: queue",
   repeatOne: "Repeat: this track",
   seek: "Seek",
   /** The seek bar's value read aloud. */
   position: "{time} of {total}",
   live: "Live",
+  speed: "Speed",
+  normalSpeed: "Normal",
+  chapters: "Chapters",
+  noChapters: "No chapters in this track",
   mute: "Mute",
   unmute: "Unmute",
   volume: "Volume",
@@ -40,6 +49,7 @@ export const PLAYER_LABELS = {
   errorDecode: "The file is damaged",
   errorUnsupported: "Format not supported here",
   retry: "Try again",
+  skipped: "{title} could not be played",
   unavailable: "Unavailable",
   reorder: "Reorder {title}",
   moveUp: "Move up",
@@ -49,8 +59,29 @@ export const PLAYER_LABELS = {
   remove: "Remove from queue",
   playNext: "Play next",
   addToQueue: "Add to queue",
+  toEnd: "To the end of the queue",
+  added: "{title} added to the queue",
   playTrack: "Play {title}",
   trackMenu: "Actions for {title}",
+  volumeUp: "Volume up",
+  volumeDown: "Volume down",
+  playPause: "Play or pause",
+  rewind: "Back 10 seconds",
+  skipOn: "Forward 10 seconds",
+  jumpTo: "Jump to a tenth of the track",
+  keys: "Player keys",
+  sleepTimer: "Sleep timer",
+  sleepOff: "Off",
+  sleepMinutes: "{minutes} minutes",
+  sleepTrack: "At the end of this track",
+  goTo: "Go to {time}",
+  copyTitle: "Copy the title",
+  copyTime: "Copy the time",
+  copyLine: "Copy the line",
+  copyLyrics: "Copy all lyrics",
+  playFromHere: "Play from here",
+  copied: "Copied",
+  copyFailed: "Could not copy",
 }
 export type PlayerLabels = typeof PLAYER_LABELS
 
@@ -66,4 +97,17 @@ export function playerNotice(player: AudioPlayer, text: PlayerLabels): string {
     default:
       return ""
   }
+}
+
+/** The same as it changes, and for five seconds the name of a track that was passed over because it does not play. */
+export function usePlayerNotice(player: AudioPlayer, text: () => PlayerLabels): ComputedRef<string> {
+  const passed = ref("")
+  let timer: ReturnType<typeof setTimeout> | undefined
+  watch(player.skipped, (one) => {
+    clearTimeout(timer)
+    passed.value = one?.title ?? ""
+    if (one) timer = setTimeout(() => (passed.value = ""), 5000)
+  })
+  if (getCurrentScope()) onScopeDispose(() => clearTimeout(timer))
+  return computed(() => playerNotice(player, text()) || (passed.value && text().skipped.replace("{title}", passed.value)))
 }

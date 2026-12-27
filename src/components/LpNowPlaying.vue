@@ -2,91 +2,174 @@
 export default { inheritAttrs: false }
 
 /** The full view's parts, for its `ui` prop, `lpConfig({ ui: { nowPlaying } })` and `[data-part]` CSS. */
-export type NowPlayingPart = "root" | "top" | "head" | "cover" | "title" | "pane" | "deck" | "tools"
-
-/** What stands beside the controls: only the cover, the queue, or the lyrics. */
-export type NowPlayingView = "cover" | "queue" | "lyrics"
+export type NowPlayingPart = "root" | "top" | "body" | "cover" | "title" | "pane" | "deck" | "tools"
 </script>
 
 <script setup lang="ts">
 /*
  * The whole player: artwork, what is playing, the transport, and beside it
- * the queue or the lyrics.
+ * the queue, the lyrics or the chapters.
  *
  *   <LpNowPlaying />            fills the box it is in; LpPlayerBar opens it
  *   <LpNowPlaying view="lyrics" />
+ *   <LpNowPlaying :controls="['back', 'play', 'forward']" :tools="['rate', 'chapters']" />
  *
  * - On a wide box the queue or the lyrics stand to the side and the cover
  *   keeps its place. On a phone they take the cover's room, and the cover
  *   glides into the corner beside the title, so what is playing and the
  *   transport never leave the screen or move under the thumb.
+ * - A low box (a phone on its side, a small window) puts the cover beside the
+ *   controls, so nothing has to scroll.
  * - It looks at its own box, not the window: the same component is a phone
  *   screen, a page and a side panel.
+ * - The buttons are lists, and every part changes at three depths, as in
+ *   LpPlayerBar: a prop, a slot for its inside (`queue-panel`, `seek-rail`,
+ *   `cover-art`, `title-lines`, `notice`), a slot for the whole of it
+ *   (`top`, `cover`, `title`, `seek`, `pane`, a button's name). The default
+ *   slot is the whole layout. Every slot is given the same `PlayerScope`.
  */
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, defineAsyncComponent, nextTick, ref, watch } from "vue"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
-import type { PlayerTrack } from "../composables/playerQueue"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
+import { useClipboard } from "../composables/useClipboard"
+import { usePlayerHotkeys, type PlayerKeyMap } from "../composables/usePlayerHotkeys"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
+import LpContextMenu from "./LpContextMenu.vue"
 import LpCover from "./LpCover.vue"
 import LpIcon from "./LpIcon.vue"
-import LpLyrics from "./LpLyrics.vue"
 import LpPlayerControls from "./LpPlayerControls.vue"
 import LpPlayerSeek from "./LpPlayerSeek.vue"
-import LpScrollArea from "./LpScrollArea.vue"
-import LpTrackList from "./LpTrackList.vue"
-import PlayerGlyph from "./PlayerGlyph.vue"
+import { usePlayerWheel, volumeSteps } from "../composables/usePlayerWheel"
+import { currentItems, playerItems, titleOf, type MenuContext } from "./playerMenus"
+import PlayerPane from "./PlayerPane.vue"
+import { playerScope, providePlace, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel } from "./playerParts"
 import PlayerTitle from "./PlayerTitle.vue"
-import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
-import VideoVolume from "./VideoVolume.vue"
+import { PLAYER_LABELS, playerOf, usePlayerNotice, type PlayerLabels } from "./playerProp"
 import { FADE } from "./videoMotion"
+
+const LpShortcutsDialog = defineAsyncComponent(() => import("./LpShortcutsDialog.vue"))
 
 const props = withDefaults(
   defineProps<{
     player?: AudioPlayer
+    /** The transport, in order. */
+    controls?: readonly PlayerItem[]
+    /** The row of buttons under it. */
+    tools?: readonly PlayerItem[]
     /** Shows the close button at the top (`close`). */
     closable?: boolean
     /** The line at the top: where the music plays from. "Now playing" by default. */
     source?: string
+    /** The keys work from anywhere in the app, not only while the focus is in the player. */
+    hotkeys?: boolean
+    /** Other keys, false to leave one out, and actions of your own (see `PLAYER_HOTKEYS`). */
+    keys?: PlayerKeyMap
+    /** The right-click menus of its parts: false for none, or a function that changes the items. */
+    menus?: PlayerMenus
+    /** What the wheel does over its parts: false for nothing, or your own. */
+    wheel?: PlayerWheel
     labels?: Partial<PlayerLabels>
-    /** Classes for the parts: root, top (the line at the top), head (cover and title), cover, title, pane (queue or lyrics), deck (seek bar and controls), tools (the row under them). */
+    /** Classes for the parts: root, top (the line at the top), body (the grid under it), cover, title (the title and the actions), pane (queue, lyrics, chapters), deck (seek bar and buttons), tools (the row under the transport). */
     ui?: UiOverrides<NowPlayingPart>
   }>(),
-  { closable: false },
+  {
+    controls: () => ["shuffle", "previous", "play", "next", "repeat"],
+    tools: () => ["volume", "lyrics", "queue"],
+    closable: false,
+    hotkeys: false,
+    keys: undefined,
+    menus: undefined,
+    wheel: undefined,
+  },
 )
 const view = defineModel<NowPlayingView>("view", { default: "cover" })
 const emit = defineEmits<{ (e: "close"): void }>()
-defineSlots<{
+const slots = defineSlots<{
+  /** The whole layout: yours, with the keys, the menus and the parts inside still connected. */
+  default?: PlayerSlot
+  /** Behind everything: a colour, a picture. */
+  background?: PlayerSlot
+  /** In place of the line at the top. */
+  top?: PlayerSlot
+  /** The cover's place; `cover-art` is the picture alone. */
+  cover?: PlayerSlot
+  title?: PlayerSlot
+  notice?: PlayerSlot
+  live?: PlayerSlot
   /** Beside the title: a heart, a menu. */
-  actions?(props: { track: PlayerTrack | null }): unknown
-  /** In the row under the controls, between the volume and the lyrics. */
-  tools?(props: { track: PlayerTrack | null }): unknown
+  actions?: PlayerSlot
+  seek?: PlayerSlot
+  /** What stands beside the cover, for a view of your own or in place of a built-in one; `queue-panel`, `lyrics-panel` and `chapters-panel` change one of them. */
+  pane?: PlayerSlot
+  /** A button by its name in `controls` or `tools`; with `-icon` or `-panel` after it, the inside of one. */
+  [item: string]: PlayerSlot | undefined
 }>()
+const REGIONS = new Set(["default", "background", "top", "cover", "title", "notice", "live", "actions", "seek", "pane"])
+const passed = computed(() => Object.keys(slots).filter((name) => !REGIONS.has(name)))
 
 const player = playerOf(props.player)
 const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
+const track = player.track
 const open = computed(() => view.value !== "cover")
-const toggle = (to: NowPlayingView) => (view.value = view.value === to ? "cover" : to)
+/** Opens a view, or goes back to the cover when it is the one open. */
+const show = (to: NowPlayingView) => void (view.value = view.value === to ? "cover" : to)
+const notice = usePlayerNotice(player, () => text.value)
+const scope = playerScope(player, {
+  get notice() {
+    return notice.value
+  },
+  get view() {
+    return view.value
+  },
+  show,
+  close: () => emit("close"),
+})
+const { copy } = useClipboard()
+const context = computed<MenuContext>(() => ({ player, text: text.value, keys: keys.value, show, copy: (words) => void copy(words, { toast: text.value.copied, errorToast: text.value.copyFailed }) }))
 
-/* The cover and the title travel to their new places on transforms (FLIP); the layout itself changes at once. */
-const stage = ref<HTMLElement | null>(null)
-const heading = ref<HTMLElement | null>(null)
+const rootEl = ref<HTMLElement | null>(null)
+const help = ref(false)
+const helped = ref(false)
+const keys = usePlayerHotkeys({
+  player: props.player,
+  enabled: () => !!rootEl.value,
+  scope: () => (props.hotkeys ? undefined : rootEl.value),
+  // In a dialog the focus may rest on the dialog itself.
+  home: () => rootEl.value?.closest<HTMLElement>("[role=dialog]") ?? rootEl.value,
+  keys: () => props.keys,
+  onView: (to) => (to !== "full" ? show(to) : props.closable ? emit("close") : void (view.value = "cover")),
+  onHelp: () => (help.value = helped.value = true),
+  labels: () => props.labels,
+})
+providePlace({ view, show, close: scope.close, keys, menus: computed(() => props.menus ?? {}), wheel: computed(() => props.wheel ?? {}) })
+const mainMenu = useMenu("player", () => props.menus?.player, () => playerItems(context.value), scope)
+const trackMenu = useMenu("track", () => props.menus?.track, () => currentItems(context.value), scope)
+const onCoverWheel = usePlayerWheel("cover", scope, volumeSteps(player), () => props.wheel?.cover, false)
+
+/*
+ * The layout changes at once and everything that stays (cover, title, deck)
+ * travels to its new place on transforms. It starts from where each is seen,
+ * so a second press on the way turns them round without a jump.
+ */
+const body = ref<HTMLElement | null>(null)
 watch(
   open,
   () => {
-    const moved = [stage.value?.firstElementChild, heading.value].filter((el) => !!el) as HTMLElement[]
+    const moved = [...(body.value?.querySelectorAll<HTMLElement>(":scope > [data-moves]") ?? [])].map((el) => (el.dataset.moves === "scale" ? (el.firstElementChild as HTMLElement) : el))
     const before = moved.map((el) => el.getBoundingClientRect())
     void nextTick(() => {
+      if (prefersReducedMotion()) return
+      for (const el of moved) for (const one of el.getAnimations()) one.cancel()
+      const after = moved.map((el) => el.getBoundingClientRect())
       moved.forEach((el, i) => {
         const from = before[i]!
-        const to = el.getBoundingClientRect()
-        if (prefersReducedMotion() || !to.width) return
-        const scale = i === 0 ? from.width / to.width : 1
-        el.style.transformOrigin = "0 0"
-        el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})` }, { transform: "none" }], {
+        const to = after[i]!
+        const scale = el.parentElement?.dataset.moves === "scale" && to.width ? from.width / to.width : 1
+        if (!to.width || (Math.abs(from.left - to.left) < 1 && Math.abs(from.top - to.top) < 1 && scale === 1)) return
+        el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }], {
           duration: durationToken("duration-slow", 420, el),
           easing: easingToken("ease-emphasized", "ease-out", el),
         })
@@ -99,73 +182,199 @@ watch(
 const ui = useUi<NowPlayingPart>(
   "nowPlaying",
   () => ({
-    root: [
-      "@container/now flex h-full min-h-0 w-full flex-col bg-surface text-ink",
-    ].join(" "),
+    root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface text-ink",
     top: "flex h-14 shrink-0 items-center gap-2 px-3",
-    head: open.value ? "flex min-h-0 min-w-0 items-center gap-3 @4xl/now:flex-col @4xl/now:items-stretch @4xl/now:gap-6" : "flex min-h-0 min-w-0 flex-col items-stretch gap-5 @4xl/now:gap-6",
+    body: "lp-now-body",
     cover: "rounded-card shadow-panel",
     title: "flex min-w-0 items-center gap-3",
-    // Rows and lines pad themselves; on a phone that padding goes into the margin, so their text lines up with the title.
-    pane: "flex min-h-0 min-w-0 flex-col @max-4xl/now:-mx-3",
-    deck: "flex min-w-0 flex-col gap-2",
-    tools: "flex items-center gap-1",
+    pane: "flex min-h-0 min-w-0 flex-col overflow-hidden",
+    deck: "@container flex min-w-0 flex-col gap-2",
+    tools: "flex items-center justify-end gap-1",
   }),
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
-const TOGGLE = "size-11 rounded-pill"
 </script>
 
 <template>
-  <section :class="rootClass" v-bind="rest" :aria-label="text.nowPlaying" data-lp-now-playing data-part="root">
-    <div :class="ui.top" data-part="top">
-      <LpButton v-if="closable" variant="ghost" square class="size-11 rounded-pill" :aria-label="text.close" :title="text.close" @click="emit('close')"><LpIcon name="lucide:chevron-down" :size="22" /></LpButton>
-      <span class="min-w-0 flex-1 truncate text-center text-sm font-medium text-muted">{{ source ?? text.nowPlaying }}</span>
-      <span v-if="closable" class="w-11" aria-hidden="true" />
-    </div>
-    <!-- On a wide box the column is as wide as the cover the height leaves room for, and the grid as tall as that column: the cover, the seek bar and the buttons share both edges, and the queue starts level with the cover. -->
-    <div class="@container-size/stage flex min-h-0 flex-1 flex-col [--lp-now-column:clamp(18rem,100cqh_-_20.375rem,26rem)]">
-    <div
-      class="m-auto grid min-h-0 w-full flex-1 gap-x-14 gap-y-4 px-5 pb-5 @4xl/now:max-h-[calc(var(--lp-now-column)_+_20.375rem)] @4xl/now:gap-y-6 @4xl/now:px-10 @4xl/now:pt-6 @4xl/now:pb-10"
-      :class="
-        open
-          ? 'max-w-6xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] @4xl/now:grid-cols-[var(--lp-now-column)_minmax(0,1fr)] @4xl/now:grid-rows-[minmax(0,1fr)_auto]'
-          : 'max-w-[30rem] @4xl/now:max-w-[calc(var(--lp-now-column)_+_5rem)] grid-cols-1 grid-rows-[minmax(0,1fr)_auto]'
-      "
-    >
-      <div :class="ui.head" data-part="head">
-        <div ref="stage" class="@container-size grid place-items-center" :class="open ? 'size-14 shrink-0 @4xl/now:size-auto @4xl/now:min-h-0 @4xl/now:flex-1' : 'min-h-0 flex-1'">
-          <LpCover :src="player.track.value?.cover" :seed="player.track.value?.album ?? player.track.value?.id" :class="[ui.cover, 'w-[min(100cqw,100cqh)]', open ? '@max-4xl/now:rounded-control @max-4xl/now:shadow-none' : '']" data-part="cover" />
-        </div>
-        <div ref="heading" :class="[ui.title, open ? 'flex-1 @4xl/now:flex-none' : '']" data-part="title">
-          <PlayerTitle class="flex-1" :player="player" :text="text" large />
-          <slot name="actions" :track="player.track.value" />
-        </div>
+  <LpContextMenu :items="mainMenu">
+  <section ref="rootEl" @contextmenu.capture="yieldMenu" :class="rootClass" v-bind="rest" :aria-label="text.nowPlaying" data-lp-now-playing data-part="root">
+    <slot name="background" v-bind="scope" />
+    <slot v-bind="scope">
+    <slot name="top" v-bind="scope">
+      <div :class="ui.top" data-part="top">
+        <LpButton v-if="closable" variant="ghost" square class="size-11 rounded-pill" :aria-label="text.close" :title="text.close" @click="emit('close')"><LpIcon name="lucide:chevron-down" :size="22" /></LpButton>
+        <span class="min-w-0 flex-1 truncate text-center text-sm font-medium text-muted">{{ source ?? text.nowPlaying }}</span>
+        <span v-if="closable" class="w-11" aria-hidden="true" />
       </div>
-
-      <div v-if="open" :class="[ui.pane, '@4xl/now:col-start-2 @4xl/now:row-span-2 @4xl/now:row-start-1']" data-part="pane">
-        <Transition v-bind="FADE" mode="out-in" appear>
-          <LpLyrics v-if="view === 'lyrics'" :player="player" size="lg" class="flex-1" :labels="labels" />
-          <div v-else class="flex min-h-0 flex-1 flex-col gap-2">
-            <h2 class="px-3 text-sm font-semibold text-ink">{{ text.queue }}</h2>
-            <LpScrollArea class="min-h-0 flex-1"><LpTrackList queue :player="player" :labels="labels" /></LpScrollArea>
+    </slot>
+    <div class="lp-now-box">
+      <div ref="body" :class="ui.body" :data-open="open || undefined" data-part="body">
+        <LpContextMenu :items="trackMenu" :title="track ? titleOf(track) : undefined">
+        <div class="lp-now-cover" data-moves="scale" data-player-cover @wheel="onCoverWheel">
+          <slot name="cover" v-bind="scope"><slot name="cover-art" v-bind="scope"><LpCover :src="track?.cover" :seed="track?.album ?? track?.id" :class="[ui.cover, 'lp-now-art']" /></slot></slot>
+        </div>
+        </LpContextMenu>
+        <LpContextMenu :items="trackMenu" :title="track ? titleOf(track) : undefined">
+        <div :class="[ui.title, 'lp-now-title']" data-moves data-part="title">
+          <slot name="title" v-bind="scope"><PlayerTitle class="flex-1" :scope="scope" :text="text" large>
+              <template v-if="slots['title-lines']" #lines="given"><slot name="title-lines" v-bind="given" /></template>
+              <template v-if="slots.notice" #notice="given"><slot name="notice" v-bind="given" /></template>
+              <template v-if="slots.live" #live="given"><slot name="live" v-bind="given" /></template>
+            </PlayerTitle></slot>
+          <slot name="actions" v-bind="scope" />
+        </div>
+        </LpContextMenu>
+        <Transition v-bind="FADE">
+          <div v-if="open" :class="[ui.pane, 'lp-now-pane']" data-part="pane">
+            <Transition v-bind="FADE" mode="out-in">
+              <div :key="view" class="flex min-h-0 flex-1 flex-col">
+                <slot name="pane" v-bind="scope">
+                  <PlayerPane v-if="view === 'queue' || view === 'lyrics' || view === 'chapters'" :view="view as 'queue'" :scope="scope" :text="text" :labels="labels" large heading scrolls>
+                    <template v-if="slots[`${view}-panel`]" #panel="given"><slot :name="`${view}-panel`" v-bind="given" /></template>
+                  </PlayerPane>
+                </slot>
+              </div>
+            </Transition>
           </div>
         </Transition>
-      </div>
-
-      <div :class="[ui.deck, open ? '@4xl/now:col-start-1 @4xl/now:row-start-2' : '']" data-part="deck">
-        <LpPlayerSeek :player="player" times="below" :labels="labels" />
-        <LpPlayerControls :player="player" size="lg" :labels="labels" />
-        <div :class="ui.tools" data-part="tools">
-          <VideoVolume :media="player" :labels="text" class="[&_button]:text-muted [&_button]:hover:text-ink pointer-coarse:hidden" />
-          <span class="flex-1" />
-          <slot name="tools" :track="player.track.value" />
-          <LpButton variant="muted" square :class="[TOGGLE, view === 'lyrics' ? 'bg-brand-soft text-brand hover:text-brand' : '']" :aria-pressed="view === 'lyrics'" :aria-label="text.lyrics" :title="text.lyrics" @click="toggle('lyrics')"><PlayerGlyph name="lyrics" :size="20" /></LpButton>
-          <LpButton variant="muted" square :class="[TOGGLE, view === 'queue' ? 'bg-brand-soft text-brand hover:text-brand' : '']" :aria-pressed="view === 'queue'" :aria-label="text.queue" :title="text.queue" @click="toggle('queue')"><PlayerGlyph name="queue" :size="20" /></LpButton>
+        <div :class="[ui.deck, 'lp-now-deck']" data-moves data-part="deck">
+          <slot name="seek" v-bind="scope"><LpPlayerSeek :player="player" times="below" :labels="labels">
+              <template v-if="slots['seek-rail']" #rail="given"><slot name="seek-rail" v-bind="given" /></template>
+              <template v-if="slots.live" #live="given"><slot name="live" v-bind="given" /></template>
+            </LpPlayerSeek></slot>
+          <LpPlayerControls v-if="controls.length" :player="player" size="lg" :items="controls" :labels="labels">
+            <template v-for="name in passed" :key="name" #[name]="given"><slot :name="name" v-bind="given" /></template>
+          </LpPlayerControls>
+          <LpPlayerControls v-if="tools.length" :class="ui.tools" :player="player" size="lg" :items="tools" :labels="labels" data-part="tools">
+            <template v-for="name in passed" :key="name" #[name]="given"><slot :name="name" v-bind="given" /></template>
+          </LpPlayerControls>
         </div>
       </div>
     </div>
-    </div>
+    </slot>
+    <LpShortcutsDialog v-if="helped" v-model:open="help" live :title="text.keys" />
   </section>
+  </LpContextMenu>
 </template>
+
+<style>
+/*
+ * In the components layer, so a class from `ui` or the app wins. --lp-now-deck
+ * is the room everything but the cover takes; --lp-now-column the width the
+ * cover, the seek bar and the buttons share.
+ */
+@layer components {
+  .lp-now-box {
+    container: lp-now / size;
+    flex: 1;
+    min-height: 0;
+  }
+  .lp-now-body {
+    --lp-now-deck: 20.5rem;
+    --lp-now-column: clamp(18rem, 100cqh - var(--lp-now-deck), max(34rem, 54cqh));
+    display: grid;
+    box-sizing: border-box;
+    height: 100%;
+    margin-inline: auto;
+    padding: 0 1.25rem 1.25rem;
+    gap: 1rem 0.75rem;
+    max-width: 30rem;
+    grid-template: "cover" minmax(0, 1fr) "title" auto "deck" auto / minmax(0, 1fr);
+  }
+  .lp-now-cover {
+    grid-area: cover;
+    container-type: size;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+  }
+  .lp-now-art {
+    width: min(100cqw, 100cqh);
+  }
+  .lp-now-title {
+    grid-area: title;
+  }
+  .lp-now-pane {
+    grid-area: pane;
+    margin-inline: -0.75rem;
+  }
+  .lp-now-deck {
+    grid-area: deck;
+  }
+  /* The pane takes the cover's room and the cover the corner by the title. */
+  .lp-now-body[data-open] {
+    grid-template: "cover title" auto "pane pane" minmax(0, 1fr) "deck deck" auto / 3.5rem minmax(0, 1fr);
+  }
+  .lp-now-body[data-open] .lp-now-cover {
+    height: 3.5rem;
+  }
+
+  /* Wide and tall: the column in the middle, or at the side of the pane. */
+  @container lp-now (min-width: 56rem) and (min-height: 39rem) {
+    .lp-now-body {
+      gap: 1.5rem 3.5rem;
+      padding: 1rem 2.5rem 2.5rem;
+      max-width: calc(var(--lp-now-column) + 5rem);
+      align-content: center;
+      grid-template: "cover" var(--lp-now-column) "title" auto "deck" auto / minmax(0, 1fr);
+    }
+    .lp-now-body[data-open] {
+      max-width: 84rem;
+      grid-template: "cover pane" var(--lp-now-column) "title pane" auto "deck pane" auto / var(--lp-now-column) minmax(0, 1fr);
+    }
+    .lp-now-body[data-open] .lp-now-cover {
+      height: auto;
+    }
+    .lp-now-pane {
+      margin-inline: 0;
+      /* As tall as the column beside it, never taller for what it holds. */
+      contain: size;
+    }
+  }
+
+  /* Low and wide: a phone on its side, a short window. The cover beside the controls. */
+  @container lp-now (max-height: 38.99rem) and (min-width: 34rem) {
+    .lp-now-body {
+      gap: 0.75rem 2rem;
+      max-width: 60rem;
+      align-content: safe center;
+      /* Text at twice its size: the last row is a scroll away, not cut off. */
+      overflow-y: auto;
+      scrollbar-width: none;
+      grid-template: "cover title" auto "cover deck" auto / minmax(0, min(100cqh - 1.5rem, 42cqw)) minmax(0, 1fr);
+    }
+    .lp-now-body[data-open] {
+      grid-template: "cover title pane" auto "deck deck pane" minmax(0, 1fr) / 3.5rem minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 0.75rem;
+    }
+    .lp-now-body[data-open] .lp-now-deck {
+      align-self: end;
+    }
+    .lp-now-pane {
+      margin-inline: 1rem 0;
+      contain: size;
+    }
+  }
+
+  /* Small both ways: a little window. The cover beside the title, the deck under it. */
+  @container lp-now (max-height: 26rem) and (max-width: 33.99rem) {
+    .lp-now-body:not([data-open]) {
+      align-content: center;
+      grid-template: "cover title" auto "deck deck" auto / 5.5rem minmax(0, 1fr);
+    }
+    .lp-now-body:not([data-open]) .lp-now-cover {
+      height: 5.5rem;
+    }
+    /* No room for both: what was asked for, and the transport. */
+    .lp-now-body[data-open] {
+      grid-template: "pane" minmax(0, 1fr) "deck" auto / minmax(0, 1fr);
+    }
+    .lp-now-body[data-open] > :is(.lp-now-cover, .lp-now-title) {
+      /* Over the title's own flex, which stands in a later layer. */
+      display: none !important;
+    }
+  }
+}
+</style>

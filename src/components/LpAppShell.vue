@@ -585,6 +585,10 @@ useResizeObserver(
   (_, el) => (bottomBarHeight.value = (el as HTMLElement).offsetHeight),
   { immediate: true },
 )
+/* The `player` slot's bar stands over the bottom navigation and counts as part of the window's covered foot. */
+const playerEl = ref<HTMLElement | null>(null)
+const playerHeight = ref(0)
+useResizeObserver(playerEl, (_, el) => (playerHeight.value = (el as HTMLElement).offsetHeight), { immediate: true })
 const contextRowEl = ref<HTMLElement | null>(null)
 const contextRowHeight = ref(0)
 
@@ -1079,7 +1083,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
  * every mode, so `var(--lp-shell-top)` never needs a fallback:
  * --lp-shell-top is how much of the window's top the shell covers (header
  * plus sub-page row), --lp-shell-bottom how much of its foot (the bottom
- * bar). Both are 0px where the page scrolls in its own region or is full bleed.
+ * bar and the player over it). Both are 0px where the page scrolls in its own region or is full bleed.
  */
 const STICKY = "sticky z-(--z-sticky)"
 const shellHeader = computed(() => (headerHidden.value || !headerShown.value || props.bare ? "0px" : headerSize.value))
@@ -1088,7 +1092,7 @@ const shellVars = computed(() =>
     ? {
         "--lp-shell-header": shellHeader.value,
         "--lp-shell-top": `calc(${shellHeader.value} + ${contextRowHeight.value}px)`,
-        "--lp-shell-bottom": props.bare || navRail.value ? "0px" : `${bottomBarHeight.value}px`,
+        "--lp-shell-bottom": props.bare ? "0px" : `${(navRail.value ? 0 : bottomBarHeight.value) + playerHeight.value}px`,
       }
     : { "--lp-shell-header": "0px", "--lp-shell-top": "0px", "--lp-shell-bottom": "0px" },
 )
@@ -1099,6 +1103,8 @@ const BACK_TO_TOP_ABOVE_BAR: Record<NavBreakpoint, string> = {
   xl: "bottom-[calc(4.5rem+var(--lp-safe-bottom))] xl:bottom-[calc(1rem+var(--lp-safe-bottom))]",
   "2xl": "bottom-[calc(4.5rem+var(--lp-safe-bottom))] 2xl:bottom-[calc(1rem+var(--lp-safe-bottom))]",
 }
+/* Over the player's bar, when there is one. */
+const backToTopLift = computed(() => (windowScrolls.value && playerHeight.value ? { marginBottom: `${playerHeight.value}px` } : undefined))
 const backToTopClass = computed(() =>
   windowScrolls.value
     ? ["fixed right-6 z-(--z-sticky)", props.bottomNav && !props.bare && !navRail.value ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+var(--lp-safe-bottom))]"]
@@ -1401,6 +1407,7 @@ const backToTopClass = computed(() =>
         <LpButton
           v-if="backToTop && scrolledFar && !bleeding"
           :class="backToTopClass"
+          :style="backToTopLift"
           variant="outline"
           size="sm"
           square
@@ -1416,6 +1423,17 @@ const backToTopClass = computed(() =>
         </LpScrollArea>
       </aside>
       <LpPageScrollbar v-if="windowScrolls && pageScrollbar" top="var(--lp-shell-top)" bottom="var(--lp-shell-bottom)" />
+      <div
+        v-if="$slots.player"
+        v-show="!away"
+        ref="playerEl"
+        :inert="bare || undefined"
+        :class="windowScrolls && STICKY"
+        :style="{ gridArea: 'player', bottom: windowScrolls ? `${navRail ? 0 : bottomBarHeight}px` : undefined, '--lp-player-safe': bottomBarHeight && !navRail ? '0px' : undefined }"
+        data-part="player"
+      >
+        <slot name="player" />
+      </div>
       <LpBottomNav
         v-if="bottomNav"
         v-show="!away"

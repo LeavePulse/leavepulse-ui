@@ -130,6 +130,8 @@ const props = withDefaults(
      * size; a portrait phone video stands tall and narrow in a wide box.
      */
     fit?: boolean
+    /** The volume: opens in the row, stands open in it, pops up over the button, or is mute alone. */
+    volumeLook?: "slide" | "row" | "popover" | "button"
     /** More items for the right-click menu. */
     menuItems?: () => ContextMenuItemDef[]
     labels?: Partial<VideoPlayerLabels>
@@ -153,6 +155,7 @@ const props = withDefaults(
     rates: () => [0.5, 0.75, 1, 1.25, 1.5, 2],
     remember: true,
     preview: true,
+    volumeLook: "slide",
     menuItems: undefined,
     labels: () => ({}),
   },
@@ -869,7 +872,7 @@ const frameStyle = computed(() => {
           <LpButton size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.fastForward.replace('{n}', String(SKIP))" :title="text.fastForward.replace('{n}', String(SKIP))" @click="skip(SKIP)">
             <SkipGlyph :seconds="SKIP" direction="forward" :size="19" />
           </LpButton>
-          <VideoVolume :media="media" :labels="text" :disabled="!ready" overlay />
+          <VideoVolume :media="media" :labels="text" :disabled="!ready" :look="volumeLook" overlay />
           <span :class="ui.clock" data-part="clock">
             <!-- Whole seconds, as a player reads: tenths ran too fast to read and shook the eye. The seek bar's hover keeps them, for aiming. -->
             <SteadyText class="text-white" :text="formatClipTime(time)" :widest="widest" /> / {{ formatClipTime(duration) }}

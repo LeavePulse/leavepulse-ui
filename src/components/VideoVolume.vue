@@ -1,62 +1,174 @@
 <script setup lang="ts">
 /*
- * Sound for LpVideoPlayer, LpVideoTrim and the music player: the mute button, and beside it a
- * volume slider that opens while the pointer or the focus is on either, the
- * way most players keep it out of the way until it is reached for. On a touch
- * screen the slider stays closed: a phone's own buttons set the volume, and a
- * thin slider under a thumb only gets in the way.
+ * Sound for LpVideoPlayer, LpVideoTrim and LpPlayerVolume: the mute button and
+ * a slider, in one of four ways (`look`).
+ *
+ * - `popover`: over the button, moving nothing. It opens under a resting
+ *   pointer and with the keyboard's focus, stays on the way to it and while it
+ *   is held, and Escape closes it. A finger's first tap opens it, and the
+ *   mute button is then inside.
+ * - `slide`: beside the button, opening while the pointer or the focus is on
+ *   either. Closed on a touch screen, where a phone's own buttons do this.
+ * - `row`: always open beside the button.
+ * - `button`: mute alone.
+ *
+ * The wheel turns it over the button and the slider alike (`slide` leaves the
+ * wheel to the page unless asked), and with `popover` the up and down arrows
+ * on the button do.
  */
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, type Ref } from "vue"
+import { turnVolume, useTurn } from "../composables/usePlayerWheel"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import LpSlider from "./LpSlider.vue"
-import type { Ref } from "vue"
 import { ICON_SWAP, OVERLAY_BUTTON, OVERLAY_SLIDER } from "./videoMotion"
 
-const props = defineProps<{
-  /** What it turns up and down: a video's media, an audio player. */
-  media: {
-    muted: Readonly<Ref<boolean>>
-    volume: Readonly<Ref<number>>
-    setMuted: (muted: boolean) => void
-    setVolume: (volume: number) => void
-  }
-  labels: { mute: string; unmute: string; volume: string }
-  disabled?: boolean
-  /** Over the picture (white on the video) rather than on the page. */
-  overlay?: boolean
+const LpPopover = defineAsyncComponent(() => import("./LpPopover.vue"))
+const VolumeColumn = defineAsyncComponent(() => import("./VolumeColumn.vue"))
+
+const props = withDefaults(
+  defineProps<{
+    /** What it turns up and down: a video's media, an audio player. */
+    media: {
+      muted: Readonly<Ref<boolean>>
+      volume: Readonly<Ref<number>>
+      setMuted: (muted: boolean) => void
+      setVolume: (volume: number) => void
+    }
+    labels: { mute: string; unmute: string; volume: string }
+    look?: "popover" | "row" | "slide" | "button"
+    disabled?: boolean
+    /** Over the picture (white on the video) rather than on the page. */
+    overlay?: boolean
+    buttonClass?: string
+    iconSize?: number
+    /** What the wheel does: the kit's way, nothing, or a handler of the owner's. */
+    wheel?: boolean | ((event: WheelEvent) => void)
+    /** The button's tip from its name, to say a key with it. */
+    tip?: (name: string) => string
+  }>(),
+  { look: "slide", iconSize: 16, buttonClass: "", wheel: undefined, tip: undefined },
+)
+defineSlots<{
+  /** In place of the speaker. */
+  icon?(): unknown
+  /** In place of the slider in the popup, whose opening, focus and closing stay the kit's. */
+  panel?(props: { close: () => void }): unknown
 }>()
 
-const icon = () => {
-  const { muted, volume } = props.media
-  if (muted.value || volume.value === 0) return "lucide:volume-x"
-  return volume.value < 0.5 ? "lucide:volume-1" : "lucide:volume-2"
+const level = computed(() => (props.media.muted.value ? 0 : props.media.volume.value))
+const icon = computed(() => (level.value === 0 ? "lucide:volume-x" : level.value < 0.5 ? "lucide:volume-1" : "lucide:volume-2"))
+const name = computed(() => (props.media.muted.value ? props.labels.unmute : props.labels.mute))
+const kitTurn = useTurn((steps) => turnVolume(props.media, steps * 0.05), () => !props.disabled)
+const onWheel = (event: WheelEvent) => (typeof props.wheel === "function" ? props.wheel(event) : (props.wheel ?? props.look !== "slide") && kitTurn(event))
+
+const root = ref<HTMLElement | null>(null)
+const open = ref(false)
+/** Once opened, the popup's parts stay ready. */
+const wanted = ref(false)
+const byTouch = ref(false)
+let held = false
+let timer: ReturnType<typeof setTimeout> | undefined
+const OPEN_AFTER = 90
+const CLOSE_AFTER = 260
+onBeforeUnmount(() => clearTimeout(timer))
+
+function set(now: boolean, after = 0) {
+  clearTimeout(timer)
+  if (props.look !== "popover" || props.disabled) return
+  wanted.value = true
+  if (after) timer = setTimeout(() => (open.value = now), after)
+  else open.value = now
 }
+const over = (event: PointerEvent) => event.pointerType === "mouse" && set(true, open.value ? 0 : OPEN_AFTER)
+const away = (event: PointerEvent) => event.pointerType === "mouse" && !held && set(false, CLOSE_AFTER)
+function hold(now: boolean) {
+  held = now
+  clearTimeout(timer)
+}
+const focused = (event: FocusEvent) => (event.target as Element).matches(":focus-visible") && !byTouch.value && set(true)
+/** Focus that moves into the popup keeps it. */
+const blurred = () => !held && !byTouch.value && set(false, CLOSE_AFTER)
+
+const pressed = (event: PointerEvent) => void (byTouch.value = event.pointerType !== "mouse")
+function press(event: MouseEvent) {
+  if (props.look === "popover" && byTouch.value && event.detail > 0) return set(!open.value)
+  props.media.setMuted(!props.media.muted.value)
+}
+function onKey(event: KeyboardEvent) {
+  const by = ({ ArrowUp: 0.05, ArrowDown: -0.05 } as Record<string, number>)[event.key]
+  if (!by || props.look !== "popover" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  event.preventDefault()
+  turnVolume(props.media, by)
+  set(true)
+}
+/** A press on the button is the button's to answer, not a press outside. */
+const outside = (event: Event) => {
+  const target = (event as CustomEvent<{ originalEvent: Event }>).detail?.originalEvent?.target
+  if (root.value?.contains(target as Node)) event.preventDefault()
+}
+const close = () => set(false)
+defineExpose({ close })
 </script>
 
 <template>
-  <div class="group/volume flex items-center">
+  <div ref="root" class="group/volume flex items-center" @pointerenter="over" @pointerleave="away" @wheel="onWheel">
     <LpButton
       size="sm"
       variant="ghost"
       square
-      :class="overlay ? OVERLAY_BUTTON : ''"
+      :class="[overlay ? OVERLAY_BUTTON : '', buttonClass]"
       :disabled="disabled"
-      :aria-label="media.muted.value ? labels.unmute : labels.mute"
-      :title="media.muted.value ? labels.unmute : labels.mute"
+      :aria-label="name"
+      :title="look === 'popover' ? undefined : tip?.(name) ?? name"
       :aria-pressed="media.muted.value"
-      @click="media.setMuted(!media.muted.value)"
+      :aria-expanded="look === 'popover' ? open : undefined"
+      @pointerdown="pressed"
+      @focus="focused"
+      @blur="blurred"
+      @keydown="onKey"
+      @click="press"
     >
       <!-- Muting, and the volume crossing a half, hand the icon over instead of swapping it in one frame. -->
-      <Transition v-bind="ICON_SWAP">
-        <LpIcon :key="icon()" :name="icon()" :size="16" />
-      </Transition>
+      <slot name="icon">
+        <Transition v-bind="ICON_SWAP">
+          <LpIcon :key="icon" :name="icon" :size="iconSize" />
+        </Transition>
+      </slot>
     </LpButton>
+    <LpPopover
+      v-if="look === 'popover' && wanted"
+      v-model:open="open"
+      :anchor="root"
+      side="top"
+      :side-offset="4"
+      panel-class="w-auto min-w-0 p-2"
+      :aria-label="labels.volume"
+      @open-auto-focus.prevent
+      @close-auto-focus.prevent
+      @interact-outside="outside"
+      @pointerenter="over"
+      @pointerleave="away"
+      @focusin="set(true)"
+      @focusout="blurred"
+      @wheel="onWheel"
+    >
+      <slot name="panel" :close="close">
+        <VolumeColumn :value="level" :label="labels.volume" @change="media.setVolume" @hold="hold" />
+        <LpButton v-if="byTouch" variant="muted" square class="mx-auto mt-1 size-11 rounded-pill" :aria-label="name" :aria-pressed="media.muted.value" @click="media.setMuted(!media.muted.value)"><LpIcon :name="icon" :size="18" /></LpButton>
+      </slot>
+    </LpPopover>
     <div
-      class="w-0 overflow-hidden opacity-0 transition-[width,opacity] duration-(--duration-medium) ease-(--ease-emphasized) group-hover/volume:w-20 group-hover/volume:opacity-100 group-focus-within/volume:w-20 group-focus-within/volume:opacity-100 pointer-coarse:hidden motion-reduce:transition-none"
+      v-else-if="look === 'slide' || look === 'row'"
+      :class="
+        look === 'row'
+          ? ''
+          : 'w-0 overflow-hidden opacity-0 transition-[width,opacity] duration-(--duration-medium) ease-(--ease-emphasized) group-hover/volume:w-20 group-hover/volume:opacity-100 group-focus-within/volume:w-20 group-focus-within/volume:opacity-100 pointer-coarse:hidden motion-reduce:transition-none'
+      "
     >
       <LpSlider
         class="mx-2 w-16"
-        :model-value="media.muted.value ? 0 : Math.round(media.volume.value * 100)"
+        :model-value="Math.round(level * 100)"
         :min="0"
         :max="100"
         :step="5"

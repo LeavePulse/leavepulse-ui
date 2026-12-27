@@ -51,7 +51,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { useSound } from "../sound/useSound"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { useAnnounce } from "../composables/useAnnounce"
-import { matchesCombo } from "../composables/useHotkeys"
+import { useReorderKeys } from "../composables/reorderKeys"
 import { computed, nextTick, ref, useId } from "vue"
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
@@ -152,51 +152,14 @@ const { dragging, animateReorder } = useDragDrop<T, string>({
 })
 
 /* Keyboard: a row picked up moves with the arrows until it is put down. */
-const grabbed = ref<{ key: string; from: number } | null>(null)
-
-function focusGrip(key: string) {
-  void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-sortable-grip="${CSS.escape(key)}"]`)?.focus())
-}
-
-const ALT_ARROWS = ["Alt+ArrowUp", "Alt+ArrowDown"]
-function onGripKeydown(event: KeyboardEvent, item: T) {
-  if (props.disabled) return
-  const key = keyOf(item)
-  const index = model.value.indexOf(item)
-  const last = model.value.length - 1
-  const held = grabbed.value?.key === key
-  const step: Record<string, number> = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: last }
-
-  if (event.key === " " || event.key === "Enter") {
-    event.preventDefault()
-    if (held) {
-      grabbed.value = null
-      say(labels.value.dropped, item, index)
-    } else {
-      grabbed.value = { key, from: index }
-      say(labels.value.grabbed, item, index)
-    }
-  } else if (event.key === "Escape" && held) {
-    event.preventDefault()
-    const from = grabbed.value!.from
-    grabbed.value = null
-    moveTo(index, from, true)
-    say(labels.value.cancelled, item, from)
-    focusGrip(key)
-  } else if (event.key in step && (held || matchesCombo(event, ALT_ARROWS))) {
-    event.preventDefault()
-    const to = Math.max(0, Math.min(last, step[event.key]!))
-    if (to === index) return
-    moveTo(index, to, true)
-    say(labels.value.moved, item, to)
-    focusGrip(key)
-  }
-}
-
-function onGripBlur(item: T) {
-  // Focus went elsewhere: the row is put down where it is.
-  if (grabbed.value?.key === keyOf(item)) grabbed.value = null
-}
+const { grabbed, ...grip } = useReorderKeys({
+  count: () => model.value.length,
+  move: (from, to) => moveTo(from, to, true),
+  focus: (key) => void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-sortable-grip="${CSS.escape(key)}"]`)?.focus()),
+  say: (what, key, index) => say(labels.value[what], byKey.value.get(key)!, index),
+})
+const onGripKeydown = (event: KeyboardEvent, item: T) => void (props.disabled || grip.onKeydown(event, keyOf(item), model.value.indexOf(item)))
+const onGripBlur = (item: T) => grip.onBlur(keyOf(item))
 
 /*
  * A row's right-click menu: the moves a drag makes, for a mouse that would

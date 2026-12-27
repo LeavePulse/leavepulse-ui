@@ -31,8 +31,18 @@ export interface PlayerTrack {
   live?: boolean
   /** Lyrics: LRC text, plain text, or lines already split. */
   lyrics?: string | readonly LyricLine[]
+  /** Named parts of a long recording (a podcast, an audiobook), in order. */
+  chapters?: readonly PlayerChapter[]
+  /** Loudness for `<LpPlayerSeek look="wave">`: one byte per step, evenly over the track, as numbers or base64 (`audioLevels`). */
+  levels?: Uint8Array | readonly number[] | string
   /** Cannot be played (gone, not in this region): shown dimmed and passed over. */
   unavailable?: boolean
+}
+
+/** A chapter runs from `start` (seconds) to the next one. */
+export interface PlayerChapter {
+  start: number
+  title: string
 }
 
 /** One line of lyrics; without `time` (seconds) it is shown but not followed. */
@@ -184,4 +194,64 @@ export function lineAt(lines: readonly LyricLine[], time: number): number {
     found = i
   }
   return found
+}
+
+/** The chapter at `time`, or -1 before the first. */
+export function chapterAt(chapters: readonly PlayerChapter[], time: number): number {
+  let found = -1
+  while (found + 1 < chapters.length && chapters[found + 1]!.start <= time) found++
+  return found
+}
+
+/** What of a queue is kept between visits. */
+export interface SavedQueue {
+  /** In the order they play. */
+  tracks: PlayerTrack[]
+  /** Places in `tracks`, in the order they were given. */
+  home: number[]
+  index: number
+  shuffle: boolean
+  /** Seconds into the current track. */
+  at: number
+}
+
+/** The most tracks kept: storage is small, and the ones around the current are what matters. */
+const KEPT = 300
+
+export function saveQueue(state: QueueState, at: number): SavedQueue | null {
+  if (!state.entries.length) return null
+  const from = Math.max(0, Math.min(state.index - 50, state.entries.length - KEPT))
+  const kept = state.entries.slice(from, from + KEPT)
+  const places = new Map(kept.map((entry, i) => [entry.key, i]))
+  return {
+    // A Uint8Array does not survive JSON, and the levels are the app's to give again.
+    tracks: kept.map(({ track: { levels: _, ...track } }) => track),
+    home: state.home.flatMap((key) => places.get(key) ?? []),
+    index: state.index - from,
+    shuffle: state.shuffle,
+    at,
+  }
+}
+
+export function isSavedQueue(value: unknown): value is SavedQueue {
+  const v = value as SavedQueue | null
+  return (
+    !!v &&
+    Array.isArray(v.tracks) &&
+    v.tracks.length > 0 &&
+    v.tracks.every((track) => typeof track?.id === "string" && typeof track.title === "string") &&
+    Array.isArray(v.home) &&
+    v.home.length === v.tracks.length &&
+    new Set(v.home).size === v.home.length &&
+    v.home.every((at) => at in v.tracks) &&
+    Number.isInteger(v.index) &&
+    v.index >= -1 &&
+    v.index < v.tracks.length &&
+    typeof v.at === "number"
+  )
+}
+
+export function restoreQueue(saved: SavedQueue): QueueState {
+  const entries = saved.tracks.map(entryOf)
+  return { entries, home: saved.home.map((at) => entries[at]!.key), index: saved.index, shuffle: !!saved.shuffle }
 }

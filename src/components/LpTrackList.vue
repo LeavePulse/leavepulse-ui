@@ -3,6 +3,19 @@ export default { inheritAttrs: false }
 
 /** The track list's parts, for its `ui` prop, `lpConfig({ ui: { trackList } })` and `[data-part]` CSS. */
 export type TrackListPart = "root" | "row" | "cover" | "number" | "duration" | "grip"
+
+/** What the slots of a row are given. */
+export interface TrackRowScope {
+  player: AudioPlayer
+  track: PlayerTrack
+  index: number
+  /** The track the player is on. */
+  current: boolean
+  /** And its sound is going. */
+  playing: boolean
+  /** What a press on the row does. */
+  press: () => void
+}
 </script>
 
 <script setup lang="ts">
@@ -19,14 +32,20 @@ export type TrackListPart = "root" | "row" | "cover" | "number" | "duration" | "
  *   it with the arrows. The queue is sortable by nature.
  * - Rows are LpObjectRow, one height each, and past fifty only those in view
  *   are drawn, whatever scrolls the page.
- * - Right click, long press and the "…" button open the same menu: play next,
- *   add to queue (or remove from it), then the app's own `menuItems`.
+ * - Right click, long press and the "…" button open the same menu: play, play
+ *   next, add to queue (or remove from it), and what `menu` makes of them;
+ *   `activate` changes what a press does, `middle` what the wheel's button does
+ *   (to the end of the queue; a link inside a row keeps its new tab).
+ * - Up and down go from row to row, Enter plays, Delete takes a row out of
+ *   the queue.
+ * - The `row` slot draws whole rows, and there is a slot for each thing in
+ *   one: leading, playing (the moving bars), title, trailing.
  */
 import { computed, nextTick, ref } from "vue"
 import { useAnnounce } from "../composables/useAnnounce"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useDragDrop } from "../composables/useDragDrop"
-import { matchesCombo } from "../composables/useHotkeys"
+import { useReorderKeys } from "../composables/reorderKeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import type { PlayerTrack } from "../composables/playerQueue"
@@ -34,7 +53,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import { useVirtualRows } from "../composables/useVirtualRows"
 import LpButton from "./LpButton.vue"
 import LpCover from "./LpCover.vue"
-import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpEmptyState from "./LpEmptyState.vue"
 import LpIcon from "./LpIcon.vue"
@@ -43,6 +62,7 @@ import LpObjectRow from "./LpObjectRow.vue"
 import PlayerGlyph from "./PlayerGlyph.vue"
 import PlayGlyph from "./PlayGlyph.vue"
 import PlayingBars from "./PlayingBars.vue"
+import { usePartScope, type PlayerSlot } from "./playerParts"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
 import { formatTime } from "./timeSpan"
 
@@ -60,15 +80,19 @@ const props = withDefaults(
     sortable?: boolean
     /** Placeholder rows while the list is on its way. */
     loading?: boolean
-    /** The app's own items for a track's menu, after the kit's. */
-    menuItems?: (track: PlayerTrack, index: number) => ContextMenuItemDef[]
+    /** A row's menu: false for none, or a function that gets the kit's items and answers the ones to show, in its own order and with the app's own. */
+    menu?: boolean | ((items: ContextMenuItemDef[], track: PlayerTrack, index: number) => ContextMenuItemDef[])
+    /** What a press on a row does instead of playing from it. `play` is that usual action. */
+    activate?: (track: PlayerTrack, index: number, play: () => void) => void
+    /** What a press with the wheel does: puts the track at the end of the queue, nothing (false), or your own. */
+    middle?: boolean | ((track: PlayerTrack, index: number) => void)
     /** The list's accessible name. */
     label?: string
     labels?: Partial<PlayerLabels>
     /** Classes for the parts: root, row, cover, number, duration, grip. */
     ui?: UiOverrides<TrackListPart>
   }>(),
-  { tracks: () => [] },
+  { tracks: () => [], menu: true, activate: undefined, middle: true },
 )
 const emit = defineEmits<{
   /** A row was pressed; the kit has already acted on it. */
@@ -77,13 +101,24 @@ const emit = defineEmits<{
   (e: "move", track: PlayerTrack, from: number, to: number): void
 }>()
 defineSlots<{
+  /** A whole row. Its place in the list, its menu and dragging stay. */
+  row?(props: TrackRowScope): unknown
+  /** In place of the cover or the number, the playing mark included. */
+  leading?(props: TrackRowScope): unknown
+  /** In place of the moving bars on the current track. */
+  playing?(props: TrackRowScope): unknown
+  /** In place of the title. */
+  title?(props: TrackRowScope): unknown
   /** After the title and the artist, before the length: a heart, a badge. */
-  trailing?(props: { track: PlayerTrack; index: number }): unknown
+  trailing?(props: TrackRowScope): unknown
   /** In place of the built-in empty state. */
-  empty?(): unknown
+  empty?: PlayerSlot
+  /** In place of the placeholder rows. */
+  loading?(): unknown
 }>()
 
 const player = playerOf(props.player)
+const scope = usePartScope(player)
 const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
 
 interface Row {
@@ -106,9 +141,53 @@ const sorts = computed(() => props.queue || props.sortable)
 
 function press(row: Row, index: number) {
   emit("select", row.track, index)
+  if (props.activate) props.activate(row.track, index, () => start(row, index))
+  else start(row, index)
+}
+function start(row: Row, index: number) {
   if (isCurrent(row)) player.toggle()
   else if (props.queue) player.jump(row.key)
   else player.play(props.tracks, index)
+}
+
+const rowScope = (row: Row, index: number): TrackRowScope => {
+  const current = isCurrent(row)
+  return { player, track: row.track, index, current, playing: current && player.status.value === "playing", press: () => press(row, index) }
+}
+function onMiddle(event: MouseEvent, row: Row, index: number) {
+  if (event.button !== 1 || !props.middle || (event.target as Element).closest("a[href]")) return
+  event.preventDefault()
+  if (typeof props.middle === "function") return props.middle(row.track, index)
+  if (row.track.unavailable) return
+  if (props.queue) moveTo(index, rows.value.length - 1)
+  else {
+    player.add(row.track)
+    announcer.say(text.value.added.replace("{title}", row.track.title))
+  }
+}
+/** The page would start to scroll by itself. */
+const noAutoscroll = (event: MouseEvent) => event.button === 1 && props.middle && !(event.target as Element).closest("a[href]") && event.preventDefault()
+
+/* From row to row; what is inside a row keeps its own keys. */
+function onListKeydown(event: KeyboardEvent) {
+  const item = (event.target as Element).closest<HTMLElement>("li[data-track-index]")
+  if (!item || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  const index = Number(item.dataset.trackIndex)
+  const last = rows.value.length - 1
+  if ((event.key === "Delete" || event.key === "Backspace") && props.queue) {
+    event.preventDefault()
+    player.remove(rows.value[index]!.key)
+    return focusRow(Math.min(index, last - 1))
+  }
+  const to = ({ ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: last } as Record<string, number>)[event.key]
+  if (to === undefined || (event.target as Element).matches("input, textarea, [role=slider]")) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (to >= 0 && to <= last) focusRow(to)
+}
+function focusRow(index: number) {
+  scrollToIndex(index, "nearest")
+  void nextTick(() => requestAnimationFrame(() => root.value?.querySelector<HTMLElement>(`li[data-track-index="${index}"] :is(button, [tabindex="0"], a[href])`)?.focus()))
 }
 
 /* Reorder: one move for the pointer, the keys and the queue alike. */
@@ -136,21 +215,11 @@ const { dragging, animateReorder } = useDragDrop<string, string>({
     moveTo(from, target > from ? target - 1 : target)
   },
 })
-const grabbed = ref<{ key: string; from: number } | null>(null)
-function onGripKeydown(event: KeyboardEvent, row: Row, index: number) {
-  const holding = grabbed.value?.key === row.key
-  if (event.key === " " || event.key === "Enter") {
-    event.preventDefault()
-    grabbed.value = holding ? null : { key: row.key, from: index }
-    return
-  }
-  const to = event.key === "Escape" && holding ? grabbed.value!.from : ({ ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: rows.value.length - 1 } as Record<string, number>)[event.key]
-  if (to === undefined || (!holding && !matchesCombo(event, ["Alt+ArrowUp", "Alt+ArrowDown"]))) return
-  event.preventDefault()
-  if (event.key === "Escape") grabbed.value = null
-  animateReorder(() => moveTo(index, to))
-  void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-track-grip="${CSS.escape(row.key)}"]`)?.focus())
-}
+const { grabbed, ...grip } = useReorderKeys({
+  count: () => rows.value.length,
+  move: (from, to) => animateReorder(() => moveTo(from, to)),
+  focus: (key) => void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-track-grip="${CSS.escape(key)}"]`)?.focus()),
+})
 
 /** Every row is this tall, so a long list knows where each one stands without measuring. */
 const ROW = 60
@@ -168,23 +237,27 @@ defineExpose({
 })
 
 function menuOf(row: Row, index: number): ContextMenuItemDef[] {
-  const own = props.menuItems?.(row.track, index) ?? []
-  const kit: ContextMenuItemDef[] = props.queue
+  if (!props.menu) return []
+  const current = isCurrent(row)
+  const pauses = current && player.showsPause.value
+  const kit: ContextMenuItemDef[] = [{ label: pauses ? text.value.pause : text.value.play, icon: pauses ? "lucide:pause" : "lucide:play", shortcut: "Enter", disabled: row.track.unavailable, onSelect: () => start(row, index) }]
+  kit.push(...(props.queue
     ? [
         { label: text.value.playNext, icon: "lucide:arrow-up-to-line", disabled: index < 2, onSelect: () => moveTo(index, 1) },
-        { label: text.value.remove, icon: "lucide:x", onSelect: () => player.remove(row.key) },
+        { label: text.value.toEnd, icon: "lucide:arrow-down-to-line", disabled: index === rows.value.length - 1, onSelect: () => moveTo(index, rows.value.length - 1) },
+        { label: text.value.remove, icon: "lucide:x", shortcut: "Delete", onSelect: () => player.remove(row.key) },
       ]
     : [
         { label: text.value.playNext, icon: "lucide:arrow-right", disabled: row.track.unavailable, onSelect: () => player.add(row.track, "next") },
         { label: text.value.addToQueue, icon: "lucide:plus", disabled: row.track.unavailable, onSelect: () => player.add(row.track) },
-      ]
+      ]))
   // The grip is not shown to a finger, which holds the row instead; these are the way for a screen reader there.
   if (sorts.value)
     kit.push(
       { label: text.value.moveUp, icon: "lucide:arrow-up", disabled: index === 0, separatorBefore: true, onSelect: () => animateReorder(() => moveTo(index, index - 1)) },
       { label: text.value.moveDown, icon: "lucide:arrow-down", disabled: index === rows.value.length - 1, onSelect: () => animateReorder(() => moveTo(index, index + 1)) },
     )
-  return own.length ? [...kit, { ...own[0]!, separatorBefore: true }, ...own.slice(1)] : kit
+  return typeof props.menu === "function" ? props.menu(kit, row.track, index) : kit
 }
 const lengthOf = (track: PlayerTrack) => (track.live ? text.value.live : track.duration ? formatTime(track.duration * 1000, "clock") : "")
 
@@ -197,7 +270,7 @@ const ui = useUi<TrackListPart>(
     number: "grid size-10 place-items-center text-sm tabular-nums text-muted",
     // A narrow queue gives the length up for the name: its row also holds a menu and a grip.
     duration: ["min-w-10 text-end text-sm tabular-nums text-muted", sorts.value ? "@max-md:hidden" : ""].join(" "),
-    grip: "grid h-11 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-inner text-muted outline-none lp-state hover:text-ink focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing pointer-coarse:hidden",
+    grip: "grid h-11 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-inner text-muted outline-none lp-state hover:text-ink focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing not-any-pointer-fine:hidden",
   }),
   () => props.ui,
 )
@@ -207,40 +280,53 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 <template>
   <div ref="root" :class="rootClass" v-bind="rest" data-lp-track-list data-part="root">
     <div v-if="loading" aria-busy="true">
-      <LpObjectRow v-for="i in 5" :key="i" loading :class="ui.row" />
+      <slot name="loading"><LpObjectRow v-for="i in 5" :key="i" loading :class="ui.row" /></slot>
     </div>
-    <slot v-else-if="!rows.length" name="empty">
+    <slot v-else-if="!rows.length" name="empty" v-bind="scope">
       <LpEmptyState compact :title="queue ? text.queueEmpty : text.nothing" :description="queue ? text.queueEmptyHint : undefined">
         <template #media><span class="grid size-11 place-items-center rounded-pill bg-surface-soft text-muted"><PlayerGlyph name="queue" :size="20" /></span></template>
       </LpEmptyState>
     </slot>
-    <ul v-else ref="list" class="m-0 list-none p-0" :aria-label="label ?? (queue ? text.queue : undefined)" data-drop-zone="tracks" data-drop-sort>
+    <ul v-else ref="list" class="m-0 list-none p-0" :aria-label="label ?? (queue ? text.queue : undefined)" data-drop-zone="tracks" data-drop-sort @keydown="onListKeydown">
       <li v-if="range.before" aria-hidden="true" :style="{ height: `${range.before}px` }" />
       <li
         v-for="index in drawn"
         :key="rows[index]!.key"
         v-bind="rowAttrs(index)"
+        :data-track-index="index"
         :data-drag-key="sorts ? rows[index]!.key : undefined"
         class="group/track rounded-control data-[drag-source]:opacity-40"
         :class="grabbed?.key === rows[index]!.key ? 'bg-brand/10 ring-1 ring-brand' : ''"
         :aria-current="isCurrent(rows[index]!) ? 'true' : undefined"
         :aria-setsize="rows.length"
         :aria-posinset="index + 1"
+        @mousedown="noAutoscroll"
+        @auxclick="onMiddle($event, rows[index]!, index)"
       >
+        <LpContextMenu v-if="$slots.row" :items="menuOf(rows[index]!, index)" :touch="!sorts">
+          <div><slot name="row" v-bind="rowScope(rows[index]!, index)" /></div>
+        </LpContextMenu>
         <LpObjectRow
+          v-else
           :title="rows[index]!.track.title"
-          :sub="rows[index]!.track.unavailable ? text.unavailable : rows[index]!.track.artist"
           :label="isCurrent(rows[index]!) && player.wantsPlay.value ? text.pause : text.playTrack.replace('{title}', rows[index]!.track.title)"
           :selected="isCurrent(rows[index]!)"
           selected-look="quiet"
           :disabled="rows[index]!.track.unavailable"
-          :menu="menuOf(rows[index]!, index)"
+          :menu="props.menu ? menuOf(rows[index]!, index) : undefined"
           :menu-touch="!sorts"
           :class="[ui.row, rows[index]!.track.unavailable ? 'opacity-100! [&_[data-part=title]]:text-muted' : '']"
           interactive
           @select="press(rows[index]!, index)"
         >
+          <template #title>
+            <slot name="title" v-bind="rowScope(rows[index]!, index)"><span dir="auto" class="block w-fit max-w-full truncate">{{ rows[index]!.track.title }}</span></slot>
+          </template>
+          <template v-if="rows[index]!.track.unavailable || rows[index]!.track.artist" #sub>
+            <span dir="auto" class="block w-fit max-w-full truncate">{{ rows[index]!.track.unavailable ? text.unavailable : rows[index]!.track.artist }}</span>
+          </template>
           <template #leading>
+            <slot name="leading" v-bind="rowScope(rows[index]!, index)">
             <span class="relative block" :class="numbered ? ui.number : ''">
               <LpCover v-if="!numbered" :src="rows[index]!.track.cover" :seed="rows[index]!.track.album ?? rows[index]!.track.id" :class="[ui.cover, rows[index]!.track.unavailable ? 'opacity-45' : '']" data-part="cover" />
               <span v-else-if="!isCurrent(rows[index]!)" class="pointer-fine:group-hover/track:opacity-0">{{ index + 1 }}</span>
@@ -252,21 +338,22 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                 ]"
                 aria-hidden="true"
               >
-                <PlayingBars v-if="isCurrent(rows[index]!)" :playing="player.status.value === 'playing'" />
+                <slot v-if="isCurrent(rows[index]!)" name="playing" v-bind="rowScope(rows[index]!, index)"><PlayingBars :playing="player.status.value === 'playing'" /></slot>
                 <PlayGlyph v-else :size="14" />
               </span>
             </span>
+            </slot>
           </template>
           <template #trailing>
             <span class="flex items-center gap-2">
-              <slot name="trailing" :track="rows[index]!.track" :index="index" />
+              <slot name="trailing" v-bind="rowScope(rows[index]!, index)" />
               <span :class="ui.duration" data-part="duration">{{ lengthOf(rows[index]!.track) }}</span>
             </span>
           </template>
           <template #actions>
-            <LpDropdownMenu :items="menuOf(rows[index]!, index)" right-click-too>
+            <LpDropdownMenu v-if="props.menu" :items="menuOf(rows[index]!, index)" right-click-too>
               <template #trigger>
-                <LpButton variant="muted" size="sm" square class="pointer-coarse:size-11" :aria-label="text.trackMenu.replace('{title}', rows[index]!.track.title)"><LpIcon name="lucide:ellipsis" :size="16" /></LpButton>
+                <LpButton variant="muted" size="sm" square class="any-pointer-coarse:size-11" :aria-label="text.trackMenu.replace('{title}', rows[index]!.track.title)"><LpIcon name="lucide:ellipsis" :size="16" /></LpButton>
               </template>
             </LpDropdownMenu>
             <span
@@ -279,8 +366,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               :aria-label="text.reorder.replace('{title}', rows[index]!.track.title)"
               :aria-description="text.reorderHelp"
               :aria-pressed="grabbed?.key === rows[index]!.key"
-              @keydown="onGripKeydown($event, rows[index]!, index)"
-              @blur="grabbed = null"
+              @keydown="grip.onKeydown($event, rows[index]!.key, index)"
+              @blur="grip.onBlur(rows[index]!.key)"
             >
               <LpIcon name="lucide:grip-vertical" :size="15" />
             </span>

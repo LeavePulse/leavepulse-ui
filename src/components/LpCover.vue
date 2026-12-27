@@ -16,6 +16,8 @@ export type CoverPart = "root" | "image" | "fallback"
  * - Without a picture (or with one that failed) it is a flat tint with a
  *   record drawn on it, the hue taken from `seed`: tracks of one album match,
  *   different albums can be told apart, and nothing pretends to be artwork.
+ * - The `fallback` slot draws another stand-in, `loading` what shows while the
+ *   first picture is on its way.
  * - A new picture fades in over the old one once it has loaded, so skipping
  *   through a queue never flashes an empty square.
  */
@@ -73,6 +75,13 @@ function fail() {
   coming.value = undefined
 }
 
+defineSlots<{
+  /** In place of the drawn record, when there is no picture. */
+  fallback?(props: { seed: string; tint: { backgroundColor: string; color: string } }): unknown
+  /** In place of it while the first picture loads. */
+  loading?(props: { seed: string; tint: { backgroundColor: string; color: string } }): unknown
+}>()
+
 const hue = computed(() => hashString(props.seed || "lp") % 360)
 const tint = computed(() => ({
   backgroundColor: `color-mix(in oklab, hsl(${hue.value} 45% 50%) 26%, var(--color-surface-soft))`,
@@ -94,11 +103,13 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 <template>
   <span :class="rootClass" v-bind="rest" data-lp-cover data-part="root" :role="alt && !shown ? 'img' : undefined" :aria-label="alt && !shown ? alt : undefined">
     <span v-if="!shown || !loaded" :class="ui.fallback" :style="tint" data-part="fallback" aria-hidden="true">
-      <svg viewBox="0 0 48 48" class="size-full" fill="none" stroke="currentColor">
-        <circle cx="24" cy="24" r="14" fill="currentColor" stroke="none" opacity="0.16" />
-        <circle cx="24" cy="24" r="9.5" opacity="0.3" />
-        <circle cx="24" cy="24" r="4.5" fill="currentColor" stroke="none" opacity="0.75" />
-      </svg>
+      <slot :name="shown ? 'loading' : 'fallback'" :seed="seed" :tint="tint">
+        <svg viewBox="0 0 48 48" class="size-full" fill="none" stroke="currentColor">
+          <circle cx="24" cy="24" r="14" fill="currentColor" stroke="none" opacity="0.16" />
+          <circle cx="24" cy="24" r="9.5" opacity="0.3" />
+          <circle cx="24" cy="24" r="4.5" fill="currentColor" stroke="none" opacity="0.75" />
+        </svg>
+      </slot>
     </span>
     <img v-if="shown" ref="image" :key="shown" :src="shown" :alt="alt" draggable="false" decoding="async" :class="[ui.image, loaded ? '' : 'opacity-0']" data-part="image" @load="settle" @error="fail" />
     <Transition enter-active-class="transition-opacity duration-(--duration-medium) motion-reduce:transition-none" enter-from-class="opacity-0" @after-enter="arrive">

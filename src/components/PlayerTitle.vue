@@ -6,30 +6,44 @@
  * ones go, in the same place. Long names are cut, with the whole name in a tip.
  * `inline` puts both on one line, for a bar with the seek bar under them.
  */
-import { computed } from "vue"
-import type { AudioPlayer } from "../composables/useAudioPlayer"
+import { computed, useSlots } from "vue"
 import LpButton from "./LpButton.vue"
 import LpTruncate from "./LpTruncate.vue"
-import { playerNotice, type PlayerLabels } from "./playerProp"
+import type { PlayerScope, PlayerSlot } from "./playerParts"
+import type { PlayerLabels } from "./playerProp"
 import { FADE } from "./videoMotion"
 
-const props = defineProps<{ player: AudioPlayer; text: PlayerLabels; large?: boolean; live?: boolean; inline?: boolean }>()
-const track = computed(() => props.player.track.value)
-const notice = computed(() => playerNotice(props.player, props.text))
-const failed = computed(() => props.player.status.value === "error")
+const props = defineProps<{ scope: PlayerScope; text: PlayerLabels; large?: boolean; live?: boolean; inline?: boolean }>()
+defineSlots<{
+  /** In place of the two lines, with the change from track to track kept. */
+  lines?: PlayerSlot
+  /** In place of what the player has to say (a wait, an error). */
+  notice?: PlayerSlot
+  /** In place of the mark of a stream. */
+  live?: PlayerSlot
+}>()
+const slots = useSlots()
+const track = computed(() => props.scope.track)
+const notice = computed(() => props.scope.notice)
+const failed = computed(() => props.scope.status === "error")
 </script>
 
 <template>
   <div class="grid min-w-0 *:col-start-1 *:row-start-1">
     <Transition v-bind="FADE">
-      <div :key="player.entry.value?.key ?? 'none'" class="min-w-0" :class="inline ? 'flex items-baseline gap-2' : large ? 'space-y-0.5' : 'leading-tight'">
-        <LpTruncate :text="track?.title ?? text.nothing" :menu="false" class="font-semibold text-ink" :class="[large ? 'text-xl' : 'text-sm', inline ? 'min-w-0' : 'w-full']" :lines="large ? 2 : 1" />
-        <div class="flex min-w-0 items-baseline gap-2" :class="inline ? 'max-w-[60%] shrink-0 text-sm' : large ? 'text-base' : 'text-xs'" :role="notice ? 'status' : undefined">
-          <span v-if="notice" class="min-w-0 truncate" :class="failed ? 'text-danger' : 'text-muted-strong'" :title="notice">{{ notice }}</span>
-          <span v-if="live && !notice && player.live.value" class="inline-flex shrink-0 items-center gap-1.5 font-medium text-ink"><span class="size-1.5 rounded-full bg-danger" aria-hidden="true" />{{ text.live }}</span>
-          <LpTruncate v-if="!notice" :text="track ? (track.artist ?? track.album ?? '') : text.nothingHint" :menu="false" class="min-w-0 text-muted" />
-          <LpButton v-if="failed" variant="link" class="relative z-1 shrink-0" :class="large ? 'text-sm' : 'text-xs'" @click.stop="player.retry()">{{ text.retry }}</LpButton>
+      <div :key="scope.player.entry.value?.key ?? 'none'" class="min-w-0" :class="inline ? 'flex items-baseline gap-2' : large ? 'space-y-0.5' : 'leading-tight'">
+        <slot v-if="slots.lines" name="lines" v-bind="scope" />
+        <template v-else>
+        <LpTruncate :text="track?.title ?? text.nothing" :menu="false" dir="auto" class="font-semibold text-ink" :class="[large ? 'text-xl' : 'text-sm', inline ? 'min-w-0' : 'flex w-fit']" :lines="large ? 2 : 1" />
+        <div class="flex min-w-0 items-baseline gap-x-2" :class="inline ? 'max-w-[60%] shrink-0 text-sm' : large ? 'text-base' : 'text-xs'" :role="notice ? 'status' : undefined">
+          <slot v-if="notice && slots.notice" name="notice" v-bind="scope" />
+          <slot v-else-if="live && !notice && scope.live && slots.live" name="live" v-bind="scope" />
+          <span v-else-if="notice" class="min-w-0 truncate" :class="failed ? 'text-danger' : 'text-muted-strong'" :title="notice">{{ notice }}</span>
+          <span v-else-if="live && scope.live" class="inline-flex shrink-0 items-center gap-1.5 font-medium text-ink"><span class="size-1.5 rounded-full bg-danger" aria-hidden="true" />{{ text.live }}</span>
+          <LpTruncate v-if="!notice" :text="track ? (track.artist ?? track.album ?? '') : text.nothingHint" :menu="false" dir="auto" class="min-w-0 text-muted" />
+          <LpButton v-if="failed && !slots.notice" variant="link" class="relative z-1 shrink-0" :class="large ? 'text-sm' : 'text-xs'" @click.stop="scope.retry()">{{ text.retry }}</LpButton>
         </div>
+        </template>
       </div>
     </Transition>
   </div>

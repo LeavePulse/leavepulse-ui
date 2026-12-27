@@ -3,6 +3,7 @@
  * to WAV in the browser, the covers are drawn as SVG, the names are invented.
  * Nothing here is anyone's music.
  */
+import { reactive } from "vue"
 import type { PlayerTrack } from "../../../src"
 
 const RATE = 16000
@@ -104,8 +105,27 @@ const LRC = WORDS.map((words, i) => {
 
 const track = (id: string, title: string, artist: string, album: string, cover?: string, more: Partial<PlayerTrack> = {}): PlayerTrack => ({ id, title, artist, album, cover, duration: TUNES[id] ? seconds(TUNES[id]!) : undefined, ...more })
 
+/* Loudness for the wave, drawn like a song's: verses, a louder chorus, a quiet end. */
+const levels = (seed: number): number[] => {
+  let x = seed
+  const next = () => ((x = (x * 9301 + 49297) % 233280) / 233280)
+  return Array.from({ length: 400 }, (_, i) => Math.round((0.35 + 0.3 * Math.abs(Math.sin(i / 31)) + 0.35 * next()) * 255 * Math.min(1, i / 12, (400 - i) / 30)))
+}
+
+export const EPISODE: PlayerTrack = track("episode", "How the Night Buses Find Their Way Home", "The Night Desk", "Season two", TRAM, {
+  duration: 2534,
+  chapters: [
+    { start: 0, title: "Hello from the depot" },
+    { start: 142, title: "One map, eleven drivers" },
+    { start: 731, title: "The stop nobody uses" },
+    { start: 1290, title: "Why the timetable says 3:07" },
+    { start: 1874, title: "Letters" },
+    { start: 2410, title: "Next week" },
+  ],
+})
+
 export const ALBUM: PlayerTrack[] = [
-  track("harbour", "Harbour Lights", "Low Tide Choir", "Small Hours", HARBOUR, { lyrics: LRC }),
+  track("harbour", "Harbour Lights", "Low Tide Choir", "Small Hours", HARBOUR, { lyrics: LRC, levels: levels(3) }),
   track("paper", "Paper Moons over a Very Long Street That Never Quite Reaches the Sea", "Ada Fennel and the Extraordinarily Patient Neighbours", "Cut-outs", PAPER),
   track("tram", "Last Tram", "Oskar Field", "Timetable", TRAM, { lyrics: "Nothing here is timed.\n\nJust words to read\nwhile the tram goes by." }),
   track("snow", "Snow on the Router", "Quiet Machines", "Uptime"),
@@ -123,3 +143,7 @@ export function soundOf(wanted: PlayerTrack): string {
   if (!made.has(key)) made.set(key, URL.createObjectURL(render(tune)))
   return made.get(key)!
 }
+
+/** The person's likes, the same in the list and in the bar. */
+export const liked = reactive(new Set<string>())
+export const like = (id?: string) => id && (liked.has(id) ? liked.delete(id) : liked.add(id))

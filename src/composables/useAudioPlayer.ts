@@ -1,21 +1,27 @@
-import { computed, effectScope, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue"
+import { computed, effectScope, getCurrentInstance, markRaw, onMounted, ref, shallowRef, watch, type ComputedRef, type EffectScope, type Ref } from "vue"
 import { clamp } from "./clamp"
 import { usePersisted } from "./usePersisted"
 import { createPlayhead } from "./videoPlayhead"
 import { createHtmlEngine, type PlayerEngine, type PlayerEngineFactory, type PlayerErrorCause, type PlayerSource } from "./playerEngine"
 import {
   addTracks,
+  chapterAt,
   createQueue,
   EMPTY_QUEUE,
+  isSavedQueue,
   moveEntry,
   removeEntry,
   restart,
+  restoreQueue,
+  saveQueue,
   setShuffle as shuffled,
   stepFrom,
+  type PlayerChapter,
   type PlayerTrack,
   type QueueEntry,
   type QueueState,
   type RepeatMode,
+  type SavedQueue,
 } from "./playerQueue"
 
 /*
@@ -54,12 +60,20 @@ export interface AudioPlayerOptions {
   resolve?: (track: PlayerTrack) => string | Promise<string>
   /** Keep volume, speed, shuffle and repeat between visits (default true), under this name when it is a string. */
   remember?: boolean | string
+  /**
+   * Keep the queue and the place in it between visits, under this name when it
+   * is a string (default false). It comes back paused. With `resolve` the
+   * addresses are asked for again, so signed links may expire meanwhile.
+   */
+  rememberQueue?: boolean | string
   /** Starting here pauses players in the app's other tabs (default true). */
   exclusive?: boolean
   /** Headphone buttons, media keys and the lock screen (default true). An engine that drives them itself turns this off. */
   mediaSession?: boolean
   /** "Previous" further in than this many seconds starts the track over (default 3). */
   rewindAfter?: number
+  /** Seconds the "back" and "forward" buttons step by (default 15). */
+  skip?: number
 }
 
 interface Settings {
@@ -70,10 +84,19 @@ interface Settings {
   shuffle: boolean
 }
 
+/** The last of a sleep timer, in ms, over which the sound goes down. */
+const SLEEP_FADE = 8000
+
 const DEFAULTS: Settings = { volume: 1, muted: false, rate: 1, repeat: "off", shuffle: false }
 const isSettings = (value: unknown): value is Settings => {
   const v = value as Settings | null
   return !!v && typeof v.volume === "number" && v.volume >= 0 && v.volume <= 1 && typeof v.muted === "boolean" && typeof v.rate === "number" && v.rate > 0 && ["off", "all", "one"].includes(v.repeat) && typeof v.shuffle === "boolean"
+}
+
+/** A sleep timer: minutes or the end of the track, and the moment (epoch ms) it runs out, when it is minutes. */
+export interface PlayerSleep {
+  after: number | "track"
+  until?: number
 }
 
 export interface AudioPlayer {
@@ -85,6 +108,8 @@ export interface AudioPlayer {
   readonly status: ComputedRef<PlayerStatus>
   /** The person wants it to play, sound or not yet: what the play button shows. */
   readonly wantsPlay: Readonly<Ref<boolean>>
+  /** The play button shows a pause: it plays or is about to, and nothing is in the way. */
+  readonly showsPause: ComputedRef<boolean>
   /** Seconds, as last reported (a few times a second); `position()` is the exact place now. */
   readonly time: Readonly<Ref<number>>
   /** Seconds; 0 while unknown and for a stream. */
@@ -95,6 +120,11 @@ export interface AudioPlayer {
   readonly error: Readonly<Ref<PlayerErrorCause | null>>
   /** The last track passed over because it does not play. */
   readonly skipped: Readonly<Ref<PlayerTrack | null>>
+  /** The current track's chapters, and the place of the one being played (-1 without any). */
+  readonly chapters: ComputedRef<readonly PlayerChapter[]>
+  readonly chapter: ComputedRef<number>
+  /** Seconds a step back or forward takes. */
+  readonly skip: number
   readonly hasNext: ComputedRef<boolean>
   readonly hasPrevious: ComputedRef<boolean>
   readonly volume: ComputedRef<number>
@@ -102,6 +132,8 @@ export interface AudioPlayer {
   readonly rate: ComputedRef<number>
   readonly repeat: ComputedRef<RepeatMode>
   readonly shuffle: ComputedRef<boolean>
+  /** The sleep timer that is running, if any. */
+  readonly sleep: Readonly<Ref<PlayerSleep | null>>
   position(): number
   /** Without arguments goes on playing; with tracks replaces the queue and starts at `start`. */
   play(tracks?: PlayerTrack | readonly PlayerTrack[], start?: number): void
@@ -126,7 +158,11 @@ export interface AudioPlayer {
   setMuted(muted: boolean): void
   setRate(rate: number): void
   setRepeat(mode: RepeatMode): void
+  /** Off, the whole queue, this track, and off again: what a repeat button does. */
+  cycleRepeat(): void
   setShuffle(on: boolean): void
+  /** Stops the music by itself: after so many minutes, fading out over the last seconds, or at the end of this track. Null calls it off. */
+  setSleep(after: number | "track" | null): void
   destroy(): void
 }
 
@@ -136,16 +172,18 @@ const asList = (tracks: PlayerTrack | readonly PlayerTrack[]): readonly PlayerTr
 export function createAudioPlayer(options: AudioPlayerOptions = {}): AudioPlayer {
   // Detached: the player outlives the component that happened to ask for it first.
   const scope = effectScope(true)
-  return scope.run(() => build(options, () => scope.stop()))!
+  // Raw, so a player kept in reactive() or in data() still has its refs as refs.
+  return markRaw(scope.run(() => build(options, scope))!)
 }
 
-function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer {
+function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   const remember = options.remember ?? true
   const settings = usePersisted<Settings>(remember && `lp-player:${remember === true ? "sound" : remember}`, DEFAULTS, { validate: isSettings })
 
   const queue = shallowRef<QueueState>({ ...EMPTY_QUEUE, shuffle: settings.value.shuffle })
   const entry = computed(() => queue.value.entries[queue.value.index] ?? null)
   const track = computed(() => entry.value?.track ?? null)
+  const chapters = computed(() => track.value?.chapters ?? [])
 
   const wantsPlay = ref(false)
   const sounding = ref(false)
@@ -179,6 +217,29 @@ function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer 
   function place(seconds: number) {
     time.value = shown = seconds
     playhead.resume()
+  }
+
+  /*
+   * The queue between visits. Read once the page is alive (the server drew it
+   * without one); from then on written with every change of the queue, on a
+   * pause, and every few seconds of playing.
+   */
+  const keep = options.rememberQueue
+  const saved = usePersisted<SavedQueue | null>(keep && `lp-player:${keep === true ? "queue" : keep}`, null, { validate: isSavedQueue as (value: unknown) => value is SavedQueue | null })
+  if (keep) {
+    const save = () => (saved.value = saveQueue(queue.value, Math.floor(position())))
+    const follow = () => {
+      if (saved.value && !entry.value) {
+        queue.value = restoreQueue(saved.value)
+        place(saved.value.at)
+      }
+      scope.run(() => {
+        watch([queue, wantsPlay], save)
+        watch(time, (now) => Math.abs(now - (saved.value?.at ?? 0)) >= 5 && save())
+      })
+    }
+    if (getCurrentInstance()) onMounted(follow)
+    else follow()
   }
 
   let engine: PlayerEngine | null = null
@@ -270,7 +331,33 @@ function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer 
     take(play, seconds)
   }
 
+  /* The sleep timer: the volume of the engine alone goes down, the person's own setting stays. */
+  const sleep = shallowRef<PlayerSleep | null>(null)
+  let sleepTimer: ReturnType<typeof setTimeout> | undefined
+  const loudness = () => (settings.value.muted ? 0 : settings.value.volume)
+  function setSleep(after: number | "track" | null) {
+    clearTimeout(sleepTimer)
+    if (sleep.value) engine?.setVolume(loudness())
+    sleep.value = after === null ? null : after === "track" ? { after } : { after, until: Date.now() + after * 60_000 }
+    if (sleep.value?.until) drowse()
+  }
+  /* Looked at by the clock: a tab in the background runs its timers late. */
+  function drowse() {
+    const left = (sleep.value?.until ?? 0) - Date.now()
+    if (left <= 0) {
+      pause()
+      return setSleep(null)
+    }
+    if (left < SLEEP_FADE) engine?.setVolume(loudness() * (left / SLEEP_FADE))
+    sleepTimer = setTimeout(drowse, left > SLEEP_FADE ? Math.min(left - SLEEP_FADE, 30_000) : 100)
+  }
+
   function onEnded() {
+    if (sleep.value?.after === "track") {
+      sleep.value = null
+      const at = stepFrom(queue.value, 1, true)
+      return goTo(Math.max(0, at), false)
+    }
     if (settings.value.repeat === "one") {
       place(0)
       engine?.seek(0)
@@ -382,6 +469,10 @@ function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer 
     if (sounding.value) prepareNext()
   }
 
+  function setRepeat(repeat: RepeatMode) {
+    settings.value = { ...settings.value, repeat }
+    if (sounding.value) prepareNext()
+  }
   function setVolume(volume: number) {
     settings.value = { ...settings.value, volume: clamp(volume, 0, 1), muted: false }
   }
@@ -403,8 +494,8 @@ function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer 
       ["nexttrack", next],
       ["previoustrack", previous],
       ["seekto", (d) => d.seekTime !== undefined && seek(d.seekTime)],
-      ["seekbackward", (d) => seek(position() - (d.seekOffset ?? 10))],
-      ["seekforward", (d) => seek(position() + (d.seekOffset ?? 10))],
+      ["seekbackward", (d) => seek(position() - (d.seekOffset ?? options.skip ?? 10))],
+      ["seekforward", (d) => seek(position() + (d.seekOffset ?? options.skip ?? 10))],
     ]
     for (const [name, run] of actions) {
       // An engine that does not know an action throws on it.
@@ -463,6 +554,10 @@ function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer 
     buffered,
     error,
     skipped,
+    showsPause: computed(() => wantsPlay.value && status.value !== "blocked"),
+    chapters,
+    chapter: computed(() => chapterAt(chapters.value, time.value)),
+    skip: options.skip ?? 15,
     hasNext: computed(() => stepFrom(queue.value, 1, settings.value.repeat !== "off") >= 0),
     hasPrevious: computed(() => !!entry.value),
     volume: computed(() => settings.value.volume),
@@ -470,6 +565,8 @@ function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer 
     rate: computed(() => settings.value.rate),
     repeat: computed(() => settings.value.repeat),
     shuffle: computed(() => queue.value.shuffle),
+    sleep,
+    setSleep,
     position,
     play,
     load,
@@ -498,21 +595,20 @@ function build(options: AudioPlayerOptions, stopScope: () => void): AudioPlayer 
       settings.value = { ...settings.value, rate }
       engine?.setRate?.(rate)
     },
-    setRepeat(repeat) {
-      settings.value = { ...settings.value, repeat }
-      if (sounding.value) prepareNext()
-    },
+    setRepeat,
+    cycleRepeat: () => setRepeat(({ off: "all", all: "one", one: "off" } as const)[settings.value.repeat]),
     setShuffle(shuffle) {
       settings.value = { ...settings.value, shuffle }
       setQueue(shuffled(queue.value, shuffle))
     },
     destroy() {
+      clearTimeout(sleepTimer)
       endSession()
       if (typeof window !== "undefined") window.removeEventListener("online", onOnline)
       channel?.close()
       engine?.destroy()
       engine = null
-      stopScope()
+      scope.stop()
     },
   }
 }

@@ -156,6 +156,7 @@ import type { TourLabels } from "../components/LpTour.vue"
 import type { UptimeBarLabels } from "../components/LpUptimeBar.vue"
 import type { VideoCompressLabels } from "../components/LpVideoCompress.vue"
 import type { VideoPlayerLabels } from "../components/LpVideoPlayer.vue"
+import type { PlayerLabels } from "../components/playerProp"
 import type { VideoTrimLabels } from "../components/LpVideoTrim.vue"
 import type { WindowLabels } from "../components/LpWindow.vue"
 import type { WorkspaceSwitcherLabels } from "../components/LpWorkspaceSwitcher.vue"
@@ -314,6 +315,7 @@ export type KitLabels = {
   tour: FullLabels<TourLabels>
   uptimeBar: FullLabels<UptimeBarLabels>
   videoCompress: FullLabels<VideoCompressLabels>
+  audioPlayer: FullLabels<PlayerLabels>
   videoPlayer: FullLabels<VideoPlayerLabels>
   videoTrim: FullLabels<VideoTrimLabels>
   window: FullLabels<WindowLabels>
@@ -1334,6 +1336,82 @@ export const uk: KitLabels = {
     unsupported: "Цей браузер не вміє кодувати відео, тому буде завантажено оригінал.",
     failed: "Не вдалося закодувати: {error}",
     bigger: "Результат не був би меншим, тож краще оригінал.",
+  },
+  audioPlayer: {
+    region: "Музичний плеєр",
+    play: "Відтворити",
+    pause: "Пауза",
+    previous: "Попередня пісня",
+    next: "Наступна пісня",
+    back: "Назад на {seconds} с",
+    forward: "Вперед на {seconds} с",
+    shuffle: "Перемішати",
+    repeat: "Повтор",
+    repeatOff: "Не повторювати",
+    repeatAll: "Повтор: черга",
+    repeatOne: "Повтор: ця пісня",
+    seek: "Перемотування",
+    position: "{time} з {total}",
+    live: "Наживо",
+    speed: "Швидкість",
+    normalSpeed: "Звичайна",
+    chapters: "Розділи",
+    noChapters: "У цьому записі немає розділів",
+    mute: "Вимкнути звук",
+    unmute: "Увімкнути звук",
+    volume: "Гучність",
+    queue: "Черга",
+    lyrics: "Текст пісні",
+    open: "Відкрити плеєр",
+    close: "Закрити плеєр",
+    nowPlaying: "Зараз грає",
+    upNext: "Далі",
+    nothing: "Нічого не грає",
+    nothingHint: "Виберіть пісню, і вона заграє тут.",
+    queueEmpty: "Черга порожня",
+    queueEmptyHint: "Додані пісні стануть сюди.",
+    noLyrics: "Для цієї пісні немає тексту",
+    toCurrentLine: "До поточного рядка",
+    loading: "Завантаження",
+    blocked: "Натисніть, щоб увімкнути звук",
+    offline: "Немає з'єднання, чекаємо",
+    errorLoad: "Не вдалося завантажити",
+    errorDecode: "Файл пошкоджено",
+    errorUnsupported: "Цей формат тут не відтворюється",
+    retry: "Спробувати ще раз",
+    skipped: "Не вдалося відтворити «{title}»",
+    unavailable: "Недоступно",
+    reorder: "Перемістити «{title}»",
+    moveUp: "Вище",
+    moveDown: "Нижче",
+    reorderHelp: "Пробіл, щоб узяти, стрілки, щоб пересунути, пробіл, щоб покласти, Escape, щоб скасувати.",
+    moved: "«{title}» тепер {position} з {total}",
+    remove: "Прибрати з черги",
+    playNext: "Грати наступною",
+    addToQueue: "Додати до черги",
+    toEnd: "У кінець черги",
+    added: "«{title}» додано до черги",
+    playTrack: "Відтворити «{title}»",
+    trackMenu: "Дії для «{title}»",
+    volumeUp: "Гучніше",
+    volumeDown: "Тихіше",
+    playPause: "Відтворити або пауза",
+    rewind: "Назад на 10 секунд",
+    skipOn: "Вперед на 10 секунд",
+    jumpTo: "До десятої частки пісні",
+    keys: "Клавіші плеєра",
+    sleepTimer: "Таймер сну",
+    sleepOff: "Вимкнено",
+    sleepMinutes: "{minutes} хв",
+    sleepTrack: "Після цієї пісні",
+    goTo: "Перейти до {time}",
+    copyTitle: "Скопіювати назву",
+    copyTime: "Скопіювати час",
+    copyLine: "Скопіювати рядок",
+    copyLyrics: "Скопіювати весь текст",
+    playFromHere: "Грати звідси",
+    copied: "Скопійовано",
+    copyFailed: "Не вдалося скопіювати",
   },
   videoPlayer: {
     player: "Відеоплеєр: пробіл відтворює, стрілки перемотують, F на весь екран",

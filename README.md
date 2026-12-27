@@ -687,7 +687,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-248 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+251 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (50)</summary>
@@ -854,14 +854,17 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Music player</b> (7)</summary>
+<summary><b>Music player</b> (10)</summary>
 
+- `LpChapterList`: The chapters of a podcast or an audiobook: press one to go to it.
 - `LpCover`: Artwork of a track, an album or a playlist: a square that keeps its place while the picture loads, and a drawn stand-in when there is none.
 - `LpLyrics`: Lyrics that follow the song.
-- `LpNowPlaying`: The whole player: artwork, what is playing, the transport, and beside it the queue or the lyrics.
+- `LpNowPlaying`: The whole player: artwork, what is playing, the transport, and beside it the queue, the lyrics or the chapters.
 - `LpPlayerBar`: The strip at the bottom of an app that plays music: what is on, where it is, and the transport.
-- `LpPlayerControls`: The transport: shuffle, previous, play, next, repeat.
+- `LpPlayerButton`: One button of a music player, by what it does, for a layout of your own.
+- `LpPlayerControls`: A row of player buttons: shuffle, previous, play, next and repeat, or any others in any order.
 - `LpPlayerSeek`: Where the music is, and the way to go elsewhere in it.
+- `LpPlayerVolume`: The volume of a music player.
 - `LpTrackList`: Tracks to play: an album, a playlist, search results, or the queue itself.
 
 </details>

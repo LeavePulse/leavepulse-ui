@@ -20,19 +20,34 @@ lyrics. Everything talks to one `useAudioPlayer()`, so no component needs wiring
 | --- | --- |
 | `useAudioPlayer(options?)` | The app's one player. `createAudioPlayer(options?)` makes a separate one, passed as `player`. |
 | `LpPlayerBar` | The bar at the bottom. From a container width of `@3xl` it is one row; below it is the mini player. |
-| `LpNowPlaying` | The full view: cover, controls, queue, lyrics. The bar opens it in a sheet, loaded on demand. |
+| `LpNowPlaying` | The full view: cover, controls, and a pane for the queue, lyrics, chapters or your own. The bar opens it in a sheet that grows out of it, loaded on demand. |
 | `LpTrackList` | An album, a playlist or, with `queue`, the player's own queue. Virtual past 50 rows. |
 | `LpLyrics` | Lines by time (LRC, plain text or an array). |
 | `LpCover` | A cover with a drawn stand-in. |
-| `LpPlayerControls`, `LpPlayerSeek` | The transport and the seek bar on their own. |
+| `LpPlayerButton`, `LpPlayerControls` | One button by what it does, and a row of them in any order with your own among them. |
+| `LpPlayerVolume` | The volume: over its button, in the row, or mute alone. |
+| `LpPlayerSeek` | The seek bar: a line, a wave, or your own drawing. |
+| `LpChapterList` | The chapters of a podcast or a book. |
+| `usePlayerHotkeys(options?)` | The player's keys for a player of your own; the bar and the full view bind them by themselves. |
 
 Internal: `playerQueue.ts` (pure queue and lyrics logic), `playerEngine.ts` (the sound), `PlayerGlyph`, `PlayerTitle`,
-`PlayingBars`, `playerProp.ts` (labels).
+`PlayingBars`, `PlayerSheet` (the full view growing out of the bar), `PlayerChoice` (the looks of the speed and repeat), `PlayerOpens`
+and `PlayerPane` (the queue, lyrics and chapters in a popup, a drawer or beside the cover), `VolumeColumn`,
+`playerParts.ts` (the scope every slot gets), `playerMenus.ts`, `usePlayerWheel.ts`, `playerProp.ts` (labels).
 
-Changed in the kit: `VideoVolume` accepts any object with volume and mute (its behaviour is the same); in
+Changed in the kit: `VideoVolume` accepts any object with volume and mute and has a `look`, which `LpVideoPlayer` gives as `volumeLook`
+(the same `slide` by default); `useWheelValue` got `vertical`, off by default; in
 `useDragDrop` the dragged copy is `inert`, because a row wrapped in a context menu made its copy take the pointer and
 the drop found no zone. `LpObjectRow` got `menuTouch` (default true): off, a long press
 is left to dragging the row.
+
+## Where the bar goes
+
+- In `LpAppShell`: the `player` slot. Edge to edge under the page, above the bottom navigation on a phone, and counted
+  in `--lp-shell-bottom`.
+- Without the shell: the last child of what scrolls. It is as wide as its parent, so a padded page needs the bar outside
+  the padding.
+- Floating, on purpose: `class="bottom-3 mx-3 w-auto rounded-card border border-line"`.
 
 ## Data
 
@@ -42,6 +57,8 @@ interface PlayerTrack {
   src?: string            // or answered by options.resolve
   cover?: string; duration?: number; live?: boolean
   lyrics?: string | readonly LyricLine[]
+  chapters?: readonly { start: number; title: string }[]
+  levels?: string | ArrayLike<number>   // loudness for the wave, as LpWaveform takes it
   unavailable?: boolean   // listed, greyed, passed over
 }
 ```
@@ -49,15 +66,18 @@ interface PlayerTrack {
 ## `useAudioPlayer`
 
 Options: `engine`, `resolve(track)` (signed or looked-up addresses), `remember` (true, or a storage name), `exclusive`
-(true: starting here pauses the other tabs), `mediaSession` (true), `rewindAfter` (3 s).
+(true: starting here pauses the other tabs), `mediaSession` (true), `rewindAfter` (3 s), `skip` (15 s, the back and
+forward buttons), `rememberQueue` (true or a storage name: the queue and the place come back, paused, on the next visit).
 
 State (refs): `entries`, `index`, `entry`, `track`, `status`, `wantsPlay`, `time`, `duration`, `live`, `buffered`,
-`error`, `skipped`, `hasNext`, `hasPrevious`, `volume`, `muted`, `rate`, `repeat`, `shuffle`.
+`error`, `skipped`, `chapters`, `chapter`, `showsPause`, `hasNext`, `hasPrevious`, `volume`, `muted`, `rate`, `repeat`, `shuffle`,
+`sleep`.
 `status` is `idle | loading | playing | paused | blocked | offline | error`.
 
 Methods: `play(tracks?, start?)`, `load(tracks, start?, at?)`, `pause`, `toggle`, `next`, `previous`, `jump(key)`,
 `seek`, `seekBy`, `retry`, `add(tracks, "next" | "end")`, `remove(key)`, `move(key, to)`, `clear`, `setVolume`,
-`setMuted`, `setRate`, `setRepeat`, `setShuffle`, `position()`, `destroy`.
+`setMuted`, `setRate`, `setRepeat`, `cycleRepeat`, `setShuffle`, `setSleep(minutes | "track" | null)`,
+`position()`, `destroy`. The sleep timer fades the sound out over its last eight seconds and leaves the volume setting alone.
 
 Engine contract: `load`, `prepare?`, `play`, `pause`, `seek`, `setVolume`, `setRate?`, `unload`, `destroy`; it reports
 `playing`, `paused`, `waiting`, `time`, `duration`, `buffered`, `ended`, `blocked`, `error`. The player believes only
@@ -69,15 +89,135 @@ All take `player`, `labels` and `ui` (classes per part) unless noted.
 
 | Component | Props | Events | Slots |
 | --- | --- | --- | --- |
-| `LpPlayerBar` | `full: "sheet" \| "none"`, `always`, `position: "sticky" \| "static"`, `source`, `v-model:expanded`, `v-model:view` | `open(view)` | `actions`, `tools` |
-| `LpNowPlaying` | `closable`, `source`, `v-model:view: "cover" \| "queue" \| "lyrics"` | `close` | `actions`, `tools` |
-| `LpTrackList` | `tracks`, `queue`, `numbered`, `sortable`, `loading`, `menuItems(track, index)`, `label` | `select`, `update:tracks`, `move` | `trailing`, `empty` |
-| `LpLyrics` | `lyrics`, `time` (without a player), `size: "md" \| "lg"` | `seek(seconds)` | |
-| `LpPlayerControls` | `size: "md" \| "lg"`, `modes` | | |
-| `LpPlayerSeek` | `times: "sides" \| "below" \| "none"`, `remaining` | | |
-| `LpCover` (no `player`, `labels`) | `src`, `alt`, `seed` | | |
+| `LpPlayerBar` | `controls`, `tools`, `mini` (lists of buttons), `full: "sheet" \| "none"`, `always`, `position`, `source`, `hotkeys`, `keys`, `menus`, `wheel`, `motion`, `v-model:expanded`, `v-model:view` | `open(view)` | see below |
+| `LpNowPlaying` | `controls`, `tools`, `closable`, `source`, `hotkeys`, `keys`, `menus`, `wheel`, `v-model:view` | `close` | see below |
+| `LpTrackList` | `tracks`, `queue`, `numbered`, `sortable`, `loading`, `menu`, `activate`, `middle`, `label` | `select`, `update:tracks`, `move` | see below |
+| `LpLyrics` | `lyrics`, `time` (without a player), `size`, `menu` | `seek(seconds)` | see below |
+| `LpPlayerButton` | `action`, `look`, `size` | `view` | default (the icon), `panel` |
+| `LpPlayerControls` | `items`, `size` | | any button by name, `-icon`, `-panel` |
+| `LpPlayerVolume` | `look`, `size`, `menu`, `wheel` | | `icon`, `panel` |
+| `LpPlayerSeek` | `times: "sides" \| "below" \| "none"`, `look: "bar" \| "wave"`, `remaining`, `menu`, `wheel` | | `rail`, `live` |
+| `LpChapterList` | `chapters` | `select` | see below |
+| `LpCover` (no `player`, `labels`) | `src`, `alt`, `seed` | | `fallback`, `loading` |
 
 `LpTrackList` exposes `scrollToCurrent()`.
+
+## Three depths
+
+Every part changes at three depths: a ready look by a prop; your own inside, with the opening, the focus, the keys and the
+closing left to the kit; the whole of it, yours from top to bottom. In `LpPlayerBar` and `LpNowPlaying`:
+
+| Part | Ready looks | Inside | Whole |
+| --- | --- | --- | --- |
+| Previous, back, play, forward, next, shuffle | `ui`, `size`, their place in the lists | `play-icon`, ... | `play`, ... |
+| Volume | `look`: `popover` `row` `slide` `button` | `volume-panel`, `volume-icon` | `volume` |
+| Speed | `look`: `popover` `row` `button` | `rate-panel`, `rate-icon` | `rate` |
+| Repeat | `look`: `button` `popover` `row` | `repeat-panel` (with `popover`), `repeat-icon` | `repeat` |
+| Queue, lyrics, chapters | `look`: `popover` `side` `view` | `queue-panel`, `lyrics-panel`, `chapters-panel`, `queue-icon`, ... | `queue`, `lyrics`, `chapters` (the button), `pane` (what it opens in the full view) |
+| Seek bar | `look`, `times`, `remaining` of `LpPlayerSeek` | `seek-rail` | `seek` |
+| Cover | `ui.cover`: a circle, a wide one, a size | `cover-art` | `cover` |
+| Title and artist | `ui` | `title-lines` | `title` |
+| Error, no network, a refused start | `labels` | `notice` | `title` |
+| A stream's mark | `labels` | `live` | `seek` |
+| The bar | `controls`, `tools`, `mini`, `ui`, `position` | `start`, `actions`, `end` | `wide`, `narrow` |
+| The full view | `controls`, `tools`, `ui`, `source` | `background`, `top`, `actions`, `pane` | `default` in `LpNowPlaying`, `full` in the bar |
+
+All of these are given the same thing, `PlayerScope`: `player`, `track`, `status`, `playing`, `time`, `duration`,
+`buffered`, `share`, `dragging`, `live`, `volume`, `muted`, `rate`, `repeat`, `shuffle`, `entries`, `chapters`,
+`chapter`, `hasPrevious`, `hasNext`, `sleep`, `notice`, `view`, and `toggle`, `next`, `previous`, `seek`, `seekBy`,
+`setVolume`, `toggleMute`, `setRate`, `setRepeat`, `toggleShuffle`, `setSleep`, `retry`, `show(view)`, `close`. A slot is
+drawn again only for what it reads.
+
+The lists:
+
+| Component | Ready looks | Inside | Whole |
+| --- | --- | --- | --- |
+| `LpTrackList` | `numbered`, `sortable`, `queue`, `ui` | `leading`, `playing` (the moving bars), `title`, `trailing`: `track`, `index`, `current`, `playing`, `press`, `player` | `row` (the same), `empty`, `loading`, `menu` |
+| `LpLyrics` | `size`, `ui` | `line`: `line`, `index`, `current`, `far`, `go` | `empty` (the scope), `return`: `resume` |
+| `LpChapterList` | `ui` | `trailing`: `chapter`, `index`, `current` | `chapter`: the same with `share`, `go`; `empty` (the scope) |
+| `LpCover` | classes, `ui` | `fallback`, `loading`: `seed`, `tint` | your own picture in `cover-art` |
+
+A look goes with the button's name: `:tools="[{ action: 'volume', look: 'row' }, 'queue']"`.
+
+## Keys, right click, wheel
+
+With the focus in the player the keys always work; `hotkeys` lets them work from anywhere in the app (the plain up and
+down arrows stay the page's there). They are `useHotkeys` bindings: out of fields and from under dialogs, by the key's
+place on another layout, with the Mac's signs, in the key reference (`?`).
+
+| Key | | Key | |
+| --- | --- | --- | --- |
+| Space, K | Play, pause | S | Shuffle |
+| Left, Right | 5 seconds | R | Repeat |
+| J, L | 10 seconds | Q | Queue |
+| Shift+Left, Shift+P | Previous track | T | Lyrics |
+| Shift+Right, Shift+N | Next track | F | Full view |
+| Up, Down (Shift from anywhere) | Volume | 0-9 | A tenth of the track |
+| M | Mute | ? | The list of keys |
+
+`keys` changes them: `{ next: "N", mute: false, like: { combo: "H", label: "Like", run: (player) => ... } }`.
+In a list Up and Down go from row to row, Enter plays, Delete takes a row out of the queue.
+
+A right click, a long press and the menu key open one menu: on a row, on the cover and the title (the current track), on
+the seek bar (go here, copy the time), on the volume (levels, mute), on a line of the lyrics (play from here, copy), and on
+the rest of the player (transport, modes, speed, volume, views, the sleep timer, copy the title). `menus` changes them:
+`{ seek: false, player: (items, scope) => [...items, mine] }`; `menu` does on a component alone. Shift with the right
+button, a selected text and a field keep the browser's own menu. A long press on the seek bar is aiming, so there the menu
+is for a mouse and the menu key.
+
+| Wheel over | Does | `wheel` |
+| --- | --- | --- |
+| The volume | 5% a notch, 1% with Shift or on a touchpad | `volume` |
+| The seek bar | A sideways swipe or Shift; a plain wheel only with the focus | `seek` |
+| The speed | A step | `rate` |
+| The big cover | Nothing; `true` turns the volume | `cover` |
+| A row, pressed | To the end of the queue; a link opens as in any page | `middle` of `LpTrackList` |
+
+Each takes `false` or a function of the steps turned. A roll that began on the page goes on scrolling it when the player
+slides under the pointer.
+
+## Making it yours
+
+The kit draws one good player; nothing in it is fixed. From the least work to the most:
+
+| To change | Use |
+| --- | --- |
+| Which buttons, in what order | `controls`, `tools`, `mini`, `items`: `previous back play forward next shuffle repeat rate volume lyrics queue chapters` |
+| A button of your own | Any other name in those lists and a slot of that name: `:controls="['play', 'share']"` with `#share="{ track, player }"` |
+| How a built-in button looks | `look`, the slots `X-icon` and `X-panel`, or the slot `X` |
+| Colours, sizes, density | `ui` per part, `lpConfig({ ui })` for the whole app, `[data-part]` CSS, the theme's tokens |
+| The cover's shape | Classes: `:ui="{ cover: 'rounded-full' }"`, `'aspect-video w-full'` |
+| A region | Its slot; each gets the same `PlayerScope` |
+| The background, from the artwork too | `#background` in `LpNowPlaying` |
+| What a press on a track does | `:activate="(track, index, play) => ..."` |
+| A row's menu | `:menu="(items, track, index) => [...items, mine]"`, or `false` |
+| Motion | `motion`: a spring's feel, or `false`; `ui` for the rest; reduced motion is kept by itself |
+| Keys, menus, the wheel | `keys`, `menus`, `wheel`; `hotkeys` for keys from anywhere |
+| The full view | `full="none"` and `@open` for a page of your own, or `#full` to fill the kit's sheet |
+| Where the sound comes from | `engine`, `resolve` |
+| All of it | `useAudioPlayer()` and your own markup: every component here is written on that alone |
+
+The preview's page has the volume at all three depths, and three players made only this way: a corner widget (round cover, three buttons), a podcast
+(wide cover, 15-second steps, speed, chapters, a Share button) and a screen for a room (the artwork as the background,
+the wave, large lyrics).
+
+## Devices and combinations
+
+Checked by `tests/browser/player.pw.ts`, the riskiest pairs rather than every one:
+
+| Together | What must hold |
+| --- | --- |
+| The full view at 320 to 2560 px, phones on their side, 300x400; with a pane open | Every control whole, at least 44 px for a finger, no overlap, no sideways scroll |
+| The bar at the same widths, both directions | The cover and the controls apart |
+| Touch and a mouse on one screen | A tap opens the volume, a click mutes |
+| The screen turns while the player opens | It lands whole |
+| A press while it opens; a finger that lets go halfway | It turns round where it is |
+| Reduced motion, dark, right to left, 360 px | It is there at once; the arrows follow the direction |
+| Text at 200% upright, on its side, and in a 420 px column of a wide window | No button cut |
+| The bar, the bottom navigation, the page | One stands on the other and the page is told of both |
+| Two players | Neither touches the other |
+| Keys from anywhere with a field, a focused button, an open menu, a modifier | They stay out |
+| A page still rolling as the volume slides under the pointer | The volume stays |
 
 ## Decisions
 
@@ -90,6 +230,7 @@ All take `player`, `labels` and `ui` (classes per part) unless noted.
   changes; there is no permanent animation frame.
 - **Lyrics never fight the person.** A wheel, a touch or a scroll key stops the following; a button, a line press or a
   new track brings it back. No timer does.
+- **Nothing in the player moves its neighbours** on a hover or a press: the volume opens over its button.
 - **On a desktop the queue opens in a popover**, so the page stays usable; on a phone it is a pane of the full view.
 - **Layout follows the container**, not the window: the bar is right in a narrow column too.
 - **The full view has one column width.** The column is as wide as the cover the height leaves room for, so the cover,
@@ -99,30 +240,28 @@ All take `player`, `labels` and `ui` (classes per part) unless noted.
 - **The grip shows only where the order can change, and not on touch.** A finger holds the row and moves it; the row's
   menu has "Move up" and "Move down" for those who cannot.
 - **An unavailable track stays readable**: its cover fades, its text does not (5.6:1 light, 7.3:1 dark).
-- **The look is flat**: surfaces from the theme, no colours pulled from the artwork.
+- **The look is flat by default**: surfaces from the theme. Artwork behind the player is one slot away.
+- **The full view grows out of the bar**: the cover flies from its place in the bar to its place in the view on one
+  spring, which a finger can hold, and which turns round wherever it is. A cover of your own does the same when its
+  parent carries `data-player-cover`.
+- **Touch is told by the input, not the width**: targets grow wherever any coarse pointer exists, and a laptop with
+  both keeps its hover and its grips.
+- **A low box puts the cover beside the controls**; a phone on its side and a small window never scroll.
+- **Keys outside the player are asked for**, because Space belongs to the page. They keep out of fields and dialogs, leave a focused
+  control its own keys, work on other layouts and appear in the key reference.
+- **A track that was passed over is named for five seconds** in the line under the title.
 - **Player icons are drawn in the kit's own component.** Each `lucide:*` name in `src/` is carried by every component,
   a button included; the lucide names used here were already in use.
 
 ## Rejected
 
-| Idea | Why |
-| --- | --- |
-| Blurred or tinted artwork behind the full view | Noise, a gradient, unreadable text on some covers |
-| `LpWaveform` as the seek bar | Needs the whole file decoded; can become an option later |
-| Lyrics returning by a timer | Pulls the text from under someone reading |
-| `LpSortableList` for tracks | Not virtual; 2,000 rows would all be drawn |
-| A separate queue component | It is the same list: `queue` |
-| `LpObjectRow` alone as the list | It is the row inside `LpTrackList`; order, virtual rows and the playing mark are on top |
-| Space as a global key by default | Takes the key from the page; planned as opt-in |
-| A side drawer for the queue on a desktop | Covers the page for a glance at what is next |
-
-## Open for stage 2
-
-All of these are to be done.
-
-- `LpAppShell` slot for the bar above the bottom navigation, counted in `--lp-shell-bottom`.
-- RTL: track rows do not mirror yet, and Latin titles are cut at their start.
-- At 360 px the error line is cut beside "Try again".
-- Safe-area padding, the pixel look, a toast for a skipped track, opt-in hotkeys, saving the queue between visits.
-- Sharing the keyboard reordering with `LpSortableList`.
-- Locale packs, catalogue, playground, meta; unit and browser tests; the size budgets; SSR.
+| Idea | Why | If you want it |
+| --- | --- | --- |
+| Artwork behind the full view by default | Unreadable text on some covers | `#background` |
+| The wave by default | Needs `levels`, which an app has to compute once | `look="wave"`, `audioLevels` |
+| Lyrics returning by a timer | Pulls the text from under someone reading | |
+| `LpSortableList` for tracks | Not virtual; 2,000 rows would all be drawn | |
+| A separate queue component | It is the same list: `queue` | |
+| Keys from anywhere by default | Takes Space from the page | `hotkeys` |
+| A side drawer for the queue on a desktop | Covers the page for a glance at what is next | `{ action: "queue", look: "side" }` |
+| A prop per button, size and position | Twenty flags still would not cover the next layout | Lists, slots and parts |

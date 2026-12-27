@@ -41,6 +41,8 @@ export interface WheelValueOptions {
   page?: () => number
   /** Notches only step while the control has focus, so hovering one never hijacks the page's scroll (default false). */
   notchNeedsFocus?: boolean
+  /** Takes an up/down touchpad swipe from the pointer alone, without focus: for a small button the wheel is meant for (a volume). */
+  vertical?: boolean
   /** One step, +1 toward more. Return false when there is nowhere to go: the page keeps the event. */
   notch?: (dir: 1 | -1) => boolean
   /** Move by `delta` px along the control (`axis` says which wheel axis it came from). Return false when it could not move. */
@@ -80,7 +82,7 @@ export function useWheelValue(options: WheelValueOptions): (event: WheelEvent) =
       notchTimer = setTimeout(() => options.notchRest?.(), NOTCH_REST)
       return
     }
-    if (kind === "y" && !focused) return
+    if (kind === "y" && !focused && !options.vertical) return
     if (!delta || !options.pixels?.(delta, kind)) return
     event.preventDefault()
     clearTimeout(restTimer)

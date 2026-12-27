@@ -1272,6 +1272,10 @@
     "type": "{}"
    },
    {
+    "name": "player",
+    "type": "{}"
+   },
+   {
     "name": "overlays",
     "type": "{}"
    }
@@ -3154,6 +3158,66 @@
     "marker",
     "labels",
     "tick"
+   ]
+  }
+ },
+ "LpChapterList": {
+  "props": [
+   {
+    "name": "chapters",
+    "type": "readonly PlayerChapter[] | undefined",
+    "required": false,
+    "description": "Left out, the current track's own."
+   },
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<ChapterListPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, row, current (the row being played), time, title, bar (how far it is)."
+   }
+  ],
+  "events": [
+   {
+    "name": "select",
+    "type": "[chapter: PlayerChapter, index: number]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "chapter",
+    "type": "{ chapter: PlayerChapter; index: number; current: boolean; share: number; go: () => void; }",
+    "description": "The inside of a row; the press stays. `share` is how far the current one is, from 0 to 1."
+   },
+   {
+    "name": "trailing",
+    "type": "{ chapter: PlayerChapter; index: number; current: boolean; }",
+    "description": "After the title: a length, a mark."
+   },
+   {
+    "name": "empty",
+    "type": "PlayerScope",
+    "description": "In place of \"no chapters\"."
+   }
+  ],
+  "ui": {
+   "key": "chapterList",
+   "parts": [
+    "root",
+    "row",
+    "current",
+    "time",
+    "title",
+    "bar"
    ]
   }
  },
@@ -5904,7 +5968,18 @@
    }
   ],
   "events": [],
-  "slots": [],
+  "slots": [
+   {
+    "name": "fallback",
+    "type": "{ seed: string; tint: { backgroundColor: string; color: string; }; }",
+    "description": "In place of the drawn record, when there is no picture."
+   },
+   {
+    "name": "loading",
+    "type": "{ seed: string; tint: { backgroundColor: string; color: string; }; }",
+    "description": "In place of it while the first picture loads."
+   }
+  ],
   "ui": {
    "key": "cover",
    "parts": [
@@ -11878,8 +11953,15 @@
     ]
    },
    {
+    "name": "menu",
+    "type": "PlayerMenu | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "A line's right-click menu: false for none, or a function that changes its items."
+   },
+   {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -11895,7 +11977,23 @@
     "type": "[seconds: number]"
    }
   ],
-  "slots": [],
+  "slots": [
+   {
+    "name": "line",
+    "type": "{ line: LyricLine; index: number; current: boolean; far: number; go: () => void; }",
+    "description": "What is inside a line; the press, the following and the reader's button stay. `far` is how many lines it is from the current one."
+   },
+   {
+    "name": "empty",
+    "type": "PlayerScope",
+    "description": "In place of \"no lyrics\"."
+   },
+   {
+    "name": "return",
+    "type": "{ resume: () => void; }",
+    "description": "In place of the button back to the current line."
+   }
+  ],
   "ui": {
    "key": "lyrics",
    "parts": [
@@ -13378,6 +13476,20 @@
     "required": false
    },
    {
+    "name": "controls",
+    "type": "readonly PlayerItem[] | undefined",
+    "required": false,
+    "default": "[\"shuffle\", \"previous\", \"play\", \"next\", \"repeat\"]",
+    "description": "The transport, in order."
+   },
+   {
+    "name": "tools",
+    "type": "readonly PlayerItem[] | undefined",
+    "required": false,
+    "default": "[\"volume\", \"lyrics\", \"queue\"]",
+    "description": "The row of buttons under it."
+   },
+   {
     "name": "closable",
     "type": "boolean | undefined",
     "required": false,
@@ -13391,26 +13503,49 @@
     "description": "The line at the top: where the music plays from. \"Now playing\" by default."
    },
    {
+    "name": "hotkeys",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The keys work from anywhere in the app, not only while the focus is in the player."
+   },
+   {
+    "name": "keys",
+    "type": "PlayerKeyMap | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Other keys, false to leave one out, and actions of your own (see `PLAYER_HOTKEYS`)."
+   },
+   {
+    "name": "menus",
+    "type": "PlayerMenus | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The right-click menus of its parts: false for none, or a function that changes the items."
+   },
+   {
+    "name": "wheel",
+    "type": "PlayerWheel | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What the wheel does over its parts: false for nothing, or your own."
+   },
+   {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
     "name": "ui",
     "type": "Partial<Record<NowPlayingPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, top (the line at the top), head (cover and title), cover, title, pane (queue or lyrics), deck (seek bar and controls), tools (the row under them)."
+    "description": "Classes for the parts: root, top (the line at the top), body (the grid under it), cover, title (the title and the actions), pane (queue, lyrics, chapters), deck (seek bar and buttons), tools (the row under the transport)."
    },
    {
     "name": "view",
     "type": "NowPlayingView | undefined",
     "required": false,
-    "default": "\"cover\"",
-    "choices": [
-     "cover",
-     "queue",
-     "lyrics"
-    ]
+    "default": "\"cover\""
    }
   ],
   "events": [
@@ -13425,14 +13560,50 @@
   ],
   "slots": [
    {
+    "name": "default",
+    "type": "PlayerScope",
+    "description": "The whole layout: yours, with the keys, the menus and the parts inside still connected."
+   },
+   {
+    "name": "background",
+    "type": "PlayerScope",
+    "description": "Behind everything: a colour, a picture."
+   },
+   {
+    "name": "top",
+    "type": "PlayerScope",
+    "description": "In place of the line at the top."
+   },
+   {
+    "name": "cover",
+    "type": "PlayerScope",
+    "description": "The cover's place; `cover-art` is the picture alone."
+   },
+   {
+    "name": "title",
+    "type": "PlayerScope"
+   },
+   {
+    "name": "notice",
+    "type": "PlayerScope"
+   },
+   {
+    "name": "live",
+    "type": "PlayerScope"
+   },
+   {
     "name": "actions",
-    "type": "{ track: PlayerTrack | null; }",
+    "type": "PlayerScope",
     "description": "Beside the title: a heart, a menu."
    },
    {
-    "name": "tools",
-    "type": "{ track: PlayerTrack | null; }",
-    "description": "In the row under the controls, between the volume and the lyrics."
+    "name": "seek",
+    "type": "PlayerScope"
+   },
+   {
+    "name": "pane",
+    "type": "PlayerScope",
+    "description": "What stands beside the cover, for a view of your own or in place of a built-in one; `queue-panel`, `lyrics-panel` and `chapters-panel` change one of them."
    }
   ],
   "ui": {
@@ -13440,7 +13611,7 @@
    "parts": [
     "root",
     "top",
-    "head",
+    "body",
     "cover",
     "title",
     "pane",
@@ -15706,11 +15877,32 @@
     "required": false
    },
    {
+    "name": "controls",
+    "type": "readonly PlayerItem[] | undefined",
+    "required": false,
+    "default": "[\"shuffle\", \"previous\", \"play\", \"next\", \"repeat\"]",
+    "description": "The transport in a wide place, in order."
+   },
+   {
+    "name": "tools",
+    "type": "readonly PlayerItem[] | undefined",
+    "required": false,
+    "default": "[\"volume\", \"lyrics\", \"queue\"]",
+    "description": "The buttons at the end in a wide place."
+   },
+   {
+    "name": "mini",
+    "type": "readonly PlayerItem[] | undefined",
+    "required": false,
+    "default": "[\"play\", \"next\"]",
+    "description": "The buttons of the mini player."
+   },
+   {
     "name": "full",
     "type": "\"none\" | \"sheet\" | undefined",
     "required": false,
     "default": "\"sheet\"",
-    "description": "The full view: a full-screen sheet, or none (the app opens its own page on `open`).",
+    "description": "The full view: a sheet that grows out of the bar, or none (the app opens its own page on `open`).",
     "choices": [
      "none",
      "sheet"
@@ -15741,15 +15933,57 @@
     "description": "The full view's top line: where the music plays from."
    },
    {
+    "name": "hotkeys",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "The keys work from anywhere in the app, not only while the focus is in the player."
+   },
+   {
+    "name": "keys",
+    "type": "PlayerKeyMap | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Other keys, false to leave one out, and actions of your own (see `PLAYER_HOTKEYS`)."
+   },
+   {
+    "name": "menus",
+    "type": "PlayerMenus | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The right-click menus of its parts: false for none, or a function that changes the items."
+   },
+   {
+    "name": "wheel",
+    "type": "PlayerWheel | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What the wheel does over its parts: false for nothing, or your own."
+   },
+   {
+    "name": "motion",
+    "type": "PlayerMotion | undefined",
+    "required": false,
+    "default": "true",
+    "description": "How the full view opens: a spring's feel, or false for at once."
+   },
+   {
+    "name": "history",
+    "type": "OverlayHistoryMode | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Back closes the full view (see `provideOverlayHistory`)."
+   },
+   {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
     "name": "ui",
     "type": "Partial<Record<PlayerBarPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, track (cover, title and seek bar), cover, tools (the buttons at the end)."
+    "description": "Classes for the parts: root, wide (the one row), track (cover, title and seek bar), cover, tools (the buttons at the end), mini (the narrow row), progress (the line on its top edge)."
    },
    {
     "name": "expanded",
@@ -15781,23 +16015,135 @@
   ],
   "slots": [
    {
-    "name": "actions",
-    "type": "{ track: PlayerTrack | null; }",
-    "description": "After the title: a heart. Not shown in the mini player."
+    "name": "wide",
+    "type": "PlayerScope",
+    "description": "The whole wide bar, or the whole mini player."
    },
    {
-    "name": "tools",
-    "type": "{ track: PlayerTrack | null; }",
-    "description": "Before the volume: a device picker, a sleep timer."
+    "name": "narrow",
+    "type": "PlayerScope"
+   },
+   {
+    "name": "full",
+    "type": "PlayerScope",
+    "description": "In place of the full view, inside the sheet. Give its cover's parent `data-player-cover` and it flies there."
+   },
+   {
+    "name": "start",
+    "type": "PlayerScope",
+    "description": "A wide bar, before the transport and after the tools."
+   },
+   {
+    "name": "end",
+    "type": "PlayerScope"
+   },
+   {
+    "name": "cover",
+    "type": "PlayerScope",
+    "description": "The cover with its press; `cover-art` is the picture alone."
+   },
+   {
+    "name": "title",
+    "type": "PlayerScope",
+    "description": "The title and the artist; `title-lines` is their words alone."
+   },
+   {
+    "name": "notice",
+    "type": "PlayerScope",
+    "description": "What the player says about itself in the artist's place, and the mark of a stream."
+   },
+   {
+    "name": "live",
+    "type": "PlayerScope"
+   },
+   {
+    "name": "seek",
+    "type": "PlayerScope",
+    "description": "The wide bar's seek bar; `seek-rail` is what is drawn in it."
+   },
+   {
+    "name": "actions",
+    "type": "PlayerScope",
+    "description": "After the title: a heart. Goes to the full view too; not shown in the mini player."
    }
   ],
   "ui": {
    "key": "playerBar",
    "parts": [
     "root",
+    "wide",
     "track",
     "cover",
-    "tools"
+    "tools",
+    "mini",
+    "progress"
+   ]
+  }
+ },
+ "LpPlayerButton": {
+  "props": [
+   {
+    "name": "action",
+    "type": "PlayerAction",
+    "required": true
+   },
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false,
+    "description": "The player to drive; the app's own by default."
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "lg"
+    ]
+   },
+   {
+    "name": "look",
+    "type": "PlayerLook | undefined",
+    "required": false,
+    "description": "How it gives what it has; each action has its own usual one."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PlayerButtonPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, dot (under shuffle and repeat while they are on)."
+   }
+  ],
+  "events": [
+   {
+    "name": "view",
+    "type": "[view: PlayerAction]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "default",
+    "type": "PlayerScope",
+    "description": "In place of the icon (the speed's number)."
+   },
+   {
+    "name": "panel",
+    "type": "PlayerScope",
+    "description": "What pops up or slides in: a slider and presets of your own, another list."
+   }
+  ],
+  "ui": {
+   "key": "playerButton",
+   "parts": [
+    "root",
+    "dot"
    ]
   }
  },
@@ -15820,22 +16166,22 @@
     ]
    },
    {
-    "name": "modes",
-    "type": "boolean | undefined",
+    "name": "items",
+    "type": "readonly PlayerItem[] | undefined",
     "required": false,
-    "default": "true",
-    "description": "Shuffle and repeat at the ends."
+    "default": "[\"shuffle\", \"previous\", \"play\", \"next\", \"repeat\"]",
+    "description": "The buttons, in order."
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
     "name": "ui",
-    "type": "Partial<Record<PlayerControlsPart, string>> | undefined",
+    "type": "Partial<Record<\"root\", string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, button (every one but play), play."
+    "description": "Classes for the parts: root. A button's own are LpPlayerButton's."
    }
   ],
   "events": [],
@@ -15843,9 +16189,7 @@
   "ui": {
    "key": "playerControls",
    "parts": [
-    "root",
-    "button",
-    "play"
+    "root"
    ]
   }
  },
@@ -15876,19 +16220,55 @@
     "description": "The end time counts down what is left instead of showing the length."
    },
    {
+    "name": "look",
+    "type": "\"bar\" | \"wave\" | undefined",
+    "required": false,
+    "default": "\"bar\"",
+    "description": "A line, or the track's `levels` as bars (a line until a track has them).",
+    "choices": [
+     "bar",
+     "wave"
+    ]
+   },
+   {
+    "name": "menu",
+    "type": "PlayerMenu | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The right-click menu: false for none, or a function that changes its items."
+   },
+   {
+    "name": "wheel",
+    "type": "PlayerWheelAct | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The wheel: false leaves it to the page, a function takes the steps turned."
+   },
+   {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
     "name": "ui",
     "type": "Partial<Record<PlayerSeekPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, progress, thumb, tooltip, time (both clocks), live (the stream's mark)."
+    "description": "Classes for the parts: root, bar (the strip that takes the pointer), rail, buffered, progress, chapter (a gap where one begins), thumb, tooltip, time (both clocks), live (the stream's mark)."
    }
   ],
   "events": [],
-  "slots": [],
+  "slots": [
+   {
+    "name": "rail",
+    "type": "PlayerScope",
+    "description": "In place of the line or the wave. `time` and `share` follow the finger while `dragging`."
+   },
+   {
+    "name": "live",
+    "type": "PlayerScope",
+    "description": "In place of a stream's mark."
+   }
+  ],
   "ui": {
    "key": "playerSeek",
    "parts": [
@@ -15898,9 +16278,87 @@
     "buffered",
     "progress",
     "thumb",
+    "chapter",
     "tooltip",
     "time",
     "live"
+   ]
+  }
+ },
+ "LpPlayerVolume": {
+  "props": [
+   {
+    "name": "player",
+    "type": "AudioPlayer | undefined",
+    "required": false,
+    "description": "The player to drive; the app's own by default."
+   },
+   {
+    "name": "look",
+    "type": "\"row\" | \"slide\" | \"button\" | \"popover\" | undefined",
+    "required": false,
+    "default": "\"popover\"",
+    "choices": [
+     "row",
+     "slide",
+     "button",
+     "popover"
+    ]
+   },
+   {
+    "name": "size",
+    "type": "\"md\" | \"lg\" | undefined",
+    "required": false,
+    "default": "\"md\"",
+    "choices": [
+     "md",
+     "lg"
+    ]
+   },
+   {
+    "name": "menu",
+    "type": "PlayerMenu | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The right-click menu: false for none, or a function that changes its items."
+   },
+   {
+    "name": "wheel",
+    "type": "PlayerWheelAct | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The wheel: false leaves it to the page, a function takes the steps turned."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<PlayerVolumePart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, button."
+   }
+  ],
+  "events": [],
+  "slots": [
+   {
+    "name": "icon",
+    "type": "PlayerScope",
+    "description": "In place of the speaker on the button."
+   },
+   {
+    "name": "panel",
+    "type": "PlayerScope",
+    "description": "In place of the slider that pops up."
+   }
+  ],
+  "ui": {
+   "key": "playerVolume",
+   "parts": [
+    "root",
+    "button"
    ]
   }
  },
@@ -25338,10 +25796,25 @@
     "description": "Placeholder rows while the list is on its way."
    },
    {
-    "name": "menuItems",
-    "type": "((track: PlayerTrack, index: number) => ContextMenuItemDef[]) | undefined",
+    "name": "menu",
+    "type": "boolean | ((items: ContextMenuItemDef[], track: PlayerTrack, index: number) => ContextMenuItemDef[]) | undefined",
     "required": false,
-    "description": "The app's own items for a track's menu, after the kit's."
+    "default": "true",
+    "description": "A row's menu: false for none, or a function that gets the kit's items and answers the ones to show, in its own order and with the app's own."
+   },
+   {
+    "name": "activate",
+    "type": "((track: PlayerTrack, index: number, play: () => void) => void) | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What a press on a row does instead of playing from it. `play` is that usual action."
+   },
+   {
+    "name": "middle",
+    "type": "boolean | ((track: PlayerTrack, index: number) => void) | undefined",
+    "required": false,
+    "default": "true",
+    "description": "What a press with the wheel does: puts the track at the end of the queue, nothing (false), or your own."
    },
    {
     "name": "label",
@@ -25351,7 +25824,7 @@
    },
    {
     "name": "labels",
-    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; shuffle: string; repeat: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; playTrack: string; trackMenu: string; }> | undefined",
+    "type": "Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; reorderHelp: string; moved: string; remove: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; rewind: string; skipOn: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }> | undefined",
     "required": false
    },
    {
@@ -25377,14 +25850,39 @@
   ],
   "slots": [
    {
+    "name": "row",
+    "type": "TrackRowScope",
+    "description": "A whole row. Its place in the list, its menu and dragging stay."
+   },
+   {
+    "name": "leading",
+    "type": "TrackRowScope",
+    "description": "In place of the cover or the number, the playing mark included."
+   },
+   {
+    "name": "playing",
+    "type": "TrackRowScope",
+    "description": "In place of the moving bars on the current track."
+   },
+   {
+    "name": "title",
+    "type": "TrackRowScope",
+    "description": "In place of the title."
+   },
+   {
     "name": "trailing",
-    "type": "{ track: PlayerTrack; index: number; }",
+    "type": "TrackRowScope",
     "description": "After the title and the artist, before the length: a heart, a badge."
    },
    {
     "name": "empty",
-    "type": "any",
+    "type": "PlayerScope",
     "description": "In place of the built-in empty state."
+   },
+   {
+    "name": "loading",
+    "type": "any",
+    "description": "In place of the placeholder rows."
    }
   ],
   "ui": {
@@ -26114,6 +26612,19 @@
     "type": "boolean | undefined",
     "required": false,
     "description": "Fit inside the box the player is given (a lightbox's stage) at the\nvideo's own proportions, as a picture with object-fit: contain does,\ninstead of taking the full width at its own height. The parent sets the\nsize; a portrait phone video stands tall and narrow in a wide box."
+   },
+   {
+    "name": "volumeLook",
+    "type": "\"row\" | \"slide\" | \"button\" | \"popover\" | undefined",
+    "required": false,
+    "default": "\"slide\"",
+    "description": "The volume: opens in the row, stands open in it, pops up over the button, or is mute alone.",
+    "choices": [
+     "row",
+     "slide",
+     "button",
+     "popover"
+    ]
    },
    {
     "name": "menuItems",

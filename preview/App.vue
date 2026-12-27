@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { afterLead, lead, plain } from "./prose"
-import { computed, defineComponent, h, markRaw, ref, watchEffect, type Component } from "vue"
+import { computed, defineAsyncComponent, defineComponent, h, markRaw, ref, watchEffect, type Component } from "vue"
 import {
   LpAppShell,
   LpButton,
@@ -41,6 +41,7 @@ import Music from "./pages/Music.vue"
 import Showcase from "./pages/Showcase.vue"
 
 // Real URLs (/component/<id>, /page/<id>) so Back/Forward and reload work.
+const MusicDock = defineAsyncComponent(() => import("./pages/music/Dock.vue"))
 const route = useRoute()
 
 const componentEntry = computed(() => {
@@ -328,6 +329,9 @@ const SITE_KEYS: ShortcutGroup[] = [
     <Music v-else-if="pageId === 'music'" class="w-full" />
     <component :is="localPages[pageId].default" v-else-if="pageId && localPages[pageId]" class="w-full" />
     <Home v-else class="w-full" @search="paletteOpen = true" />
+
+    <!-- Over the bottom of every page; the player bar's own page has one in its example. -->
+    <template v-if="!(route.kind === 'component' && route.id === 'player-bar')" #player><MusicDock :hotkeys="pageId === 'music'" /></template>
 
     <template #overlays>
 

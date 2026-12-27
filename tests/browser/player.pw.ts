@@ -1,0 +1,550 @@
+import AxeBuilder from "@axe-core/playwright"
+import type { Page } from "@playwright/test"
+import { expect, test } from "./fixtures"
+import { fingers } from "./touch"
+
+const open = async (page: Page, query: string, width = 1280, height = 800) => {
+  await page.setViewportSize({ width, height })
+  await page.goto(`/tests/browser/?scenario=player&${query}`)
+}
+const bar = (page: Page) => page.locator("[data-lp-player-bar]").first()
+const sheet = (page: Page) => page.getByRole("dialog", { name: "Now playing" })
+/** Nothing sticks out of the box it is in, sideways. */
+const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+
+test("a wide bar plays, seeks by keys, and opens its queue beside the page", async ({ page }) => {
+  await open(page, "part=bar")
+  await bar(page).getByRole("button", { name: "Play", exact: true }).click()
+  await expect(bar(page).getByRole("button", { name: "Pause", exact: true })).toBeVisible()
+  const seek = bar(page).getByRole("slider", { name: "Seek" }).first()
+  const at = Number(await seek.getAttribute("aria-valuenow"))
+  await seek.focus()
+  await page.keyboard.press("ArrowRight")
+  await expect.poll(async () => Number(await seek.getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(at + 5)
+  await bar(page).getByRole("button", { name: "Queue" }).click()
+  await expect(page.getByRole("dialog", { name: "Queue" })).toBeVisible()
+  await expect(sheet(page)).toHaveCount(0)
+})
+
+test("the mini player opens the full view, and Escape gives the focus back to it", async ({ page }) => {
+  await open(page, "part=bar", 390, 780)
+  const opener = bar(page).getByRole("button", { name: "Open player" })
+  await opener.focus()
+  await page.keyboard.press("Enter")
+  await expect(sheet(page)).toBeVisible()
+  await sheet(page).getByRole("button", { name: "Lyrics" }).click()
+  await expect(sheet(page).locator("[data-lp-lyrics]")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
+test("a press on the way turns the sheet round, and nothing is left behind", async ({ page }) => {
+  await open(page, "part=bar", 390, 780)
+  await bar(page).getByRole("button", { name: "Open player" }).click()
+  await expect(sheet(page)).toHaveCount(1)
+  await page.waitForTimeout(90)
+  await page.keyboard.press("Escape")
+  await expect(sheet(page)).toHaveCount(0)
+  await bar(page).getByRole("button", { name: "Open player" }).click()
+  await expect(sheet(page).getByRole("slider", { name: "Seek" })).toBeVisible()
+  await expect.poll(() => sheet(page).evaluate((el) => el.getBoundingClientRect().top)).toBe(0)
+})
+
+test("with motion off the full view is simply there", async ({ page }) => {
+  await open(page, "part=bar&motion=off", 390, 780)
+  await bar(page).getByRole("button", { name: "Open player" }).click()
+  await expect(sheet(page)).toBeVisible()
+  expect(await sheet(page).evaluate((el) => el.getBoundingClientRect().top)).toBe(0)
+})
+
+test.describe("fingers", () => {
+  test.use({ hasTouch: true })
+  test("a finger pulls the player down; let go near the top it stays", async ({ page }) => {
+    await open(page, "part=bar", 390, 780)
+    await bar(page).getByRole("button", { name: "Open player" }).click()
+    await expect(sheet(page)).toBeVisible()
+    await page.waitForTimeout(700)
+    const hand = await fingers(page)
+    const pull = async (by: number) => {
+      await hand.start([{ x: 195, y: 200 }])
+      for (let i = 1; i <= 8; i++) {
+        await hand.move([{ x: 195, y: 200 + (by * i) / 8 }])
+        await page.waitForTimeout(30)
+      }
+      await page.waitForTimeout(120)
+      await hand.end()
+    }
+    await pull(60)
+    await page.waitForTimeout(600)
+    await expect(sheet(page)).toBeVisible()
+    await pull(520)
+    await expect(sheet(page)).toHaveCount(0)
+  })
+  test("a tap opens the volume over the full view, with mute inside; a mouse on the same screen still mutes", async ({ page }) => {
+    await open(page, "part=bar", 390, 780)
+    await bar(page).getByRole("button", { name: "Open player" }).tap()
+    await expect(sheet(page)).toBeVisible()
+    await page.waitForTimeout(700)
+    const button = sheet(page).locator("[data-action=volume] button").first()
+    await button.tap()
+    const panel = page.getByRole("dialog", { name: "Volume" })
+    await expect(panel).toBeVisible()
+    expect(await read(page, "muted")).toBe(false)
+    // On top, not behind.
+    expect(await panel.evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) })).toBe(true)
+    await panel.getByRole("button", { name: "Mute" }).tap()
+    expect(await read(page, "muted")).toBe(true)
+    await page.keyboard.press("Escape")
+    await expect(panel).toHaveCount(0)
+    await expect(sheet(page)).toBeVisible()
+    await button.click()
+    expect(await read(page, "muted")).toBe(false)
+  })
+  test("a long press opens the menu a right click does", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "fingers are Chromium's")
+    await open(page, "part=bar", 390, 780)
+    const box = (await page.locator("li[data-track-index='2']").boundingBox())!
+    const hand = await fingers(page)
+    await hand.start([{ x: box.x + 120, y: box.y + 30 }])
+    await expect(page.getByRole("menu")).toBeVisible({ timeout: 3000 })
+    await hand.end()
+    await expect(page.getByRole("menu").getByText("Play next", { exact: true })).toBeVisible()
+  })
+})
+
+test("keys drive it, stay out of fields, and leave Space to a focused button", async ({ page }) => {
+  await open(page, "part=bar&keys")
+  const status = () => page.evaluate(() => (window as never as { player: { status: { value: string } } }).player.status.value)
+  await page.keyboard.press("Space")
+  await expect.poll(status).toBe("playing")
+  await page.getByLabel("Field").fill("")
+  await page.getByLabel("Field").press("Space")
+  await expect(page.getByLabel("Field")).toHaveValue(" ")
+  await page.getByRole("button", { name: "Before" }).focus()
+  await page.keyboard.press("Space")
+  expect(await status()).toBe("playing")
+  await page.keyboard.press("t")
+  await expect(sheet(page).locator("[data-lp-lyrics]")).toBeVisible()
+  await page.keyboard.press("t")
+  await expect(sheet(page).locator("[data-lp-lyrics]")).toHaveCount(0)
+  // An open menu keeps the keys, and so does a modifier the browser may own.
+  await page.keyboard.press("Escape")
+  await expect(sheet(page)).toHaveCount(0)
+  await page.keyboard.press("Control+s")
+  expect(await read(page, "shuffle")).toBe(false)
+  await bar(page).getByRole("button", { name: "Next track" }).locator("visible=true").click({ button: "right" })
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.keyboard.press("s")
+  expect(await read(page, "shuffle")).toBe(false)
+})
+
+test("the buttons are the app's to choose, its own among them", async ({ page }) => {
+  await open(page, "part=own")
+  await expect(bar(page).getByRole("button", { name: "Next track" }).locator("visible=true")).toHaveCount(0)
+  await bar(page).getByRole("button", { name: "Share" }).locator("visible=true").click()
+  await expect(page.getByTestId("shared")).not.toBeEmpty()
+  await page.setViewportSize({ width: 390, height: 780 })
+  await expect(bar(page).getByRole("button", { name: "Share" }).locator("visible=true")).toHaveCount(1)
+})
+
+test("two players do not touch each other", async ({ page }) => {
+  await open(page, "part=two")
+  await page.getByTestId("second").getByRole("button", { name: "Play", exact: true }).click()
+  await expect(page.getByTestId("second").getByRole("button", { name: "Pause", exact: true })).toBeVisible()
+  await expect(bar(page).getByRole("button", { name: "Play", exact: true }).locator("visible=true")).toHaveCount(1)
+})
+
+test("a track moves by the keyboard", async ({ page }) => {
+  await open(page, "part=list")
+  const before = (await page.getByTestId("order").innerText()).split(" ")
+  await page.getByRole("button", { name: /^Reorder / }).first().focus()
+  await page.keyboard.press("Space")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Space")
+  await expect(page.getByTestId("order")).toHaveText([before[1], before[0], ...before.slice(2)].join(" "))
+})
+
+test("chapters lead to their place, and 15 seconds are 15 seconds", async ({ page }) => {
+  await open(page, "part=podcast", 390, 780)
+  const seek = page.getByRole("slider", { name: "Seek" })
+  await page.locator("[data-lp-chapter-list]").getByRole("button").nth(3).click()
+  await expect.poll(async () => Number(await seek.getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(1290)
+  const at = Number(await seek.getAttribute("aria-valuenow"))
+  await page.getByRole("button", { name: "Back 15 seconds" }).click()
+  await expect.poll(async () => Number(await seek.getAttribute("aria-valuenow"))).toBe(at - 15)
+})
+
+test("in the app shell it stands on the bottom navigation, and the page is told of both", async ({ page }) => {
+  await open(page, "part=shell", 390, 780)
+  const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!
+  const player = await box("[data-part=player]")
+  const nav = await box("[data-lp-bottom-nav]")
+  expect(Math.abs(player.y + player.height - nav.y)).toBeLessThanOrEqual(1)
+  const covered = await page.evaluate(() => {
+    const el = [...document.querySelectorAll<HTMLElement>("*")].find((one) => one.style.getPropertyValue("--lp-shell-bottom"))
+    return Number.parseFloat(el?.style.getPropertyValue("--lp-shell-bottom") ?? "0")
+  })
+  expect(Math.abs(covered - player.height - nav.height)).toBeLessThanOrEqual(1)
+})
+
+const vol = (page: Page) => page.evaluate(() => (window as never as { player: { volume: { value: number } } }).player.volume.value)
+const set = (page: Page, name: string, value: unknown) => page.evaluate(([n, v]) => (window as never as { player: Record<string, (v: unknown) => void> }).player[n as string]!(v), [name, value] as const)
+const read = (page: Page, name: string) => page.evaluate((n) => (window as never as { player: Record<string, { value: unknown }> }).player[n]!.value, name)
+
+test("the volume pops up over its button, moves nothing, and survives the way to it", async ({ page }) => {
+  await open(page, "part=looks")
+  await set(page, "setVolume", 0.5)
+  const row = page.getByTestId("popover")
+  const places = () => row.locator("button").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)))
+  const before = await places()
+  const button = row.locator("[data-action=volume] button")
+  await button.hover()
+  const panel = page.getByRole("dialog", { name: "Volume" })
+  await expect(panel).toBeVisible()
+  expect(await places()).toEqual(before)
+  const slider = panel.getByRole("slider")
+  const box = (await slider.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 6, { steps: 12 })
+  await page.waitForTimeout(400)
+  await expect(panel).toBeVisible()
+  await page.mouse.down()
+  await page.mouse.move(box.x + 300, box.y + 9, { steps: 6 })
+  await page.waitForTimeout(400)
+  await expect(panel).toBeVisible()
+  expect(await vol(page)).toBeGreaterThan(0.95)
+  await page.mouse.up()
+  await page.keyboard.press("Escape")
+  await expect(panel).toHaveCount(0)
+  await page.mouse.move(5, 5)
+  await button.click()
+  expect(await read(page, "muted")).toBe(true)
+})
+
+test("the wheel turns the volume 5% a notch and 1% with Shift, and the page keeps a roll of its own", async ({ page }) => {
+  await open(page, "part=looks", 1280, 400)
+  await set(page, "setVolume", 0.5)
+  await page.getByTestId("row").locator("[data-action=volume] button").hover()
+  await page.mouse.wheel(0, -100)
+  await expect.poll(() => vol(page)).toBeCloseTo(0.55)
+  await page.keyboard.down("Shift")
+  await page.mouse.wheel(0, 100)
+  await page.keyboard.up("Shift")
+  await expect.poll(() => vol(page)).toBeCloseTo(0.54)
+  await page.waitForTimeout(300)
+  // A roll that began on the page scrolls the controls under the pointer: they do not turn.
+  const button = page.getByTestId("row").locator("[data-action=volume] button")
+  const roll = (gap: number) => button.evaluate(async (el, gap) => {
+    const turn = (at: Element) => at.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true, view: window }))
+    turn(document.body)
+    await new Promise((done) => setTimeout(done, gap))
+    turn(el)
+  }, gap)
+  await roll(60)
+  await page.waitForTimeout(150)
+  expect(await vol(page)).toBeCloseTo(0.54)
+  await page.waitForTimeout(300)
+  // A pause between them, and it is a roll of the button's own.
+  await roll(400)
+  await expect.poll(() => vol(page)).toBeCloseTo(0.59)
+})
+
+test("a video takes the volume popup too: nothing in its controls moves", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=video-player&volume=popover")
+  const player = page.locator("[data-lp-video-player]").first()
+  await player.hover()
+  const mute = player.getByRole("button", { name: "Mute" })
+  await expect(mute).toBeEnabled()
+  const widths = () => player.locator("button").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)))
+  const before = await widths()
+  await mute.hover()
+  const slider = page.getByRole("dialog", { name: "Volume" }).getByRole("slider")
+  await expect(slider).toBeVisible()
+  expect(await widths()).toEqual(before)
+  await slider.focus()
+  await page.keyboard.press("ArrowDown")
+  expect(await player.locator("video").evaluate((el: HTMLVideoElement) => el.volume)).toBeLessThan(1)
+})
+
+test("the keyboard opens the volume, the arrows turn it, a menu sets it", async ({ page }) => {
+  await open(page, "part=looks")
+  await set(page, "setVolume", 0.5)
+  const button = page.getByTestId("popover").locator("[data-action=volume] button")
+  await page.getByTestId("popover").getByRole("button", { name: "Shuffle" }).focus()
+  await page.keyboard.press("Tab")
+  await expect(button).toBeFocused()
+  await expect(page.getByRole("dialog", { name: "Volume" })).toBeVisible()
+  await page.keyboard.press("ArrowUp")
+  expect(await vol(page)).toBeCloseTo(0.55)
+  await page.getByTestId("button").locator("[data-action=volume] button").click({ button: "right" })
+  await page.getByRole("menuitemradio", { name: "25%" }).or(page.getByRole("menuitem", { name: "25%" })).click()
+  expect(await vol(page)).toBeCloseTo(0.25)
+})
+
+test("the speed, repeat, queue and lyrics have their looks too", async ({ page }) => {
+  await open(page, "part=looks")
+  const row = page.getByTestId("others")
+  await row.locator("[data-action=rate]").first().click()
+  expect(await read(page, "rate")).toBe(1.25)
+  await row.locator("[data-action=queue]").click()
+  await expect(page.getByRole("dialog", { name: "Queue" }).locator("[data-lp-track-list]")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await row.locator("[data-action=lyrics]").click()
+  await expect(page.getByRole("dialog", { name: "Lyrics" }).locator("[data-lp-lyrics]")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await page.getByTestId("rows").getByRole("radio", { name: "1.5×" }).or(page.getByTestId("rows").getByRole("button", { name: "1.5×" })).click()
+  expect(await read(page, "rate")).toBe(1.5)
+})
+
+/* Every slot of the document's table: it takes its part's place, what it is given is alive, and its actions work. */
+const FULL = { controls: ["play"], tools: ["volume", "rate", "queue", "lyrics", "chapters"] }
+const SLOTS: [of: string, slot: string, props?: object, scene?: string][] = [
+  ...["wide", "start", "end", "cover", "cover-art", "title", "title-lines", "seek", "seek-rail", "actions"].map((one) => ["bar", one] as [string, string]),
+  ["bar", "notice", {}, "offline"], ["bar", "live", {}, "playing&radio"], ["full", "live", FULL, "playing&radio"], ["full", "notice", FULL, "offline"],
+  ...["previous", "play", "next", "shuffle", "repeat"].flatMap((one) => [["bar", one], ["bar", `${one}-icon`]] as [string, string][]),
+  ...["rate", "volume", "lyrics", "queue", "chapters"].flatMap((one) => [["bar", one, { tools: [one] }], ["bar", `${one}-icon`, { tools: [one] }]] as [string, string, object][]),
+  ...["default", "background", "top", "cover", "cover-art", "title", "title-lines", "actions", "seek", "seek-rail", "play", "volume-icon"].map((one) => ["full", one, FULL] as [string, string, object]),
+  ["full", "pane", { ...FULL, view: "queue" }], ["full", "queue-panel", { ...FULL, view: "queue" }], ["full", "lyrics-panel", { ...FULL, view: "lyrics" }], ["full", "chapters-panel", { ...FULL, view: "chapters" }],
+  ...["row", "leading", "title", "trailing"].map((one) => ["list", one] as [string, string]),
+  ["list", "playing", { queue: true }], ["list", "loading", { loading: true }], ["list", "empty", { queue: true }, "empty"],
+  ["lyrics", "line"], ["lyrics", "empty", { lyrics: "" }],
+  ["chapters", "chapter", { chapters: [{ title: "One", start: 0 }] }], ["chapters", "trailing", { chapters: [{ title: "One", start: 0 }] }], ["chapters", "empty", { chapters: [] }],
+  ["cover", "fallback"],
+]
+for (const [name, some] of [["the bar's regions", SLOTS.filter(([of], i) => of === "bar" && i < 22)], ["the bar's buttons", SLOTS.filter(([of], i) => of === "bar" && i >= 22)], ["the full view", SLOTS.filter(([of]) => of === "full")], ["the lists", SLOTS.filter(([of]) => of !== "bar" && of !== "full")]] as const)
+test(`each slot takes its part's place with live data: ${name}`, async ({ page }) => {
+  test.setTimeout(240_000)
+  for (const [of, slot, props = {}, scene = "paused"] of some) {
+    await open(page, `part=slot&of=${of}&slot=${slot}&scene=${scene}&props=${encodeURIComponent(JSON.stringify(props))}`)
+    const mine = page.getByTestId("mine").locator("visible=true").first()
+    await expect.soft(mine, `${of} #${slot}`).toBeVisible({ timeout: 4000 })
+    if (["bar", "full"].includes(of) && (await mine.count())) {
+      await set(page, "setVolume", 0.42)
+      await expect.soft(mine, `${of} #${slot} is alive`).toContainText("42", { timeout: 2000 })
+      await mine.evaluate((el) => (el as HTMLElement).click())
+      await expect.soft.poll(() => vol(page), { message: `${of} #${slot} acts`, timeout: 2000 }).toBeCloseTo(0.25)
+    }
+  }
+})
+test("the mini player and the way back to the current line are slots too", async ({ page }) => {
+  await open(page, "part=slot&of=bar&slot=narrow", 390, 780)
+  await expect(page.getByTestId("mine").locator("visible=true")).toContainText("Paper Moons")
+  await open(page, "part=slot&of=lyrics&slot=return&scene=playing", 390, 420)
+  await expect(page.getByTestId("mine")).toHaveCount(0)
+  await page.locator("[data-lp-lyrics]").hover()
+  await page.mouse.wheel(0, 200)
+  await expect(page.getByTestId("mine")).toBeVisible()
+})
+test("a popup's own content comes with its opening and closing", async ({ page }) => {
+  for (const item of ["volume", "rate", "queue"]) {
+    await open(page, `part=slot&of=bar&slot=${item}-panel&props=${encodeURIComponent(JSON.stringify({ tools: [item] }))}`)
+    const button = page.locator(`[data-action=${item}]`).locator("visible=true").first()
+    if (item === "volume") await button.locator("button").hover()
+    else await button.click()
+    await expect(page.getByRole("dialog").getByTestId("mine")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.getByTestId("mine")).toHaveCount(0)
+  }
+})
+
+test("keys: with the focus inside always, by place on another layout, replaced and added to", async ({ page }) => {
+  await open(page, "part=bar&mykeys")
+  await set(page, "setVolume", 0.5)
+  // The focus is outside and nobody asked for keys everywhere.
+  await page.getByRole("button", { name: "Before" }).focus()
+  await page.keyboard.press("s")
+  expect(await read(page, "shuffle")).toBe(false)
+  const play = bar(page).getByRole("button", { name: "Play", exact: true }).locator("visible=true")
+  await play.focus()
+  await page.keyboard.press("s")
+  expect(await read(page, "shuffle")).toBe(true)
+  await page.keyboard.press("m")
+  expect(await read(page, "muted")).toBe(false)
+  await page.keyboard.press("h")
+  await expect(page.getByTestId("shared")).toHaveText("liked")
+  await page.keyboard.press("ArrowUp")
+  expect(await vol(page)).toBeCloseTo(0.55)
+  // The S key of a Cyrillic layout.
+  await page.evaluate(() => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "\u0456", code: "KeyS", bubbles: true, cancelable: true })))
+  expect(await read(page, "shuffle")).toBe(false)
+  await page.keyboard.press("5")
+  await expect.poll(async () => Math.round((((await read(page, "time")) as number) / ((await read(page, "duration")) as number)) * 10)).toBe(5)
+  await page.keyboard.press("?")
+  await expect(page.getByRole("dialog", { name: "Player keys" })).toBeVisible()
+})
+
+test("the list: arrows from row to row, Enter plays, Delete takes out, the wheel's button queues", async ({ page, browserName }) => {
+  await open(page, `part=slot&of=list&slot=none&props=${encodeURIComponent(JSON.stringify({ queue: true }))}`)
+  const row = (i: number) => page.locator(`li[data-track-index="${i}"]`)
+  await row(0).locator("button, [tabindex='0']").first().focus()
+  await page.keyboard.press("ArrowDown")
+  await expect.poll(() => row(1).evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  const count = ((await read(page, "entries")) as unknown[]).length
+  await page.keyboard.press("Delete")
+  expect(((await read(page, "entries")) as unknown[]).length).toBe(count - 1)
+  await expect.poll(() => row(1).evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  // The list begins with the current track: its second row is the next one.
+  const next = ((await read(page, "index")) as number) + 1
+  await page.keyboard.press("Enter")
+  await expect.poll(() => read(page, "index")).toBe(next)
+  if (browserName === "webkit") return
+  await open(page, "part=bar")
+  const had = ((await read(page, "entries")) as unknown[]).length
+  await page.locator("li[data-track-index='2']").click({ button: "middle" })
+  await expect.poll(async () => ((await read(page, "entries")) as unknown[]).length).toBe(had + 1)
+})
+
+test("a right click: each part its own menu, the app's changes, the browser's for fields and Shift", async ({ page }) => {
+  await open(page, "part=bar")
+  const item = (name: string) => page.getByRole("menu").first().getByText(name, { exact: true })
+  await bar(page).getByRole("button", { name: "Next track" }).locator("visible=true").click({ button: "right" })
+  await expect(item("Sleep timer")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await bar(page).getByRole("button", { name: "Open player" }).locator("visible=true").click({ button: "right" })
+  await expect(item("Remove from queue")).toBeVisible()
+  await page.keyboard.press("Escape")
+  const seek = bar(page).getByRole("slider", { name: "Seek" }).locator("visible=true")
+  await seek.click({ button: "right" })
+  await expect(page.getByRole("menu").getByText(/^Go to \d/)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menu")).toHaveCount(0)
+  await seek.click({ button: "right", modifiers: ["Shift"] })
+  await page.waitForTimeout(200)
+  await expect(page.getByRole("menu")).toHaveCount(0)
+  await open(page, "part=bar&menu")
+  await bar(page).getByRole("slider", { name: "Seek" }).locator("visible=true").click({ button: "right" })
+  await expect(item("Mine")).toBeVisible()
+})
+
+test("nothing in the player moves its neighbours: hover, press, a new speed, an error", async ({ page }) => {
+  await open(page, "part=bar")
+  const places = () => bar(page).locator("button, [role=slider]").locator("visible=true").evaluateAll((all) => all.map((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width)].join() }))
+  const before = await places()
+  for (const button of await bar(page).locator("button").locator("visible=true").all()) {
+    await button.hover()
+    expect(await places()).toEqual(before)
+  }
+  await page.mouse.move(5, 5)
+  await set(page, "setMuted", true)
+  await set(page, "setRepeat", "one")
+  await set(page, "seek", 9)
+  await page.waitForTimeout(400)
+  expect(await places()).toEqual(before)
+})
+
+test("the screen turns while the player opens: it lands whole", async ({ page }) => {
+  await open(page, "part=bar", 390, 780)
+  await bar(page).getByRole("button", { name: "Open player" }).click()
+  await page.waitForTimeout(100)
+  await page.setViewportSize({ width: 780, height: 390 })
+  await page.waitForTimeout(900)
+  const box = await sheet(page).evaluate((el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height, getComputedStyle(el).transform].join() })
+  expect(box).toBe("0,0,780,390,none")
+})
+
+test("reduced motion: the view is there at once, in the dark and right to left", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" })
+  await open(page, "part=bar&dir=rtl", 360, 740)
+  await bar(page).getByRole("button", { name: "Open player" }).click()
+  await expect(sheet(page)).toBeVisible()
+  expect(await sheet(page).evaluate((el) => el.getBoundingClientRect().top)).toBe(0)
+  const seek = sheet(page).getByRole("slider", { name: "Seek" })
+  const at = Number(await seek.getAttribute("aria-valuenow"))
+  await seek.focus()
+  // Right to left, the left arrow goes on.
+  await page.keyboard.press("ArrowLeft")
+  await expect.poll(async () => Number(await seek.getAttribute("aria-valuenow"))).toBe(at + 5)
+})
+
+test("text at 200% on a phone, upright and on its side, and in a narrow column of a wide window", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [844, 390], [1440, 900]] as const) {
+    await open(page, "part=full&view=cover", width, height)
+    await page.addStyleTag({ content: `html { font-size: 200% } ${width === 1440 ? "#app { width: 420px }" : ""}` })
+    await page.waitForTimeout(400)
+    const cut = await page.evaluate(() => [...document.querySelectorAll("[data-lp-now-playing] [data-part=deck] button")].filter((el) => { const b = el.getBoundingClientRect(); const r = document.querySelector("[data-lp-now-playing]")!.getBoundingClientRect(); return b.left < r.left - 1 || b.right > r.right + 1 || (b.bottom > r.bottom + 1 && innerHeight > 400) }).map((el) => el.getAttribute("aria-label")))
+    expect.soft(cut, `${width}x${height}`).toEqual([])
+  }
+})
+
+const SIZES = [
+  [300, 400], [320, 568], [360, 740], [390, 844], [430, 932], [600, 960], [640, 360], [768, 1024], [844, 390], [1024, 768], [1440, 900], [1920, 940], [2560, 1300],
+] as const
+for (const view of ["cover", "queue", "lyrics"]) {
+  test(`the full view (${view}) shows every control at every size, with nothing cut or overlapping`, async ({ page }) => {
+    await open(page, `part=full&view=${view}`)
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(550)
+      const seen = await page.evaluate(() => {
+        const root = document.querySelector("[data-lp-now-playing]")!
+        const box = root.getBoundingClientRect()
+        const out: string[] = []
+        for (const el of root.querySelectorAll<HTMLElement>("[data-part=deck] button, [data-part=deck] [role=slider], .lp-now-art, .lp-now-title")) {
+          const b = el.getBoundingClientRect()
+          // A little window gives the cover and the title up for the list.
+          if (!b.width && !el.closest("[data-part=deck]") && innerHeight < 480 && root.querySelector("[data-open]")) continue
+          if (!b.width || b.left < box.left - 1 || b.right > box.right + 1 || b.top < box.top - 1 || b.bottom > box.bottom + 1) out.push(`${el.className.slice(0, 30)} ${el.getAttribute("aria-label")} ${[b.left, b.top, b.right, b.bottom].map(Math.round)}`)
+        }
+        const areas = [".lp-now-art", ".lp-now-title", ".lp-now-pane", ".lp-now-deck"].flatMap((sel) => { const el = root.querySelector(sel); return el ? [[sel, el.getBoundingClientRect()] as const] : [] })
+        areas.forEach(([a, x], i) => areas.slice(i + 1).forEach(([b, y]) => {
+          if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) out.push(`${a} over ${b}`)
+        }))
+        const pane = root.querySelector(".lp-now-pane")?.getBoundingClientRect()
+        if (pane && pane.height < 60) out.push(`pane ${Math.round(pane.height)}px`)
+        const art = root.querySelector(".lp-now-art")!.getBoundingClientRect()
+        if (art.width && art.width < 48) out.push(`art ${Math.round(art.width)}px`)
+        return out
+      })
+      expect.soft(seen, `${width}x${height}`).toEqual([])
+      expect.soft(await fits(page), `${width}x${height} scrolls sideways`).toBe(true)
+    }
+  })
+}
+
+for (const dir of ["ltr", "rtl"]) {
+  test(`the bar fits every width (${dir}), its cover and controls apart`, async ({ page }) => {
+    await open(page, `part=bar&dir=${dir}&scene=error`)
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(80)
+      expect.soft(await fits(page), `${width}`).toBe(true)
+      await expect.soft(bar(page).getByRole("button", { name: "Try again" }).locator("visible=true"), `${width}`).toHaveCount(1)
+    }
+  })
+}
+
+for (const [part, width] of [["bar", 1280], ["bar", 390], ["full&view=queue", 1280], ["full&view=lyrics", 390], ["podcast", 390], ["list", 390]] as const) {
+  test(`axe finds nothing wrong: ${part} at ${width}`, async ({ page }) => {
+    await open(page, `part=${part}`, width, 800)
+    await page.waitForTimeout(500)
+    const { violations } = await new AxeBuilder({ page }).include("#app").disableRules(["region", "landmark-one-main", "page-has-heading-one"]).analyze()
+    expect(violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.html.slice(0, 140)).join(" | ")}`)).toEqual([])
+  })
+}
+
+test("a player kept in data() or in reactive() works in every component", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await open(page, "part=kept")
+  for (const home of ["data", "reactive"]) {
+    const side = page.getByTestId(home)
+    await expect(side.locator("[data-lp-track-list] [role=listitem], [data-lp-track-list] li").first()).toBeVisible()
+    await expect(side.locator("[data-lp-lyrics]").first()).toBeVisible()
+    await side.getByRole("button", { name: "Next", exact: true }).first().click()
+    await expect(side.locator("[data-lp-player-bar]")).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})
+
+const PAGES = ["component/now-playing", "component/player-bar", "component/player-controls", "component/player-seek", "component/player-button", "component/player-volume", "component/track-list", "component/lyrics", "component/chapter-list", "component/cover", "page/music"]
+test("no page of the preview's music section shows an error in place of its example", async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`))
+  for (const at of PAGES) {
+    await page.goto(`/${at}`)
+    await expect(page.locator("[data-lp-player-bar], [data-lp-now-playing], [data-lp-player-seek], [data-lp-player-volume], [data-lp-track-list], [data-lp-lyrics], [data-lp-chapter-list], [data-lp-cover], [data-action]").first()).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator(".text-danger.font-mono"), at).toHaveCount(0)
+  }
+  expect(errors).toEqual([])
+})

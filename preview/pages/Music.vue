@@ -4,17 +4,19 @@
  * in, side by side, on players that make no sound.
  */
 import { computed, onBeforeUnmount, ref } from "vue"
-import { LpBottomNav, LpButton, LpCard, LpCover, LpIcon, LpNowPlaying, LpPlayerBar, LpSegmented, LpTrackList, useAudioPlayer, type AudioPlayer, type PlayerTrack } from "../../src"
-import { ALBUM, RADIO, soundOf } from "../playground/support/music"
+import { LpBottomNav, LpButton, LpCover, LpIcon, LpNowPlaying, LpPlayerBar, LpSegmented, LpTrackList, useAudioPlayer, useToast, type AudioPlayer, type PlayerTrack } from "../../src"
+import { ALBUM, EPISODE, like, liked, RADIO, soundOf } from "../playground/support/music"
 import { staged, type Scene } from "../playground/support/music-stage"
+import Depths from "./music/Depths.vue"
+import Podcast from "./music/Podcast.vue"
+import Stage from "./music/Stage.vue"
+import Widget from "./music/Widget.vue"
 
 const player = useAudioPlayer({ resolve: soundOf })
 const tracks = ref<PlayerTrack[]>([...ALBUM])
 const long = Array.from({ length: 2000 }, (_, i) => ({ ...ALBUM[i % 4 === 3 ? 5 : i % 4]!, id: `${ALBUM[i % 4 === 3 ? 5 : i % 4]!.id}-${i}` }))
 const LISTS = { playlist: tracks, long: ref(long), loading: ref([]) }
 const which = ref<keyof typeof LISTS>("playlist")
-const liked = ref(new Set<string>(["harbour"]))
-const like = (id?: string) => id && (liked.value.has(id) ? liked.value.delete(id) : liked.value.add(id))
 
 const made: AudioPlayer[] = []
 const hold = (scene: Scene, list?: readonly PlayerTrack[], at?: number, start?: number) => {
@@ -48,6 +50,11 @@ const PHONES = computed(() => [
   { name: "No cover, no lyrics", player: noWords, view: "lyrics" as const },
   { name: "Nothing chosen", player: nothing, view: "queue" as const },
 ])
+const widget = hold("paused", ALBUM, 41)
+const podcast = hold("paused", [EPISODE, ...ALBUM.slice(0, 2)], 764)
+const depths = hold("paused", ALBUM, 38)
+const stage = hold("paused", ALBUM, 38)
+const toast = useToast()
 const NAV = [
   { id: "home", label: "Home", icon: "lucide:house" },
   { id: "search", label: "Search", icon: "lucide:search" },
@@ -68,27 +75,43 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
         <h2 class="text-lg font-semibold text-ink">Tracks</h2>
         <LpSegmented v-model="which" size="sm" :options="[{ value: 'playlist', label: 'Playlist' }, { value: 'long', label: '2,000 tracks' }, { value: 'loading', label: 'Loading' }]" />
       </div>
-      <LpCard class="p-2 sm:p-2">
         <LpTrackList v-if="which === 'playlist'" :tracks="tracks">
           <template #trailing="{ track }">
             <LpButton variant="muted" size="sm" square :class="['relative z-1 pointer-coarse:size-11 max-sm:hidden', liked.has(track.id) ? 'text-brand [&_path]:fill-current' : '']" :aria-pressed="liked.has(track.id)" :aria-label="`Like ${track.title}`" @click="like(track.id)"><LpIcon name="lucide:heart" :size="15" /></LpButton>
           </template>
         </LpTrackList>
         <LpTrackList v-else :tracks="LISTS[which].value" :loading="which === 'loading'" numbered />
-      </LpCard>
+    </section>
+
+    <section class="flex flex-col gap-6" data-shot="own">
+      <div class="flex max-w-2xl flex-col gap-1">
+        <h2 class="text-lg font-semibold text-ink">Other players from the same parts</h2>
+        <p class="text-muted">Only the public components, their lists, slots and classes: a corner widget, a podcast with chapters, a screen for a room.</p>
+      </div>
+      <Widget :player="widget" />
+      <div class="h-[44rem]"><Podcast :player="podcast" @share="toast.info('Shared')" /></div>
+      <div class="h-[40rem]"><Stage :player="stage" /></div>
+    </section>
+
+    <section class="flex flex-col gap-6" data-shot="depths">
+      <div class="flex max-w-2xl flex-col gap-1">
+        <h2 class="text-lg font-semibold text-ink">Every part changes at three depths</h2>
+        <p class="text-muted">The volume here; the speed, repeat, seek bar, title, cover, queue and lyrics go the same way, with the same data.</p>
+      </div>
+      <Depths :player="depths" />
     </section>
 
     <section class="flex flex-col gap-5" data-shot="bars">
       <h2 class="text-lg font-semibold text-ink">The bar in each state</h2>
       <div v-for="bar in BARS" :key="bar.name" class="flex flex-col gap-1.5">
         <p class="text-sm text-muted">{{ bar.name }}</p>
-        <LpPlayerBar :player="bar.player" always position="static" class="overflow-hidden rounded-card border border-line" />
+        <LpPlayerBar :player="bar.player" always position="static" class="rounded-card shadow-none" />
       </div>
     </section>
 
     <section class="flex flex-col gap-4 max-sm:hidden" data-shot="wide">
       <h2 class="text-lg font-semibold text-ink">Full view, wide</h2>
-      <div class="h-[44rem] overflow-hidden rounded-card border border-line"><LpNowPlaying :player="full" view="lyrics" source="Small Hours" /></div>
+      <div class="h-[44rem]"><LpNowPlaying :player="full" view="lyrics" source="Small Hours" /></div>
     </section>
 
     <section class="flex flex-col gap-4" data-shot="phones">
@@ -96,11 +119,11 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
       <div class="grid justify-items-center gap-8 md:grid-cols-2 lg:grid-cols-3">
         <figure v-for="phone in PHONES" :key="phone.name" class="flex w-full max-w-[24.375rem] flex-col gap-2">
           <figcaption class="text-sm text-muted">{{ phone.name }}</figcaption>
-          <div class="h-[46rem] overflow-hidden rounded-card border border-line"><LpNowPlaying :player="phone.player" :view="phone.view" closable /></div>
+          <div class="h-[46rem]"><LpNowPlaying :player="phone.player" :view="phone.view" closable /></div>
         </figure>
         <figure class="flex w-full max-w-[24.375rem] flex-col gap-2">
           <figcaption class="text-sm text-muted">Mini player over the navigation</figcaption>
-          <div class="flex flex-col overflow-hidden rounded-card border border-line">
+          <div class="flex flex-col">
             <LpPlayerBar :player="cover" position="static" />
             <LpBottomNav :items="NAV" model-value="library" class="static" />
           </div>
@@ -116,11 +139,6 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
       </div>
     </section>
 
-    <LpPlayerBar class="-mx-4 w-auto md:-mx-6">
-      <template #actions="{ track }">
-        <LpButton variant="muted" square :class="['size-11 rounded-pill', track && liked.has(track.id) ? 'text-brand [&_path]:fill-current' : '']" :aria-pressed="!!track && liked.has(track.id)" aria-label="Like" @click="like(track?.id)"><LpIcon name="lucide:heart" :size="18" /></LpButton>
-      </template>
-    </LpPlayerBar>
     <span class="sr-only">{{ player.status.value }}</span>
   </div>
 </template>
