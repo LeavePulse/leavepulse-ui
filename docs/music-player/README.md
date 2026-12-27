@@ -276,6 +276,8 @@ Checked by `tests/browser/player.pw.ts`, the riskiest pairs rather than every on
 - **Touch is told by the input, not the width**: targets grow wherever any coarse pointer exists, and a laptop with
   both keeps its hover and its grips.
 - **A low box puts the cover beside the controls**; a phone on its side and a small window never scroll.
+- **The cover gives way only where it has to.** With the words, the queue or the chapters open it stays large at the left, over the seek bar,
+  wherever the box has the width for both; it goes into the corner in a narrow box and on a phone on its side.
 - **Keys outside the player are asked for**, because Space belongs to the page. They keep out of fields and dialogs, leave a focused
   control its own keys, work on other layouts and appear in the key reference.
 - **A track that was passed over is named for five seconds** in the line under the title.
