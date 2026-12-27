@@ -68,7 +68,7 @@ const motion = computed(() => {
 <template>
   <LpShift :axis="axis" :disabled="disabled" :class="ui.root" data-lp-swap data-part="root">
     <Transition
-      mode="out-in"
+      :mode="disabled ? undefined : 'out-in'"
       :css="!disabled"
       :enter-active-class="motion.enterActive"
       :enter-from-class="motion.enterFrom"

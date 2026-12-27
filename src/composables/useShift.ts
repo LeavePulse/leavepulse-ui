@@ -90,6 +90,34 @@ function firstRead(win: Window, pass: FirstRead): () => void {
   return () => batch.delete(pass)
 }
 
+/*
+ * What is scrolled away from its start in each document, the page first of
+ * all. Kept from scroll events so that a box can tell at no cost whether it
+ * has anything to hold (reading `scrollTop` would lay the page out).
+ */
+const scrolledIn = new WeakMap<Document, Set<Element>>()
+
+function trackScrolled(doc: Document): Set<Element> {
+  let set = scrolledIn.get(doc)
+  if (set) return set
+  const nodes = (set = new Set<Element>())
+  scrolledIn.set(doc, nodes)
+  if (doc.scrollingElement?.scrollTop) nodes.add(doc.scrollingElement)
+  doc.addEventListener("scroll", (event) => {
+    const node = isElement(event.target) ? event.target : doc.scrollingElement
+    if (!node) return
+    if (node.scrollTop) nodes.add(node)
+    else nodes.delete(node)
+  }, { capture: true, passive: true })
+  return nodes
+}
+
+function scrolledAround(node: Element): Element[] {
+  const nodes = trackScrolled(node.ownerDocument)
+  for (const up of nodes) if (!up.isConnected) nodes.delete(up)
+  return [...nodes].filter((up) => up !== node && up.contains(node))
+}
+
 /** Kept in step with the `duration-fast` token the transition utilities use. */
 const TWEEN_MS = 160
 
@@ -126,6 +154,9 @@ export function useShift(
   let laidOut = false
   /** True while a tween owns the size, so observers don't cancel it midway. */
   let inFlight = false
+  /** Set while an emptied box holds its size for the content that is on its way. */
+  let emptyTimer: ReturnType<typeof setTimeout> | undefined
+  let waited = false
   /** When the in-flight tween started, to tell a duplicate from a follow-up. */
   let tweenStart = 0
   /**
@@ -170,6 +201,15 @@ export function useShift(
   const wantsHeight = () => axisOf() !== "width"
   const wantsWidth = () => axisOf() !== "height"
 
+  /* The content reaches past the size the tween is heading for. */
+  function outgrown(node: HTMLElement): boolean {
+    const box = node.getBoundingClientRect()
+    return Array.from(node.children).some((child) => {
+      const r = child.getBoundingClientRect()
+      return (wantsHeight() && r.bottom - box.top > lastHeight + SUBPIXEL) || (wantsWidth() && r.width > lastWidth + SUBPIXEL)
+    })
+  }
+
   /*
    * The size is driven imperatively rather than through a style binding. By the
    * time replacement content is in the DOM the box has already reflowed to its
@@ -198,7 +238,10 @@ export function useShift(
      *   on to the new figure.
      */
     if (inFlight) {
-      if (performance.now() - tweenStart < RETARGET_AFTER_MS) return
+      // Content past the size being eased to is new, however soon it came: a
+      // section that drew itself a frame after it was mounted was dropped here,
+      // and the box went on to the size it had without it.
+      if (performance.now() - tweenStart < RETARGET_AFTER_MS && !outgrown(node)) return
       const live = node.getBoundingClientRect()
       lastHeight = Math.round(live.height)
       lastWidth = Math.round(live.width)
@@ -208,7 +251,21 @@ export function useShift(
     // already reflowed, so the element can only report where it is going.
     const fromHeight = lastHeight
     const fromWidth = lastWidth
+    /*
+     * What the box is scrolled inside of. New content shorter than the old one
+     * shortens the page as soon as anything lays it out, and the browser
+     * clamps the scroll position: the page jumped to its new end, or its top,
+     * while the box was only starting to ease. So the box is held at its old
+     * size while the positions are read, and they are put back once it is
+     * pinned; the page then follows the easing edge.
+     */
+    const around = scrolledAround(node)
+    if (around.length && !inFlight) {
+      if (wantsHeight() && fromHeight) node.style.height = `${fromHeight}px`
+      if (wantsWidth() && fromWidth) node.style.width = `${fromWidth}px`
+    }
     const tops = readScroll()
+    for (const up of around) tops.set(up, up.scrollTop)
 
     // Measured where the box will settle: free of the pinned size, but with
     // its `max-*` in place. The target used to be read with the cap lifted
@@ -220,6 +277,22 @@ export function useShift(
     if (wantsWidth()) node.style.width = ""
     const toHeight = wantsHeight() ? node.offsetHeight : 0
     const toWidth = wantsWidth() ? node.offsetWidth : 0
+    /*
+     * A box whose new content is mounted but has no height yet (it draws
+     * itself in the next frame, or once its data is read) keeps its size for a
+     * moment instead of folding to nothing and taking the page along.
+     */
+    clearTimeout(emptyTimer)
+    if (wantsHeight() && !inFlight && !waited && fromHeight > SUBPIXEL && toHeight <= SUBPIXEL && node.childElementCount && node.getClientRects().length) {
+      node.style.height = `${fromHeight}px`
+      restoreScroll(tops)
+      emptyTimer = setTimeout(() => {
+        waited = true
+        retune()
+        waited = false
+      }, RETARGET_AFTER_MS)
+      return
+    }
     restoreScroll(tops)
     lastHeight = toHeight
     lastWidth = toWidth
@@ -298,6 +371,7 @@ export function useShift(
     cancelFirstRead?.()
     cancelFirstRead = undefined
     clearTimeout(settleTimer)
+    clearTimeout(emptyTimer)
     tweening.value = false
     resizing.value = false
     lastHeight = 0
@@ -314,6 +388,7 @@ export function useShift(
       teardown()
       if (!enabled || !node) return
 
+      trackScrolled(node.ownerDocument)
       scrollHost = node
       node.addEventListener("scroll", rememberScroll, { capture: true, passive: true })
       // The size a first `retune` eases from, read in the next frame together
