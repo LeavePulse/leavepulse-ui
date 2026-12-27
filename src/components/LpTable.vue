@@ -2783,7 +2783,7 @@ usePaletteCommands(() => {
                    a wrapped line is clipped off (the inner row starts one
                    separator to the left of the clip box). -->
               <div v-if="lineColumns.length" class="lp-line min-w-0 overflow-hidden text-xs text-muted">
-                <div class="lp-line-row flex flex-wrap items-center gap-y-0.5">
+                <div class="lp-line-row flex flex-wrap items-baseline gap-y-0.5">
                   <template v-for="col in lineColumns" :key="col.key">
                   <span v-if="lineMode(col, entry.row) !== false" class="lp-line-field min-w-0 truncate" :title="col.label">
                     <span v-if="lineMode(col, entry.row) === 'label'" class="lp-line-label">{{ `${col.label} ` }}</span>
@@ -2862,6 +2862,16 @@ usePaletteCommands(() => {
   text-align: center;
 }
 
+/* A cell drawn as two lines of text (a name over a team) reads as one fact
+   here: "Anya, Infrastructure". Only plain texts are joined; a cell with
+   anything else in it keeps its own layout, on the line's baseline. */
+.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty))),
+.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty)) > *) {
+  display: inline;
+}
+.lp-line-value :deep(> :is(.flex-col, div:has(> :is(div, p))):not(:has(> * > *, > :empty)) > :not(:last-child))::after {
+  content: ", ";
+}
 .lp-line-field:has(> .lp-line-value:empty) {
   display: none;
 }
