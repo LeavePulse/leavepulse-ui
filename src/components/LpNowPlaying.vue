@@ -45,8 +45,9 @@ import LpPlayerSeek from "./LpPlayerSeek.vue"
 import { usePlayerWheel, volumeSteps } from "../composables/usePlayerWheel"
 import { currentItems, playerItems, titleOf, type MenuContext } from "./playerMenus"
 import PlayerPane from "./PlayerPane.vue"
-import { playerScope, providePlace, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel, type TitlePart } from "./playerParts"
+import { playerScope, providePlace, usePlace, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel, type TitlePart } from "./playerParts"
 import PlayerTitle from "./PlayerTitle.vue"
+import { usePlayerUndo, type PlayerUndo } from "./playerUndo"
 import { PLAYER_LABELS, playerOf, usePlayerNotice, type PlayerLabels } from "./playerProp"
 import { FADE } from "./videoMotion"
 
@@ -74,6 +75,10 @@ const props = withDefaults(
     menus?: PlayerMenus
     /** What the wheel does over its parts: false for nothing, or your own. */
     wheel?: PlayerWheel
+    /** What a removal from the queue offers: a toast with Undo and Ctrl+Z (default), nothing (false), or your own way to say it. */
+    undo?: PlayerUndo
+    /** The screen stays on while the words are open and the music plays (default true). */
+    keepAwake?: boolean
     labels?: Partial<PlayerLabels>
     /** Classes for the parts: root, top (the line at the top), playingFrom (its words), close (its button), body (the grid under it), cover, header (the title and the actions), title, artist, notice (what the player says in the artist's place), live (the mark of a stream), pane (queue, lyrics, chapters), heading (over the queue and the chapters), deck (seek bar and buttons), tools (the row under the transport). */
     ui?: UiOverrides<NowPlayingPart>
@@ -86,6 +91,8 @@ const props = withDefaults(
     keys: undefined,
     menus: undefined,
     wheel: undefined,
+    undo: undefined,
+    keepAwake: undefined,
   },
 )
 const view = defineModel<NowPlayingView>("view", { default: "cover" })
@@ -131,7 +138,8 @@ const scope = playerScope(player, {
   close: () => emit("close"),
 })
 const { copy } = useClipboard()
-const context = computed<MenuContext>(() => ({ player, text: text.value, keys: keys.value, show, copy: (words) => void copy(words, { toast: text.value.copied, errorToast: text.value.copyFailed }) }))
+const taking = usePlayerUndo(player, () => text.value, () => props.undo)
+const context = computed<MenuContext>(() => ({ player, taking, text: text.value, keys: keys.value, show, copy: (words) => void copy(words, { toast: text.value.copied, errorToast: text.value.copyFailed }) }))
 
 const rootEl = ref<HTMLElement | null>(null)
 const help = ref(false)
@@ -145,9 +153,13 @@ const keys = usePlayerHotkeys({
   keys: () => props.keys,
   onView: (to) => (to !== "full" ? show(to) : props.closable ? emit("close") : void (view.value = "cover")),
   onHelp: () => (help.value = helped.value = true),
+  get onUndo() {
+    return props.undo === false ? undefined : taking.undo
+  },
   labels: () => props.labels,
 })
-providePlace({ view, show, close: scope.close, keys, menus: computed(() => props.menus ?? {}), wheel: computed(() => props.wheel ?? {}) })
+const outer = usePlace()
+providePlace({ view, show, close: scope.close, keys, menus: computed(() => props.menus ?? {}), wheel: computed(() => props.wheel ?? {}), undo: computed(() => props.undo ?? outer?.undo?.value), keepAwake: computed(() => props.keepAwake ?? outer?.keepAwake?.value) })
 const mainMenu = useMenu("player", () => props.menus?.player, () => playerItems(context.value), scope, "menus")
 const trackMenu = useMenu("track", () => props.menus?.track, () => currentItems(context.value), scope, "menus")
 const onCoverWheel = usePlayerWheel("cover", scope, volumeSteps(player), () => props.wheel?.cover, false)

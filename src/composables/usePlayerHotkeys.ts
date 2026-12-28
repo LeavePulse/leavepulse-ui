@@ -22,7 +22,7 @@ import { useLabels } from "./useLpConfig"
  * plain up and down arrows stay the page's.
  */
 
-export type PlayerHotkey = MediaKey | "previous" | "next" | "shuffle" | "repeat" | "queue" | "lyrics" | "help"
+export type PlayerHotkey = MediaKey | "previous" | "next" | "shuffle" | "repeat" | "queue" | "lyrics" | "undo" | "help"
 
 /** A key of the app's own among the player's. */
 export interface PlayerKeyAction {
@@ -46,6 +46,8 @@ export const PLAYER_HOTKEYS: Record<PlayerHotkey, PlayerKey> = {
   repeat: "R",
   queue: "Q",
   lyrics: "T",
+  // The last removal from the queue; only with the focus in the player, wherever the other keys work.
+  undo: "Ctrl+Z",
   help: "?",
 }
 
@@ -62,6 +64,8 @@ export interface PlayerHotkeysOptions {
   onView?: (view: "lyrics" | "queue" | "full") => void
   /** The key that shows the list of keys. Without it the key is not bound. */
   onHelp?: () => void
+  /** The key that puts back what was taken out of the queue. The player's own `undo` when left out. */
+  onUndo?: () => unknown
   labels?: MaybeRefOrGetter<Partial<PlayerLabels> | undefined>
 }
 
@@ -82,7 +86,7 @@ export function usePlayerHotkeys(options: PlayerHotkeysOptions = {}): ComputedRe
   const keys = computed<PlayerKeyMap>(() => ({ ...PLAYER_HOTKEYS, ...toValue(options.keys) }))
 
   function when(event: KeyboardEvent): boolean {
-    if (event.defaultPrevented || !player.entries.value.length) return false
+    if (event.defaultPrevented || !(player.entries.value.length || player.undoable.value)) return false
     const target = event.target as Element | null
     // An open menu or dialog has the keyboard, but for the one the player stands in and what its own buttons opened.
     const layer = target?.closest?.(LAYERS)
@@ -92,6 +96,9 @@ export function usePlayerHotkeys(options: PlayerHotkeysOptions = {}): ComputedRe
     if (theirs && target?.closest?.(theirs)) return false
     return !/^Arrow(Up|Down)$/.test(event.key) || event.shiftKey || !!toValue(options.scope) || !!options.home?.()?.contains(target)
   }
+
+  /* The page has an undo of its own. */
+  const undoes = (event: KeyboardEvent) => when(event) && !!player.undoable.value && (!!toValue(options.scope) || !!options.home?.()?.contains(event.target as Node | null))
 
   const bindings = computed<HotkeyBinding[]>(() => {
     const t = text.value
@@ -113,13 +120,14 @@ export function usePlayerHotkeys(options: PlayerHotkeysOptions = {}): ComputedRe
       queue: [t.queue, view("queue")],
       lyrics: [t.lyrics, view("lyrics")],
       full: [t.open, view("full")],
+      undo: [t.undo, "onUndo" in options ? options.onUndo : player.undo],
       help: [t.keys, onHelp],
     }
-    const bind = (combo: string, label: string, run: () => void, repeat = false, shown = combo): HotkeyBinding => ({
+    const bind = (combo: string, label: string, run: () => void, repeat = false, shown = combo, only = when): HotkeyBinding => ({
       ...parseCombo(combo),
       repeat,
       help: { group: t.region, label, combo: shown },
-      when,
+      when: only,
       handler: run,
     })
     return Object.entries(keys.value).flatMap(([name, key]): HotkeyBinding[] => {
@@ -127,7 +135,7 @@ export function usePlayerHotkeys(options: PlayerHotkeysOptions = {}): ComputedRe
       if (name === "jump") return key ? Array.from({ length: 10 }, (_, tenth) => bind(String(tenth), t.jumpTo, () => player.seek((player.duration.value * tenth) / 10), false, "0-9")) : []
       const act = acts[name as keyof typeof acts]
       const run = act?.[1]
-      return run ? listOf(key).map((combo) => bind(combo, act[0], run, HELD.has(name))) : []
+      return run ? listOf(key).map((combo) => bind(combo, act[0], run, HELD.has(name), combo, name === "undo" ? undoes : when)) : []
     })
   })
   useHotkeys(() => bindings.value, { enabled: options.enabled, scope: options.scope })

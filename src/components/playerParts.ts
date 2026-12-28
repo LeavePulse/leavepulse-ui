@@ -4,6 +4,7 @@ import type { PlayerChapter, PlayerTrack, QueueEntry, RepeatMode } from "../comp
 import { appleModifierLabel } from "../composables/useHotkeys"
 import type { PlayerKeyMap } from "../composables/usePlayerHotkeys"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
+import type { PlayerUndo } from "./playerUndo"
 
 /** What can stand beside the cover; any other name is the app's own, drawn by its `pane` slot. */
 export type NowPlayingView = "cover" | "queue" | "lyrics" | "chapters" | (string & {})
@@ -159,6 +160,8 @@ export interface PlayerPlace {
   keys: ComputedRef<PlayerKeyMap>
   menus: ComputedRef<PlayerMenus>
   wheel: ComputedRef<PlayerWheel>
+  undo?: ComputedRef<PlayerUndo | undefined>
+  keepAwake?: ComputedRef<boolean | undefined>
 }
 const PLACE: InjectionKey<PlayerPlace> = Symbol("lp-player-place")
 export const providePlace = (place: PlayerPlace): void => provide(PLACE, place)

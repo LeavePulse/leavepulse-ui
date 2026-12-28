@@ -33,7 +33,7 @@ lyrics. Everything talks to one `useAudioPlayer()`, so no component needs wiring
 Internal: `playerQueue.ts` (pure queue logic), `lyrics.ts`, `lyricText.ts`, `lyricTtml.ts` (lyrics as data), `playerEngine.ts` (the sound), `PlayerGlyph`, `PlayerTitle`,
 `PlayingBars`, `PlayerSheet` (the full view growing out of the bar), `PlayerChoice` (the looks of the speed and repeat), `PlayerOpens`
 and `PlayerPane` (the queue, lyrics and chapters in a popup, a drawer or beside the cover),
-`playerParts.ts` (the scope every slot gets), `playerMenus.ts`, `usePlayerWheel.ts`, `playerProp.ts` (labels).
+`playerUndo.ts` (the offer to put a removal back), `playerParts.ts` (the scope every slot gets), `playerMenus.ts`, `usePlayerWheel.ts`, `playerProp.ts` (labels).
 
 ## What it shares with the rest of the kit
 
@@ -92,15 +92,30 @@ interface PlayerTrack {
 
 Options: `engine`, `resolve(track)` (signed or looked-up addresses), `remember` (true, or a storage name), `exclusive`
 (true: starting here pauses the other tabs), `mediaSession` (true), `rewindAfter` (3 s), `skipSeconds` (15 s, the back and
-forward buttons), `rememberQueue` (true or a storage name: the queue and the place come back, paused, on the next visit).
+forward buttons), `rememberQueue` (true or a storage name: the queue and the place come back, paused, on the next visit),
+`undoSeconds` (8; 0 is never), `resume` and `resumeStore` (see below).
+
+What is kept between visits, and by what:
+
+| Kept | Option | Default |
+| --- | --- | --- |
+| Volume, speed, shuffle, repeat | `remember` | on |
+| The queue, the current track and its place, for the next visit | `rememberQueue` | off |
+| Each recording's own place, whenever it is played again | `resume` | off |
+
+`resume` is `true`, a number (recordings at least so many seconds long) or a rule `(track) => boolean`. Heard to the end, or
+left within ten seconds of either end, a recording starts over. A place given by hand (`load(tracks, start, at)`) and the one
+`rememberQueue` brings back win. The last 200 places are kept in the kit's storage; `resumeStore: { get, set }` keeps
+them elsewhere, an account for example. Both may be async, `set(track, null)` forgets, and one that fails only means a start from
+the beginning.
 
 State (refs): `entries`, `index`, `entry`, `track`, `status`, `wantsPlay`, `time`, `duration`, `live`, `buffered`,
 `error`, `skipped`, `chapters`, `chapter`, `showsPause`, `hasNext`, `hasPrevious`, `volume`, `muted`, `rate`, `repeat`, `shuffle`,
-`sleep`.
+`sleep`, `undoable`.
 `status` is `idle | loading | playing | paused | blocked | offline | error`.
 
 Methods: `play(tracks?, start?)`, `load(tracks, start?, at?)`, `pause`, `toggle`, `next`, `previous`, `jump(key)`,
-`seek`, `seekBy`, `retry`, `add(tracks, "next" | "end")`, `remove(key)`, `move(key, to)`, `clear`, `setVolume`,
+`seek`, `seekBy`, `retry`, `add(tracks, "next" | "end")`, `remove(key)`, `move(key, to)`, `clear`, `undo`, `setVolume`,
 `setMuted`, `setRate`, `setRepeat`, `cycleRepeat`, `setShuffle`, `setSleep(minutes | "track" | null)`,
 `position()`, `destroy`. The sleep timer fades the sound out over its last eight seconds and leaves the volume setting alone.
 
@@ -114,10 +129,10 @@ All take `player`, `labels` and `ui` (classes per part) unless noted.
 
 | Component | Props | Events | Slots |
 | --- | --- | --- | --- |
-| `LpPlayerBar` | `controls`, `tools`, `mini` (lists of buttons), `full: "sheet" \| "none"`, `showEmpty`, `position`, `playingFrom`, `hotkeys`, `keys`, `menus`, `wheel`, `motion`, `v-model:expanded`, `v-model:view` | `open(view)` | see below |
-| `LpNowPlaying` | `controls`, `tools`, `closable`, `playingFrom`, `hotkeys`, `keys`, `menus`, `wheel`, `v-model:view` | `close` | see below |
-| `LpTrackList` | `tracks`, `queue`, `numbered`, `sortable`, `loading`, `menu`, `activate`, `middleClick`, `label` | `select`, `update:tracks`, `move` | see below |
-| `LpLyrics` | `lyrics`, `time` (without a player), `size`, `variant`, `estimateWords`, `offset`, `press`, `columns`, `voices`, `languages` (v-model), `menu` | `seek(seconds)` | see below |
+| `LpPlayerBar` | `controls`, `tools`, `mini` (lists of buttons), `full: "sheet" \| "none"`, `showEmpty`, `position`, `playingFrom`, `hotkeys`, `keys`, `menus`, `wheel`, `undo`, `keepAwake`, `motion`, `v-model:expanded`, `v-model:view` | `open(view)` | see below |
+| `LpNowPlaying` | `controls`, `tools`, `closable`, `playingFrom`, `hotkeys`, `keys`, `menus`, `wheel`, `undo`, `keepAwake`, `v-model:view` | `close` | see below |
+| `LpTrackList` | `tracks`, `queue`, `numbered`, `sortable`, `grip: "start" \| "end"`, `loading`, `menu`, `activate`, `middleClick`, `undo`, `label` | `select`, `update:tracks`, `move` | see below |
+| `LpLyrics` | `lyrics`, `time` (without a player), `size`, `variant`, `estimateWords`, `offset`, `press`, `columns`, `voices`, `languages` (v-model), `menu`, `keepAwake` | `seek(seconds)` | see below |
 | `LpPlayerButton` | `action`, `variant`, `size` | `view` | default (the icon), `panel` |
 | `LpPlayerControls` | `items`, `size` | | any button by name, `-icon`, `-panel` |
 | `LpPlayerVolume` | `variant`, `size`, `menu`, `wheel` | | `icon`, `panel` |
@@ -125,7 +140,29 @@ All take `player`, `labels` and `ui` (classes per part) unless noted.
 | `LpChapterList` | `chapters` | `select` | see below |
 | `LpCoverArt` (no `player`, `labels`) | `src`, `alt`, `seed` | | `fallback`, `loading` |
 
-`LpTrackList` exposes `scrollToCurrent()`.
+`LpTrackList` and `LpChapterList` expose `scrollToCurrent()`.
+
+## Taking back a removal
+
+A track taken out of the queue (Delete, its menu) or a cleared queue can be put back for `undoSeconds`: by the kit's own
+toast, or Ctrl+Z (Cmd+Z) with the focus in the player, even when `hotkeys` lets the other keys work from anywhere. It
+returns beside its old neighbours, wherever they are now. What plays goes on untouched; if the played track itself was taken out
+and nothing else has been chosen since, it returns at the second it was left.
+
+| Depth | How |
+| --- | --- |
+| Ready | `undo` on by default, `:undo="false"` for none; the toast needs `LpToaster` in the app, as every toast does. Its place is the app's: on a phone, where the buttons are at the bottom, `position="top-center"` keeps them clear |
+| Your words, the kit's logic | `:undo="(removal, undo) => ..."` with `removal.tracks` and `removal.cleared`; `labels.removed`, `cleared`, `undo` |
+| All yours | `player.undoable`, `player.undo()`, `player.undoSeconds` |
+
+`player.remove` and `player.clear` called by the app say nothing by themselves, but can be undone the same way.
+
+## The screen stays on
+
+While `LpLyrics` is in view with words in it and the player's music plays, the screen does not go dark. It is let go on a
+pause, when the words close and in a hidden tab, and taken again on the return. Without support or permission nothing
+happens. `:keep-awake="false"` on the lyrics, the full view or the bar turns it off; `useWakeLock(() => condition)` is the same
+for a screen of your own.
 
 ## Three depths
 
@@ -179,9 +216,10 @@ place on another layout, with the Mac's signs, in the key reference (`?`).
 | Shift+Right, Shift+N | Next track | F | Full view |
 | Up, Down (Shift from anywhere) | Volume | 0-9 | A tenth of the track |
 | M | Mute | ? | The list of keys |
+| Ctrl+Z | Put back what was removed from the queue | | |
 
 `keys` changes them: `{ next: "N", mute: false, like: { combo: "H", label: "Like", run: (player) => ... } }`.
-In a list Up and Down go from row to row, Enter plays, Delete takes a row out of the queue.
+In a list Up and Down go from row to row, Enter plays, Delete takes a row out of the queue; chapters go the same way.
 
 A right click, a long press and the menu key open one menu: on a row, on the cover and the title (the current track), on
 the seek bar (go here, copy the time), on the volume (levels, mute), on a line of the lyrics (play from here, copy), and on

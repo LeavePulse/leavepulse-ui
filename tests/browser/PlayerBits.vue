@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, reactive, ref } from "vue"
-import { LpAppShell, LpButton, LpChapterList, LpCoverArt, LpLyrics, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpTrackList, provideLpConfig, type AudioPlayer, type PlayerTrack } from "../../src"
+import { LpAppShell, LpButton, LpChapterList, LpCoverArt, LpLyrics, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpToaster, LpTrackList, provideLpConfig, type AudioPlayer, type PlayerTrack } from "../../src"
 import { staged, type Scene } from "../../preview/playground/support/music-stage"
 import { ALBUM, EPISODE, RADIO } from "../../preview/playground/support/music"
 
@@ -54,7 +54,7 @@ const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" 
     <template #player><LpPlayerBar :player="player" /></template>
   </LpAppShell>
   <div v-else-if="part === 'kept'"><Kept /><Held /></div>
-  <div v-else-if="part === 'full'" class="h-dvh"><LpNowPlaying :player="player" :hotkeys="keys" :view="(query.get('view') as never) ?? 'cover'" /></div>
+  <div v-else-if="part === 'full'" class="h-dvh"><LpNowPlaying :player="player" :hotkeys="keys" :view="(query.get('view') as never) ?? 'cover'" v-bind="given" /><LpToaster /></div>
   <div v-else-if="part === 'podcast'" class="h-dvh"><LpNowPlaying :player="player" view="chapters" :controls="['rate', 'back', 'play', 'forward', 'chapters']" :tools="[]" /></div>
   <div v-else-if="part === 'list'" class="p-2">
     <LpTrackList v-model:tracks="list" :player="player" sortable />

@@ -8,6 +8,7 @@ import { LpBottomNav, LpButton, LpCoverArt, LpIcon, LpLyrics, LpNowPlaying, LpPl
 import { ALBUM, EPISODE, like, liked, RADIO, soundOf } from "../playground/support/music"
 import { staged, type Scene } from "../playground/support/music-stage"
 import Depths from "./music/Depths.vue"
+import Kept from "./music/Kept.vue"
 import Podcast from "./music/Podcast.vue"
 import Stage from "./music/Stage.vue"
 import Widget from "./music/Widget.vue"
@@ -56,6 +57,10 @@ const depths = hold("paused", ALBUM, 38)
 const stage = hold("paused", ALBUM, 38)
 const ownWords = hold("paused", ALBUM, 5.6)
 const twoColumns = hold("paused", ALBUM, 2, 3)
+const unsure = hold("paused", ALBUM, 38)
+const shelf = staged("empty", [], 0, 0, { resume: true })
+shelf.load([EPISODE, { ...EPISODE, id: "second-episode", title: "The Last Stop, Explained", chapters: undefined }])
+made.push(shelf)
 const toast = useToast()
 const NAV = [
   { id: "home", label: "Home", icon: "lucide:house" },
@@ -93,6 +98,14 @@ onBeforeUnmount(() => made.forEach((one) => one.destroy()))
       <Widget :player="widget" />
       <div class="h-[44rem]"><Podcast :player="podcast" @share="toast.info('Shared')" /></div>
       <div class="h-[40rem]"><Stage :player="stage" /></div>
+    </section>
+
+    <section class="flex flex-col gap-6" data-shot="kept">
+      <div class="flex max-w-2xl flex-col gap-1">
+        <h2 class="text-lg font-semibold text-ink">Nothing is lost</h2>
+        <p class="text-muted">What was taken out of the queue comes back to its place, and with <code class="text-ink">resume</code> a long recording goes on from where it was left. While the lyrics are open and the music plays, the screen stays on.</p>
+      </div>
+      <Kept :queue="unsure" :shelf="shelf" />
     </section>
 
     <section class="flex flex-col gap-6" data-shot="depths">

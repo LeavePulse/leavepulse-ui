@@ -141,7 +141,7 @@ function draw() {
       ? `inset(0 ${Math.max(0, right * rest)}px ${under > 1 ? (flight.height - from.height) * rest : 0}px ${from.x * rest}px round ${flight.radius * rest}px)`
       : ""
   inner.value.style.opacity = String(clamp((p - 0.12) / 0.5, 0, 1))
-  if (scrim.value) scrim.value.style.opacity = String(p * 0.5)
+  if (scrim.value) scrim.value.style.opacity = String(p)
   if (bar) bar.style.opacity = String(clamp(1 - p / 0.25, 0, 1))
   if (cover) {
     const { el, from: a, to: b, radius } = cover
@@ -281,7 +281,7 @@ defineExpose({ pull: pull.handlers })
 <template>
   <DialogRoot :open="alive" @update:open="(now) => now || (open = false)">
     <DialogPortal :to="portalTo">
-      <div v-if="alive" ref="scrim" :class="mergeClass('fixed inset-0 bg-black opacity-0', scrimClass)" data-part="scrim" :style="{ zIndex: layer.scrim }" aria-hidden="true" />
+      <div v-if="alive" ref="scrim" :class="[mergeClass('lp-scrim fixed inset-0 opacity-0', scrimClass), { 'lp-scrim--nested': layer.nested, 'lp-scrim--covered': layer.covered }]" data-part="scrim" :style="{ zIndex: layer.scrim }" aria-hidden="true" />
       <DialogContent
         ref="content"
         :class="rootClass"

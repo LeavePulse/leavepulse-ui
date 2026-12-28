@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright"
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "./fixtures"
 import { cutGlow } from "./cutGlow"
 import { fingers } from "./touch"
@@ -914,4 +914,217 @@ test("after the last track the button plays again", async ({ page }) => {
   })
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible()
+})
+
+/* The rest of the kit, side by side. */
+const contrastOf = (el: Locator) =>
+  el.evaluate((node) => {
+    const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!
+    const paint = (colors: string[]) => {
+      probe.clearRect(0, 0, 1, 1)
+      for (const color of colors) {
+        probe.fillStyle = color
+        probe.fillRect(0, 0, 1, 1)
+      }
+      const [r, g, b] = [...probe.getImageData(0, 0, 1, 1).data].map((n) => ((n /= 255) <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+    }
+    const grounds: string[] = []
+    for (let up: Element | null = node; up; up = up.parentElement) grounds.unshift(getComputedStyle(up).backgroundColor)
+    grounds.unshift(getComputedStyle(document.documentElement).getPropertyValue("--color-surface"))
+    const [a, b] = [paint(grounds), paint([...grounds, getComputedStyle(node).color])].sort((x, y) => y - x)
+    return (a! + 0.05) / (b! + 0.05)
+  })
+
+test("what is played is marked by a brand that reads, in every theme and with the app's own colour", async ({ page }) => {
+  test.setTimeout(60_000)
+  const themes = ["dark", "light", "lime", "rose", "amber", "violet", "nord", "paper", "paperDark", "graphite", "graphiteLight", "light+#ffe600", "dark+#22227a"]
+  for (const part of ["list", "podcast"]) {
+    await open(page, `part=${part}`, 1280, 800)
+    const title = page.locator("[aria-current=true] [data-part=title]").first()
+    await expect(title).toBeVisible()
+    for (const name of themes) {
+      await page.evaluate(async (name) => {
+        const [preset, own] = name.split("+") as [string, string | undefined]
+        const at = "/src/theme/"
+        const { applyTheme } = await import(/* @vite-ignore */ `${at}useTheme.ts`)
+        const { presets } = await import(/* @vite-ignore */ `${at}presets.ts`)
+        const { withBrand } = await import(/* @vite-ignore */ `${at}define.ts`)
+        applyTheme(own ? withBrand(presets[preset], own) : presets[preset])
+        document.getAnimations().forEach((one) => one.finish())
+      }, name)
+      const words = part === "list" ? title.locator("span").last() : title
+      expect(await contrastOf(words), `${part} in ${name}`).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})
+
+test("a track taken out of the queue folds up, and the focus goes on", async ({ page }) => {
+  await open(page, "part=full&view=queue", 1280, 800)
+  const rows = page.locator("[data-lp-track-list] li[data-track-index]")
+  const count = await rows.count()
+  await rows.nth(1).getByRole("button").first().focus()
+  const tops = await page.evaluate(async () => {
+    const list = document.querySelector("[data-lp-track-list] ul")!
+    const last = [...list.querySelectorAll("li[data-track-index]")].at(-1)!
+    const seen: number[] = [last.getBoundingClientRect().top]
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }))
+    for (let i = 0; i < 40; i++) {
+      await new Promise(requestAnimationFrame)
+      seen.push(last.getBoundingClientRect().top)
+    }
+    return seen
+  })
+  const steps = tops.slice(1).map((top, i) => tops[i]! - top)
+  expect(tops[0]! - tops.at(-1)!).toBeGreaterThan(50)
+  expect(steps.filter((step) => step > 0.5).length).toBeGreaterThan(3)
+  await expect(rows).toHaveCount(count - 1)
+  await expect(rows.nth(1).getByRole("button").first()).toBeFocused()
+})
+
+test("a row moved by the keys says each step, and a playlist's menu has both ends", async ({ page }) => {
+  await open(page, "part=list", 1280, 800)
+  const says = page.locator("[data-lp-track-list] [aria-live=assertive]")
+  const grip = page.locator("[data-lp-track-list] [data-part=grip]")
+  const [box, cover] = [await grip.first().boundingBox(), await page.locator("[data-lp-track-list] [data-part=cover]").first().boundingBox()]
+  expect(box!.width).toBe(24)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(cover!.x)
+  await grip.first().focus()
+  await page.keyboard.press("Space")
+  await expect(says).toContainText("picked up, position 1")
+  await page.keyboard.press("ArrowDown")
+  await expect(says).toContainText("moved to 2")
+  await page.keyboard.press("Escape")
+  await expect(says).toContainText("Move cancelled")
+  await page.keyboard.press("Space")
+  await page.keyboard.press("End")
+  await page.keyboard.press("Space")
+  await expect(says).toContainText("dropped at 6")
+  await page.locator("[data-lp-track-list] li[data-track-index]").nth(2).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Move to top" }).click()
+  await expect(says).toContainText("moved to 1")
+})
+
+test("the keys go from chapter to chapter", async ({ page }) => {
+  await open(page, "part=podcast", 1280, 800)
+  const rows = page.locator("[data-lp-chapter-list] button")
+  await rows.first().focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(rows.nth(1)).toBeFocused()
+  await page.keyboard.press("End")
+  await expect(rows.last()).toBeFocused()
+  await page.keyboard.press("Home")
+  await expect(rows.first()).toBeFocused()
+})
+
+test("a removal is taken back by the toast and by Ctrl+Z, and what plays goes on", async ({ page }) => {
+  await open(page, "part=full&view=queue&scene=playing", 1280, 800)
+  const rows = page.locator("[data-lp-track-list] li[data-track-index]")
+  const titles = () => rows.locator("[data-part=title]").allInnerTexts()
+  const whole = await titles()
+  const undo = page.getByRole("button", { name: "Undo", exact: true })
+  await rows.nth(2).getByRole("button").first().focus()
+  await page.keyboard.press("Delete")
+  await expect(undo).toBeVisible()
+  await expect(rows).toHaveCount(whole.length - 1)
+  await expect(rows.nth(2).getByRole("button").first()).toBeFocused()
+  await page.keyboard.press("Control+z")
+  await expect(rows).toHaveCount(whole.length)
+  expect(await titles()).toEqual(whole)
+  await expect(rows.nth(2).getByRole("button").first()).toBeFocused()
+  await expect(undo).toHaveCount(0)
+
+  await rows.nth(1).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Remove from queue" }).click()
+  await expect(rows).toHaveCount(whole.length - 1)
+  // The menu has closed on a row that is gone: the focus is on the one in its place.
+  await expect(rows.nth(1).getByRole("button").first()).toBeFocused()
+  await undo.click()
+  expect(await titles()).toEqual(whole)
+
+  await rows.nth(1).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Clear the queue" }).click()
+  await expect(rows).toHaveCount(0)
+  await undo.click()
+  expect(await titles()).toEqual(whole)
+  await expect(page.locator("body").getByRole("button", { name: "Pause", exact: true }).first()).toBeVisible()
+})
+
+test("without undo nothing is offered, and Ctrl+Z stays the page's", async ({ page }) => {
+  await open(page, `part=full&view=queue&props=${encodeURIComponent('{"undo":false}')}`, 1280, 800)
+  const rows = page.locator("[data-lp-track-list] li[data-track-index]")
+  const count = await rows.count()
+  await rows.nth(1).getByRole("button").first().focus()
+  await page.keyboard.press("Delete")
+  await expect(rows).toHaveCount(count - 1)
+  await page.evaluate(() => addEventListener("keydown", (event) => event.key === "z" && ((window as { left?: boolean }).left = !event.defaultPrevented)))
+  await page.keyboard.press("Control+z")
+  expect(await page.evaluate(() => (window as { left?: boolean }).left)).toBe(true)
+  await expect(rows).toHaveCount(count - 1)
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0)
+})
+
+test("the screen stays on while the words are open and the music plays", async ({ page }) => {
+  await page.addInitScript(() => {
+    const locks = { held: 0, asked: 0, refuse: false, shown: "visible" }
+    Object.assign(window, { locks })
+    Object.defineProperty(navigator, "wakeLock", {
+      value: {
+        async request() {
+          locks.asked++
+          if (locks.refuse) throw new DOMException("no", "NotAllowedError")
+          locks.held++
+          const lock = { released: false, async release() { if (!lock.released) { lock.released = true; locks.held-- } } }
+          document.addEventListener("visibilitychange", () => locks.shown === "hidden" && void lock.release())
+          return lock
+        },
+      },
+    })
+    Object.defineProperty(document, "visibilityState", { get: () => locks.shown })
+  })
+  type Locks = { held: number; asked: number; refuse: boolean; shown: string }
+  const held = () => page.evaluate(() => (window as unknown as { locks: Locks }).locks.held)
+  const turn = (shown: string) => page.evaluate((shown) => {
+    ;(window as unknown as { locks: Locks }).locks.shown = shown
+    document.dispatchEvent(new Event("visibilitychange"))
+  }, shown)
+  await open(page, "part=full&view=lyrics&of=lyrics&scene=playing", 1280, 800)
+  await expect.poll(held).toBe(1)
+  await page.getByRole("button", { name: "Pause", exact: true }).first().click()
+  await expect.poll(held).toBe(0)
+  await page.getByRole("button", { name: "Play", exact: true }).first().click()
+  await expect.poll(held).toBe(1)
+  await turn("hidden")
+  await expect.poll(held).toBe(0)
+  await turn("visible")
+  await expect.poll(held).toBe(1)
+  await page.getByRole("button", { name: "Lyrics", exact: true }).click()
+  await expect.poll(held).toBe(0)
+  await open(page, `part=full&view=lyrics&of=lyrics&scene=playing&props=${encodeURIComponent('{"keepAwake":false}')}`, 1280, 800)
+  await page.waitForTimeout(400)
+  expect(await page.evaluate(() => (window as unknown as { locks: Locks }).locks.asked)).toBe(0)
+})
+
+test("a row carried across a long list keeps its grip in hand, and comes back with it", async ({ page }) => {
+  await open(page, "part=list&many", 1280, 800)
+  await page.locator("[data-lp-track-list] [data-part=grip]").first().focus()
+  const grip = page.getByRole("button", { name: "Reorder Track 1", exact: true })
+  await page.keyboard.press("Space")
+  await page.keyboard.press("End")
+  await expect(grip).toBeFocused()
+  await expect(grip).toHaveAttribute("aria-pressed", "true")
+  await expect(grip).toBeInViewport()
+  await page.keyboard.press("Escape")
+  await expect(grip).toBeFocused()
+  await expect(grip).toBeInViewport()
+})
+
+test("the words of a list stand where its placeholder had them", async ({ page }) => {
+  for (const numbered of [false, true]) {
+    const left = async (loading: boolean) => {
+      await open(page, `part=slot&of=list&slot=none&props=${encodeURIComponent(JSON.stringify({ numbered, loading, tracks: [{ id: "a", title: "A" }] }))}`, 1280, 800)
+      return (await page.locator("[data-lp-track-list] [data-part=body]").first().boundingBox())!.x
+    }
+    expect(await left(true)).toBe(await left(false))
+  }
 })

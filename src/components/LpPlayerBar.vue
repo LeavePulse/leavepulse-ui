@@ -47,10 +47,11 @@ import LpPlayerControls from "./LpPlayerControls.vue"
 import LpPlayerSeek from "./LpPlayerSeek.vue"
 import PlayerGlyph from "./PlayerGlyph.vue"
 import { currentItems, playerItems, titleOf, type MenuContext } from "./playerMenus"
-import { playerScope, providePlace, type TitlePart, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel } from "./playerParts"
+import { playerScope, providePlace, usePlace, type TitlePart, useMenu, yieldMenu, type NowPlayingView, type PlayerItem, type PlayerMenus, type PlayerSlot, type PlayerWheel } from "./playerParts"
 import type { PlayerMotion } from "./PlayerSheet.vue"
 import PlayerLine from "./PlayerLine.vue"
 import PlayerTitle from "./PlayerTitle.vue"
+import { usePlayerUndo, type PlayerUndo } from "./playerUndo"
 import { PLAYER_LABELS, playerOf, usePlayerNotice, type PlayerLabels } from "./playerProp"
 
 const LpShortcutsDialog = defineAsyncComponent(() => import("./LpShortcutsDialog.vue"))
@@ -80,6 +81,10 @@ const props = withDefaults(
     menus?: PlayerMenus
     /** What the wheel does over its parts: false for nothing, or your own. */
     wheel?: PlayerWheel
+    /** What a removal from the queue offers: a toast with Undo and Ctrl+Z (default), nothing (false), or your own way to say it. */
+    undo?: PlayerUndo
+    /** The screen stays on while the words are open and the music plays (default true). */
+    keepAwake?: boolean
     /** How the full view opens: a spring's feel, or false for at once. */
     motion?: PlayerMotion
     /** Back closes the full view (see `provideOverlayHistory`). */
@@ -101,6 +106,8 @@ const props = withDefaults(
     keys: undefined,
     menus: undefined,
     wheel: undefined,
+    undo: undefined,
+    keepAwake: undefined,
   },
 )
 /** The full view is open. */
@@ -192,7 +199,8 @@ const fullScope = playerScope(player, {
   close: scope.close,
 })
 const { copy } = useClipboard()
-const context = computed<MenuContext>(() => ({ player, text: text.value, keys: keys.value, show: open, copy: (words) => void copy(words, { toast: text.value.copied, errorToast: text.value.copyFailed }) }))
+const taking = usePlayerUndo(player, () => text.value, () => props.undo)
+const context = computed<MenuContext>(() => ({ player, taking, text: text.value, keys: keys.value, show: open, copy: (words) => void copy(words, { toast: text.value.copied, errorToast: text.value.copyFailed }) }))
 
 const help = ref(false)
 const helped = ref(false)
@@ -204,9 +212,13 @@ const keys = usePlayerHotkeys({
   keys: () => props.keys,
   onView: (to) => open(to === "full" ? "cover" : to),
   onHelp: () => (help.value = helped.value = true),
+  get onUndo() {
+    return props.undo === false ? undefined : taking.undo
+  },
   labels: () => props.labels,
 })
-providePlace({ view: computed(() => null), show: open, close: scope.close, keys, menus: computed(() => props.menus ?? {}), wheel: computed(() => props.wheel ?? {}) })
+const outer = usePlace()
+providePlace({ view: computed(() => null), show: open, close: scope.close, keys, menus: computed(() => props.menus ?? {}), wheel: computed(() => props.wheel ?? {}), undo: computed(() => props.undo ?? outer?.undo?.value), keepAwake: computed(() => props.keepAwake ?? outer?.keepAwake?.value) })
 const barMenu = useMenu("player", () => props.menus?.player, () => playerItems(context.value), scope, "menus")
 const trackMenu = useMenu("track", () => props.menus?.track, () => currentItems(context.value), scope, "menus")
 

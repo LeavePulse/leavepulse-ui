@@ -5,6 +5,7 @@ import { firstCombo, type PlayerHotkey, type PlayerKeyMap } from "../composables
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import type { NowPlayingView } from "./playerParts"
 import type { PlayerLabels } from "./playerProp"
+import type { PlayerUndoActions } from "./playerUndo"
 import { speedItems } from "./speed"
 import { formatTime } from "./timeSpan"
 
@@ -16,6 +17,8 @@ export interface MenuContext {
   text: PlayerLabels
   keys: PlayerKeyMap
   copy: (words: string) => void
+  /** Taking things out of the queue, so they can be put back. */
+  taking: PlayerUndoActions
   show?: (view: NowPlayingView) => void
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 0.005
@@ -30,7 +33,7 @@ export const rateItems = ({ player, text }: Pick<MenuContext, "player" | "text">
 export const repeatItems = ({ player, text }: Pick<MenuContext, "player" | "text">): ContextMenuItemDef[] =>
   ([["off", text.repeatOff], ["all", text.repeatAll], ["one", text.repeatOne]] as const).map(([mode, label]) => ({ label, selected: player.repeat.value === mode, onSelect: () => player.setRepeat(mode) }))
 
-export function volumeItems({ player, text, keys }: MenuContext): ContextMenuItemDef[] {
+export function volumeItems({ player, text, keys }: Omit<MenuContext, "taking">): ContextMenuItemDef[] {
   const { muted, volume } = player
   return [
     ...[1, 0.75, 0.5, 0.25].map((level) => ({ label: `${level * 100}%`, selected: !muted.value && near(volume.value, level), onSelect: () => player.setVolume(level) })),
@@ -48,9 +51,11 @@ function sleepItems({ player, text }: MenuContext): ContextMenuItemDef[] {
   ]
 }
 
+export const clearItem = (text: PlayerLabels, taking: PlayerUndoActions): ContextMenuItemDef => ({ label: text.clearQueue, icon: "lucide:trash-2", onSelect: taking.clear })
+
 /** The bar's and the full view's own menu. */
 export function playerItems(context: MenuContext): ContextMenuItemDef[] {
-  const { player, text, keys, show } = context
+  const { player, text, keys, show, taking } = context
   const track = player.track.value
   if (!track) return []
   return [
@@ -67,6 +72,7 @@ export function playerItems(context: MenuContext): ContextMenuItemDef[] {
           { label: text.lyrics, icon: "lucide:mic", shortcut: keyed(keys, "lyrics"), disabled: !track.lyrics, onSelect: () => show("lyrics") },
         ])
       : []),
+    clearItem(text, taking),
     { label: text.sleepTimer, icon: "lucide:moon", separatorBefore: true, children: sleepItems(context) },
     { label: text.copyTitle, icon: "lucide:copy", onSelect: () => context.copy(titleOf(track)) },
   ]
@@ -75,19 +81,19 @@ export const titleOf = (track: PlayerTrack): string => [track.artist, track.titl
 
 /** The cover and the title: what a row of the queue offers for the track being played. */
 export function currentItems(context: MenuContext): ContextMenuItemDef[] {
-  const { player, text, keys, copy } = context
+  const { player, text, keys, copy, taking } = context
   const entry = player.entry.value
   if (!entry) return []
   return [
     { label: player.showsPause.value ? text.pause : text.play, icon: player.showsPause.value ? "lucide:pause" : "lucide:play", shortcut: keyed(keys, "toggle"), onSelect: player.toggle },
     { label: text.playNext, icon: "lucide:arrow-right", onSelect: () => player.add(entry.track, "next") },
     { label: text.addToQueue, icon: "lucide:plus", onSelect: () => player.add(entry.track) },
-    { label: text.remove, icon: "lucide:x", onSelect: () => player.remove(entry.key) },
+    { label: text.remove, icon: "lucide:x", onSelect: () => taking.remove(entry.key) },
     { label: text.copyTitle, icon: "lucide:copy", separatorBefore: true, onSelect: () => copy(titleOf(entry.track)) },
   ]
 }
 
-export const seekItems = ({ player, text, copy }: MenuContext, at: number): ContextMenuItemDef[] => [
+export const seekItems = ({ player, text, copy }: Omit<MenuContext, "taking">, at: number): ContextMenuItemDef[] => [
   { label: text.goTo.replace("{time}", clock(at)), icon: "lucide:arrow-right", onSelect: () => player.seek(at) },
   { label: text.copyTime, icon: "lucide:clock", onSelect: () => copy(clock(at)) },
 ]

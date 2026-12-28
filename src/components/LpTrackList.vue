@@ -37,33 +37,36 @@ export interface TrackRowScope {
  *   `activate` changes what a press does, `middleClick` what the wheel's button does
  *   (to the end of the queue; a link inside a row keeps its new tab).
  * - Up and down go from row to row, Enter plays, Delete takes a row out of
- *   the queue.
+ *   the queue, and Ctrl+Z or the toast puts it back for a few seconds (`undo`).
  * - The `row` slot draws whole rows, and there is a slot for each thing in
  *   one: leading, playing (the moving bars), title, trailing.
  */
-import { computed, nextTick, ref, watch } from "vue"
-import { useAnnounce } from "../composables/useAnnounce"
+import { computed, nextTick, ref, watch, type ComponentPublicInstance } from "vue"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useDragDrop } from "../composables/useDragDrop"
-import { reorderItems, useReorderKeys } from "../composables/reorderKeys"
+import { rowIn, rowOut } from "../composables/listMotion"
+import { reorderItems, useReorderKeys, useReorderVoice } from "../composables/reorderKeys"
+import { rowStep } from "../composables/rowKeys"
+import { matchesCombo } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import type { PlayerTrack } from "../composables/playerQueue"
+import { scrollToElement } from "../composables/scroll"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useVirtualRows } from "../composables/useVirtualRows"
 import LpButton from "./LpButton.vue"
 import LpCoverArt from "./LpCoverArt.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
-import LpEmptyState from "./LpEmptyState.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import LpObjectRow from "./LpObjectRow.vue"
-import PlayerGlyph from "./PlayerGlyph.vue"
+import PlayerEmpty from "./PlayerEmpty.vue"
 import PlayGlyph from "./PlayGlyph.vue"
 import PlayingBars from "./PlayingBars.vue"
-import { apart } from "./playerMenus"
+import { apart, clearItem } from "./playerMenus"
 import { usePartScope, type PlayerSlot } from "./playerParts"
+import { usePlayerUndo, type PlayerUndo } from "./playerUndo"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
 import { formatTime } from "./timeSpan"
 
@@ -79,6 +82,8 @@ const props = withDefaults(
     numbered?: boolean
     /** Rows can be put in another order (`update:tracks`, `move`). */
     sortable?: boolean
+    /** Where the grip of a sortable list stands in a row. */
+    grip?: "start" | "end"
     /** Placeholder rows while the list is on its way. */
     loading?: boolean
     /** A row's menu: false for none, or a function that gets the kit's items and answers the ones to show, in its own order and with the app's own. */
@@ -87,13 +92,15 @@ const props = withDefaults(
     activate?: (track: PlayerTrack, index: number, play: () => void) => void
     /** What a press with the wheel does: puts the track at the end of the queue, nothing (false), or your own. */
     middleClick?: boolean | ((track: PlayerTrack, index: number) => void)
+    /** What a removal from the queue offers: a toast with Undo and Ctrl+Z (default), nothing (false), or your own way to say it. */
+    undo?: PlayerUndo
     /** The list's accessible name. */
     label?: string
     labels?: Partial<PlayerLabels>
     /** Classes for the parts: root, item (the place a row stands in; `data-grabbed` while the keys carry it), row, cover, veil (over the cover, under the moving bars), number, title, artist, duration, menu (the "…" button), grip. */
     ui?: UiOverrides<TrackListPart>
   }>(),
-  { tracks: () => [], menu: true, activate: undefined, middleClick: true },
+  { tracks: () => [], menu: true, activate: undefined, middleClick: true, grip: "start", undo: undefined },
 )
 const emit = defineEmits<{
   /** A row was pressed; the kit has already acted on it. */
@@ -121,6 +128,7 @@ defineSlots<{
 const player = playerOf(props.player)
 const scope = usePartScope(player)
 const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)
+const taking = usePlayerUndo(player, () => text.value, () => props.undo)
 
 interface Row {
   key: string
@@ -160,10 +168,10 @@ function onMiddle(event: MouseEvent, row: Row, index: number) {
   event.preventDefault()
   if (typeof props.middleClick === "function") return props.middleClick(row.track, index)
   if (row.track.unavailable) return
-  if (props.queue) moveTo(index, rows.value.length - 1)
+  if (props.queue) shift(index, rows.value.length - 1)
   else {
     player.add(row.track)
-    announcer.say(text.value.added.replace("{title}", row.track.title))
+    live.say(text.value.added.replace("{title}", row.track.title))
   }
 }
 /** The page would start to scroll by itself. */
@@ -172,19 +180,27 @@ const noAutoscroll = (event: MouseEvent) => event.button === 1 && props.middleCl
 /* From row to row; what is inside a row keeps its own keys. */
 function onListKeydown(event: KeyboardEvent) {
   const item = (event.target as Element).closest<HTMLElement>("li[data-track-index]")
-  if (!item || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  if (!item) return
   const index = Number(item.dataset.trackIndex)
   const last = rows.value.length - 1
-  if ((event.key === "Delete" || event.key === "Backspace") && props.queue) {
+  if ((event.key === "Delete" || event.key === "Backspace") && props.queue && !event.defaultPrevented && !(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)) {
     event.preventDefault()
-    player.remove(rows.value[index]!.key)
-    return focusRow(Math.min(index, last - 1))
+    return takeOut(index)
   }
-  const to = ({ ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: last } as Record<string, number>)[event.key]
-  if (to === undefined || (event.target as Element).matches("input, textarea, [role=slider]")) return
-  event.preventDefault()
-  event.stopPropagation()
-  if (to >= 0 && to <= last) focusRow(to)
+  if (props.queue && !event.defaultPrevented && !event.repeat && matchesCombo(event, "Ctrl+Z")) {
+    const before = new Set(rows.value.map((row) => row.key))
+    if (!taking.undo()) return
+    event.preventDefault()
+    const back = rows.value.findIndex((row) => !before.has(row.key))
+    return focusRow(back < 0 ? index : back)
+  }
+  const to = rowStep(event, index, last)
+  if (to !== null) focusRow(to)
+}
+/** Out of the queue, and the focus on the one that takes its place. */
+function takeOut(index: number) {
+  taking.remove(rows.value[index]!.key)
+  focusRow(Math.min(index, rows.value.length - 1))
 }
 function focusRow(index: number) {
   scrollToIndex(index, "nearest")
@@ -193,7 +209,10 @@ function focusRow(index: number) {
 
 /* Reorder: one move for the pointer, the keys and the queue alike. */
 const root = ref<HTMLElement | null>(null)
-const announcer = useAnnounce()
+const { live, say, step } = useReorderVoice(
+  () => ({ grabbed: text.value.grabbed, moved: text.value.moved, dropped: text.value.dropped, cancelled: text.value.moveCancelled }),
+  () => rows.value.length,
+)
 function moveTo(from: number, to: number) {
   const row = rows.value[from]
   if (!row || from === to || to < 0 || to >= rows.value.length) return
@@ -204,7 +223,14 @@ function moveTo(from: number, to: number) {
     emit("update:tracks", tracks)
   }
   emit("move", row.track, from, to)
-  announcer.say(text.value.moved.replace("{title}", row.track.title).replace("{position}", String(to + 1)).replace("{total}", String(rows.value.length)))
+}
+/** A move of one press, from a menu or the wheel's button. */
+function shift(from: number, to: number) {
+  const row = rows.value[from]
+  if (!row || from === to) return
+  step(false)
+  animateReorder(() => moveTo(from, to))
+  say("moved", row.track.title, to)
 }
 const indexOf = (key: string) => rows.value.findIndex((row) => row.key === key)
 const { dragging, animateReorder } = useDragDrop<string, string>({
@@ -213,28 +239,77 @@ const { dragging, animateReorder } = useDragDrop<string, string>({
   onDrop(key, _zone, _from, { before }) {
     const from = indexOf(key)
     const target = before === null ? rows.value.length : indexOf(before)
-    moveTo(from, target > from ? target - 1 : target)
+    const to = target > from ? target - 1 : target
+    const name = rows.value[from]?.track.title
+    moveTo(from, to)
+    if (name !== undefined) say("dropped", name, to)
   },
 })
-const { grabbed, ...grip } = useReorderKeys({
+const { grabbed, ...keys } = useReorderKeys({
   count: () => rows.value.length,
-  move: (from, to) => animateReorder(() => moveTo(from, to)),
-  focus: (key) => void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-track-grip="${CSS.escape(key)}"]`)?.focus()),
+  move: (from, to) => {
+    if (from === to) return
+    step(!!grabbed.value)
+    animateReorder(() => moveTo(from, to))
+  },
+  say: (what, key, index) => say(what, rows.value.find((row) => row.key === key)?.track.title ?? "", index),
+  async focus(key) {
+    await nextTick()
+    // Carried from one end of a long list to the other, it is not drawn there yet.
+    await scrollToIndex(indexOf(key), "nearest")
+    root.value?.querySelector<HTMLElement>(`[data-track-grip="${CSS.escape(key)}"]`)?.focus()
+  },
 })
 
 const list = ref<HTMLElement | null>(null)
+const setList = (group: Element | ComponentPublicInstance | null) => void (list.value = ((group as ComponentPublicInstance | null)?.$el as HTMLElement | undefined) ?? null)
+
+/*
+ * A row taken out folds up and one put in opens, by its height, as in
+ * LpSortableList. Rows come and go for other reasons too: scrolling draws and
+ * drops them, another list takes the place of this one. Only a few rows that
+ * really joined or left move.
+ */
+const FEW = 8
+const opens = new Set<string>()
+const folds = new Set<string>()
+watch(
+  () => rows.value.map((row) => row.key),
+  (now, before) => {
+    const [is, was] = [new Set(now), new Set(before)]
+    const came = now.filter((key) => !was.has(key))
+    const left = before.filter((key) => !is.has(key))
+    opens.clear()
+    folds.clear()
+    if (came.length + left.length > FEW || left.length === before.length) return
+    came.forEach((key) => opens.add(key))
+    left.forEach((key) => folds.add(key))
+  },
+)
+const KEY = "data-lp-virtual-row"
+const onRowEnter = (el: Element, done: () => void) => (opens.delete(el.getAttribute(KEY) ?? "") ? rowIn(el, done) : done())
+function onRowLeave(el: Element, done: () => void) {
+  if (!folds.has(el.getAttribute(KEY) ?? "")) return done()
+  // On its way out it is no row any more: not for the keys, a drag or the heights.
+  for (const name of [KEY, "data-track-index", "data-drag-key"]) el.removeAttribute(name)
+  ;(el as HTMLElement).inert = true
+  rowOut(el, done)
+}
 /** How tall a row is, from the first one drawn: a long list knows where the rest will stand, however tall `ui.row` makes them. */
 const rowTall = ref(60)
-const { range, rows: drawn, rowAttrs, scrollToIndex } = useVirtualRows({
+const { on, range, rows: drawn, rowAttrs, scrollToIndex } = useVirtualRows({
   count: () => rows.value.length,
   key: (index) => rows.value[index]?.key ?? String(index),
   estimate: () => (rows.value.length > 50 ? rowTall.value : undefined),
   list,
-  keep: () => (dragging.value ? indexOf(dragging.value) : null),
+  keep: () => {
+    const held = dragging.value ?? grabbed.value?.key
+    return held ? indexOf(held) : null
+  },
 })
 defineExpose({
   /** Scrolls the current track into view. */
-  scrollToCurrent: () => scrollToIndex(rows.value.findIndex(isCurrent), "center"),
+  scrollToCurrent: () => (on.value ? scrollToIndex(rows.value.findIndex(isCurrent), "center") : scrollToElement(list.value?.querySelector("[aria-current]"), { block: "center" })),
 })
 
 function menuOf(row: Row, index: number): ContextMenuItemDef[] {
@@ -244,16 +319,17 @@ function menuOf(row: Row, index: number): ContextMenuItemDef[] {
   const kit: ContextMenuItemDef[] = [{ label: pauses ? text.value.pause : text.value.play, icon: pauses ? "lucide:pause" : "lucide:play", shortcut: "Enter", disabled: row.track.unavailable, onSelect: () => start(row, index) }]
   kit.push(...(props.queue
     ? [
-        { label: text.value.playNext, icon: "lucide:arrow-up-to-line", disabled: index < 2, onSelect: () => moveTo(index, 1) },
-        { label: text.value.toEnd, icon: "lucide:arrow-down-to-line", disabled: index === rows.value.length - 1, onSelect: () => moveTo(index, rows.value.length - 1) },
-        { label: text.value.remove, icon: "lucide:x", shortcut: "Delete", onSelect: () => player.remove(row.key) },
+        { label: text.value.playNext, icon: "lucide:arrow-up-to-line", disabled: index < 2, onSelect: () => shift(index, 1) },
+        { label: text.value.toEnd, icon: "lucide:arrow-down-to-line", disabled: index === rows.value.length - 1, onSelect: () => shift(index, rows.value.length - 1) },
+        { label: text.value.remove, icon: "lucide:x", shortcut: "Delete", onSelect: () => takeOut(index) },
+        clearItem(text.value, taking),
       ]
     : [
         { label: text.value.playNext, icon: "lucide:arrow-right", disabled: row.track.unavailable, onSelect: () => player.add(row.track, "next") },
         { label: text.value.addToQueue, icon: "lucide:plus", disabled: row.track.unavailable, onSelect: () => player.add(row.track) },
       ]))
   // The grip is not shown to a finger, which holds the row instead; these are the way for a screen reader there.
-  if (sorts.value) kit.push(...apart(reorderItems({ up: text.value.moveUp, down: text.value.moveDown }, index, rows.value.length - 1, (to) => animateReorder(() => moveTo(index, to)))))
+  if (sorts.value) kit.push(...apart(reorderItems({ up: text.value.moveUp, down: text.value.moveDown, ...(props.queue ? {} : { top: text.value.moveTop, bottom: text.value.moveBottom }) }, index, rows.value.length - 1, (to) => shift(index, to))))
   return typeof props.menu === "function" ? props.menu(kit, row.track, index) : kit
 }
 const lengthOf = (track: PlayerTrack) => (track.live ? text.value.live : track.duration ? formatTime(track.duration * 1000, "clock") : "")
@@ -263,8 +339,9 @@ const ui = useUi<TrackListPart>(
   () => ({
     root: "relative @container",
     // A button reached by the keys stops a little inside the edge of what scrolls, with its ring whole.
-    item: "group/track rounded-control **:scroll-my-2 data-[drag-source]:opacity-40 data-grabbed:bg-brand/10 data-grabbed:ring-1 data-grabbed:ring-brand",
-    row: "h-15 rounded-control",
+    item: "group/track rounded-tile **:scroll-my-2 data-[drag-source]:opacity-40 data-grabbed:bg-brand/10 data-grabbed:ring-1 data-grabbed:ring-brand",
+    // The grip at the start stands in the row's own padding, so the pictures keep one line.
+    row: ["h-15", sorts.value && props.grip === "start" ? "transition-[background-color,box-shadow,opacity,padding] any-pointer-fine:ps-8" : ""].join(" "),
     cover: "size-10",
     veil: "absolute inset-0 grid place-items-center rounded-control transition-opacity duration-(--duration-fast) motion-reduce:transition-none",
     title: "",
@@ -273,7 +350,7 @@ const ui = useUi<TrackListPart>(
     number: "grid size-10 place-items-center text-sm tabular-nums text-muted",
     // A narrow queue gives the length up for the name: its row also holds a menu and a grip.
     duration: ["min-w-10 text-end text-sm tabular-nums text-muted", sorts.value ? "@max-md:hidden" : ""].join(" "),
-    grip: "grid h-11 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-inner text-muted outline-none lp-state hover:text-ink focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing not-any-pointer-fine:hidden",
+    grip: `${props.grip === "start" ? "absolute top-1/2 -start-7 z-2 -translate-y-1/2" : ""} grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded-inner text-muted outline-none lp-state hover:bg-ink/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing not-any-pointer-fine:hidden`,
   }),
   () => props.ui,
 )
@@ -291,15 +368,13 @@ watch(
 <template>
   <div ref="root" :class="rootClass" data-lp-track-list data-part="root" v-bind="rest">
     <div v-if="loading" aria-busy="true">
-      <slot name="loading"><LpObjectRow v-for="i in 5" :key="i" loading :class="ui.row" /></slot>
+      <slot name="loading"><LpObjectRow v-for="i in 5" :key="i" loading :class="ui.row" :ui="{ skeleton: numbered ? 'm-3 size-4 rounded-inner' : 'size-10 rounded-control' }" /></slot>
     </div>
     <slot v-else-if="!rows.length" name="empty" v-bind="scope">
-      <LpEmptyState compact :title="queue ? text.queueEmpty : text.nothing" :description="queue ? text.queueEmptyHint : undefined">
-        <template #media><span class="grid size-11 place-items-center rounded-pill bg-surface-soft text-muted"><PlayerGlyph name="queue" :size="20" /></span></template>
-      </LpEmptyState>
+      <PlayerEmpty name="queue" :title="queue ? text.queueEmpty : text.nothing" :description="queue ? text.queueEmptyHint : undefined" />
     </slot>
-    <ul v-else ref="list" class="m-0 list-none p-0" :aria-label="label ?? (queue ? text.queue : undefined)" data-drop-zone="tracks" data-drop-sort @keydown="onListKeydown">
-      <li v-if="range.before" aria-hidden="true" :style="{ height: `${range.before}px` }" />
+    <TransitionGroup v-else :ref="setList" tag="ul" :css="false" class="m-0 list-none p-0" :aria-label="label ?? (queue ? text.queue : undefined)" data-drop-zone="tracks" data-drop-sort @keydown="onListKeydown" @enter="onRowEnter" @leave="onRowLeave">
+      <li v-if="range.before" key="lp-before" aria-hidden="true" :style="{ height: `${range.before}px` }" />
       <li
         v-for="index in drawn"
         :key="rows[index]!.key"
@@ -339,6 +414,21 @@ watch(
             <span dir="auto" :class="mergeClass('block w-fit max-w-full truncate', ui.artist)" data-part="artist">{{ rows[index]!.track.unavailable ? text.unavailable : rows[index]!.track.artist }}</span>
           </template>
           <template #leading>
+            <span
+              v-if="sorts && grip === 'start'"
+              :data-track-grip="rows[index]!.key"
+              :class="ui.grip"
+              data-part="grip"
+              role="button"
+              tabindex="0"
+              :aria-label="text.reorder.replace('{title}', rows[index]!.track.title)"
+              :aria-description="text.reorderHelp"
+              :aria-pressed="grabbed?.key === rows[index]!.key"
+              @keydown="keys.onKeydown($event, rows[index]!.key, index)"
+              @blur="keys.onBlur(rows[index]!.key)"
+            >
+              <LpIcon name="lucide:grip-vertical" :size="14" />
+            </span>
             <slot name="leading" v-bind="rowScope(rows[index]!, index)">
             <span :class="['relative block', numbered ? ui.number : '']" :data-part="numbered ? 'number' : undefined">
               <LpCoverArt v-if="!numbered" :src="rows[index]!.track.cover" :seed="rows[index]!.track.album ?? rows[index]!.track.id" :class="[ui.cover, rows[index]!.track.unavailable ? 'opacity-45' : '']" data-part="cover" />
@@ -371,7 +461,7 @@ watch(
               </template>
             </LpDropdownMenu>
             <span
-              v-if="sorts"
+              v-if="sorts && grip === 'end'"
               :data-track-grip="rows[index]!.key"
               :class="ui.grip"
               data-part="grip"
@@ -380,16 +470,16 @@ watch(
               :aria-label="text.reorder.replace('{title}', rows[index]!.track.title)"
               :aria-description="text.reorderHelp"
               :aria-pressed="grabbed?.key === rows[index]!.key"
-              @keydown="grip.onKeydown($event, rows[index]!.key, index)"
-              @blur="grip.onBlur(rows[index]!.key)"
+              @keydown="keys.onKeydown($event, rows[index]!.key, index)"
+              @blur="keys.onBlur(rows[index]!.key)"
             >
-              <LpIcon name="lucide:grip-vertical" :size="15" />
+              <LpIcon name="lucide:grip-vertical" :size="14" />
             </span>
           </template>
         </LpObjectRow>
       </li>
-      <li v-if="range.after" aria-hidden="true" :style="{ height: `${range.after}px` }" />
-    </ul>
-    <LpLiveRegion :text="announcer.text" assertive />
+      <li v-if="range.after" key="lp-after" aria-hidden="true" :style="{ height: `${range.after}px` }" />
+    </TransitionGroup>
+    <LpLiveRegion :text="live.text" assertive />
   </div>
 </template>

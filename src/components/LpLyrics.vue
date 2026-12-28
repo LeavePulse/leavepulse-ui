@@ -48,18 +48,18 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 import { springEasing } from "../composables/useSpring"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useClipboard } from "../composables/useClipboard"
+import { useWakeLock } from "../composables/useWakeLock"
 import LpButton from "./LpButton.vue"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
-import LpEmptyState from "./LpEmptyState.vue"
 import LpIcon from "./LpIcon.vue"
 import LpScrollArea from "./LpScrollArea.vue"
 import LyricLineText from "./LyricLineText.vue"
 import LyricProgress from "./LyricProgress"
 import LyricWait from "./LyricWait.vue"
-import PlayerGlyph from "./PlayerGlyph.vue"
+import PlayerEmpty from "./PlayerEmpty.vue"
 import { lineItems } from "./playerMenus"
-import { useMenu, usePartScope, type PlayerMenu, type PlayerSlot } from "./playerParts"
+import { useMenu, usePartScope, usePlace, type PlayerMenu, type PlayerSlot } from "./playerParts"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
 import { FADE_SCALE } from "./videoMotion"
 
@@ -86,11 +86,13 @@ const props = withDefaults(
     voices?: Readonly<Record<string, LyricVoice>>
     /** A line's right-click menu: false for none, or a function that changes its items. */
     menu?: PlayerMenu
+    /** The screen stays on while the words are open and the music plays (default true). */
+    keepAwake?: boolean
     labels?: Partial<PlayerLabels>
     /** Classes for the parts: root, lines (the scrolled column), line, current (the line being sung, its timed words too; what is still ahead in it is `--lp-lyric-ahead`), backing (sung behind a line), beside (a translation or another alphabet), voice (who sings, over their first line), tools (the languages button), return (the button back to the current line). */
     ui?: UiOverrides<LyricsPart>
   }>(),
-  { size: "md", variant: "letter", press: "line", voices: undefined, menu: undefined },
+  { size: "md", variant: "letter", press: "line", voices: undefined, menu: undefined, keepAwake: undefined },
 )
 const emit = defineEmits<{
   /** A line was pressed (its time in seconds). The player, when there is one, has already gone there. */
@@ -125,6 +127,8 @@ const { lines, rows, timed, active, focus, onFrame, refresh } = useLyrics({
   offset: () => props.offset,
   enabled: inView,
 })
+const place = usePlace()
+useWakeLock(() => own.value && (props.keepAwake ?? place?.keepAwake?.value ?? true) && inView.value && lines.value.length > 0 && player.status.value === "playing")
 const calm = usePrefersReducedMotion()
 const lit = computed(() => new Set(active.value))
 /* Voices in the order they come in: the first keeps the near side, the next one the far side, and so on by turns. */
@@ -254,7 +258,7 @@ const ui = useUi<LyricsPart>(
     root: "relative flex min-h-0 flex-col",
     // Firefox anchors its scroll to a line that is still gliding, and would scroll twice as far.
     lines: `flex flex-col items-start [overflow-anchor:none] ${props.size === "lg" ? "gap-1 text-2xl leading-snug @max-md:text-xl" : "gap-0.5 text-base"} ${offered.value.length ? "pe-10" : ""} ${timed.value ? "pb-[45vh] font-semibold" : "py-4 text-base! font-normal"}`,
-    line: "w-full rounded-control px-3 py-1.5 text-left rtl:text-right data-[side=start]:pe-[12%] data-[side=end]:ps-[12%] data-[side=end]:text-right rtl:data-[side=end]:text-left text-pretty outline-none transition-colors duration-(--duration-slow) ease-(--ease-emphasized) motion-reduce:transition-none",
+    line: "w-full rounded-control px-3 py-1.5 text-left rtl:text-right data-[side=start]:pe-[12%] data-[side=end]:ps-[12%] data-[side=end]:text-right rtl:data-[side=end]:text-left text-pretty outline-none transition-[color,background-color] [transition-duration:var(--duration-slow),var(--duration-medium)] ease-(--ease-emphasized) motion-reduce:transition-none",
     current: "text-ink",
     backing: "block pt-0.5 text-[0.72em] leading-snug font-medium transition-[scale,opacity] duration-(--duration-slow) ease-(--ease-emphasized) not-data-lit:scale-[0.96] ltr:origin-left rtl:origin-right motion-reduce:transition-none motion-reduce:scale-none",
     beside: "block pt-0.5 text-[0.66em] leading-snug font-medium text-muted",
@@ -272,9 +276,7 @@ const lineClass = (current: boolean) => (current ? mergeClass(ui.value.line, ui.
 <template>
   <div ref="el" :class="rootClass" data-lp-lyrics data-part="root" @keydown="SCROLL_KEYS.has($event.key) && letGo()" v-bind="rest">
     <slot v-if="!rows.length" name="empty" v-bind="scope">
-    <LpEmptyState class="my-auto" :title="text.noLyrics">
-      <template #media><span class="grid size-12 place-items-center rounded-pill bg-surface-soft text-muted"><PlayerGlyph name="lyrics" :size="22" /></span></template>
-    </LpEmptyState>
+    <PlayerEmpty name="lyrics" class="my-auto" :title="text.noLyrics" />
     </slot>
     <LpScrollArea v-else ref="area" instant class="min-h-0 flex-1 @container" @wheel.passive="letGo" @touchmove.passive="letGo">
       <LpContextMenu :items="items" always no-hint>
@@ -287,7 +289,7 @@ const lineClass = (current: boolean) => (current ? mergeClass(ui.value.line, ui.
             type="button"
             :data-line="index"
             :data-side="singers.length > 1 ? (far(row.line.voice) ? 'end' : 'start') : undefined"
-            :class="[lineClass(lit.has(index)), 'cursor-pointer hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset']"
+            :class="[lineClass(lit.has(index)), 'cursor-pointer hover:bg-ink/[0.04] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset']"
             :style="voices?.[row.line.voice ?? '']?.color ? { '--color-ink': voices[row.line.voice!]!.color } : undefined"
             :aria-current="lit.has(index) ? 'true' : undefined"
             data-part="line"

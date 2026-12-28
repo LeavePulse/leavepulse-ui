@@ -1,13 +1,14 @@
 /* Players held in one state each, for looking at: an engine that makes no sound and reports what it is told. */
-import { createAudioPlayer, type AudioPlayer, type PlayerEngineEvents, type PlayerTrack } from "../../../src"
+import { createAudioPlayer, type AudioPlayerOptions, type AudioPlayer, type PlayerEngineEvents, type PlayerTrack } from "../../../src"
 
 export type Scene = "playing" | "paused" | "loading" | "blocked" | "offline" | "error" | "empty"
 
-export function staged(scene: Scene, tracks: readonly PlayerTrack[] = [], at = 0, start = 0): AudioPlayer {
+export function staged(scene: Scene, tracks: readonly PlayerTrack[] = [], at = 0, start = 0, options: AudioPlayerOptions = {}): AudioPlayer {
   let events!: PlayerEngineEvents
   let clock: ReturnType<typeof setInterval> | undefined
   let place = 0
   const player = createAudioPlayer({
+    ...options,
     remember: false,
     exclusive: false,
     mediaSession: false,
@@ -26,8 +27,8 @@ export function staged(scene: Scene, tracks: readonly PlayerTrack[] = [], at = 0
         }, 250)
       }
       return {
-        load(_source, options) {
-          place = options.at || at
+        load(_source, how) {
+          place = how.at || (options.resume ? 0 : at)
           events.time(place)
           events.buffered(place + 40)
           if (scene === "error") events.error("load")
@@ -37,7 +38,7 @@ export function staged(scene: Scene, tracks: readonly PlayerTrack[] = [], at = 0
             events.error("load")
             delete (navigator as { onLine?: boolean }).onLine
           } else if (scene === "blocked") events.blocked()
-          else if (scene !== "loading" && options.play) run()
+          else if (scene !== "loading" && how.play) run()
         },
         play: run,
         pause: () => clearInterval(clock),

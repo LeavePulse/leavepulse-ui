@@ -158,7 +158,6 @@ const ui = useUi<PlayerButtonPart>(
     root: props.action === "volume" ? "" : [
       "relative rounded-pill",
       props.action === "play" ? (large.value ? "size-[min(4rem,max(52px,20cqw))]" : "size-10 any-pointer-coarse:size-11") : large.value ? "size-[min(3rem,max(44px,15cqw))]" : "size-9 any-pointer-coarse:size-11",
-      active.value ? (VIEWS.has(props.action) ? "bg-brand-soft text-brand hover:text-brand" : "text-brand hover:text-brand") : "",
     ].join(" "),
     row: "",
     // So many pixels on the kit's own buttons, larger on a larger one, smaller on a smaller one.
@@ -203,7 +202,7 @@ const shell = computed(() => ({
     <slot v-bind="scope"><PlayerGlyph :name="glyph" :class="ui.icon" data-part="icon" /></slot>
     <template v-if="slots.panel" #panel="inside"><slot name="panel" v-bind="inside" /></template>
   </PlayerOpens>
-  <LpButton v-else v-bind="{ ...shell, ...rest }" :aria-pressed="MODES.has(action) || (place && VIEWS.has(action)) ? active : undefined" @click="press">
+  <LpButton v-else v-bind="{ ...shell, ...rest }" :pressed="MODES.has(action) || (place && VIEWS.has(action)) ? active : undefined" @click="press">
     <slot v-bind="scope">
       <PlayGlyph v-if="action === 'play'" :playing="player.showsPause.value" :size="0" :class="ui.icon" data-part="icon" />
       <Transition v-else v-bind="ICON_SWAP">

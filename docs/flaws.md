@@ -77,6 +77,18 @@ entry is deleted, not ticked: the commit says what changed.
   landing page's section needs one or two steps above it.
 - **No numbered steps without a state.** LpStepper always has a current step. "How
   it works, 1 2 3" on a site is drawn by hand.
+- `LpObjectRow disabled` dims the whole row with `opacity-55`, words included, so
+  its second line falls under 3:1. LpTrackList undoes that for an unavailable
+  track: the picture fades, the words go to `text-muted`. The row should do so
+  itself.
+- `LpAvatar` swaps one picture for another at once; `LpCoverArt` fades from the
+  old to the new without passing through the stand-in.
+- `related` is filled on five preview pages only; the rest leave the reader
+  without a way to the neighbours.
+- `nord`: `muted` on `surfaceSoft` reads 3.4:1, on `surfaceRaised` 4.0:1.
+- `LpToaster` at the bottom stands over whatever is there: a bottom navigation,
+  the player bar, the buttons of the full player on a phone. It does not look at
+  `--lp-shell-bottom`; an app moves it to `top-center` by hand.
 
 ## Ideas
 
