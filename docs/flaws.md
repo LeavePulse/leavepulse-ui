@@ -88,6 +88,8 @@ entry is deleted, not ticked: the commit says what changed.
 - `nord`: `muted` on `surfaceSoft` reads 3.4:1, on `surfaceRaised` 4.0:1.
 - `LpToaster` at the bottom keeps clear of a player (`composables/foot.ts`) but
   not of a bottom navigation without one; that would move toasts in every app.
+- `mobile.pw.ts`, "small controls answer a thumb", Chromium: the page once drew
+  nothing for 30 s; the cause is unknown.
 
 ## Ideas
 
