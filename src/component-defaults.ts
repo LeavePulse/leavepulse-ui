@@ -73,6 +73,7 @@ export interface ComponentDefaults {
   dropzone?: Defaults<typeof import("./components/LpDropzone.vue").default>
   dynamicIsland?: Defaults<typeof import("./components/LpDynamicIsland.vue").default>
   editable?: Defaults<typeof import("./components/LpEditable.vue").default>
+  emailPreview?: Defaults<typeof import("./components/LpEmailPreview.vue").default>
   emojiPicker?: Defaults<typeof import("./components/LpEmojiPicker.vue").default>
   emptyState?: Defaults<typeof import("./components/LpEmptyState.vue").default>
   eventCalendar?: Defaults<typeof import("./components/LpEventCalendar.vue").default>
@@ -155,6 +156,7 @@ export interface ComponentDefaults {
   playerButton?: Defaults<typeof import("./components/LpPlayerButton.vue").default>
   playerControls?: Defaults<typeof import("./components/LpPlayerControls.vue").default>
   playerSeek?: Defaults<typeof import("./components/LpPlayerSeek.vue").default>
+  playerVoices?: Defaults<typeof import("./components/LpPlayerVoices.vue").default>
   playerVolume?: Defaults<typeof import("./components/LpPlayerVolume.vue").default>
   popover?: Defaults<typeof import("./components/LpPopover.vue").default>
   progress?: Defaults<typeof import("./components/LpProgress.vue").default>

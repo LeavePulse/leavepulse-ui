@@ -1066,16 +1066,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
                 @click="toggleTrace(n, line)"
               >{{ traceOpen(n, line) ? text.hideTrace : text.traceLines.replace("{n}", String(traceHead(line.message).more)) }}</button>
             </template>
-            <!-- compact: how many consecutive identical lines were folded here.
-                 Keyed on count so each new fold re-mounts the chip and pops it,
-                 cueing where the duplicate just merged. -->
+            <!-- How many repeats were folded here. One chip whose number rolls
+                 (LpBadge does that): keyed on the count, a busy stream left
+                 the old chips standing beside the new one while they went. -->
             <Transition
               enter-active-class="transition duration-[var(--duration-medium)] ease-[var(--ease-emphasized)]"
               enter-from-class="scale-50 opacity-0"
             >
               <LpBadge
                 v-if="count > 1"
-                :key="count"
                 size="sm"
                 class="ml-2 select-none tabular-nums"
                 :title="text.identical.replace('{n}', String(count))"

@@ -75,3 +75,20 @@ test("a toolbar of the app's own reads the matches, the sources and the text fro
   await search.fill("(")
   await expect(read).toHaveText("0/0/true/api,db")
 })
+
+test("a repeat count that grows fast is one badge, not a row of the old ones leaving", async ({ page }) => {
+  await page.getByRole("button", { name: "Group repeats" }).click()
+  const row = page.locator("[data-log-row]").first()
+  await expect(row).toContainText("×2")
+  const seen = await row.evaluate(async (el) => {
+    let most = 0
+    const watch = new MutationObserver(() => (most = Math.max(most, el.querySelectorAll("[data-lp-badge]").length)))
+    watch.observe(el, { childList: true, subtree: true, characterData: true })
+    ;[...document.querySelectorAll("button")].find((b) => b.textContent === "Repeat")!.click()
+    await new Promise((done) => setTimeout(done, 100))
+    watch.disconnect()
+    return most
+  })
+  expect(seen).toBe(1)
+  await expect(row.locator("[data-lp-badge]")).toContainText("×7")
+})

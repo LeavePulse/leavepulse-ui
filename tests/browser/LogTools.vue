@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { nextTick, ref } from "vue"
 import { LpLogViewer, parseAnsi, type LogLine } from "../../src"
 
-const lines: LogLine[] = [
+const lines = ref<LogLine[]>([
   { time: 1000, level: "info", source: "api", message: "job 41 failed" },
   // A console line coloured with ANSI codes, as a server sends it.
   (() => {
@@ -11,7 +11,14 @@ const lines: LogLine[] = [
   })(),
   { time: 3000, level: "info", source: "api", message: "job 42 failed" },
   { time: 4000, level: "error", source: "api", message: '{"user":{"id":7},"trace_id":"abc123"}' },
-]
+])
+// A busy server: the same line several times within one of the badge's transitions.
+async function repeat() {
+  for (let i = 0; i < 5; i++) {
+    lines.value = [...lines.value, { time: 5000 + i, level: "info", source: "api", message: `job ${50 + i} failed` }]
+    await nextTick()
+  }
+}
 const viewer = ref<InstanceType<typeof LpLogViewer> | null>(null)
 const picked = ref("")
 const id = ref("")
@@ -23,6 +30,7 @@ const copied = ref("")
 <template>
   <main class="p-6">
     <button @click="narrow = !narrow">Toggle range</button>
+    <button @click="repeat">Repeat</button>
     <button @click="viewer?.jumpToTime(3100)">Jump</button>
     <output aria-label="Picked">{{ picked }}</output>
     <output aria-label="Id">{{ id }}</output>
