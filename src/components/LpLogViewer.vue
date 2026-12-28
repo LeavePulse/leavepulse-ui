@@ -538,6 +538,16 @@ defineExpose({
   jumpToTime,
   copySelection,
   downloadSelection,
+  /** What `downloadSelection` would write: the selected lines, or every line shown, as text. */
+  exportText: () => exportLines(chosenLines(), "text", lineText),
+  /** Lines the search finds. */
+  matchCount: computed(() => matches.value.length),
+  /** The match stepped to, from 1; 0 before the first step. */
+  currentMatch: computed(() => current.value + 1),
+  /** The regular expression does not compile. */
+  patternFailed,
+  /** The sources the lines come from, in order, as `parse` read them. */
+  presentSources,
 })
 
 // True when filtering has emptied an otherwise non-empty stream.

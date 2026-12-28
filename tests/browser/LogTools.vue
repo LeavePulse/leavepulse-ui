@@ -17,6 +17,7 @@ const picked = ref("")
 const id = ref("")
 const selection = ref<[number, number] | null>(null)
 const narrow = ref(false)
+const copied = ref("")
 </script>
 
 <template>
@@ -26,6 +27,9 @@ const narrow = ref(false)
     <output aria-label="Picked">{{ picked }}</output>
     <output aria-label="Id">{{ id }}</output>
     <output aria-label="Selection">{{ selection?.join("-") }}</output>
+    <output aria-label="Read">{{ viewer?.matchCount }}/{{ viewer?.currentMatch }}/{{ viewer?.patternFailed }}/{{ viewer?.presentSources.join(",") }}</output>
+    <button @click="copied = viewer?.exportText() ?? ''">Text</button>
+    <output aria-label="Text of the log">{{ copied }}</output>
     <LpLogViewer
       ref="viewer"
       v-model:selection="selection"
