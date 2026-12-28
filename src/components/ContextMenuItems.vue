@@ -33,6 +33,7 @@ import { useOutsideGuard, usePortalTarget } from "../composables/useView"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import MenuShortcut from "./MenuShortcut.vue"
+import MenuTick from "./MenuTick.vue"
 import { MENU_LABELS, type MenuLabels } from "./menuItems"
 import { searchItems } from "./menuSearch"
 import PanelScrollbar from "./PanelScrollbar.vue"
@@ -145,11 +146,7 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       @select.prevent="item.onSelect?.()"
     >
       <span class="flex items-center gap-2">
-        <LpIcon
-          :name="item.checked ? 'lucide:check' : 'lucide:minus'"
-          :size="15"
-          :class="[ICON, item.checked ? '' : 'opacity-25']"
-        />
+        <MenuTick :on="item.checked" :class="ICON" />
         {{ item.label }}
       </span>
       <MenuShortcut v-if="item.shortcut" :combo="item.shortcut" />
@@ -168,13 +165,7 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       @select="item.onSelect?.()"
     >
       <span class="flex items-center gap-2">
-        <span v-if="item.swatch && !item.selected" :class="SWATCH" :style="{ background: item.swatch }" />
-        <LpIcon
-          v-else
-          :name="item.selected ? 'lucide:check' : (item.icon ?? 'lucide:minus')"
-          :size="15"
-          :class="[ICON, item.selected || item.icon ? '' : 'opacity-25']"
-        />
+        <MenuTick :on="item.selected" :icon="item.icon" :swatch="item.swatch" :class="ICON" />
         <span :style="item.labelStyle">{{ item.label }}</span>
       </span>
       <MenuShortcut v-if="item.shortcut" :combo="item.shortcut" />
