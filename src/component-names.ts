@@ -152,6 +152,7 @@ export const COMPONENT_NAMES = [
   "LpPlayerButton",
   "LpPlayerControls",
   "LpPlayerSeek",
+  "LpPlayerVoices",
   "LpPlayerVolume",
   "LpPopover",
   "LpProgress",
