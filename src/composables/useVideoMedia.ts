@@ -200,6 +200,11 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
       if (!seekBusy && !probingDuration) playhead.release()
     },
     play() {
+      const video = el.value
+      if (video && !wantsPlay.value && nodeWindow(video).performance.now() - stoppedAt < ROLL_ON) {
+        video.pause()
+        return
+      }
       playhead.resume()
       // Started from outside (media keys, the picture-in-picture window): it wants to play now.
       wantsPlay.value = true
@@ -281,6 +286,14 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
    */
   const wantsPlay = ref(false)
   let instant = false
+  /*
+   * WebKitGTK now and then plays on by itself right after a pause whose rate
+   * was being eased: its pipeline finishes a rate change after the stop and
+   * reports a `play` nobody asked for, up to some 50 ms later. Left alone, the
+   * video simply did not pause. Such a start is stopped again.
+   */
+  const ROLL_ON = 250
+  let stoppedAt = Number.NEGATIVE_INFINITY
   const reducedMotion = usePrefersReducedMotion()
   const throttle = useTween<number>(
     () => (wantsPlay.value ? 1 : 0),
@@ -304,7 +317,10 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     const video = el.value
     if (!video) return
     if (k === 0 && !wantsPlay.value) {
-      if (!video.paused) video.pause()
+      if (!video.paused) {
+        video.pause()
+        stoppedAt = nodeWindow(video).performance.now()
+      }
       applyThrottle(video, 1)
       instant = false
       return
