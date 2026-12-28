@@ -2,6 +2,7 @@ import { computed, effectScope, getCurrentInstance, markRaw, onMounted, ref, sha
 import { clamp } from "./clamp"
 import { claimMediaSession, type MediaSessionClaim } from "./mediaSession"
 import { sharedSound } from "./playerSound"
+import { sharedPersisted } from "./sharedPersisted"
 import { usePersisted } from "./usePersisted"
 import { createPlayhead } from "./videoPlayhead"
 import { createHtmlEngine, type PlayerEngine, type PlayerEngineFactory, type PlayerErrorCause, type PlayerSource } from "./playerEngine"
@@ -226,7 +227,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   const remember = options.remember ?? true
   const skipSeconds = options.skipSeconds ?? 15
   /* One ref for every player of the name: nothing is copied between them. */
-  const { settings, release: releaseSound } = sharedSound(remember && `lp-player:${remember === true ? "sound" : remember}`)
+  const { value: settings, release: releaseSound } = sharedSound(remember && `lp-player:${remember === true ? "sound" : remember}`)
   const repeat = ref<RepeatMode>(settings.value.repeat)
 
   const queue = shallowRef<QueueState>({ ...EMPTY_QUEUE, shuffle: settings.value.shuffle })
@@ -293,7 +294,8 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
 
   /* Where each long recording was left. */
   const { resume } = options
-  const places = usePersisted<Record<string, number>>(!!resume && !options.resumeStore && "lp-player:places", {}, { validate: isPlaces })
+  // One ref for all the players of a page: each with its own would write over the places of the others.
+  const { value: places, release: releasePlaces } = sharedPersisted<Record<string, number>>(!!resume && !options.resumeStore && "lp-player:places", {}, { validate: isPlaces })
   const store: PlayerPlaces = options.resumeStore ?? {
     get: (one) => places.value[one.id],
     set(one, seconds) {
@@ -779,6 +781,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
       engine = null
       scope.stop()
       releaseSound()
+      releasePlaces()
     },
   }
 }

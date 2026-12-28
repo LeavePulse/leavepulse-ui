@@ -127,6 +127,12 @@ entry is deleted, not ticked: the commit says what changed.
   `LpObjectRowGroup`) has no accessible name and nothing warns. It should be
   named by the slot's text (aria-labelledby), or warn in development.
 
+- **LpPlayerVoices has rows only for those with a voice, and no menu.** A panel
+  that lists a call's people draws its own rows, because some were there and
+  said nothing, some voices are closed to the viewer, and a right click on a
+  row offers its file. Fix: rows of the app's own beside the parts (a name, its
+  `spans`, a note in place of the buttons) and `menu` items by the part.
+
 ## Ideas
 
 - **A list of backup codes.** After two-factor is turned on every app draws the

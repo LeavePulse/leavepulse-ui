@@ -139,20 +139,16 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <ul :class="rootClass" :aria-label="text.voices" data-lp-player-voices data-part="root" v-bind="rest">
       <li v-for="{ part, start, length, wave, spans } in rows" :key="part.id" :class="ui.row" data-part="row" :data-heard="part.audible && !part.failed ? '' : undefined">
         <div :class="ui.who" data-part="who">
+          <LpAvatar v-if="!$slots.name" size="sm" :src="part.cover" :alt="nameOf(part)" :identicon="part.id" :class="[ui.avatar, part.audible && !part.failed ? '' : 'opacity-50']" data-part="avatar" />
           <div class="min-w-0 flex-1">
             <slot name="name" :part="part">
-              <div class="flex min-w-0 items-center gap-2">
-                <LpAvatar size="sm" :src="part.cover" :alt="nameOf(part)" :identicon="part.id" :class="[ui.avatar, part.audible && !part.failed ? '' : 'opacity-50']" data-part="avatar" />
-                <div class="min-w-0 flex-1">
-                  <p :class="[ui.title, part.audible && !part.failed ? 'text-ink' : 'text-muted']" data-part="title">{{ nameOf(part) }}</p>
-                  <LpShift presence>
-                    <p v-if="part.failed || part.waiting" :class="[ui.note, part.failed ? 'text-[color-mix(in_oklab,var(--color-danger)_60%,var(--color-ink))]' : 'text-muted']" data-part="note">
-                      <LpIcon v-if="!part.failed" name="lucide:loader-circle" class="size-3 animate-spin motion-reduce:animate-none" />{{ part.failed ? text.voiceFailed : text.voiceWaiting }}
-                    </p>
-                  </LpShift>
-                </div>
-              </div>
+              <p :class="[ui.title, part.audible && !part.failed ? 'text-ink' : 'text-muted']" data-part="title">{{ nameOf(part) }}</p>
             </slot>
+            <LpShift presence>
+              <p v-if="part.failed || part.waiting" :class="[ui.note, part.failed ? 'text-[color-mix(in_oklab,var(--color-danger)_60%,var(--color-ink))]' : 'text-muted']" data-part="note">
+                <LpIcon v-if="!part.failed" name="lucide:loader-circle" class="size-3 animate-spin motion-reduce:animate-none" />{{ part.failed ? text.voiceFailed : text.voiceWaiting }}
+              </p>
+            </LpShift>
           </div>
         </div>
         <div :class="ui.wave" data-part="wave" @pointerdown="press">

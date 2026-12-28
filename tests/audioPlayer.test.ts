@@ -550,6 +550,29 @@ describe("resume", () => {
     expect(own.calls.at(-1)).toBe("load b true 0")
   })
 
+  test("several players keep one shelf: none writes over the places of another", async () => {
+    const kept = new Map<string, string>()
+    const page = globalThis as { window?: Record<string, unknown> }
+    const before = page.window
+    page.window = { addEventListener() {}, removeEventListener() {}, performance, localStorage: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value), removeItem: (key: string) => void kept.delete(key) } }
+    const one = rig({ resume: true })
+    const other = rig({ resume: true })
+    for (const [{ player, say }, name, at] of [[one, "a", 700], [other, "b", 90]] as const) {
+      player.play(long(name))
+      await tick()
+      say().playing()
+      say().time(at)
+      await tick()
+      player.pause()
+      await tick()
+    }
+    expect(JSON.parse(kept.get("lp-player:places")!)).toEqual({ a: 700, b: 90 })
+    one.player.destroy()
+    other.player.destroy()
+    await tick()
+    page.window = before
+  })
+
   test("a place from a server is waited for; a store that fails starts from the beginning", async () => {
     const slow = rig({ resume: true, resumeStore: { get: async () => 321, set: async () => { throw new Error("offline") } } })
     slow.player.play(long("a"))

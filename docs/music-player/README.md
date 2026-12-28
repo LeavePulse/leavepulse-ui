@@ -29,6 +29,7 @@ lyrics. Everything talks to one `useAudioPlayer()`, so no component needs wiring
 | `LpPlayerSeek` | The seek bar: a line, a wave, or your own drawing. |
 | `LpPlayerVoices` | The voices of a recording on one timeline, for `createMixEngine`: mute, one alone, seek along any of them. |
 | `LpChapterList` | The chapters of a podcast or a book. |
+| `usePlayerClock(player, width)` | Where the track is, for a line or a clock of your own: read only as often as a line that wide would move. |
 | `usePlayerHotkeys(options?)` | The player's keys for a player of your own; the bar and the full view bind them by themselves. |
 
 Internal: `playerQueue.ts` (pure queue logic), `lyrics.ts`, `lyricText.ts`, `lyricTtml.ts` (lyrics as data), `playerEngine.ts` (the sound), `PlayerGlyph`, `PlayerTitle`,
