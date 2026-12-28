@@ -33,8 +33,8 @@ import { usePaletteControl, type PaletteControlOptions } from "../composables/us
  * A bar wider than its container fits itself in steps: first each label gives
  * up width to an ellipsis, never below three letters (a short label keeps its
  * whole width); then segments with an icon show the icon alone (the label
- * stays their name and shows in a tooltip); past that the row scrolls
- * sideways inside the bar (LpScrollStrip: wheel, drag, edges faded over a
+ * stays their name and shows in a tooltip); past that the labels are whole
+ * again and the row scrolls sideways inside the bar (LpScrollStrip: wheel, drag, edges faded over a
  * couple of letters) with the segment that is on kept in view. A bar that
  * fits looks exactly as before. Under a larger system font no label is cut
  * (fitGrown, below).
@@ -257,7 +257,7 @@ const menuHost = useMenuHost(
  */
 const LABEL_FLOOR = 56
 const STUB_LETTERS = 3
-interface ItemSize { base: number; gap: number; label: number; stub: number; pad: number; icon: boolean }
+interface ItemSize { base: number; gap: number; label: number; stub: number; full: number; pad: number; icon: boolean }
 const sizes = ref<Record<string, ItemSize>>({})
 const iconOnly = ref(false)
 /*
@@ -281,12 +281,12 @@ function textWidth(el: HTMLElement, text: string): number {
   ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
   return ctx.measureText(text).width
 }
-function labelFloor(label: HTMLElement): { label: number; stub: number } {
+function labelFloor(label: HTMLElement): { label: number; stub: number; full: number } {
   const full = label.scrollWidth
   const text = label.textContent ?? ""
-  if ([...text].length <= STUB_LETTERS) return { label: full, stub: full }
+  if ([...text].length <= STUB_LETTERS) return { label: full, stub: full, full }
   const stub = textWidth(label, `${[...text].slice(0, STUB_LETTERS).join("")}\u2026`)
-  return { label: Math.min(full, Math.max(stub, LABEL_FLOOR)), stub: Math.min(full, stub) }
+  return { label: Math.min(full, Math.max(stub, LABEL_FLOOR)), stub: Math.min(full, stub), full }
 }
 function room(row: HTMLElement): number {
   const bar = row.parentElement?.parentElement
@@ -326,13 +326,15 @@ function measureFloors() {
     textScale.value = 1
     twoLines.value = 0
   } else fitGrown(row, next, growth, between)
-  const needed = all.reduce((sum, size) => sum + Math.ceil(size.base + size.gap + size.label + 1), 0) + between
-  iconOnly.value = all.some((size) => size.icon) && needed > room(row) + 0.5
+  const width = () => all.reduce((sum, size) => sum + Math.ceil(size.base + size.gap + size.label + 1), 0) + between
+  iconOnly.value = all.some((size) => size.icon) && width() > room(row) + 0.5
   if (props.block && !iconOnly.value) {
     // Equal shares hold down to the three letters: past LABEL_FLOOR the longer labels give way, not the shares.
     const share = (room(row) - between) / Math.max(1, all.length)
     for (const size of all) size.label = Math.min(size.label, Math.max(size.stub, share - size.base - size.gap - 2))
   }
+  // A label is cut to spare the row a scroll; a row that scrolls anyway shows them whole.
+  if (growth === 1 && !iconOnly.value && width() > room(row) + 0.5) for (const size of all) size.label = size.full
   sizes.value = next
 }
 /** The narrowest a label gets on two lines (its whole width when it is one word). */

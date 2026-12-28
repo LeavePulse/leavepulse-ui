@@ -94,6 +94,8 @@ test.describe("segmented overflow", () => {
       await expect(row).toHaveAttribute("data-lp-more-end", "")
       // Each segment keeps at least its floor: a few letters, not a sliver.
       for (let i = 0; i < 5; i++) expect((await box(items(seg).nth(i))).width).toBeGreaterThan(50)
+      // Cutting would not have spared the scroll, so nothing is cut.
+      for (let i = 0; i < 5; i++) expect(await cut(seg.locator("[data-part=label]").nth(i))).toBe(false)
     })
   }
 
