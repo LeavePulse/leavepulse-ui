@@ -842,6 +842,29 @@ test.describe("LpWheelPicker", () => {
     await page.waitForTimeout(1000)
     await expect(page.getByTestId("hour")).toHaveText("14")
   })
+
+  test("keys pressed while the drum still turns all count, and a wheel then takes it from there", async ({ page }) => {
+    await go(page, "wheel")
+    const drum = page.getByRole("listbox", { name: "Hour" })
+    await tab(page, drum)
+    const hour = page.getByTestId("hour")
+    for (let round = 0; round < 3; round++) {
+      await page.keyboard.press("Home")
+      await expect(hour).toHaveText("00")
+      await page.waitForTimeout(900)
+      await drum.evaluate(async (el) => {
+        for (let i = 0; i < 8; i++) {
+          el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }))
+          await new Promise((done) => setTimeout(done, 15))
+        }
+      })
+      await page.waitForTimeout(900)
+      await expect(hour).toHaveText("08")
+    }
+    await drum.hover()
+    await page.mouse.wheel(0, 200)
+    await expect(hour).not.toHaveText("08")
+  })
 })
 
 /* ───────────────────────── LpSignaturePad ───────────────────────── */

@@ -86,6 +86,14 @@ const scroller = ref<HTMLElement | null>(null)
 const scrollTop = ref(0)
 let frame = 0
 let settleTimer = 0
+/*
+ * The row the drum is being turned to for the model, until it is there or a
+ * hand takes the drum. A turn that starts over (keys pressed quickly) ends the
+ * one before it, and Firefox says `scrollend` for that one too: the row passing
+ * by at that moment is not a choice, and taking it as one undid the last keys.
+ */
+let heading = -1
+const letGo = () => void (heading = -1)
 
 function onScroll() {
   const el = scroller.value
@@ -118,6 +126,8 @@ function settle(event?: Event | { silent: true }) {
   const el = scroller.value
   if (!el) return
   const at = clamp(Math.round(el.scrollTop / props.rowHeight), 0, rows.value.length - 1)
+  if (heading >= 0 && heading !== at) return
+  heading = -1
   const index = nearestEnabled(at)
   if (index < 0) return
   if (index !== at) turnTo(index)
@@ -132,7 +142,10 @@ function settle(event?: Event | { silent: true }) {
 function turnTo(index: number, smooth = !prefersReducedMotion()) {
   const el = scroller.value
   if (!el) return
-  el.scrollTo({ top: index * props.rowHeight, behavior: smooth ? "smooth" : "instant" })
+  const top = index * props.rowHeight
+  // Already there: nothing scrolls, so nothing would say it has arrived.
+  heading = Math.abs(el.scrollTop - top) < 1 ? -1 : index
+  el.scrollTo({ top, behavior: smooth ? "smooth" : "instant" })
 }
 
 function step(by: number) {
@@ -197,7 +210,7 @@ const menuHost = useMenuHost(
 watch(selectedIndex, async (index) => {
   await nextTick()
   const el = scroller.value
-  if (!el || index < 0 || Math.round(el.scrollTop / props.rowHeight) === index) return
+  if (!el || index < 0 || (heading < 0 && Math.round(el.scrollTop / props.rowHeight) === index)) return
   turnTo(index)
 })
 
@@ -265,6 +278,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       data-part="list"
       :style="{ paddingBlock: `${pad}px`, scrollPaddingBlock: `${pad}px` }"
       @scroll.passive="onScroll"
+      @wheel.passive="letGo"
+      @pointerdown="letGo"
       @keydown="onKeydown"
     >
       <div
