@@ -57,6 +57,7 @@ Object.assign(window, { flex: { level, speed, size, text } })
       <LpRadioGroup v-model="picked" :options="choices" aria-label="List" />
       <LpCheckboxGroup v-model="several" variant="cards" :options="choices" aria-label="Several" />
       <LpDataList data-testid="facts" class="w-80" :items="[{ label: 'Region', value: 'Frankfurt' }, { label: 'Address', value: '10.0.0.1', mono: true }]" />
+      <LpFrame title="Facts in a frame" class="w-80"><LpDataList data-testid="facts" class="w-80" :items="[{ label: 'Region', value: 'Frankfurt' }, { label: 'Address', value: '10.0.0.1', mono: true }]" /></LpFrame>
       <LpPlayerButton action="play" size="lg" />
       <LpPlayerButton action="rate" />
       <LpPlayerButton action="queue" variant="side" />

@@ -35,6 +35,13 @@ entry is deleted, not ticked: the commit says what changed.
   (`applyThrottle(video, 1)` in `useVideoMedia.ts`), the likely cause. Space
   pressed before a clip that plays on its own is ready is lost too, in
   LpLightbox: there it starts the clip instead of keeping it still.
+- **LpFrame's document is in quirks mode.** It is the browser's `about:blank`,
+  which has no doctype (`document.compatMode` is `BackCompat`), so what is drawn
+  in a frame lays out by older rules than on the page: a line holds no height of
+  its own, percentage heights resolve differently. LpDataList's values stood 15px
+  under their labels in every frame for it. The fix is a document written with
+  `<!doctype html>` before the head is mirrored, checked in Firefox too, which
+  swaps the blank document on load.
 - **LpShift and LpSwap ease any change of height in the same time.** Nearly the
   whole way is covered in about 170 ms, however long it is. Seen in an app in
   WebKit (about 30 frames a second in that measurement): over 166 px the box

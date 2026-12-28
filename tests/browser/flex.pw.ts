@@ -154,13 +154,17 @@ test("a choice's control stands in the middle of its first line at any text size
   }
 })
 
-test("a fact's value stands on the line of its label", async ({ page }) => {
+test("a fact's value stands on the line of its label, on the page and in a frame", async ({ page }) => {
   await open(page, "&choices")
-  const off = await at(page, "facts").evaluate((list) =>
-    [...list.querySelectorAll("[data-lp-data-row]")].map((row) => Math.abs(row.querySelector("dt")!.getBoundingClientRect().top - row.querySelector("dd")!.getBoundingClientRect().top)),
-  )
-  expect(off).toHaveLength(2)
-  expect(Math.max(...off)).toBeLessThanOrEqual(1.5)
+  // A frame's document is in quirks mode, where a line has no height of its own.
+  for (const list of [page.getByTestId("facts"), page.frameLocator("iframe[title='Facts in a frame']").getByTestId("facts")]) {
+    await expect(list).toBeVisible()
+    const off = await list.evaluate((el) =>
+      [...el.querySelectorAll("[data-lp-data-row]")].map((row) => Math.abs(row.querySelector("dt")!.getBoundingClientRect().top - row.querySelector("dd")!.getBoundingClientRect().top)),
+    )
+    expect(off).toHaveLength(2)
+    expect(Math.max(...off)).toBeLessThanOrEqual(1.5)
+  }
 })
 
 test("a player button says its size and how it opens, whatever draws it", async ({ page }) => {
