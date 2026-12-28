@@ -7,6 +7,7 @@ const lang = ref("en")
 const complete = (line: string) => ["time set day", "time set night", "tps"].filter((c) => c.startsWith(line))
 
 // As a server's command tree answers: the word under the caret is replaced, each with a note and a kind.
+const treeLine = ref("")
 const sent2 = ref<string[]>([])
 const tree: Record<string, { text: string; tooltip?: string; icon: string }[]> = {
   "": [
@@ -32,7 +33,8 @@ function completeTree(line: string, caret: number) {
     <button type="button">Before</button>
     <LpConsoleInput :complete="complete" @submit="(c) => sent.push(c)" />
     <p data-testid="sent">{{ sent.join("|") }}</p>
-    <LpConsoleInput :complete="completeTree" :labels="{ input: 'Tree' }" data-testid="tree" @submit="(c) => sent2.push(c)" />
+    <button type="button" @click="treeLine = 'give '">Shortcut</button>
+    <LpConsoleInput v-model="treeLine" :complete="completeTree" :labels="{ input: 'Tree' }" data-testid="tree" @submit="(c) => sent2.push(c)" />
     <p data-testid="sent2">{{ sent2.join("|") }}</p>
     <LpLocaleSelect v-model="lang" aria-label="Language" />
     <p data-testid="lang">{{ lang }}</p>

@@ -78,3 +78,8 @@ test("a command tree's suggestions: Ctrl+Space on an empty line lists commands w
   await input.press("Enter")
   await expect(page.getByTestId("sent2")).toHaveText("give Alex diamond")
 })
+
+test("a line the app puts in is completed from its end, not from where the caret was", async ({ page }) => {
+  await page.getByRole("button", { name: "Shortcut" }).click()
+  await expect(page.getByTestId("tree").getByRole("option")).toHaveText([/Steve/, /Alex/])
+})

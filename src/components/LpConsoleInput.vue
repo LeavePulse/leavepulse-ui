@@ -162,7 +162,9 @@ function ask(text: string, always = false) {
     options.value = []
     return
   }
-  const caret = inputEl()?.selectionStart ?? text.length
+  // A line the app put here (a shortcut button) is not in the field yet: its caret goes to the end.
+  const el = inputEl()
+  const caret = el?.value === text ? (el.selectionStart ?? text.length) : text.length
   const seen = new Set<string>()
   finder.run(
     async () =>
