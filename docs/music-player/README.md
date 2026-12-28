@@ -27,6 +27,7 @@ lyrics. Everything talks to one `useAudioPlayer()`, so no component needs wiring
 | `LpPlayerButton`, `LpPlayerControls` | One button by what it does, and a row of them in any order with your own among them. |
 | `LpPlayerVolume` | The volume: over its button, in the row, or mute alone. |
 | `LpPlayerSeek` | The seek bar: a line, a wave, or your own drawing. |
+| `LpPlayerVoices` | The voices of a recording on one timeline, for `createMixEngine`: mute, one alone, seek along any of them. |
 | `LpChapterList` | The chapters of a podcast or a book. |
 | `usePlayerHotkeys(options?)` | The player's keys for a player of your own; the bar and the full view bind them by themselves. |
 
@@ -58,6 +59,7 @@ Why each public name is not something the kit had:
 | `LpTrackList` | `LpSortableList`, `LpObjectRow` | It draws `LpObjectRow`s, thousands of them, and knows which one plays |
 | `LpChapterList` | `LpTimeline` | Presses, and the progress inside the current one |
 | `LpCoverArt` | `LpAvatar`, `VideoThumb` | An avatar is a person: initials, a circle, a hard swap. A cover fades from the old picture to the new without passing through the stand-in, whose tint comes from the name. Useful for any artwork: books, games, albums |
+| `LpPlayerVoices` | `LpWaveform` | It draws them, one a person, with one line through all, who is heard, and what is wrong with a file |
 | `LpNowPlaying`, `LpPlayerBar`, `LpLyrics` | none | |
 
 Changed in the kit: `LpSlider` got `variant="seek"` and `orientation="vertical"`; `VideoVolume` accepts any object with volume and mute and has a `variant`, which `LpVideoPlayer` gives as `volumeVariant`
@@ -171,13 +173,19 @@ between two people talking; the stems of a song would sound doubled. There is no
 
 | | |
 | --- | --- |
-| `PlayerPart` | `id`, `title`, `src`, `offset` and `duration` in seconds, `gain` (1 as recorded) |
+| `PlayerPart` | `id`, `title`, `cover`, `spans`, `src`, `offset` and `duration` in seconds, `gain` (1 as recorded) |
 | Options | `resolve(part, track)` for addresses, `leveling`, `patience` (5 s), `crossOrigin` |
 | `mix.parts` | The parts now: `muted`, `solo`, `gain`, `audible`, `waiting`, `failed` |
 | `setMuted(id, on)`, `setSolo(id, on, { add })` | Solo is one at a time, `add` keeps the others; it is louder than mute |
 | `setGain(id, gain)`, `setLeveling(on)` | Up to 4. Louder than recorded and levelling go through Web Audio: a file of another site needs CORS and `crossOrigin`, else it stays at 1 |
 | `setParts(track, parts)` | A recording that has grown, playing or not. A file that has grown needs a new `src` for the browser to read it again |
 | `retry(id)` | Opens a failed part again |
+
+`<LpPlayerVoices :mix :player :levels>` draws them: a row a person with the picture and the name, the wave on the shared
+timeline, mute, and listening to one alone. `levels` go by the part's id (`null` while they load); without them a band shows
+where the voice is, and a part's `spans` (seconds of the track) show when the person was there. Slots `name` and `actions`.
+The keyboard seeks by `LpPlayerSeek`, so put one beside it. `mix.partsOf(track)` is the same data for a list of your own,
+there before the sound too.
 
 A part that drifts comes back by up to 3% of speed with its pitch kept, or by a jump when it is a quarter of a second off. One
 that is heard and has nothing to play holds the others for `patience` seconds, then they go on and it catches up; a muted

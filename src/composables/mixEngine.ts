@@ -1,4 +1,4 @@
-import { computed, reactive, ref, shallowRef, type ComputedRef, type Ref } from "vue"
+import { computed, reactive, ref, shallowReactive, shallowRef, type ComputedRef, type Ref } from "vue"
 import { clamp } from "./clamp"
 import type { PlayerEngine, PlayerEngineEvents, PlayerEngineFactory, PlayerErrorCause } from "./playerEngine"
 import type { PlayerPart, PlayerTrack } from "./playerQueue"
@@ -53,9 +53,11 @@ export interface MixEngine {
   engine: PlayerEngineFactory
   /** The parts of the track in the player. What was set for a part goes by its id and stays for the next track. */
   parts: ComputedRef<readonly MixPart[]>
+  /** The same for any track: one waiting for a press (`preload: "none"`) is not in the engine yet, and can be muted all the same. */
+  partsOf(track: PlayerTrack | null): readonly MixPart[]
   leveling: Readonly<Ref<boolean>>
   setMuted(id: string, muted: boolean): void
-  /** Listen to one part alone, muted or not; with `add`, to it beside those already chosen. */
+  /** Listen to one part alone, muted or not (a failed one cannot be chosen, and one that fails is let go); with `add`, to it beside those already chosen. */
   setSolo(id: string, solo: boolean, options?: { add?: boolean }): void
   /** 1 is as recorded, up to 4. */
   setGain(id: string, gain: number): void
@@ -111,10 +113,16 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
   const gains = reactive(new Map<string, number>())
   const failed = reactive(new Set<string>())
   const waiting = reactive(new Set<string>())
-  const replaced = new Map<string, readonly PlayerPart[]>()
+  /* What the files themselves say, for parts given without a length. */
+  const lengths = reactive(new Map<string, number>())
+  const replaced = shallowReactive(new Map<string, readonly PlayerPart[]>())
 
-  const alone = computed(() => list.value.some((part) => solo.has(part.id)))
-  const audible = (id: string) => (alone.value ? solo.has(id) : !muted.has(id))
+  const heardIn = (parts: readonly PlayerPart[]) => {
+    const alone = parts.some((part) => solo.has(part.id))
+    return (id: string) => (alone ? solo.has(id) : !muted.has(id))
+  }
+  const heard = computed(() => heardIn(list.value))
+  const audible = (id: string) => heard.value(id)
   const gainOf = (part: PlayerPart) => gains.get(part.id) ?? part.gain ?? 1
 
   const voices = new Map<string, Voice>()
@@ -206,7 +214,11 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     el.preservesPitch = true
     if ("webkitPreservesPitch" in el) el.webkitPreservesPitch = true
     el.onerror = () => el.getAttribute("src") && fail(voice, el.error?.code === 3 ? "decode" : el.error?.code === 4 ? "unsupported" : "load")
-    el.ondurationchange = () => measure()
+    el.ondurationchange = () => {
+      const length = lengthOf(voice)
+      if (length) lengths.set(voice.part.id, length)
+      measure()
+    }
     el.oncanplay = el.onplaying = el.onseeked = () => wants && beat()
     el.onpause = () => {
       if (!voice.going || !el.paused || el.ended || !running) return
@@ -251,6 +263,9 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     cause = why
     failed.add(id)
     waiting.delete(id)
+    // Listened to alone, it would leave silence.
+    solo.delete(id)
+    level()
     rest(voice)
     if (!usable().length) {
       halt()
@@ -334,9 +349,9 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
      * after a hiccup while it runs, and no longer than there is patience for,
      * as long as somebody else can be heard meanwhile.
      */
-    const heard = active.filter((voice) => audible(voice.part.id))
-    const others = heard.some((voice) => !voice.dry)
-    const held = heard.filter((voice) => voice.dry && (!running || time - voice.dry > HICCUP) && !(others && time - voice.dry > patience))
+    const aloud = active.filter((voice) => audible(voice.part.id))
+    const others = aloud.some((voice) => !voice.dry)
+    const held = aloud.filter((voice) => voice.dry && (!running || time - voice.dry > HICCUP) && !(others && time - voice.dry > patience))
     const back = new Set<Voice>()
     for (const voice of active) {
       if (!voice.dry && waiting.has(voice.part.id)) back.add(voice)
@@ -471,26 +486,31 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     level()
     if (wants) beat()
   }
+  const describe = (parts: readonly PlayerPart[]): readonly MixPart[] => {
+    const reaches = heardIn(parts)
+    return parts.map((part) => ({
+      ...part,
+      duration: part.duration ?? lengths.get(part.id),
+      muted: muted.has(part.id),
+      solo: solo.has(part.id),
+      gain: gainOf(part),
+      audible: reaches(part.id),
+      waiting: waiting.has(part.id),
+      failed: failed.has(part.id),
+    }))
+  }
   return {
     engine,
     leveling,
-    parts: computed(() =>
-      list.value.map((part) => ({
-        ...part,
-        muted: muted.has(part.id),
-        solo: solo.has(part.id),
-        gain: gainOf(part),
-        audible: audible(part.id),
-        waiting: waiting.has(part.id),
-        failed: failed.has(part.id),
-      })),
-    ),
+    parts: computed(() => describe(list.value)),
+    partsOf: (one) => describe(one ? (one.id === track.value?.id ? list.value : (replaced.get(one.id) ?? one.parts ?? [])) : []),
     setMuted(id, on) {
       if (on) muted.add(id)
       else muted.delete(id)
       changed()
     },
     setSolo(id, on, { add = false } = {}) {
+      if (on && failed.has(id)) return
       if (!add) solo.clear()
       if (on) solo.add(id)
       else solo.delete(id)

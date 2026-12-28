@@ -119,27 +119,24 @@ const root = ref<HTMLElement | null>(null)
 const width = ref(0)
 useResizeObserver(root, (_, el) => (width.value = (el as HTMLElement).clientWidth), { immediate: true })
 
-/* One bar per slot of the width; each the loudest level in its slice of the timeline, 0 outside the track. */
+/* One bar per slot of the width; each the loudest level in its slice of the timeline, none outside the track. */
 const bars = computed(() => {
   const pitch = props.barWidth + props.barGap
   const count = Math.max(0, Math.floor((width.value + props.barGap) / pitch))
   const data = bytes.value
   const stepS = props.stepMs / 1000
-  const out: { level: number; at: number; inTrack: boolean }[] = []
+  const out: { level: number; at: number; x: number }[] = []
   for (let b = 0; b < count; b++) {
     const from = (b / count) * total.value
     const to = ((b + 1) / count) * total.value
     const a = Math.max(from, props.offset)
     const z = Math.min(to, props.offset + trackLength.value)
-    if (z <= a) {
-      out.push({ level: 0, at: from, inTrack: false })
-      continue
-    }
+    if (z <= a) continue
     const i0 = Math.floor((a - props.offset) / stepS)
     const i1 = Math.max(i0 + 1, Math.ceil((z - props.offset) / stepS))
     let peak = 0
     for (let i = i0; i < i1 && i < data.length; i++) if (data[i]! > peak) peak = data[i]!
-    out.push({ level: peak, at: from, inTrack: true })
+    out.push({ level: peak, at: from, x: b * pitch })
   }
   return out
 })
@@ -204,20 +201,20 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     <LazyMenu v-if="trackMenu.wanted.value" v-bind="trackMenu.props" />
     <LpSkeleton v-if="loading" immediate :class="ui.skeleton" rounded="control" data-part="skeleton" />
     <svg v-else :class="ui.bars" aria-hidden="true" data-part="bars">
-      <template v-for="(bar, i) in bars" :key="i">
-        <!-- Near silence is a flat line; sound a rounded bar from the middle. -->
-        <rect
-          v-if="bar.inTrack"
-          :x="i * (barWidth + barGap)"
-          :y="bar.level < 8 ? height / 2 - 0.5 : (height - Math.max(2, (bar.level / 255) * height)) / 2"
-          :width="barWidth"
-          :height="bar.level < 8 ? 1 : Math.max(2, (bar.level / 255) * height)"
-          :rx="bar.level < 8 ? 0 : barWidth / 2"
-          :fill="bar.at < progress ? color : 'currentColor'"
-          :class="[ui.bar, bar.at < progress ? '' : 'text-ink/25']"
-          data-part="bar"
-        />
-      </template>
+      <!-- Near silence is a flat line; sound a rounded bar from the middle. As it plays, only the bar it reaches is drawn again. -->
+      <rect
+        v-for="bar in bars"
+        :key="bar.x"
+        v-memo="[bar, bar.at < progress, color, ui.bar, barWidth, barGap, height]"
+        :x="bar.x"
+        :y="bar.level < 8 ? height / 2 - 0.5 : (height - Math.max(2, (bar.level / 255) * height)) / 2"
+        :width="barWidth"
+        :height="bar.level < 8 ? 1 : Math.max(2, (bar.level / 255) * height)"
+        :rx="bar.level < 8 ? 0 : barWidth / 2"
+        :fill="bar.at < progress ? color : 'currentColor'"
+        :class="[ui.bar, bar.at < progress ? '' : 'text-ink/25']"
+        data-part="bar"
+      />
     </svg>
     <span
       v-if="hover !== null && !loading"

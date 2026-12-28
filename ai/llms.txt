@@ -158,6 +158,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpPlayerButton: One button of a music player, by what it does. Its name, its state and its key in the tip come with it; the slot swaps the icon alone.
 - LpPlayerControls: A row of player buttons for a layout of your own: shuffle, previous, play, next and repeat, or any others in any order.
 - LpPlayerSeek: Where the music is, and the way to go elsewhere in it. A drag moves the thumb and the sound jumps once, on release.
+- LpPlayerVoices: The voices of a recording made one file a person: one row each on one timeline, played together by `createMixEngine`. Exact enough for voices, not for the stems of music.
 - LpPlayerVolume: The volume of a music player: by default a slider over the button, so nothing beside it moves.
 - LpTrackList: Tracks to play: an album, a playlist, search results, or with `queue` the player's own queue. A press plays the list from that row; on the current one it pauses.
 

@@ -48,12 +48,16 @@ export interface PlayerPart {
   id: string
   /** Whose voice, what instrument. */
   title?: string
+  /** Address of their picture. */
+  cover?: string
   /** Address of the sound; leave it out when the engine's `resolve` finds it. */
   src?: string
   /** Where in the track it begins, in seconds (default 0). */
   offset?: number
   /** Its length in seconds. A file still being written, or one without a length inside, needs it. */
   duration?: number
+  /** Where in the track the person was there at all, in seconds of the track, when that is not simply from `offset` to the end of the file. Drawn by LpPlayerVoices; the sound does not go by it. */
+  spans?: readonly { start: number; end: number }[]
   /** How loud against the others: 1 as recorded, 2 twice as loud (default 1). */
   gain?: number
 }

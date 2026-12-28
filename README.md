@@ -855,7 +855,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Music player</b> (10)</summary>
+<summary><b>Music player</b> (11)</summary>
 
 - `LpChapterList`: The chapters of a podcast or an audiobook: press one to go to it.
 - `LpCoverArt`: Artwork of a track, an album or a playlist: a square that keeps its place while the picture loads, and a drawn stand-in when there is none.
@@ -865,6 +865,7 @@ from the comment that opens the component.
 - `LpPlayerButton`: One button of a music player, by what it does, for a layout of your own.
 - `LpPlayerControls`: A row of player buttons: shuffle, previous, play, next and repeat, or any others in any order.
 - `LpPlayerSeek`: Where the music is, and the way to go elsewhere in it.
+- `LpPlayerVoices`: The voices of a recording, one row each on one timeline: who spoke when, who is heard, one of them alone.
 - `LpPlayerVolume`: The volume of a music player.
 - `LpTrackList`: Tracks to play: an album, a playlist, search results, or the queue itself.
 

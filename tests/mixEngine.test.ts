@@ -269,6 +269,24 @@ describe("several recordings as one", () => {
     expect(said.at(-1)).toBe("error unsupported")
   })
 
+  test("one listened to alone that breaks is let go, and a broken one cannot be chosen; a track not in the engine is told of too", () => {
+    const { mix, engine, of } = rig([part("a"), part("b")])
+    Sound.of("a").ready()
+    Sound.of("b").ready()
+    engine.play()
+    mix.setSolo("b", true)
+    expect(Sound.of("a").heard).toBe(false)
+    Sound.of("b").onerror!()
+    expect([of("b").solo, Sound.of("a").heard]).toEqual([false, true])
+    mix.setSolo("b", true)
+    expect(Sound.of("a").heard).toBe(true)
+    const other = { id: "other", title: "Other", parts: [part("a"), part("x")] }
+    mix.setMuted("x", true)
+    expect(mix.partsOf(other).map((one) => one.audible)).toEqual([true, false])
+    mix.setParts(other, [part("x")])
+    expect(mix.partsOf(other).length).toBe(1)
+  })
+
   test("a small drift is bent back by at most 3%, a large one jumps", async () => {
     const { engine } = rig([part("a"), part("b")])
     const [a, b] = [Sound.of("a"), Sound.of("b")]

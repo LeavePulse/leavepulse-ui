@@ -29,7 +29,7 @@ function wav(seconds: number, pitch: number): Buffer {
 const VOICES: Record<string, Buffer> = { ann: wav(10, 220), bob: wav(10, 330), eve: wav(4, 440), new: wav(12, 550) }
 
 /** Answers with a voice; `hold` names one that waits for its cue. */
-async function open(page: Page, hold?: string) {
+async function open(page: Page, hold?: string, query = "") {
   const held: Route[] = []
   let let_go = !hold
   const answer = (route: Route) => {
@@ -41,7 +41,7 @@ async function open(page: Page, hold?: string) {
     return route.fulfill({ status: 206, contentType: "audio/wav", headers: { "accept-ranges": "bytes", "content-range": `bytes ${from}-${end}/${file.length}` }, body: file.subarray(Number(from), end + 1) })
   }
   await page.route("**/voice-*.wav", (route) => (!let_go && route.request().url().includes(`voice-${hold}`) ? void held.push(route) : answer(route)))
-  await page.goto("/tests/browser/?scenario=mix-bits")
+  await page.goto(`/tests/browser/?scenario=mix-bits${query}`)
   return () => {
     let_go = true
     return Promise.all(held.map(answer))
@@ -123,4 +123,88 @@ test("louder than recorded goes on playing, and no error is said", async ({ page
   await expect.poll(async () => (await at(page, "ann"))!.at).toBeGreaterThan(before + 0.5)
   expect(await page.evaluate(() => mix.parts.value[0]!.gain)).toBe(2)
   expect(said).toEqual([])
+})
+
+const voices = (page: Page) => page.locator("[data-lp-player-voices]")
+const row = (page: Page, name: string) => voices(page).locator("[data-part=row]", { hasText: name })
+const boxes = (page: Page, part: string) => voices(page).locator(`[data-part=${part}]`).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))
+
+for (const width of [360, 860])
+  test(`the voices at ${width}px: one place on every wave, a drag seeks, and what goes wrong moves nothing`, async ({ page }) => {
+    await page.setViewportSize({ width: Math.max(width, 400), height: 800 })
+    await open(page, undefined, `&w=${width}`)
+    await page.evaluate(() => player.seek(3))
+    const lines = await boxes(page, "line")
+    const waves = await boxes(page, "wave")
+    expect(lines).toHaveLength(3)
+    for (const [i, line] of lines.entries()) {
+      expect(line.x).toBeCloseTo(lines[0]!.x, 0)
+      const wave = waves[i]!
+      expect((line.x + line.width / 2 - wave.x) / wave.width).toBeCloseTo(3 / 11.5, 1)
+    }
+    // Beside the names the lines meet; under them each wave has its own.
+    if (width > 512) expect(lines[1]!.top).toBeLessThanOrEqual(lines[0]!.bottom + 0.5)
+    // The seek bar's clocks stand over the edges of the rows.
+    const seek = (await page.locator("[data-lp-player-seek]").boundingBox())!
+    const rows = await boxes(page, "row")
+    expect([seek.x, seek.x + seek.width]).toEqual([rows[0]!.x, rows[0]!.right])
+
+    const bob = waves[1]!
+    await page.mouse.move(bob.x + bob.width / 4, bob.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(bob.x + bob.width / 2, bob.y + 10)
+    expect(await page.evaluate(() => player.time.value)).toBe(3)
+    await expect.poll(async () => (await boxes(page, "line")).every((line) => Math.abs(line.x - bob.x - bob.width / 2) < 2)).toBe(true)
+    await page.mouse.up()
+    expect(await page.evaluate(() => player.time.value)).toBeCloseTo(5.75, 0)
+
+    await page.evaluate(() => (mix.setSolo("bob", true), mix.setParts(track, track.parts.map((part) => (part.id === "bob" ? { ...part, src: "/tests/browser/voice-gone.wav" } : part)))))
+    await expect(row(page, "Bob").getByText("Did not load")).toBeVisible()
+    await expect(row(page, "Bob").getByRole("button", { name: "Listen to Bob alone" })).toBeDisabled()
+    await expect(row(page, "Ann")).toHaveAttribute("data-heard", "")
+    expect((await boxes(page, "row")).map((box) => [box.y, box.height])).toEqual(rows.map((box) => [box.y, box.height]))
+    await page.evaluate(() => mix.setParts(track, track.parts))
+    await expect(row(page, "Bob").getByRole("button", { name: "Mute Bob" })).toBeVisible()
+  })
+
+test("Tab goes through every button of every voice, each saying whose it is", async ({ page }) => {
+  await open(page, undefined, "&w=860")
+  await voices(page).getByRole("button").first().focus()
+  const said: (string | null)[] = []
+  for (let i = 0; i < 6; i++) {
+    said.push(await page.evaluate(() => document.activeElement!.getAttribute("aria-label")))
+    await page.keyboard.press("Tab")
+  }
+  expect(said).toEqual(["Ann", "Bob", "Eve"].flatMap((name) => [`Mute ${name}`, `Listen to ${name} alone`]))
+  await row(page, "Eve").getByRole("button", { name: "Mute Eve" }).press("Enter")
+  await expect(row(page, "Eve").getByRole("button", { name: "Mute Eve" })).toHaveAttribute("aria-pressed", "true")
+  await expect(row(page, "Eve")).not.toHaveAttribute("data-heard")
+})
+
+test("forty voices: as they play only what the line reaches is drawn again", async ({ page }) => {
+  await open(page, undefined, "&many&w=860")
+  await expect(voices(page).locator("[data-part=row]")).toHaveCount(40)
+  await expect(voices(page).locator("[data-part=bar]").first()).toBeAttached()
+  await page.getByTestId("toggle").click()
+  await expect(status(page)).toHaveText("playing")
+  const seen = await page.evaluate(async () => {
+    const root = document.querySelector("[data-lp-player-voices]")!
+    let bars = 0
+    let nodes = 0
+    const watch = new MutationObserver((all) => {
+      for (const one of all) {
+        if (one.type === "childList") nodes++
+        else if ((one.target as Element).matches("[data-part=bar]")) bars++
+      }
+    })
+    watch.observe(root, { subtree: true, childList: true, attributes: true })
+    const from = player.time.value
+    await new Promise((done) => setTimeout(done, 1500))
+    watch.disconnect()
+    return { bars, nodes, drawn: root.querySelectorAll("[data-part=bar]").length, share: (player.time.value - from) / player.duration.value }
+  })
+  expect(seen.nodes).toBe(0)
+  // Fill and class of each bar passed, and no other: the share of the way that was played.
+  expect(seen.bars).toBeLessThan(seen.drawn * 2 * (seen.share + 0.1))
+  expect(seen.bars).toBeGreaterThan(0)
 })
