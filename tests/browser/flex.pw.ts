@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "./fixtures"
 
+/* A font of one wide box for every letter: any text in it takes twice the room. */
+const FONT = "AAEAAAAKAIAAAwAgT1MvMkScQ6oAAAEoAAAAYGNtYXAAXwG+AAABkAAAAPJnbHlm32nfaAAAAowAAAA0aGVhZDGtv4YAAACsAAAANmhoZWEHbgUWAAAA5AAAACRobXR4BRQAZAAAAYgAAAAGbG9jYQAaAA0AAAKEAAAABm1heHAABAAGAAABCAAAACBuYW1lTz1qZgAAAsAAAABXcG9zdAADAAAAAAMYAAAAIAABAAAAAQAAQbHwVl8PPPUAAwPoAAAAAOdXvicAAAAA51e+JwBkAAADhAJYAAAAAwACAAAAAAAAAAEAAAOE/zgAAASwAGQBLAOEAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwSwAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAfgOE/zgAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAEsABkAGQAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQA3gAAAAQABAABAAAAfv//AAAAIP//AAAAAQAEAAAAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAANABoAAAABAGQAAAOEAlgAAwAAMxEhEWQDIAJY/agAAAEAZAAAA4QCWAADAAAzESERZAMgAlj9qAAAAAAEADYAAQAAAAAAAQAEAAAAAQAAAAAAAgAHAAQAAwABBAkAAQAIAAsAAwABBAkAAgAOABNMYXRlUmVndWxhcgBMAGEAdABlAFIAZQBnAHUAbABhAHIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
 const open = (page: Page, query = "") => page.goto(`/tests/browser/?scenario=flex${query}`)
 const at = (page: Page, id: string) => page.getByTestId(id)
 const css = (page: Page, id: string, name: string) => at(page, id).evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), name)
@@ -128,3 +131,98 @@ test("object row: xs is a 32px line with a mouse and 44px under a finger", async
   if (coarse) expect((await at(touch, "row-xs").boundingBox())!.height).toBe(44)
   await phone.close()
 })
+
+test("a choice's control stands in the middle of its first line at any text size", async ({ page }) => {
+  await open(page, "&choices")
+  const off = () =>
+    page.getByTestId("choices").evaluate((root) =>
+      [...root.querySelectorAll("label")].flatMap((label) => {
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+        let text = walker.nextNode()
+        while (text && !text.textContent!.includes("Choice")) text = walker.nextNode()
+        const range = document.createRange()
+        range.selectNodeContents(text!)
+        const line = range.getClientRects()[0]!
+        const middle = (box: DOMRect) => box.top + box.height / 2
+        const parts = [...label.querySelectorAll("[data-part=control], [data-part=marker]")]
+        return parts.map((part) => Math.abs(middle(part.getBoundingClientRect()) - middle(line)))
+      }),
+    )
+  for (const size of ["16px", "20.8px", "28px"]) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    await expect.poll(async () => Math.max(...(await off())), size).toBeLessThanOrEqual(1)
+  }
+})
+
+test("a fact's value stands on the line of its label", async ({ page }) => {
+  await open(page, "&choices")
+  const off = await at(page, "facts").evaluate((list) =>
+    [...list.querySelectorAll("[data-lp-data-row]")].map((row) => Math.abs(row.querySelector("dt")!.getBoundingClientRect().top - row.querySelector("dd")!.getBoundingClientRect().top)),
+  )
+  expect(off).toHaveLength(2)
+  expect(Math.max(...off)).toBeLessThanOrEqual(1.5)
+})
+
+test("a player button says its size and how it opens, whatever draws it", async ({ page }) => {
+  await open(page, "&choices")
+  const marks = (action: string) => page.locator(`[data-lp-player-button][data-action=${action}]`)
+  await expect(marks("play")).toHaveAttribute("data-size", "lg")
+  await expect(marks("rate")).toHaveAttribute("data-player-variant", "popover")
+  await expect(marks("rate")).toHaveAttribute("data-size", "md")
+  await expect(marks("queue")).toHaveAttribute("data-player-variant", "side")
+  await expect(marks("queue")).toHaveAttribute("data-part", "root")
+})
+
+test("a component's own stylesheet gives way to `ui`", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await open(page, "&choices")
+  expect(await page.locator("[data-testid=choices] [data-lp-skeleton]").evaluate((el) => getComputedStyle(el).animationName)).toBe("none")
+})
+
+const LATE = "@font-face{font-family:Late;src:url(/late.ttf);font-display:swap}.late *{font-family:Late,sans-serif!important}"
+/** The page with a row in it, a web font held back until `send`, and where the row stands. */
+async function lateFont(page: Page, kind: string, query = "") {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  let send = () => {}
+  const wait = new Promise<void>((done) => (send = done))
+  await page.route("**/late.ttf", async (route) => {
+    await wait
+    await route.fulfill({ body: Buffer.from(FONT, "base64"), contentType: "font/ttf" })
+  })
+  await open(page, `&late${query}`)
+  const root = at(page, `late-${kind}`)
+  await expect(root).toBeVisible()
+  await page.addStyleTag({ content: LATE })
+  await page.waitForTimeout(300)
+  const place = () =>
+    root.evaluate((el) => {
+      const row = [el, ...el.querySelectorAll<HTMLElement>("*")].find((one) => /auto|scroll/.test(getComputedStyle(one).overflowX)) as HTMLElement
+      const picked = el.querySelector("[aria-selected=true], [aria-checked=true], [data-state=on], [data-state=active]")!.getBoundingClientRect()
+      const box = row.getBoundingClientRect()
+      return { over: row.scrollWidth - row.clientWidth, seen: picked.left >= box.left - 1 && picked.right <= box.right + 1 }
+    })
+  return { root, place, send }
+}
+
+for (const kind of ["segmented", "tabs"] as const) {
+  test(`a web font that arrives late leaves the picked item of ${kind} in view`, async ({ page }) => {
+    const { place, send } = await lateFont(page, kind)
+    expect((await place()).over).toBeLessThanOrEqual(1)
+    send()
+    await expect.poll(async () => (await place()).over).toBeGreaterThan(20)
+    await expect.poll(async () => (await place()).seen).toBe(true)
+  })
+
+  test(`a web font that arrives late leaves ${kind} where someone scrolled it`, async ({ page }) => {
+    const { root, place, send } = await lateFont(page, kind, "&narrow")
+    const { over } = await place()
+    expect(over).toBeGreaterThan(20)
+    await root.hover()
+    await page.mouse.wheel(-2000, 0)
+    await expect.poll(async () => (await place()).seen).toBe(false)
+    send()
+    await expect.poll(async () => (await place()).over).toBeGreaterThan(over + 20)
+    await page.waitForTimeout(200)
+    expect((await place()).seen).toBe(false)
+  })
+}

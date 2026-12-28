@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { LpAlert, LpApp, LpBadge, LpButton, LpConfigProvider, LpFrame, LpModal, LpObjectRow, LpPersonRow, LpSegmented, LpStickyScroll, LpSwitch, LpTabs, usePrefersReducedMotion, type LpConfig } from "../../src"
+import { LpAlert, LpApp, LpBadge, LpButton, LpConfigProvider, LpDataList, LpFrame, LpModal, LpObjectRow, LpPersonRow, LpPlayerButton, LpRadioGroup, LpCheckboxGroup, LpSkeleton, LpSegmented, LpStickyScroll, LpSwitch, LpTabs, usePrefersReducedMotion, type LpConfig } from "../../src"
 
 /* What an app can bend (docs/flex.md), each knob on the address so a test starts from a clean page. */
 const query = new URLSearchParams(location.search)
@@ -17,6 +17,11 @@ const config = computed<LpConfig>(() => ({
   ui: query.has("ui") ? { segmented: { item: "px-7 opacity-90" } } : undefined,
 }))
 const calm = usePrefersReducedMotion()
+const choices = [{ value: "a", label: "Choice one" }, { value: "b", label: "Choice two", description: "With a second line" }]
+const several = ref<string[]>([])
+const months = Array.from({ length: 8 }, (_, i) => ({ value: `m${i + 1}`, label: `Month ${i + 1}` }))
+const month = ref("m8")
+const room = query.has("narrow") ? "w-80" : "w-[44rem]"
 const long = "A server name that goes on for much longer than the row it stands in has room for"
 Object.assign(window, { flex: { level, speed, size, text } })
 </script>
@@ -44,6 +49,22 @@ Object.assign(window, { flex: { level, speed, size, text } })
       <LpSwitch label="Switch" />
       <LpTabs :items="[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]" model-value="a" :ui="query.has('mine') ? { trigger: 'opacity-70' } : undefined" data-testid="tabs" />
       <LpStickyScroll v-if="query.has('sticky')" :steps="[{ id: 'one', title: 'One' }, { id: 'two', title: 'Two' }]" :ui="{ step: 'opacity-100' }" />
+    </div>
+
+    <div v-if="query.has('choices')" class="flex w-[30rem] flex-col gap-4 p-4" data-testid="choices">
+      <LpRadioGroup v-model="picked" variant="cards" :options="choices" marker="letter" aria-label="Cards with marks" />
+      <LpRadioGroup v-model="picked" variant="cards" :options="choices" aria-label="Cards" />
+      <LpRadioGroup v-model="picked" :options="choices" aria-label="List" />
+      <LpCheckboxGroup v-model="several" variant="cards" :options="choices" aria-label="Several" />
+      <LpDataList data-testid="facts" class="w-80" :items="[{ label: 'Region', value: 'Frankfurt' }, { label: 'Address', value: '10.0.0.1', mono: true }]" />
+      <LpPlayerButton action="play" size="lg" />
+      <LpPlayerButton action="rate" />
+      <LpPlayerButton action="queue" variant="side" />
+      <LpSkeleton :ui="{ root: 'animate-none' }" class="h-4 w-20" />
+    </div>
+    <div v-if="query.has('late')" class="late flex flex-col items-start gap-6 p-4" style="font-family: Late, sans-serif">
+      <div :class="room"><LpSegmented v-model="month" data-testid="late-segmented" :options="months" aria-label="Month" /></div>
+      <div :class="room"><LpTabs v-model="month" data-testid="late-tabs" :items="months" /></div>
     </div>
 
     <div class="flex w-72 flex-col" data-testid="rows">
