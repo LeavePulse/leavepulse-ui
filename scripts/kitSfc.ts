@@ -14,7 +14,7 @@ import { basename } from "node:path"
  *    app said about a part beats the class of its state.
  * 2. Props take the app's defaults (`kitComponent`).
  * 3. The marked element carries `data-size`, `data-variant` and `data-tone`,
- *    and a `data-part` its owner gives it stands over its own.
+ *    and a `data-part` its owner gives it stands over `root`.
  * 4. The styles of a component are in `@layer components`, under the utilities
  *    an app writes in `ui`.
  */
@@ -56,9 +56,9 @@ export const isMarked = (node: TemplateNode, file: string): boolean =>
 const elements = (within: TemplateNode): TemplateNode[] =>
   (within.children ?? []).flatMap((child) => (child.type === 1 ? [child, ...elements(child)] : []))
 
-/* The later of two attributes wins, and the element's own name for itself is not for its owner's to lose to. */
+/* The later of two attributes wins, and a component's `root` is the weaker name. An inner part that takes the attributes (the row of a strip) keeps its own. */
 function ownerNamesPart(el: TemplateNode) {
-  const at = el.props?.findIndex((prop) => prop.type === 6 && prop.name === "data-part") ?? -1
+  const at = el.props?.findIndex((prop) => prop.type === 6 && prop.name === "data-part" && prop.value?.content === "root") ?? -1
   if (at > 0 && el.props!.some((prop) => prop.type === 7 && prop.name === "bind" && !prop.arg)) el.props!.unshift(...el.props!.splice(at, 1))
 }
 

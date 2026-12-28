@@ -30,8 +30,8 @@ preview and the tests. It does three more things for `ui` and `class`:
   `-move`), which are a moment over whatever the element wears at rest, and a
   rule after a comment that begins `over utilities`.
 - `class` that Vue itself puts on a root is settled against the root's own.
-- `data-part` is written before the attributes handed on, so an owner can name
-  the part it gives a component.
+- `data-part="root"` is written before the attributes handed on, so an owner can
+  name the part it gives a component.
 
 `check:flex` reads the built package and fails when any of this is missing, and
 when a token of tokens.css is unknown to the class merge.

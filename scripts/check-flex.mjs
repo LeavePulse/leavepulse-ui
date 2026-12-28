@@ -12,7 +12,7 @@
 //    transition do, and the few rules listed below.
 // 5. A component with classes to settle gets `joinRoot` where Vue puts the
 //    class on the root for it: appended, it would leave the choice to the stylesheet.
-// 6. `data-part` comes before the attributes handed on, so an owner that names
+// 6. `data-part="root"` comes before the attributes handed on, so an owner that names
 //    the part it gives a component is not overwritten.
 import { readFileSync, readdirSync } from "node:fs"
 import { basename, join } from "node:path"
@@ -29,7 +29,7 @@ for (const file of files) {
   if (/\bkitComponent\b/.test(code) && !/useMergedClass|\/kitComponent/.test(file)) {
     const settles = !/import\s*\{[^}]*\b(?:partClass|partProps)\b/.test(code) || /inheritAttrs: false/.test(code) || /\bjoinRoot\b/.test(code)
     if (!settles) problems.push(`${file}: the class Vue adds to its root is not settled against the root's own (scripts/kitSfc.ts, joinRoot)`)
-    if (/(?:\$attrs|\b(?:rest|attrs)\b[\w.()]*), \{[^{}]*"data-part": "/.test(code)) problems.push(`${file}: \`data-part\` after the attributes handed on (scripts/kitSfc.ts, ownerNamesPart)`)
+    if (/(?:\$attrs|\b(?:rest|attrs)\b[\w.()]*), \{[^{}]*"data-part": "root"/.test(code)) problems.push(`${file}: \`data-part\` after the attributes handed on (scripts/kitSfc.ts, ownerNamesPart)`)
   }
   if (!/^Lp[A-Z]\w*\.vue\.js$/.test(basename(file)) || !/\bdefineComponent\b/.test(code)) continue
   components++
@@ -39,7 +39,7 @@ if (!components) problems.push("no component found in dist: run `vite build --co
 
 const MOMENT = /-(?:enter|leave|appear)(?:-|\b)|-move\b/
 /* Rules that stand over utilities on purpose, each marked "over utilities" in its source. */
-const OVER = new Set([".lp-cmd-dialog"])
+const OVER = new Set([".lp-cmd-dialog", ".lp-line-value > [data-lp-line-fact]"])
 const outside = (node) =>
   node.type === "rule" ? (MOMENT.test(node.selector) || OVER.has(node.selector.replace(/\[data-v-\w+\]/g, "")) ? [] : [node.selector])
   : node.type !== "atrule" || /^(layer|property|font-face|.*keyframes)$/.test(node.name) ? []

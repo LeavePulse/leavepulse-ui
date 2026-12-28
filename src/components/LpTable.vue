@@ -2899,6 +2899,7 @@ usePaletteCommands(() => {
 /* Texts one over another in a cell, on one line here (vLineFact marks them).
    Flex, not inline: each text stays a block, so a copy does not glue the two
    words. */
+/* over utilities: the block is the app's, laid out for a cell. */
 .lp-line-value :deep(> [data-lp-line-fact]) {
   display: flex;
   flex-direction: row;
