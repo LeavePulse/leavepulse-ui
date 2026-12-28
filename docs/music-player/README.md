@@ -85,6 +85,7 @@ interface PlayerTrack {
   chapters?: readonly { start: number; title: string }[]
   levels?: string | ArrayLike<number>   // loudness for the wave, as LpWaveform takes it
   unavailable?: boolean   // listed, greyed, passed over
+  parts?: readonly PlayerPart[]   // several recordings heard as one, see below
 }
 ```
 
@@ -93,7 +94,17 @@ interface PlayerTrack {
 Options: `engine`, `resolve(track)` (signed or looked-up addresses), `remember` (true, or a storage name), `exclusive`
 (true: starting here pauses the other tabs), `mediaSession` (true), `rewindAfter` (3 s), `skipSeconds` (15 s, the back and
 forward buttons), `rememberQueue` (true or a storage name: the queue and the place come back, paused, on the next visit),
-`undoSeconds` (8; 0 is never), `resume` and `resumeStore` (see below).
+`undoSeconds` (8; 0 is never), `resume` and `resumeStore` (see below), `preload` (`"none"` asks for nothing, neither the
+file nor its address, until play is pressed: a page of many recordings).
+
+Several players on a page:
+
+- Those with one `remember` name (and that is the default one) share the volume, mute and speed at once. Shuffle and
+  repeat are each one's own; the last chosen is what is remembered. A name of its own, or `false`, sets one apart.
+- The media keys and the lock screen belong to the one that started last, a pause included. Loading a track takes nothing;
+  `clear` and `destroy` give them back.
+- `LpPlayerVolume` takes anything with `volume`, `muted`, `setVolume` and `setMuted` as its `player`.
+- `PLAYER_RATES` is the list of speeds, for a menu of your own.
 
 What is kept between visits, and by what:
 
@@ -141,6 +152,36 @@ All take `player`, `labels` and `ui` (classes per part) unless noted.
 | `LpCoverArt` (no `player`, `labels`) | `src`, `alt`, `seed` | | `fallback`, `loading` |
 
 `LpTrackList` and `LpChapterList` expose `scrollToCurrent()`.
+
+## Several recordings as one
+
+A call recorded one file a person, each begun at its own moment:
+
+```ts
+const mix = createMixEngine({ leveling: true })
+const player = createAudioPlayer({ engine: mix.engine, remember: "calls" })
+player.play({ id: "call", title: "Call", parts: [{ id: "ann", src: a }, { id: "bob", src: b, offset: 12.4, gain: 1.5 }] })
+mix.setSolo("ann", true)
+```
+
+It is one track in the queue, so the bar, the seek, the speed, `resume` and the rest work as they do.
+
+**It is exact enough for voices, not for music.** A part may be up to some hundredths of a second off, which nobody hears
+between two people talking; the stems of a song would sound doubled. There is no mode that is exact to the millisecond.
+
+| | |
+| --- | --- |
+| `PlayerPart` | `id`, `title`, `src`, `offset` and `duration` in seconds, `gain` (1 as recorded) |
+| Options | `resolve(part, track)` for addresses, `leveling`, `patience` (5 s), `crossOrigin` |
+| `mix.parts` | The parts now: `muted`, `solo`, `gain`, `audible`, `waiting`, `failed` |
+| `setMuted(id, on)`, `setSolo(id, on, { add })` | Solo is one at a time, `add` keeps the others; it is louder than mute |
+| `setGain(id, gain)`, `setLeveling(on)` | Up to 4. Louder than recorded and levelling go through Web Audio: a file of another site needs CORS and `crossOrigin`, else it stays at 1 |
+| `setParts(track, parts)` | A recording that has grown, playing or not. A file that has grown needs a new `src` for the browser to read it again |
+| `retry(id)` | Opens a failed part again |
+
+A part that drifts comes back by up to 3% of speed with its pitch kept, or by a jump when it is a quarter of a second off. One
+that is heard and has nothing to play holds the others for `patience` seconds, then they go on and it catches up; a muted
+one holds nobody. One that does not open is `failed` and the rest play; only when none opens is it the player's error.
 
 ## Taking back a removal
 

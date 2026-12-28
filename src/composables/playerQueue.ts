@@ -37,8 +37,25 @@ export interface PlayerTrack {
   chapters?: readonly PlayerChapter[]
   /** Loudness for `<LpPlayerSeek variant="wave">`: one byte per step, evenly over the track, as numbers or base64 (`audioLevels`). */
   levels?: Uint8Array | readonly number[] | string
+  /** Several recordings heard as one, for `createMixEngine`: the voices of a call. The track's own `src` is then not used. */
+  parts?: readonly PlayerPart[]
   /** Cannot be played (gone, not in this region): shown dimmed and passed over. */
   unavailable?: boolean
+}
+
+/** One of the recordings a track is made of. */
+export interface PlayerPart {
+  id: string
+  /** Whose voice, what instrument. */
+  title?: string
+  /** Address of the sound; leave it out when the engine's `resolve` finds it. */
+  src?: string
+  /** Where in the track it begins, in seconds (default 0). */
+  offset?: number
+  /** Its length in seconds. A file still being written, or one without a length inside, needs it. */
+  duration?: number
+  /** How loud against the others: 1 as recorded, 2 twice as loud (default 1). */
+  gain?: number
 }
 
 /** A chapter runs from `start` (seconds) to the next one. */
