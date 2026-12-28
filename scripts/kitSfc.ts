@@ -99,7 +99,7 @@ export function layered(css: string): string {
   let layer: postcss.AtRule | undefined
   let over = false
   sheet.each((node) => {
-    if (node.type === "comment") return void (over = /^over utilities\b/.test(node.text))
+    if (node.type === "comment") return void (over = /^\W*over utilities\b/.test(node.text))
     const stays = over || (node.type === "atrule" && NAMES.test(node.name))
     over = false
     const rest = stays ? node.clone() : only(node, true)

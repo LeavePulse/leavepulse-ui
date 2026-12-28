@@ -13,6 +13,7 @@ test("a component's rules go under the utilities, a transition's stay over them"
 
 test("a rule marked as over utilities stays where it is, one with a layer of its own keeps it", () => {
   expect(flat("/* over utilities: a sheet */\n.a{x:1}.b{y:1}")).toBe(`${ORDER}.a{x:1}@layercomponents{.b{y:1}}`)
+  expect(flat("/*\n * over utilities: a longer note\n */\n.a{x:1}.b{y:1}")).toBe(`${ORDER}.a{x:1}@layercomponents{.b{y:1}}`)
   expect(flat("@layer base{.a{x:1}}")).toBe(`${ORDER}@layerbase{.a{x:1}}`)
 })
 

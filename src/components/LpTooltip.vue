@@ -619,10 +619,10 @@ const triggerProps = computed(() =>
 }
 
 /*
- * A glide tip (in a travel group) grows out of its trigger and drains back
- * into it: scaled from the edge facing the trigger (reka's transform origin),
- * on the kit's spring curve in and quicker out. Unlayered, so it wins over
- * TOOLTIP_ANIM's utilities. Reduced motion keeps the plain fade.
+ * over utilities: TOOLTIP_ANIM's. A glide tip (in a travel group) grows out of
+ * its trigger and drains back into it: scaled from the edge facing the trigger
+ * (reka's transform origin), on the kit's spring curve in and quicker out.
+ * Reduced motion keeps the plain fade.
  */
 @media (prefers-reduced-motion: no-preference) {
   .lp-tip-glide {
