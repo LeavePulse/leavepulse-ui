@@ -42,8 +42,9 @@ test("image compare: a press moves the divider, arrows step it", async ({ page }
 })
 
 test("image compare: a flick carries the divider on to the edge it was thrown at", { tag: "@timing" }, async ({ page }) => {
-  // The throw is played inside the page, one move a frame, so a slow machine
-  // can't stretch it into a gentle drag that rightly stops where it is let go.
+  // The throw is played inside the page and keeps its speed whatever the frame
+  // rate: a step a frame is a gentle drag at 30 frames a second, and one of
+  // those rightly stops where it is let go.
   await page.locator("[data-lp-image-compare]").evaluate(async (el) => {
     const box = el.getBoundingClientRect()
     const y = box.top + 20
@@ -53,11 +54,14 @@ test("image compare: a flick carries the divider on to the edge it was thrown at
     const frame = () => new Promise((r) => requestAnimationFrame(r))
     const target = el.ownerDocument.elementFromPoint(at(0.4), y) ?? el
     fire("pointerdown", at(0.4), target)
-    for (const f of [0.45, 0.5, 0.55, 0.6]) {
+    const start = performance.now()
+    let share = 0.4
+    while (share < 0.6) {
       await frame()
-      fire("pointermove", at(f), target)
+      share = Math.min(0.9, 0.4 + (performance.now() - start) * 0.004)
+      fire("pointermove", at(share), target)
     }
-    fire("pointerup", at(0.6), target)
+    fire("pointerup", at(share), target)
   })
   await expect(page.getByTestId("split")).toHaveText("1.00")
 })
