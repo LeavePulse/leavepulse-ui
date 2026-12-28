@@ -113,6 +113,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpDataList: Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeh
 - LpDelta: A change at a glance, for a table cell, a list row or a KPI card's corner: "+12%" in green, "−30 ms" in green when lower is better.
 - LpDiff: What changed between two texts, line by line: a config before and after an edit, an entry in the audit log, a migration's preview before Apply.
+- LpEmailPreview: A letter written with the kit's components and turned into HTML every mail app shows. `renderEmail` lives apart, in `@leavepulse/ui/email`, and runs on a server or in a build script without a browser:
 - LpEventCalendar: A month with what is planned in it: scheduled restarts, backups, wipes, events. LpCalendar picks a date; this shows a month of them.
 - LpFileTree: File/folder tree: directories-first ordering, type-derived icons, size/modified columns, per-row context menus (headed by the entry's name and icon) and lazy children (a dir with no `children` emits `
 - LpFilterBar: Search, filters and the view in one line, with about five controls in sight: the search field, a button for each `inline` filter (up to `max-inline`, 2), a "Filters" button with the rest (its count of

@@ -7726,6 +7726,95 @@
    ]
   }
  },
+ "LpEmailPreview": {
+  "props": [
+   {
+    "name": "email",
+    "type": "EmailPreviewLetter",
+    "required": true
+   },
+   {
+    "name": "labels",
+    "type": "Partial<EmailPreviewLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<EmailPreviewPart, string>> | undefined",
+    "required": false,
+    "description": "Classes per part: root, bar (the controls), stage (the space around the\nletter), sheet (the letter's box, as wide as the screen it plays), frame,\ntext (the plain version), notes (the warnings), size."
+   },
+   {
+    "name": "view",
+    "type": "\"text\" | \"letter\" | undefined",
+    "required": false,
+    "default": "\"letter\"",
+    "description": "Plain text instead of the letter.",
+    "choices": [
+     "text",
+     "letter"
+    ]
+   },
+   {
+    "name": "width",
+    "type": "\"desktop\" | \"phone\" | undefined",
+    "required": false,
+    "default": "\"desktop\"",
+    "choices": [
+     "desktop",
+     "phone"
+    ]
+   },
+   {
+    "name": "theme",
+    "type": "\"light\" | \"dark\" | undefined",
+    "required": false,
+    "default": "\"light\"",
+    "choices": [
+     "light",
+     "dark"
+    ]
+   },
+   {
+    "name": "pictures",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true"
+   }
+  ],
+  "events": [
+   {
+    "name": "update:view",
+    "type": "[value: \"text\" | \"letter\"]"
+   },
+   {
+    "name": "update:width",
+    "type": "[value: \"desktop\" | \"phone\"]"
+   },
+   {
+    "name": "update:theme",
+    "type": "[value: \"light\" | \"dark\"]"
+   },
+   {
+    "name": "update:pictures",
+    "type": "[value: boolean]"
+   }
+  ],
+  "slots": [],
+  "ui": {
+   "key": "emailPreview",
+   "parts": [
+    "root",
+    "bar",
+    "stage",
+    "sheet",
+    "frame",
+    "text",
+    "notes",
+    "size"
+   ]
+  }
+ },
  "LpEmojiPicker": {
   "props": [
    {

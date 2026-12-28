@@ -69,6 +69,7 @@ export const COMPONENT_NAMES = [
   "LpDropzone",
   "LpDynamicIsland",
   "LpEditable",
+  "LpEmailPreview",
   "LpEmojiPicker",
   "LpEmptyState",
   "LpEventCalendar",

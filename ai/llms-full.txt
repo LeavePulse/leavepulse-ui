@@ -3893,6 +3893,43 @@ Example (Editable):
 </div>
 ```
 
+## LpEmailPreview
+
+import { LpEmailPreview } from "@leavepulse/ui"
+
+Section: Data
+
+A letter the way mail apps show it: wide or on a phone, in light or dark,
+with pictures or without, or its plain text. For a page where a team looks
+over its emails before they are sent.
+
+  <LpEmailPreview :email="letter" />
+
+- `email` is what `renderEmail` from `@leavepulse/ui/email` returned, on the
+  server or in a build script; nothing of that converter comes to the page.
+- The letter sits in a frame of its own with scripts off, so its styles and
+  the page's do not meet.
+- What a mail app will not show, and the size against Gmail's limit, stand
+  under it.
+
+Props:
+- email: EmailPreviewLetter
+- labels?: Partial<EmailPreviewLabels>
+- ui?: Partial<Record<EmailPreviewPart, string>> — Classes per part: root, bar (the controls), stage (the space around the letter), sheet (the letter's box, as wide as the screen it plays), frame, text (the plain version), notes (the warnings), size.
+- view?: "text" | "letter" = "letter" — Plain text instead of the letter.
+- width?: "desktop" | "phone" = "desktop"
+- theme?: "light" | "dark" = "light"
+- pictures?: boolean = true
+
+Events: update:view [value: "text" | "letter"]; update:width [value: "desktop" | "phone"]; update:theme [value: "light" | "dark"]; update:pictures [value: boolean]
+
+Parts (`ui` prop, lpConfig({ ui: { emailPreview } }), [data-part]): root, bar, stage, sheet, frame, text, notes, size
+
+Example (Email):
+```vue
+<LpEmailPreview :email="receipt" class="max-w-2xl" />
+```
+
 ## LpEmojiPicker
 
 import { LpEmojiPicker } from "@leavepulse/ui"

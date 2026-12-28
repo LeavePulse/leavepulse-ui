@@ -9,7 +9,7 @@ JSON token sets), and a composable block-layout canvas.
 - [Install](#install) and [Usage](#usage)
 - [Configuration](#configuration): theme, labels and languages, icons, Nuxt, sound, overlays and Back, window focus and Enter, time and zone, right-click menus and the browser's, unfinished forms (drafts), prop check, WebKitGTK glass, scrollbars
 - [Components](#components): every component by group, with what it is for
-- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, long lists (virtual rows), long waits, clipboard, mentions and the file picker, pressable rows and cards, video, gestures and sideways rows, command palette
+- [Guides](#guides): block editor, linked views, workspaces, options and their search, renaming in place, forms, tables, long lists (virtual rows), long waits, clipboard, mentions and the file picker, pressable rows and cards, video, emails from components, gestures and sideways rows, command palette
 - [For AI agents](#for-ai-agents): an MCP server and llms.txt
 - [Develop](#develop) and [Releasing](#releasing)
 
@@ -687,7 +687,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-251 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+252 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (50)</summary>
@@ -801,7 +801,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (47)</summary>
+<summary><b>Data</b> (48)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -814,6 +814,7 @@ from the comment that opens the component.
 - `LpDataList`: Facts about one thing, as label and value pairs: a server's address, region, uptime and version; an account's id, plan and creation date.
 - `LpDelta`: A change at a glance: "+12%" in green, "−3 ms" in green when lower is better, for a table cell, a list row, a KPI card's corner.
 - `LpDiff`: What changed between two texts, line by line: server.properties before and after an edit, a config in the audit log, a migration's preview before Apply.
+- `LpEmailPreview`: A letter the way mail apps show it: wide or on a phone, in light or dark, with pictures or without, or its plain text.
 - `LpEventCalendar`: A month with what is planned in it: scheduled restarts, backups, wipes, events, maintenance.
 - `LpFileTree`: File/folder tree — the kit convention for browsing a hierarchy of files so apps stop re-implementing indent math, chevron state and tree keyboard rules.
 - `LpFilterBar`: Search, filters and the view in one strip, with no more than about five controls in sight: the search field, a button for each of the one or two filters used every time (`inline`), a "Filters" butt…
@@ -1775,6 +1776,44 @@ await actOn(pickElement(tree, { id: "e3" }), "fill", "Mira")
   native setter, so v-model hears it), `select` (a native select, or a
   combobox opened and its option chosen by name), `check` (`"false"`
   unchecks), `focus`, `open_menu` (the element's right-click menu).
+
+### Emails from components
+
+`@leavepulse/ui/email` turns a component into an email. It runs on a server or in
+a build script, without a browser, and nothing of it reaches a page's bundle:
+
+```ts
+import { renderEmail } from "@leavepulse/ui/email"
+import Receipt from "./Receipt.vue"
+
+const { html, text, images, warnings } = await renderEmail(Receipt, {
+  props: { server: "Survival", price: "$8.80" },
+  theme: { light, dark },
+  config: { look, labels },
+  subject: "The payment did not go through",
+  preview: "The server works until 2 February.",
+  lang: "en",
+})
+await mailer.sendMail({
+  to, subject, html, text,
+  attachments: images.map((i) => ({ filename: i.filename, content: Buffer.from(i.content), cid: i.cid })),
+})
+```
+
+It needs a few packages pages do not, so they are optional peers. Install them where letters are made:
+
+```sh
+npm i @tailwindcss/node @resvg/resvg-js htmlparser2 css-select postcss postcss-selector-parser postcss-value-parser
+```
+
+- The kit's components import their styles, which plain Node cannot load, so letters are made in code a bundler builds for the server (Vite SSR, Nuxt). With Vite, set `ssr: { noExternal: ["@leavepulse/ui"] }`: it also keeps the letter and the converter on one copy of the kit.
+- A letter is your own Vue component: your markup and Tailwind classes, plus the kit components listed in `EMAIL_COMPONENTS`. `css` is the path to your Tailwind stylesheet if the letter uses classes or tokens of its own.
+- Layout becomes tables with inline styles. The phone layout (`sm:` and container queries) and the dark theme are kept where the mail app reads them.
+- Data is escaped. `v-html` with data gives a `raw-data` warning. Links have to be http, https or mailto; anything else throws an `EmailError`.
+- Pictures: a full address, or `files: { "mark.png": bytesOrPath }` for `src="mark.png"`. Nothing is fetched, and no path in the markup is opened. `images: (image) => url` puts pictures on your own address instead of attaching them.
+- A component that needs a click or typing throws with its name. `allow: ["LpKeys"]` lets one through that you checked yourself.
+- Styles are kept between calls: the first letter takes about half a second, the next of its kind a few milliseconds.
+- `checkEmail(html)` looks over a letter made elsewhere, and `LpEmailPreview` shows one the way mail apps do.
 
 ## Develop
 

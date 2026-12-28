@@ -16,7 +16,7 @@ const externalNames = [
   ...Object.keys(pkg.peerDependencies ?? {}),
 ]
 const isExternal = (id: string) =>
-  externalNames.some((name) => id === name || id.startsWith(`${name}/`))
+  id.startsWith("node:") || externalNames.some((name) => id === name || id.startsWith(`${name}/`))
 
 // One entry per source file (each component/composable is its own chunk),
 // mirroring src/ into dist/. Multiple entries — rather than preserveModules —
@@ -28,7 +28,7 @@ function collectEntries() {
     "icons-all": resolve("./src/icons-all.ts"),
     "look-pixel": resolve("./src/look-pixel.ts"),
   }
-  for (const dir of ["components", "composables", "layout", "theme", "editor", "looks"]) {
+  for (const dir of ["components", "composables", "layout", "theme", "editor", "looks", "email"]) {
     for (const file of readdirSync(resolve(`./src/${dir}`))) {
       if (!/\.(vue|ts)$/.test(file) || file.endsWith(".d.ts")) continue
       entries[`${dir}/${file.replace(/\.ts$/, "")}`] = resolve(`./src/${dir}/${file}`)
