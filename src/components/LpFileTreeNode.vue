@@ -244,6 +244,14 @@ watch(renderAll, () => {
 onBeforeUnmount(stopGrowing)
 const shownChildren = computed(() => (limit.value >= children.value.length ? children.value : children.value.slice(0, limit.value)))
 
+/*
+ * What a row under this one is drawn from, besides its own entry: every prop,
+ * as one array that is new when any of them changed. The rows are memoized on
+ * it, so a batch costs its own rows only. Without it each batch compared every
+ * row already there, and the last of a thousand came in two a frame.
+ */
+const handedDown = computed(() => Object.values(props))
+
 const stat = computed(() => props.stats.get(props.node.id))
 
 const checkState = computed(() =>
@@ -570,6 +578,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <LpFileTreeNode
           v-for="child in shownChildren"
           :key="child.id"
+          v-memo="[child, staggered.get(child.id), handedDown]"
           :style="staggered.get(child.id)"
           :class="staggered.has(child.id) ? 'animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none' : ''"
           :node="child"
