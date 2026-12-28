@@ -8,7 +8,7 @@ import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpPopover from "./LpPopover.vue"
 import LpSegmented from "./LpSegmented.vue"
 import { RATES, rateItems, repeatItems } from "./playerMenus"
-import { playerScope, type PlayerVariant, type PlayerScope, type PlayerSlot } from "./playerParts"
+import { playerScope, SPEED_BUTTON, WIDEST_SPEED, type PlayerVariant, type PlayerScope, type PlayerSlot } from "./playerParts"
 import type { PlayerLabels } from "./playerProp"
 import { nextSpeed } from "./speed"
 import SteadyText from "./SteadyText.vue"
@@ -41,7 +41,7 @@ const wheel = usePlayerWheel("rate", props.scope, (steps) => {
 })
 const button = computed(() => ({
   variant: "muted" as const,
-  class: [props.rootClass, props.kind === "rate" ? "w-auto min-w-11 px-2 text-sm font-semibold tabular-nums" : ""],
+  class: [props.rootClass, props.kind === "rate" ? SPEED_BUTTON : ""],
   square: props.kind !== "rate",
   disabled: props.disabled,
   "aria-label": props.kind === "rate" ? `${props.label}: ${player.rate.value}×` : props.label,
@@ -56,17 +56,17 @@ const pick = (value: string | undefined) => value && (props.kind === "rate" ? pl
 <template>
   <LpSegmented v-if="variant === 'row'" size="sm" :options="options" :model-value="kind === 'rate' ? String(player.rate.value) : player.repeat.value" :aria-label="label" :class="rootClass" v-bind="$attrs" @update:model-value="pick" @wheel="wheel" />
   <LpButton v-else-if="variant === 'button'" v-bind="{ ...button, ...$attrs }" @click="step(1, true)">
-    <slot><SteadyText :text="`${player.rate.value}×`" widest="1.25×" /></slot>
+    <slot><SteadyText :text="`${player.rate.value}×`" :widest="WIDEST_SPEED" /></slot>
   </LpButton>
   <LpPopover v-else-if="slots.panel" v-model:open="open" side="top" :aria-label="label" :panel-class="mergeClass('w-auto min-w-0', panelClass)">
     <template #trigger>
-      <LpButton v-bind="{ ...button, ...$attrs }"><slot><SteadyText :text="`${player.rate.value}×`" widest="1.25×" /></slot></LpButton>
+      <LpButton v-bind="{ ...button, ...$attrs }"><slot><SteadyText :text="`${player.rate.value}×`" :widest="WIDEST_SPEED" /></slot></LpButton>
     </template>
     <slot name="panel" v-bind="inside" />
   </LpPopover>
   <LpDropdownMenu v-else :items="items" :title="label" side="top" :ui="{ panel: panelClass }">
     <template #trigger>
-      <LpButton v-bind="{ ...button, ...$attrs }"><slot><SteadyText :text="`${player.rate.value}×`" widest="1.25×" /></slot></LpButton>
+      <LpButton v-bind="{ ...button, ...$attrs }"><slot><SteadyText :text="`${player.rate.value}×`" :widest="WIDEST_SPEED" /></slot></LpButton>
     </template>
   </LpDropdownMenu>
 </template>

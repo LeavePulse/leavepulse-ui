@@ -23,7 +23,7 @@ export type PlayerButtonPart = "root" | "row" | "icon" | "ring" | "dot" | "panel
  * - The `panel` slot is what a popup or a drawer holds, with the opening, the
  *   focus and the closing kept.
  */
-import { computed, defineAsyncComponent } from "vue"
+import { computed, defineAsyncComponent, defineComponent, getCurrentInstance, h, type Component } from "vue"
 import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useAppleKeyboard } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
@@ -32,14 +32,21 @@ import { firstCombo, type PlayerHotkey } from "../composables/usePlayerHotkeys"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
 import PlayerGlyph, { type PlayerGlyphName } from "./PlayerGlyph.vue"
-import { hasVariant, tipOf, usePartScope, usePlace, type PlayerAction, type PlayerVariant, type PlayerSlot } from "./playerParts"
+import { hasVariant, SPEED_BUTTON, WIDEST_SPEED, tipOf, usePartScope, usePlace, type PlayerAction, type PlayerVariant, type PlayerSlot } from "./playerParts"
 import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
 import PlayGlyph from "./PlayGlyph.vue"
 import LpPlayerVolume from "./LpPlayerVolume.vue"
 import { FADE, ICON_SWAP } from "./videoMotion"
 
-const PlayerChoice = defineAsyncComponent(() => import("./PlayerChoice.vue"))
-const PlayerOpens = defineAsyncComponent(() => import("./PlayerOpens.vue"))
+/* While its code is on the way a button's place is held, so nothing beside it moves when it comes. */
+const Held = defineComponent(() => {
+  const given = getCurrentInstance()?.parent?.vnode.props ?? {}
+  const rate = given.kind === "rate"
+  return () => h(LpButton, { variant: "muted", square: !rate, disabled: true, "aria-label": given.label ?? given.button?.["aria-label"], class: ["invisible", given["root-class"] ?? given.button?.class, rate ? SPEED_BUTTON : ""] }, () => (rate ? WIDEST_SPEED : ""))
+}, { inheritAttrs: false })
+const later = <T extends Component>(loader: () => Promise<{ default: T }>) => defineAsyncComponent({ loader, delay: 0, loadingComponent: Held }) as unknown as T
+const PlayerChoice = later(() => import("./PlayerChoice.vue"))
+const PlayerOpens = later(() => import("./PlayerOpens.vue"))
 
 const props = withDefaults(
   defineProps<{

@@ -210,3 +210,7 @@ export function yieldMenu(event: Event): void {
   const picked = target?.ownerDocument.getSelection()
   if (target?.closest?.("input, textarea, [contenteditable='true']") || (picked && !picked.isCollapsed && picked.containsNode(target as Node, true))) event.stopPropagation()
 }
+
+/** The speed is written, not drawn: its button is as wide as the words. */
+export const SPEED_BUTTON = "w-auto min-w-11 px-2 text-sm font-semibold tabular-nums"
+export const WIDEST_SPEED = "1.25×"

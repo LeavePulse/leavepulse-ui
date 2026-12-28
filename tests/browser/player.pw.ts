@@ -285,6 +285,8 @@ test("the keyboard opens the volume, the arrows turn it, a menu sets it", async 
 test("the speed, repeat, queue and lyrics have their looks too", async ({ page }) => {
   await open(page, "part=looks")
   const row = page.getByTestId("others")
+  // Both speed buttons: the looks other than the first come with code of their own.
+  await expect(row.locator("[data-action=rate]")).toHaveCount(2)
   await row.locator("[data-action=rate]").first().click()
   expect(await read(page, "rate")).toBe(1.25)
   await row.locator("[data-action=queue]").click()
@@ -1209,4 +1211,25 @@ test("a rolling clock reads left to right on a right-to-left page", async ({ pag
   const places = await page.locator("[data-lp-player-seek] [data-part=column]").evaluateAll((all) => all.slice(0, 4).map((el) => el.getBoundingClientRect().x))
   expect(places).toHaveLength(4)
   expect(places).toEqual([...places].sort((a, b) => a - b))
+})
+
+test("a button whose code is still on the way holds its place", async ({ page }) => {
+  let go = () => {}
+  const gate = new Promise<void>((resolve) => (go = resolve))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/tests/browser/")
+  await page.route(/PlayerChoice|PlayerOpens/, async (route) => {
+    await gate
+    await route.continue()
+  })
+  // Not `goto`: it waits for the whole page, and this one is not to finish loading yet.
+  await page.evaluate(() => void setTimeout(() => (location.search = "?scenario=player&part=podcast")))
+  const back = page.locator("[data-lp-now-playing] [data-action=back], [data-lp-now-playing] button[aria-label^='Back']").first()
+  await expect(back).toBeVisible()
+  await expect(page.locator("[data-action=rate]")).toHaveCount(0)
+  await page.waitForTimeout(600)
+  const before = (await back.boundingBox())!
+  go()
+  await expect(page.locator("[data-action=rate]").first()).toBeVisible()
+  expect((await back.boundingBox())!.x).toBeCloseTo(before.x, 0)
 })
