@@ -291,6 +291,12 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
    * was being eased: its pipeline finishes a rate change after the stop and
    * reports a `play` nobody asked for, up to some 50 ms later. Left alone, the
    * video simply did not pause. Such a start is stopped again.
+   * Every start through here (`play()`: the buttons, the keys, a press on the
+   * picture, the component's own method) says so in `wantsPlay` first and is
+   * let through. A start past it in that moment (the browser's own media key,
+   * the button of its picture-in-picture window) looks the same as the fault
+   * and has to be pressed again. For every engine: the fault comes at random,
+   * so it cannot be probed for, and elsewhere such a start is all it can catch.
    */
   const ROLL_ON = 250
   let stoppedAt = Number.NEGATIVE_INFINITY

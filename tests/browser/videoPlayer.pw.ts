@@ -223,3 +223,34 @@ test("a max height on the player caps the picture and keeps the controls on scre
   expect(box!.height).toBeLessThanOrEqual(161)
   expect(seekBox!.y + seekBox!.height).toBeLessThanOrEqual(box!.y + box!.height + 1)
 })
+
+/** Runs `start` in the page the moment the eased pause has stopped the video, and says whether it plays half a second on. */
+const startRightAfterPause = (page: Page, how: "button" | "space" | "picture" | "nobody") =>
+  page.evaluate(async (how) => {
+    const video = document.querySelector("video")!
+    const stopped = new Promise((done) => video.addEventListener("pause", done, { once: true }))
+    document.querySelector<HTMLButtonElement>("button[aria-label=Pause]")!.click()
+    await stopped
+    if (how === "button") document.querySelector<HTMLButtonElement>("[data-part=button][aria-label=Play]")!.click()
+    else if (how === "space") video.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }))
+    else if (how === "picture") video.click()
+    else void video.play().catch(() => {})
+    await new Promise((done) => setTimeout(done, 500))
+    return !video.paused
+  }, how)
+
+for (const how of ["button", "space", "picture"] as const) {
+  test(`a start asked for right after a pause plays: ${how}`, async ({ page }) => {
+    await open(page)
+    await page.getByRole("button", { name: "Play", exact: true }).first().click()
+    await page.waitForTimeout(700)
+    expect(await startRightAfterPause(page, how)).toBe(true)
+  })
+}
+
+test("a video that starts by itself right after a pause is stopped again", async ({ page }) => {
+  await open(page)
+  await page.getByRole("button", { name: "Play", exact: true }).first().click()
+  await page.waitForTimeout(700)
+  expect(await startRightAfterPause(page, "nobody")).toBe(false)
+})
