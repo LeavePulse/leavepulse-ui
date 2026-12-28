@@ -190,7 +190,7 @@ const empty = computed(() => !props.items.length)
             v-else-if="item.status === 'running'"
             aria-hidden="true"
             data-part="fill"
-            :class="[ui.fill, 'inset-x-0 w-full lp-task-shimmer']"
+            :class="[ui.fill, 'inset-x-0 w-full bg-transparent lp-task-shimmer']"
             data-lp-progress
           />
           <Transition
@@ -233,7 +233,7 @@ const empty = computed(() => !props.items.length)
 
 <style>
 .lp-task-shimmer {
-  background: linear-gradient(90deg, transparent, var(--color-brand-soft), transparent);
+  background-image: linear-gradient(90deg, transparent, var(--color-brand-soft), transparent);
   background-size: 50% 100%;
   background-repeat: no-repeat;
   animation: lp-task-shimmer 1.6s var(--ease-travel, ease-in-out) infinite;
@@ -243,6 +243,6 @@ const empty = computed(() => !props.items.length)
   to { background-position: 150% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-task-shimmer { animation: none; background: var(--color-brand-soft); opacity: 0.4; }
+  .lp-task-shimmer { animation: none; background-image: linear-gradient(var(--color-brand-soft), var(--color-brand-soft)); background-size: auto; opacity: 0.4; }
 }
 </style>
