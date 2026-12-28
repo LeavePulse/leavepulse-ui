@@ -19,6 +19,19 @@ test.describe("confirm=again", () => {
     await expect(button.locator("[data-lp-confirm-armed]")).toHaveCount(0)
   })
 
+  test("an icon-only button asks with a tick that fits it", async ({ page }) => {
+    const button = page.getByRole("button", { name: "Trash row" })
+    await button.click()
+    const armed = button.locator("[data-lp-confirm-armed]")
+    await expect(armed.locator("svg")).toBeVisible()
+    await expect(armed).toHaveText("")
+    await expect(button).toHaveAttribute("title", "Confirm?")
+    expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await button.click()
+    await expect(log(page)).toHaveText("icon")
+    await expect(button).not.toHaveAttribute("title")
+  })
+
   test("an armed button disarms on its own, and on Escape", async ({ page }) => {
     const button = page.getByRole("button", { name: "Delete" })
     await button.click()

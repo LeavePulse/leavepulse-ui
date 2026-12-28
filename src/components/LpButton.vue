@@ -239,7 +239,7 @@ const props = withDefaults(
     /**
      * Confirm on the button itself, for a delete or a reset that a dialog
      * would make heavy. `again`: the first press turns the label into
-     * "Confirm?" and the second within `confirmTimeout` goes through. `hold`:
+     * "Confirm?" (an icon-only button's icon into a tick) and the second within `confirmTimeout` goes through. `hold`:
      * the press is held for `holdMs` while a fill crosses the button (Space or
      * Enter held work too); a plain click nudges and says to hold, and the
      * `hotkey` confirms the `again` way. Only the confirmed press reaches
@@ -512,6 +512,7 @@ const linkProps = computed(() => {
 const ICON_SIZE = { xs: 14, sm: 15, md: 16, lg: 18 } as const
 const ownSlots = useSlots()
 const iconOnly = computed(() => !!props.icon && !ownSlots.default)
+const squared = computed(() => props.square || iconOnly.value)
 
 // Through useUi, so a look (or lpConfig({ ui: { button } })) can reshape every button at once.
 const buttonUi = useUi<"root" | "icon">(
@@ -521,7 +522,7 @@ const buttonUi = useUi<"root" | "icon">(
       variant: props.variant,
       size: props.size,
       block: props.block,
-      square: props.square || iconOnly.value,
+      square: squared.value,
       glow: props.glow,
       loading: busy.value || !!outcome.value,
       confirm: !!props.confirm,
@@ -551,7 +552,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
     :is="resolved.is"
     ref="root"
     v-bind="mergeProps(rest, linkProps, confirm ? confirmPress.handlers : {})"
-    :title="hotkeyTitle ?? rest.title"
+    :title="armed && squared ? (confirmLabel ?? labels.confirm) : (hotkeyTitle ?? rest.title)"
     :aria-keyshortcuts="hotkey || undefined"
     :type="isNativeButton ? type : undefined"
     :disabled="isNativeButton ? disabled : undefined"
@@ -582,7 +583,9 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
         aria-hidden="true"
         data-lp-confirm-armed
       >
-        {{ confirmLabel ?? labels.confirm }}
+        <!-- A square has no room for the words: the tick asks, the hint and the live region say it. -->
+        <LpIcon v-if="squared" name="lucide:check" :size="ICON_SIZE[size ?? 'md']" />
+        <template v-else>{{ confirmLabel ?? labels.confirm }}</template>
       </span>
       <span
         class="lp-drain pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-current opacity-60"

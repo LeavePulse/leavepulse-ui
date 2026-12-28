@@ -14,6 +14,7 @@ const destroy = async () => {
 <template>
   <div class="flex flex-col items-start gap-6 p-6">
     <LpButton variant="danger" confirm="again" :confirm-timeout="800" @click="log.push('again')">Delete</LpButton>
+    <LpButton variant="ghost" size="sm" icon="lucide:trash-2" aria-label="Trash row" confirm="again" @click="log.push('icon')" />
     <LpButton variant="danger" confirm="hold" :hold-ms="400" hotkey="Shift+D" @click="log.push('hold')">Remove</LpButton>
     <div class="w-80">
       <LpSlideConfirm tone="danger" :action="wipe" :reset-after="0" @confirm="log.push('slide')" @done="log.push('done')" @error="log.push('error')">
