@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import type { Page } from "@playwright/test"
 import { expect, test } from "./fixtures"
+import { cutGlow } from "./cutGlow"
 import { fingers } from "./touch"
 
 const open = async (page: Page, query: string, width = 1280, height = 800) => {
@@ -844,4 +845,73 @@ test("a long list stands where its rows are, whatever height they are given", as
     await page.keyboard.press("End")
     await expect(page.locator('li[data-track-index="299"]')).toBeInViewport({ ratio: 0.99 })
   }
+})
+
+/* What is painted outside a box (shadows, focus rings) is whole: nothing it stands in cuts it. */
+const REACHED = "button:not(:disabled), a[href], [role=slider], [tabindex='0'], input"
+for (const [width, height] of [[390, 780], [390, 560], [320, 380], [420, 380], [780, 360], [726, 640], [900, 560], [1280, 800]] as const)
+  test(`shadows and focus rings of the full view are whole at ${width} by ${height}`, async ({ page }) => {
+    test.setTimeout(90_000)
+    for (const view of ["cover", "queue", "lyrics", "chapters"]) {
+      await open(page, view === "chapters" ? "part=podcast" : `part=full&of=lyrics&view=${view}`, width, height)
+      const full = page.locator("[data-lp-now-playing]")
+      await expect(full.getByRole("button", { name: "Play", exact: true })).toBeVisible()
+      // A notch and a home bar beside it, which the view keeps clear of and the shadows do not.
+      if (width === 780) await full.evaluate((el) => ["left", "right", "bottom"].forEach((side) => el.style.setProperty(`--lp-now-safe-${side}`, "40px")))
+      if (view === "lyrics" && height > 400) {
+        await full.locator("[data-lp-lyrics]").hover()
+        await page.mouse.wheel(0, 200)
+        await expect(full.getByRole("button", { name: "Back to the current line" })).toBeVisible()
+        await page.waitForTimeout(400)
+      }
+      expect(await cutGlow(full), view).toEqual([])
+      expect(await cutGlow(full, { focus: REACHED }), view).toEqual([])
+    }
+  })
+
+test("shadows and focus rings are whole in the bar, the lists, every look of a button and the popups", async ({ page }) => {
+  test.setTimeout(90_000)
+  for (const part of ["bar", "list", "looks", "flex"]) {
+    await open(page, `part=${part}&of=lyrics`, 1280, 900)
+    await page.locator("[data-part=root]").first().waitFor()
+    expect(await cutGlow(page.locator("body")), part).toEqual([])
+    expect(await cutGlow(page.locator("body"), { focus: REACHED }), part).toEqual([])
+  }
+  await open(page, "part=looks&of=lyrics", 1280, 900)
+  await page.getByTestId("others").getByRole("button", { name: "Lyrics" }).click()
+  const popup = page.locator("[data-lp-popover]")
+  await popup.locator("[data-lp-lyrics]").hover()
+  await page.mouse.wheel(0, 200)
+  await expect(popup.getByRole("button", { name: "Back to the current line" })).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(await cutGlow(popup)).toEqual([])
+})
+
+test("the check for cut shadows finds one", async ({ page }) => {
+  await open(page, `part=full&of=lyrics&${styled({ nowPlaying: { body: "overflow-hidden!" } })}`, 1280, 800)
+  await page.locator("[data-lp-now-playing] [data-part=cover]").waitFor()
+  expect((await cutGlow(page.locator("[data-lp-now-playing]"))).join()).toContain("[cover]")
+})
+
+test("with text twice its size a low view scrolls to its last row, and the panes stay in their place", async ({ page }) => {
+  await open(page, "part=full&of=lyrics&view=lyrics", 780, 360)
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"))
+  const last = page.locator("[data-lp-now-playing] [data-part=tools]")
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 0.99 })
+  const pane = (await page.locator("[data-lp-now-playing] [data-part=pane]").boundingBox())!
+  const deck = (await page.locator("[data-lp-now-playing] [data-part=deck]").boundingBox())!
+  expect(pane.height).toBeGreaterThan(80)
+  expect(pane.y + pane.height).toBeLessThanOrEqual(deck.y)
+})
+
+test("after the last track the button plays again", async ({ page }) => {
+  await open(page, "part=full")
+  await page.evaluate(() => {
+    const { player } = window as never as { player: { play: () => void; jump: (key: string) => void; seek: (at: number) => void; entries: { value: { key: string }[] }; duration: { value: number }; track: { value: { duration: number } } } }
+    player.jump(player.entries.value.at(-1)!.key)
+    player.seek(player.track.value.duration - 0.5)
+  })
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible()
 })

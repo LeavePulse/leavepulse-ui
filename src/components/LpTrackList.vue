@@ -262,7 +262,8 @@ const ui = useUi<TrackListPart>(
   "trackList",
   () => ({
     root: "relative @container",
-    item: "group/track rounded-control data-[drag-source]:opacity-40 data-grabbed:bg-brand/10 data-grabbed:ring-1 data-grabbed:ring-brand",
+    // A button reached by the keys stops a little inside the edge of what scrolls, with its ring whole.
+    item: "group/track rounded-control **:scroll-my-2 data-[drag-source]:opacity-40 data-grabbed:bg-brand/10 data-grabbed:ring-1 data-grabbed:ring-brand",
     row: "h-15 rounded-control",
     cover: "size-10",
     veil: "absolute inset-0 grid place-items-center rounded-control transition-opacity duration-(--duration-fast) motion-reduce:transition-none",

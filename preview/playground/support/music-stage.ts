@@ -16,7 +16,14 @@ export function staged(scene: Scene, tracks: readonly PlayerTrack[] = [], at = 0
       const run = () => {
         clearInterval(clock)
         events.playing()
-        clock = setInterval(() => events.time((place += 0.25)), 250)
+        clock = setInterval(() => {
+          place += 0.25
+          const end = player.track.value?.duration ?? Infinity
+          events.time(Math.min(place, end))
+          if (place < end) return
+          clearInterval(clock)
+          events.ended()
+        }, 250)
       }
       return {
         load(_source, options) {

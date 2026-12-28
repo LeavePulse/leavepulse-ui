@@ -23,11 +23,11 @@ const inside = playerScope(props.scope.player, { show: props.scope.show, close: 
       <PlayerPane :view="view" :scope="inside" :text="text" :labels="labels"><template v-if="slots.panel" #panel><slot name="panel" v-bind="inside" /></template></PlayerPane>
     </LpDrawer>
   </template>
-  <LpPopover v-else v-model:open="open" side="top" align="end" :side-offset="16" :aria-label="text[view]" :panel-class="mergeClass('flex w-[26rem] max-h-[60vh] flex-col p-2', panelClass)">
+  <LpPopover v-else v-model:open="open" side="top" align="end" :side-offset="16" :aria-label="text[view]" :panel-class="mergeClass('flex w-[26rem] max-h-[60vh] flex-col p-0', panelClass)">
     <template #trigger>
       <LpButton v-bind="{ ...button, ...$attrs }"><slot /></LpButton>
     </template>
-    <div :class="mergeClass('flex min-h-0 flex-col', view === 'lyrics' && !slots.panel && 'h-[50vh]', bodyClass)" data-part="body">
+    <div :class="mergeClass('flex min-h-0 flex-col p-2', view === 'lyrics' && !slots.panel && 'h-[50vh]', bodyClass)" data-part="body">
       <PlayerPane :view="view" :scope="inside" :text="text" :labels="labels" heading :heading-class="headingClass"><template v-if="slots.panel" #panel><slot name="panel" v-bind="inside" /></template></PlayerPane>
     </div>
   </LpPopover>

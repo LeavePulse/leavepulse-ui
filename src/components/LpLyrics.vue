@@ -287,7 +287,7 @@ const lineClass = (current: boolean) => (current ? mergeClass(ui.value.line, ui.
             type="button"
             :data-line="index"
             :data-side="singers.length > 1 ? (far(row.line.voice) ? 'end' : 'start') : undefined"
-            :class="[lineClass(lit.has(index)), 'cursor-pointer hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring']"
+            :class="[lineClass(lit.has(index)), 'cursor-pointer hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset']"
             :style="voices?.[row.line.voice ?? '']?.color ? { '--color-ink': voices[row.line.voice!]!.color } : undefined"
             :aria-current="lit.has(index) ? 'true' : undefined"
             data-part="line"

@@ -196,7 +196,8 @@ const ui = useUi<NowPlayingPart>(
     // The sheet says what of the screen is cut away; in a page it is the page's to keep clear of.
     // Over moving colours the quiet text is a stronger one.
     root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface pt-(--lp-now-safe-top,0px) pr-(--lp-now-safe-right,0px) pb-(--lp-now-safe-bottom,0px) pl-(--lp-now-safe-left,0px) text-ink data-backdrop:[--color-muted:color-mix(in_oklab,var(--color-muted-strong)_90%,var(--color-surface))]",
-    top: "flex h-14 shrink-0 items-center gap-2 px-3",
+    // Over the grid, which reaches up behind it where it scrolls.
+    top: "relative z-1 flex h-14 shrink-0 items-center gap-2 px-3",
     playingFrom: "min-w-0 flex-1 truncate text-center text-sm font-medium text-muted",
     close: "size-11 rounded-pill",
     body: "lp-now-body",
@@ -206,7 +207,7 @@ const ui = useUi<NowPlayingPart>(
     artist: "",
     notice: "",
     live: "",
-    pane: "flex min-h-0 min-w-0 flex-col overflow-hidden",
+    pane: "flex min-h-0 min-w-0 flex-col",
     heading: "",
     deck: "@container flex min-w-0 flex-col gap-2",
     tools: "flex items-center justify-end gap-1",
@@ -248,7 +249,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <Transition v-bind="FADE">
           <div v-if="open" :class="[ui.pane, 'lp-now-pane']" data-part="pane">
             <Transition v-bind="FADE" mode="out-in">
-              <div :key="view" class="flex min-h-0 flex-1 flex-col">
+              <!-- The kit's own panes cut where they scroll, and what floats over them keeps its shadow; one of the app's is held to its place here. -->
+              <div :key="view" :class="['flex min-h-0 flex-1 flex-col', slots.pane || slots[`${view}-panel`] ? 'overflow-hidden' : '']">
                 <slot name="pane" v-bind="scope">
                   <PlayerPane v-if="view === 'queue' || view === 'lyrics' || view === 'chapters'" :view="view as 'queue'" :scope="scope" :text="text" :labels="labels" large heading :heading-class="ui.heading" scrolls>
                     <template v-if="slots[`${view}-panel`]" #panel="given"><slot :name="`${view}-panel`" v-bind="given" /></template>
@@ -292,6 +294,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   }
   .lp-now-body {
     --lp-now-deck: 20.5rem;
+    --lp-now-glow: 2rem;
+    --lp-now-wide: 30rem;
+    --lp-now-side: max(1.25rem, (100cqw - var(--lp-now-wide)) / 2 + 1.25rem);
     --lp-now-column: clamp(18rem, 100cqh - var(--lp-now-deck), max(34rem, 54cqh));
     position: relative;
     display: grid;
@@ -300,7 +305,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     margin-inline: auto;
     padding: 0 1.25rem 1.25rem;
     gap: 1rem 0.75rem;
-    max-width: 30rem;
+    max-width: var(--lp-now-wide);
     grid-template: "cover" minmax(0, 1fr) "title" auto "deck" auto / minmax(0, 1fr);
   }
   .lp-now-cover {
@@ -327,7 +332,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
   }
   /* The pane takes the cover's room and the cover the corner by the title. */
   .lp-now-body[data-open] {
-    grid-template: "cover title" auto "pane pane" minmax(0, 1fr) "deck deck" auto / 3.5rem minmax(0, 1fr);
+    grid-template: "cover title" auto "pane pane" minmax(6rem, 1fr) "deck deck" auto / 3.5rem minmax(0, 1fr);
   }
   .lp-now-body[data-open] .lp-now-cover {
     height: 3.5rem;
@@ -356,15 +361,35 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     }
   }
 
+  /* Low, whatever its width. */
+  @container lp-now (max-height: 38.99rem) {
+    .lp-now-body {
+      /*
+       * Text at twice its size: the last row is a scroll away, not cut off.
+       * What scrolls also cuts, so it goes to the edges of the view and up
+       * behind the top line, with that much padding: the cover's shadow and
+       * the focus rings have their room, and nothing stands anywhere else.
+       */
+      overflow-y: auto;
+      left: calc(-1 * var(--lp-now-safe-left, 0px));
+      width: calc(100% + var(--lp-now-safe-left, 0px) + var(--lp-now-safe-right, 0px));
+      max-width: none;
+      height: calc(100% + var(--lp-now-glow) + var(--lp-now-safe-bottom, 0px));
+      margin-top: calc(-1 * var(--lp-now-glow));
+      padding: var(--lp-now-glow) calc(var(--lp-now-side) + var(--lp-now-safe-right, 0px)) calc(1.25rem + var(--lp-now-safe-bottom, 0px)) calc(var(--lp-now-side) + var(--lp-now-safe-left, 0px));
+      scrollbar-width: none;
+    }
+    :where([dir="rtl"]) .lp-now-body {
+      left: var(--lp-now-safe-right, 0px);
+    }
+  }
+
   /* Low and wide: a phone on its side, a short window. The cover beside the controls. */
   @container lp-now (max-height: 38.99rem) and (min-width: 34rem) {
     .lp-now-body {
+      --lp-now-wide: 60rem;
       gap: 0.75rem 2rem;
-      max-width: 60rem;
       align-content: safe center;
-      /* Text at twice its size: the last row is a scroll away, not cut off. */
-      overflow-y: auto;
-      scrollbar-width: none;
       grid-template: "cover title" auto "cover deck" auto / minmax(0, min(100cqh - 1.5rem, 42cqw)) minmax(0, 1fr);
     }
     .lp-now-body[data-open] {
@@ -402,7 +427,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
     }
     /* No room for both: what was asked for, and the transport. */
     .lp-now-body[data-open] {
-      grid-template: "pane" minmax(0, 1fr) "deck" auto / minmax(0, 1fr);
+      grid-template: "pane" minmax(6rem, 1fr) "deck" auto / minmax(0, 1fr);
     }
     .lp-now-body[data-open] > :is(.lp-now-cover, .lp-now-title) {
       display: none;
