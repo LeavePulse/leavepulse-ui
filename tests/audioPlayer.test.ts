@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { addTracks, chapterAt, createQueue, isSavedQueue, moveEntry, removeEntry, restart, restoreEntries, restoreQueue, saveQueue, setShuffle, stepFrom, type PlayerTrack, type QueueState } from "../src/composables/playerQueue"
 import { createAudioPlayer, type AudioPlayerOptions } from "../src/composables/useAudioPlayer"
 import type { PlayerEngineEvents } from "../src/composables/playerEngine"
@@ -106,11 +106,18 @@ function rig(options: AudioPlayerOptions = {}) {
   return { player, calls, say: () => events }
 }
 
-describe("player", () => {
-  // The player listens to the window for the network coming back.
-  const bare = globalThis as { window?: unknown }
-  if (!bare.window) bare.window = { addEventListener() {}, removeEventListener() {}, performance }
+// The player listens to the window for the network coming back.
+const bare = globalThis as { window?: unknown }
+const hadWindow = Object.hasOwn(bare, "window")
+beforeAll(() => {
+  if (!hadWindow) bare.window = { addEventListener() {}, removeEventListener() {}, performance }
+})
+// Left behind, the stub would stand in for the window of the files that run after this one.
+afterAll(() => {
+  if (!hadWindow) delete bare.window
+})
 
+describe("player", () => {
   test("plays a list from a row, believes only the engine, and goes on by itself", () => {
     const { player, calls, say } = rig()
     player.play(tracks("a", "b"), 0)
