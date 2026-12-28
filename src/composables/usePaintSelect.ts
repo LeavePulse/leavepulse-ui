@@ -3,6 +3,7 @@ import { MENU_CLAIM_EVENT, useEdgeScroll } from "./dragPress"
 import { HOLD_TO_DRAG_MS } from "./gesture"
 import { createGesture } from "./useGesture"
 import { useHotkeys, type HotkeyHelp } from "./useHotkeys"
+import { nodeWindow } from "./useView"
 
 /*
  * Paint selection: press on one item's tick and sweep across the others, and
@@ -10,7 +11,8 @@ import { useHotkeys, type HotkeyHelp } from "./useHotkeys"
  * to. Starting on an unticked item ticks the run, starting on a ticked one
  * clears it, and sweeping back un-paints what the stroke covered, restoring
  * the items as they were before it. Near the edge of the scrolling box the list
- * scrolls on its own, so a stroke can run past what is visible.
+ * scrolls on its own, so a stroke can run past what is visible. However the
+ * rows come to move under the pointer, the run ends at the one it is let go over.
  *
  * Items are found in the DOM by `data-paint-key`, in document order, so the
  * run follows what the user sees (sorted, filtered, collapsed groups skipped).
@@ -79,11 +81,12 @@ export function usePaintSelect<K = string>(options: UsePaintSelectOptions<K>) {
     return resolve(item.dataset.paintKey ?? "")
   }
 
-  function extend() {
-    if (!stroke) return
+  /** Paint up to the row under the pointer; false when no row of the list is there. */
+  function extend(): boolean {
+    if (!stroke) return false
     const key = keyAt(stroke.x, stroke.y)
     const at = key === undefined ? -1 : stroke.keys.indexOf(key)
-    if (at < 0) return
+    if (at < 0) return false
     const [lo, hi] = at < stroke.anchor ? [at, stroke.anchor] : [stroke.anchor, at]
     const next = new Set(stroke.before)
     for (let i = lo; i <= hi; i++) {
@@ -92,6 +95,45 @@ export function usePaintSelect<K = string>(options: UsePaintSelectOptions<K>) {
       else next.delete(k)
     }
     options.set([...next])
+    return true
+  }
+
+  /*
+   * The rows also change under a pointer that keeps still: a wheel, or the box
+   * scrolling on after the last move. Looked up a frame after the scroll, when
+   * a windowed list has drawn the rows it scrolled to.
+   */
+  let frame = 0
+  let view: Window | null = null
+  function look() {
+    if (frame || !view) return
+    frame = view.requestAnimationFrame(() => {
+      frame = 0
+      extend()
+    })
+  }
+  function watchScroll(host: Window | null) {
+    view?.removeEventListener("scroll", look, true)
+    if (frame) view?.cancelAnimationFrame(frame)
+    frame = 0
+    view = host
+    view?.addEventListener("scroll", look, { capture: true, passive: true })
+  }
+
+  /* The run ends at the row let go over; one not drawn yet is looked up a frame later. */
+  function settle(x: number, y: number) {
+    const last = stroke
+    if (!last) return
+    last.x = x
+    last.y = y
+    const host = view
+    if (extend() || !host) return
+    host.requestAnimationFrame(() => {
+      if (stroke) return
+      stroke = last
+      extend()
+      stroke = null
+    })
   }
 
   let pressed: { key: K; hold?: number } | null = null
@@ -124,6 +166,7 @@ export function usePaintSelect<K = string>(options: UsePaintSelectOptions<K>) {
       if (!pressed || !begin(pressed.key, start.x, start.y)) return gesture.cancel()
       options.root.value?.style.setProperty("user-select", "none")
       edges.start(start.x, start.y)
+      watchScroll(options.root.value ? nodeWindow(options.root.value) : null)
     },
     onDrag: ({ point }) => {
       if (!stroke) return
@@ -132,8 +175,10 @@ export function usePaintSelect<K = string>(options: UsePaintSelectOptions<K>) {
       edges.at(point.x, point.y)
       extend()
     },
-    onDragEnd: ({ cancelled }) => {
-      if (cancelled && stroke) options.set([...stroke.before])
+    onDragEnd: ({ cancelled, point }) => {
+      if (!cancelled) settle(point.x, point.y)
+      else if (stroke) options.set([...stroke.before])
+      watchScroll(null)
       stroke = null
       pressed = null
       edges.stop()

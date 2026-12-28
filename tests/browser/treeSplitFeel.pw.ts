@@ -371,6 +371,18 @@ test.describe("file tree: a big folder and sweeping ticks", () => {
     await expect(pickedOut(page)).toHaveText("big/7")
   })
 
+  /* The row the button was let go over, read as it was let go: the box may be scrolling at that moment. */
+  const watchRelease = (page: Page) =>
+    page.evaluate(() => {
+      window.addEventListener("pointerup", (event) => {
+        const key = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-paint-key]")?.dataset.paintKey
+        document.body.dataset.releasedOn = key?.split("/")[1] ?? ""
+      }, { capture: true, once: true })
+    })
+  const releasedOn = async (page: Page) => Number(await page.evaluate(() => document.body.dataset.releasedOn))
+  /* The last row ticked, for a sweep from the first. */
+  const ticked = async (page: Page) => Number((await checkedOut(page).textContent())!.split(":")[0]) - 1
+
   test("in a virtual tree the sweep runs over rows that were never mounted", async ({ page }) => {
     await page.goto(big("&open&checkable&virtual&n=300"))
     const from = await centre(page, tickOf(page, "big/0"))
@@ -381,10 +393,36 @@ test.describe("file tree: a big folder and sweeping ticks", () => {
     await viewport.evaluate((el) => (el.scrollTop = 200 * 28))
     await expect(row(page, "big/200")).toBeAttached()
     const to = await centre(page, row(page, "big/200"))
+    await watchRelease(page)
     await page.mouse.move(to.x, to.y, { steps: 3 })
     await page.mouse.up()
-    // big/0 to big/200 at least; the edge of the box may have scrolled it on a row or two.
-    await expect.poll(async () => Number((await checkedOut(page).textContent())!.split(":")[0])).toBeGreaterThanOrEqual(201)
-    expect(Number((await checkedOut(page).textContent())!.split(":")[0])).toBeLessThan(215)
+    await expect.poll(() => ticked(page)).toBe(await releasedOn(page))
+    expect(await releasedOn(page)).toBeGreaterThan(190)
+  })
+
+  test("a sweep takes the row under the pointer when the list scrolls beneath it", async ({ page }) => {
+    await page.goto(big("&open&checkable&n=300"))
+    await page.evaluate(() => window.addEventListener("pointerdown", (event) => (document.body.dataset.pointer = String(event.pointerId)), true))
+    const from = await centre(page, tickOf(page, "big/0"))
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x, from.y + 150, { steps: 3 })
+    const viewport = page.locator("[data-reka-scroll-area-viewport], .lp-scroll-area__viewport").first()
+    const before = await ticked(page)
+    // Scrolled and not moved: the rows go by under a still pointer.
+    await viewport.evaluate((el) => (el.scrollTop = 20 * 28))
+    await expect.poll(() => ticked(page)).toBeGreaterThan(before + 10)
+    // Scrolled and let go within one frame: the release decides, no frame has.
+    const held = await ticked(page)
+    await viewport.evaluate(
+      (el, at) => {
+        el.scrollBy({ top: 5 * 28, behavior: "instant" })
+        const init = { bubbles: true, pointerId: at.id, pointerType: "mouse", clientX: at.x, clientY: at.y }
+        document.elementFromPoint(at.x, at.y)!.dispatchEvent(new PointerEvent("pointerup", init))
+      },
+      { x: from.x, y: from.y + 150, id: await page.evaluate(() => Number(document.body.dataset.pointer)) },
+    )
+    await page.mouse.up()
+    await expect.poll(() => ticked(page)).toBeGreaterThanOrEqual(held + 4)
   })
 })
