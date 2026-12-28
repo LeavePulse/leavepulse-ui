@@ -130,5 +130,17 @@ export function holdEntrance(node: Node | null | undefined): void {
   const view = panel.ownerDocument.defaultView
   if (!view) return
   panel.setAttribute("data-lp-entering", "")
-  view.requestAnimationFrame(() => view.requestAnimationFrame(() => panel.removeAttribute("data-lp-entering")))
+  view.requestAnimationFrame(() => view.requestAnimationFrame(() => {
+    // Taken while they wait: by the next frame one may already count as over, and is no longer listed.
+    const held = panel.getAnimations?.({ subtree: true }) ?? []
+    panel.removeAttribute("data-lp-entering")
+    /*
+     * Firefox counts a released animation from the last frame before the panel
+     * was built and has it over by the first one drawn; a slow frame eats into
+     * it anywhere. The first frame seen is the beginning.
+     */
+    view.requestAnimationFrame(() => {
+      for (const one of held) if (Number(one.currentTime) > 17) one.currentTime = 0
+    })
+  }))
 }
