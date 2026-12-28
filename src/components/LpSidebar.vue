@@ -792,6 +792,7 @@ const searchField = computed(() => ({
     :edge-open="edgeOpen"
     :pull-from="pullFrom"
     :edge-breakpoint="mobileBreakpoint"
+    :aria-label="text.nav"
     @update:open="(v) => emit('update:open', v)"
   >
     <SidebarScope :compact="false">
