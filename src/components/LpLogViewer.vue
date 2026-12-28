@@ -236,6 +236,11 @@ const emit = defineEmits<{
   (e: "gap-load", payload: { line: LogLine; index: number }): void
 }>()
 
+defineSlots<{
+  /** Buttons of the app's own at the end of the toolbar's icons (with `toolbar`): they go to the next line with them. */
+  actions?: () => unknown
+}>()
+
 /** The toolbar's search term. Without the toolbar, `highlight` is the term. */
 const query = defineModel<string>("search", { default: "" })
 /** Levels to show. Empty shows every level. */
@@ -864,7 +869,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       @step="step"
       @copy="copySelection"
       @download="downloadSelection()"
-    />
+    >
+      <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+    </LogViewerToolbar>
     </LpCollapse>
 
     <!-- `instant`: this viewer decides for itself when a jump animates (see
