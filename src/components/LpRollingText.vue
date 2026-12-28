@@ -119,9 +119,11 @@ const name = computed(() =>
   props.mode === "flip" ? "lp-roll-flip" : `lp-roll-${props.direction}`,
 )
 
+// In pieces, a number on a right-to-left page would be laid out from its last digit: "1:20" as "02:1".
+const ltr = computed(() => partial.value && !/[\u0590-\u08ff\ufb1d-\ufeff]/.test(String(props.value)))
 const justify = computed(
   () =>
-    ({ start: "justify-start", center: "justify-center", end: "justify-end" })[props.align],
+    ({ start: ltr.value ? "justify-start rtl:justify-end" : "justify-start", center: "justify-center", end: ltr.value ? "justify-end rtl:justify-start" : "justify-end" })[props.align],
 )
 
 const ui = useUi<RollingTextPart>(
@@ -146,6 +148,7 @@ const style = computed(() => ({
   <span
     :class="[ui.root, justify, wrap && 'lp-roll--wrap']"
     :style="style"
+    :dir="ltr ? 'ltr' : undefined"
     data-lp-rolling-text
     data-part="root"
   >
