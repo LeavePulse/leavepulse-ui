@@ -1,6 +1,35 @@
 import { animateOnce } from "./animateOnce"
 import { durationToken, easingToken, prefersReducedMotion } from "./easing"
 
+/** The most of a run one frame may take, in ms: a little over a frame at 30 a second. */
+const FRAME_MAX = 40
+
+/*
+ * A height moves on the main thread, and the change that adds or removes a row
+ * brings more work with it (a toast to put up, a count to draw). On the clock
+ * alone one long frame there takes half of the 220 ms and the rows below jump;
+ * here it moves them by a frame's worth, and the run ends that much later.
+ */
+function playThrough(animation: Animation, view: Window | null): Animation {
+  if (!view) return animation
+  const end = Number(animation.effect?.getComputedTiming().endTime ?? 0)
+  let at = 0
+  let last = view.performance.now()
+  animation.pause()
+  const frame = () => {
+    // Cancelled: the row is moving the other way already, or is gone.
+    if (animation.playState === "idle") return
+    const now = view.performance.now()
+    at += Math.min(now - last, FRAME_MAX)
+    last = now
+    if (at >= end) return animation.finish()
+    animation.currentTime = at
+    view.requestAnimationFrame(frame)
+  }
+  view.requestAnimationFrame(frame)
+  return animation
+}
+
 /*
  * JS hooks for a TransitionGroup whose rows should open and close by their
  * height, not only fade: a row that faded out still held its space for a
@@ -16,14 +45,14 @@ export function rowIn(el: Element, done: () => void): void {
   const row = el as HTMLElement
   if (prefersReducedMotion(row.ownerDocument.defaultView ?? undefined)) return done()
   const h = row.offsetHeight
-  animateOnce(
+  playThrough(animateOnce(
     row,
     [
       { height: "0px", opacity: 0, transform: "translateY(-4px)", overflow: "hidden" },
       { height: `${h}px`, opacity: 1, transform: "none", overflow: "hidden" },
     ],
     { duration: durationToken("duration-medium", 220, row), easing: easingToken("ease-emphasized", undefined, row) },
-  ).finished.then(done, done)
+  ), row.ownerDocument.defaultView).finished.then(done, done)
 }
 
 export function rowOut(el: Element, done: () => void): void {
@@ -34,12 +63,12 @@ export function rowOut(el: Element, done: () => void): void {
   // a negative margin the size of the gap takes it back over the same time.
   const parent = row.parentElement
   const gap = parent ? parseFloat(row.ownerDocument.defaultView!.getComputedStyle(parent).rowGap) || 0 : 0
-  animateOnce(
+  playThrough(animateOnce(
     row,
     [
       { height: `${h}px`, opacity: 1, overflow: "hidden" },
       { height: "0px", opacity: 0, overflow: "hidden", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: gap ? `${-gap}px` : "0px" },
     ],
     { duration: durationToken("duration-medium", 220, row), easing: easingToken("ease-emphasized", undefined, row), fill: "forwards" },
-  ).finished.then(done, done)
+  ), row.ownerDocument.defaultView).finished.then(done, done)
 }

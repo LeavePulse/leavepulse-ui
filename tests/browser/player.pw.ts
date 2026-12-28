@@ -1070,6 +1070,26 @@ test("without undo nothing is offered, and Ctrl+Z stays the page's", async ({ pa
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0)
 })
 
+test("a frame lost while a removed row folds does not skip the fold", async ({ page }) => {
+  await open(page, "part=full&view=queue", 1280, 800)
+  await page.locator("[data-lp-track-list] li[data-track-index]").nth(1).getByRole("button").first().focus()
+  const { after, end } = await page.evaluate(async () => {
+    const last = [...document.querySelectorAll("[data-lp-track-list] ul li[data-track-index]")].at(-1)!
+    const top = () => last.getBoundingClientRect().top
+    const from = top()
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }))
+    while (top() === from) await new Promise(requestAnimationFrame)
+    const busy = performance.now()
+    while (performance.now() - busy < 250);
+    await new Promise(requestAnimationFrame)
+    const after = top()
+    while (document.querySelector("[data-lp-track-list] ul li:not([data-track-index])")) await new Promise(requestAnimationFrame)
+    return { after, end: top() }
+  })
+  // Longer than the whole fold: on the clock alone the row would be gone by now.
+  expect(after - end).toBeGreaterThan(4)
+})
+
 test("the screen stays on while the words are open and the music plays", async ({ page }) => {
   await page.addInitScript(() => {
     const locks = { held: 0, asked: 0, refuse: false, shown: "visible" }
@@ -1106,9 +1126,16 @@ test("the screen stays on while the words are open and the music plays", async (
   await expect.poll(held).toBe(1)
   await page.getByRole("button", { name: "Lyrics", exact: true }).click()
   await expect.poll(held).toBe(0)
+})
+
+test("the screen is left to sleep where the app says so", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { asked: 0 })
+    Object.defineProperty(navigator, "wakeLock", { value: { request: async () => void (window as unknown as { asked: number }).asked++ } })
+  })
   await open(page, `part=full&view=lyrics&of=lyrics&scene=playing&props=${encodeURIComponent('{"keepAwake":false}')}`, 1280, 800)
   await page.waitForTimeout(400)
-  expect(await page.evaluate(() => (window as unknown as { locks: Locks }).locks.asked)).toBe(0)
+  expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0)
 })
 
 test("a row carried across a long list keeps its grip in hand, and comes back with it", async ({ page }) => {
