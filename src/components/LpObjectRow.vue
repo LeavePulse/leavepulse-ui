@@ -3,7 +3,7 @@
 export default { inheritAttrs: false }
 
 /** The row's parts, for its `ui` prop, `lpConfig({ ui: { objectRow } })` and `[data-part]` CSS. */
-export type ObjectRowPart = "root" | "leading" | "body" | "title" | "meta" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "chevron" | "link"
+export type ObjectRowPart = "root" | "leading" | "skeleton" | "body" | "title" | "meta" | "sub" | "content" | "trailing" | "value" | "valueHint" | "actions" | "chevron" | "link"
 </script>
 
 <script setup lang="ts">
@@ -127,7 +127,7 @@ const props = withDefaults(
      * `selected` while it is the group's value. Outside a group it does nothing.
      */
     option?: string
-    /** Classes for the parts: root, leading, body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row). */
+    /** Classes for the parts: root, leading, skeleton (what stands in for the picture while loading: a tile for an icon, else a circle), body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row). */
     ui?: UiOverrides<ObjectRowPart>
   }>(),
   { size: "md", lines: 1, interactive: false, chevron: false, menuTouch: true, selected: false, selectedLook: "fill", pinned: false, disabled: false, loading: false, external: false },
@@ -225,10 +225,11 @@ const ui = useUi<ObjectRowPart>(
       props.disabled ? "opacity-55" : "",
     ].join(" "),
     leading: "relative flex shrink-0 items-center",
+    skeleton: props.icon ? "size-9 rounded-tile" : "size-9 rounded-pill",
     body: "min-w-0 flex-1",
     title: `flex min-w-0 items-center gap-2 text-sm font-medium transition-colors duration-(--duration-medium) motion-reduce:transition-none ${quietSelected.value ? "text-brand" : "text-ink"}`,
     meta: "relative z-[2] inline-flex min-w-0 shrink-0 items-center gap-2",
-    sub: `mt-0.5 min-w-0 text-xs text-muted ${slots.sub ? "" : CLAMP[props.lines]}`,
+    sub: `mt-0.5 min-w-0 text-xs text-muted ${link.value || pressable.value ? "transition-colors duration-(--duration-medium) group-hover/row:text-muted-strong motion-reduce:transition-none" : ""} ${slots.sub ? "" : CLAMP[props.lines]}`,
     content: `${props.title || slots.title || props.sub || slots.sub ? "mt-1 " : ""}whitespace-pre-line break-words text-sm text-muted-strong`,
     trailing: "flex shrink-0 flex-col items-end text-right",
     value: `text-sm font-medium tabular-nums ${props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
@@ -272,7 +273,7 @@ const chip = computed(() => {
       @select="pressed"
     />
     <div v-if="$slots.leading || icon || loading" :class="ui.leading" data-part="leading">
-      <LpSkeleton v-if="loading" class="size-9" rounded="pill" />
+      <LpSkeleton v-if="loading" :class="ui.skeleton" data-part="skeleton" />
       <slot v-else name="leading">
         <span :class="chip" aria-hidden="true"><LpIcon :name="icon!" :size="17" /></span>
       </slot>

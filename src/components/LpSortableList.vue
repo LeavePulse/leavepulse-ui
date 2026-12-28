@@ -34,7 +34,7 @@ export type SortableListLabels = {
  *
  * - `v-model` is the array; a drop writes the new order back, and the rows
  *   that made room slide to their places.
- * - Rows are picked up by a grip at the start (`handle`, on by default), so
+ * - Rows are picked up by a grip (`handle`, on by default; `grip` puts it at the start or the end), so
  *   text, buttons and fields inside a row keep working; `handle=false` makes
  *   the whole row the grip. A finger holds still first, so the list still
  *   scrolls under a swipe.
@@ -48,10 +48,8 @@ export type SortableListLabels = {
 import { forwardContextMenu, relayContextMenu } from "../composables/menuRoot"
 import { rowIn, rowOut } from "../composables/listMotion"
 import { useUi, type UiOverrides } from "../composables/useUi"
-import { useSound } from "../sound/useSound"
 import LpLiveRegion from "./LpLiveRegion.vue"
-import { useAnnounce } from "../composables/useAnnounce"
-import { reorderItems, useReorderKeys } from "../composables/reorderKeys"
+import { reorderItems, useReorderKeys, useReorderVoice } from "../composables/reorderKeys"
 import { computed, nextTick, ref, useId } from "vue"
 import { useDragDrop } from "../composables/useDragDrop"
 import { useLabels } from "../composables/useLpConfig"
@@ -69,12 +67,14 @@ const props = withDefaults(
     itemLabel?: (item: T) => string
     /** The app's own items for a row's right-click menu, after the kit's moves. */
     itemMenu?: (item: T) => ContextMenuItemDef[]
-    /** Pick rows up by a grip at the start; false makes the whole row the grip. */
+    /** Pick rows up by a grip; false makes the whole row the grip. */
     handle?: boolean
+    /** Where the grip stands in a row. */
+    grip?: "start" | "end"
     disabled?: boolean
     labels?: Partial<SortableListLabels>
   }>(),
-  { handle: true },
+  { handle: true, grip: "start" },
 )
 
 const model = defineModel<T[]>({ required: true })
@@ -105,21 +105,7 @@ const labelOf = (item: T) => (props.itemLabel ? props.itemLabel(item) : keyOf(it
 const byKey = computed(() => new Map(model.value.map((item) => [keyOf(item), item])))
 
 const root = ref<HTMLElement | null>(null)
-const message = useAnnounce()
-/*
- * Heard as well as said: a row put down lands (`drop`), and while one is held
- * on the keyboard each step ticks. A move from the menu is put down at once.
- */
-const sound = useSound()
-function say(template: string, item: T, index: number) {
-  if (template === labels.value.dropped) sound.play("drop")
-  message.say(
-    template
-      .replace("{item}", labelOf(item))
-      .replace("{position}", String(index + 1))
-      .replace("{total}", String(model.value.length)),
-  )
-}
+const { live, say, step } = useReorderVoice(() => labels.value, () => model.value.length)
 
 function moveTo(from: number, to: number, animate: boolean) {
   const list = [...model.value]
@@ -131,7 +117,7 @@ function moveTo(from: number, to: number, animate: boolean) {
     emit("move", item!, from, to)
   }
   // Keys and the menu glide the rows as a drop does (useDragDrop's own FLIP).
-  if (animate) sound.play(grabbed.value ? "tick" : "drop")
+  if (animate) step(!!grabbed.value)
   if (animate) animateReorder(apply)
   else apply()
 }
@@ -147,19 +133,19 @@ const { dragging, animateReorder } = useDragDrop<T, string>({
     const at = before === null ? rest.length : rest.indexOf(before)
     const to = at < 0 ? rest.length : at
     moveTo(from, to, false)
-    say(labels.value.dropped, item, to)
+    say("dropped", labelOf(item), to)
   },
 })
 
 /* Keyboard: a row picked up moves with the arrows until it is put down. */
-const { grabbed, ...grip } = useReorderKeys({
+const { grabbed, ...keys } = useReorderKeys({
   count: () => model.value.length,
   move: (from, to) => moveTo(from, to, true),
-  focus: (key) => void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-sortable-grip="${CSS.escape(key)}"]`)?.focus()),
-  say: (what, key, index) => say(labels.value[what], byKey.value.get(key)!, index),
+  focus: (key) => nextTick(() => root.value?.querySelector<HTMLElement>(`[data-sortable-grip="${CSS.escape(key)}"]`)?.focus()),
+  say: (what, key, index) => say(what, labelOf(byKey.value.get(key)!), index),
 })
-const onGripKeydown = (event: KeyboardEvent, item: T) => void (props.disabled || grip.onKeydown(event, keyOf(item), model.value.indexOf(item)))
-const onGripBlur = (item: T) => grip.onBlur(keyOf(item))
+const onGripKeydown = (event: KeyboardEvent, item: T) => void (props.disabled || keys.onKeydown(event, keyOf(item), model.value.indexOf(item)))
+const onGripBlur = (item: T) => keys.onBlur(keyOf(item))
 
 /*
  * A row's right-click menu: the moves a drag makes, for a mouse that would
@@ -167,10 +153,10 @@ const onGripBlur = (item: T) => grip.onBlur(keyOf(item))
  */
 function rowMenu(item: T): ContextMenuItemDef[] {
   const index = model.value.indexOf(item)
-  const { moveTop, moveUp, moveDown, moveBottom, moved } = labels.value
+  const { moveTop, moveUp, moveDown, moveBottom } = labels.value
   const moves = reorderItems({ top: moveTop, up: moveUp, down: moveDown, bottom: moveBottom }, index, model.value.length - 1, (to) => {
     moveTo(index, to, true)
-    say(moved, item, to)
+    say("moved", labelOf(item), to)
   })
   const own = props.itemMenu?.(item) ?? []
   return own.length ? [...moves, { ...own[0]!, separatorBefore: true }, ...own.slice(1)] : moves
@@ -182,7 +168,7 @@ const ui = useUi<SortableListPart>(
   () => ({
     root: "relative m-0 flex list-none flex-col gap-1.5 p-0",
     row: "group/row flex items-center gap-2 rounded-control border border-line bg-surface-raised px-2 py-2 text-sm transition-[border-color,box-shadow,background-color] duration-[var(--duration-fast)] data-[drag-source]:opacity-40",
-    grip: "grid size-6 shrink-0 touch-none place-items-center rounded-inner text-muted outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring",
+    grip: `${props.grip === "end" ? "order-last " : ""}grid size-6 shrink-0 touch-none place-items-center rounded-inner text-muted outline-none lp-state focus-visible:ring-2 focus-visible:ring-ring`,
     content: "min-w-0 flex-1",
   }),
   () => props.ui,
@@ -231,6 +217,6 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </li>
     </TransitionGroup>
     <p :id="describedBy" class="sr-only">{{ labels.instructions }}</p>
-    <LpLiveRegion :text="message.text" assertive />
+    <LpLiveRegion :text="live.text" assertive />
   </div>
 </template>

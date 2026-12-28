@@ -608,9 +608,9 @@ const ui = useUi<VideoPlayerPart>(
     thumb: "pointer-events-none absolute top-1/2 size-3 -translate-1/2 scale-0 pointer-coarse:scale-100 rounded-full bg-white shadow transition-transform duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:scale-100 group-focus-visible/seek:scale-100 group-focus-visible/seek:ring-2 group-focus-visible/seek:ring-ring motion-reduce:transition-none",
     tooltip: "pointer-events-none absolute bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-1",
     preview: "overflow-hidden rounded-control bg-black shadow-lg ring-1 ring-white/20 [&>canvas]:size-full [&>canvas]:object-cover",
-    time: "rounded-pill bg-black/70 px-2 py-0.5 font-mono text-xs text-white",
+    time: "rounded-pill bg-black/70 px-2 py-0.5 text-xs tabular-nums text-white",
     toolbar: "mt-1 flex items-center gap-0.5",
-    clock: "min-w-0 truncate px-1.5 font-mono text-xs text-white/70",
+    clock: "min-w-0 truncate px-1.5 text-xs tabular-nums text-white/70",
     button: OVERLAY_BUTTON,
   }),
   () => props.ui,
@@ -808,7 +808,7 @@ const frameStyle = computed(() => {
           <slot name="controls" :button-class="ui.button" />
           <LpDropdownMenu :items="rateItems" :title="text.speed" @update:open="(open: boolean) => (menuOpen = open)">
             <template #trigger>
-              <LpButton size="sm" variant="ghost" :class="['min-w-12 px-2 font-mono text-xs @max-[18rem]:hidden', ui.button]" data-part="button" :disabled="!ready" :aria-label="text.speed" :title="text.speed">
+              <LpButton size="sm" variant="ghost" :class="['min-w-12 px-2 text-xs tabular-nums @max-[18rem]:hidden', ui.button]" data-part="button" :disabled="!ready" :aria-label="text.speed" :title="text.speed">
                 <SteadyText :text="`${rate}×`" :widest="`${Math.max(...rates)}×`.replace(/\d/g, '0')" />
               </LpButton>
             </template>

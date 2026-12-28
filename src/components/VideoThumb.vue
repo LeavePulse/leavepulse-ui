@@ -60,7 +60,7 @@ const still = computed(() => props.item.poster ?? props.item.thumb)
   </span>
   <span
     v-if="!compact && length"
-    class="pointer-events-none absolute right-1.5 bottom-1.5 rounded-pill bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white tabular-nums"
+    class="pointer-events-none absolute right-1.5 bottom-1.5 rounded-pill bg-black/60 px-1.5 py-0.5 text-[10px] text-white tabular-nums"
     aria-hidden="true"
   >{{ formatClipTime(length) }}</span>
 </template>
