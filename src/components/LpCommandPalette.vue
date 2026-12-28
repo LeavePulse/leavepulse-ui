@@ -1351,7 +1351,7 @@ const guardOutside = useOutsideGuard({ windowBar: true })
         </div>
         <!-- Results -->
         <div class="flex min-h-0 flex-1" @pointermove="onPointerMove">
-          <LpScrollArea v-show="!editing && !promptCommand" ref="scrollRef" class="lp-cmd-list min-h-0 min-w-0 flex-1" :content-class="ui.list" data-part="list">
+          <LpScrollArea v-show="!editing && !promptCommand" ref="scrollRef" class="lp-cmd-list min-h-0 min-w-0" :content-class="ui.list" data-part="list">
             <!-- While a request is out there is nothing to say yet: "no results"
                  under a spinner reads as an answer, and it is not one. -->
             <div v-if="flat.length === 0 && !failed" :class="ui.empty" data-part="empty">
@@ -1479,6 +1479,9 @@ const guardOutside = useOutsideGuard({ windowBar: true })
   --lp-cmd-pane: max(0px, min(26rem, 96vw - var(--lp-cmd-list)));
   width: var(--lp-cmd-list);
 }
+.lp-cmd-list {
+  flex: 1 1 0%;
+}
 .lp-cmd-split {
   transition:
     width 300ms var(--ease-emphasized, ease),
@@ -1504,6 +1507,7 @@ const guardOutside = useOutsideGuard({ windowBar: true })
  * keyboard cover its lower half. Keyed to touch as well as width, so a narrow
  * desktop window keeps the card.
  */
+/* over utilities: the card's own place and size are the dialog's, and the sheet replaces them. */
 @media (hover: none) and (pointer: coarse) and (max-width: 639px) {
   .lp-cmd-dialog {
     inset: max(var(--lp-cmd-vy, 0px), var(--lp-window-top)) auto auto var(--lp-cmd-vx, 0);

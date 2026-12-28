@@ -1,5 +1,5 @@
 <script lang="ts">
-export default { inheritAttrs: false }
+export default { inheritAttrs: false, appDefaults: true }
 
 /** The full view's parts, for its `ui` prop, `lpConfig({ ui: { nowPlaying } })` and `[data-part]` CSS. */
 export type NowPlayingPart = "root" | "top" | "playingFrom" | "close" | "body" | "cover" | "header" | TitlePart | "pane" | "heading" | "deck" | "tools"
@@ -221,7 +221,7 @@ const ui = useUi<NowPlayingPart>(
     root: "relative isolate flex h-full min-h-0 w-full flex-col bg-surface pt-(--lp-now-safe-top,0px) pr-(--lp-now-safe-right,0px) pb-(--lp-now-safe-bottom,0px) pl-(--lp-now-safe-left,0px) text-ink data-backdrop:[--color-muted:color-mix(in_oklab,var(--color-muted-strong)_90%,var(--color-surface))]",
     // Over the grid, which reaches up behind it where it scrolls.
     top: "relative z-1 flex h-14 shrink-0 items-center gap-2 px-3",
-    playingFrom: "min-w-0 flex-1 truncate text-center text-sm font-medium text-muted",
+    playingFrom: "min-w-0 flex-1 lp-cut text-center text-sm font-medium text-muted",
     close: "size-11 rounded-pill",
     body: "lp-now-body",
     cover: "rounded-card shadow-panel",

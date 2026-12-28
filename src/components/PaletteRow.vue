@@ -107,7 +107,7 @@ const image = computed(() => imageOf(props.command))
            hard to read. -->
       <span
         v-if="command.excerpt"
-        class="lp-cmd-excerpt mt-1 block text-[13px] leading-snug text-ink/80"
+        class="lp-cmd-excerpt mt-1 text-[13px] leading-snug text-ink/80"
         :style="{ '-webkit-line-clamp': excerptLines }"
       >
         <template v-for="(p, pi) in highlight(command.excerpt, command.highlight)" :key="`e${pi}`">

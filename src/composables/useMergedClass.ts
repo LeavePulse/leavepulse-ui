@@ -75,6 +75,16 @@ export function partClass(value: unknown): string {
   return text.includes(MARK) ? joinMarks(...splitMarks(text)) : normalizeClass(value)
 }
 
+/**
+ * A root's own classes, for the `class` Vue is about to put after them: those
+ * the app's replace are gone. The app's stay in as well, marked, so a root that
+ * is a component of the kit hears of them.
+ */
+export function joinRoot(own: string, given: string): string {
+  const text = `${own} ${given}`
+  return text.includes(MARK) ? joinMarks(...splitMarks(text)) : own
+}
+
 /** Vue's `mergeProps`, with `partClass` for the class. */
 export const partProps: typeof mergeProps = (...args) => {
   const props = mergeProps(...args)

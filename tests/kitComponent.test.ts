@@ -40,6 +40,15 @@ test("the nearest section wins per prop, and the kit's own part keeps the compon
   expect(await draw(() => h(Around), APP)).toBe("md - false|")
 })
 
+test("a whole view takes the app's defaults inside the kit too, under what its owner writes", async () => {
+  const View = kitComponent(
+    defineComponent({ appDefaults: true, props: { size: { type: String, default: "md" }, menuTitle: String }, setup: (props) => () => `${props.size} ${props.menuTitle ?? "-"}|` } as never) as Component,
+    "probe",
+  )
+  const Owner = kitComponent(defineComponent({ setup: () => () => h(View, { size: "lg" }) }), "owner")
+  expect(await draw(() => h(Owner), APP)).toBe("lg app|")
+})
+
 test("defaults, motion and text of a nested config refine the outer one's", () => {
   const merged = mergeConfig({ defaults: { button: { size: "sm" } }, motion: "calm", text: "wrap" }, { defaults: { button: { variant: "soft" }, badge: { size: "sm" } }, text: "cut" })
   expect(merged.defaults).toEqual({ button: { size: "sm", variant: "soft" }, badge: { size: "sm" } })

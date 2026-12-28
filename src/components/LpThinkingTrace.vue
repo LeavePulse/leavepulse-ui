@@ -283,7 +283,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex min-w-0 fle
               aria-hidden="true"
             />
             <span :class="ui.bullet" data-part="bullet" aria-hidden="true">
-              <span class="lp-trace-bullet size-1.5 rounded-full bg-current text-muted" data-lp-progress />
+              <span class="lp-trace-bullet size-1.5 rounded-full bg-current" data-lp-progress />
             </span>
             <LpShinyText v-if="working && i === visible.length - 1" tone="ink" :class="ui.label" data-part="label">{{ step.label }}</LpShinyText>
             <span v-else :class="ui.label" data-part="label">{{ step.label }}</span>
@@ -297,6 +297,9 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => `flex min-w-0 fle
 </template>
 
 <style>
+.lp-trace-bullet {
+  color: var(--color-muted);
+}
 /* The newest step's bullet, while the run is going: brand, with a ring that swells and fades. */
 [data-lp-thinking-trace] [data-current] .lp-trace-bullet {
   color: var(--color-brand);

@@ -43,6 +43,7 @@ export const markAll = (text: string): string => text.replace(/\f?(\S+)/g, `${MA
 
 /* A class from a kit component's template is the kit's, unless that one only passes its own on. */
 function given(instance: Owner | null, text: string): string {
+  if (!text) return ""
   const owner = kitOwner(instance)
   if (!owner) return markAll(text)
   return owner.attrs?.class === text ? given(owner, text) : text
@@ -55,8 +56,8 @@ function given(instance: Owner | null, text: string): string {
 export function useGivenClass(): () => string {
   const instance = getCurrentInstance() as Owner | null
   const attrs = useAttrs()
-  return () => {
-    const text = flat(attrs.class)
-    return text ? given(instance, text) : ""
-  }
+  return () => given(instance, flat(attrs.class))
 }
+
+/** The same for an instance at hand. */
+export const givenTo = (instance: Owner): string => given(instance, flat(instance.attrs?.class))
