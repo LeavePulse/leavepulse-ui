@@ -183,7 +183,7 @@ describe("player", () => {
   test("the lock screen steps as far as the buttons do", () => {
     const handlers: Record<string, (details: object) => void> = {}
     const given = globalThis as { MediaMetadata?: unknown }
-    const { MediaMetadata: before } = given
+    const before = Object.getOwnPropertyDescriptor(given, "MediaMetadata")
     given.MediaMetadata = class {}
     Object.defineProperty(navigator, "mediaSession", {
       configurable: true,
@@ -199,7 +199,8 @@ describe("player", () => {
       player.destroy()
     } finally {
       delete (navigator as { mediaSession?: unknown }).mediaSession
-      given.MediaMetadata = before
+      if (before) Object.defineProperty(given, "MediaMetadata", before)
+      else delete given.MediaMetadata
     }
   })
 

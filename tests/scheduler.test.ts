@@ -1,15 +1,20 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { nextTick } from "vue"
 import { setLpIdle } from "../src/composables/idle"
 import { lpEvery, lpFollow, lpFrame } from "../src/composables/scheduler"
 
 const g = globalThis as unknown as { requestAnimationFrame: (fn: (now: number) => void) => number; cancelAnimationFrame: (id: number) => void }
 let asked = 0
-g.requestAnimationFrame = (fn) => {
-  asked++
-  return setTimeout(() => fn(performance.now()), 4) as unknown as number
-}
-g.cancelAnimationFrame = (id) => clearTimeout(id)
+const names = ["requestAnimationFrame", "cancelAnimationFrame"] as const
+const before = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name))
+beforeAll(() => {
+  g.requestAnimationFrame = (fn) => {
+    asked++
+    return setTimeout(() => fn(performance.now()), 4) as unknown as number
+  }
+  g.cancelAnimationFrame = (id) => clearTimeout(id)
+})
+afterAll(() => names.forEach((name, i) => (before[i] ? Object.defineProperty(globalThis, name, before[i]) : Reflect.deleteProperty(globalThis, name))))
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -92,17 +97,21 @@ describe("lpFollow", () => {
     let moving = true
     let looks = 0
     const follow = lpFollow(() => (looks++, moving), { stillFrames: 3, slowMs: 30 })
+    // Counted in frames, not in time: a busy machine draws fewer, and each of them is a look.
+    const start = asked
     follow.wake()
     await wait(40)
-    expect(looks).toBeGreaterThan(4)
+    expect(asked - start).toBeGreaterThan(1)
+    expect(Math.abs(looks - (asked - start))).toBeLessThanOrEqual(1)
     moving = false
     await wait(60)
     const settled = looks
     await wait(70)
     expect(looks - settled).toBeLessThanOrEqual(3)
     moving = true
+    const still = asked
     await wait(60)
-    expect(looks - settled).toBeGreaterThan(5)
+    expect(asked - still).toBeGreaterThan(1)
     follow.stop()
     const stopped = looks
     await wait(60)

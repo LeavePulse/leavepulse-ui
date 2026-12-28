@@ -1,4 +1,6 @@
-import { afterAll, afterEach, beforeAll, expect, test } from "bun:test"
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test"
+// Vue looks for a document as it loads, and has to load before the one below stands in for it.
+import "vue"
 
 type Listener = () => void
 const listeners = new Map<string, Listener[]>()
@@ -8,7 +10,8 @@ const doc = { title: "Console", hidden: false, focused: true, hasFocus: () => do
 const sent: Array<{ title: string; options: NotificationOptions; closed: boolean; onclick: (() => void) | null }> = []
 class FakeNotification {
   static permission: NotificationPermission = "default"
-  static requestPermission = async () => (FakeNotification.permission = "granted")
+  static answer: NotificationPermission = "granted"
+  static requestPermission = async () => (FakeNotification.permission = FakeNotification.answer)
   onclick: (() => void) | null = null
   record: (typeof sent)[number]
   constructor(title: string, options: NotificationOptions) {
@@ -32,13 +35,20 @@ afterAll(() => {
   for (const key of ["document", "window", "Notification"]) Reflect.deleteProperty(globalThis, key)
 })
 
+// What the composable remembers is one for the page: it is put back through the composable itself.
+const forget = async () => {
+  FakeNotification.answer = "default"
+  await mod.useAttention().requestPermission()
+  FakeNotification.answer = "granted"
+}
+beforeEach(forget)
+
 afterEach(() => {
   mod.useAttention().clear()
   doc.title = "Console"
   doc.hidden = false
   doc.focused = true
   sent.length = 0
-  FakeNotification.permission = "default"
 })
 
 const away = () => {

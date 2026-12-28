@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
 import { HINT_SIGNALS, contextMenuTip, hintKey, hintSummary, localHintStorage, paletteTip } from "../src/composables/useHintSystem"
 
 const memory = new Map<string, string>()
-globalThis.localStorage = {
+const fake = {
   getItem: (k: string) => memory.get(k) ?? null,
   setItem: (k: string, v: string) => void memory.set(k, v),
   removeItem: (k: string) => void memory.delete(k),
@@ -12,6 +12,12 @@ globalThis.localStorage = {
     return memory.size
   },
 } as Storage
+const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage")
+beforeAll(() => void Object.defineProperty(globalThis, "localStorage", { value: fake, configurable: true, writable: true }))
+afterAll(() => {
+  if (before) Object.defineProperty(globalThis, "localStorage", before)
+  else Reflect.deleteProperty(globalThis, "localStorage")
+})
 
 describe("localHintStorage", () => {
   beforeEach(() => memory.clear())

@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
-import { effectScope, ref } from "vue"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test"
+import { effectScope, ref, type EffectScope } from "vue"
 import { useFormDraft, type UseFormDraft, type UseFormDraftOptions } from "../src/composables/useFormDraft"
 
 const store = new Map<string, string>()
@@ -25,12 +25,21 @@ afterAll(() => {
 
 beforeEach(() => store.clear())
 
+// A form left mounted goes on writing under its key, into the next test's draft.
+const mounted: EffectScope[] = []
+const mount = () => {
+  const scope = effectScope()
+  mounted.push(scope)
+  return scope
+}
+afterEach(() => mounted.splice(0).forEach((scope) => scope.stop()))
+
 const DAY_MS = 24 * 60 * 60 * 1000
 const stamp = (msAgo = 0) => new Date(Date.now() - msAgo).toISOString()
 const envelope = (fields: object) => JSON.stringify({ version: 1, ...fields })
 
 function draftOf<T>(options: Partial<UseFormDraftOptions<T>> & { key: UseFormDraftOptions<T>["key"] }): UseFormDraft<T> {
-  return effectScope().run(() => useFormDraft<T>({ value: () => null as T, disabled: true, ...options }))!
+  return mount().run(() => useFormDraft<T>({ value: () => null as T, disabled: true, ...options }))!
 }
 
 describe("useFormDraft", () => {
@@ -111,6 +120,11 @@ const tick = async () => {
   await new Promise((r) => setTimeout(r, 0))
 }
 
+// Sending outlives the form on purpose, so a test's remote store goes down with it:
+// still up, it would take the next test's draft from the store they share and call it sent.
+const remotes: { down: boolean }[] = []
+afterEach(() => remotes.splice(0).forEach((remote) => (remote.down = true)))
+
 function memoryRemote() {
   const items = new Map<string, DraftRecord>()
   const remote = {
@@ -134,11 +148,12 @@ function memoryRemote() {
       return [...items].filter(([k]) => !prefix || k.startsWith(prefix)).map(([key, r]) => ({ key, meta: r.meta }))
     },
   }
+  remotes.push(remote)
   return remote satisfies DraftStorage
 }
 
 function session<T extends object>(form: ReturnType<typeof ref<T>>, extra: Record<string, unknown> = {}) {
-  return effectScope().run(() => useFormDraft({ key: "s", source: form as never, ...extra }))! as unknown as {
+  return mount().run(() => useFormDraft({ key: "s", source: form as never, ...extra }))! as unknown as {
     state: { value: string }
     savedAt: { value: string | null }
     start: (v?: unknown) => void
@@ -231,7 +246,7 @@ describe("useFormDraft session", () => {
   test("a { value, apply } source and an empty key", async () => {
     let held = { n: 0 }
     const source = { value: () => held, apply: (v: { n: number }) => void (held = { ...v }) }
-    const off = effectScope().run(() => useFormDraft({ key: () => false, source }))!
+    const off = mount().run(() => useFormDraft({ key: () => false, source }))!
     off.start()
     await tick()
     held = { n: 5 }
@@ -320,7 +335,7 @@ describe("draft data and discarding without the form", () => {
     expect(remote.items.get("s")!.meta.data).toEqual({ route: "ban", params: { id: 7 } })
     const listed = await listFormDrafts("", { storage: remote })
     expect(listed.find((d) => d.key === "s")!.meta).toMatchObject({ label: "Ban for @ada", data: { route: "ban", params: { id: 7 } } })
-    const peek = effectScope().run(() => useDraftPeek("s"))!
+    const peek = mount().run(() => useDraftPeek("s"))!
     expect(peek.meta.value?.data).toEqual({ route: "ban", params: { id: 7 } })
   })
 
@@ -347,7 +362,7 @@ describe("draft data and discarding without the form", () => {
     await tick()
     await new Promise((r) => setTimeout(r, 30))
     expect(remote.items.has("s")).toBe(true)
-    const peek = effectScope().run(() => useDraftPeek("s"))!
+    const peek = mount().run(() => useDraftPeek("s"))!
     expect(peek.exists.value).toBe(true)
     discardFormDraft("s", { storage: remote })
     expect(store.has("s")).toBe(false)

@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import { warnUnknownSlots } from "../src/composables/devWarn"
 
-const warn = spyOn(console, "warn").mockImplementation(() => {})
-afterEach(() => warn.mockClear())
+let warn: ReturnType<typeof spyOn<Console, "warn">>
+beforeEach(() => void (warn = spyOn(console, "warn").mockImplementation(() => {})))
+afterEach(() => warn.mockRestore())
 
 describe("warnUnknownSlots", () => {
   test("names the slot that is not drawn and the ones that are", () => {
