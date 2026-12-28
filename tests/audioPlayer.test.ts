@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addTracks, chapterAt, createQueue, isSavedQueue, moveEntry, removeEntry, restart, restoreQueue, saveQueue, setShuffle, stepFrom, type PlayerTrack, type QueueState } from "../src/composables/playerQueue"
+import { addTracks, chapterAt, createQueue, isSavedQueue, moveEntry, removeEntry, restart, restoreEntries, restoreQueue, saveQueue, setShuffle, stepFrom, type PlayerTrack, type QueueState } from "../src/composables/playerQueue"
 import { createAudioPlayer, type AudioPlayerOptions } from "../src/composables/useAudioPlayer"
 import type { PlayerEngineEvents } from "../src/composables/playerEngine"
 
@@ -304,5 +304,145 @@ describe("sleep timer and slots", () => {
     expect(state.player).toBe(player)
     expect(isRef(state.player.entries)).toBe(true)
     player.destroy()
+  })
+})
+
+describe("undo", () => {
+  test("an entry goes back beside its neighbours, wherever they are now, in both orders", () => {
+    const state = createQueue(tracks(..."abcde"), 0)
+    const [, b, c] = state.entries
+    const moved = moveEntry(removeEntry(state, c!.key), b!.key, 3)
+    expect(ids(moved)).toBe("adeb")
+    const back = restoreEntries(moved, state, [c!.key])
+    expect(ids(back)).toBe("adebc")
+    expect(back.home).toHaveLength(5)
+    // Both neighbours gone: at the end, before the next one that stands, or alone.
+    expect(ids(restoreEntries(removeEntry(state, state.entries[0]!.key), state, [state.entries[0]!.key]))).toBe("abcde")
+    expect(ids(restoreEntries(createQueue([]), state, state.entries.map((one) => one.key)))).toBe("abcde")
+  })
+
+  test("what plays is not touched by a removal elsewhere coming back", () => {
+    const { player, calls, say } = rig()
+    player.play(tracks("a", "b", "c"), 1)
+    say().playing()
+    say().time(40)
+    player.remove(player.entries.value[0]!.key)
+    player.remove(player.entries.value[1]!.key)
+    const before = calls.length
+    expect(player.undoable.value!.tracks[0]!.id).toBe("c")
+    expect([player.undo(), player.undo(), player.undo()]).toEqual([true, true, false])
+    expect(player.entries.value.map((one) => one.track.id).join("")).toBe("abc")
+    expect([player.track.value!.id, player.time.value, player.status.value]).toEqual(["b", 40, "playing"])
+    expect(calls.slice(before)).toEqual([])
+  })
+
+  test("the played track and a cleared queue come back at their second, unless something else was chosen", () => {
+    const { player, calls, say } = rig()
+    player.play(tracks("a", "b", "c"), 0)
+    say().playing()
+    say().time(30)
+    player.remove(player.entry.value!.key)
+    expect(player.track.value!.id).toBe("b")
+    player.undo()
+    expect([player.track.value!.id, player.time.value, player.wantsPlay.value]).toEqual(["a", 30, true])
+    expect(calls.at(-1)).toBe("load a true 30")
+    player.pause()
+    player.clear()
+    expect(player.track.value).toBe(null)
+    expect(player.undoable.value!.cleared).toBe(true)
+    player.undo()
+    expect([player.track.value!.id, player.time.value, player.wantsPlay.value, player.entries.value.length]).toEqual(["a", 30, false, 3])
+    player.remove(player.entry.value!.key)
+    player.jump(player.entries.value[1]!.key)
+    player.undo()
+    expect([player.track.value!.id, player.entries.value.length]).toEqual(["c", 3])
+  })
+
+  test("the offer ends by itself, with another list, and can be off", async () => {
+    const { player } = rig({ undoSeconds: 0.03 })
+    player.play(tracks("a", "b"))
+    player.remove(player.entries.value[1]!.key)
+    expect(player.undoable.value).not.toBe(null)
+    await new Promise((done) => setTimeout(done, 80))
+    expect([player.undoable.value, player.undo()]).toEqual([null, false])
+    const other = rig().player
+    other.play(tracks("a", "b"))
+    other.clear()
+    other.play(tracks("c"))
+    expect(other.undo()).toBe(false)
+    const never = rig({ undoSeconds: 0 }).player
+    never.play(tracks("a"))
+    never.clear()
+    expect(never.undoable.value).toBe(null)
+  })
+})
+
+describe("resume", () => {
+  const long = (...names: string[]): PlayerTrack[] => tracks(...names).map((track) => ({ ...track, duration: 3000 }))
+  const shelf = () => {
+    const kept = new Map<string, number>()
+    return { kept, resumeStore: { get: (one: PlayerTrack) => kept.get(one.id), set: (one: PlayerTrack, at: number | null) => void (at === null ? kept.delete(one.id) : kept.set(one.id, at)) } }
+  }
+  const tick = () => new Promise((done) => setTimeout(done, 0))
+
+  test("each recording goes on from its own place; one heard to the end starts over", async () => {
+    const { kept, resumeStore } = shelf()
+    const { player, calls, say } = rig({ resume: 1200, resumeStore })
+    player.play([...long("a", "b"), { id: "song", title: "S", src: "/s", duration: 200 }])
+    say().playing()
+    say().time(700)
+    player.next()
+    expect(kept.get("a")).toBe(700)
+    say().playing()
+    say().time(100)
+    await tick()
+    player.pause()
+    await tick()
+    expect(kept.get("b")).toBe(100)
+    player.jump(player.entries.value[0]!.key)
+    expect([calls.at(-1), player.time.value]).toEqual(["load a true 700", 700])
+    player.jump(player.entries.value[2]!.key)
+    say().playing()
+    say().time(90)
+    player.jump(player.entries.value[1]!.key)
+    expect(kept.has("song")).toBe(false)
+    say().playing()
+    say().ended()
+    expect(kept.has("b")).toBe(false)
+  })
+
+  test("off by default; a rule of the app's, a place asked for and a stream", () => {
+    const { kept, resumeStore } = shelf()
+    kept.set("a", 500).set("b", 600)
+    const plain = rig({ resumeStore })
+    plain.player.play(long("a"))
+    expect(plain.calls.at(-1)).toBe("load a true 0")
+    const own = rig({ resumeStore, resume: (track) => track.id === "b" })
+    own.player.play(long("a"))
+    expect(own.calls.at(-1)).toBe("load a true 0")
+    own.player.load(long("b"))
+    expect(own.calls.at(-1)).toBe("load b false 600")
+    own.player.load(long("b"), 0, 0)
+    expect(own.calls.at(-1)).toBe("load b false 0")
+    own.player.play({ ...long("b")[0]!, live: true })
+    expect(own.calls.at(-1)).toBe("load b true 0")
+  })
+
+  test("a place from a server is waited for; a store that fails starts from the beginning", async () => {
+    const slow = rig({ resume: true, resumeStore: { get: async () => 321, set: async () => { throw new Error("offline") } } })
+    slow.player.play(long("a"))
+    await tick()
+    expect(slow.calls.at(-1)).toBe("load a true 321")
+    slow.player.pause()
+    const broken = rig({ resume: true, resumeStore: { get: () => Promise.reject(new Error("offline")), set() { throw new Error("full") } } })
+    broken.player.play(long("a"))
+    await tick()
+    expect(broken.calls.at(-1)).toBe("load a true 0")
+    broken.say().playing()
+    broken.say().time(50)
+    await tick()
+    broken.player.pause()
+    await tick()
+    expect(broken.player.status.value).toBe("paused")
   })
 })

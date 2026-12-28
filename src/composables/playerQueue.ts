@@ -118,6 +118,27 @@ export function removeEntry(state: QueueState, key: string): QueueState {
   return { ...state, entries, home: state.home.filter((item) => item !== key), index }
 }
 
+/** `order` with `back` in it again: each after the nearest one before it that still stands, else before the nearest after. */
+function putBack(order: readonly string[], before: readonly string[], back: ReadonlySet<string>): string[] {
+  const out = [...order]
+  before.forEach((key, at) => {
+    if (!back.has(key) || out.includes(key)) return
+    const earlier = before.slice(0, at).reverse().find((one) => out.includes(one))
+    const later = before.slice(at + 1).find((one) => out.includes(one))
+    out.splice(earlier !== undefined ? out.indexOf(earlier) + 1 : later !== undefined ? out.indexOf(later) : out.length, 0, key)
+  })
+  return out
+}
+
+/** Entries taken out go back among those that are there now, wherever these have moved. The current one stays the current one. */
+export function restoreEntries(state: QueueState, before: QueueState, keys: readonly string[]): QueueState {
+  const back = new Set(keys)
+  const current = state.entries[state.index]
+  const byKey = new Map([...before.entries, ...state.entries].map((entry) => [entry.key, entry]))
+  const entries = putBack(state.entries.map((entry) => entry.key), before.entries.map((entry) => entry.key), back).map((key) => byKey.get(key)!)
+  return { ...state, entries, home: putBack(state.home, before.home, back), index: current ? entries.indexOf(current) : -1 }
+}
+
 /** Moves an entry to `to`, its place in the result. Under shuffle the given order is left alone. */
 export function moveEntry(state: QueueState, key: string, to: number): QueueState {
   const from = state.entries.findIndex((entry) => entry.key === key)

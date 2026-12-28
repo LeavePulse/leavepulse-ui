@@ -10,7 +10,7 @@ import {
   EMPTY_QUEUE,
   isSavedQueue,
   moveEntry,
-  removeEntry,
+  removeEntry, restoreEntries,
   restart,
   restoreQueue,
   saveQueue,
@@ -74,6 +74,30 @@ export interface AudioPlayerOptions {
   rewindAfter?: number
   /** One step for the "back" and "forward" buttons, J and L, and the lock screen, in seconds (default 15). */
   skipSeconds?: number
+  /** How long what was taken out of the queue can be put back, in seconds (default 8; 0 is never). */
+  undoSeconds?: number
+  /**
+   * Go on from where a recording was left, each from its own place: a podcast,
+   * a book, a set. True for all of them, a number for those at least so many
+   * seconds long, or your own rule (default false). One heard to the end starts
+   * over. A place asked for (`load(tracks, start, at)`, `rememberQueue`) wins.
+   */
+  resume?: boolean | number | ((track: PlayerTrack) => boolean)
+  /** Where those places are kept: the kit's storage by default, or the app's account, by the track's `id`. */
+  resumeStore?: PlayerPlaces
+}
+
+/** Places in recordings, in seconds. `null` forgets one. */
+export interface PlayerPlaces {
+  get: (track: PlayerTrack) => number | null | undefined | Promise<number | null | undefined>
+  set: (track: PlayerTrack, seconds: number | null) => unknown
+}
+
+/** What was last taken out of the queue. */
+export interface PlayerRemoval {
+  tracks: readonly PlayerTrack[]
+  /** The whole queue was cleared. */
+  cleared: boolean
 }
 
 interface Settings {
@@ -134,6 +158,10 @@ export interface AudioPlayer extends Raw<object> {
   readonly shuffle: ComputedRef<boolean>
   /** The sleep timer that is running, if any. */
   readonly sleep: Readonly<Ref<PlayerSleep | null>>
+  /** What `undo` would put back now, or null. */
+  readonly undoable: ComputedRef<PlayerRemoval | null>
+  /** Seconds a removal can be undone for. */
+  readonly undoSeconds: number
   position(): number
   /** Without arguments goes on playing; with tracks replaces the queue and starts at `start`. */
   play(tracks?: PlayerTrack | readonly PlayerTrack[], start?: number): void
@@ -154,6 +182,13 @@ export interface AudioPlayer extends Raw<object> {
   move(key: string, to: number): void
   /** Empties the queue and stops. */
   clear(): void
+  /**
+   * Puts the last removal back in its place: false when there is nothing to put
+   * back any more. What plays goes on; only when the track being played was
+   * itself taken out, and nothing else was chosen since, does it return, at the
+   * second it was left.
+   */
+  undo(): boolean
   setVolume(volume: number): void
   setMuted(muted: boolean): void
   setRate(rate: number): void
@@ -165,6 +200,12 @@ export interface AudioPlayer extends Raw<object> {
   setSleep(after: number | "track" | null): void
   destroy(): void
 }
+
+/** Recordings whose place is kept by default, the latest ones. */
+const PLACES = 200
+/** Nearer than this to either end, in seconds, a recording starts over. */
+const EDGE = 10
+const isPlaces = (value: unknown): value is Record<string, number> => !!value && typeof value === "object" && !Array.isArray(value) && Object.values(value).every((one) => typeof one === "number")
 
 const asList = (tracks: PlayerTrack | readonly PlayerTrack[]): readonly PlayerTrack[] =>
   Array.isArray(tracks) ? (tracks as readonly PlayerTrack[]) : [tracks as PlayerTrack]
@@ -243,6 +284,47 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     else follow()
   }
 
+  /* Where each long recording was left. */
+  const { resume } = options
+  const places = usePersisted<Record<string, number>>(!!resume && !options.resumeStore && "lp-player:places", {}, { validate: isPlaces })
+  const store: PlayerPlaces = options.resumeStore ?? {
+    get: (one) => places.value[one.id],
+    set(one, seconds) {
+      const rest = Object.entries(places.value).filter(([id]) => id !== one.id)
+      if (seconds === null && rest.length === Object.keys(places.value).length) return
+      places.value = Object.fromEntries(seconds === null ? rest : [...rest.slice(1 - PLACES), [one.id, seconds]])
+    },
+  }
+  /** The recording in the engine, once it is where it should be. */
+  let settled: PlayerTrack | null = null
+  let lastKept = 0
+  /* The one in the engine may already not be the queue's current one. */
+  const lengthOf = (one: PlayerTrack) => (known.value === Infinity ? 0 : known.value) || one.duration || 0
+  const resumes = (one: PlayerTrack) => !!resume && !one.live && known.value !== Infinity && (resume === true || (typeof resume === "function" ? resume(one) : lengthOf(one) >= resume))
+  /* A store that fails loses a place, not the music. */
+  async function put(one: PlayerTrack, seconds: number | null) {
+    try {
+      await store.set(one, seconds)
+    } catch {
+      return
+    }
+  }
+  function keepPlace() {
+    if (!settled || !resumes(settled)) return
+    const length = lengthOf(settled)
+    const at = Math.floor(time.value)
+    lastKept = at
+    void put(settled, at < EDGE || (length && at > length - EDGE) ? null : at)
+  }
+  function forgetPlace() {
+    if (settled && resumes(settled)) void put(settled, null)
+    settled = null
+  }
+  if (resume) {
+    watch(time, (now) => Math.abs(now - lastKept) >= 5 && keepPlace())
+    watch(wantsPlay, (now) => now || keepPlace())
+  }
+
   let engine: PlayerEngine | null = null
   /** Entry the engine holds; a late answer about another one is dropped. */
   let held = ""
@@ -295,9 +377,19 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     return src || options.engine ? { track: wanted, src: src ?? "" } : null
   }
 
-  /* `at` is where in the track to start; `play` whether to make sound. */
-  function take(play: boolean, at = 0) {
+  /* `at` is where in the track to start, its kept place when not given; `play` whether to make sound. */
+  function take(play: boolean, at?: number) {
+    keepPlace()
     const current = entry.value
+    let from: ReturnType<PlayerPlaces["get"]> = at
+    if (from === undefined && current && resume && !current.track.live && (typeof resume !== "function" || resume(current.track))) {
+      try {
+        from = store.get(current.track)
+      } catch {
+        from = 0
+      }
+    }
+    settled = null
     wantsPlay.value = play && !!current
     sounding.value = false
     blocked.value = false
@@ -305,14 +397,21 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     offline.value = false
     known.value = 0
     buffered.value = 0
-    place(at)
+    place(typeof from === "number" ? from : 0)
     held = current?.key ?? ""
     if (!current) return engine?.unload()
     const mine = wake()
     const load = (source: PlayerSource | null) => {
       if (held !== current.key || engine !== mine) return
+      settled = current.track
+      lastKept = time.value
       if (source) mine.load(source, { play: wantsPlay.value, at: time.value })
       else onError("load")
+    }
+    if (from instanceof Promise) {
+      // The person may have gone somewhere in the track while its place was asked for.
+      const found = from.then((seconds) => void (held === current.key && !settled && !time.value && seconds && place(seconds)), () => {})
+      return void Promise.all([sourceOf(current.track), found]).then(([source]) => load(source), () => load(null))
     }
     // A plain address is taken in the same tick: iOS only allows sound inside the press itself.
     if (!options.resolve && current.track.src) load({ track: current.track, src: current.track.src })
@@ -327,7 +426,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     void sourceOf(next.track).then((source) => source && engine?.prepare?.(source), () => {})
   }
 
-  function goTo(at: number, play = true, seconds = 0) {
+  function goTo(at: number, play = true, seconds?: number) {
     queue.value = { ...queue.value, index: at }
     take(play, seconds)
   }
@@ -354,12 +453,15 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   }
 
   function onEnded() {
+    const ended = settled
+    forgetPlace()
     if (sleep.value?.after === "track") {
       sleep.value = null
       const at = stepFrom(queue.value, 1, true)
       return goTo(Math.max(0, at), false)
     }
     if (settings.value.repeat === "one") {
+      settled = ended
       place(0)
       engine?.seek(0)
       engine?.play()
@@ -404,6 +506,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     if (tracks) {
       const list = asList(tracks)
       failures = 0
+      forgetRemovals()
       queue.value = createQueue(list, start, settings.value.shuffle)
       if (track.value?.unavailable) {
         const at = stepFrom(queue.value, 1, true)
@@ -418,7 +521,8 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     } else if (queue.value.entries.length) goTo(0)
     if (wantsPlay.value) channel?.postMessage(tab)
   }
-  function load(tracks: readonly PlayerTrack[], start = 0, at = 0) {
+  function load(tracks: readonly PlayerTrack[], start = 0, at?: number) {
+    forgetRemovals()
     queue.value = createQueue(tracks, start, settings.value.shuffle)
     take(false, at)
   }
@@ -437,6 +541,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     if (live.value || !entry.value) return
     const to = clamp(seconds, 0, duration.value || seconds)
     place(to)
+    if (resume) keepPlace()
     engine?.seek(to)
   }
 
@@ -459,11 +564,60 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     else if (settings.value.repeat !== "off") advance(false)
   }
 
+  /* What was taken out can be put back for a few seconds, the latest first. */
+  const undoSeconds = options.undoSeconds ?? 8
+  interface Removal extends PlayerRemoval {
+    before: QueueState
+    keys: readonly string[]
+    /** The track being played, when it was among them. */
+    current: { key: string; at: number; playing: boolean } | null
+    /** What the queue was on right after. */
+    after: string
+    until: number
+  }
+  const removals = shallowRef<readonly Removal[]>([])
+  let removalTimer: ReturnType<typeof setTimeout> | undefined
+  function forgetRemovals() {
+    clearTimeout(removalTimer)
+    if (removals.value.length) removals.value = []
+  }
+  function expire() {
+    const now = Date.now()
+    clearTimeout(removalTimer)
+    if (removals.value.some((one) => one.until <= now)) removals.value = removals.value.filter((one) => one.until > now)
+    if (removals.value[0]) removalTimer = setTimeout(expire, removals.value[0].until - now)
+  }
+  /* Runs `change` on the queue and remembers how to take it back. */
+  function removing(entries: readonly QueueEntry[], cleared: boolean, change: () => void) {
+    const before = queue.value
+    const current = entry.value && entries.includes(entry.value) ? { key: entry.value.key, at: position(), playing: wantsPlay.value } : null
+    if (current) keepPlace()
+    change()
+    if (undoSeconds <= 0 || !entries.length) return
+    removals.value = [...removals.value, { tracks: entries.map((one) => one.track), keys: entries.map((one) => one.key), cleared, before, current, after: entry.value?.key ?? "", until: Date.now() + undoSeconds * 1000 }]
+    expire()
+  }
+  function undo(): boolean {
+    expire()
+    const last = removals.value.at(-1)
+    if (!last) return false
+    removals.value = removals.value.slice(0, -1)
+    const untouched = (entry.value?.key ?? "") === last.after
+    queue.value = restoreEntries(queue.value, last.before, last.keys)
+    if (last.current && untouched) goTo(queue.value.entries.findIndex((one) => one.key === last.current!.key), last.current.playing, last.current.at)
+    else if (sounding.value) prepareNext()
+    return true
+  }
+
   function remove(key: string) {
-    const current = entry.value?.key === key
-    queue.value = removeEntry(queue.value, key)
-    if (current) take(wantsPlay.value)
-    else prepareNext()
+    const gone = queue.value.entries.find((one) => one.key === key)
+    if (!gone) return
+    const current = entry.value === gone
+    removing([gone], false, () => {
+      queue.value = removeEntry(queue.value, key)
+      if (current) take(wantsPlay.value)
+      else prepareNext()
+    })
   }
   function setQueue(state: QueueState) {
     queue.value = state
@@ -586,10 +740,14 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     },
     remove,
     move: (key, to) => setQueue(moveEntry(queue.value, key, to)),
-    clear() {
-      queue.value = { ...EMPTY_QUEUE, shuffle: settings.value.shuffle }
-      take(false)
-    },
+    clear: () =>
+      removing(queue.value.entries, true, () => {
+        queue.value = { ...EMPTY_QUEUE, shuffle: settings.value.shuffle }
+        take(false)
+      }),
+    undoable: computed(() => removals.value.at(-1) ?? null),
+    undoSeconds,
+    undo,
     setVolume,
     setMuted: (muted) => void (settings.value = { ...settings.value, muted }),
     setRate(rate) {
@@ -604,6 +762,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     },
     destroy() {
       clearTimeout(sleepTimer)
+      clearTimeout(removalTimer)
       endSession()
       if (typeof window !== "undefined") window.removeEventListener("online", onOnline)
       channel?.close()
