@@ -149,7 +149,7 @@ const deckEl = ref<HTMLElement | null>(null)
 useFoot(
   () => deckEl.value,
   (deck) => {
-    const shell = parseFloat(getComputedStyle(deck).getPropertyValue("--lp-shell-bottom")) || 0
+    const shell = parseFloat(nodeWindow(deck).getComputedStyle(deck).getPropertyValue("--lp-shell-bottom")) || 0
     return Math.abs(rootEl.value!.getBoundingClientRect().bottom - (nodeWindow(deck).innerHeight - shell)) <= 2
   },
 )

@@ -424,7 +424,8 @@ export function useVirtualRows(options: VirtualRowsOptions): VirtualRows {
     }
     await nextTick()
     const el = list.querySelector<HTMLElement>(`[${ROW_ATTR}="${nodeWindow(list).CSS.escape(keyAt(index))}"]`)
-    if (!el) return
+    // Gliding to its place, a row is drawn where it is not: what the window reckons is nearer.
+    if (!el || el.getAnimations?.().length) return
     const box = el.getBoundingClientRect()
     const exact = shift(box.top - edge(), box.height, inset, view, block)
     if (Math.abs(exact) >= 0.5) {

@@ -255,9 +255,9 @@ const { grabbed, ...keys } = useReorderKeys({
   say: (what, key, index) => say(what, rows.value.find((row) => row.key === key)?.track.title ?? "", index),
   async focus(key) {
     await nextTick()
-    // Carried from one end of a long list to the other, it is not drawn there yet.
+    // Carried from one end of a long list to the other, it is not drawn there yet, and then glides: the browser would scroll after it.
     await scrollToIndex(indexOf(key), "nearest")
-    root.value?.querySelector<HTMLElement>(`[data-track-grip="${CSS.escape(key)}"]`)?.focus()
+    root.value?.querySelector<HTMLElement>(`[data-track-grip="${CSS.escape(key)}"]`)?.focus({ preventScroll: on.value })
   },
 })
 
