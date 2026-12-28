@@ -98,7 +98,8 @@ test("copy under reduced motion: no sheen, the tick is just there", async ({ pag
   const field = page.getByTestId("field")
   await field.getByRole("button").click()
   await expect(field.locator(".lp-copy-glyph")).toHaveAttribute("data-state", "copied")
-  expect(await field.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  // The hover colour of the button still runs, for a hundredth of a millisecond.
+  expect(await field.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => Number(a.effect?.getTiming().duration) > 1).length)).toBe(0)
   await expect(field.locator(".lp-drawn-mark path").first()).toHaveCSS("stroke-dashoffset", "0px")
 })
 
