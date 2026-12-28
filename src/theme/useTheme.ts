@@ -4,6 +4,7 @@
  * anti-flash bootstrap (paint the cached theme before mount) and JSON
  * serialize/parse with validation.
  */
+import { brandInk } from "./contrast"
 import { computed, readonly, shallowRef, type ComputedRef, type DeepReadonly, type Ref } from "vue"
 import { easingToken, prefersReducedMotion } from "../composables/easing"
 import { detectBackdropFilter } from "./backdrop"
@@ -156,6 +157,7 @@ export function themeEntries(input: TokenSet): [string, string][] {
   for (const [key, cssVar] of Object.entries(SURFACE_VARS)) {
     out.push([cssVar, surface[key as keyof SurfaceTokens]])
   }
+  out.push(["--lp-brand-ink", `${brandInk(theme.colors)}%`])
   for (const [cssVar, value] of DERIVED_VARS) out.push([cssVar, value])
   return out
 }

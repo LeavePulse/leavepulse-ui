@@ -219,6 +219,14 @@
    top the ladder: a tip only exists under the pointer or focus that asked
    for it, and below the toasts one on a toast's own button (the error
    toast's copy) opened underneath the toast stacked above it. */
+/* `text-brand`: the brand as the colour of words. A theme whose brand is too
+   pale or too dark to read on its surfaces says how much ink goes into it
+   (brandInk in theme/contrast.ts); fills, lines and rings keep the brand.
+   Inline, so it is mixed where it is used and follows a brand set anywhere. */
+@theme inline {
+  --text-color-brand: color-mix(in srgb, var(--color-ink) var(--lp-brand-ink, 0%), var(--color-brand));
+}
+
 @theme {
   /* The app shell's header, rail and bars over a page that scrolls under them. */
   --z-sticky: 40;

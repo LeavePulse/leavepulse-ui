@@ -146,7 +146,7 @@ test("a class for the current line colours its timed words, its letters and the 
   expect(await word(page, "and").evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("rgb(200, 0, 0)")
   expect(await colour(word(page, "looong"))).toBe("rgb(1, 2, 3)")
   // A line that is not being sung has the line's own colour, words and all.
-  expect(await colour(word(page, "office"))).toBe("rgb(0, 90, 0)")
+  expect(await colour(word(page, "office"))).toMatch(/^(rgb\(0, 90, 0\)|color\(srgb 0 0\.35\d* 0\))$/)
   await at(page, 4.7)
   expect(await page.locator("[data-letter]").first().evaluate((el) => getComputedStyle(el).webkitTextFillColor)).not.toContain("rgb(0, 0, 0)")
   await expect(page.locator("[data-letter]").first()).toHaveCSS("color", "rgb(200, 0, 0)")

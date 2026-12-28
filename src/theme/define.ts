@@ -1,4 +1,5 @@
 import { parseColor, rgbToHex, type Rgb } from "../components/color"
+import { contrast, mixRgb, READABLE } from "./contrast"
 import { presets } from "./presets"
 import type { ColorTokens, DensityTokens, FontTokens, ShapeTokens, SurfaceTokens, TokenSet } from "./tokens"
 
@@ -49,28 +50,6 @@ export function defineTheme(
       : undefined,
   }
 }
-
-function luminance({ r, g, b }: Rgb): number {
-  const lin = (n: number) => {
-    const x = n / 255
-    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-}
-
-function contrast(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (hi + 0.05) / (lo + 0.05)
-}
-
-const READABLE = 4.5
-
-const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => ({
-  r: Math.round(a.r + (b.r - a.r) * t),
-  g: Math.round(a.g + (b.g - a.g) * t),
-  b: Math.round(a.b + (b.b - a.b) * t),
-  a: 1,
-})
 
 // The text on a brand button keeps the theme's own colour while it still
 // reads: the same token sits on the other accents too, and flipping it for a

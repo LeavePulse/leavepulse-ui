@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { parseColor } from "../src/components/color"
+import { brandInk, contrast, mixRgb } from "../src/theme/contrast"
+import { withBrand } from "../src/theme/define"
+import type { TokenSet } from "../src/theme/tokens"
 import * as presets from "../src/theme/presets"
 import { dark, light, nord } from "../src/theme/presets"
 import { normalizeTheme, parseTheme, revealTransition, themeEntries, themeFromCookie, themeToCssRule, useTheme } from "../src/theme/useTheme"
@@ -171,5 +175,26 @@ describe("useTheme on the server", () => {
     expect(theme.init(light)).toBe(light)
     expect(useTheme().current.value).toBeNull()
     expect(useTheme().currentName.value).toBe("")
+  })
+})
+
+describe("the brand as the colour of words", () => {
+  const own = ["#ffe600", "#7cff6b", "#ff8fc7", "#22227a", "#101010", "#f5f5f5"]
+  const readable = (theme: TokenSet) => {
+    const { brand, brandSoft, ink, surface, surfaceRaised, surfaceSoft } = theme.colors
+    const of = (value: string) => parseColor(value)!
+    const words = mixRgb(of(brand), of(ink), brandInk(theme.colors) / 100)
+    const soft = of(brandSoft)
+    return Math.min(...[surface, surfaceRaised, surfaceSoft].flatMap((ground) => [of(ground), mixRgb(of(ground), soft, soft.a)]).map((ground) => contrast(ground, words)))
+  }
+  test("reads in every theme and with an app's own colour", () => {
+    for (const [name, preset] of Object.entries(presets.presets)) {
+      expect(readable(preset), name).toBeGreaterThanOrEqual(4.5)
+      for (const brand of own) expect(readable(withBrand(preset, brand)), `${name} ${brand}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+  test("is the brand itself where that reads already", () => {
+    expect(brandInk(presets.dark.colors)).toBe(0)
+    expect(themeEntries(presets.dark)).toContainEqual(["--lp-brand-ink", "0%"])
   })
 })
