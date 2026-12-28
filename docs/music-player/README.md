@@ -188,8 +188,11 @@ The keyboard seeks by `LpPlayerSeek`, so put one beside it. `mix.partsOf(track)`
 there before the sound too.
 
 A part more than a tenth of a second off is sent back to its place, further ahead when it proves slow to begin. Its speed is
-never bent for that: each change of speed is a click in every browser. One that is heard and has nothing to play holds the others for `patience` seconds, then they go on and it catches up; a muted
-one holds nobody. One that does not open is `failed` and the rest play; only when none opens is it the player's error.
+never bent for that: each change of speed is a click in every browser. When sound starts late for most of them the clock goes
+to them instead. One that is heard and has nothing to play holds the others for `patience` seconds, then they go on and it
+catches up; a muted one holds nobody. One that does not open is `failed` and the rest play; only when none opens is it the
+player's error. More than eight parts share one output through Web Audio, as an output each takes some browsers seconds to
+open; files of another site need `crossOrigin` for that, and keep their own output without it.
 
 ## Taking back a removal
 

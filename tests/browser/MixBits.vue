@@ -35,7 +35,8 @@ const track = {
     { id: "eve", title: "Eve", src: url("eve"), offset: 6 },
   ],
 }
-player.load([track])
+/* `&later`: loaded by the test, once the page is. */
+if (!query.has("later")) player.load([track])
 const place = (id: string) => {
   const el = made.find((one) => one.src.endsWith(`voice-${id}.wav`))
   return el ? { at: el.currentTime, paused: el.paused, muted: el.muted, rate: el.playbackRate } : null

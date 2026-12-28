@@ -41,9 +41,9 @@ async function open(page: Page, hold?: string, query = "") {
     return route.fulfill({ status: 206, contentType: "audio/wav", headers: { "accept-ranges": "bytes", "content-range": `bytes ${from}-${end}/${file.length}` }, body: file.subarray(Number(from), end + 1) })
   }
   await page.route("**/voice-*.wav*", (route) => (!let_go && route.request().url().includes(`voice-${hold}`) ? void held.push(route) : answer(route)))
+  await page.goto(`/tests/browser/?scenario=mix-bits${query}${hold ? "&later" : ""}`)
   // A file held back holds the page's own load event in some browsers.
-  await page.goto(`/tests/browser/?scenario=mix-bits${query}`, { waitUntil: "domcontentloaded" })
-  await expect(page.getByTestId("toggle")).toBeVisible()
+  if (hold) await page.evaluate(() => player.load([track]))
   return () => {
     let_go = true
     return Promise.all(held.map(answer))

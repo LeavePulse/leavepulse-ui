@@ -319,6 +319,19 @@ describe("several recordings as one", () => {
     expect([b.jumps.length, a.heard, said.at(-1)]).toEqual([jumps + 1, true, "playing"])
   })
 
+  test("the same track loaded again keeps its sound and its length; another by the same people has its own", () => {
+    const { mix, engine, track, duration } = rig([part("a"), part("b")])
+    Sound.of("a").ready(30)
+    Sound.of("b").ready(40)
+    const a = Sound.of("a")
+    engine.load({ track, src: "" }, { play: true, at: 0 })
+    expect([duration(), a.src, a.heard, Sound.all.length]).toEqual([40, "/a", true, 2])
+    const next = { id: "next", title: "Next", parts: [part("a")] }
+    expect(mix.partsOf(next)[0]!.duration).toBeUndefined()
+    engine.load({ track: next, src: "" }, { play: false, at: 0 })
+    expect(mix.parts.value[0]!.duration).toBeUndefined()
+  })
+
   test("one on its way to its place is not told to play before it is there", async () => {
     const { engine } = rig([part("a"), part("b")])
     const [a, b] = [Sound.of("a"), Sound.of("b")]

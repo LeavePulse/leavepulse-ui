@@ -20,8 +20,9 @@ import type { PlayerPart, PlayerTrack } from "./playerQueue"
  * - A part that can be heard and has nothing to play yet holds the others, for
  *   `patience` seconds; then they go on and it catches up. A muted one holds
  *   nobody. One that does not open is marked `failed` and the rest play.
- * - A gain over 1 and `leveling` go through Web Audio, which hears silence in
- *   files of another site sent without CORS; those keep to a gain of 1.
+ * - A gain over 1, `leveling` and more than eight parts go through Web Audio,
+ *   which hears silence in files of another site sent without CORS; those keep
+ *   to a gain of 1 and an output of their own.
  * - One engine drives one player. A track without `parts` plays by its `src`.
  */
 
@@ -71,8 +72,12 @@ export interface MixEngine {
 
 /** Further off than this, in seconds, a part is sent to its place while all play. */
 const FAR = 0.1
+/** The same through Web Audio, where some browsers tell the time in steps of a quarter of a second. */
+const FAR_WIRED = 0.3
 /** Nearer than this it is left alone, always. */
 const NEAR = 0.04
+/** More parts than this share one output through Web Audio: an output each takes some browsers seconds to open. */
+const MANY = 8
 /** The most a part is sent ahead for being slow to begin. */
 const LEAD = 0.4
 /** A hiccup shorter than this, in ms, holds nobody. */
@@ -149,7 +154,7 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   /* What the file says, then what was given; one played to its end is as long as it was. */
-  const lengthOf = (voice: Voice) => (voice.el.ended ? voice.el.currentTime : Number.isFinite(voice.el.duration) && voice.el.duration > 0 ? voice.el.duration : (voice.part.duration ?? 0))
+  const lengthOf = (voice: Voice) => (voice.el.ended ? voice.el.currentTime : Number.isFinite(voice.el.duration) && voice.el.duration > 0 ? voice.el.duration : (voice.part.duration ?? lengths.get(voice.part.id) ?? 0))
   const startOf = (part: PlayerPart) => part.offset ?? 0
   const usable = () => [...voices.values()].filter((voice) => !failed.has(voice.part.id))
   /** The end of the last part, 0 while some length is still unknown. */
@@ -191,7 +196,7 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     if (wants) void context.resume()
   }
   function level() {
-    const graph = leveling.value || list.value.some((part) => gainOf(part) > 1)
+    const graph = leveling.value || (wants && list.value.length > MANY) || list.value.some((part) => gainOf(part) > 1)
     for (const voice of voices.values()) {
       if (graph) wire(voice)
       voice.el.muted = !running || !audible(voice.part.id)
@@ -310,21 +315,28 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
 
   /**
    * The time, by the parts themselves. Sound starts some way behind the call
-   * for it, more with many parts or a busy machine; when all of them are late
-   * it is the clock that is wrong, and it goes to the nearest rather than each
-   * of them being sent after it.
+   * for it, more with many parts or a busy machine; when most of them are late
+   * by the same it is the clock that is wrong, and it goes to them rather than
+   * each being sent after it: a move is a break in the sound, and dear with
+   * many. One that has just begun or been moved has no say yet.
    */
   function heed(): number {
     const at = now()
     if (!running) return at
-    let nearest = Infinity
-    for (const { el, part, going } of voices.values()) {
-      if (!going || el.paused || el.ended || el.seeking || el.readyState < FUTURE) continue
-      const off = el.currentTime + startOf(part) - at
-      if (Math.abs(off) < Math.abs(nearest)) nearest = off
+    const offs: number[] = []
+    let all = 0
+    let far = FAR
+    for (const voice of voices.values()) {
+      const { el, part } = voice
+      if (!voice.going || el.paused || el.ended) continue
+      all++
+      far = Math.max(far, farOf(voice))
+      if (!el.seeking && el.readyState >= FUTURE && performance.now() - voice.moved > SETTLE) offs.push(el.currentTime + startOf(part) - at)
     }
-    if (nearest === Infinity || Math.abs(nearest) < NEAR / 2) return at
-    set(Math.max(0, at + nearest))
+    const to = offs.sort((a, b) => a - b)[offs.length >> 1]
+    if (to === undefined || Math.abs(to) < (far > FAR ? far : NEAR / 2)) return at
+    if (offs.filter((off) => Math.abs(off - to) < far).length * 2 <= all) return at
+    set(Math.max(0, at + to))
     return base
   }
 
@@ -391,7 +403,7 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
       // to its place: it would run past it, be sent back, and many together would never all be ready.
       for (const voice of active) {
         const local = at - startOf(voice.part)
-        if (Math.abs(voice.el.currentTime - local) > NEAR && !voice.el.seeking) voice.el.currentTime = local
+        if (Math.abs(voice.el.currentTime - local) > farOf(voice) && !voice.el.seeking) voice.el.currentTime = local
         if (voice.dry && (!voice.el.seeking || time - voice.dry > STUCK)) sound(voice)
         else rest(voice)
       }
@@ -405,19 +417,20 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
       running = true
       level()
     }
-    for (const voice of active) follow(voice, at - startOf(voice.part), starts || jump, back.has(voice))
+    for (const voice of active) follow(voice, at - startOf(voice.part), jump, starts || back.has(voice))
     events?.time(at)
     if (starts) events?.playing()
     timer = setTimeout(beat, Math.max(4, soon))
   }
   /** Brings a part to its place on the clock. */
+  const farOf = (voice: Voice) => (voice.node ? FAR_WIRED : FAR)
   function follow(voice: Voice, local: number, jump: boolean, back: boolean) {
     const { el } = voice
     const off = el.currentTime - local
     const far = Math.abs(off)
     const time = performance.now()
     const settled = time - voice.moved > SETTLE
-    if (!el.seeking && ((settled && far > FAR) || ((jump || back) && far > NEAR))) {
+    if (!el.seeking && (far > farOf(voice) ? settled || jump || back : jump && far > NEAR)) {
       // What it lost by the last move or the start it will lose again.
       if (settled && far < LEAD && time - voice.moved < SETTLE * 4) voice.lead = clamp(voice.lead - off, 0, LEAD)
       el.currentTime = local + (jump ? 0 : voice.lead * rate)
@@ -430,6 +443,7 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
 
   function start() {
     wants = true
+    level()
     if (context && context.state !== "running") void context.resume()
     // Everything a press may unlock, while it lasts.
     for (const voice of usable()) {
@@ -469,7 +483,10 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     return {
       load({ track: one, src }, { play, at }) {
         halt()
-        for (const voice of [...voices.values()]) drop(voice)
+        // The same one again (it ended, or a repeat) has its sound here already.
+        const again = one.id === track.value?.id
+        for (const voice of [...voices.values()]) if (!again || failed.has(voice.part.id)) drop(voice)
+        if (!again) lengths.clear()
         failed.clear()
         told = 0
         track.value = one
@@ -518,7 +535,7 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     const reaches = heardIn(parts)
     return parts.map((part) => ({
       ...part,
-      duration: part.duration ?? lengths.get(part.id),
+      duration: part.duration ?? (parts === list.value ? lengths.get(part.id) : undefined),
       muted: muted.has(part.id),
       solo: solo.has(part.id),
       gain: gainOf(part),
