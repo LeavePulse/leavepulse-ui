@@ -183,16 +183,22 @@ const ui = useUi<PlayerButtonPart>(
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => (way.value === "row" && props.action !== "volume" ? ui.value.row : ui.value.root))
+/* `data-variant` on it is the kit button's own look; how it opens is said beside it. */
+const state = computed(() => ({
+  "data-lp-player-button": "",
+  "data-part": "root",
+  "data-action": props.action,
+  "data-size": props.size,
+  "data-player-variant": way.value,
+}))
 const shell = computed(() => ({
+  ...state.value,
   variant: (props.action === "play" ? "solid" : MODES.has(props.action) || VIEWS.has(props.action) ? "muted" : "ghost") as "solid" | "muted" | "ghost",
   square: true,
   class: rootClass.value,
   disabled: disabled.value,
   "aria-label": name.value,
   title: tip.value,
-  "data-lp-player-button": "",
-  "data-part": "root",
-  "data-action": props.action,
 }))
 </script>
 
@@ -201,7 +207,7 @@ const shell = computed(() => ({
     <template v-if="slots.default" #icon><slot v-bind="scope" /></template>
     <template v-if="slots.panel" #panel="inside"><slot name="panel" v-bind="inside" /></template>
   </LpPlayerVolume>
-  <PlayerChoice v-else-if="action === 'rate' || (action === 'repeat' && way !== 'button')" :kind="action" :variant="way" :scope="scope" :text="text" :label="name" :root-class="rootClass" :panel-class="ui.panel" :disabled="disabled" v-bind="rest">
+  <PlayerChoice v-else-if="action === 'rate' || (action === 'repeat' && way !== 'button')" :kind="action" :variant="way" :scope="scope" :text="text" :label="name" :root-class="rootClass" :panel-class="ui.panel" :disabled="disabled" v-bind="{ ...state, ...rest }">
     <template v-if="slots.default || action === 'repeat'" #default><slot v-bind="scope"><PlayerGlyph :name="glyph" :class="ui.icon" data-part="icon" /></slot></template>
     <template v-if="slots.panel" #panel="inside"><slot name="panel" v-bind="inside" /></template>
   </PlayerChoice>

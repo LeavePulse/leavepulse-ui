@@ -65,6 +65,7 @@ import { formatBytes } from "./format"
 import LpContextMenu, { type ContextMenuItemDef } from "./LpContextMenu.vue"
 import LpCollapse from "./LpCollapse.vue"
 import LpIcon from "./LpIcon.vue"
+import { paced } from "../composables/motionLevel"
 import { rowOut } from "../composables/listMotion"
 import { springEasing } from "../composables/useSpring"
 import { durationToken, easingToken, prefersReducedMotion } from "../composables/easing"
@@ -191,7 +192,7 @@ function chipIn(el: Element, done: () => void) {
         { transform: "translateY(-14px) scale(0.94)", opacity: 0 },
         { transform: "none", opacity: 1 },
       ],
-      { duration: FLY.duration, easing: FLY.easing },
+      { duration: paced(FLY.duration), easing: FLY.easing },
     )
     .finished.then(done, done)
 }

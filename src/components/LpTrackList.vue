@@ -1,5 +1,5 @@
 <script lang="ts">
-export default { inheritAttrs: false }
+export default { inheritAttrs: false, appDefaults: true }
 
 /** The track list's parts, for its `ui` prop, `lpConfig({ ui: { trackList } })` and `[data-part]` CSS. */
 export type TrackListPart = "root" | "item" | "row" | "cover" | "veil" | "number" | "title" | "artist" | "duration" | "menu" | "grip"
@@ -408,10 +408,10 @@ watch(
           @select="press(rows[index]!, index)"
         >
           <template #title>
-            <slot name="title" v-bind="rowScope(rows[index]!, index)"><span dir="auto" class="block w-fit max-w-full truncate">{{ rows[index]!.track.title }}</span></slot>
+            <slot name="title" v-bind="rowScope(rows[index]!, index)"><span dir="auto" class="block w-fit max-w-full lp-cut">{{ rows[index]!.track.title }}</span></slot>
           </template>
           <template v-if="rows[index]!.track.unavailable || rows[index]!.track.artist" #sub>
-            <span dir="auto" :class="mergeClass('block w-fit max-w-full truncate', ui.artist)" data-part="artist">{{ rows[index]!.track.unavailable ? text.unavailable : rows[index]!.track.artist }}</span>
+            <span dir="auto" :class="mergeClass('block w-fit max-w-full lp-cut', ui.artist)" data-part="artist">{{ rows[index]!.track.unavailable ? text.unavailable : rows[index]!.track.artist }}</span>
           </template>
           <template #leading>
             <span

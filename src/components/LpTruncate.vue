@@ -173,7 +173,7 @@ const clampStyle = computed(() =>
     : undefined,
 )
 const boxClass = computed(() =>
-  expanded.value ? "break-words" : props.middle ? "block overflow-hidden whitespace-pre" : props.lines > 1 ? "break-words" : "block truncate",
+  expanded.value ? "break-words" : props.middle ? "block overflow-hidden whitespace-pre" : props.lines > 1 ? "break-words" : "block lp-cut",
 )
 
 const ui = useUi<TruncatePart>(

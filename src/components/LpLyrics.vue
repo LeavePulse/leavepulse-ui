@@ -1,5 +1,5 @@
 <script lang="ts">
-export default { inheritAttrs: false }
+export default { inheritAttrs: false, appDefaults: true }
 
 /** The lyrics' parts, for its `ui` prop, `lpConfig({ ui: { lyrics } })` and `[data-part]` CSS. */
 export type LyricsPart = "root" | "lines" | "line" | "current" | "backing" | "beside" | "voice" | "tools" | "return"
@@ -39,6 +39,7 @@ import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useLabels } from "../composables/useLpConfig"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import type { LyricBacking, LyricLine, LyricVoice, LyricWord } from "../composables/lyrics"
+import { paced } from "../composables/motionLevel"
 import type { PlayerTrack } from "../composables/playerQueue"
 import { useInView } from "../composables/useInView"
 import { useLyrics } from "../composables/useLyrics"
@@ -202,7 +203,7 @@ function scrollToCurrent(smooth = true) {
   viewport.querySelectorAll<HTMLElement>("[data-line]").forEach((row) => {
     if (row.offsetTop > bottom || row.offsetTop + row.offsetHeight < top) return
     const delay = Math.min(6, Math.max(0, Number(row.dataset.line) - focus.value)) * 35
-    row.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration, easing, delay, fill: "backwards", composite: "add" })
+    row.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: paced(duration), easing, delay: paced(delay), fill: "backwards", composite: "add" })
   })
 }
 function resume() {

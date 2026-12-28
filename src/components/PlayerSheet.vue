@@ -26,6 +26,7 @@ import { clamp } from "../composables/clamp"
 import { useDialogFocus } from "../composables/dialogFocus"
 import { prefersReducedMotion } from "../composables/easing"
 import { DISMISS_RATIO, shouldDismiss } from "../composables/gesture"
+import { paced } from "../composables/motionLevel"
 import { createGesture, type GestureEnd, type GestureState } from "../composables/useGesture"
 import { mergeClass, useMergedAttrs } from "../composables/useMergedClass"
 import { useModelOverlayHistory, type OverlayHistoryMode } from "../composables/useOverlayHistory"
@@ -188,10 +189,10 @@ async function go(to: 0 | 1, velocity?: number) {
     if (to) {
       spring.set(1)
       rest()
-      if (props.motion !== false && seen < 0.5) sheet?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 })
+      if (props.motion !== false && seen < 0.5) sheet?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: paced(160) })
       return
     }
-    if (props.motion !== false) await sheet?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }).finished.catch(() => {})
+    if (props.motion !== false) await sheet?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: paced(120), fill: "forwards" }).finished.catch(() => {})
     if (mine !== turn) return void sheet?.getAnimations().forEach((one) => one.cancel())
     spring.set(0)
     return rest()

@@ -46,7 +46,6 @@ const button = computed(() => ({
   disabled: props.disabled,
   "aria-label": props.kind === "rate" ? `${props.label}: ${player.rate.value}×` : props.label,
   title: props.label,
-  "data-action": props.kind,
   onWheel: wheel,
 }))
 const options = computed(() => (props.kind === "rate" ? PLAYER_RATES.map((rate) => ({ value: String(rate), label: `${rate}×` })) : (["off", "all", "one"] as const).map((mode) => ({ value: mode, label: { off: props.text.repeatOff, all: props.text.repeatAll, one: props.text.repeatOne }[mode] }))))
