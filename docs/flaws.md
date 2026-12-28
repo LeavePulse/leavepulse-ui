@@ -102,6 +102,19 @@ entry is deleted, not ticked: the commit says what changed.
   passed ten repeats: it reads the landing squash at one moment, which may be
   after it.
 
+- **A sidebar item cannot show a state.** Found on a hosting panel whose menu
+  lists servers: `dot` only means "something new" and is always the brand
+  colour. An item needs a state of its own, like `LpStatus` (kind, tone, word):
+  a dot on the corner of the icon in the open and the collapsed sidebar, next
+  to the count, with the word in the collapsed tooltip and for a screen reader.
+  The `sidebar-item` slot does not say whether the sidebar is collapsed either,
+  so an own item cannot follow it.
+- **`LpSidebarRow` is not exported.** Rows at the foot of a sidebar (support,
+  the next payment) are put together from `LpButton`, repeating the paddings
+  and the collapsed look.
+- **`LpLogViewer` shows all its tools or none.** `tools` should also say what
+  stands in the bar and what goes under "More" (regular expression, streams).
+
 ## Ideas
 
 - **A list of backup codes.** After two-factor is turned on every app draws the
@@ -110,3 +123,14 @@ entry is deleted, not ticked: the commit says what changed.
   component would take the codes and the file's name, reuse LpCodeDisplay for a
   code and `useClipboard` for the feedback, strike out a used code, and expose
   whether they were copied, downloaded or confirmed for the dialog's `guard`.
+- **A live terminal.** `LpTerminal` only plays a script. The console of a
+  virtual machine needs a real one: bytes both ways, arrows, Tab, Ctrl and Alt,
+  IME, a warning before pasting several lines, and a known way out for the
+  keyboard since Tab is taken; 16, 256 and full ANSI colours from a palette of
+  the theme, readable in light and dark; columns and rows measured from the
+  room, with an event for the server; the cursor, the alternate screen (vim,
+  htop) and a limited scrollback; selection and copying without the breaks the
+  width added, Ctrl+C copying a selection and interrupting otherwise, search;
+  on a phone a row of Esc, Tab, Ctrl and arrows above the keyboard and no
+  autocorrect; connecting, lost, retry and read-only; output reachable for a
+  screen reader. Look at an existing engine before writing one.
