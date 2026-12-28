@@ -1576,13 +1576,13 @@ Props:
 - chapters?: readonly PlayerChapter[] — Left out, the current track's own.
 - player?: AudioPlayer
 - labels?: Partial<{ region: string; play: string; pause: string; previous: string; next: string; back: string; forward: string; shuffle: string; repeat: string; repeatOff: string; repeatAll: string; repeatOne: string; seek: string; position: string; live: string; speed: string; normalSpeed: string; chapters: string; noChapters: string; mute: string; unmute: string; volume: string; queue: string; lyrics: string; open: string; close: string; nowPlaying: string; upNext: string; nothing: string; nothingHint: string; queueEmpty: string; queueEmptyHint: string; noLyrics: string; toCurrentLine: string; translation: string; pronunciation: string; languages: string; loading: string; blocked: string; offline: string; errorLoad: string; errorDecode: string; errorUnsupported: string; retry: string; skipped: string; unavailable: string; reorder: string; moveUp: string; moveDown: string; moveTop: string; moveBottom: string; reorderHelp: string; grabbed: string; moved: string; dropped: string; moveCancelled: string; remove: string; removed: string; clearQueue: string; cleared: string; undo: string; playNext: string; addToQueue: string; toEnd: string; added: string; playTrack: string; trackMenu: string; volumeUp: string; volumeDown: string; playPause: string; jumpTo: string; keys: string; sleepTimer: string; sleepOff: string; sleepMinutes: string; sleepTrack: string; goTo: string; copyTitle: string; copyTime: string; copyLine: string; copyLyrics: string; playFromHere: string; copied: string; copyFailed: string; }>
-- ui?: Partial<Record<ChapterListPart, string>> — Classes for the parts: root, row, current (the row being played), time, title, bar (how far it is).
+- ui?: Partial<Record<ChapterListPart, string>> — Classes for the parts: root, row, current (the row being played), time, title, rail (the line under the current one), bar (how far it is).
 
 Events: select [chapter: PlayerChapter, index: number]
 
 Slots: #chapter { chapter: PlayerChapter; index: number; current: boolean; progress: number; go: () => void; }; #trailing { chapter: PlayerChapter; index: number; current: boolean; }; #empty PlayerScope
 
-Parts (`ui` prop, lpConfig({ ui: { chapterList } }), [data-part]): root, row, current, time, title, bar
+Parts (`ui` prop, lpConfig({ ui: { chapterList } }), [data-part]): root, row, current, time, title, rail, bar
 
 Example (Chapter list):
 ```vue

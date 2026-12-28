@@ -9,6 +9,7 @@ export default { inheritAttrs: false }
  * z-layer (--z-toast) — above modals on purpose. Minimalist look: icon + text
  * + a countdown progress bar. Colors come from tokens, so it follows the theme.
  */
+import { useFootLift } from "../composables/foot"
 import { useFocusKeeper } from "../composables/useFocusKeeper"
 import {
   ToastDescription,
@@ -243,6 +244,30 @@ onMounted(() =>
 )
 onBeforeUnmount(() => observer?.disconnect())
 
+/*
+ * Toasts at the bottom stand above a player's buttons and come back down when
+ * it closes. The first one appears in its place; only later changes glide.
+ */
+const lift = useFootLift(
+  () => viewDocument(view.value).querySelector<HTMLElement>(`[data-lp-toasts="${viewportId}"]`),
+  () => bottomUp.value && queue.length > 0,
+)
+const glides = ref(false)
+watch(
+  () => queue.length > 0,
+  (now) => (now ? viewWindow(view.value).setTimeout(() => (glides.value = queue.length > 0), 100) : (glides.value = false)),
+  { immediate: true, flush: "post" },
+)
+const viewportStyle = computed(() => {
+  const sized = stacked.value && frameHeight.value !== undefined
+  const moves = [sized && "height 380ms cubic-bezier(0.22,1,0.36,1)", glides.value && !prefersReducedMotion() && "margin 380ms cubic-bezier(0.22,1,0.36,1)"].filter(Boolean)
+  return {
+    ...(sized ? { height: `calc(${frameHeight.value}px + 2rem)`, display: "block" } : {}),
+    ...(bottomUp.value && lift.value ? { marginBottom: `${lift.value}px` } : {}),
+    ...(moves.length ? { transition: moves.join(", ") } : {}),
+  }
+})
+
 // A toast replaced through its `key` keeps its id and gets a new revision, so
 // everything tied to one rendered toast goes by both.
 const tag = (t: ToastItem) => `${t.id}:${t.rev}`
@@ -281,6 +306,13 @@ watch(
 // plays), then drop the toast for real once `animationend` fires. A safety
 // timer removes it even if the animationend event is missed (e.g. tab hidden).
 const closing = ref<Set<string>>(new Set())
+
+// Escape anywhere closes toasts. Above a player it belongs to where it was pressed: closing the full view must not take Undo with it.
+let notMine = false
+function noteEscape(event: KeyboardEvent) {
+  notMine = lift.value > 0 && !(event.target as Element | null)?.closest?.(`[data-lp-toasts="${viewportId}"]`)
+  queueMicrotask(() => (notMine = false))
+}
 
 function beginClose(t: ToastItem) {
   const at = tag(t)
@@ -608,7 +640,8 @@ const viewportAttrs = computed(() => {
       :data-lp-toast="tag(t)"
       :data-variant="t.variant"
       @contextmenu="toastMenu.onContextMenu"
-      @update:open="(open) => !open && beginClose(t)"
+      @escape-key-down="noteEscape"
+      @update:open="(open) => !open && !notMine && beginClose(t)"
       @animationend="(e: AnimationEvent) => onAnimEnd(e, t)"
       @pause="onPause(t)"
       @resume="onResume(t)"
@@ -711,7 +744,7 @@ const viewportAttrs = computed(() => {
         @pointerleave="(e: PointerEvent) => stacked && onFrameLeave(e)"
         :data-lp-toasts="viewportId"
         :class="mergeClass(ui.viewport, $attrs.class as string | undefined)"
-        :style="[place.shift, stacked && frameHeight !== undefined ? { height: `calc(${frameHeight}px + 2rem)`, display: 'block', transition: 'height 380ms cubic-bezier(0.22,1,0.36,1)' } : {}]"
+        :style="[place.shift, viewportStyle]"
         data-part="viewport"
         :data-position="position"
       />

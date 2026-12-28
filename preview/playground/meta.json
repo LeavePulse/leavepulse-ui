@@ -3183,7 +3183,7 @@
     "name": "ui",
     "type": "Partial<Record<ChapterListPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, row, current (the row being played), time, title, bar (how far it is)."
+    "description": "Classes for the parts: root, row, current (the row being played), time, title, rail (the line under the current one), bar (how far it is)."
    }
   ],
   "events": [
@@ -3217,6 +3217,7 @@
     "current",
     "time",
     "title",
+    "rail",
     "bar"
    ]
   }

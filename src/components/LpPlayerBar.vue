@@ -39,6 +39,7 @@ import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import type { OverlayHistoryMode } from "../composables/useOverlayHistory"
 import { useClipboard } from "../composables/useClipboard"
+import { useFoot } from "../composables/foot"
 import { usePlayerHotkeys, type PlayerKeyMap } from "../composables/usePlayerHotkeys"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpContextMenu from "./LpContextMenu.vue"
@@ -154,6 +155,7 @@ const root = ref<HTMLElement | null>(null)
 /* The sheet and what is in it come together, so the first opening moves like every other. */
 const sheet = shallowRef<{ Sheet: Component; Full: Component } | null>(null)
 const sheetEl = ref<{ pull: Record<string, (event: never) => void> } | null>(null)
+useFoot(() => root.value, () => props.position === "sticky")
 let loading: Promise<void> | null = null
 const preload = () =>
   (loading ??= Promise.all([import("./PlayerSheet.vue"), import("./LpNowPlaying.vue")]).then(

@@ -954,6 +954,10 @@ test("what is played is marked by a brand that reads, in every theme and with th
         document.getAnimations().forEach((one) => one.finish())
       }, name)
       const words = part === "list" ? title.locator("span").last() : title
+      // The mark of what plays is the brand itself, not the words' usual colour.
+      const other = page.locator("[data-lp-track-list] li:not(:has([aria-current=true])) [data-part=title], [data-lp-chapter-list] [data-part=row]:not([aria-current]) [data-part=title]").first()
+      const colour = (of: Locator) => of.evaluate((node) => getComputedStyle(node).color)
+      expect(await colour(words), name).not.toBe(await colour(other))
       expect(await contrastOf(words), `${part} in ${name}`).toBeGreaterThanOrEqual(4.5)
     }
   }
@@ -1127,4 +1131,82 @@ test("the words of a list stand where its placeholder had them", async ({ page }
     }
     expect(await left(true)).toBe(await left(false))
   }
+})
+
+/* A toast of the player's own must not stand on its buttons. */
+for (const [name, query, setup] of [
+  ["390 px", "", ""],
+  ["text at 200%", "", "200%"],
+  ["right to left", "&dir=rtl", ""],
+  ["over a bottom navigation", "shell", ""],
+] as const)
+  test(`the undo toast stands over the player's buttons and comes down with the sheet: ${name}`, async ({ page }) => {
+    await open(page, query === "shell" ? "part=shell" : `part=bar${query}`, 390, 844)
+    if (setup) await page.evaluate((size) => (document.documentElement.style.fontSize = size), setup)
+    await page.getByRole("button", { name: "Open player" }).first().click()
+    const sheet = page.getByRole("dialog")
+    await sheet.getByRole("button", { name: "Queue", exact: true }).click()
+    const rows = sheet.locator("li[data-track-index]")
+    await rows.nth(1).getByRole("button").first().focus()
+    await page.keyboard.press("Delete")
+    const toast = page.locator("[data-lp-toasts] li").first()
+    await expect(toast).toBeVisible()
+    const top = async (of: Locator) => (await of.boundingBox())!.y
+    const foot = async () => { const box = (await toast.boundingBox())!; return box.y + box.height }
+    await expect.poll(async () => (await foot()) <= (await top(sheet.locator("[data-part=deck]")))).toBe(true)
+    expect(await top(toast)).toBeGreaterThanOrEqual(0)
+    const high = await foot()
+    // A keyboard, or the window, takes the lower half.
+    await page.setViewportSize({ width: 390, height: 620 })
+    await expect.poll(async () => { const at = await foot(); return at <= 620 && (await top(toast)) >= 0 && at !== high }).toBe(true)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.keyboard.press("Escape")
+    // The sheet leaves with a picture of the bar beside the bar itself.
+    await expect(page.locator("[data-lp-player-bar]")).toHaveCount(1)
+    const bar = page.locator("[data-lp-player-bar]")
+    await expect.poll(async () => (await foot()) > high && (await foot()) <= (await top(bar))).toBe(true)
+  })
+
+test("the toast glides between its places, and an on-screen keyboard over the page does not cover it", async ({ page }) => {
+  await open(page, "part=full&view=queue", 390, 844)
+  const rows = page.locator("li[data-track-index]")
+  await rows.nth(1).getByRole("button").first().focus()
+  await page.keyboard.press("Delete")
+  const toast = page.locator("[data-lp-toasts] li").first()
+  await expect(toast).toBeVisible()
+  await page.waitForTimeout(500)
+  const seen = await page.evaluate(async () => {
+    const li = document.querySelector("[data-lp-toasts] li")!
+    Object.defineProperty(window, "visualViewport", { value: { height: 844 - 480, offsetTop: 0, scale: 1 }, configurable: true })
+    const tops: number[] = []
+    const end = performance.now() + 900
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame)
+      tops.push(li.getBoundingClientRect().bottom)
+    }
+    return tops
+  })
+  expect(seen.at(-1)!).toBeLessThanOrEqual(844 - 480)
+  expect(new Set(seen.map(Math.round)).size).toBeGreaterThan(5)
+})
+
+test("a full view opened from inside a window stands over it, and Escape closes it alone", async ({ page }) => {
+  await open(page, "part=window", 700, 760)
+  const windows = page.getByRole("dialog")
+  await windows.getByRole("button", { name: "Open player" }).first().click()
+  const full = page.locator("[data-lp-now-playing]")
+  await expect(full).toBeVisible()
+  await page.waitForTimeout(700)
+  expect(await full.evaluate((el) => el.contains(document.elementFromPoint(350, 380)))).toBe(true)
+  await expect(page.locator("[data-part=scrim].lp-scrim--nested")).toHaveCount(1)
+  await page.keyboard.press("Escape")
+  await expect(full).toHaveCount(0)
+  await expect(page.getByRole("dialog", { name: "A window" })).toBeVisible()
+})
+
+test("a rolling clock reads left to right on a right-to-left page", async ({ page }) => {
+  await open(page, "part=full&dir=rtl", 390, 844)
+  const places = await page.locator("[data-lp-player-seek] [data-part=column]").evaluateAll((all) => all.slice(0, 4).map((el) => el.getBoundingClientRect().x))
+  expect(places).toHaveLength(4)
+  expect(places).toEqual([...places].sort((a, b) => a - b))
 })

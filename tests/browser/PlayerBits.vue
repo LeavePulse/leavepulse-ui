@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, reactive, ref } from "vue"
-import { LpAppShell, LpButton, LpChapterList, LpCoverArt, LpLyrics, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpToaster, LpTrackList, provideLpConfig, type AudioPlayer, type PlayerTrack } from "../../src"
+import { LpAppShell, LpButton, LpChapterList, LpCoverArt, LpLyrics, LpModal, LpNowPlaying, LpPlayerBar, LpPlayerButton, LpPlayerControls, LpPlayerSeek, LpPlayerVolume, LpToaster, LpTrackList, provideLpConfig, type AudioPlayer, type PlayerTrack } from "../../src"
 import { staged, type Scene } from "../../preview/playground/support/music-stage"
 import { ALBUM, EPISODE, RADIO } from "../../preview/playground/support/music"
 
@@ -52,9 +52,11 @@ const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" 
   <LpAppShell v-if="part === 'shell'" :sections="NAV as never" title="Music" bottom-nav>
     <LpTrackList :tracks="list" :player="player" />
     <template #player><LpPlayerBar :player="player" /></template>
+    <LpToaster />
   </LpAppShell>
   <div v-else-if="part === 'kept'"><Kept /><Held /></div>
   <div v-else-if="part === 'full'" class="h-dvh"><LpNowPlaying :player="player" :hotkeys="keys" :view="(query.get('view') as never) ?? 'cover'" v-bind="given" /><LpToaster /></div>
+  <template v-else-if="part === 'window'"><LpModal :open="true" title="A window"><LpPlayerBar :player="player" position="static" /></LpModal><LpToaster /></template>
   <div v-else-if="part === 'podcast'" class="h-dvh"><LpNowPlaying :player="player" view="chapters" :controls="['rate', 'back', 'play', 'forward', 'chapters']" :tools="[]" /></div>
   <div v-else-if="part === 'list'" class="p-2">
     <LpTrackList v-model:tracks="list" :player="player" sortable />
@@ -108,5 +110,6 @@ const NAV = [{ items: [{ id: "a", label: "Home", icon: "lucide:house", to: "/a" 
     >
       <template v-if="part === 'own'" #share="{ track }"><LpButton @click="shared = track?.id ?? ''">Share</LpButton></template>
     </LpPlayerBar>
+    <LpToaster />
   </div>
 </template>

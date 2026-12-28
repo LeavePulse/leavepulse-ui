@@ -34,6 +34,8 @@ import type { AudioPlayer } from "../composables/useAudioPlayer"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useClipboard } from "../composables/useClipboard"
+import { useFoot } from "../composables/foot"
+import { nodeWindow } from "../composables/realm"
 import { usePlayerHotkeys, type PlayerKeyMap } from "../composables/usePlayerHotkeys"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
@@ -142,6 +144,15 @@ const taking = usePlayerUndo(player, () => text.value, () => props.undo)
 const context = computed<MenuContext>(() => ({ player, taking, text: text.value, keys: keys.value, show, copy: (words) => void copy(words, { toast: text.value.copied, errorToast: text.value.copyFailed }) }))
 
 const rootEl = ref<HTMLElement | null>(null)
+/* Its buttons keep clear of toasts when it is the screen: its foot is the window's, or the shell's over a navigation. */
+const deckEl = ref<HTMLElement | null>(null)
+useFoot(
+  () => deckEl.value,
+  (deck) => {
+    const shell = parseFloat(getComputedStyle(deck).getPropertyValue("--lp-shell-bottom")) || 0
+    return Math.abs(rootEl.value!.getBoundingClientRect().bottom - (nodeWindow(deck).innerHeight - shell)) <= 2
+  },
+)
 const help = ref(false)
 const helped = ref(false)
 const keys = usePlayerHotkeys({
@@ -272,7 +283,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             </Transition>
           </div>
         </Transition>
-        <div :class="[ui.deck, 'lp-now-deck']" data-moves data-part="deck">
+        <div :class="[ui.deck, 'lp-now-deck']" ref="deckEl" data-moves data-part="deck">
           <slot name="seek" v-bind="scope"><LpPlayerSeek :player="player" times="below" :labels="labels">
               <template v-if="slots['seek-rail']" #rail="given"><slot name="seek-rail" v-bind="given" /></template>
               <template v-if="slots.live" #live="given"><slot name="live" v-bind="given" /></template>

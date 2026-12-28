@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The chapter list's parts, for its `ui` prop, `lpConfig({ ui: { chapterList } })` and `[data-part]` CSS. */
-export type ChapterListPart = "root" | "row" | "current" | "time" | "title" | "bar"
+export type ChapterListPart = "root" | "row" | "current" | "time" | "title" | "rail" | "bar"
 </script>
 
 <script setup lang="ts">
@@ -33,7 +33,7 @@ const props = defineProps<{
   chapters?: readonly PlayerChapter[]
   player?: AudioPlayer
   labels?: Partial<PlayerLabels>
-  /** Classes for the parts: root, row, current (the row being played), time, title, bar (how far it is). */
+  /** Classes for the parts: root, row, current (the row being played), time, title, rail (the line under the current one), bar (how far it is). */
   ui?: UiOverrides<ChapterListPart>
 }>()
 const emit = defineEmits<{
@@ -84,7 +84,8 @@ const ui = useUi<ChapterListPart>(
     current: "text-brand",
     time: "w-14 shrink-0 text-end tabular-nums text-muted transition-colors duration-(--duration-medium) group-hover/chapter:text-muted-strong motion-reduce:transition-none",
     title: "min-w-0 flex-1 text-pretty font-medium",
-    bar: "absolute inset-x-0 bottom-0 h-0.5 origin-left bg-brand transition-transform duration-(--duration-medium) ease-linear rtl:origin-right motion-reduce:transition-none",
+    rail: "absolute inset-x-3 bottom-1 h-0.5 overflow-hidden rounded-full bg-ink/10",
+    bar: "block h-full origin-left bg-brand transition-transform duration-(--duration-medium) ease-linear rtl:origin-right motion-reduce:transition-none",
   }),
   () => props.ui,
 )
@@ -100,7 +101,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <span :class="ui.time" data-part="time">{{ formatTime(chapter.start * 1000, "clock") }}</span>
         <span :class="ui.title" data-part="title">{{ chapter.title }}</span>
         <slot name="trailing" :chapter="chapter" :index="index" :current="index === player.chapter.value" />
-        <span v-if="index === player.chapter.value" :class="ui.bar" data-part="bar" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true" />
+        <span v-if="index === player.chapter.value" :class="ui.rail" data-part="rail" aria-hidden="true"><span :class="ui.bar" data-part="bar" :style="{ transform: `scaleX(${progress})` }" /></span>
         </slot>
       </button>
     </li>

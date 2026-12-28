@@ -151,7 +151,7 @@ and nothing else has been chosen since, it returns at the second it was left.
 
 | Depth | How |
 | --- | --- |
-| Ready | `undo` on by default, `:undo="false"` for none; the toast needs `LpToaster` in the app, as every toast does. Its place is the app's: on a phone, where the buttons are at the bottom, `position="top-center"` keeps them clear |
+| Ready | `undo` on by default, `:undo="false"` for none; the toast needs `LpToaster` in the app, as every toast does. It stands above the player's buttons and the bar |
 | Your words, the kit's logic | `:undo="(removal, undo) => ..."` with `removal.tracks` and `removal.cleared`; `labels.removed`, `cleared`, `undo` |
 | All yours | `player.undoable`, `player.undo()`, `player.undoSeconds` |
 
@@ -272,7 +272,7 @@ The parts, as `ui` and `[data-part]` know them:
 | `LpPlayerSeek` | `root`, `bar`, `rail`, `buffered`, `reach`, `progress`, `chapter`, `thumb`, `tooltip`, `time`, `live` |
 | `LpTrackList` | `root`, `item`, `row`, `cover`, `veil`, `number`, `title`, `artist`, `duration`, `menu`, `grip` |
 | `LpLyrics` | `root`, `lines`, `line`, `current`, `backing`, `beside`, `voice`, `tools`, `return` |
-| `LpChapterList` | `root`, `row`, `current`, `time`, `title`, `bar` |
+| `LpChapterList` | `root`, `row`, `current`, `time`, `title`, `rail`, `bar` |
 | `LpCoverArt` | `root`, `image`, `fallback` |
 
 - An icon grows and shrinks with its button: `ui: { root: 'size-14' }` is enough.

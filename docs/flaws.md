@@ -86,9 +86,8 @@ entry is deleted, not ticked: the commit says what changed.
 - `related` is filled on five preview pages only; the rest leave the reader
   without a way to the neighbours.
 - `nord`: `muted` on `surfaceSoft` reads 3.4:1, on `surfaceRaised` 4.0:1.
-- `LpToaster` at the bottom stands over whatever is there: a bottom navigation,
-  the player bar, the buttons of the full player on a phone. It does not look at
-  `--lp-shell-bottom`; an app moves it to `top-center` by hand.
+- `LpToaster` at the bottom keeps clear of a player (`composables/foot.ts`) but
+  not of a bottom navigation without one; that would move toasts in every app.
 
 ## Ideas
 
