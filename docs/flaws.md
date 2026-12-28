@@ -93,8 +93,6 @@ entry is deleted, not ticked: the commit says what changed.
 - `fileTreeFeatures.pw.ts` "closing it first aborts the fetch", Firefox, 2 of 10
   on a busy machine: the two clicks have to land within the 300 ms the made-up
   fetch takes, which is probably what they miss.
-- `treeSplitFeel.pw.ts` "in a virtual tree the sweep runs over rows", WebKit, 1
-  to 3 of 10: 200 rows ticked instead of 201. Not looked into.
 - `likeReactions.pw.ts` "a pick lays the pill out" failed once in Firefox and
   passed ten repeats: it reads the landing squash at one moment, which may be
   after it.
