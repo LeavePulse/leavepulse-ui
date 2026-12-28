@@ -162,7 +162,15 @@ export function themeEntries(input: TokenSet): [string, string][] {
   return out
 }
 
+/*
+ * The theme each root is about to wear: a reveal paints a frame or more after
+ * it was asked for. Whatever is asked for meanwhile takes its place, or, put on
+ * at once, calls it off, so the last theme asked for is the one that stays.
+ */
+const coming = new WeakMap<HTMLElement, TokenSet>()
+
 export function applyTheme(theme: TokenSet, root: HTMLElement = document.documentElement): void {
+  coming.delete(root)
   for (const [cssVar, value] of themeEntries(theme)) root.style.setProperty(cssVar, value)
   root.dataset.themeMode = theme.mode
   root.style.colorScheme = theme.mode
@@ -263,8 +271,18 @@ export function applyThemeWithTransition(
   root: HTMLElement = document.documentElement,
   durationMs = 480,
 ): void {
+  if (coming.has(root)) return void coming.set(root, theme)
   if (isPainted(theme, root)) return applyTheme(theme, root)
-  revealTransition(() => applyTheme(theme, root), origin, durationMs, root.ownerDocument)
+  coming.set(root, theme)
+  revealTransition(
+    () => {
+      const last = coming.get(root)
+      if (last) applyTheme(last, root)
+    },
+    origin,
+    durationMs,
+    root.ownerDocument,
+  )
 }
 
 export function serializeTheme(theme: TokenSet): string {
