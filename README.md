@@ -687,7 +687,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-252 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+253 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (50)</summary>
