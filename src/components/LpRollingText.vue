@@ -130,7 +130,8 @@ const justify = computed(
 const ui = useUi<RollingTextPart>(
   "rollingText",
   () => ({
-    root: "lp-roll relative inline-flex overflow-hidden align-bottom",
+    // On several lines it hangs from its first one, which is what a label beside it lines up with.
+    root: `lp-roll relative inline-flex overflow-hidden ${props.wrap ? "align-baseline" : "align-bottom"}`,
     column: "relative inline-flex overflow-hidden",
     text: "lp-roll__item",
   }),
@@ -212,10 +213,8 @@ const style = computed(() => ({
   white-space: pre;
 }
 
-/* On several lines it hangs from its first one, which is what a label beside it lines up with. */
 .lp-roll--wrap {
   max-width: 100%;
-  vertical-align: top;
 }
 
 .lp-roll--wrap .lp-roll__item {
