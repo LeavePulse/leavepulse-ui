@@ -90,6 +90,15 @@ entry is deleted, not ticked: the commit says what changed.
   not of a bottom navigation without one; that would move toasts in every app.
 - `mobile.pw.ts`, "small controls answer a thumb", Chromium: the page once drew
   nothing for 30 s; the cause is unknown.
+- Browser tests that fail on 0.137.1 as well, causes not looked into:
+  `peopleBits.pw.ts` "a flick carries the divider on" (WebKit, every time: the
+  divider stays at 0.60); `kbdForms.pw.ts` "held ArrowDown" on LpWheelPicker
+  (Firefox, one in five: quick presses are lost, 10 or 11 instead of 14);
+  `treeSplitFeel.pw.ts` "a folder of 1000 files" (Firefox on a busy machine: all
+  rows take 12 to 16 s to arrive, the test gives them 15).
+- `likeReactions.pw.ts` "a pick lays the pill out" failed once in Firefox and
+  passed ten repeats: it reads the landing squash at one moment, which may be
+  after it.
 
 ## Ideas
 
