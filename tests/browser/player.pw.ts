@@ -1080,14 +1080,33 @@ test("a frame lost while a removed row folds does not skip the fold", async ({ p
     document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }))
     while (top() === from) await new Promise(requestAnimationFrame)
     const busy = performance.now()
-    while (performance.now() - busy < 250);
+    while (performance.now() - busy < 150);
     await new Promise(requestAnimationFrame)
     const after = top()
     while (document.querySelector("[data-lp-track-list] ul li:not([data-track-index])")) await new Promise(requestAnimationFrame)
     return { after, end: top() }
   })
-  // Longer than the whole fold: on the clock alone the row would be gone by now.
+  // With what it had moved before, all but the whole fold: on the clock alone the rows would stand by now.
   expect(after - end).toBeGreaterThan(4)
+})
+
+test("where every frame is slow the fold does not drag on", async ({ page }) => {
+  await open(page, "part=full&view=queue", 1280, 800)
+  await page.locator("[data-lp-track-list] li[data-track-index]").nth(1).getByRole("button").first().focus()
+  const took = await page.evaluate(async () => {
+    const leaving = () => document.querySelector("[data-lp-track-list] ul li:not([data-track-index])")
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }))
+    while (!leaving()) await new Promise(requestAnimationFrame)
+    const start = performance.now()
+    while (leaving()) {
+      await new Promise(requestAnimationFrame)
+      const busy = performance.now()
+      while (performance.now() - busy < 200);
+    }
+    return performance.now() - start
+  })
+  // Twice its 220 ms and the frame it ends in; by frames alone it would take over 1200.
+  expect(took).toBeLessThan(1000)
 })
 
 test("the screen stays on while the words are open and the music plays", async ({ page }) => {

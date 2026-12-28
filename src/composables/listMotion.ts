@@ -8,7 +8,9 @@ const FRAME_MAX = 40
  * A height moves on the main thread, and the change that adds or removes a row
  * brings more work with it (a toast to put up, a count to draw). On the clock
  * alone one long frame there takes half of the 220 ms and the rows below jump;
- * here it moves them by a frame's worth, and the run ends that much later.
+ * here it moves them by a frame's worth, and the run ends that much later. No
+ * later than twice its length, though: where every frame is slow, or none are
+ * drawn at all (a tab in the background), it is simply over.
  */
 function playThrough(animation: Animation, view: Window | null): Animation {
   if (!view) return animation
@@ -16,13 +18,18 @@ function playThrough(animation: Animation, view: Window | null): Animation {
   let at = 0
   let last = view.performance.now()
   animation.pause()
+  // Not paused any more: finished, or cancelled because the row moves the other way already.
+  const over = () => animation.playState !== "paused"
+  const cap = view.setTimeout(() => over() || animation.finish(), end * 2)
   const frame = () => {
-    // Cancelled: the row is moving the other way already, or is gone.
-    if (animation.playState === "idle") return
+    if (over()) return view.clearTimeout(cap)
     const now = view.performance.now()
     at += Math.min(now - last, FRAME_MAX)
     last = now
-    if (at >= end) return animation.finish()
+    if (at >= end) {
+      view.clearTimeout(cap)
+      return animation.finish()
+    }
     animation.currentTime = at
     view.requestAnimationFrame(frame)
   }
