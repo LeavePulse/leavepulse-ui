@@ -7,7 +7,7 @@ import LpButton from "./LpButton.vue"
 import LpDropdownMenu from "./LpDropdownMenu.vue"
 import LpPopover from "./LpPopover.vue"
 import LpSegmented from "./LpSegmented.vue"
-import { RATES, rateItems, repeatItems } from "./playerMenus"
+import { PLAYER_RATES, rateItems, repeatItems } from "./playerMenus"
 import { playerScope, SPEED_BUTTON, WIDEST_SPEED, type PlayerVariant, type PlayerScope, type PlayerSlot } from "./playerParts"
 import type { PlayerLabels } from "./playerProp"
 import { nextSpeed } from "./speed"
@@ -24,9 +24,9 @@ const inside = playerScope(player, { show: props.scope.show, close: () => void (
 
 /** The next speed up or down; round again for a press, never for the wheel. */
 function step(by: 1 | -1, round = false): boolean {
-  const next = nextSpeed(RATES, player.rate.value, by)
+  const next = nextSpeed(PLAYER_RATES, player.rate.value, by)
   if (next === undefined && !round) return false
-  player.setRate(next ?? RATES[0])
+  player.setRate(next ?? PLAYER_RATES[0])
   return true
 }
 let turned = 0
@@ -49,7 +49,7 @@ const button = computed(() => ({
   "data-action": props.kind,
   onWheel: wheel,
 }))
-const options = computed(() => (props.kind === "rate" ? RATES.map((rate) => ({ value: String(rate), label: `${rate}×` })) : (["off", "all", "one"] as const).map((mode) => ({ value: mode, label: { off: props.text.repeatOff, all: props.text.repeatAll, one: props.text.repeatOne }[mode] }))))
+const options = computed(() => (props.kind === "rate" ? PLAYER_RATES.map((rate) => ({ value: String(rate), label: `${rate}×` })) : (["off", "all", "one"] as const).map((mode) => ({ value: mode, label: { off: props.text.repeatOff, all: props.text.repeatAll, one: props.text.repeatOne }[mode] }))))
 const pick = (value: string | undefined) => value && (props.kind === "rate" ? player.setRate(Number(value)) : player.setRepeat(value as "off"))
 </script>
 

@@ -24,7 +24,7 @@ export type PlayerVolumePart = "root" | "button" | "icon" | "panel" | "value" | 
  *   `useAudioPlayer()`.
  */
 import { computed, ref, useSlots } from "vue"
-import type { AudioPlayer } from "../composables/useAudioPlayer"
+import type { PlayerSound } from "../composables/useAudioPlayer"
 import { useClipboard } from "../composables/useClipboard"
 import { useAppleKeyboard } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
@@ -35,13 +35,13 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import LpContextMenu from "./LpContextMenu.vue"
 import { volumeItems } from "./playerMenus"
 import { tipOf, useMenu, usePartScope, usePlace, type PlayerMenu, type PlayerSlot, type PlayerWheelAct } from "./playerParts"
-import { PLAYER_LABELS, playerOf, type PlayerLabels } from "./playerProp"
+import { PLAYER_LABELS, soundOf, type PlayerLabels } from "./playerProp"
 import VideoVolume from "./VideoVolume.vue"
 
 const props = withDefaults(
   defineProps<{
-    /** The player to drive; the app's own by default. */
-    player?: AudioPlayer
+    /** What it turns up and down: a player, the app's own by default, or anything with a volume and mute. */
+    player?: PlayerSound
     variant?: "popover" | "row" | "slide" | "button"
     size?: "md" | "lg"
     /** The right-click menu: false for none, or a function that changes its items. */
@@ -62,7 +62,7 @@ defineSlots<{
 }>()
 const slots = useSlots()
 
-const player = playerOf(props.player)
+const player = soundOf(props.player)
 const place = usePlace()
 const apple = useAppleKeyboard()
 const text = useLabels<PlayerLabels>("audioPlayer", PLAYER_LABELS, () => props.labels)

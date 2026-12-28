@@ -1,8 +1,12 @@
-import { computed, getCurrentScope, onScopeDispose, ref, watch, type ComputedRef } from "vue"
-import { useAudioPlayer, type AudioPlayer } from "../composables/useAudioPlayer"
+import { computed, getCurrentScope, markRaw, onScopeDispose, ref, watch, type ComputedRef } from "vue"
+import { createAudioPlayer, useAudioPlayer, type AudioPlayer, type PlayerSound } from "../composables/useAudioPlayer"
 
 /** The player a component was handed, else the app's own. */
 export const playerOf = (own: AudioPlayer | undefined): AudioPlayer => own ?? useAudioPlayer()
+
+/** The same for a part that only needs a volume. What has no more than that is dressed as a silent player, so menus and slots read an empty track, not nothing. */
+export const soundOf = (own: PlayerSound | undefined): AudioPlayer =>
+  !own || "track" in own ? playerOf(own as AudioPlayer | undefined) : markRaw({ ...createAudioPlayer({ remember: false }), ...own })
 
 /** Wording shared by the player's components, one label scope for all of them (`audioPlayer`). */
 export const PLAYER_LABELS = {

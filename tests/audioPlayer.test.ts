@@ -190,18 +190,132 @@ describe("player", () => {
       value: { setActionHandler: (name: string, run: never) => void (handlers[name] = run), setPositionState() {} },
     })
     try {
-      const { player } = rig({ mediaSession: true })
+      const { player, say } = rig({ mediaSession: true })
       player.play({ id: "a", title: "A", src: "/a", duration: 100 })
+      expect(handlers.seekforward).toBeUndefined()
+      say().playing()
       handlers.seekforward!({})
       handlers.seekforward!({})
       handlers.seekbackward!({})
-      expect([player.skipSeconds, player.time.value]).toEqual([15, 15])
+      expect(player.skipSeconds).toBe(15)
+      expect(player.time.value).toBeCloseTo(15, 1)
       player.destroy()
     } finally {
       delete (navigator as { mediaSession?: unknown }).mediaSession
       if (before) Object.defineProperty(given, "MediaMetadata", before)
       else delete given.MediaMetadata
     }
+  })
+
+  test("the media keys go to the player that started last, and only it gives them back", () => {
+    const keys = new Map<string, unknown>()
+    const session = { metadata: null as { title: string } | null, playbackState: "none", setActionHandler: (name: string, run: unknown) => void (run ? keys.set(name, run) : keys.delete(name)), setPositionState() {} }
+    const given = globalThis as { MediaMetadata?: unknown }
+    const before = Object.getOwnPropertyDescriptor(given, "MediaMetadata")
+    given.MediaMetadata = class { title: string; constructor(of: { title: string }) { this.title = of.title } }
+    Object.defineProperty(navigator, "mediaSession", { configurable: true, value: session })
+    try {
+      const [one, two] = [rig({ mediaSession: true }), rig({ mediaSession: true })]
+      one.player.load(tracks("a"))
+      two.player.load(tracks("b"))
+      expect(keys.size).toBe(0)
+      one.player.play()
+      one.say().playing()
+      expect(session.metadata!.title).toBe("A")
+      two.player.play()
+      two.say().playing()
+      one.player.destroy()
+      expect([session.metadata!.title, session.playbackState, keys.size > 0]).toEqual(["B", "playing", true])
+      two.player.pause()
+      expect(keys.size > 0).toBe(true)
+      two.player.clear()
+      expect([session.metadata, keys.size]).toEqual([null, 0])
+      two.player.destroy()
+    } finally {
+      delete (navigator as { mediaSession?: unknown }).mediaSession
+      if (before) Object.defineProperty(given, "MediaMetadata", before)
+      else delete given.MediaMetadata
+    }
+  })
+
+  test("players of one name share how they sound, with nothing going round; repeat is each one's own", async () => {
+    const { effect } = await import("vue")
+    const [one, two, apart] = [rig({ remember: "voices" }), rig({ remember: "voices" }), rig({ remember: "other" })]
+    for (const { player } of [one, two, apart]) player.play(tracks("a"))
+    let runs = 0
+    const seen = effect(() => void (two.player.volume.value, runs++))
+    one.calls.length = two.calls.length = 0
+    one.player.setVolume(0.4)
+    one.player.setRate(1.5)
+    two.player.setMuted(true)
+    expect([two.player.volume.value, two.player.rate.value, one.player.muted.value]).toEqual([0.4, 1.5, true])
+    expect([one.calls, two.calls]).toEqual([["volume 0.4", "volume 0"], ["volume 0.4", "volume 0"]])
+    expect(runs).toBe(2)
+    expect([apart.player.volume.value, apart.player.muted.value]).toEqual([1, false])
+    one.player.setRepeat("one")
+    expect(two.player.repeat.value).toBe("off")
+    seen.effect.stop()
+    two.player.destroy()
+    apart.player.destroy()
+  })
+
+  test("a player closed in the middle of a change hears nothing after it", async () => {
+    const { watch } = await import("vue")
+    const [one, two] = [rig({ remember: "closing" }), rig({ remember: "closing" })]
+    for (const { player } of [one, two]) player.play(tracks("a"))
+    const stop = watch(one.player.volume, () => two.player.destroy(), { flush: "sync" })
+    one.player.setVolume(0.3)
+    const heard = two.calls.length
+    one.player.setVolume(0.6)
+    expect(two.calls.length).toBe(heard)
+    stop()
+    one.player.destroy()
+    // The name is given up a tick later: one made at once still finds it as it was left.
+    const next = rig({ remember: "closing" })
+    expect(next.player.volume.value).toBe(0.6)
+    next.player.destroy()
+    await Bun.sleep(1)
+    const later = rig({ remember: "closing" })
+    expect(later.player.volume.value).toBe(1)
+    later.player.destroy()
+  })
+
+  test("preload none asks for nothing before a press, and starts where it was put", async () => {
+    let asked = 0
+    const lazy = { preload: "none" as const, resolve: (track: PlayerTrack) => (asked++, Promise.resolve(track.src!)) }
+    const { player, calls, say } = rig(lazy)
+    player.load([{ ...tracks("a")[0]!, duration: 90 }, ...tracks("b")])
+    await Bun.sleep(1)
+    expect([asked, calls, player.status.value, player.showsPause.value, player.duration.value]).toEqual([0, [], "paused", false, 90])
+    player.seek(40)
+    player.play()
+    await Bun.sleep(1)
+    expect([asked, calls.at(-1)]).toEqual([1, "load a true 40"])
+    say().playing()
+    await Bun.sleep(1)
+    // The next one is not asked for ahead.
+    expect(asked).toBe(1)
+    // It does not open: play is the way to try again.
+    player.clear()
+    player.load(tracks("a"))
+    player.play()
+    await Bun.sleep(1)
+    say().error("load")
+    expect(player.status.value).toBe("error")
+    player.play()
+    await Bun.sleep(1)
+    expect([player.status.value, calls.filter((call) => call === "load a true 0").length]).toEqual(["loading", 2])
+  })
+
+  test("preload none with a kept place goes there on a press, unless another was chosen", async () => {
+    const store = { get: () => Promise.resolve(50), set() {} }
+    const one = rig({ preload: "none", resume: true, resumeStore: store })
+    one.player.load([{ ...tracks("a")[0]!, duration: 90 }])
+    await Bun.sleep(1)
+    expect(one.player.time.value).toBe(50)
+    one.player.seek(0)
+    one.player.play()
+    expect(one.calls.at(-1)).toBe("load a true 0")
   })
 
   test("seek stays inside the track; a stream has nowhere to go", () => {

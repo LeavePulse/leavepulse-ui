@@ -9,7 +9,8 @@ import type { PlayerUndoActions } from "./playerUndo"
 import { speedItems } from "./speed"
 import { formatTime } from "./timeSpan"
 
-export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const
+/** The speeds the player offers. */
+export const PLAYER_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const
 const SLEEPS = [15, 30, 45, 60] as const
 
 export interface MenuContext {
@@ -28,7 +29,7 @@ export const apart = (items: ContextMenuItemDef[]): ContextMenuItemDef[] => item
 export const clock = (seconds: number): string => formatTime(Math.floor(seconds) * 1000, "clock")
 
 export const rateItems = ({ player, text }: Pick<MenuContext, "player" | "text">): ContextMenuItemDef[] =>
-  speedItems(RATES, player.rate.value, text.normalSpeed, player.setRate)
+  speedItems(PLAYER_RATES, player.rate.value, text.normalSpeed, player.setRate)
 
 export const repeatItems = ({ player, text }: Pick<MenuContext, "player" | "text">): ContextMenuItemDef[] =>
   ([["off", text.repeatOff], ["all", text.repeatAll], ["one", text.repeatOne]] as const).map(([mode, label]) => ({ label, selected: player.repeat.value === mode, onSelect: () => player.setRepeat(mode) }))

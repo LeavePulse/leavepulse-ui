@@ -101,24 +101,6 @@ entry is deleted, not ticked: the commit says what changed.
 - `likeReactions.pw.ts` "a pick lays the pill out" failed once in Firefox and
   passed ten repeats: it reads the landing squash at one moment, which may be
   after it.
-- **The player cannot play several recordings as one.** The voices of a call or
-  the stems of a song need one clock over all of them, a shift of its own for
-  each, mute, solo and gain by part. An app has to write an engine for it (many
-  `<audio>` behind `createAudioPlayer({ engine })`, moved back when they drift
-  over 250 ms, which is fine for voices and an echo for stems).
-- **A player takes the media session as it loads, before any sound.** `load`
-  wakes the engine, and that puts its handlers on the system's keys
-  (`wake` in `useAudioPlayer.ts`), so of several players on a page the last one
-  loaded has them, not the one playing. It should take them as it starts to play.
-- **Players with the same `remember` do not follow each other in one tab.** Each
-  reads the stored volume, mute and speed once and then writes over the other's.
-- **No way to fetch nothing until play is pressed.** `load` starts the download
-  (`preload = "auto"`), so a page of twenty recordings asks for all twenty, and
-  with `resolve` for twenty links. An app has to wrap the engine.
-- **The list of speeds the player offers is not exported**, so an app's own menu
-  of them repeats it.
-- **LpPlayerVolume asks for a whole AudioPlayer** and uses only its volume and
-  mute: something else with a volume has to pretend to be a player.
 
 ## Ideas
 

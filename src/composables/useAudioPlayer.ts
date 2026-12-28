@@ -1,5 +1,7 @@
 import { computed, effectScope, getCurrentInstance, markRaw, onMounted, ref, shallowRef, watch, type ComputedRef, type EffectScope, type Raw, type Ref } from "vue"
 import { clamp } from "./clamp"
+import { claimMediaSession, type MediaSessionClaim } from "./mediaSession"
+import { sharedSound } from "./playerSound"
 import { usePersisted } from "./usePersisted"
 import { createPlayhead } from "./videoPlayhead"
 import { createHtmlEngine, type PlayerEngine, type PlayerEngineFactory, type PlayerErrorCause, type PlayerSource } from "./playerEngine"
@@ -58,7 +60,11 @@ export interface AudioPlayerOptions {
   engine?: PlayerEngineFactory
   /** The address of a track when it is needed: a signed link that expires, a file looked up by id. */
   resolve?: (track: PlayerTrack) => string | Promise<string>
-  /** Keep volume, speed, shuffle and repeat between visits (default true), under this name when it is a string. */
+  /**
+   * Keep volume, speed, shuffle and repeat between visits (default true), under
+   * this name when it is a string. Players of one name on a page share the
+   * volume, mute and speed as they change; shuffle and repeat are each one's own.
+   */
   remember?: boolean | string
   /**
    * Keep the queue and the place in it between visits, under this name when it
@@ -66,9 +72,19 @@ export interface AudioPlayerOptions {
    * addresses are asked for again, so signed links may expire meanwhile.
    */
   rememberQueue?: boolean | string
+  /**
+   * `"none"` asks for nothing until play is pressed, neither the file nor its
+   * address from `resolve`, and never for the next track ahead: a page of many
+   * recordings. The length shown until then is the track's own `duration`.
+   */
+  preload?: "auto" | "none"
   /** Starting here pauses players in the app's other tabs (default true). */
   exclusive?: boolean
-  /** Headphone buttons, media keys and the lock screen (default true). An engine that drives them itself turns this off. */
+  /**
+   * Headphone buttons, media keys and the lock screen (default true). Of several
+   * players on a page they go to the one that started last. An engine that
+   * drives them itself turns this off.
+   */
   mediaSession?: boolean
   /** "Previous" further in than this many seconds starts the track over (default 3). */
   rewindAfter?: number
@@ -100,22 +116,8 @@ export interface PlayerRemoval {
   cleared: boolean
 }
 
-interface Settings {
-  volume: number
-  muted: boolean
-  rate: number
-  repeat: RepeatMode
-  shuffle: boolean
-}
-
 /** The last of a sleep timer, in ms, over which the sound goes down. */
 const SLEEP_FADE = 8000
-
-const DEFAULTS: Settings = { volume: 1, muted: false, rate: 1, repeat: "off", shuffle: false }
-const isSettings = (value: unknown): value is Settings => {
-  const v = value as Settings | null
-  return !!v && typeof v.volume === "number" && v.volume >= 0 && v.volume <= 1 && typeof v.muted === "boolean" && typeof v.rate === "number" && v.rate > 0 && ["off", "all", "one"].includes(v.repeat) && typeof v.shuffle === "boolean"
-}
 
 /** A sleep timer: minutes or the end of the track, and the moment (epoch ms) it runs out, when it is minutes. */
 export interface PlayerSleep {
@@ -201,6 +203,9 @@ export interface AudioPlayer extends Raw<object> {
   destroy(): void
 }
 
+/** The part of a player that has a volume: what LpPlayerVolume needs. */
+export type PlayerSound = Pick<AudioPlayer, "volume" | "muted" | "setVolume" | "setMuted">
+
 /** Recordings whose place is kept by default, the latest ones. */
 const PLACES = 200
 /** Nearer than this to either end, in seconds, a recording starts over. */
@@ -220,7 +225,9 @@ export function createAudioPlayer(options: AudioPlayerOptions = {}): AudioPlayer
 function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   const remember = options.remember ?? true
   const skipSeconds = options.skipSeconds ?? 15
-  const settings = usePersisted<Settings>(remember && `lp-player:${remember === true ? "sound" : remember}`, DEFAULTS, { validate: isSettings })
+  /* One ref for every player of the name: nothing is copied between them. */
+  const { settings, release: releaseSound } = sharedSound(remember && `lp-player:${remember === true ? "sound" : remember}`)
+  const repeat = ref<RepeatMode>(settings.value.repeat)
 
   const queue = shallowRef<QueueState>({ ...EMPTY_QUEUE, shuffle: settings.value.shuffle })
   const entry = computed(() => queue.value.entries[queue.value.index] ?? null)
@@ -325,6 +332,9 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     watch(wantsPlay, (now) => now || keepPlace())
   }
 
+  /** Under `preload: "none"`, a track chosen and not asked for yet, and the place in it when one is known. */
+  let parked: { at?: number } | null = null
+
   let engine: PlayerEngine | null = null
   /** Entry the engine holds; a late answer about another one is dropped. */
   let held = ""
@@ -343,6 +353,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
         failures = 0
         playhead.resume()
         prepareNext()
+        connectSession()
       },
       paused() {
         sounding.value = false
@@ -367,7 +378,6 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
       channel = new BroadcastChannel("lp-player")
       channel.onmessage = (event: MessageEvent<string>) => event.data !== tab && wantsPlay.value && pause()
     }
-    connectSession()
     return engine
   }
 
@@ -390,6 +400,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
       }
     }
     settled = null
+    parked = null
     wantsPlay.value = play && !!current
     sounding.value = false
     blocked.value = false
@@ -399,7 +410,17 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     buffered.value = 0
     place(typeof from === "number" ? from : 0)
     held = current?.key ?? ""
-    if (!current) return engine?.unload()
+    if (!current) {
+      session?.release()
+      return engine?.unload()
+    }
+    if (!play && options.preload === "none") {
+      const waits: { at?: number } = (parked = typeof from === "number" ? { at: from } : {})
+      held = ""
+      engine?.unload()
+      if (from instanceof Promise) from.then((seconds) => parked === waits && waits.at === undefined && seconds && place((waits.at = seconds)), () => {})
+      return
+    }
     const mine = wake()
     const load = (source: PlayerSource | null) => {
       if (held !== current.key || engine !== mine) return
@@ -419,8 +440,8 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   }
 
   function prepareNext() {
-    if (!engine?.prepare) return
-    const at = settings.value.repeat === "one" ? -1 : stepFrom(queue.value, 1, settings.value.repeat === "all" && !queue.value.shuffle)
+    if (!engine?.prepare || options.preload === "none") return
+    const at = repeat.value === "one" ? -1 : stepFrom(queue.value, 1, repeat.value === "all" && !queue.value.shuffle)
     const next = queue.value.entries[at]
     if (!next || next.track.live || at === queue.value.index) return engine.prepare(null)
     void sourceOf(next.track).then((source) => source && engine?.prepare?.(source), () => {})
@@ -460,7 +481,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
       const at = stepFrom(queue.value, 1, true)
       return goTo(Math.max(0, at), false)
     }
-    if (settings.value.repeat === "one") {
+    if (repeat.value === "one") {
       settled = ended
       place(0)
       engine?.seek(0)
@@ -474,7 +495,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   function advance(auto: boolean) {
     const at = stepFrom(queue.value, 1, false)
     if (at >= 0) return goTo(at)
-    if (settings.value.repeat !== "off") {
+    if (repeat.value !== "off") {
       queue.value = restart(queue.value)
       return take(true)
     }
@@ -489,7 +510,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     }
     error.value = cause
     failures += 1
-    const more = stepFrom(queue.value, 1, settings.value.repeat === "all")
+    const more = stepFrom(queue.value, 1, repeat.value === "all")
     // One full round of failures is enough: the fault is not the tracks'.
     if (!wantsPlay.value || more < 0 || more === queue.value.index || failures >= queue.value.entries.length) {
       wantsPlay.value = false
@@ -535,12 +556,13 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   }
   function retry() {
     failures = 0
-    take(true, time.value)
+    take(true, parked ? parked.at : time.value)
   }
   function seek(seconds: number) {
     if (live.value || !entry.value) return
     const to = clamp(seconds, 0, duration.value || seconds)
     place(to)
+    if (parked) return void (parked.at = to)
     if (resume) keepPlace()
     engine?.seek(to)
   }
@@ -554,14 +576,14 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   }
   function previous() {
     if (position() > (options.rewindAfter ?? 3)) return seek(0)
-    const at = stepFrom(queue.value, -1, settings.value.repeat === "all")
+    const at = stepFrom(queue.value, -1, repeat.value === "all")
     if (at >= 0) goTo(at, wantsPlay.value)
     else seek(0)
   }
   function next() {
     const at = stepFrom(queue.value, 1, false)
     if (at >= 0) goTo(at, wantsPlay.value)
-    else if (settings.value.repeat !== "off") advance(false)
+    else if (repeat.value !== "off") advance(false)
   }
 
   /* What was taken out can be put back for a few seconds, the latest first. */
@@ -624,8 +646,9 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     if (sounding.value) prepareNext()
   }
 
-  function setRepeat(repeat: RepeatMode) {
-    settings.value = { ...settings.value, repeat }
+  function setRepeat(mode: RepeatMode) {
+    repeat.value = mode
+    settings.value = { ...settings.value, repeat: mode }
     if (sounding.value) prepareNext()
   }
   function setVolume(volume: number) {
@@ -636,64 +659,53 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     (volume) => engine?.setVolume(volume),
     { flush: "sync" },
   )
+  watch(
+    () => settings.value.rate,
+    (rate) => engine?.setRate?.(rate),
+    { flush: "sync" },
+  )
 
-  /* Media Session: what the system shows and the buttons it has. */
-  let endSession = () => {}
+  /* What the system shows and the buttons it has. Held from the first sound on, a pause included, until another player starts. */
+  let session: MediaSessionClaim | null = null
   function connectSession() {
-    if (options.mediaSession === false || !("mediaSession" in navigator)) return
-    const session = navigator.mediaSession
-    const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
-      ["play", () => play()],
-      ["pause", pause],
-      ["stop", pause],
-      ["nexttrack", next],
-      ["previoustrack", previous],
-      ["seekto", (d) => d.seekTime !== undefined && seek(d.seekTime)],
-      ["seekbackward", (d) => seek(position() - (d.seekOffset ?? skipSeconds))],
-      ["seekforward", (d) => seek(position() + (d.seekOffset ?? skipSeconds))],
-    ]
-    for (const [name, run] of actions) {
-      // An engine that does not know an action throws on it.
-      try {
-        session.setActionHandler(name, run)
-      } catch {
-        continue
-      }
-    }
-    const stopMeta = watch(
-      track,
-      (now) => {
-        session.metadata = now
-          ? new MediaMetadata({ title: now.title, artist: now.artist ?? "", album: now.album ?? "", artwork: now.cover ? [{ src: new URL(now.cover, document.baseURI).href }] : [] })
-          : null
-      },
-      { immediate: true },
-    )
-    const stopState = watch(
-      [status, duration, () => settings.value.rate, () => Math.abs(time.value - shown) > 1],
-      () => {
-        session.playbackState = status.value === "idle" ? "none" : wantsPlay.value ? "playing" : "paused"
-        try {
-          if (duration.value) session.setPositionState({ duration: duration.value, playbackRate: settings.value.rate, position: Math.min(position(), duration.value) })
-          else session.setPositionState()
-        } catch {
-          return
-        }
-      },
-      { immediate: true },
-    )
-    endSession = () => {
-      stopMeta()
-      stopState()
-      session.metadata = null
-      for (const [name] of actions) {
-        try {
-          session.setActionHandler(name, null)
-        } catch {
-          continue
-        }
-      }
-    }
+    if (options.mediaSession === false) return
+    session ??= claimMediaSession({
+      actions: [
+        ["play", () => play()],
+        ["pause", pause],
+        ["stop", pause],
+        ["nexttrack", next],
+        ["previoustrack", previous],
+        ["seekto", (d) => d.seekTime !== undefined && seek(d.seekTime)],
+        ["seekbackward", (d) => seek(position() - (d.seekOffset ?? skipSeconds))],
+        ["seekforward", (d) => seek(position() + (d.seekOffset ?? skipSeconds))],
+      ],
+      follow: (on) => [
+        watch(
+          track,
+          (now) => {
+            on.metadata = now
+              ? new MediaMetadata({ title: now.title, artist: now.artist ?? "", album: now.album ?? "", artwork: now.cover ? [{ src: new URL(now.cover, document.baseURI).href }] : [] })
+              : null
+          },
+          { immediate: true },
+        ),
+        watch(
+          [status, duration, () => settings.value.rate, () => Math.abs(time.value - shown) > 1],
+          () => {
+            on.playbackState = status.value === "idle" ? "none" : wantsPlay.value ? "playing" : "paused"
+            try {
+              if (duration.value) on.setPositionState({ duration: duration.value, playbackRate: settings.value.rate, position: Math.min(position(), duration.value) })
+              else on.setPositionState()
+            } catch {
+              return
+            }
+          },
+          { immediate: true },
+        ),
+      ],
+    })
+    session?.take()
   }
 
   return {
@@ -713,12 +725,12 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     chapters,
     chapter: computed(() => chapterAt(chapters.value, time.value)),
     skipSeconds,
-    hasNext: computed(() => stepFrom(queue.value, 1, settings.value.repeat !== "off") >= 0),
+    hasNext: computed(() => stepFrom(queue.value, 1, repeat.value !== "off") >= 0),
     hasPrevious: computed(() => !!entry.value),
     volume: computed(() => settings.value.volume),
     muted: computed(() => settings.value.muted),
     rate: computed(() => settings.value.rate),
-    repeat: computed(() => settings.value.repeat),
+    repeat: computed(() => repeat.value),
     shuffle: computed(() => queue.value.shuffle),
     sleep,
     setSleep,
@@ -750,12 +762,9 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     undo,
     setVolume,
     setMuted: (muted) => void (settings.value = { ...settings.value, muted }),
-    setRate(rate) {
-      settings.value = { ...settings.value, rate }
-      engine?.setRate?.(rate)
-    },
+    setRate: (rate) => void (settings.value = { ...settings.value, rate }),
     setRepeat,
-    cycleRepeat: () => setRepeat(({ off: "all", all: "one", one: "off" } as const)[settings.value.repeat]),
+    cycleRepeat: () => setRepeat(({ off: "all", all: "one", one: "off" } as const)[repeat.value]),
     setShuffle(shuffle) {
       settings.value = { ...settings.value, shuffle }
       setQueue(shuffled(queue.value, shuffle))
@@ -763,12 +772,13 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     destroy() {
       clearTimeout(sleepTimer)
       clearTimeout(removalTimer)
-      endSession()
+      session?.release()
       if (typeof window !== "undefined") window.removeEventListener("online", onOnline)
       channel?.close()
       engine?.destroy()
       engine = null
       scope.stop()
+      releaseSound()
     },
   }
 }
