@@ -6171,6 +6171,8 @@ Props:
 
 Events: filter [by: { source?: string | undefined; level?: LogLevel | undefined; }]; select [payload: { line: LogLine; index: number; }]; update:search [value: string]; update:selection [value: [number, number] | null]; update:levels [value: LogLevel[]]; update:regex [value: boolean]; update:sources [value: string[]]; update:hideInput [value: boolean]; update:group [value: boolean | undefined]; reach-top []; id-click [payload: { kind: LogIdKind; value: string; line: LogLine; }]; gap-load [payload: { line: LogLine; index: number; }]
 
+Slots: #actions any
+
 Parts (`ui` prop, lpConfig({ ui: { logViewer } }), [data-part]): root, frozen, list, row, rail, number, time, level, source, prompt, message, hit, trace, traceToggle, traceBelow, gap, gapLoad, gapReason, inspector, jump, empty
 
 Example (Log Viewer):
@@ -6210,7 +6212,9 @@ Example (Log Viewer):
   />
   <p class="text-xs text-muted">Right-click a line → copy / filter by source·level / Open trace.</p>
   <p class="text-xs text-muted">With <code>toolbar</code> and <code>max-lines="12"</code>: search (Enter / Shift+Enter / F3), level chips, newest 12 lines.</p>
-  <LpLogViewer :lines="lines" toolbar persist="preview-logs" :max-lines="12" line-numbers height="14rem" />
+  <LpLogViewer :lines="lines" toolbar tools persist="preview-logs" :max-lines="12" line-numbers height="14rem">
+    <template #actions><LpButton size="xs" variant="ghost" icon="lucide:share-2" aria-label="Share the log" /></template>
+  </LpLogViewer>
   <div class="mt-4 flex flex-wrap items-center gap-3">
     <p class="text-sm font-medium text-ink">Stack traces and colour</p>
     <label class="flex items-center gap-2 text-xs text-muted"><LpSwitch v-model="joined" /> Fold traces</label>

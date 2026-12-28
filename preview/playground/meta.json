@@ -11895,7 +11895,13 @@
     "type": "[payload: { line: LogLine; index: number; }]"
    }
   ],
-  "slots": [],
+  "slots": [
+   {
+    "name": "actions",
+    "type": "any",
+    "description": "Buttons of the app's own at the end of the toolbar's icons (with `toolbar`): they go to the next line with them."
+   }
+  ],
   "ui": {
    "key": "logViewer",
    "parts": [
