@@ -81,7 +81,7 @@ test("defaults: the prop, then the nearest section, then the app; the kit's own 
   const small = (await at(page, "plain").boundingBox())!.height
   await set(page, { size: "lg" })
   await expect(at(page, "plain")).toHaveAttribute("data-size", "lg")
-  expect((await at(page, "plain").boundingBox())!.height).toBeGreaterThan(small)
+  await expect.poll(async () => (await at(page, "plain").boundingBox())!.height).toBeGreaterThan(small)
 })
 
 test("ui: what the app says about a part beats the class of its state", async ({ page }) => {
