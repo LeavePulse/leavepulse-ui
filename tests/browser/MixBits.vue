@@ -21,7 +21,7 @@ const mix = createMixEngine({ patience: 1 })
 const player = createAudioPlayer({ engine: mix.engine, remember: false, exclusive: false })
 const url = (id: string) => new URL(`voice-${id}.wav`, new URL("/tests/browser/", location.href)).href
 const query = new URLSearchParams(location.search)
-/* `&many`: forty people, by the same three files. */
+/* `&many`: forty people, by one file. */
 const MANY = Array.from({ length: 40 }, (_, i): PlayerPart => ({ id: `p${i}`, title: `Person ${i + 1}`, src: `${url("ann")}?${i}`, offset: i % 5 }))
 const wave = (seed: number) => Array.from({ length: 100 }, (_, i) => ((i * 37 + seed * 53) % 200) + 20)
 const levels: Record<string, PlayerVoiceLevels> = { ann: wave(1), eve: null }

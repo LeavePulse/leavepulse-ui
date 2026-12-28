@@ -287,22 +287,83 @@ describe("several recordings as one", () => {
     expect(mix.partsOf(other).length).toBe(1)
   })
 
-  test("a small drift is bent back by at most 3%, a large one jumps", async () => {
+  test("sound that starts late starts late for all: the clock goes to it, and nobody is sent after the clock", async () => {
+    const { engine, time } = rig([part("a"), part("b")])
+    const [a, b] = [Sound.of("a"), Sound.of("b")]
+    a.ready()
+    b.ready()
+    engine.play()
+    const jumps = a.jumps.length + b.jumps.length
+    a.currentTime -= 0.5
+    b.currentTime -= 0.48
+    await Bun.sleep(600)
+    expect(a.jumps.length + b.jumps.length).toBe(jumps + 2)
+    expect(Math.abs(time() - b.currentTime)).toBeLessThan(0.3)
+  })
+
+  test("one sent back to its place gets the time to begin there, and the rest do not wait for it", async () => {
+    const { engine, said } = rig([part("a"), part("b")])
+    const [a, b] = [Sound.of("a"), Sound.of("b")]
+    a.ready()
+    b.ready()
+    engine.play()
+    await Bun.sleep(550)
+    b.currentTime = a.currentTime - 1
+    const jumps = b.jumps.length
+    b.dry()
+    b.readyState = 4
+    await Bun.sleep(260)
+    expect(b.jumps.length).toBe(jumps + 1)
+    b.dry()
+    await Bun.sleep(400)
+    expect([b.jumps.length, a.heard, said.at(-1)]).toEqual([jumps + 1, true, "playing"])
+  })
+
+  test("one on its way to its place is not told to play before it is there", async () => {
+    const { engine } = rig([part("a"), part("b")])
+    const [a, b] = [Sound.of("a"), Sound.of("b")]
+    a.ready()
+    b.readyState = 1
+    b.seeking = true
+    engine.play()
+    expect([a.paused, b.paused]).toEqual([true, true])
+    b.seeking = false
+    b.ready()
+    expect([a.heard, b.heard]).toEqual([true, true])
+  })
+
+  test("a small drift is left alone, a larger one is a jump, and the speed is never bent for it", async () => {
     const { engine } = rig([part("a"), part("b")])
     const [a, b] = [Sound.of("a"), Sound.of("b")]
     a.ready()
     b.ready()
     engine.play()
     engine.setRate!(1.5)
-    b.currentTime = a.currentTime - 0.1
+    b.currentTime = a.currentTime - 0.08
     const jumps = b.jumps.length
-    await Bun.sleep(300)
+    await Bun.sleep(800)
     expect(b.jumps.length).toBe(jumps)
-    expect(b.playbackRate).toBeGreaterThan(1.5)
-    expect(b.playbackRate).toBeLessThanOrEqual(1.5 * 1.03 + 1e-9)
-    expect(b.preservesPitch).toBe(true)
     b.currentTime = a.currentTime - 1
     await Bun.sleep(300)
+    expect(b.jumps.length).toBe(jumps + 2)
+    expect(Math.abs(a.currentTime - b.currentTime)).toBeLessThan(0.05)
+    expect([a.playbackRate, b.playbackRate]).toEqual([1.5, 1.5])
+  })
+
+  test("one that lands late every time is sent further ahead, until it lands with the rest", async () => {
+    const { engine } = rig([part("a"), part("b")])
+    const [a, b] = [Sound.of("a"), Sound.of("b")]
+    a.ready()
+    b.ready()
+    // Each move costs it 0.2 s before it sounds.
+    const place = Object.getOwnPropertyDescriptor(Sound.prototype, "currentTime")!
+    let moves = 0
+    Object.defineProperty(b, "currentTime", { configurable: true, get: () => place.get!.call(b), set: (to: number) => (moves++, place.set!.call(b, to - 0.2)) })
+    engine.play()
+    b.currentTime = a.currentTime
+    moves = 0
+    await Bun.sleep(1800)
+    expect(moves).toBe(1)
     expect(Math.abs(a.currentTime - b.currentTime)).toBeLessThan(0.05)
   })
 

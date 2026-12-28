@@ -187,8 +187,8 @@ where the voice is, and a part's `spans` (seconds of the track) show when the pe
 The keyboard seeks by `LpPlayerSeek`, so put one beside it. `mix.partsOf(track)` is the same data for a list of your own,
 there before the sound too.
 
-A part that drifts comes back by up to 3% of speed with its pitch kept, or by a jump when it is a quarter of a second off. One
-that is heard and has nothing to play holds the others for `patience` seconds, then they go on and it catches up; a muted
+A part more than a tenth of a second off is sent back to its place, further ahead when it proves slow to begin. Its speed is
+never bent for that: each change of speed is a click in every browser. One that is heard and has nothing to play holds the others for `patience` seconds, then they go on and it catches up; a muted
 one holds nobody. One that does not open is `failed` and the rest play; only when none opens is it the player's error.
 
 ## Taking back a removal
