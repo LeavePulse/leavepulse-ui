@@ -144,3 +144,29 @@ test("the next letter of the same kind takes a few milliseconds", async () => {
   }
   expect(times.sort((a, b) => a - b)[50]!).toBeLessThan(40)
 }, 30_000)
+
+test("automatic links keep the letter's look and its own links keep theirs", async () => {
+  const mine = { render: () => h("main", { class: "bg-surface p-4" }, [h("p", ["Paid until 26 January ", h("a", { href: "https://example.com/pay", class: "text-brand underline" }, "Pay")])]) }
+  const { html } = await renderEmail(mine)
+  const [first, second] = [...html.matchAll(/<style>(.*?)<\/style>/gs)].map((m) => m[1]!)
+  expect(html).toContain('<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">')
+  expect(html).toContain('<body id="letter"')
+  expect(first).toContain("u+#letter a{color:inherit")
+  expect(first!.split("}")[0 + 1]).not.toContain("!important")
+  // Gmail reads the first sheet, so nothing it cannot parse is there.
+  expect(first).not.toContain("[")
+  expect(second).toContain("a[x-apple-data-detectors]{color:inherit!important")
+  expect(html).toMatch(/<a href="https:\/\/example\.com\/pay"[^>]*style="[^"]*color:#[0-9a-f]{6};text-decoration:underline"/)
+})
+
+test("something to copy is bare words and has its own line in the plain text", async () => {
+  const mine = { render: () => h("main", { class: "bg-surface p-4" }, [h(kit.LpStat, { label: "Address", value: "203.0.113.10:25565", ui: { value: "select-all" } })]) }
+  const { html, text } = await renderEmail(mine)
+  expect(html).toMatch(/user-select:all[^>]*>203\.0\.113\.10:25565</)
+  expect(text).toContain("Address:\n203.0.113.10:25565\n")
+})
+
+test("a timeline's line is where two equal halves meet", async () => {
+  const { html } = await renderEmail({ render: () => h(kit.LpTimeline, { items: [{ id: 1, title: "One", description: "First" }, { id: 2, title: "Two" }] }) })
+  expect(html).toMatch(/<tr><td width="12"[^>]*border-right:1px solid (#\w+)"[^>]*>&nbsp;<\/td><td width="12" height="100%"[^>]*border-left:1px solid \1"/)
+})

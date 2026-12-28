@@ -2,7 +2,7 @@ import type { ChildNode, Element, Text } from "domhandler"
 import { boxLook, escape, isBox, px, textLook, type Css, type Ground, type HeadStyles, type Look, type States } from "./emit"
 import { linkOf, refuseControls } from "./safety"
 import { tracksOf, widthsOf } from "./tracks"
-import { hex } from "./value"
+import { hex, type Rgba } from "./value"
 
 interface Room {
   ground: Ground
@@ -275,7 +275,7 @@ export function createLayout({ styles, states, icon, picture, lost }: LayoutTool
     }
     return null
   }
-  /** Events down a line. The line is a border of the cells under each dot, so it is as long as the event beside it. */
+  /** Events down a line. The line is where two equal cells under each dot meet: as long as the event beside it, and in the dot's middle however a mail app stretches the columns. */
   function timeline(el: Element, s: States, room: Room): string {
     const events = items(el, s, room).flatMap((i) => (i.s ? [{ node: i.node, s: i.s }] : []))
     const rows = events.map((event) => {
@@ -285,17 +285,20 @@ export function createLayout({ styles, states, icon, picture, lost }: LayoutTool
       if (!marker?.s || !content?.s) return ""
       const line = reach(event.node, event.s, "line", room)
       const dot = Math.round(marker.s.light.width ?? 24)
-      const at = Math.round(dot / 2) - 1
+      const half = Math.round(dot / 2)
       const gap = 12
       const inner = { ...room, wide: room.wide - dot - gap, phone: room.phone - dot - gap }
       const tint = line && boxLook(line.s, room.ground).inner
-      const rule = tint ? { css: { "border-left": `1px solid ${hex(tint.light)}` }, dark: { "border-left": `1px solid ${hex(tint.dark)}` } } : { css: {}, dark: {} }
-      const small = { "font-size": "1px", "line-height": "1px" }
+      const small = { "font-size": "1px", "line-height": "1px", width: `${half}px` }
+      const side = (edge: "left" | "right", height = "") => {
+        const rule = (tone: Rgba) => ({ [`border-${edge}`]: `1px solid ${hex(tone)}` })
+        return `<td width="${half}"${height}${styles.attributes({ ...small, ...(tint ? rule(tint.light) : {}) }, { dark: tint ? rule(tint.dark) : {} })}>&nbsp;</td>`
+      }
       const below = event.s.light.padding[2]!
       return [
         `<tr><td colspan="2" width="${dot}" height="${dot}" align="center" valign="middle"${styles.attributes({ width: `${dot}px`, height: `${dot}px` })}>${block(marker.node as Element, marker.s, null, { ...room, flat: true })}</td>`,
         `<td rowspan="2" valign="top"${styles.attributes({ padding: `2px 0 ${px(below)} ${gap}px` })}>${block(content.node as Element, content.s, null, inner)}</td></tr>`,
-        `<tr><td width="${at}"${styles.attributes({ ...small, width: `${at}px` })}>&nbsp;</td><td width="${dot - at}" height="100%"${styles.attributes({ ...small, width: `${dot - at}px`, ...rule.css }, { dark: rule.dark })}>&nbsp;</td></tr>`,
+        `<tr>${side("right")}${side("left", ` height="100%"`)}</tr>`,
       ].join("")
     })
     return `${TABLE}${FULL}>${rows.join("")}</table>`

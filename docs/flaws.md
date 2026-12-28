@@ -6,6 +6,11 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
+- **LpTimeline's dot shows a halo on a card.** Its ring, there to break the
+  line, is painted `surface`, and on a `panel` or a tint that is another
+  colour. The line is also half a pixel left of the dot's middle (1px at 11px
+  of a 24px marker). `renderEmail` draws both right. Fix: the ring takes the
+  ground it stands on, or the line stops short of the dot.
 - **None of the kit has been tried on a real iPhone or Android.** The phone
   pass was done in emulation (Playwright's touch and mobile viewports; in
   Firefox and WebKit the page itself plays the finger, `tests/browser/touch.ts`,

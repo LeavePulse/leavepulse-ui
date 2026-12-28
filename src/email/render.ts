@@ -26,6 +26,12 @@ const KB = 1024
 const WIDE = 700
 const PHONE = 390
 const NARROW = 320
+// Mail apps turn dates, addresses and numbers into links of their own. These two put the letter's look back on them.
+// The letter's own links carry theirs in `style`, which outweighs the first rule, and the second names only Apple's.
+const PLAIN = ["color", "font-size", "font-family", "font-weight", "line-height"]
+/** Gmail puts the letter after a `<u>`; nothing else does. */
+const PLAIN_GMAIL = `u+#letter a{${PLAIN.map((p) => `${p}:inherit`).join(";")};text-decoration:none}`
+const PLAIN_APPLE = `a[x-apple-data-detectors]{${PLAIN.map((p) => `${p}:inherit!important`).join(";")};text-decoration:none!important}`
 const printsRaw = new WeakMap<object, boolean>()
 
 async function markup(component: Component, options: EmailOptions, props: Record<string, unknown>): Promise<string> {
@@ -151,9 +157,12 @@ function compose(html: string, sheet: StyleSheet, theme: { day: ThemeVars; night
     `<!doctype html><html lang="${escape(options.lang ?? "en")}" dir="${options.dir ?? "ltr"}"><head><meta charset="utf-8">`,
     `<meta name="viewport" content="width=device-width"><meta name="color-scheme" content="${scheme}"><meta name="supported-color-schemes" content="${scheme}">`,
     `<title>${escape(options.subject ?? "")}</title>`,
-    `<style>:root{color-scheme:${scheme}}${styles.toString()}</style>`,
+    `<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">`,
+    `<style>:root{color-scheme:${scheme}}${PLAIN_GMAIL}${styles.toString()}</style>`,
+    // Apart from the rest: Gmail knows no attribute selectors.
+    `<style>${PLAIN_APPLE}${styles.outlook()}</style>`,
     `<!--[if mso]><style>td,p,a,h1,h2,h3{font-family:Arial,sans-serif!important}</style><![endif]--></head>`,
-    `<body${styles.attributes({ margin: "0", padding: "0", ...paper }, night)}>${hidden}`,
+    `<body id="letter"${styles.attributes({ margin: "0", padding: "0", ...paper }, night)}>${hidden}`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%"><tr><td bgcolor="${paper["background-color"]}"${styles.attributes(paper, night)}>${body.html}</td></tr></table></body></html>`,
   ].join("")
   return { html: page, text: textOf(doc), images: [...images.values()] }

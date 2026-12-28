@@ -1807,6 +1807,8 @@ npm i @tailwindcss/node @resvg/resvg-js htmlparser2 css-select postcss postcss-s
 ```
 
 - The kit's components import their styles, which plain Node cannot load, so letters are made in code a bundler builds for the server (Vite SSR, Nuxt). With Vite, set `ssr: { noExternal: ["@leavepulse/ui"] }`: it also keeps the letter and the converter on one copy of the kit.
+- Something to copy (an address, a code) gets the class `select-all`: one press selects it whole where the mail app allows, and in the plain text it stands on its own line.
+- Dates, numbers and addresses do not turn into blue links: the letter tells Apple Mail and Gmail to leave them as they are.
 - A letter is your own Vue component: your markup and Tailwind classes, plus the kit components listed in `EMAIL_COMPONENTS`. `css` is the path to your Tailwind stylesheet if the letter uses classes or tokens of its own.
 - Layout becomes tables with inline styles. The phone layout (`sm:` and container queries) and the dark theme are kept where the mail app reads them.
 - Data is escaped. `v-html` with data gives a `raw-data` warning. Links have to be http, https or mailto; anything else throws an `EmailError`.

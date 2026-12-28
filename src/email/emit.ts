@@ -47,16 +47,18 @@ export class HeadStyles {
     return `${names.length ? ` class="${names.join(" ")}"` : ""}${own ? ` style="${escape(own.replaceAll('"', "'"))}"` : ""}`
   }
   toString(): string {
-    const print = (map: Map<string, string>, before = "", only: (rule: string) => boolean = () => true) => [...map].filter(([rule]) => only(rule)).map(([rule, name]) => `${before}.${name}{${rule}}`).join("")
+    const print = (map: Map<string, string>) => [...map].map(([rule, name]) => `.${name}{${rule}}`).join("")
     const media = (query: string, rules: string) => (rules ? `@media (${query}){${rules}}` : "")
-    const ink = (rule: string) => rule.startsWith("color")
     return [
       media(`max-width:${PHONE}px`, print(this.phone)),
       media(`max-width:${NARROW}px`, print(this.narrow)),
       media("prefers-color-scheme:dark", print(this.dark)),
-      print(this.dark, "[data-ogsc] ", ink),
-      print(this.dark, "[data-ogsb] ", (rule) => !ink(rule)),
     ].join("")
+  }
+  /** The dark look for Outlook, which marks what it recoloured with attributes. */
+  outlook(): string {
+    const ink = (rule: string) => rule.startsWith("color")
+    return [...this.dark].map(([rule, name]) => `[data-ogs${ink(rule) ? "c" : "b"}] .${name}{${rule}}`).join("")
   }
 }
 
@@ -71,6 +73,8 @@ export function textLook(s: States, ground: Ground): Look {
       "line-height": px(Math.round(c.lineHeight)),
       "font-weight": c.fontWeight === "400" ? "normal" : c.fontWeight,
       color: ink(c, ground.light),
+      "-webkit-user-select": c.whole ? "all" : null,
+      "user-select": c.whole ? "all" : null,
       "font-style": c.fontStyle === "normal" ? null : c.fontStyle,
       "letter-spacing": c.letterSpacing ? `${Math.round(c.letterSpacing * 100) / 100}px` : null,
       "text-transform": c.textTransform === "none" ? null : c.textTransform,

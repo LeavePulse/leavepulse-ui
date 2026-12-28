@@ -27,6 +27,8 @@ export interface Computed {
   nowrap: boolean
   pre: boolean
   underline: boolean
+  /** Taken whole by one press, where the mail app can: `select-all`. */
+  whole: boolean
   color: string
   background: Rgba | null
   image: boolean
@@ -152,6 +154,7 @@ function read(raw: Record<string, string>, vars: Record<string, string>, el: Ele
     nowrap: white ? white === "nowrap" || white === "pre" : (parent?.nowrap ?? false),
     pre: white ? white.startsWith("pre") : (parent?.pre ?? false),
     underline: /underline/.test(own("text-decoration-line") ?? ""),
+    whole: (own("user-select") ?? own("-webkit-user-select") ?? (parent?.whole ? "all" : "")) === "all",
     color: text,
     background: color(own("background-color"), text),
     image: /gradient|url\(/.test(own("background-image") ?? "") && !/var\(--tw/.test(own("background-image") ?? ""),

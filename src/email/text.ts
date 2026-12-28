@@ -34,6 +34,8 @@ function pieces(el: Element): string[] {
   flush()
   return out.flatMap((p) => p.split("\0"))
 }
+/** Something to copy, marked `select-all`: it takes a line of its own. */
+const copied = (n: ChildNode | undefined): boolean => !!n && "attribs" in n && (/(^|\s)select-all(\s|$)/.test((n as Element).attribs.class ?? "") || (n as Element).children.some(copied))
 const joined = (el: Element) => pieces(el).reduce((text, piece) => (text ? `${text}${/[.!?:]$/.test(text) ? " " : ": "}${piece}` : piece), "")
 const tidy = (s: string) => s.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).join("\n")
 
@@ -48,10 +50,16 @@ export function textOf(doc: Document): string {
     const a = el.attribs
     if (/^(svg|style|script|template)$/.test(el.name) || a["aria-hidden"] === "true") return
     if (el.name === "img") return put(a.alt ?? "")
-    if (a["data-lp-stat"] !== undefined) return put(`${said(find(el, "label"))}: ${said(find(el, "value"))}`)
+    if (a["data-lp-stat"] !== undefined) {
+      const value = find(el, "value")
+      return put(`${said(find(el, "label"))}:${copied(value) ? "\n" : " "}${said(value)}`)
+    }
     if (a["data-lp-progress"] !== undefined) return put(joined(el))
     const term = el.children.find((c) => (c as Element).name === "dt")
-    if (term) return put(`${said(term)}: ${said(el.children.find((c) => (c as Element).name === "dd"))}`)
+    if (term) {
+      const value = el.children.find((c) => (c as Element).name === "dd")
+      return put(`${said(term)}:${copied(value) ? "\n" : " "}${said(value)}`)
+    }
     if (el.name === "a") return put(`${said(el)}: ${a.href}`, 2)
     if (/^(h[1-6]|p)$/.test(el.name)) return put(tidy(phrase(el)), 2)
     if (el.name === "li") return put(`- ${joined(el)}`)
