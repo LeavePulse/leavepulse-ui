@@ -215,6 +215,7 @@ test("seek: goes anywhere under the pointer, steps by keys, names the part, and 
 })
 
 test("seek: a jump from outside springs over while the value is there at once; a second one takes over on the way", async ({ page }) => {
+  await expect(page.getByTestId("seek")).toBeVisible()
   const seen = await page.evaluate(async () => {
     const el = document.querySelector("[data-testid=seek]")!
     const fill = el.querySelector<HTMLElement>("[data-part=fill]")!
