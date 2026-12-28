@@ -77,6 +77,19 @@ const mixRange = (from: Range, to: Range, t: number): Range => ({
   step: to.step,
 })
 
+/** An x label's width at its 10px size, on the generous side: what the labels are thinned by. */
+const labelWidth = (label: string) => label.length * 6.5
+
+/**
+ * The centre of an x label, moved in from the chart's edge as far as its text
+ * needs. The last point sits 12px from the edge, and a centred "10:40 PM" is
+ * wider than that on both sides: its end was cut off.
+ */
+export function keepInside(x: number, label: string, width: number): number {
+  const half = labelWidth(label) / 2
+  return width <= half * 2 ? width / 2 : Math.min(Math.max(x, half), width - half)
+}
+
 export function useChartScales<S extends NormalSeries & { id: string }>(props: Readonly<ChartScaleProps>, data: ChartScaleData<S>) {
   const { allSeries, visible, count, hasData, labels, width, banded, settle } = data
 
@@ -320,15 +333,15 @@ export function useChartScales<S extends NormalSeries & { id: string }>(props: R
   const xLabelStride = computed(() => {
     const w = plotWidth(box.value)
     if (w <= 0 || count.value === 0) return 1
-    const longest = Math.max(...labels.value.map((l) => l.length), 1)
-    return Math.max(1, Math.ceil((count.value * (longest * 6.5 + 16)) / w))
+    const longest = Math.max(...labels.value.map(labelWidth), 6.5)
+    return Math.max(1, Math.ceil((count.value * (longest + 16)) / w))
   })
 
   const xLabels = computed(() =>
     xLabelIndices(labels.value.length, xLabelStride.value).map((i) => ({
       label: labels.value[i],
       i,
-      x: xAt(i, count.value, box.value, banded.value),
+      x: keepInside(xAt(i, count.value, box.value, banded.value), labels.value[i] ?? "", width.value),
     })),
   )
 
