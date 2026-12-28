@@ -28,7 +28,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import FieldWrapper from "./FieldWrapper.vue"
 import LpIcon from "./LpIcon.vue"
 import LpCheckbox from "./LpCheckbox.vue"
-import { CHOICE_CARD, CHOICE_GRID, CHOICE_MARKER, choiceMarker, type ChoiceMarker, type LpOptionBase } from "./options"
+import { CHOICE_CARD, CHOICE_GRID, CHOICE_MARKER, FIRST_LINE, choiceMarker, type ChoiceMarker, type LpOptionBase } from "./options"
 
 export interface CheckboxGroupOption extends LpOptionBase<string> {
   label: string
@@ -125,6 +125,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
         :model-value="model.includes(opt.value)"
         :disabled="opt.disabled || field.disabled"
         :description="opt.description"
+        :ui="variant === 'cards' ? { control: FIRST_LINE.control } : undefined"
         :class="[ui.option, opt.disabled ? 'cursor-not-allowed text-muted' : '']"
         @update:model-value="(on: boolean) => toggle(opt.value, on)"
       >

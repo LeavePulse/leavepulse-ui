@@ -95,6 +95,13 @@ export function choiceMarker(marker: ChoiceMarker, index: number): string {
   return out
 }
 
+/* Beside a choice's words, each stands in the middle of their first line, whatever the size of the text. */
+export const FIRST_LINE = {
+  control: "mt-[calc((1lh-18px)/2)]",
+  icon: "mt-[calc((1lh-16px)/2)]",
+  marker: "-mt-0.5",
+}
+
 /* The marker's tile: filled with the brand when the option it sits in is checked. */
 export const CHOICE_MARKER =
   "grid h-6 min-w-6 shrink-0 place-items-center rounded-tile border border-line-strong px-1 text-xs font-semibold tabular-nums text-muted-strong transition-[background-color,border-color,color] duration-(--duration-fast) ease-(--ease-emphasized) motion-reduce:transition-none [label:has([data-state=checked])_&]:border-brand [label:has([data-state=checked])_&]:bg-brand [label:has([data-state=checked])_&]:text-ink-inverse"

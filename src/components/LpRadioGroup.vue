@@ -9,7 +9,7 @@ export type RadioGroupPart = "root" | "option" | "control" | "indicator" | "dot"
 </script>
 
 <script setup lang="ts">
-import { CHOICE_CARD, CHOICE_GRID, CHOICE_MARKER, badgeOf, choiceMarker, descriptionOf, type ChoiceMarker } from "./options"
+import { CHOICE_CARD, CHOICE_GRID, CHOICE_MARKER, FIRST_LINE, badgeOf, choiceMarker, descriptionOf, type ChoiceMarker } from "./options"
 import FieldWrapper from "./FieldWrapper.vue"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from "reka-ui"
@@ -124,6 +124,9 @@ const ui = useUi<RadioGroupPart>(
   () => props.ui,
 )
 
+/* Its parts hang from the top, beside the first line, rather than stand in the middle. */
+const topped = (opt: Parameters<typeof descriptionOf>[0]) => !!descriptionOf(opt) || props.variant === "cards"
+
 // A radio group stacks with a fixed gap; a dense settings list needs it smaller, and a horizontal layout needs it gone.
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
 
@@ -215,7 +218,7 @@ function onFocusin(event: FocusEvent) {
           variant === 'cards'
             ? CHOICE_CARD
             : '',
-          descriptionOf(opt) || variant === 'cards' ? 'items-start' : 'items-center',
+          topped(opt) ? 'items-start' : 'items-center',
           opt.disabled ? 'cursor-not-allowed text-muted' : field.disabled ? 'cursor-not-allowed' : 'cursor-pointer',
         ]"
       >
@@ -223,15 +226,15 @@ function onFocusin(event: FocusEvent) {
           :value="opt.value"
           :disabled="opt.disabled"
           :aria-describedby="descriptionOf(opt) ? `${uid}-${i}-desc` : undefined"
-          :class="[ui.control, descriptionOf(opt) ? 'mt-px' : '']"
+          :class="[ui.control, topped(opt) && FIRST_LINE.control]"
           data-part="control"
         >
           <RadioGroupIndicator :class="ui.indicator" data-part="indicator">
             <span :class="ui.dot" data-part="dot" />
           </RadioGroupIndicator>
         </RadioGroupItem>
-        <span v-if="marker" :class="[ui.marker, descriptionOf(opt) ? '-mt-0.5' : '']" data-part="marker">{{ choiceMarker(marker, i) }}</span>
-        <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="[ui.icon, descriptionOf(opt) ? 'mt-0.5' : '']" data-part="icon" />
+        <span v-if="marker" :class="[ui.marker, topped(opt) && FIRST_LINE.marker]" data-part="marker">{{ choiceMarker(marker, i) }}</span>
+        <LpIcon v-if="opt.icon" :name="opt.icon" :size="16" :class="[ui.icon, topped(opt) && FIRST_LINE.icon]" data-part="icon" />
         <span v-if="descriptionOf(opt) || opt.badge" :class="[ui.text, variant === 'cards' && 'flex-1']" data-part="text">
           <!-- The badge rides the label's line: beside it in a list, at the
                end of the card's header line in cards. -->

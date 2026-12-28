@@ -120,10 +120,6 @@ entry is deleted, not ticked: the commit says what changed.
   `LpObjectRowGroup`) has no accessible name and nothing warns. It should be
   named by the slot's text (aria-labelledby), or warn in development.
 
-- **`LpRadioGroup` cards at a larger text size.** With the root text at 1.3 the
-  circle stands a little above the line of its label. It should be centred on
-  the label's first line at any text size.
-
 ## Ideas
 
 - **A list of backup codes.** After two-factor is turned on every app draws the
