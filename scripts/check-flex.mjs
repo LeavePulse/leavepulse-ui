@@ -39,7 +39,7 @@ if (!components) problems.push("no component found in dist: run `vite build --co
 
 const MOMENT = /-(?:enter|leave|appear)(?:-|\b)|-move\b/
 /* Rules that stand over utilities on purpose, each marked "over utilities" in its source. */
-const OVER = new Set([".lp-cmd-dialog", ".lp-line-value > [data-lp-line-fact]"])
+const OVER = new Set([".lp-cmd-dialog", ".lp-line-value > [data-lp-line-fact]", ".lp-rich-doc .lp-attachment-ghost > *"])
 const outside = (node) =>
   node.type === "rule" ? (MOMENT.test(node.selector) || OVER.has(node.selector.replace(/\[data-v-\w+\]/g, "")) ? [] : [node.selector])
   : node.type !== "atrule" || /^(layer|property|font-face|.*keyframes)$/.test(node.name) ? []

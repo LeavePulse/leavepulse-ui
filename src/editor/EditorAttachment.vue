@@ -64,6 +64,7 @@ watch(
   pointer-events: none;
   vertical-align: -0.3em;
 }
+/* over utilities: the chip's own drop below the line is its ghost's here, and would be taken twice. */
 .lp-rich-doc .lp-attachment-ghost > * {
   vertical-align: top;
 }
