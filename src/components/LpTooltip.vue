@@ -72,6 +72,7 @@ import {
   type SpringState,
 } from "../composables/usePillTransition"
 import { PANEL_SURFACE, TOOLTIP_ANIM } from "./dropdown"
+import { useNudge } from "../composables/useNudge"
 import { useTouchHold } from "../composables/useTouchHold"
 import { prefersReducedMotion } from "../composables/easing"
 import { useOutsideGuard, usePortalTarget, useView, viewWindow } from "../composables/useView"
@@ -315,8 +316,9 @@ function release() {
   open.value = false
 }
 
+const nudged = useNudge(() => open.value, () => triggerEl.value)
 const onOpenChange = (next: boolean) => {
-  if (!next && heldOpen.value) return
+  if (!next && (heldOpen.value || nudged())) return
   // What reka wants, kept apart from what is currently allowed.
   wanted.value = next
   open.value = next && !props.disabled

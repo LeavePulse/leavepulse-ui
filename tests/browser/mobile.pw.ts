@@ -206,6 +206,23 @@ test.describe("touch hold", () => {
     await hold(page, page.getByRole("link", { name: "Hover card" }))
     await expect(page.getByText("Card body")).toBeVisible()
   })
+
+  test("a page that settles by a few pixels leaves an open hover card; one that scrolls takes it away", async ({ page }) => {
+    await page.goto("/tests/browser/?scenario=mobile")
+    await hold(page, page.getByRole("link", { name: "Hover card" }))
+    const card = page.getByText("Card body")
+    await expect(card).toBeVisible()
+    const scroll = (by: number) =>
+      page.evaluate(async (by) => {
+        scrollBy({ top: by, behavior: "instant" })
+        await new Promise(requestAnimationFrame)
+        await new Promise((done) => setTimeout(done, 250))
+      }, by)
+    await scroll(-6)
+    await expect(card).toBeVisible()
+    await scroll(-120)
+    await expect(card).toHaveCount(0)
+  })
 })
 
 test("a column filter shows its Only buttons on a touch screen, where there is no hover to reveal them", async ({ page }) => {

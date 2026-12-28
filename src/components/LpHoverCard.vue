@@ -55,6 +55,7 @@ import {
 } from "reka-ui"
 import { computed, mergeProps, ref, useAttrs, watch, type ComponentPublicInstance } from "vue"
 import { mergeClass } from "../composables/useMergedClass"
+import { useNudge } from "../composables/useNudge"
 import { useTouchHold } from "../composables/useTouchHold"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { isElement, useOutsideGuard, usePortalTarget } from "../composables/useView"
@@ -146,6 +147,12 @@ function quietFocus(event: FocusEvent) {
   if (isElement(target) && !target.matches(":focus-visible")) event.stopImmediatePropagation()
 }
 
+const trigger = ref<ComponentPublicInstance | null>(null)
+const nudged = useNudge(() => open.value, () => (isElement(trigger.value?.$el) ? (trigger.value.$el as HTMLElement) : null))
+function onOpenChange(next: boolean) {
+  if (next || !nudged()) open.value = next
+}
+
 const content = ref<ComponentPublicInstance | null>(null)
 const travel = useTravel({
   lane: "cards",
@@ -165,8 +172,9 @@ const triggerAttrs = computed(() => mergeProps(attrs, hold.handlers, { onFocusCa
 
 <template>
   <slot v-if="disabled" name="trigger" />
-  <HoverCardRoot v-else v-model:open="open" :open-delay="openDelay" :close-delay="closeDelay">
+  <HoverCardRoot v-else :open="open" @update:open="onOpenChange" :open-delay="openDelay" :close-delay="closeDelay">
     <HoverCardTrigger
+      ref="trigger"
       as-child
       v-bind="triggerAttrs"
       :class="touch === 'hold' ? '[-webkit-touch-callout:none]' : undefined"
