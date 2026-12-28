@@ -18,19 +18,31 @@ test("value pill: hidden at rest, rises on focus, trails the knob and leans into
   const track = (await root.boundingBox())!
   await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2)
   await page.mouse.down()
-  // A quick move right: the pill trails behind the knob and leans into it.
-  await page.mouse.move(knob.x + track.width * 0.6, knob.y + knob.height / 2, { steps: 2 })
-  const anchor = root.locator("[data-part=pill]").locator("..")
-  const { gap, lean } = await root.evaluate((el) => {
+  // A quick move right: the pill trails behind the knob and leans into it. The
+  // lean grows from nothing and dies away again, so the whole motion is watched
+  // rather than one moment of it, which could be its first frame.
+  await root.evaluate((el) => {
     const mid = (n: Element) => n.getBoundingClientRect().left + n.getBoundingClientRect().width / 2
+    const knob = el.querySelector("[role=slider]")!
     const a = el.querySelector("[data-part=pill]")!.parentElement as HTMLElement
-    return { gap: mid(el.querySelector("[role=slider]")!) - mid(a), lean: parseFloat(a.style.rotate) }
+    const most = { gap: 0, lean: 0 }
+    Object.assign(window, { most })
+    const frame = () => {
+      most.gap = Math.max(most.gap, mid(knob) - mid(a))
+      most.lean = Math.max(most.lean, parseFloat(a.style.rotate) || 0)
+      requestAnimationFrame(frame)
+    }
+    frame()
   })
+  await page.mouse.move(knob.x + track.width * 0.6, knob.y + knob.height / 2, { steps: 2 })
+  const most = () => page.evaluate(() => (window as unknown as { most: { gap: number; lean: number } }).most)
+  await expect.poll(async () => (await most()).lean).toBeGreaterThan(0.5)
+  const { gap, lean } = await most()
   expect(gap).toBeGreaterThan(4)
-  expect(lean).toBeGreaterThan(0.5)
-  expect(Math.abs(lean)).toBeLessThanOrEqual(7)
+  expect(lean).toBeLessThanOrEqual(7)
   await page.mouse.up()
   // It catches up and stands straight.
+  const anchor = pill.locator("..")
   await expect
     .poll(async () => {
       const p = await pill.evaluate((el) => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2)
