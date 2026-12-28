@@ -115,6 +115,11 @@ entry is deleted, not ticked: the commit says what changed.
 - **`LpLogViewer` shows all its tools or none.** `tools` should also say what
   stands in the bar and what goes under "More" (regular expression, streams).
 
+- **`LpObjectRow` with only a `#title` slot has no name.** When neither `label`
+  nor `title` is given, the pressable surface (a button, a link, or a radio in
+  `LpObjectRowGroup`) has no accessible name and nothing warns. It should be
+  named by the slot's text (aria-labelledby), or warn in development.
+
 ## Ideas
 
 - **A list of backup codes.** After two-factor is turned on every app draws the
