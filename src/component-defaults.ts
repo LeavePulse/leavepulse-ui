@@ -33,6 +33,7 @@ export interface ComponentDefaults {
   carousel?: Defaults<typeof import("./components/LpCarousel.vue").default>
   catalogItem?: Defaults<typeof import("./components/LpCatalogItem.vue").default>
   categoryBar?: Defaults<typeof import("./components/LpCategoryBar.vue").default>
+  chapterList?: Defaults<typeof import("./components/LpChapterList.vue").default>
   chart?: Defaults<typeof import("./components/LpChart.vue").default>
   chatComposer?: Defaults<typeof import("./components/LpChatComposer.vue").default>
   chatMessage?: Defaults<typeof import("./components/LpChatMessage.vue").default>
@@ -56,6 +57,7 @@ export interface ComponentDefaults {
   contextSwitcher?: Defaults<typeof import("./components/LpContextSwitcher.vue").default>
   copyButton?: Defaults<typeof import("./components/LpCopyButton.vue").default>
   countdown?: Defaults<typeof import("./components/LpCountdown.vue").default>
+  coverArt?: Defaults<typeof import("./components/LpCoverArt.vue").default>
   dataList?: Defaults<typeof import("./components/LpDataList.vue").default>
   datePicker?: Defaults<typeof import("./components/LpDatePicker.vue").default>
   dateRangePicker?: Defaults<typeof import("./components/LpDateRangePicker.vue").default>
@@ -111,6 +113,7 @@ export interface ComponentDefaults {
   localeSelect?: Defaults<typeof import("./components/LpLocaleSelect.vue").default>
   logInspector?: Defaults<typeof import("./components/LpLogInspector.vue").default>
   logViewer?: Defaults<typeof import("./components/LpLogViewer.vue").default>
+  lyrics?: Defaults<typeof import("./components/LpLyrics.vue").default>
   magnetic?: Defaults<typeof import("./components/LpMagnetic.vue").default>
   mapPicker?: Defaults<typeof import("./components/LpMapPicker.vue").default>
   markdown?: Defaults<typeof import("./components/LpMarkdown.vue").default>
@@ -124,6 +127,7 @@ export interface ComponentDefaults {
   morphCard?: Defaults<typeof import("./components/LpMorphCard.vue").default>
   notificationBell?: Defaults<typeof import("./components/LpNotificationBell.vue").default>
   notificationFeed?: Defaults<typeof import("./components/LpNotificationFeed.vue").default>
+  nowPlaying?: Defaults<typeof import("./components/LpNowPlaying.vue").default>
   numberField?: Defaults<typeof import("./components/LpNumberField.vue").default>
   numberFlow?: Defaults<typeof import("./components/LpNumberFlow.vue").default>
   objectRow?: Defaults<typeof import("./components/LpObjectRow.vue").default>
@@ -147,6 +151,11 @@ export interface ComponentDefaults {
   phoneInput?: Defaults<typeof import("./components/LpPhoneInput.vue").default>
   pie?: Defaults<typeof import("./components/LpPie.vue").default>
   pipeline?: Defaults<typeof import("./components/LpPipeline.vue").default>
+  playerBar?: Defaults<typeof import("./components/LpPlayerBar.vue").default>
+  playerButton?: Defaults<typeof import("./components/LpPlayerButton.vue").default>
+  playerControls?: Defaults<typeof import("./components/LpPlayerControls.vue").default>
+  playerSeek?: Defaults<typeof import("./components/LpPlayerSeek.vue").default>
+  playerVolume?: Defaults<typeof import("./components/LpPlayerVolume.vue").default>
   popover?: Defaults<typeof import("./components/LpPopover.vue").default>
   progress?: Defaults<typeof import("./components/LpProgress.vue").default>
   progressiveBlur?: Defaults<typeof import("./components/LpProgressiveBlur.vue").default>
@@ -235,6 +244,7 @@ export interface ComponentDefaults {
   tooltipProvider?: Defaults<typeof import("./components/LpTooltipProvider.vue").default>
   topologyCanvas?: Defaults<typeof import("./components/LpTopologyCanvas.vue").default>
   tour?: Defaults<typeof import("./components/LpTour.vue").default>
+  trackList?: Defaults<typeof import("./components/LpTrackList.vue").default>
   treeSelect?: Defaults<typeof import("./components/LpTreeSelect.vue").default>
   truncate?: Defaults<typeof import("./components/LpTruncate.vue").default>
   typewriter?: Defaults<typeof import("./components/LpTypewriter.vue").default>

@@ -7411,13 +7411,13 @@ Props:
 - menuTouch?: boolean = true — Whether a long press on touch opens that menu. Turn off where holding a row drags it, and the actions button has the same items.
 - menuTitle?: string — Heading of that menu; the title by default.
 - option?: string — This row's value in an LpObjectRowGroup: the row becomes one of the group's radios, picked by a press, Space or the arrow keys, and wears `selected` while it is the group's value. Outside a group it does nothing.
-- ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, skeleton (what stands in for the picture while loading: a tile for an icon, else a circle), body, title, sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row).
+- ui?: Partial<Record<ObjectRowPart, string>> — Classes for the parts: root, leading, skeleton (what stands in for the picture while loading: a tile for an icon, else a circle), chip (the icon's tile), body, title, text (the title's words), sub, content (the default slot's wrapping body), trailing, value, valueHint, actions, chevron (the arrow at the end), link (the surface that opens the row).
 
 Events: select []
 
 Slots: #default any; #leading any; #title any; #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, skeleton, body, title, text, meta, sub, content, trailing, value, valueHint, actions, chevron, link
+Parts (`ui` prop, lpConfig({ ui: { objectRow } }), [data-part]): root, leading, skeleton, chip, body, title, text, meta, sub, content, trailing, value, valueHint, actions, chevron, link
 
 Example (Object and person rows):
 ```vue
@@ -8302,7 +8302,7 @@ Events: select []
 
 Slots: #meta any; #sub any; #trailing any; #actions any
 
-Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, skeleton, body, title, text, meta, sub, content, trailing, value, valueHint, actions, chevron, link
+Parts (`ui` prop, lpConfig({ ui: { undefined } }), [data-part]): root, leading, skeleton, chip, body, title, text, meta, sub, content, trailing, value, valueHint, actions, chevron, link
 
 Example (Object and person rows):
 ```vue
