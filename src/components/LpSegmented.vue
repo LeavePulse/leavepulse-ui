@@ -425,7 +425,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :inline="!block"
       :buttons="false"
       :class="mergeClass(ui.strip, block ? 'flex-1' : '')"
-      :content-class="mergeClass('pointer-events-none -my-3 box-content h-full items-center gap-1 py-3 [--lp-strip-fade:2.5em]', jelly ? 'relative' : '')"
+      :content-class="mergeClass('pointer-events-none -mx-1 -my-3 box-content h-full items-center gap-1 px-1 py-3 [--lp-strip-fade:2.5em]', jelly ? 'relative' : '')"
       data-part="strip"
     >
     <!-- The jelly pill: one box for the row, its edges on two springs. -->
