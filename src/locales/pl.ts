@@ -610,6 +610,7 @@ export const pl: KitLabels = {
     hidden: "Ukryte",
     empty: "Nie ustawiono",
     hidesIn: "Ukryje się automatycznie",
+    loadFailed: "Nie udało się pobrać. Spróbuj ponownie",
   },
   uploadList: { list: "Przesyłane pliki", queued: "Oczekuje", progress: "{loaded} z {total}", chunks: "{done} z {total} części", resumed: "Wznowiono", retrying: "Ponowne łączenie…", done: "Przesłano", failed: "Niepowodzenie", canceled: "Anulowano", cancel: "Anuluj przesyłanie {name}", retry: "Ponów {name}", remove: "Usuń {name}" },
   taskList: { list: "Zadania", queued: "Oczekuje", running: "W toku…", done: "Gotowe", failed: "Nie udało się", canceled: "Anulowano", cancel: "Anuluj {name}", retry: "Ponów {name}", remove: "Usuń {name}", empty: "Nic nie trwa" },
@@ -825,6 +826,8 @@ export const pl: KitLabels = {
     down: "Nie działa",
     maintenance: "Konserwacja",
     starting: "Uruchamianie",
+    applying: "Wprowadzanie zmian",
+    "no-data": "Brak danych",
     unknown: "Nieznany",
   },
   table: {

@@ -58,6 +58,8 @@ const props = withDefaults(
     action?: string
     /** The button's icon. */
     actionIcon?: string
+    /** A second, quiet button before the action ("Not now"); it emits `dismiss`. */
+    dismiss?: string
     /** The action is under way: the button spins and does not repeat it. */
     busy?: boolean
     /** The finding is still being computed: lines pulse in place. */
@@ -80,6 +82,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   /** The button was pressed. */
   (e: "action"): void
+  /** The quiet second button was pressed. */
+  (e: "dismiss"): void
 }>()
 
 /** The details are unfolded (v-model:moreOpen). */
@@ -90,7 +94,7 @@ defineSlots<{
   /** The finding as markup (a figure in bold, a link). */
   title?: () => unknown
   detail?: () => unknown
-  /** Your own action(s) in place of the button. */
+  /** Your own action(s) in place of the buttons. */
   actions?: () => unknown
   /** A quiet control of your own beside the action, in place of the "Details" toggle: a copy button, a link. */
   secondary?: () => unknown
@@ -148,7 +152,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           </p>
         </template>
       </div>
-      <div v-if="$slots.actions || action || hasMore || $slots.secondary" :class="ui.actions" data-part="actions">
+      <div v-if="$slots.actions || action || dismiss || hasMore || $slots.secondary" :class="ui.actions" data-part="actions">
         <slot name="secondary">
           <LpButton
             v-if="hasMore"
@@ -166,6 +170,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           </LpButton>
         </slot>
         <slot name="actions">
+          <LpButton v-if="dismiss" variant="ghost" size="sm" :disabled="loading || busy" @click="emit('dismiss')">{{ dismiss }}</LpButton>
           <LpButton v-if="action" variant="soft" size="sm" :icon="actionIcon" :loading="busy" :disabled="loading" @click="emit('action')">{{ action }}</LpButton>
         </slot>
       </div>

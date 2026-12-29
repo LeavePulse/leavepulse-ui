@@ -12,6 +12,8 @@ export type StatusKind =
   | "down"
   | "maintenance"
   | "starting"
+  | "applying"
+  | "no-data"
   | "unknown"
 
 export interface StatusLook {
@@ -38,6 +40,8 @@ export const STATUS_LOOK: Record<StatusKind, StatusLook> = {
   down: { tone: "danger", pulse: true },
   maintenance: { tone: "brand", pulse: false },
   starting: { tone: "brand", pulse: true },
+  applying: { tone: "brand", pulse: true },
+  "no-data": { tone: "neutral", pulse: false },
   unknown: { tone: "neutral", pulse: false },
 }
 
@@ -51,5 +55,7 @@ export const STATUS_LABELS: StatusLabels = {
   down: "Down",
   maintenance: "Maintenance",
   starting: "Starting",
+  applying: "Applying",
+  "no-data": "No data",
   unknown: "Unknown",
 }

@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "DataList",
   description:
-    "Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeholder for empty values. `monoLabels` sets every label in monospace (config keys, env vars), an item's `monoLabel` over it.",
+    "Label and value pairs as a real description list: side by side when the list itself is wide enough, stacked when it is not (a container query), values that change roll, copy buttons on hover, a placeholder for empty values, an `icon` before a label and a quiet second line (`sub`) under a value. `monoLabels` sets every label in monospace (config keys, env vars), an item's `monoLabel` over it.",
   components: { LpDataList, LpSlider, LpSwitch, LpButton },
   state: () => {
     const state = reactive({
@@ -31,7 +31,7 @@ export default {
       :divided="divided"
       :items="[
         { label: 'Address', value: 'play.leavepulse.net:25565', mono: true, copyable: true },
-        { label: 'Region', value: 'Frankfurt (eu-central)' },
+        { label: 'Region', value: 'Frankfurt', sub: 'eu-central, 18 ms away', icon: 'lucide:map-pin' },
         { label: 'Players', value: online + ' / 40' },
         { label: 'Version', value: '1.21.4', mono: true, hint: 'Clients on older versions are refused.' },
         { label: 'Server id', value: 'srv_01HZX4Q8M2', mono: true, copyable: true },

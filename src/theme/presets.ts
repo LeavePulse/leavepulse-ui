@@ -224,7 +224,7 @@ export const nord: TokenSet = {
     surfaceSoft: "#434c5e",
     ink: "#eceff4",
     inkInverse: "#2e3440",
-    muted: "#9aa4b8",
+    muted: "#b8c0cf",
     mutedStrong: "#d8dee9",
     brand: "#88c0d0",
     brandHover: "#9bccd9",

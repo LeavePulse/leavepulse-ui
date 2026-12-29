@@ -924,6 +924,7 @@ export const uk: KitLabels = {
     hidden: "Приховано",
     empty: "Не задано",
     hidesIn: "Сховається автоматично",
+    loadFailed: "Не вдалося отримати. Спробуйте ще раз",
   },
   uploadList: { list: "Завантаження", queued: "Очікує", progress: "{loaded} з {total}", chunks: "{done} з {total} частин", resumed: "Продовжено", retrying: "Перепідключення…", done: "Завантажено", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати завантаження {name}", retry: "Повторити {name}", remove: "Прибрати {name}" },
   taskList: { list: "Завдання", queued: "Очікує", running: "Виконується…", done: "Готово", failed: "Не вдалося", canceled: "Скасовано", cancel: "Скасувати {name}", retry: "Повторити {name}", remove: "Прибрати {name}", empty: "Нічого не виконується" },
@@ -1138,6 +1139,8 @@ export const uk: KitLabels = {
     down: "Не працює",
     maintenance: "Обслуговування",
     starting: "Запускається",
+    applying: "Застосовується",
+    "no-data": "Немає даних",
     unknown: "Невідомо",
   },
   table: {

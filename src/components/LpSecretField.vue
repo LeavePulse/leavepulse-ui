@@ -8,6 +8,7 @@ export interface SecretFieldLabels extends Record<string, string> {
   hidden: string
   empty: string
   hidesIn: string
+  loadFailed: string
 }
 
 /** The secret field's parts, for its `ui` prop, `lpConfig({ ui: { secretField } })` and `[data-part]` CSS. */
@@ -62,6 +63,13 @@ const props = withDefaults(
   defineProps<{
     /** The secret, for the read-only display. */
     value?: string
+    /**
+     * Get the secret only when someone asks for it: called on reveal and on
+     * copy, in place of `value`. It is forgotten once hidden, so the page never
+     * holds a secret nobody is looking at, and the next reveal asks again.
+     * A rejection leaves the field hidden and says so. Display form only.
+     */
+    load?: () => Promise<string>
     /** The secret, for the `input` form (v-model). */
     modelValue?: string
     /** Editable field instead of a display. */
@@ -117,10 +125,17 @@ const emit = defineEmits<{
   (e: "copied", text: string): void
 }>()
 
+/* The secret asked for on demand, held only while it is on show. */
+const lazy = computed(() => !props.input && !!props.load)
+const fetched = ref<string>()
+const failed = ref(false)
+const asking = ref(false)
+let ask = 0
+
 /** Shown or hidden; bind it to drive the reveal from outside. */
 const revealedModel = defineModel<boolean>("revealed", { default: false })
 const revealed = computed({
-  get: () => props.revealable && revealedModel.value,
+  get: () => props.revealable && revealedModel.value && (!lazy.value || fetched.value !== undefined),
   set: (value: boolean) => { revealedModel.value = value },
 })
 
@@ -133,11 +148,39 @@ const text = useLabels<SecretFieldLabels>(
     hidden: "Hidden",
     empty: "Not set",
     hidesIn: "Hides automatically",
+    loadFailed: "Could not get it. Try again",
   },
   () => props.labels,
 )
 
-const secret = computed(() => (props.input ? props.modelValue : props.value) ?? "")
+const secret = computed(() => (props.input ? props.modelValue : lazy.value ? fetched.value : props.value) ?? "")
+/** There is something to show or copy, asked for already or not. */
+const has = computed(() => !!secret.value || (lazy.value && fetched.value === undefined))
+watch(
+  () => lazy.value && props.revealable && revealedModel.value,
+  async (on) => {
+    const mine = ++ask
+    asking.value = false
+    if (!on) {
+      fetched.value = undefined
+      return
+    }
+    failed.value = false
+    asking.value = true
+    try {
+      const got = await props.load!()
+      if (mine === ask) fetched.value = got
+    } catch {
+      if (mine !== ask) return
+      failed.value = true
+      revealedModel.value = false
+    } finally {
+      if (mine === ask) asking.value = false
+    }
+  },
+  { immediate: true },
+)
+const copyValue = computed(() => (lazy.value ? () => fetched.value ?? props.load!() : secret.value))
 const control = useFieldControl(() => ({ wrapped: false, disabled: props.disabled }))
 
 // Revealing decrypts the value into place, and a new value (a regenerated key)
@@ -197,17 +240,22 @@ watch(revealed, () => {
  * display form has no field: Show / Hide and Copy, as its buttons.
  */
 const shared = useMenuItems()
-function copySecret() {
-  shared.copyText(secret.value)
-  emit("copied", secret.value)
+async function copySecret() {
+  try {
+    const value = lazy.value ? (fetched.value ?? (await props.load!())) : secret.value
+    shared.copyText(value)
+    emit("copied", value)
+  } catch {
+    failed.value = true
+  }
 }
 const displayMenu = computed<ContextMenuItemDef[]>(() => {
   if (!props.menu) return []
   const own: ContextMenuItemDef[] = []
-  if (props.revealable && secret.value) {
-    own.push({ label: revealed.value ? text.value.hide : text.value.show, icon: revealed.value ? "lucide:eye-off" : "lucide:eye", disabled: control.value.disabled, onSelect: () => (revealed.value = !revealed.value) })
+  if (props.revealable && has.value) {
+    own.push({ label: revealed.value ? text.value.hide : text.value.show, icon: revealed.value ? "lucide:eye-off" : "lucide:eye", disabled: control.value.disabled || asking.value, onSelect: () => (revealed.value = !revealed.value) })
   }
-  if (props.copyable && secret.value) own.push({ ...shared.copyItem(secret.value), disabled: control.value.disabled, onSelect: copySecret })
+  if (props.copyable && has.value) own.push({ ...shared.copyItem(secret.value), disabled: control.value.disabled, onSelect: copySecret })
   return joinMenus(own, props.menuItems)
 })
 
@@ -319,8 +367,9 @@ suppressPaletteDiscovery()
             enter-from-class="opacity-0 blur-[4px]"
             leave-to-class="opacity-0 blur-[4px]"
           >
+            <span v-if="failed" key="failed" :class="ui.empty" role="alert" data-part="empty">{{ text.loadFailed }}</span>
             <span
-              v-if="!secret"
+              v-else-if="!has"
               key="empty"
               :class="ui.empty"
               data-part="empty"
@@ -331,25 +380,26 @@ suppressPaletteDiscovery()
             </span>
             <span v-else key="hidden" :class="ui.mask" data-part="mask" aria-hidden="true">{{ mask }}</span>
           </Transition>
-          <span v-if="secret && !revealed" class="sr-only">{{ text.hidden }}</span>
+          <span v-if="has && !revealed && !failed" class="sr-only">{{ text.hidden }}</span>
         </div>
       </LpShift>
 
       <div :class="[ui.actions, wrap ? 'self-start' : 'self-center']" data-part="actions">
         <RevealToggle
-          v-if="revealable && secret"
+          v-if="revealable && has"
           v-model="revealed"
           :icon-size="iconSize"
           :show-label="text.show"
           :hide-label="text.hide"
           :disabled="control.disabled"
+          :busy="asking"
           :controls="id"
           :class="ui.reveal"
           data-part="reveal"
         />
         <LpCopyButton
-          v-if="copyable && secret"
-          :value="secret"
+          v-if="copyable && has"
+          :value="copyValue"
           :size="copySize"
           :class="ui.copy"
           data-part="copy"

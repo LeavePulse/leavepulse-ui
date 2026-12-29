@@ -2,7 +2,7 @@
 export default { inheritAttrs: false }
 
 /** The data list's parts, for its `ui` prop, `lpConfig({ ui: { dataList } })` and `[data-part]` CSS. */
-export type DataListPart = "root" | "list" | "row" | "label" | "hint" | "value" | "text" | "empty" | "copy" | "unloaded"
+export type DataListPart = "root" | "list" | "row" | "icon" | "label" | "hint" | "value" | "text" | "sub" | "empty" | "copy" | "unloaded"
 
 export interface DataListItem {
   /** Stable key, used for slots (`#value-<key>`, `#label-<key>`) and list identity. Defaults to the label. */
@@ -10,6 +10,10 @@ export interface DataListItem {
   label: string
   /** The value. Empty (`null`, `undefined`, `""`) shows the placeholder. */
   value?: string | number | null
+  /** A second, quieter line under the value: since when, out of how much, whose. */
+  sub?: string
+  /** An icon before the label (Iconify name). */
+  icon?: string
   /** Offer a copy button for this value. */
   copyable?: boolean
   /** Monospace, for ids, addresses, hashes, versions. */
@@ -78,8 +82,8 @@ const props = withDefaults(
     labels?: Partial<DataListLabels>
     /**
      * Classes per part: root (the sized box), list (the <dl> grid), row, label
-     * (the <dt>), hint (its info button), value (the <dd>), text (the value's
-     * own text), empty (the placeholder), copy (the copy button), unloaded (a row
+     * (the <dt>), icon (the one before the label), hint (its info button), value (the <dd>), text (the value's
+     * own text), sub (the line under it), empty (the placeholder), copy (the copy button), unloaded (a row
      * not loaded yet, with `virtualTotal`).
      */
     ui?: UiOverrides<DataListPart>
@@ -213,9 +217,12 @@ const ui = useUi<DataListPart>(
     list: "grid",
     row: "group/row grid items-baseline",
     label: "flex min-w-0 items-center gap-1 text-muted [overflow-wrap:anywhere]",
+    // Holds an empty character beside the glyph: the row's baseline is the first item's, and it has to be the text's.
+    icon: "me-1 inline-flex shrink-0 items-center self-start",
     hint: "lp-tap grid size-4 shrink-0 place-items-center rounded-full text-muted/80 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
     value: "flex min-w-0 items-center gap-1.5 text-ink",
     text: "min-w-0 flex-1 [overflow-wrap:anywhere]",
+    sub: "mt-0.5 block font-sans text-xs text-muted",
     empty: "text-muted",
     unloaded: "pointer-events-none select-none",
     copy: "-my-1 size-6 shrink-0 opacity-0 transition-opacity duration-(--duration-fast) group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=copied]:opacity-100 [@media(hover:none)]:opacity-100",
@@ -290,6 +297,7 @@ const { host, tabindex, mark, ring } = useReadingMenu<{ item?: DataListItem; tex
           :style="labelWidth ? { minWidth: `${labelWidth}px` } : undefined"
           data-part="label"
         >
+          <span v-if="item.icon" :class="ui.icon" aria-hidden="true" data-part="icon">&#8203;<LpIcon :name="item.icon" :size="size === 'sm' ? 13 : 15" /></span>
           <slot :name="`label-${keyOf(item)}`" :item="item">
             <slot name="label" :item="item">{{ item.label }}</slot>
           </slot>
@@ -315,6 +323,7 @@ const { host, tabindex, mark, ring } = useReadingMenu<{ item?: DataListItem; tex
             <span v-else-if="isEmpty(item.value)" :class="ui.empty" data-part="empty">{{ text.empty }}</span>
             <LpRollingText v-else-if="rolls(item.value)" :value="item.value!" align="start" wrap />
             <template v-else>{{ item.value }}</template>
+            <span v-if="item.sub" :class="ui.sub" data-part="sub">{{ item.sub }}</span>
           </span>
           <!-- Quiet until the row is hovered or focused; always there on touch,
                where nothing hovers. -->

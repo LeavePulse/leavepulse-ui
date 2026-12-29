@@ -198,3 +198,8 @@ describe("the brand as the colour of words", () => {
     expect(themeEntries(presets.dark)).toContainEqual(["--lp-brand-ink", "0%"])
   })
 })
+
+test("the quiet words of nord read on every surface", () => {
+  const { surface, surfaceRaised, surfaceSoft, muted } = nord.colors
+  for (const ground of [surface, surfaceRaised, surfaceSoft]) expect(contrast(parseColor(ground)!, parseColor(muted)!)).toBeGreaterThanOrEqual(4.5)
+})

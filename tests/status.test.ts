@@ -171,7 +171,7 @@ describe("STATUS_LOOK pulses", () => {
   test("only states in motion or in trouble keep pulsing; online pulses on arrival only", async () => {
     const { STATUS_LOOK } = await import("../src/components/status")
     const pulsing = Object.entries(STATUS_LOOK).filter(([, look]) => look.pulse).map(([name]) => name).sort()
-    expect(pulsing).toEqual(["down", "starting"])
+    expect(pulsing).toEqual(["applying", "down", "starting"])
     expect(STATUS_LOOK.online.pulse).toBe(false)
     expect(STATUS_LOOK.online.arrive).toBe(3)
   })

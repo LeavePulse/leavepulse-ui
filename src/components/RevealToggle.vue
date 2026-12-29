@@ -18,6 +18,8 @@ defineProps<{
   showLabel: string
   hideLabel: string
   disabled?: boolean
+  /** The value is on its way. */
+  busy?: boolean
   /** Id of the element whose content this reveals. */
   controls?: string
 }>()
@@ -38,6 +40,7 @@ const revealed = defineModel<boolean>({ default: false })
       class="text-muted hover:text-ink"
       v-bind="$attrs"
       :disabled="disabled"
+      :loading="busy"
       :aria-pressed="revealed"
       :aria-controls="controls"
       @click="revealed = !revealed"

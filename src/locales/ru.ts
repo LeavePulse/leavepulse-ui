@@ -611,6 +611,7 @@ export const ru: KitLabels = {
     hidden: "Скрыто",
     empty: "Не задано",
     hidesIn: "Скроется автоматически",
+    loadFailed: "Не удалось получить. Попробуйте ещё раз",
   },
   uploadList: { list: "Загрузки", queued: "В очереди", progress: "{loaded} из {total}", chunks: "{done} из {total} частей", resumed: "Продолжено", retrying: "Переподключение…", done: "Загружено", failed: "Не удалось", canceled: "Отменено", cancel: "Отменить загрузку {name}", retry: "Повторить {name}", remove: "Убрать {name}" },
   taskList: { list: "Задачи", queued: "Ждёт", running: "Выполняется…", done: "Готово", failed: "Не получилось", canceled: "Отменено", cancel: "Отменить {name}", retry: "Повторить {name}", remove: "Убрать {name}", empty: "Ничего не выполняется" },
@@ -826,6 +827,8 @@ export const ru: KitLabels = {
     down: "Не работает",
     maintenance: "Обслуживание",
     starting: "Запускается",
+    applying: "Применяется",
+    "no-data": "Нет данных",
     unknown: "Неизвестно",
   },
   table: {

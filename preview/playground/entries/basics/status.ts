@@ -5,14 +5,14 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Status",
   description:
-    "What state something is in, as a light and a word: online, offline, degraded, down, maintenance, starting, unknown.\n\n- The caller passes the state; tone, pulse and wording follow, so every status in an app agrees.\n- `starting` and `down` pulse (in phase across the page), steady ones stay still; arriving at `online` gives three pulses, then the light rests. A change crossfades the light and rolls the word.\n- `variant=\"pill\"` for a header chip, `hide-label` for a dense column (the word stays for screen readers and on hover), `announce` for the one status the user is waiting on.",
+    "What state something is in, as a light and a word: online, offline, degraded, down, maintenance, starting, applying, unknown, no data.\n\n- The caller passes the state; tone, pulse and wording follow, so every status in an app agrees.\n- `starting` and `down` pulse (in phase across the page), steady ones stay still; arriving at `online` gives three pulses, then the light rests. A change crossfades the light and rolls the word.\n- `variant=\"pill\"` for a header chip, `hide-label` for a dense column (the word stays for screen readers and on hover), `announce` for the one status the user is waiting on.",
   components: { LpStatus, LpSegmented },
   state: () => reactive({ state: "starting" }),
   template: `<div class="flex flex-col gap-6">
   <LpSegmented
     v-model="state"
     size="sm"
-    :options="['online', 'starting', 'degraded', 'down', 'maintenance', 'offline', 'unknown'].map((value) => ({ value, label: value }))"
+    :options="['online', 'starting', 'degraded', 'down', 'maintenance', 'offline', 'applying', 'unknown', 'no-data'].map((value) => ({ value, label: value }))"
   />
   <div class="flex flex-wrap items-center gap-6">
     <LpStatus :state="state" announce />

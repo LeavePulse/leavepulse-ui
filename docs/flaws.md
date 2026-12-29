@@ -45,25 +45,19 @@ entry is deleted, not ticked: the commit says what changed.
   Its content is hidden, but the frame is still there with its own name. A live
   region (`aria-live`) inside it is the likely reason: whatever hides the rest
   spares it and with it the frame around it. Not verified.
-- **LpInsight has one action by prop.** A second button ("Not now") means the
-  `secondary` or `actions` slot and an LpButton sized by hand.
-- **LpDataList draws a value as one line of text.** A second line under it, or a
-  bar for a share, takes a `value` slot and the app's own layout.
-- **LpStatus has no "applying" and no "no data".** Apps make them of `starting`
-  and `unknown` with a label of their own.
+- **LpDataList has no bar for a share.** It takes a `value` slot and the app's
+  own layout.
 - **LpChart keeps the screen's width on paper.** It does not measure itself again
   for the sheet, so a chart wider than the paper is cut and a narrow one leaves
   the rest empty. Seen in a mockup of a printed page.
 - **LpPage lays blocks over each other in print.** Seen in a mockup of a printed
   page; the cause is not found yet.
-- **LpDataList has no icon on an item.** A `label-<key>` slot per row does it by
-  hand. The same goes for a plain list with a heading over it: there is no
-  component between LpDataList and LpResultList.
+- **Nothing between LpDataList and LpResultList:** a plain list with a heading
+  over it is drawn by hand.
 - **No numbered steps without a state.** LpStepper always has a current step. "How
   it works, 1 2 3" on a site is drawn by hand.
 - `related` is filled on five preview pages only; the rest leave the reader
   without a way to the neighbours.
-- `nord`: `muted` on `surfaceSoft` reads 3.4:1, on `surfaceRaised` 4.0:1.
 - `LpToaster` at the bottom keeps clear of a player (`composables/foot.ts`) but
   not of a bottom navigation without one; that would move toasts in every app.
 - `mobile.pw.ts`, "small controls answer a thumb", Chromium: the page once drew
@@ -103,8 +97,3 @@ entry is deleted, not ticked: the commit says what changed.
   on a phone a row of Esc, Tab, Ctrl and arrows above the keyboard and no
   autocorrect; connecting, lost, retry and read-only; output reachable for a
   screen reader. Look at an existing engine before writing one.
-- **`LpSecretField` cannot fetch its value when it is revealed.** It needs the
-  secret up front, so a page that asks the server for a password only on
-  request has to put its own button into the `actions` slot. Wanted: an async
-  source called on reveal and on copy, with the waiting and failed states and
-  a way to forget the value when it is hidden again.

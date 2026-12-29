@@ -607,6 +607,7 @@ export const es: KitLabels = {
     hidden: "Oculto",
     empty: "Sin definir",
     hidesIn: "Se ocultará automáticamente",
+    loadFailed: "No se pudo obtener. Inténtalo de nuevo",
   },
   uploadList: { list: "Subidas", queued: "En espera", progress: "{loaded} de {total}", chunks: "{done} de {total} fragmentos", resumed: "Reanudada", retrying: "Reconectando…", done: "Subido", failed: "Error", canceled: "Cancelado", cancel: "Cancelar la subida de {name}", retry: "Reintentar {name}", remove: "Quitar {name}" },
   taskList: { list: "Tareas", queued: "En espera", running: "En curso…", done: "Hecho", failed: "Falló", canceled: "Cancelada", cancel: "Cancelar {name}", retry: "Reintentar {name}", remove: "Quitar {name}", empty: "No hay nada en curso" },
@@ -822,6 +823,8 @@ export const es: KitLabels = {
     down: "Caído",
     maintenance: "Mantenimiento",
     starting: "Iniciando",
+    applying: "Aplicando",
+    "no-data": "Sin datos",
     unknown: "Desconocido",
   },
   table: {

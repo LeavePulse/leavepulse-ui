@@ -63,3 +63,43 @@ test("a sidebar item says its state by a light and in words", async ({ page }) =
   await expect(side.getByRole("button", { name: /Forum.*Crashed/ })).toBeVisible()
   await expect(side.getByRole("button", { name: /Shop.*Online/ }).locator("[data-part=status]")).toBeVisible()
 })
+
+test("a secret asked for on demand: a refusal says so, a reveal shows it, hiding forgets it", async ({ page }) => {
+  const field = page.locator(".secret")
+  const asked = page.getByTestId("asked")
+  await expect(field.locator("[data-part=mask]")).toBeVisible()
+  await expect(asked).toHaveText("0")
+  await field.getByRole("button", { name: "Show" }).click()
+  await expect(field.getByRole("alert")).toHaveText("Could not get it. Try again")
+  await field.getByRole("button", { name: "Show" }).click()
+  await expect(field.locator("[data-part=text]")).toContainText("s3cr3t-value")
+  await expect(asked).toHaveText("2")
+  await field.getByRole("button", { name: "Hide" }).click()
+  await expect(field.locator("[data-part=mask]")).toBeVisible()
+  await expect(field).not.toContainText("s3cr3t-value")
+  await field.getByRole("button", { name: "Show" }).click()
+  await expect(asked).toHaveText("3")
+})
+
+test("a fact has an icon and a second line, an insight a quiet second button", async ({ page }) => {
+  const facts = page.getByTestId("facts")
+  await expect(facts.locator("[data-part=sub]")).toHaveText("of 80 GB")
+  await expect(facts.locator("dt [data-part=icon]")).toBeVisible()
+  // The label and the value stand on one line, icon or not.
+  const drift = await facts.evaluate((el) => {
+    const top = (selector: string, words: string) => {
+      const walker = document.createTreeWalker(el.querySelector(selector)!, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        if (!walker.currentNode.textContent?.includes(words)) continue
+        const range = document.createRange()
+        range.selectNodeContents(walker.currentNode)
+        return range.getBoundingClientRect().top
+      }
+      return Number.NaN
+    }
+    return Math.abs(top("dt", "Disk") - top("dd [data-part=text]", "40"))
+  })
+  expect(drift).toBeLessThan(1)
+  await page.getByTestId("insight").getByRole("button", { name: "Not now" }).click()
+  await expect(page.getByTestId("pressed")).toHaveText("dismiss")
+})
