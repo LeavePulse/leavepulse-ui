@@ -20,7 +20,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpButtonGroup: Buttons joined into one control. Inner corners square off, neighbours share one border line, and the hovered or focused one rises so its ring is whole. `orientation="vertical"` stacks them; it is a gr
 - LpCard: Surface container in raised, flat or ghost.
 - LpChecklist: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps.
-- LpCodeBlock: Code with lightweight, theme-aware highlighting (zero-dep tokenizer; ts/js/json/bash/python/rust/yaml/toml/properties). Line numbers, wrap, copy, language label. locked=true is read-only; lockToggle a
+- LpCodeBlock: Code with lightweight, theme-aware highlighting (zero-dep tokenizer; ts, js, json, bash, python, rust, yaml, toml, properties). Line numbers, wrap, copy, language label. locked=true is read-only; lock
 - LpCopyButton: The kit's one copy button: the two pages of its icon slide together and fold away as a tick draws itself in, and come apart again after; the tip says Copy then Copied, and a refused clipboard is a sta
 - LpDeviceFrame: A screenshot or a live view in a device's frame, for landing pages and docs: `browser` (with `url` in its address bar), `phone`, or a desktop `window` (with `title`). The frame uses the theme's tokens
 - LpDivider: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 
@@ -45,7 +45,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpSkeletonMorph: The skeleton turns into the content instead of being swapped for it: the placeholder blurs away where it stood, the content sharpens in over it, and the box grows or shrinks to the content's height in
 - LpSlideConfirm: Slide to confirm: the knob has to be carried the length of the track before anything happens, for an action a click undersells (wipe a server, send a payout). Let go early and it slides back; a tap nu
 - LpSplitPane: Two panes with a divider dragged between them: a list and its detail, code and its preview. Nest one in a pane for three.
-- LpStatus: What state something is in, as a light and a word: online, offline, degraded, down, maintenance, starting, unknown.
+- LpStatus: What state something is in, as a light and a word: online, offline, degraded, down, maintenance, starting, applying, unknown, no data.
 - LpTerminal: A terminal that plays a short script: "install in one command" on a landing page, an onboarding demo, a console tab's empty state.
 - LpTooltip: Themed replacement for the native `title` attribute, which the OS draws (so it looks different on every platform), delays about a second, cannot wrap, and is read inconsistently by screen readers.
 - LpTruncate: Cuts text with an ellipsis (one line or several) and shows the whole of it in a tip only when something was actually cut, measured as the box resizes. Middle mode keeps both ends of ids, paths and has
@@ -252,14 +252,12 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpContextSwitcher: Which of an app's contexts the rail is showing — a server, a workspace, a machine, a part of the product — and the menu to change it. Every app used to draw this into the rail's header slot itself, ea
 - LpDatePicker: Date field + calendar popover. The model is an ISO date string ("YYYY-MM-DD", v-model), same as LpCalendar (which it embeds). The trigger shows a formatted date; picking a day fills the field and clos
 - LpFieldNotice: The floating note from useFieldNotice: anchored under the nearest `relative` box, over whatever sits below it (usually the hint), so it never moves the layout. It slides in, slides out, and nudges sid
-- LpFileTreeNode: One row of LpFileTree plus its recursively rendered children. Split out so the tree can recurse without LpFileTree importing itself, and so the row's indent/expand/selection logic lives in one place. 
 - LpFrame: A window of its own inside the page, as LpThemeProvider is a theme of its own: what is rendered in it behaves as if it were the whole screen. It is an iframe the slot is teleported into, so the conten
 - LpHintExample: A sample of something that is absent right now, for the tour and "what changed" to point at: nobody left the server, no flag to show. Works like LpSkeleton: the app puts its own markup inside (the rea
 - LpIcon: Icon — wrapper over @iconify/vue. Names follow iconify convention (e.g. "lucide:check"), matching the frontend's icon usage. lucide is bundled offline (see icons.ts) so it works without network — impo
 - LpInfraNode: 
 - LpInspector: The panel beside a table, graph or canvas that shows the selected thing and lets it be edited: one place and one shape for "what is this, and change it".
 - LpKeys: A key combination drawn as keycaps: "Ctrl+K" is two caps, "G I" is G then I. Written the way LpShortcutsDialog reads combos, and drawn the same way, so a hint in a palette preview, a tooltip or a menu
-- LpLaneNode: 
 - LpLink: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 
 - LpLocaleSelect: The language picker: each language named in itself ("Deutsch", "Русский"), the kit's packs by default. The app applies the choice (its own i18n and the kit's labels through lpConfig or LpApp's config)
 - LpLogInspector: One log entry read closely: a structured payload as a tree, a stack trace with its frames set apart from the error above them. LpLogViewer shows it under the stream for the selected line (`inspector`)
@@ -287,13 +285,9 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpSidebarAccount: Who is signed in, at the foot of the sidebar, and the menu that goes with it: the avatar (or initials), the name and a line under it (a plan, "until 12 May", an email), opening a menu of the app's own
 - LpSidebarCard: A compact block in the sidebar for what the whole app is about right now: a connection and its server, the plan and its limit, the project being edited. An icon (with a status light on its corner), a 
 - LpSidebarMeta: The small print at the foot of a sidebar: the version, "Update ready" while a new build waits, and a way to help. For an app without accounts, or under LpSidebarAccount for one that wants the version 
-- LpSidebarNav: Inner body of LpSidebar: the section/item list plus the loading skeleton and the sliding active pill. Split out so LpSidebar can render the exact same nav in two shells — the static desktop rail and t
-- LpSidebarRow: One row of LpSidebarNav: the link or button, its active pill, icon, label, count and keys, its right-click menu and the card beside it. A page, a page under another and a pinned page are drawn by this
 - LpSoundToggle: The person's switch for interface sounds, for a header or a settings page: a speaker that turns sound on and off, and beside it a chevron that opens the rest (the volume, and which pack, each with a p
 - LpSplitButton: The usual action, with its variants a click away: "Start ▾" (start, safe mode, with the console open), "Backup ▾", "Deploy ▾".
 - LpStepMark: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.
-- LpTabFace: What a tab shows: its icon with a dot or a count on the corner, its label, and a trailing dot or count where there is no icon to carry them. Shared by LpTabs and LpBottomNav, so a section tab and a pa
-- LpTableFilter: The value filter of one LpTable column, opened from the funnel in its header. Built for columns with many values: a search narrows the LIST without touching what is ticked, "Only" next to a value show
 - LpTaskBadge: Background work, from anywhere in the app: a small button in the header with a spinner and how many tasks are going, and the tasks themselves in a popover (LpTaskList). It reads a task store (the shar
 - LpThemeProvider: Applies a theme to a subtree instead of the whole page: a dark sidebar in a light app, a live preview of a theme being edited, an embedded widget that keeps its own look. Every token is declared on th
 - LpThemeStudio: Theme picker wired to the token engine, with swatch, icon and pill triggers, a circular-reveal transition on change, and the choice persisted across reloads.
@@ -301,7 +295,6 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpToaster: Mount once near the app root. Renders the shared toast queue on the top z-layer (--z-toast) — above modals on purpose. Minimalist look: icon + text + a countdown progress bar. Colors come from tokens,
 - LpTooltipProvider: Shared timing for every LpTooltip below it: once one tip is showing, moving to the next opens it without waiting the delay again. Mount once near the app root; tooltips outside any provider keep worki
 - LpTopologyCanvas: A declarative infra topology graph on Vue Flow (the engine n8n and NetBird use), themed with kit tokens. Pan/zoom, draggable nodes, bezier edges, dot-grid background, minimap, controls. Data-driven: t
-- LpWaypointEdge: 
 - LpWindow: A floating panel over the page that the page keeps working under: a log tail beside a dashboard, a console, a reference next to a form. Move it by its title bar, resize it by its edges, drop it on a s
 - LpWorkspaceSwitcher: The menu for useWorkspaces: which layout is showing, the others, and making, copying, renaming and deleting them.
 

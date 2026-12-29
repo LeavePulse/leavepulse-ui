@@ -1472,12 +1472,20 @@
    {
     "name": "alt",
     "type": "string | undefined",
-    "required": false
+    "required": false,
+    "description": "What the picture is of, for a screen reader. An empty string where the name stands right beside it."
+   },
+   {
+    "name": "name",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Whose avatar it is: the initials and the identicon come from it. It is\nalso the `alt`, unless that is given (`alt=\"\"` beside the written name)."
    },
    {
     "name": "fallback",
     "type": "string | undefined",
-    "required": false
+    "required": false,
+    "description": "Letters of the app's own in place of the initials."
    },
    {
     "name": "icon",
@@ -6059,7 +6067,7 @@
     "name": "ui",
     "type": "Partial<Record<DataListPart, string>> | undefined",
     "required": false,
-    "description": "Classes per part: root (the sized box), list (the <dl> grid), row, label\n(the <dt>), hint (its info button), value (the <dd>), text (the value's\nown text), empty (the placeholder), copy (the copy button), unloaded (a row\nnot loaded yet, with `virtualTotal`)."
+    "description": "Classes per part: root (the sized box), list (the <dl> grid), row, label\n(the <dt>), icon (the one before the label), hint (its info button), value (the <dd>), text (the value's\nown text), sub (the line under it), empty (the placeholder), copy (the copy button), unloaded (a row\nnot loaded yet, with `virtualTotal`)."
    },
    {
     "name": "menu",
@@ -6125,10 +6133,12 @@
     "root",
     "list",
     "row",
+    "icon",
     "label",
     "hint",
     "value",
     "text",
+    "sub",
     "empty",
     "copy",
     "unloaded"
@@ -10549,6 +10559,12 @@
     "description": "The button's icon."
    },
    {
+    "name": "dismiss",
+    "type": "string | undefined",
+    "required": false,
+    "description": "A second, quiet button before the action (\"Not now\"); it emits `dismiss`."
+   },
+   {
     "name": "busy",
     "type": "boolean | undefined",
     "required": false,
@@ -10601,6 +10617,10 @@
   ],
   "events": [
    {
+    "name": "dismiss",
+    "type": "[]"
+   },
+   {
     "name": "action",
     "type": "[]"
    },
@@ -10622,7 +10642,7 @@
    {
     "name": "actions",
     "type": "any",
-    "description": "Your own action(s) in place of the button."
+    "description": "Your own action(s) in place of the buttons."
    },
    {
     "name": "secondary",
@@ -11855,9 +11875,9 @@
    },
    {
     "name": "tools",
-    "type": "boolean | undefined",
+    "type": "boolean | LogTools | undefined",
     "required": false,
-    "description": "Adds to the toolbar what reading a busy stream calls for: a regular\nexpression toggle, source chips, folding repeats, and copy and download\nof the selection. Each is also its own model or prop."
+    "description": "Adds to the toolbar what reading a busy stream calls for: a regular\nexpression toggle, source chips, folding repeats, and copy and download\nof the selection. Each is also its own model or prop. `true` puts them all\nin the bar; `{ bar: ['copy'], more: ['regex', 'group'] }` says which stand\nthere, in that order, and which wait under \"More\"."
    },
    {
     "name": "timeRange",
@@ -17346,6 +17366,13 @@
     "description": "Hide the legend under a stacked bar, for a compact row where the tooltip of the page says enough."
    },
    {
+    "name": "hideFooter",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "false",
+    "description": "Leave out the line saying what is left, where the reading above the bar says enough. It is still spoken."
+   },
+   {
     "name": "animateOnMount",
     "type": "boolean | undefined",
     "required": false,
@@ -19195,6 +19222,12 @@
     "description": "The secret, for the read-only display."
    },
    {
+    "name": "load",
+    "type": "(() => Promise<string>) | undefined",
+    "required": false,
+    "description": "Get the secret only when someone asks for it: called on reveal and on\ncopy, in place of `value`. It is forgotten once hidden, so the page never\nholds a secret nobody is looking at, and the next reveal asks again.\nA rejection leaves the field hidden and says so. Display form only."
+   },
+   {
     "name": "modelValue",
     "type": "string | undefined",
     "required": false,
@@ -19385,15 +19418,17 @@
    },
    {
     "name": "level",
-    "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | \"eyebrow\" | undefined",
+    "type": "\"md\" | \"sm\" | \"lg\" | \"xl\" | \"2xl\" | \"3xl\" | \"eyebrow\" | undefined",
     "required": false,
     "default": "\"md\"",
-    "description": "Visual size. Independent of `as`, see the note above. `eyebrow` is the\nsmall capitals label over a group (12px, 0.08em tracking, a 14px icon):\nLpStatGroup's heading, a list's group name, a settings group.",
+    "description": "Visual size. Independent of `as`, see the note above. `2xl` and `3xl`\nare for the sections of a site rather than of a panel. `eyebrow` is the\nsmall capitals label over a group (12px, 0.08em tracking, a 14px icon):\nLpStatGroup's heading, a list's group name, a settings group.",
     "choices": [
      "md",
      "sm",
      "lg",
      "xl",
+     "2xl",
+     "3xl",
      "eyebrow"
     ]
    },
@@ -20383,7 +20418,7 @@
     "name": "duration",
     "type": "number | undefined",
     "required": false,
-    "description": "Tween length in ms. Defaults to the kit's `--duration-fast`."
+    "description": "Tween length in ms. By default it follows the way to go: 160ms for a small change, up to 360ms for a big one."
    },
    {
     "name": "disabled",
@@ -21435,7 +21470,7 @@
     "name": "ui",
     "type": "Partial<Record<SidebarRowPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the row's parts: root (the box holding the row and its\ntoggle), row (the link or button), pill (the active marker), progress\n(the busy bar), icon, label, keys (the shortcut shown on hover), badge\n(the count), toggle (the expand chevron), card (the hover card's\ncontent), cardHeader (its title line), cardItem (a page listed in it)."
+    "description": "Classes for the row's parts: root (the box holding the row and its\ntoggle), row (the link or button), pill (the active marker), progress\n(the busy bar), icon, status (the light on its corner), label, keys (the shortcut shown on hover), badge\n(the count), toggle (the expand chevron), card (the hover card's\ncontent), cardHeader (its title line), cardItem (a page listed in it)."
    }
   ],
   "events": [
@@ -21466,6 +21501,7 @@
     "pill",
     "progress",
     "icon",
+    "status",
     "label",
     "keys",
     "badge",

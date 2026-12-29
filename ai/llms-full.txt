@@ -684,8 +684,9 @@ Section: Basics
 
 Props:
 - src?: string
-- alt?: string
-- fallback?: string
+- alt?: string — What the picture is of, for a screen reader. An empty string where the name stands right beside it.
+- name?: string — Whose avatar it is: the initials and the identicon come from it. It is also the `alt`, unless that is given (`alt=""` beside the written name).
+- fallback?: string — Letters of the app's own in place of the initials.
 - icon?: string — An icon shown while there is no picture, instead of initials. For things that have no name worth abbreviating (a world, a mod, a file), where two letters read as noise. `fallback` text still wins when both are given.
 - identicon?: string | boolean — Draw an identicon while there is no picture, instead of initials: a pattern and colour derived from a string, so accounts that never set an avatar still look different from each other. `true` derives it from `alt`; a string is the seed itself (an id outlives a rename). `fallback` text and `icon` still win when given.
 - size?: "md" | "sm" | "lg" | "xl" | "xs" = "md"
@@ -709,6 +710,7 @@ Example (Avatar):
   <LpAvatar size="md" :src="avatarSample" alt="THEROER" shape="square" />
   <!-- No src: the initials carry it. -->
   <LpAvatar size="md" fallback="LP" />
+  <LpAvatar size="md" name="Ada Lovelace" />
   <LpAvatar size="md" icon="lucide:globe" shape="soft" />
   <LpAvatar size="lg" alt="System Admin" :menu-items="accountMenu" menu-subtitle="admin@leavepulse.io" />
   <LpAvatar size="lg" :src="avatarSample" alt="THEROER" :menu-items="lateMenu" @mouseenter="loadMenu" />
@@ -1345,7 +1347,7 @@ Example (Card):
 ```vue
 <div class="flex flex-col gap-3">
   <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
-  <div class="grid w-full grid-cols-3 gap-3">
+  <div class="grid w-full gap-3 sm:grid-cols-3">
     <LpCard :loading="loading">Raised</LpCard>
     <LpCard variant="flat" :loading="loading">
       Flat
@@ -1353,12 +1355,12 @@ Example (Card):
     </LpCard>
     <LpCard variant="flat" interactive :menu-items="cardMenu" menu-title="Project card" menu-subtitle="ger-01-p">Right-click me</LpCard>
   </div>
-  <div class="grid w-full grid-cols-3 gap-3">
+  <div class="grid w-full gap-3 sm:grid-cols-3">
     <LpCard accent="#5865F2">accent="#5865F2"</LpCard>
     <LpCard accent="var(--color-action)">accent="var(--color-action)"</LpCard>
     <LpCard accent="#eb459e" accent-width="6px" interactive>accent-width="6px"</LpCard>
   </div>
-  <div class="grid w-full grid-cols-3 gap-3">
+  <div class="grid w-full gap-3 sm:grid-cols-3">
     <LpCard label="Summer poster" @select="opened++">
       <p class="text-sm font-semibold">Summer poster</p>
       <p class="mb-3 text-xs text-muted">Opened {{ opened }} times</p>
@@ -1997,7 +1999,7 @@ Example (Switch · Checkbox · Radio):
 ```vue
 <div class="flex flex-col gap-6">
   <div class="flex flex-wrap items-start gap-8">
-    <LpSwitch v-model="on" />
+    <LpSwitch v-model="on" aria-label="Notifications" />
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
@@ -2626,7 +2628,7 @@ Example (Defaults for a section):
 ```vue
 <div class="flex w-full max-w-lg flex-col gap-4">
   <div class="flex flex-wrap items-center gap-4">
-    <LpSegmented v-model="size" size="sm" :options="['xs', 'sm', 'md', 'lg']" aria-label="Row size" />
+    <LpSegmented v-model="size" size="sm" :options="['xs', 'sm', 'md', 'lg'].map((value) => ({ value, label: value }))" aria-label="Row size" />
     <LpSwitch v-model="wrap" label="Wrap" />
     <LpSwitch v-model="narrow" label="Narrow" />
   </div>
@@ -3083,7 +3085,7 @@ Props:
 - size?: "md" | "sm" = "md"
 - monoLabels?: boolean = false — Every label in monospace, for keys rather than words (`max_players`, `JAVA_OPTS`); an item's `monoLabel` wins.
 - labels?: Partial<DataListLabels>
-- ui?: Partial<Record<DataListPart, string>> — Classes per part: root (the sized box), list (the <dl> grid), row, label (the <dt>), hint (its info button), value (the <dd>), text (the value's own text), empty (the placeholder), copy (the copy button), unloaded (a row not loaded yet, with `virtualTotal`).
+- ui?: Partial<Record<DataListPart, string>> — Classes per part: root (the sized box), list (the <dl> grid), row, label (the <dt>), icon (the one before the label), hint (its info button), value (the <dd>), text (the value's own text), sub (the line under it), empty (the placeholder), copy (the copy button), unloaded (a row not loaded yet, with `virtualTotal`).
 - menu?: boolean = true — Right-click menu: over a row, Copy value and Copy with label ("Region: Frankfurt"); always Copy all (every row, a line each); then `menuItems`. Default on; false leaves the browser's own.
 - menuItems?: ContextMenuItemDef[] — The app's actions, below the copies. Given, the list is also a Tab stop, so Shift+F10 reaches them.
 - virtualRowHeight?: number — Draw only the rows in view, for a list of hundreds or thousands, each exactly this tall in px. The list scrolls in its nearest scrolling ancestor (an LpScrollArea, any `overflow: auto` box) or the page. Rows fade in and slide only when the list is drawn whole, and the label column is as wide as the labels drawn.
@@ -3095,7 +3097,7 @@ Events: loadRows [range: { start: number; end: number; }]
 
 Slots: #value { item: DataListItem; value: string | number | null | undefined; }; #unloaded { index: number; }; #label { item: DataListItem; }
 
-Parts (`ui` prop, lpConfig({ ui: { dataList } }), [data-part]): root, list, row, label, hint, value, text, empty, copy, unloaded
+Parts (`ui` prop, lpConfig({ ui: { dataList } }), [data-part]): root, list, row, icon, label, hint, value, text, sub, empty, copy, unloaded
 
 Example (DataList):
 ```vue
@@ -3114,7 +3116,7 @@ Example (DataList):
       :divided="divided"
       :items="[
         { label: 'Address', value: 'play.leavepulse.net:25565', mono: true, copyable: true },
-        { label: 'Region', value: 'Frankfurt (eu-central)' },
+        { label: 'Region', value: 'Frankfurt', sub: 'eu-central, 18 ms away', icon: 'lucide:map-pin' },
         { label: 'Players', value: online + ' / 40' },
         { label: 'Version', value: '1.21.4', mono: true, hint: 'Clients on older versions are refused.' },
         { label: 'Server id', value: 'srv_01HZX4Q8M2', mono: true, copyable: true },
@@ -4352,60 +4354,6 @@ Example (FileTree):
 </div>
 ```
 
-## LpFileTreeNode
-
-import { LpFileTreeNode } from "@leavepulse/ui"
-
-One row of LpFileTree plus its recursively rendered children. Split out so the
-tree can recurse without LpFileTree importing itself, and so the row's
-indent/expand/selection logic lives in one place. Not exported on its own; an
-LpFileTree detail.
-
-Roving tabindex: exactly one row in the whole tree is focusable at a time
-(the one matching `focusedId`), which is what a11y expects of role="tree" —
-Tab enters the tree once, arrows move within it. The parent owns that state.
-
-Each open folder draws a hairline guide down its branch, under its chevron;
-the guide of the branch holding the selection (or the pointer) brightens.
-The selected row draws no background of its own: the tree slides one
-highlight between rows. Rows picked besides it in `multiple` keep their own.
-
-Props:
-- node: FileNode
-- depth: number — Nesting depth, 0 at the root — drives the indent guide and aria-level.
-- indent: number — Px each level steps in.
-- menus?: boolean — Whether any entry in the tree has a `menu`. Without one no row mounts a context menu at all: in a folder of thousands it was most of what a row cost.
-- activeBranchId?: string — The folder whose branch holds the selection: its guide brightens.
-- expanded: Set<string>
-- loading: Set<string>
-- selectedId?: string
-- focusedId?: string
-- sort: boolean
-- iconSize: number — Rendered size of the row's icon, in px.
-- typeIcons?: boolean — Draw the type-derived icon when the node names none. Off: only `node.icon`.
-- checkable: boolean — Render a tri-state checkbox per row (multi-select mode).
-- checked: Set<string>
-- stats: Map<string, NodeStats> — Per-node state, derived once by the root for the whole tree.
-- showSize: boolean
-- showModified: boolean
-- selectedIds?: ReadonlySet<string> — Rows picked with Ctrl and Shift, in `multiple` mode.
-- multiple?: boolean
-- flat?: boolean — The root flattens the tree to window it: this row renders alone, with its place stated.
-- setSize?: number
-- posInSet?: number
-- movable?: boolean — Rows can be dragged; the root decides where they land.
-- dropTargetId?: string
-- renamingId?: string — The row being renamed, the text in its field and why that text cannot stand (empty: it can).
-- renameValue?: string
-- renameError?: string
-- renameLabel?: string
-- ui?: Partial<Record<FileTreeNodePart, string>> — Classes for the row's parts, handed down to the rows under it: root (the list item), row (the tree item), guide (an indent line), chevron (the expander's box), check (the checkbox), icon, name, rename (the rename field), renameError (why the typed name cannot stand), count (the ticked-children badge), meta, modified, size, branch (the list of children).
-- rowSlot?: Slot<FileTreeRowSlotProps> — The tree's `row` slot, handed down as a prop rather than forwarded as a slot. A forwarded slot is marked dynamic whenever the tree itself was given none, and Vue then re-renders every child of a row each time the row renders: a big folder mounting a batch a frame re-rendered every row it already had, each batch. A prop changes only when the slot does.
-
-Events: toggle [node: FileNode]; select [node: FileNode]; pick [node: FileNode, mode: "toggle" | "range"]; focus [node: FileNode]; check [node: FileNode, value: boolean]; move-start [node: FileNode, event: DragEvent]; move-over [node: FileNode, event: DragEvent]; move-leave [node: FileNode]; move-drop [node: FileNode]; move-end []; rename-input [value: string]; rename-commit [blurred?: boolean | undefined]; rename-cancel []; paint-press [node: FileNode, event: PointerEvent, on: "row" | "tick"]
-
-Parts (`ui` prop, lpConfig({ ui: { fileTreeNode } }), [data-part]): root, row, guide, chevron, check, icon, name, rename, renameError, count, meta, modified, size, branch
-
 ## LpFilterBar
 
 import { LpFilterBar } from "@leavepulse/ui"
@@ -5565,6 +5513,7 @@ Props:
 - tone?: ToneName = "neutral" — What the insight means: `neutral` (default), `brand`, `success`, `warning`, `danger`. Colours the icon chip only.
 - action?: string — The button's label; with it the button shows and emits `action`.
 - actionIcon?: string — The button's icon.
+- dismiss?: string — A second, quiet button before the action ("Not now"); it emits `dismiss`.
 - busy?: boolean = false — The action is under way: the button spins and does not repeat it.
 - loading?: boolean = false — The finding is still being computed: lines pulse in place.
 - surface?: "inset" | "card" | "plain" = "card" — `card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface.
@@ -5573,7 +5522,7 @@ Props:
 - ui?: Partial<Record<InsightPart, string>> — Classes for the parts: root, icon (the chip), content (the text and the actions beside the icon), body, title, detail, actions, secondary (the quiet toggle), more (the folded details).
 - moreOpen?: boolean = false — The details are unfolded (v-model:moreOpen).
 
-Events: action []; update:moreOpen [value: boolean]
+Events: dismiss []; action []; update:moreOpen [value: boolean]
 
 Slots: #title any; #detail any; #actions any; #secondary any; #more any
 
@@ -5601,7 +5550,7 @@ Example (Insight):
     action-icon="lucide:rotate-cw"
     more="request 7f3a9c21 · node fra-1 · exit code 98 · 2026-12-19 14:02:11 UTC"
   />
-  <LpInsight icon="lucide:moon" tone="danger" title="03:00 to 07:00 nobody is on shift" detail="4 people have a free prime time then" action="Call to shift" />
+  <LpInsight icon="lucide:moon" tone="danger" title="03:00 to 07:00 nobody is on shift" detail="4 people have a free prime time then" action="Call to shift" dismiss="Not now" />
   <LpInsight icon="lucide:trending-up" tone="success" title="Average rating up 0.3 this month" detail="Most praised: speed of the first answer" surface="inset" />
 </div>
 ```
@@ -5755,34 +5704,6 @@ Example (CommandPalette):
   </LpCommandPalette>
 </div>
 ```
-
-## LpLaneNode
-
-import { LpLaneNode } from "@leavepulse/ui"
-
-Props:
-- id: string — unique node id
-- type: string — node type
-- selected: boolean — is node selected
-- connectable: HandleConnectable — can node handles be connected, you need to forward this to your handles for this prop to have any effect
-- position: XYPosition
-- dimensions: Dimensions — dom element dimensions (width, height)
-- label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component
-- isValidTargetPos?: ValidConnectionFunc
-- isValidSourcePos?: ValidConnectionFunc
-- parent?: string
-- parentNodeId?: string — todo: rename to `parentId` in next major release parent node id
-- dragging: boolean — is node currently dragging
-- resizing: boolean — is node currently resizing
-- zIndex: number — node z-index
-- targetPosition?: Position — handle position
-- sourcePosition?: Position — handle position
-- dragHandle?: string — drag handle query selector
-- data: LaneNodeData — additional data of node
-- events: NodeEventsOn<object>
-- ui?: Partial<Record<LaneNodePart, string>> — Classes for the lane's parts: root (the zone), label (its name tab).
-
-Parts (`ui` prop, lpConfig({ ui: { laneNode } }), [data-part]): root, label
 
 ## LpLightbox
 
@@ -6136,8 +6057,8 @@ Example (Loader):
     </div>
     <LpLoader :active="loading" variant="dots" tone="brand" label="Loading servers">
       <ul class="flex flex-col gap-1 text-sm text-ink">
-        <li>nevery-1 · 12 containers</li>
-        <li>nevery-2 · 9 containers</li>
+        <li>fra-1 · 12 containers</li>
+        <li>fra-2 · 9 containers</li>
       </ul>
     </LpLoader>
   </div>
@@ -6234,7 +6155,7 @@ Props:
 - maxLines?: number — Keep only the newest N lines on screen. The consumer can keep pushing into the same array (or hand over a longer one) and the viewer shows the tail; trimming the source itself is still the cheaper way to cap memory.
 - toolbar?: boolean — A bar above the stream with a search box (Enter / Shift+Enter or F3 step through matches) and level chips. The term binds via `v-model:search`, the chosen levels via `v-model:levels`.
 - persist?: string — Remember the level chips and folding repeats (`group`) across visits under this key (the kit's storage, see `usePersisted`): someone who only ever reads errors should not pick them again every time. The stored choice fills levels the app left empty and a fold it left off.
-- tools?: boolean — Adds to the toolbar what reading a busy stream calls for: a regular expression toggle, source chips, folding repeats, and copy and download of the selection. Each is also its own model or prop.
+- tools?: boolean | LogTools — Adds to the toolbar what reading a busy stream calls for: a regular expression toggle, source chips, folding repeats, and copy and download of the selection. Each is also its own model or prop. `true` puts them all in the bar; `{ bar: ['copy'], more: ['regex', 'group'] }` says which stand there, in that order, and which wait under "More".
 - timeRange?: LogTimeRange — Only lines inside this span (inclusive). A line with no readable time stays.
 - linkIds?: boolean — Make trace, request, span and correlation ids in a message clickable (`id-click`).
 - selectable?: boolean — Click selects a line, Shift+click a range (`v-model:selection`, `select`).
@@ -6294,7 +6215,7 @@ Example (Log Viewer):
   />
   <p class="text-xs text-muted">Right-click a line → copy / filter by source·level / Open trace.</p>
   <p class="text-xs text-muted">With <code>toolbar</code> and <code>max-lines="12"</code>: search (Enter / Shift+Enter / F3), level chips, newest 12 lines.</p>
-  <LpLogViewer :lines="lines" toolbar tools persist="preview-logs" :max-lines="12" line-numbers height="14rem">
+  <LpLogViewer :lines="lines" :tools="{ bar: ['copy', 'download'], more: ['regex', 'group', 'input', 'sources'] }" toolbar persist="preview-logs" :max-lines="12" line-numbers height="14rem">
     <template #actions><LpButton size="xs" variant="ghost" icon="lucide:share-2" aria-label="Share the log" /></template>
   </LpLogViewer>
   <div class="mt-4 flex flex-wrap items-center gap-3">
@@ -7029,9 +6950,13 @@ Parts (`ui` prop, lpConfig({ ui: { morphCard } }), [data-part]): root
 Example (Morph card):
 ```vue
 <div class="grid w-[36rem] max-w-full grid-cols-2 gap-3">
-  <LpMorphCard v-for="s in [['survival-01', 'Minecraft 1.21', 'success'], ['creative-02', 'Minecraft 1.20', 'neutral']]" :key="s[0]" :title="s[0]" :description="s[1]">
-    <template #card><div class="flex flex-col gap-2 p-4"><span class="font-semibold">{{ s[0] }}</span><span class="text-xs text-muted">{{ s[1] }}</span><LpBadge :tone="s[2]" size="sm" class="self-start">{{ s[2] === 'success' ? 'Online' : 'Stopped' }}</LpBadge></div></template>
-    <p class="text-sm text-muted">Players, TPS, the console and settings for {{ s[0] }} would be here.</p>
+  <LpMorphCard title="api-01" description="Frankfurt">
+    <template #card><div class="flex flex-col gap-2 p-4"><span class="font-semibold">api-01</span><span class="text-xs text-muted">Frankfurt</span><LpBadge tone="success" size="sm" class="self-start">Online</LpBadge></div></template>
+    <p class="text-sm text-muted">Logs, load and settings for api-01 would be here.</p>
+  </LpMorphCard>
+  <LpMorphCard title="worker-02" description="Helsinki">
+    <template #card><div class="flex flex-col gap-2 p-4"><span class="font-semibold">worker-02</span><span class="text-xs text-muted">Helsinki</span><LpBadge tone="neutral" size="sm" class="self-start">Stopped</LpBadge></div></template>
+    <p class="text-sm text-muted">Logs, load and settings for worker-02 would be here.</p>
   </LpMorphCard>
 </div>
 ```
@@ -7228,9 +7153,9 @@ Parts (`ui` prop, lpConfig({ ui: { numberField } }), [data-part]): root, leading
 Example (NumberField):
 ```vue
 <div class="w-48 space-y-3">
-  <LpNumberField v-model="value" :min="0" :max="100" :step="5" size="sm" :labels="{ increase: 'Plus 5', decrease: 'Minus 5' }" />
-  <LpNumberField v-model="watts" :min="0" unit="W" />
-  <LpNumberField v-model="millis" :min="0" unit="mA" size="lg" />
+  <LpNumberField v-model="value" :min="0" :max="100" :step="5" size="sm" aria-label="Volume" :labels="{ increase: 'Plus 5', decrease: 'Minus 5' }" />
+  <LpNumberField v-model="watts" :min="0" unit="W" aria-label="Power" />
+  <LpNumberField v-model="millis" :min="0" unit="mA" size="lg" aria-label="Current" />
   <p class="text-xs text-muted">value: {{ value }}</p>
 </div>
 ```
@@ -9303,6 +9228,7 @@ Props:
 - warnAt?: number = 0.8 — Share of the limit (0–1) where the quota turns warning.
 - dangerAt?: number = 0.9 — Share of the limit where it turns danger. Over the limit is always danger.
 - hideLegend?: boolean = false — Hide the legend under a stacked bar, for a compact row where the tooltip of the page says enough.
+- hideFooter?: boolean = false — Leave out the line saying what is left, where the reading above the bar says enough. It is still spoken.
 - animateOnMount?: boolean = true — Fill from empty when first seen.
 - goal?: boolean = false — A goal, not a limit: filling up is good. Under it the bar is the brand and says what is still to do; at it, success and "Goal reached"; past it, success and the surplus (never danger). `warnAt`/`dangerAt` do not apply.
 - locale?: string
@@ -9403,7 +9329,7 @@ Example (Switch · Checkbox · Radio):
 ```vue
 <div class="flex flex-col gap-6">
   <div class="flex flex-wrap items-start gap-8">
-    <LpSwitch v-model="on" />
+    <LpSwitch v-model="on" aria-label="Notifications" />
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
@@ -9488,7 +9414,7 @@ Example (Switch · Checkbox · Radio):
 ```vue
 <div class="flex flex-col gap-6">
   <div class="flex flex-wrap items-start gap-8">
-    <LpSwitch v-model="on" />
+    <LpSwitch v-model="on" aria-label="Notifications" />
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
@@ -10399,6 +10325,7 @@ Section: Forms
 
 Props:
 - value?: string — The secret, for the read-only display.
+- load?: (() => Promise<string>) — Get the secret only when someone asks for it: called on reveal and on copy, in place of `value`. It is forgotten once hidden, so the page never holds a secret nobody is looking at, and the next reveal asks again. A rejection leaves the field hidden and says so. Display form only.
 - modelValue?: string — The secret, for the `input` form (v-model).
 - input?: boolean — Editable field instead of a display.
 - label?: string
@@ -10432,6 +10359,7 @@ Example (SecretField):
   <LpSecretField label="Webhook secret" v-model="secret" input />
   <LpSecretField value="4F7K-9QX2-PL3M-ZT8W" wrap size="sm" :revealable="false" />
   <LpSecretField label="Recovery email token" placeholder="Not generated yet" />
+  <LpSecretField label="Root password" hint="Asked from the server when you look at it or copy it." :load="askServer" />
   <p class="text-xs text-muted">revealed: {{ revealed }}</p>
 </div>
 ```
@@ -10475,7 +10403,7 @@ Props:
 - description?: string — One line under the title.
 - icon?: string — Iconify name shown before the title, e.g. "lucide:server".
 - tone?: "default" | "muted" — `muted`: a quiet subheading (a group of fields inside a section).
-- level?: "md" | "sm" | "lg" | "xl" | "eyebrow" = "md" — Visual size. Independent of `as`, see the note above. `eyebrow` is the small capitals label over a group (12px, 0.08em tracking, a 14px icon): LpStatGroup's heading, a list's group name, a settings group.
+- level?: "md" | "sm" | "lg" | "xl" | "2xl" | "3xl" | "eyebrow" = "md" — Visual size. Independent of `as`, see the note above. `2xl` and `3xl` are for the sections of a site rather than of a panel. `eyebrow` is the small capitals label over a group (12px, 0.08em tracking, a 14px icon): LpStatGroup's heading, a list's group name, a settings group.
 - count?: string | number — A count after the title, muted: how many rows the group holds. Numbers are grouped in the locale and roll when they change. The `meta` slot takes anything richer (a badge, a status dot).
 - as?: "h1" | "h2" | "h3" | "h4" | "p" = "h2" — The heading element to render. Pick it for the document outline.
 - ui?: Partial<Record<SectionPart, string>> — Classes for the parts: root, title, description, actions, count.
@@ -10534,6 +10462,9 @@ Example (Section):
 
   <!-- And with no container at all, which is how a page-level heading is used. -->
   <LpSection as="h2" level="xl" title="On the page, unwrapped" />
+
+  <!-- A section of a site, a size above a panel's. -->
+  <LpSection as="h2" level="2xl" title="Everything in one place" description="A heading over a block of a landing page." />
 </div>
 ```
 
@@ -11176,7 +11107,7 @@ of every tween. See docs/migrations/lpshift-resizing-slot.md.
 
 Props:
 - axis?: ShiftAxis = "height" — Which dimension eases. `"width"` for a row that gains/loses controls, `"height"` for a stack whose content grows, `"both"` when either can.
-- duration?: number — Tween length in ms. Defaults to the kit's `--duration-fast`.
+- duration?: number — Tween length in ms. By default it follows the way to go: 160ms for a small change, up to 360ms for a big one.
 - disabled?: boolean = false — Turn the easing off entirely — the wrapper stays, the box resizes instantly. For a box that is being driven by something else (a drag, a canvas), where a tween would fight the thing already animating it.
 - anchor?: "end" | "start" = "start" — Which edge the content holds to while the box catches up, for a flex row. A box pinned to the right (`ml-auto`) grows leftwards, and content laid out from its left edge throws every unchanged control to the right for the first frame and slides it back: the controls that did not change are the ones that jump. `"end"` keeps them where they are and lets the new one come in from the free side.
 - presence?: boolean = false — Fade the box's own children in and out as they come and go. Without it the box glides but a control still pops into being as the edge uncovers it, and one that leaves is gone in a frame while its space closes up. Anything that takes room counts, at any depth, since controls often arrive by teleport into a wrapper inside the box; an absolutely placed overlay (a tab's marker) does not, it moves nothing and animates itself. Markup put back unchanged by a re-render is not animated either.
@@ -11760,81 +11691,6 @@ Example (Small app sidebar):
 </div>
 ```
 
-## LpSidebarNav
-
-import { LpSidebarNav } from "@leavepulse/ui"
-
-Inner body of LpSidebar: the section/item list plus the loading skeleton and
-the sliding active pill. Split out so LpSidebar can render the exact same nav
-in two shells — the static desktop rail and the swipeable mobile drawer —
-without duplicating markup. Not exported on its own; an LpSidebar detail.
-
-Props:
-- groups: SidebarSection[] — Normalised section list (LpSidebar collapses items/sections into this).
-- pillId: string — Shared layoutId so the active pill flies between desktop/drawer renders.
-- itemActive: (item: SidebarItem) => boolean
-- loading?: boolean
-- skeletonRows?: number = 6
-- skeletonHeader?: boolean = false
-- collapsedKeys?: string[] = [] — Keys of the groups currently folded away. The owner holds this so the choice can outlive the component (a setting, a stored preference) — the nav itself only reports the intent to change it.
-- hoverFollow?: boolean = false — The active pill glides under the hovered item and springs back on leave, as in LpTabs and LpTableOfContents. Off by default here, unlike those: a sidebar is tall and the pointer crosses it on the way to the page beside it, so a pill chasing every pass would flicker through a dozen rows and hide the one thing a nav must keep in view, where you are. A short rail (an app switcher, a settings list) can turn it on.
-- compact?: boolean — Icons only, each row's name in a card beside it.
-- labelled?: boolean — With `compact`: each row a tile, its icon over a short label (the labelled rail).
-- pinnable?: boolean — Rows offer "Pin to top" in their menu; `pinned` are shown first.
-- pinned?: SidebarItem[] = []
-- previewDelay?: number = 900
-- labels: { pinned: string; pin: string; unpin: string; pinUp: string; pinDown: string; dropToPin: string; expand: string; }
-- size?: SidebarSize = "md" — Row size; see SidebarSize.
-- ui?: Partial<Record<"pill" | "section" | "row", string>> — LpSidebar's `ui`: this reads its section, row and pill.
-
-Events: activate [item: SidebarItem]; toggle-pin [id: string]; toggle-section [key: string, collapsed: boolean]; move-pin [id: string, before: string | null]
-
-Slots: #item { item: SidebarItem; active: boolean; }; #section { section: SidebarSection; open: boolean; }
-
-Parts (`ui` prop, lpConfig({ ui: { sidebar } }), [data-part]): section, row, pill
-
-## LpSidebarRow
-
-import { LpSidebarRow } from "@leavepulse/ui"
-
-One row of LpSidebarNav: the link or button, its active pill, icon, label,
-count and keys, its right-click menu and the card beside it. A page, a page
-under another and a pinned page are drawn by this one component, so the
-three never disagree on what a row looks like. Not exported on its own.
-
-The card beside the row does two jobs that are one mechanism: in a compact
-sidebar it is the row's name (and the pages under it), since the row shows
-only an icon; with a `preview` it is a glance at the page before going there.
-
-Props:
-- item: SidebarItem
-- active: boolean
-- pill: boolean — The pill sits under this row (active, or hovered while following hover).
-- pillId: string
-- compact?: boolean
-- labelled?: boolean — With `compact`: a tile, the icon over a short label, instead of the icon alone.
-- group?: boolean — A folded group standing in for its pages: a click opens its card.
-- nested?: boolean — A page under another: indented, a size smaller.
-- size?: SidebarSize = "md" — Row size; see SidebarSize. A compact row keeps its square either way.
-- menu?: ContextMenuItemDef[] = []
-- expandable?: boolean — Has pages under it; `expanded` says whether they show.
-- expanded?: boolean
-- onPath?: boolean — One of its pages is the current one: the row reads as on the path.
-- previewDelay?: number = 900
-- hovered?: boolean
-- expandLabel?: string
-- itemActive?: ((item: SidebarItem) => boolean)
-- rowClass?: string — The sidebar's `ui.row`, merged over the row's own.
-- pillClass?: string — The sidebar's `ui.pill`, merged over the active marker's own.
-- dragKey?: string — The row can be picked up and dropped by this key (pinned pages and pages to pin, see useDragDrop).
-- ui?: Partial<Record<SidebarRowPart, string>> — Classes for the row's parts: root (the box holding the row and its toggle), row (the link or button), pill (the active marker), progress (the busy bar), icon, label, keys (the shortcut shown on hover), badge (the count), toggle (the expand chevron), card (the hover card's content), cardHeader (its title line), cardItem (a page listed in it).
-
-Events: toggle []; hover [item: SidebarItem]; activate [item: SidebarItem]
-
-Slots: #default { item: SidebarItem; active: boolean; }
-
-Parts (`ui` prop, lpConfig({ ui: { sidebarRow } }), [data-part]): root, row, pill, progress, icon, label, keys, badge, toggle, card, cardHeader, cardItem
-
 ## LpSignaturePad
 
 import { LpSignaturePad } from "@leavepulse/ui"
@@ -12134,7 +11990,7 @@ Example (Slider):
 ```vue
 <div class="flex w-72 flex-col gap-8 pt-6">
   <div>
-    <LpSlider v-model="value" :min="0" :max="100" />
+    <LpSlider v-model="value" :min="0" :max="100" aria-label="Value" />
     <p class="mt-2 text-xs text-muted">value: {{ value }}</p>
   </div>
   <LpSlider v-model="pill" value-pill :lag="lag" :rubber="rubber" aria-label="With a value pill" />
@@ -12683,7 +12539,7 @@ Example (Status):
   <LpSegmented
     v-model="state"
     size="sm"
-    :options="['online', 'starting', 'degraded', 'down', 'maintenance', 'offline', 'unknown'].map((value) => ({ value, label: value }))"
+    :options="['online', 'starting', 'degraded', 'down', 'maintenance', 'offline', 'applying', 'unknown', 'no-data'].map((value) => ({ value, label: value }))"
   />
   <div class="flex flex-wrap items-center gap-6">
     <LpStatus :state="state" announce />
@@ -13008,7 +12864,7 @@ Example (Switch · Checkbox · Radio):
 ```vue
 <div class="flex flex-col gap-6">
   <div class="flex flex-wrap items-start gap-8">
-    <LpSwitch v-model="on" />
+    <LpSwitch v-model="on" aria-label="Notifications" />
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
@@ -13063,32 +12919,6 @@ Example (Switch · Checkbox · Radio):
   </LpRadioGroup>
 </div>
 ```
-
-## LpTabFace
-
-import { LpTabFace } from "@leavepulse/ui"
-
-What a tab shows: its icon with a dot or a count on the corner, its label,
-and a trailing dot or count where there is no icon to carry them. Shared by
-LpTabs and LpBottomNav, so a section tab and a page in the bottom bar read
-the same. Not exported on its own.
-
-`expand` (with `bottom`) is the expanding bar: the icon alone, the label
-opening beside it only while the tab is active, on the kit's spring curve.
-The label stays in the accessibility tree while folded, so the tab keeps
-its name.
-
-Props:
-- item: { label: string; icon?: string | undefined; dot?: boolean | undefined; badge?: string | number | undefined; }
-- bottom?: boolean
-- compact?: boolean
-- active?: boolean
-- iconSize?: number
-- expand?: boolean — Bottom bar only: the label opens beside the icon while active, folded otherwise.
-- labels?: BarLabels — Bottom bar only: how the labels fit under a larger system font (useBarLabels).
-- ui?: Partial<Record<TabFacePart, string>> — Classes for the face's parts: icon (the icon with its corner dot or count), label, badge (the count chip).
-
-Parts (`ui` prop, lpConfig({ ui: { tabFace } }), [data-part]): icon, label, badge
 
 ## LpTable
 
@@ -13260,25 +13090,6 @@ Example (Table):
   </LpTable>
 </div>
 ```
-
-## LpTableFilter
-
-import { LpTableFilter } from "@leavepulse/ui"
-
-The value filter of one LpTable column, opened from the funnel in its
-header. Built for columns with many values: a search narrows the LIST
-without touching what is ticked, "Only" next to a value shows just that one
-in a click, and after a search the matches can be taken as a whole.
-
-Props:
-- options: TableFilterOption[]
-- hidden: ReadonlySet<unknown>
-- labels: TableFilterLabels
-- ui?: Partial<Record<TableFilterPart, string>> — Classes for the filter's parts: root, search (the search field), actions (the row of bulk buttons), action (one of them), list (the scrolling list of values), item (a value's row), label (its name), count (rows holding it), only (its "Only" button), empty (the "no values" line).
-
-Events: update:hidden [value: Set<unknown>]
-
-Parts (`ui` prop, lpConfig({ ui: { tableFilter } }), [data-part]): root, search, actions, action, list, item, label, count, only, empty
 
 ## LpTableOfContents
 
@@ -13619,14 +13430,14 @@ Parts (`ui` prop, lpConfig({ ui: { textarea } }), [data-part]): control, counter
 
 Example (Textarea):
 ```vue
-<div class="w-80">
+<div class="flex w-80 flex-col gap-6">
   <LpTextarea v-model="value" label="Billing address" hint="Street, building, apt." placeholder="Multi-line…" />
   <LpTextarea v-model="value" label="Broadcast" counter maxlength="200" placeholder="Server restarts in 5 minutes…" />
   <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" :max-files="3" counter maxlength="500" label="Bug report" hint="Paste or drop up to three screenshots." :rows="3" />
   <LpTextarea v-model="message" v-model:files="pictures" attachments attachments-place="inside" accept="image/*" label="Message" hint="The pictures sit in the field, above the text." autosize :rows="2" />
   <LpTextarea v-model="steps" v-model:files="stepShots" attachments attachments-place="inline" accept="image/*" :max-files="5" counter maxlength="1000" label="Bug report, pictures in the text" hint="Paste a screenshot where it belongs: after the step it shows." placeholder="1. Open settings…" autosize :rows="3" />
   <LpTextarea v-model="chat" :mentions="mentions" label="Message with mentions" hint="Type @ for a person or # for a channel." autosize :rows="2" />
-  <p class="mt-1 break-words font-mono text-xs text-muted">{{ JSON.stringify(steps) }} · {{ stepShots.map((f) => f.name).join(", ") || "no files" }}</p>
+  <p class="break-words font-mono text-xs text-muted">{{ JSON.stringify(steps) }} · {{ stepShots.map((f) => f.name).join(", ") || "no files" }}</p>
 </div>
 ```
 
@@ -15118,44 +14929,6 @@ Example (Waveform):
   <p class="text-xs text-muted">At {{ time.toFixed(1) }} s · Carol's row is muted</p>
 </div>
 ```
-
-## LpWaypointEdge
-
-import { LpWaypointEdge } from "@leavepulse/ui"
-
-Props:
-- type?: string
-- label?: string | object | VNode<RendererNode, RendererElement, { [key: string]: any; }> | Component<EdgeTextProps>
-- selected?: boolean
-- target?: string
-- data?: WaypointEdgeData
-- source?: string
-- events?: EdgeEventsOn<object> — contextual and custom events of edge
-- targetPosition?: Position
-- sourcePosition?: Position
-- sourceNode?: GraphNode<any, any, string>
-- targetNode?: GraphNode<any, any, string>
-- sourceHandleId?: string
-- targetHandleId?: string
-- animated?: boolean
-- updatable?: boolean
-- markerStart?: string
-- markerEnd?: string
-- curvature?: number
-- interactionWidth?: number
-- labelStyle?: CSSProperties — Label styles (CSSProperties)
-- labelShowBg?: boolean = true — Show label bg
-- labelBgStyle?: CSSProperties — Label Bg styles (CSSProperties)
-- labelBgPadding?: [number, number] — Label Bg padding
-- labelBgBorderRadius?: number — Label Bg border radius
-- id: string
-- sourceX: number
-- sourceY: number
-- targetX: number
-- targetY: number
-- ui?: Partial<Record<"path", string>> — Classes for the edge's parts: path (the drawn line).
-
-Parts (`ui` prop, lpConfig({ ui: { waypointEdge } }), [data-part]): path
 
 ## LpWheelPicker
 
