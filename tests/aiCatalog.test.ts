@@ -7,10 +7,11 @@ const root = join(import.meta.dir, "..")
 const catalog = JSON.parse(readFileSync(join(root, "ai/catalog.json"), "utf8"))
 
 describe("ai catalogue", () => {
-  test("lists every Lp component in src/components (run `npm run gen:meta && npm run gen:ai` when this fails)", () => {
+  test("lists exactly the components an app can import (run `npm run gen:meta && npm run gen:ai` when this fails)", () => {
     const files = readdirSync(join(root, "src/components")).filter((f) => /^Lp.*\.vue$/.test(f)).map((f) => f.replace(/\.vue$/, ""))
-    const names = new Set(catalog.components.map((c: { name: string }) => c.name))
-    expect(files.filter((f) => !names.has(f))).toEqual([])
+    const exported = new Set(readFileSync(join(root, "src/index.ts"), "utf8").match(/\bLp[A-Z]\w*/g))
+    const listed = catalog.components.filter((c: { import: string }) => !c.import.includes("/editor")).map((c: { name: string }) => c.name)
+    expect(listed.sort()).toEqual(files.filter((f) => exported.has(f)).sort())
   })
 
   test("carries props and an example for a component with a preview page", () => {
