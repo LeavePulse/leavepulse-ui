@@ -37,6 +37,11 @@ export type VideoPlayerPart = "root" | "frame" | "stage" | "video" | "bigPlay" |
  *   menu and on the keys.
  * - It plays by range requests from its address, so a long file costs what is
  *   watched, and a same-origin address keeps the session cookie.
+ * - Nothing in it is tied to one way of playing. `src` is an address, a file, a
+ *   live MediaStream or the app's own way to open one (HLS, DASH, a protected
+ *   stream: `MediaOpener`); the `media` slot puts another element or decoder in
+ *   the place of the <video>; `stills` gives the pictures of the seek bar.
+ *   Something without an end is played live: a mark instead of the seek bar.
  * - `#actions` puts the app's buttons over the picture's top right corner,
  *   `#controls` into the bar before the speed; both get `buttonClass` so they
  *   look like the player's own:
@@ -47,8 +52,9 @@ export type VideoPlayerPart = "root" | "frame" | "stage" | "video" | "bigPlay" |
  *       </LpButton>
  *     </template>
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, markRaw, ref, shallowRef, watch } from "vue"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
+import { clearMedia, useMediaInput, type MediaInput, type VideoSurface } from "../composables/mediaInput"
 import { useClipboard } from "../composables/useClipboard"
 import { MEDIA_KEYS, pressedKey } from "../composables/mediaKeys"
 import { useLabels } from "../composables/useLpConfig"
@@ -70,7 +76,7 @@ import SkipGlyph from "./SkipGlyph.vue"
 import VideoVolume from "./VideoVolume.vue"
 import { nextSpeed, speedItems } from "./speed"
 import { formatClipTime } from "./videoBackdrop"
-import { FrameSampler } from "./videoFrames"
+import { FrameSampler, GivenStills, type StillSource } from "./videoFrames"
 import { FADE, FADE_SCALE, ICON_SWAP, OVERLAY_BUTTON } from "./videoMotion"
 
 /** Wording of the video player. `{n}` is seconds, `{time}` the playhead's time. */
@@ -89,6 +95,7 @@ export type VideoPlayerLabels = {
   pip: string
   exitPip: string
   captions: string
+  live: string
   seek: string
   failed: string
   unsupported: string
@@ -106,7 +113,10 @@ export type VideoPlayerLabels = {
 
 const props = withDefaults(
   defineProps<{
-    src: string
+    /** An address, a file, a MediaStream, or the app's way to open something else. Left out with the `media` slot. */
+    src?: MediaInput
+    /** It has no end: no seek bar, a "Live" mark. Known by itself for a MediaStream and for what the app opens; an address says it here. */
+    live?: boolean
     poster?: string
     /** Names the player for assistive tech: what the video is. */
     title?: string
@@ -123,6 +133,18 @@ const props = withDefaults(
     remember?: boolean
     /** A still of the moment under the pointer on the seek bar. */
     preview?: boolean
+    /** Seconds the skip buttons and J and L move by; by the length of the clip when left out (2, 5 or 10). */
+    skipSeconds?: number
+    /** How long the controls stay after the last movement while it plays, in ms (default 2500). */
+    hideAfter?: number
+    /** What the <video> loads before play is pressed (default "metadata"). */
+    preload?: "none" | "metadata" | "auto"
+    /** For a file of another site that allows it: its captions show and its frames can be copied. */
+    crossorigin?: "anonymous" | "use-credentials"
+    /** Where the stills come from: a server's sheet, a decoder. Without it, a second <video> of the same source. */
+    stills?: StillSource
+    /** Start and stop gently, over a moment (default true; false with the `media` slot, whose surface may not like its speed changed). */
+    ease?: boolean
     /**
      * Fit inside the box the player is given (a lightbox's stage) at the
      * video's own proportions, as a picture with object-fit: contain does,
@@ -149,6 +171,13 @@ const props = withDefaults(
     ui?: UiOverrides<VideoPlayerPart>
   }>(),
   {
+    src: undefined,
+    stills: undefined,
+    skipSeconds: undefined,
+    hideAfter: 2500,
+    preload: "metadata",
+    crossorigin: undefined,
+    ease: undefined,
     poster: undefined,
     title: undefined,
     startAt: 0,
@@ -160,6 +189,22 @@ const props = withDefaults(
     labels: () => ({}),
   },
 )
+
+defineSlots<{
+  /** <track> and <source> elements of the <video>. */
+  default?(): unknown
+  /** Buttons over the picture's top right corner. */
+  actions?(props: { buttonClass: string }): unknown
+  /** Buttons in the bar, before the speed. */
+  controls?(props: { buttonClass: string }): unknown
+  /**
+   * What shows the picture instead of a <video>: `<hls-video>`, `<youtube-video>`,
+   * a canvas under a decoder of the app's. Give `use` the element, as its
+   * `ref`, or the object that answers for it (a `VideoSurface`); the controls,
+   * the keys and the menus drive that.
+   */
+  media?(props: { use: (surface: unknown) => void }): unknown
+}>()
 
 const emit = defineEmits<{
   (e: "play"): void
@@ -185,6 +230,7 @@ const text = useLabels<VideoPlayerLabels>(
     pip: "Picture in picture",
     exitPip: "Exit picture in picture",
     captions: "Captions",
+    live: "Live",
     seek: "Seek",
     failed: "This video couldn't be loaded.",
     unsupported: "This browser can't play this video's format.",
@@ -208,25 +254,41 @@ const text = useLabels<VideoPlayerLabels>(
 const rootEl = ref<HTMLElement | null>(null)
 const videoEl = ref<HTMLVideoElement | null>(null)
 
-const media = useVideoMedia(videoEl, {
-  src: () => props.src,
+/* What shows the picture: the <video> below, or the app's own surface from the `media` slot. */
+const own = shallowRef<VideoSurface | null>(null)
+const surface = computed(() => own.value ?? videoEl.value)
+function use(given: unknown) {
+  // A component's ref is the component; its element is what plays.
+  const found = given && typeof given === "object" && "$el" in given ? given.$el : given
+  own.value = found ? markRaw(found as VideoSurface) : null
+}
+
+const { address, input } = useMediaInput(videoEl, () => props.src, (cause) => media.fail(cause))
+const media = useVideoMedia(surface, {
+  src: () => input.value,
+  live: () => props.live,
+  foreign: () => !!own.value,
+  ease: () => props.ease ?? !own.value,
   remember: () => props.remember,
   onError: (cause) => emit("error", { cause, message: cause === "unsupported" ? text.value.unsupported : text.value.failed }),
 })
-const { duration, time, playing, wantsPlay, waiting, ended, muted, rate, buffered, failure, size } = media
-const ready = computed(() => duration.value > 0 && !failure.value)
+const { duration, time, playing, wantsPlay, waiting, ended, muted, rate, buffered, failure, size, live: endless } = media
+watch(own, (now, _, done) => now && done(media.listen(now)))
+const ready = computed(() => (duration.value > 0 || endless.value) && !failure.value)
 const started = ref(false)
 const widest = computed(() => formatClipTime(duration.value).replace(/\d/g, "0"))
 
-let prepared = ""
+const NEVER = Symbol()
+let prepared: unknown = NEVER
 watch(ready, (ok) => {
-  if (!ok || prepared === props.src) return
-  prepared = props.src
-  if (props.startAt > 0) media.seek(props.startAt)
+  if (!ok || prepared === input.value) return
+  prepared = input.value
+  if (props.startAt > 0 && !endless.value) media.seek(props.startAt)
   if (props.autoplay) media.play()
 })
-watch(() => props.src, () => {
+watch(input, () => {
   started.value = false
+  dropStills()
 })
 watch(playing, (on) => {
   if (on) {
@@ -240,7 +302,6 @@ watch(ended, (on) => {
 
 /* ---------- controls coming and going ---------- */
 
-const HIDE_AFTER_MS = 2500
 const awake = ref(true)
 const menuOpen = ref(false)
 const overControls = ref(false)
@@ -252,7 +313,7 @@ const showControls = computed(
 function wake() {
   awake.value = true
   clearTimeout(sleepTimer)
-  sleepTimer = setTimeout(() => (awake.value = false), HIDE_AFTER_MS)
+  sleepTimer = setTimeout(() => (awake.value = false), props.hideAfter)
 }
 watch(playing, (on) => on && wake())
 
@@ -280,10 +341,10 @@ function togglePlayback() {
  * arrow, by the video's length: ten seconds through a six-second clip only
  * ever lands on its start or its end, and five per arrow skips most of it.
  */
-const SKIP = computed(() => (duration.value >= 30 ? 10 : duration.value >= 10 ? 5 : 2))
+const SKIP = computed(() => props.skipSeconds ?? (duration.value >= 30 ? 10 : duration.value >= 10 ? 5 : 2))
 const NUDGE = computed(() => (duration.value >= 30 ? 5 : duration.value >= 10 ? 2 : 1))
 function skip(seconds: number) {
-  if (!ready.value) return
+  if (!ready.value || endless.value) return
   media.seek(time.value + seconds)
   say((seconds < 0 ? text.value.back : text.value.forward).replace("{n}", String(Math.abs(seconds))))
 }
@@ -349,33 +410,33 @@ function syncFullscreen() {
 }
 function toggleFullscreen() {
   const root = rootEl.value as FullscreenHost | null
-  const video = videoEl.value as AppleVideo | null
-  if (!root || !video) return
+  const video = surface.value as AppleVideo | null
+  if (!root) return
   const doc = root.ownerDocument as FullscreenDoc
   if (fullscreen.value) {
     if (doc.exitFullscreen) void doc.exitFullscreen().catch(() => {})
     else doc.webkitExitFullscreen?.()
   } else if (root.requestFullscreen) void root.requestFullscreen().catch(() => {})
   else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen()
-  else video.webkitEnterFullscreen?.()
+  else video?.webkitEnterFullscreen?.()
 }
 
 function syncPip() {
-  const video = videoEl.value as AppleVideo | null
+  const video = surface.value as AppleVideo | null
   if (!video) return
-  pip.value = video.ownerDocument.pictureInPictureElement === video || video.webkitPresentationMode === "picture-in-picture"
+  pip.value = rootEl.value?.ownerDocument.pictureInPictureElement === video || video.webkitPresentationMode === "picture-in-picture"
 }
 function togglePip() {
-  const video = videoEl.value as AppleVideo | null
+  const video = surface.value as AppleVideo | null
   if (!video) return
   if (!video.requestPictureInPicture && video.webkitSetPresentationMode) {
     video.webkitSetPresentationMode(pip.value ? "inline" : "picture-in-picture")
-  } else if (pip.value) void video.ownerDocument.exitPictureInPicture().catch(() => {})
-  else void video.requestPictureInPicture().catch(() => {})
+  } else if (pip.value) void rootEl.value?.ownerDocument.exitPictureInPicture().catch(() => {})
+  else void video.requestPictureInPicture?.().catch(() => {})
 }
 
 function captionTrack(): TextTrack | null {
-  const tracks = videoEl.value?.textTracks
+  const tracks = surface.value?.textTracks
   if (!tracks) return null
   for (let i = 0; i < tracks.length; i++) {
     const track = tracks[i]!
@@ -419,19 +480,31 @@ function onBarHover(at: number | null, pointerType: string) {
 /* The still under the pointer: a second, hidden element, mounted the first time someone hovers. */
 const PREVIEW = { width: 160, height: 90 }
 const samplerEl = ref<HTMLVideoElement | null>(null)
+const { address: stillsAddress } = useMediaInput(samplerEl, () => props.src)
 const previewWanted = ref(false)
 const previewFrame = shallowRef<HTMLCanvasElement | null>(null)
-let sampler: FrameSampler | null = null
+let sampler: FrameSampler | GivenStills | null = null
+/* The app's stills need no element; a surface of its own without them has none to show. */
+const samples = computed(() => !props.stills && !own.value && !endless.value)
+function dropStills() {
+  sampler?.dispose()
+  sampler = null
+  previewWanted.value = false
+  previewFrame.value = null
+}
+watch(() => props.stills, dropStills)
 let previewKey = ""
 function wantPreview(t: number) {
+  if (!props.stills && !samples.value) return
   if (!previewWanted.value) {
     previewWanted.value = true
     void nextTick(() => {
-      if (!samplerEl.value) return
-      sampler = new FrameSampler(samplerEl.value, () => PREVIEW, (key, canvas) => {
+      const got = (key: string, canvas: HTMLCanvasElement) => {
         if (key === previewKey) previewFrame.value = canvas
-      })
-      wantPreview(t)
+      }
+      if (props.stills && rootEl.value) sampler = new GivenStills(props.stills, () => PREVIEW, got, rootEl.value.ownerDocument)
+      else if (samplerEl.value) sampler = new FrameSampler(samplerEl.value, () => PREVIEW, got)
+      if (sampler) wantPreview(t)
     })
     return
   }
@@ -454,7 +527,7 @@ const previewSize = computed(() => {
 /* ---------- keys and taps ---------- */
 
 const KEYS = { ...MEDIA_KEYS, captions: "C", slower: "<", faster: ">", start: "Home", end: "End" } as const
-const ACTS: Record<keyof typeof KEYS, (tenth: number) => void> = {
+const ACTS: Record<keyof typeof KEYS, (tenth: number) => unknown> = {
   toggle: togglePlayback,
   back: () => skip(-NUDGE.value),
   forward: () => skip(NUDGE.value),
@@ -464,12 +537,12 @@ const ACTS: Record<keyof typeof KEYS, (tenth: number) => void> = {
   volumeDown: () => setVolumeBy(-0.1),
   mute: () => media.setMuted(!muted.value),
   full: toggleFullscreen,
-  jump: (tenth) => media.seek((tenth / 10) * duration.value),
+  jump: (tenth) => endless.value || media.seek((tenth / 10) * duration.value),
   captions: toggleCaptions,
   slower: () => stepRate(-1),
   faster: () => stepRate(1),
-  start: () => media.seek(0),
-  end: () => media.seek(duration.value),
+  start: () => endless.value || media.seek(0),
+  end: () => endless.value || media.seek(duration.value),
 }
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement
@@ -527,16 +600,21 @@ const menu = computed<ContextMenuItemDef[]>(() => {
   const items: ContextMenuItemDef[] = [
     { label: wantsPlay.value ? text.value.pause : text.value.play, icon: wantsPlay.value ? "lucide:pause" : "lucide:play", shortcut: "Space", onSelect: () => media.toggle() },
     { label: muted.value ? text.value.unmute : text.value.mute, icon: muted.value ? "lucide:volume-2" : "lucide:volume-x", shortcut: "M", onSelect: () => media.setMuted(!muted.value) },
-    { label: text.value.rewind.replace("{n}", String(SKIP.value)), icon: "lucide:rewind", shortcut: "J", separatorBefore: true, onSelect: () => skip(-SKIP.value) },
-    { label: text.value.fastForward.replace("{n}", String(SKIP.value)), icon: "lucide:fast-forward", shortcut: "L", onSelect: () => skip(SKIP.value) },
-    { label: text.value.speed, icon: "lucide:gauge", separatorBefore: true, children: rateItems.value },
   ]
+  // What is live has no other place to go to and no other speed.
+  if (!endless.value) {
+    items.push(
+      { label: text.value.rewind.replace("{n}", String(SKIP.value)), icon: "lucide:rewind", shortcut: "J", separatorBefore: true, onSelect: () => skip(-SKIP.value) },
+      { label: text.value.fastForward.replace("{n}", String(SKIP.value)), icon: "lucide:fast-forward", shortcut: "L", onSelect: () => skip(SKIP.value) },
+      { label: text.value.speed, icon: "lucide:gauge", separatorBefore: true, children: rateItems.value },
+    )
+  }
   if (hasCaptions.value) items.push({ label: text.value.captions, icon: "lucide:captions", shortcut: "C", checked: captionsOn.value, onSelect: toggleCaptions })
   if (canPip.value) items.push({ label: pip.value ? text.value.exitPip : text.value.pip, icon: "lucide:picture-in-picture-2", onSelect: togglePip })
   if (canFullscreen.value) items.push({ label: fullscreen.value ? text.value.exitFullscreen : text.value.fullscreen, icon: fullscreen.value ? "lucide:minimize" : "lucide:maximize", shortcut: "F", onSelect: toggleFullscreen })
   items.push(
-    { label: text.value.copyTime, icon: "lucide:clock", separatorBefore: true, onSelect: copyTime },
-    { label: text.value.copyFrame, icon: "lucide:image", onSelect: () => void copyFrame() },
+    ...(endless.value ? [] : [{ label: text.value.copyTime, icon: "lucide:clock", separatorBefore: true, onSelect: copyTime }]),
+    { label: text.value.copyFrame, icon: "lucide:image", separatorBefore: endless.value, onSelect: () => void copyFrame() },
   )
   const extra = props.menuItems?.() ?? []
   return [...items, ...extra.map((item, i) => (i === 0 ? { ...item, separatorBefore: true } : item))]
@@ -547,16 +625,28 @@ const menuTitle = computed(() => text.value.menuAt.replace("{time}", formatClipT
 
 onMounted(() => {
   const root = rootEl.value as FullscreenHost | null
-  const video = videoEl.value as AppleVideo | null
-  if (!root || !video) return
+  if (!root) return
   const doc = root.ownerDocument
-  canFullscreen.value = !!(root.requestFullscreen || root.webkitRequestFullscreen || video.webkitEnterFullscreen)
-  canPip.value = (!!doc.pictureInPictureEnabled && !video.disablePictureInPicture) || !!video.webkitSupportsPresentationMode?.("picture-in-picture")
   doc.addEventListener("fullscreenchange", syncFullscreen)
   doc.addEventListener("webkitfullscreenchange", syncFullscreen)
-  video.textTracks.addEventListener?.("addtrack", syncCaptions)
-  video.textTracks.addEventListener?.("change", syncCaptions)
-  syncCaptions()
+  watch(
+    surface,
+    (now, _, done) => {
+      const video = now as AppleVideo | null
+      canFullscreen.value = !!(root.requestFullscreen || root.webkitRequestFullscreen || video?.webkitEnterFullscreen)
+      canPip.value = (!!doc.pictureInPictureEnabled && !!video?.requestPictureInPicture && !video.disablePictureInPicture) || !!video?.webkitSupportsPresentationMode?.("picture-in-picture")
+      syncCaptions()
+      if (!video) return
+      const heard: [EventTarget | undefined, string, () => void][] = [
+        [video.textTracks, "addtrack", syncCaptions],
+        [video.textTracks, "change", syncCaptions],
+        ...["enterpictureinpicture", "leavepictureinpicture", "webkitpresentationmodechanged"].map((name): [EventTarget, string, () => void] => [video, name, syncPip]),
+      ]
+      for (const [on, name, run] of heard) on?.addEventListener?.(name, run)
+      done(() => heard.forEach(([on, name, run]) => on?.removeEventListener?.(name, run)))
+    },
+    { immediate: true, flush: "post" },
+  )
 })
 onBeforeUnmount(() => {
   clearTimeout(sleepTimer)
@@ -566,11 +656,7 @@ onBeforeUnmount(() => {
   const doc = rootEl.value?.ownerDocument
   doc?.removeEventListener("fullscreenchange", syncFullscreen)
   doc?.removeEventListener("webkitfullscreenchange", syncFullscreen)
-  const stills = samplerEl.value
-  if (stills) {
-    stills.removeAttribute("src")
-    stills.load()
-  }
+  if (samplerEl.value) clearMedia(samplerEl.value)
 })
 
 defineExpose({
@@ -653,29 +739,30 @@ const frameStyle = computed(() => {
          inside it, and the controls on its bottom edge stay on screen. -->
     <div :class="[ui.frame, fullscreen ? 'w-full' : fit ? FRAME : '[max-height:inherit]']" data-part="frame" :style="frameStyle" data-lp-video-frame>
     <div :class="[ui.stage, fullscreen ? 'h-dvh' : fit ? '' : '[max-height:inherit]']" data-part="stage" :style="fullscreen ? undefined : { aspectRatio: aspect }">
+      <div v-if="$slots.media" :class="ui.video" data-part="video" @click="onPictureClick" @dblclick="canFullscreen && toggleFullscreen()" @pointerup="onPictureUp"><slot name="media" :use="use" /></div>
       <video
+        v-else
         ref="videoEl"
         :class="ui.video" data-part="video"
-        :src="src"
+        :crossorigin="crossorigin"
+        :src="address"
         :poster="poster"
         :loop="loop"
         :muted="$props.muted"
-        preload="metadata"
+        :preload="preload"
         playsinline
         v-on="media.listeners"
-        @enterpictureinpicture="syncPip"
-        @leavepictureinpicture="syncPip"
-        @webkitpresentationmodechanged="syncPip"
         @click="onPictureClick"
         @dblclick="canFullscreen && toggleFullscreen()"
         @pointerup="onPictureUp"
       ><slot /></video>
       <VideoFlash :flash="flash" />
       <video
-        v-if="previewWanted"
+        v-if="previewWanted && samples"
         ref="samplerEl"
         class="pointer-events-none absolute size-px opacity-0"
-        :src="src"
+        :crossorigin="crossorigin"
+        :src="stillsAddress"
         preload="metadata"
         muted
         playsinline
@@ -750,6 +837,7 @@ const frameStyle = computed(() => {
         <!-- Seek bar: a taller strip than it looks, so it is easy to catch; it thickens under the pointer.
              A finger gets a thumb-tall strip, a thicker line and the knob in view, since nothing hovers. -->
         <SliderStrip
+          v-if="!endless"
           :class="ui.seek" data-part="seek"
           dir="ltr"
           :aria-label="text.seek"
@@ -788,16 +876,17 @@ const frameStyle = computed(() => {
             </Transition>
           </LpButton>
           <!-- On a narrow player the bar sheds, in this order, what the right-click menu and the keys also give: skips, picture in picture, speed. -->
-          <LpButton size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.rewind.replace('{n}', String(SKIP))" :title="text.rewind.replace('{n}', String(SKIP))" @click="skip(-SKIP)">
+          <LpButton v-if="!endless" size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.rewind.replace('{n}', String(SKIP))" :title="text.rewind.replace('{n}', String(SKIP))" @click="skip(-SKIP)">
             <SkipGlyph :seconds="SKIP" direction="back" :size="19" />
           </LpButton>
-          <LpButton size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.fastForward.replace('{n}', String(SKIP))" :title="text.fastForward.replace('{n}', String(SKIP))" @click="skip(SKIP)">
+          <LpButton v-if="!endless" size="sm" variant="ghost" square :class="[ui.button, '@max-[26rem]:hidden']" data-part="button" :disabled="!ready" :aria-label="text.fastForward.replace('{n}', String(SKIP))" :title="text.fastForward.replace('{n}', String(SKIP))" @click="skip(SKIP)">
             <SkipGlyph :seconds="SKIP" direction="forward" :size="19" />
           </LpButton>
           <VideoVolume :media="media" :labels="text" :disabled="!ready" :variant="volumeVariant" overlay />
           <span :class="ui.clock" data-part="clock">
             <!-- Whole seconds, as a player reads: tenths ran too fast to read and shook the eye. The seek bar's hover keeps them, for aiming. -->
-            <SteadyText class="text-white" :text="formatClipTime(time)" :widest="widest" /> / {{ formatClipTime(duration) }}
+            <span v-if="endless" class="flex items-center gap-1.5 text-white"><span class="size-1.5 rounded-full bg-danger" aria-hidden="true" />{{ text.live }}</span>
+            <template v-else><SteadyText class="text-white" :text="formatClipTime(time)" :widest="widest" /> / {{ formatClipTime(duration) }}</template>
           </span>
           <span class="flex-1" />
           <Transition v-bind="FADE_SCALE">
@@ -806,7 +895,7 @@ const frameStyle = computed(() => {
             </LpButton>
           </Transition>
           <slot name="controls" :button-class="ui.button" />
-          <LpDropdownMenu :items="rateItems" :title="text.speed" @update:open="(open: boolean) => (menuOpen = open)">
+          <LpDropdownMenu v-if="!endless" :items="rateItems" :title="text.speed" @update:open="(open: boolean) => (menuOpen = open)">
             <template #trigger>
               <LpButton size="sm" variant="ghost" :class="['min-w-12 px-2 text-xs tabular-nums @max-[18rem]:hidden', ui.button]" data-part="button" :disabled="!ready" :aria-label="text.speed" :title="text.speed">
                 <SteadyText :text="`${rate}×`" :widest="`${Math.max(...rates)}×`.replace(/\d/g, '0')" />

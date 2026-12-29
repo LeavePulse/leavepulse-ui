@@ -61,6 +61,8 @@ export interface PersistedOptions<T> {
    * nothing stored and the initial value is used.
    */
   validate?: (value: unknown) => value is T
+  /** Another place to keep it than the kit's storage. */
+  storage?: KitStorage
 }
 
 /**
@@ -88,7 +90,7 @@ export function usePersisted<T>(
   initial: T,
   options: PersistedOptions<T> = {},
 ): Ref<T> {
-  const storage = useKitStorage()
+  const storage = options.storage ?? useKitStorage()
   // A copy taken now: an object initial edited in place under one key must
   // not come back edited as the starting value of the next.
   const pristine = initial === undefined ? undefined : JSON.stringify(initial)

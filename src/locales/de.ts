@@ -1131,6 +1131,7 @@ export const de: KitLabels = {
     pip: "Bild-in-Bild",
     exitPip: "Bild-in-Bild beenden",
     captions: "Untertitel",
+    live: "Live",
     seek: "Spulen",
     failed: "Dieses Video konnte nicht geladen werden.",
     unsupported: "Dieser Browser kann das Format dieses Videos nicht abspielen.",

@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, watch, type Ref } from "vue"
 import { SLOWEST_RATE } from "../components/videoBackdrop"
-import { nodeWindow } from "./realm"
+import { clearMedia, isStream, type MediaErrorCause, type MediaInput, type VideoSurface } from "./mediaInput"
+import { isElement, isNode, nodeWindow } from "./realm"
 import { usePersisted } from "./usePersisted"
 import { usePrefersReducedMotion } from "./useReducedMotion"
 import { useTween } from "./useTween"
@@ -22,17 +23,12 @@ import { createPlayhead } from "./videoPlayhead"
  * - The playhead follows the picture every frame while playing, not the four
  *   `timeupdate`s a second.
  *
- * Bind `listeners` on the element with `v-on`.
+ * Bind `listeners` on the element with `v-on`, or hand `listen` a surface that
+ * is no element of the template.
  */
 
-/**
- * Why there is no video to show:
- * - "load": the address did not answer (network, 404, an expired session);
- * - "decode": the file arrived but is damaged;
- * - "unsupported": a format or codec this browser cannot play (H.265 in
- *   Chromium without hardware support, ProRes anywhere).
- */
-export type VideoErrorCause = "load" | "decode" | "unsupported"
+/** Why there is no video to show. "unsupported" is H.265 in Chromium without hardware support, ProRes anywhere. */
+export type VideoErrorCause = MediaErrorCause
 
 export function mediaErrorCause(error: MediaError | null): VideoErrorCause {
   if (error?.code === 3) return "decode"
@@ -41,7 +37,12 @@ export function mediaErrorCause(error: MediaError | null): VideoErrorCause {
 }
 
 export interface UseVideoMediaOptions {
-  src: () => string
+  /** What plays; left out when the app's own surface knows it. */
+  src?: () => MediaInput | undefined
+  /** A stream with no end. Known by itself for a MediaStream and for whatever the app opens. */
+  live?: () => boolean
+  /** The surface is the app's: it is paused on the way out and otherwise left alone. */
+  foreign?: () => boolean
   /** Every frame while playing, after `time` is updated. */
   onFrame?: () => void
   onError?: (cause: VideoErrorCause) => void
@@ -72,7 +73,11 @@ const isSound = (v: unknown): v is Sound => {
   return typeof muted === "boolean" && typeof volume === "number" && volume >= 0 && volume <= 1 && typeof rate === "number" && rate >= 0.25 && rate <= 4
 }
 
-export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVideoMediaOptions) {
+/* The window a surface lives in; one that is no element is on the page's own. */
+const windowOf = (surface: VideoSurface) => (isNode(surface) ? nodeWindow(surface) : (globalThis as Window & typeof globalThis))
+
+export function useVideoMedia(el: Readonly<Ref<VideoSurface | null>>, options: UseVideoMediaOptions) {
+  const source = () => options.src?.()
   const duration = ref(0)
   const time = ref(0)
   const playing = ref(false)
@@ -86,10 +91,12 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
   const buffered = ref<[number, number][]>([])
   const failure = ref<VideoErrorCause | null>(null)
   const size = ref({ width: 0, height: 0 })
+  const live = ref(false)
 
   const sound = usePersisted<Sound>(() => (options.remember?.() ?? true) && "lp-video:sound", { volume: 1, muted: false, rate: 1 }, { validate: isSound })
   /* Applied once per address, when it first knows its duration; saved only after, so a fresh element's defaults never overwrite what was kept. */
-  let applied = ""
+  const NOTHING = Symbol()
+  let applied: unknown = NOTHING
 
   let seekBusy = false
   let seekTarget: number | null = null
@@ -120,7 +127,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
    * press while the picture slows to rest (see videoPlayhead).
    */
   const playhead = createPlayhead()
-  const settle = (video: HTMLVideoElement) => {
+  const settle = (video: VideoSurface) => {
     time.value = playhead.settle(video.currentTime)
   }
 
@@ -130,16 +137,16 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     if (!video || !playing.value) return
     if (!seekBusy) time.value = playhead.smooth(video.currentTime, now, video.playbackRate, duration.value, time.value)
     options.onFrame?.()
-    if (playing.value) frame = nodeWindow(video).requestAnimationFrame(tick)
+    if (playing.value) frame = windowOf(video).requestAnimationFrame(tick)
   }
   function stopTicking() {
-    if (frame && el.value) nodeWindow(el.value).cancelAnimationFrame(frame)
+    if (frame && el.value) windowOf(el.value).cancelAnimationFrame(frame)
     frame = 0
   }
 
-  function readBuffered(video: HTMLVideoElement) {
+  function readBuffered(video: VideoSurface) {
     const d = duration.value
-    if (!d) return
+    if (!d || !video.buffered) return
     const out: [number, number][] = []
     for (let i = 0; i < video.buffered.length; i++) out.push([video.buffered.start(i) / d, video.buffered.end(i) / d])
     buffered.value = out
@@ -161,9 +168,9 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     loadedmetadata() {
       const video = el.value
       if (!video) return
-      size.value = { width: video.videoWidth, height: video.videoHeight }
-      if (applied !== options.src()) {
-        applied = options.src()
+      size.value = { width: video.videoWidth ?? 0, height: video.videoHeight ?? 0 }
+      if (applied !== source()) {
+        applied = source()
         volume.value = sound.value.volume
         rate.value = sound.value.rate
         video.muted = video.muted || sound.value.muted
@@ -175,12 +182,19 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
         duration.value = video.duration
         return
       }
+      /* Without an end: a live one, or a recording whose length is only known at its end. */
+      const what = source()
+      if (options.live?.() || options.foreign?.() || isStream(what) || typeof what === "function") {
+        live.value = true
+        return
+      }
       probingDuration = true
       video.currentTime = 1e101
     },
     durationchange() {
       const video = el.value
       if (!video || !Number.isFinite(video.duration) || !video.duration) return
+      live.value = false
       duration.value = video.duration
       if (probingDuration) {
         probingDuration = false
@@ -201,7 +215,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     },
     play() {
       const video = el.value
-      if (video && !wantsPlay.value && nodeWindow(video).performance.now() - stoppedAt < ROLL_ON) {
+      if (video && !wantsPlay.value && windowOf(video).performance.now() - stoppedAt < ROLL_ON) {
         video.pause()
         return
       }
@@ -210,7 +224,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
       wantsPlay.value = true
       playing.value = true
       ended.value = false
-      if (!frame && el.value) frame = nodeWindow(el.value).requestAnimationFrame(tick)
+      if (!frame && el.value) frame = windowOf(el.value).requestAnimationFrame(tick)
     },
     pause() {
       wantsPlay.value = false
@@ -265,14 +279,22 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     async error() {
       const video = el.value
       if (!video?.error) return
-      const src = options.src()
+      const src = source()
       let cause = mediaErrorCause(video.error)
-      if (cause === "unsupported") cause = await probe(src)
-      if (src !== options.src()) return
-      failure.value = cause
-      waiting.value = false
-      options.onError?.(cause)
+      if (cause === "unsupported" && typeof src === "string") cause = await probe(src)
+      if (src === source()) fail(cause)
     },
+  }
+  function fail(cause: VideoErrorCause) {
+    failure.value = cause
+    waiting.value = false
+    options.onError?.(cause)
+  }
+  /** Follows a surface the template did not make; answers how to stop. */
+  function listen(surface: VideoSurface): () => void {
+    const all = Object.entries(listeners)
+    for (const [name, run] of all) surface.addEventListener(name, run)
+    return () => all.forEach(([name, run]) => surface.removeEventListener(name, run))
   }
 
   /*
@@ -315,7 +337,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
    */
   /* What the easing itself last wrote: the element's later report of the same value is an echo, not a choice. */
   const written = { rate: Number.NaN, volume: Number.NaN }
-  function applyThrottle(video: HTMLVideoElement, k: number) {
+  function applyThrottle(video: VideoSurface, k: number) {
     written.rate = video.playbackRate = k >= 1 ? rate.value : Math.max(SLOWEST_RATE, rate.value * k)
     written.volume = video.volume = k >= 1 ? volume.value : volume.value * k
   }
@@ -325,7 +347,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     if (k === 0 && !wantsPlay.value) {
       if (!video.paused) {
         video.pause()
-        stoppedAt = nodeWindow(video).performance.now()
+        stoppedAt = windowOf(video).performance.now()
       }
       applyThrottle(video, 1)
       instant = false
@@ -345,7 +367,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
   const easing = () => (wantsPlay.value ? throttle.value < 1 : throttle.value > 0)
 
   function remember() {
-    if (applied) sound.value = { volume: volume.value, muted: muted.value, rate: rate.value }
+    if (applied !== NOTHING) sound.value = { volume: volume.value, muted: muted.value, rate: rate.value }
   }
 
   /** Play, quietly: a browser that refuses (autoplay with sound) just leaves it paused. */
@@ -358,7 +380,7 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     wantsPlay.value = true
     // From a standstill the first frame already plays slow and quiet, not at full speed for one frame.
     if (!instant && !reducedMotion.value && (options.ease?.() ?? true) && throttle.value === 0) applyThrottle(video, 0)
-    void video.play().catch(() => {
+    void Promise.resolve(video.play()).catch(() => {
       wantsPlay.value = false
     })
   }
@@ -403,19 +425,21 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
    */
   function captureFrame(): Promise<Blob | null> {
     const video = el.value
-    if (!video?.videoWidth) return Promise.resolve(null)
+    if (video?.captureFrame) return video.captureFrame()
+    if (!video?.videoWidth || !video.videoHeight || !isElement(video) || !("poster" in video)) return Promise.resolve(null)
     const canvas = video.ownerDocument.createElement("canvas")
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
     try {
-      canvas.getContext("2d")?.drawImage(video, 0, 0)
+      canvas.getContext("2d")?.drawImage(video as unknown as HTMLVideoElement, 0, 0)
       return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"))
     } catch {
       return Promise.resolve(null)
     }
   }
 
-  watch(options.src, () => {
+  watch(source, () => {
+    live.value = false
     duration.value = 0
     time.value = 0
     failure.value = null
@@ -432,13 +456,12 @@ export function useVideoMedia(el: Ref<HTMLVideoElement | null>, options: UseVide
     stopTicking()
     const video = el.value
     if (!video) return
-    // Stop the stream from fetching on: an element that is merely detached keeps its connection.
     video.pause()
-    video.removeAttribute("src")
-    video.load()
+    // Stop the stream from fetching on: an element that is merely detached keeps its connection.
+    if (!options.foreign?.() && isElement(video)) clearMedia(video as unknown as HTMLVideoElement)
   })
 
-  return { duration, time, playing, wantsPlay, waiting, ended, muted, volume, rate, buffered, failure, size, listeners, seek, play, pause, toggle, setMuted, setVolume, setRate, captureFrame }
+  return { duration, time, playing, wantsPlay, waiting, ended, muted, volume, rate, buffered, failure, size, live, listeners, listen, fail, seek, play, pause, toggle, setMuted, setVolume, setRate, captureFrame }
 }
 
 export type VideoMedia = ReturnType<typeof useVideoMedia>

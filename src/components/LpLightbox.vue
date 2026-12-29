@@ -182,6 +182,11 @@ onBeforeUnmount(release)
 defineSlots<{
   /** Replace the caption block under the image. */
   caption(props: { item: LightboxItem; index: number; total: number }): unknown
+  /**
+   * Another player for a video item: an embed, the app's own. Fill the box;
+   * it unmounts when the viewer pages on.
+   */
+  video(props: { item: LightboxItem; index: number }): unknown
   /** Extra controls in the toolbar, before the close button. */
   actions(props: { item: LightboxItem; index: number }): unknown
 }>()
@@ -774,7 +779,9 @@ const guardOutside = useOutsideGuard({ windowBar: true })
             data-part="video"
             :style="{ '--frame-from': `${direction * 24}px` }"
           >
-            <LpVideoPlayer ref="player" fit autoplay :src="item.src" :poster="item.poster" :title="item.title ?? position(current)" />
+            <slot name="video" :item="item" :index="current">
+              <LpVideoPlayer ref="player" fit autoplay :src="item.media ?? item.src" :poster="item.poster" :title="item.title ?? position(current)" />
+            </slot>
           </div>
           <!-- Keyed on position and src so paging remounts the img and replays
                the slide, even between two items with the same source (whose

@@ -13,7 +13,7 @@
  *   and the last track never comes up first.
  */
 import type { LyricLine } from "./lyrics"
-
+import type { MediaInput } from "./mediaInput"
 
 export type RepeatMode = "off" | "all" | "one"
 
@@ -23,8 +23,8 @@ export interface PlayerTrack {
   title: string
   artist?: string
   album?: string
-  /** Address of the sound. Leave it out when `resolve` finds it, or when the app's own engine plays by `id`. */
-  src?: string
+  /** The sound: an address, a file, a stream or the app's way to open one. Only an address outlives the visit in a remembered queue. Leave it out when `resolve` finds it, or when the app's own engine plays by `id`. */
+  src?: MediaInput
   /** Address of the artwork. */
   cover?: string
   /** Length in seconds, shown before the file itself is known. */
@@ -50,8 +50,8 @@ export interface PlayerPart {
   title?: string
   /** Address of their picture. */
   cover?: string
-  /** Address of the sound; leave it out when the engine's `resolve` finds it. */
-  src?: string
+  /** The sound, as a track's; leave it out when the engine's `resolve` finds it. */
+  src?: MediaInput
   /** Where in the track it begins, in seconds (default 0). */
   offset?: number
   /** Its length in seconds. A file still being written, or one without a length inside, needs it. */
@@ -219,6 +219,11 @@ export interface SavedQueue {
 /** The most tracks kept: storage is small, and the ones around the current are what matters. */
 const KEPT = 300
 
+/* A file or a function does not survive JSON either; `resolve` finds the sound again. */
+function withAddress<T extends { src?: MediaInput }>(one: T): T {
+  return one.src === undefined || typeof one.src === "string" ? one : { ...one, src: undefined }
+}
+
 export function saveQueue(state: QueueState, at: number): SavedQueue | null {
   if (!state.entries.length) return null
   const from = Math.max(0, Math.min(state.index - 50, state.entries.length - KEPT))
@@ -226,7 +231,7 @@ export function saveQueue(state: QueueState, at: number): SavedQueue | null {
   const places = new Map(kept.map((entry, i) => [entry.key, i]))
   return {
     // A Uint8Array does not survive JSON, and the levels are the app's to give again.
-    tracks: kept.map(({ track: { levels: _, ...track } }) => track),
+    tracks: kept.map(({ track: { levels: _, ...track } }) => ({ ...withAddress(track), ...(track.parts && { parts: track.parts.map(withAddress) }) })),
     home: state.home.flatMap((key) => places.get(key) ?? []),
     index: state.index - from,
     shuffle: state.shuffle,

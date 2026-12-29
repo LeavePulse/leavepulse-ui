@@ -1131,6 +1131,7 @@ export const es: KitLabels = {
     pip: "Imagen en imagen",
     exitPip: "Salir de imagen en imagen",
     captions: "Subtítulos",
+    live: "En directo",
     seek: "Buscar",
     failed: "No se pudo cargar este vídeo.",
     unsupported: "Este navegador no reproduce el formato de este vídeo.",

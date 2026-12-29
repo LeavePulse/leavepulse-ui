@@ -46,6 +46,14 @@ export interface SoundConfig {
   taps?: boolean
   /** Sounds never played, by name. */
   muted?: SoundName[]
+  /**
+   * Plays a sound by the app's own means: its files, a native bridge. Asked
+   * after every rule of the kit's (on, muted, hidden page, repeats); answer
+   * false and the kit plays its own.
+   */
+  play?: (name: SoundName, options: { pack: SoundPack; volume: number }) => boolean | void
+  /** Where the kit's sounds go: a node of the app's own Web Audio graph instead of the speakers. */
+  output?: AudioNode
 }
 
 interface Prefs {
@@ -135,7 +143,9 @@ export function useSound(): UseSound {
     lastAny = { name, at: now }
     const chosen = options.pack ?? pack.value
     const level = volume.value
-    void loadPlayback().then((m) => m.playSound(chosen, name, level))
+    const { play: played, output } = own()
+    if (played && played(name, { pack: chosen, volume: level }) !== false) return
+    void loadPlayback().then((m) => m.playSound(chosen, name, level, output))
   }
 
   // Warm the synthesiser once sound is on, so the first sound plays on time.

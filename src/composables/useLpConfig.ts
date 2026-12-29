@@ -1,3 +1,5 @@
+import type { MediaInput } from "./mediaInput"
+import type { VideoTranscoder } from "./videoTranscode"
 import {
   computed,
   inject,
@@ -62,6 +64,12 @@ export interface LpConfig {
   pseudoLocale?: boolean | PseudoOptions
   /** How things are drawn: icon set, motion, default variants. See `Look` (looks/look.ts). */
   look?: Look
+  /**
+   * How the kit's players open, encode and picture media, for the whole app:
+   * an address the browser cannot play by itself (`open`), another encoder for
+   * LpVideoCompress (`transcoder`). See `MediaConfig`.
+   */
+  media?: MediaConfig
   /** Interface sounds: off unless turned on, by the person or here. See `useSound`. */
   sound?: SoundConfig
   /**
@@ -111,6 +119,19 @@ export interface LpConfig {
    * `data-lp-text` attribute ("cut" or "wrap") answers for what is inside it.
    */
   text?: "cut" | "wrap" | "wrap-narrow"
+}
+
+/** What an app changes about media everywhere at once. */
+export interface MediaConfig {
+  /**
+   * Looks at every address the video components are given and answers another
+   * way to open it, or nothing for the browser's own: HLS by its extension, a
+   * signed link. Runs on the server too, so it only answers; the work belongs
+   * in the function it answers with. An audio player has `resolve` for this.
+   */
+  open?: (src: string) => MediaInput | undefined
+  /** What LpVideoCompress reads and encodes with, whole or in part. */
+  transcoder?: Partial<VideoTranscoder>
 }
 
 /** The app's name and icon, as `lpConfig({ app })` gives them. */
@@ -205,6 +226,7 @@ export function mergeConfig(outer: LpConfig, inner: LpConfig): LpConfig {
     pseudoLocale: inner.pseudoLocale ?? outer.pseudoLocale,
     look: inner.look ?? outer.look,
     sound: outer.sound || inner.sound ? { ...outer.sound, ...inner.sound } : undefined,
+    media: outer.media || inner.media ? { ...outer.media, ...inner.media } : undefined,
     time: outer.time || inner.time ? { ...outer.time, ...inner.time } : undefined,
     app: outer.app || inner.app ? { ...outer.app, ...inner.app } : undefined,
     ui: mergeUiConfig(outer.ui, inner.ui),

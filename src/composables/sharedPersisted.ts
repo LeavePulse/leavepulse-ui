@@ -17,7 +17,7 @@ const shared = new WeakMap<object, Map<string, Shared>>()
  */
 export function sharedPersisted<T>(key: string | false, initial: T, options: PersistedOptions<T> = {}): { value: Ref<T>; release: () => void } {
   if (!key || typeof window === "undefined") return { value: usePersisted(key, initial, options), release: () => {} }
-  const storage = useKitStorage()
+  const storage = options.storage ?? useKitStorage()
   let keys = shared.get(storage)
   if (!keys) shared.set(storage, (keys = new Map()))
   let one = keys.get(key)

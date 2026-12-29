@@ -4,6 +4,10 @@
  * (hardware encoders where the device has them) through mediabunny, which is
  * loaded only when a video is actually probed or encoded, so pages that never
  * touch a video don't download it.
+ *
+ * All of it is one `VideoTranscoder`. An app with an encoder of its own (a
+ * server, ffmpeg in WebAssembly, a desktop shell) hands LpVideoCompress that
+ * one instead, or only the parts that differ.
  */
 import type { TimeRange } from "../components/videoTrim"
 
@@ -31,6 +35,34 @@ export interface TranscodeVideoOptions {
   onProgress?: (fraction: number) => void
   /** Aborting stops the encoders and rejects with an `AbortError`. */
   signal?: AbortSignal
+}
+
+/** Reads and encodes video for LpVideoCompress. */
+export interface VideoTranscoder {
+  /** Whether it can encode here at all; false leaves only "upload as is". */
+  available(): boolean | Promise<boolean>
+  /** Length and size of a file. */
+  probe(file: Blob): Promise<VideoInfo>
+  /** The new file. Reports `onProgress`, stops on `signal` with an `AbortError`. */
+  transcode(file: File, options: TranscodeVideoOptions): Promise<File>
+  /** Bytes the result will have, about; null when there is no telling. */
+  estimate(info: VideoInfo, options: TranscodeVideoOptions): number | null
+}
+
+export type VideoCodecName = "avc" | "hevc" | "vp9" | "av1" | "vp8"
+export type AudioCodecName = "aac" | "opus" | "mp3" | "flac"
+export type VideoContainer = "mp4" | "webm" | "mov" | "mkv"
+
+/** What the browser's own encoders are asked for. */
+export interface BrowserTranscoderOptions {
+  /** In order of preference; the first this browser encodes is used (default avc, vp9, av1; vp9, av1, vp8 for WebM). */
+  videoCodecs?: readonly VideoCodecName[]
+  /** The same for sound (default aac, opus; opus for WebM). */
+  audioCodecs?: readonly AudioCodecName[]
+  /** Bits per second for sound (default 96 000). */
+  audioBitrate?: number
+  /** The file that comes out (default mp4). */
+  container?: VideoContainer
 }
 
 /** Audio rate the estimate and the encoder share. */
@@ -66,9 +98,9 @@ export function clipLength(duration: number, range?: TimeRange | null): number {
 type Planned = Pick<VideoInfo, "duration" | "height" | "hasAudio"> & Partial<Pick<VideoInfo, "size">>
 
 /** The source's own video bitrate, from its size and length; null when unknown. */
-function sourceBitrate(info: Planned): number | null {
+function sourceBitrate(info: Planned, sound: number): number | null {
   if (!info.size || info.duration <= 0) return null
-  const audio = info.hasAudio ? TRANSCODE_AUDIO_BITRATE : 0
+  const audio = info.hasAudio ? sound : 0
   return Math.max(MIN_VIDEO_BITRATE, Math.floor((info.size * 8) / info.duration - audio))
 }
 
@@ -76,29 +108,28 @@ function sourceBitrate(info: Planned): number | null {
  * The video bitrate an encode will use, bits per second. Never above the
  * source's own: re-encoding adds no detail, only bytes.
  */
-export function plannedVideoBitrate(info: Planned, options: TranscodeVideoOptions = {}): number {
+export function plannedVideoBitrate(info: Planned, options: TranscodeVideoOptions = {}, sound = TRANSCODE_AUDIO_BITRATE): number {
   const length = clipLength(info.duration, options.range)
-  const ceiling = sourceBitrate(info) ?? Infinity
+  const ceiling = sourceBitrate(info, sound) ?? Infinity
   if (options.targetBytes && length > 0) {
-    const audio = info.hasAudio ? TRANSCODE_AUDIO_BITRATE : 0
+    const audio = info.hasAudio ? sound : 0
     return Math.min(ceiling, Math.max(MIN_VIDEO_BITRATE, Math.floor((options.targetBytes * 8 * TARGET_HEADROOM) / length - audio)))
   }
   return Math.min(ceiling, options.videoBitrate ?? bitrateForHeight(outputHeight(info.height, options.maxHeight)))
 }
 
 /** Roughly how many bytes an encode with these options will produce. */
-export function estimateTranscodedBytes(info: Planned, options: TranscodeVideoOptions = {}): number {
+export function estimateTranscodedBytes(info: Planned, options: TranscodeVideoOptions = {}, sound = TRANSCODE_AUDIO_BITRATE): number {
   const length = clipLength(info.duration, options.range)
-  const audio = info.hasAudio ? TRANSCODE_AUDIO_BITRATE : 0
-  return Math.round(((plannedVideoBitrate(info, options) + audio) * length) / 8)
+  const audio = info.hasAudio ? sound : 0
+  return Math.round(((plannedVideoBitrate(info, options, sound) + audio) * length) / 8)
 }
 
-/** Whether this browser can encode video at all (WebCodecs with an H.264, VP9 or AV1 encoder). */
-export async function canTranscodeVideo(): Promise<boolean> {
+async function canEncode(codecs: readonly VideoCodecName[]): Promise<boolean> {
   if (typeof globalThis.VideoEncoder === "undefined" || typeof globalThis.VideoDecoder === "undefined") return false
   try {
     const lib = await loadLib()
-    return (await lib.getFirstEncodableVideoCodec(["avc", "vp9", "av1"])) !== null
+    return (await lib.getFirstEncodableVideoCodec([...codecs])) !== null
   } catch {
     return false
   }
@@ -127,33 +158,84 @@ function abortError(): DOMException {
   return new DOMException("The video encode was aborted", "AbortError")
 }
 
-/** The file name with an `.mp4` extension, which is what comes out. */
-export function transcodedName(name: string): string {
+/** The file name with the extension of what comes out. */
+export function transcodedName(name: string, extension = "mp4"): string {
   const dot = name.lastIndexOf(".")
-  return `${dot > 0 ? name.slice(0, dot) : name || "video"}.mp4`
+  return `${dot > 0 ? name.slice(0, dot) : name || "video"}.${extension}`
+}
+
+const MIME: Record<VideoContainer, string> = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", mkv: "video/x-matroska" }
+
+/**
+ * The browser's own encoders as a transcoder, told what to make:
+ *
+ *   <LpVideoCompress :file="file" :transcoder="createBrowserTranscoder({ container: 'webm' })" />
+ */
+export function createBrowserTranscoder(options: BrowserTranscoderOptions = {}): VideoTranscoder {
+  const container = options.container ?? "mp4"
+  const webm = container === "webm"
+  const settings = {
+    container,
+    video: options.videoCodecs ?? (webm ? ["vp9", "av1", "vp8"] : ["avc", "vp9", "av1"]),
+    audio: options.audioCodecs ?? (webm ? ["opus"] : ["aac", "opus"]),
+    sound: options.audioBitrate ?? TRANSCODE_AUDIO_BITRATE,
+  } satisfies Encoding
+  return {
+    available: () => canEncode(settings.video),
+    probe: probeVideo,
+    transcode: (file, asked) => encode(file, asked, settings),
+    estimate: (info, asked) => estimateTranscodedBytes(info, asked, settings.sound),
+  }
+}
+
+const browserTranscoder = createBrowserTranscoder()
+
+/** The app's transcoder with what it leaves out filled in by the browser's: a server that encodes still has the file read here. */
+export function transcoderOf(own: Partial<VideoTranscoder> | undefined): VideoTranscoder {
+  if (!own) return browserTranscoder
+  return {
+    available: () => (own.available ? own.available() : own.transcode ? true : browserTranscoder.available()),
+    probe: (file) => (own.probe ? own.probe(file) : browserTranscoder.probe(file)),
+    transcode: (file, asked) => (own.transcode ? own.transcode(file, asked) : browserTranscoder.transcode(file, asked)),
+    estimate: (info, asked) => (own.estimate ? own.estimate(info, asked) : browserTranscoder.estimate(info, asked)),
+  }
+}
+
+/** Whether this browser can encode video at all (WebCodecs with an H.264, VP9 or AV1 encoder). */
+export const canTranscodeVideo = async (): Promise<boolean> => browserTranscoder.available()
+
+/** `createBrowserTranscoder().transcode`: an MP4 by the browser's own encoders. */
+export const transcodeVideo = (file: File, options: TranscodeVideoOptions = {}): Promise<File> => browserTranscoder.transcode(file, options)
+
+interface Encoding {
+  container: VideoContainer
+  video: readonly VideoCodecName[]
+  audio: readonly AudioCodecName[]
+  sound: number
 }
 
 /**
- * An MP4 with the range cut out, scaled down to `maxHeight` and encoded at the
- * planned bitrate. Sound is kept and re-encoded (AAC, or Opus where the
- * browser has no AAC encoder); a browser that can encode neither the picture
+ * A file with the range cut out, scaled down to `maxHeight` and encoded at the
+ * planned bitrate. Sound is kept and re-encoded; a browser that can encode neither the picture
  * nor the sound rejects instead of returning a silent or broken file.
  */
-export async function transcodeVideo(file: File, options: TranscodeVideoOptions = {}): Promise<File> {
+async function encode(file: File, options: TranscodeVideoOptions, { container, video, audio, sound }: Encoding): Promise<File> {
   if (options.signal?.aborted) throw abortError()
   const lib = await loadLib()
   const info = await probeVideo(file)
   const height = outputHeight(info.height, options.maxHeight)
   const width = Math.max(2, Math.round((info.width * height) / info.height / 2) * 2)
-  const bitrate = plannedVideoBitrate(info, options)
-  const videoCodec = await lib.getFirstEncodableVideoCodec(["avc", "vp9", "av1"], { width, height, quality: new lib.Quality({ bitrate }) })
+  const bitrate = plannedVideoBitrate(info, options, sound)
+  const videoCodec = await lib.getFirstEncodableVideoCodec([...video], { width, height, quality: new lib.Quality({ bitrate }) })
   if (!videoCodec) throw new Error("This browser can't encode video of this size")
-  const audioCodec = info.hasAudio ? await lib.getFirstEncodableAudioCodec(["aac", "opus"], { quality: new lib.Quality({ bitrate: TRANSCODE_AUDIO_BITRATE }) }) : null
+  const audioCodec = info.hasAudio ? await lib.getFirstEncodableAudioCodec([...audio], { quality: new lib.Quality({ bitrate: sound }) }) : null
   if (info.hasAudio && !audioCodec) throw new Error("This browser can't encode this video's sound")
 
   const input = new lib.Input({ source: new lib.BlobSource(file), formats: lib.ALL_FORMATS })
   const target = new lib.BufferTarget()
-  const output = new lib.Output({ format: new lib.Mp4OutputFormat({ fastStart: "in-memory" }), target })
+  const format =
+    container === "webm" ? new lib.WebMOutputFormat() : container === "mkv" ? new lib.MkvOutputFormat() : container === "mov" ? new lib.MovOutputFormat({ fastStart: "in-memory" }) : new lib.Mp4OutputFormat({ fastStart: "in-memory" })
+  const output = new lib.Output({ format, target })
   try {
     const range = options.range ?? null
     const conversion = await lib.Conversion.init({
@@ -166,7 +248,7 @@ export async function transcodeVideo(file: File, options: TranscodeVideoOptions 
         quality: new lib.Quality({ bitrate }),
         forceTranscode: true,
       },
-      audio: audioCodec ? { codec: audioCodec, quality: new lib.Quality({ bitrate: TRANSCODE_AUDIO_BITRATE }) } : { discard: true },
+      audio: audioCodec ? { codec: audioCodec, quality: new lib.Quality({ bitrate: sound }) } : { discard: true },
     })
     if (!conversion.isValid) {
       const reasons = conversion.discardedTracks.map((t) => t.reason).join(", ")
@@ -185,7 +267,7 @@ export async function transcodeVideo(file: File, options: TranscodeVideoOptions 
     }
     if (!target.buffer) throw new Error("The encoder produced no file")
     options.onProgress?.(1)
-    return new File([target.buffer], transcodedName(file.name), { type: "video/mp4", lastModified: Date.now() })
+    return new File([target.buffer], transcodedName(file.name, container), { type: MIME[container], lastModified: Date.now() })
   } finally {
     input.dispose()
   }

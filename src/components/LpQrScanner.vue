@@ -12,9 +12,21 @@ export type QrScannerState = "idle" | "asking" | "scanning" | "detected" | "paus
 /** What a read gives: the text, which reader found it, and the code's corners on the viewfinder (px, element coordinates). */
 export interface QrScanResult {
   text: string
-  source: "native" | "kit"
+  source: "native" | "kit" | "app"
   corners: { x: number; y: number }[]
 }
+
+/** What a reader finds in a frame: the text and, when it knows them, the code's corners in the picture's own pixels. */
+export interface QrReading {
+  text: string
+  corners?: { x: number; y: number }[]
+}
+
+/** The app's own reader: looks at the frame on screen and answers what it found, or null. */
+export type QrReader = (frame: HTMLVideoElement) => QrReading | null | Promise<QrReading | null>
+
+/** The app's own camera: a stream it holds, or a way to get one. */
+export type QrCamera = MediaStream | ((facing: "environment" | "user") => MediaStream | Promise<MediaStream>)
 
 /** Wording of the scanner. */
 export type QrScannerLabels = {
@@ -55,6 +67,11 @@ export type QrScannerLabels = {
  * every `interval` ms and when the main thread is idle, alternating plain and
  * negative codes, so a frame costs ~10 ms of an idle moment. No network.
  *
+ * Both ends can be the app's: `reader` takes a function (other formats, a
+ * worker, a native decoder), `camera` a stream it already has or a way to open
+ * one. A stream it handed over is left running, one it opened for the scanner
+ * is stopped with it.
+ *
  * Every way the camera can be missing is its own state with words that say
  * what to do: asking (the browser's prompt is up), denied (how to allow it),
  * no camera, camera busy (another app holds it), unsupported (no camera API,
@@ -75,6 +92,7 @@ import { useUi, type UiOverrides } from "../composables/useUi"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
 import { decodeQrImage } from "./qrLocate"
+import type { Unchecked } from "./unchecked"
 
 const props = withDefaults(
   defineProps<{
@@ -82,8 +100,14 @@ const props = withDefaults(
     paused?: boolean
     /** The camera to start with: the rear (`environment`) or the selfie one (`user`). */
     facing?: "environment" | "user"
-    /** `auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's. */
-    reader?: "auto" | "kit"
+    /** `auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's. A function is the app's own reader. */
+    reader?: "auto" | "kit" | QrReader
+    /** The app's own picture instead of the scanner asking for the camera. */
+    camera?: Unchecked<QrCamera>
+    /** What is asked of the camera, over the scanner's own wishes (720p, `facing`): a `deviceId`, another size. */
+    constraints?: MediaTrackConstraints
+    /** The longer side a frame is scaled down to for the kit's reader, in px. More reads smaller codes and costs more. */
+    detail?: number
     /** The least time between two reads, in ms. */
     interval?: number
     /** Keep reading after a code: `detect` fires again for a different code, or the same one after `hold`. */
@@ -96,7 +120,7 @@ const props = withDefaults(
     /** Classes for the parts: root, viewport (the picture's box), video, frame (the corner brackets), line (the scan line), lock (the shape on a found code), hint (the aiming pill over the picture), controls, control (each button), state (the panel of a camera that cannot run), manual (the fallback slot's box). */
     ui?: UiOverrides<QrScannerPart>
   }>(),
-  { paused: false, facing: "environment", reader: "auto", interval: 150, continuous: false, hold: 1500, autostart: true },
+  { paused: false, facing: "environment", reader: "auto", camera: undefined, constraints: undefined, detail: 480, interval: 150, continuous: false, hold: 1500, autostart: true },
 )
 
 const emit = defineEmits<{
@@ -150,6 +174,9 @@ const video = ref<HTMLVideoElement | null>(null)
 /* The live stream; a ref only for the template (the tracks themselves are not reactive). */
 const live = ref(false)
 let stream: MediaStream | null = null
+/* The app's own stream while it is shown: not the scanner's to stop, also once the prop names another. */
+let lent: MediaStream | null = null
+watch(() => props.camera, () => stream && void start())
 const cameras = ref(0)
 const torchable = ref(false)
 const torch = ref(false)
@@ -159,7 +186,8 @@ const announce = ref("")
 /* ---- The camera ---- */
 
 function stopStream() {
-  for (const track of stream?.getTracks() ?? []) track.stop()
+  if (stream !== props.camera && stream !== lent) for (const track of stream?.getTracks() ?? []) track.stop()
+  lent = null
   stream = null
   live.value = false
   torch.value = false
@@ -183,27 +211,34 @@ async function start() {
   const view = root.value ? nodeWindow(root.value) : typeof window === "undefined" ? undefined : window
   const media = view?.navigator.mediaDevices
   stopStream()
-  if (!view || !media?.getUserMedia || view.isSecureContext === false) {
+  const given = props.camera
+  if (!view || (!given && (!media?.getUserMedia || view.isSecureContext === false))) {
     state.value = "unsupported"
     return
   }
   state.value = "asking"
   try {
-    const next = await media.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: facingNow.value }, width: { ideal: 1280 }, height: { ideal: 720 } },
-    })
+    const next =
+      typeof given === "function"
+        ? await given(facingNow.value)
+        : (given ??
+          (await media!.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: facingNow.value }, width: { ideal: 1280 }, height: { ideal: 720 }, ...props.constraints },
+          })))
     if (ticket !== starting) {
-      for (const track of next.getTracks()) track.stop()
+      if (next !== given) for (const track of next.getTracks()) track.stop()
       return
     }
     stream = next
+    lent = next === given ? next : null
     live.value = true
     const track = next.getVideoTracks()[0]
     const capabilities = track && "getCapabilities" in track ? (track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean }) : {}
     torchable.value = capabilities.torch === true
-    media
-      .enumerateDevices?.()
+    if (given) cameras.value = typeof given === "function" ? 2 : 0
+    else media
+      ?.enumerateDevices?.()
       .then((devices) => (cameras.value = devices.filter((d) => d.kind === "videoinput").length))
       .catch(() => {})
     await nextTick()
@@ -247,6 +282,7 @@ function switchCamera() {
 
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string; cornerPoints: { x: number; y: number }[] }[]> }
 let detector: Detector | null | undefined
+watch(() => props.reader, () => (detector = undefined))
 async function nativeDetector(): Promise<Detector | null> {
   if (detector !== undefined) return detector
   detector = null
@@ -263,11 +299,14 @@ async function nativeDetector(): Promise<Detector | null> {
   return detector
 }
 
-const MAX_SIDE = 480
 let canvas: HTMLCanvasElement | null = null
 let negative = false
 /** One read of the current frame: the text and its corners in the video's own pixels. */
-async function readFrame(el: HTMLVideoElement): Promise<{ text: string; corners: { x: number; y: number }[]; source: "native" | "kit" } | null> {
+async function readFrame(el: HTMLVideoElement): Promise<{ text: string; corners: { x: number; y: number }[]; source: QrScanResult["source"] } | null> {
+  if (typeof props.reader === "function") {
+    const hit = await props.reader(el)
+    return hit && { text: hit.text, corners: hit.corners ?? [], source: "app" }
+  }
   const native = await nativeDetector()
   if (native) {
     const [hit] = await native.detect(el)
@@ -276,7 +315,7 @@ async function readFrame(el: HTMLVideoElement): Promise<{ text: string; corners:
   const w = el.videoWidth
   const h = el.videoHeight
   if (!w || !h) return null
-  const scale = Math.min(1, MAX_SIDE / Math.max(w, h))
+  const scale = Math.min(1, props.detail / Math.max(w, h))
   const cw = Math.round(w * scale)
   const ch = Math.round(h * scale)
   canvas ??= el.ownerDocument.createElement("canvas")
@@ -352,13 +391,14 @@ async function tick() {
   if (state.value === "scanning" || (state.value === "detected" && props.continuous)) schedule()
 }
 
-function found(hit: { text: string; corners: { x: number; y: number }[]; source: "native" | "kit" }) {
+function found(hit: { text: string; corners: { x: number; y: number }[]; source: QrScanResult["source"] }) {
   const corners = toViewport(hit.corners)
   lastText.value = hit.text
   resumeAt = Date.now() + props.hold
   state.value = "detected"
   announce.value = text.value.found.replace("{text}", hit.text)
-  flyLock(corners)
+  // A reader that does not say where the code is leaves the frame as it stands.
+  if (corners.length) flyLock(corners)
   emit("detect", { text: hit.text, source: hit.source, corners })
 }
 
@@ -436,7 +476,7 @@ function flyLock(target: { x: number; y: number }[]) {
     if (id !== flight) return
     const t = Math.min(1, (now - t0) / duration)
     const k = ease(t)
-    lock.value = from.map((p, i) => ({ x: p.x + (target[i]!.x - p.x) * k, y: p.y + (target[i]!.y - p.y) * k }))
+    lock.value = from.map((p, i) => ({ x: p.x + ((target[i] ?? target[0]!).x - p.x) * k, y: p.y + ((target[i] ?? target[0]!).y - p.y) * k }))
     if (t < 1) view.requestAnimationFrame(step)
   }
   view.requestAnimationFrame(step)

@@ -17,11 +17,15 @@ import type { PackSound, Voice } from "./patches"
  * in WebKitGTK) even in silence, so it is suspended a few seconds after the
  * last sound ends, and at once when the window goes idle; the next sound
  * resumes it.
+ *
+ * An app with a Web Audio graph of its own gives a node of it as the output:
+ * the sounds then go there, in that node's context, which is the app's to
+ * wake and to suspend.
  */
 let ctx: AudioContext | null = null
 let noise: AudioBuffer | null = null
 let room: AudioBuffer | null = null
-const buses = new Map<string, AudioNode>()
+const buses = new WeakMap<AudioNode, Map<string, AudioNode>>()
 
 /** Silence after the last sound before the context is suspended. */
 export const SOUND_SLEEP_MS = 3000
@@ -89,9 +93,11 @@ function roomBuffer(c: AudioContext): AudioBuffer {
 }
 
 /* The pack's bus, built once per pack: dry + room → lowpass → compressor → speakers. */
-function bus(c: AudioContext, pack: PackSound): AudioNode {
+function bus(c: AudioContext, pack: PackSound, output: AudioNode): AudioNode {
   const key = `${pack.room}:${pack.brightness}`
-  const existing = buses.get(key)
+  let mine = buses.get(output)
+  if (!mine) buses.set(output, (mine = new Map()))
+  const existing = mine.get(key)
   if (existing) return existing
   const input = c.createGain()
   const tone = c.createBiquadFilter()
@@ -115,15 +121,17 @@ function bus(c: AudioContext, pack: PackSound): AudioNode {
     wet.connect(tone)
   }
   tone.connect(limiter)
-  limiter.connect(c.destination)
-  buses.set(key, input)
+  limiter.connect(output)
+  mine.set(key, input)
   return input
 }
 
-const waves = new Map<string, PeriodicWave>()
+const allWaves = new WeakMap<BaseAudioContext, Map<string, PeriodicWave>>()
 /* A sine with a few quiet overtones: the body that a bare sine lacks. */
 function periodic(c: AudioContext, harmonics: readonly number[]): PeriodicWave {
   const key = harmonics.join(",")
+  let waves = allWaves.get(c)
+  if (!waves) allWaves.set(c, (waves = new Map()))
   let wave = waves.get(key)
   if (!wave) {
     const real = new Float32Array(harmonics.length + 2)
@@ -204,16 +212,16 @@ function voiceAt(c: AudioContext, out: AudioNode, voice: Voice, start: number, l
  * on the way, so half the slider sounds like half as loud). Returns whether it
  * was sent to the speakers.
  */
-export function playPatch(sound: PackSound, volume: number): boolean {
-  const c = context()
+export function playPatch(sound: PackSound, volume: number, output?: AudioNode): boolean {
+  const c = output ? (output.context as AudioContext) : context()
   if (!c || volume <= 0) return false
   const schedule = () => {
-    const out = bus(c, sound)
+    const out = bus(c, sound, output ?? c.destination)
     const level = volume * volume * sound.level
     const start = c.currentTime + 0.005
     let ends = start
     for (const voice of sound.patch) ends = Math.max(ends, voiceAt(c, out, voice, start, level))
-    sleepAfter(c, ends)
+    if (!output) sleepAfter(c, ends)
   }
   // Not running yet: wake it and play once it is, if that is soon. Scheduling
   // on the stopped clock made voices go off together on the first click; and
@@ -222,11 +230,11 @@ export function playPatch(sound: PackSound, volume: number): boolean {
   if (c.state !== "running") {
     if (c.state !== "suspended") return false
     const asked = performance.now()
-    const late = asleep ? 500 : 150
+    const late = !output && asleep ? 500 : 150
     void c
       .resume()
       .then(() => {
-        asleep = false
+        if (!output) asleep = false
         if (performance.now() - asked < late) schedule()
       })
       .catch(() => {})

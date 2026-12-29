@@ -33,12 +33,13 @@ export default { inheritAttrs: false }
  *
  * The second element exists only while there is a seam to blend, so a plain
  * loop decodes one stream. Both play the same `src`: a URL the media element
- * fetches by range, or an object URL of a file already in memory.
+ * fetches by range, a file, or the app's own way to open one (`MediaOpener`).
  */
 import { clamp } from "../composables/clamp"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { easeTravel, prefersReducedMotion } from "../composables/easing"
 import { usePrefersReducedMotion } from "../composables/useReducedMotion"
+import { useMediaInput, type MediaInput } from "../composables/mediaInput"
 import { useView } from "../composables/useView"
 import { useInView } from "../composables/useInView"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -47,7 +48,7 @@ import { isNativeLoop, planLoop, seamProgress, seamReached, SLOWEST_RATE } from 
 
 const props = withDefaults(
   defineProps<{
-    src: string
+    src: MediaInput
     /** Shown until the first frame decodes, and instead of motion when it is unwanted. */
     poster?: string
     /** Where the looped stretch begins, in seconds. */
@@ -90,6 +91,8 @@ const emit = defineEmits<{
 
 const first = ref<HTMLVideoElement | null>(null)
 const second = ref<HTMLVideoElement | null>(null)
+const { address, input } = useMediaInput(first, () => props.src, () => emit("error"))
+const { address: secondAddress } = useMediaInput(second, () => props.src)
 const duration = ref(Number.NaN)
 const ready = ref(false)
 /** Which element carries the current pass. */
@@ -282,7 +285,7 @@ function sync() {
 watch(playing, sync, { flush: "post" })
 watch(() => props.rate, applyRate)
 watch(
-  () => props.src,
+  input,
   () => {
     ready.value = false
     duration.value = Number.NaN
@@ -361,7 +364,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :class="ui.video"
         data-part="video"
         :style="layerStyle(0)"
-        :src="src"
+        :src="address"
         :poster="poster"
         :loop="native"
         muted
@@ -379,7 +382,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :class="ui.video"
         data-part="video"
         :style="layerStyle(1)"
-        :src="src"
+        :src="secondAddress"
         muted
         playsinline
         preload="auto"

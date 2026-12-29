@@ -1,7 +1,9 @@
 import { computed, effectScope, getCurrentInstance, markRaw, onMounted, ref, shallowRef, watch, type ComputedRef, type EffectScope, type Raw, type Ref } from "vue"
 import { clamp } from "./clamp"
 import { claimMediaSession, type MediaSessionClaim } from "./mediaSession"
+import type { MediaInput } from "./mediaInput"
 import { sharedSound } from "./playerSound"
+import type { KitStorage } from "./useLpConfig"
 import { sharedPersisted } from "./sharedPersisted"
 import { usePersisted } from "./usePersisted"
 import { createPlayhead } from "./videoPlayhead"
@@ -59,14 +61,20 @@ export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "blocked"
 export interface AudioPlayerOptions {
   /** What makes the sound. The browser's <audio> by default. */
   engine?: PlayerEngineFactory
-  /** The address of a track when it is needed: a signed link that expires, a file looked up by id. */
-  resolve?: (track: PlayerTrack) => string | Promise<string>
+  /** What a track plays, when it is needed: a signed link that expires, a file kept on the device, a way to open HLS (`MediaOpener`). */
+  resolve?: (track: PlayerTrack) => MediaInput | Promise<MediaInput>
   /**
    * Keep volume, speed, shuffle and repeat between visits (default true), under
    * this name when it is a string. Players of one name on a page share the
    * volume, mute and speed as they change; shuffle and repeat are each one's own.
    */
   remember?: boolean | string
+  /**
+   * Where volume, speed, the queue and the places are kept, instead of the
+   * kit's storage: needed for a player made outside a component, which cannot
+   * see `lpConfig({ storage })`.
+   */
+  storage?: KitStorage
   /**
    * Keep the queue and the place in it between visits, under this name when it
    * is a string (default false). It comes back paused. With `resolve` the
@@ -79,8 +87,8 @@ export interface AudioPlayerOptions {
    * recordings. The length shown until then is the track's own `duration`.
    */
   preload?: "auto" | "none"
-  /** Starting here pauses players in the app's other tabs (default true). */
-  exclusive?: boolean
+  /** Starting here pauses players in the app's other tabs (default true). A name keeps it among the players of that name. */
+  exclusive?: boolean | string
   /**
    * Headphone buttons, media keys and the lock screen (default true). Of several
    * players on a page they go to the one that started last. An engine that
@@ -227,7 +235,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   const remember = options.remember ?? true
   const skipSeconds = options.skipSeconds ?? 15
   /* One ref for every player of the name: nothing is copied between them. */
-  const { value: settings, release: releaseSound } = sharedSound(remember && `lp-player:${remember === true ? "sound" : remember}`)
+  const { value: settings, release: releaseSound } = sharedSound(remember && `lp-player:${remember === true ? "sound" : remember}`, options.storage)
   const repeat = ref<RepeatMode>(settings.value.repeat)
 
   const queue = shallowRef<QueueState>({ ...EMPTY_QUEUE, shuffle: settings.value.shuffle })
@@ -275,7 +283,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
    * pause, and every few seconds of playing.
    */
   const keep = options.rememberQueue
-  const saved = usePersisted<SavedQueue | null>(keep && `lp-player:${keep === true ? "queue" : keep}`, null, { validate: isSavedQueue as (value: unknown) => value is SavedQueue | null })
+  const saved = usePersisted<SavedQueue | null>(keep && `lp-player:${keep === true ? "queue" : keep}`, null, { storage: options.storage, validate: isSavedQueue as (value: unknown) => value is SavedQueue | null })
   if (keep) {
     const save = () => (saved.value = saveQueue(queue.value, Math.floor(position())))
     const follow = () => {
@@ -295,7 +303,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
   /* Where each long recording was left. */
   const { resume } = options
   // One ref for all the players of a page: each with its own would write over the places of the others.
-  const { value: places, release: releasePlaces } = sharedPersisted<Record<string, number>>(!!resume && !options.resumeStore && "lp-player:places", {}, { validate: isPlaces })
+  const { value: places, release: releasePlaces } = sharedPersisted<Record<string, number>>(!!resume && !options.resumeStore && "lp-player:places", {}, { storage: options.storage, validate: isPlaces })
   const store: PlayerPlaces = options.resumeStore ?? {
     get: (one) => places.value[one.id],
     set(one, seconds) {
@@ -377,7 +385,7 @@ function build(options: AudioPlayerOptions, scope: EffectScope): AudioPlayer {
     engine.setRate?.(settings.value.rate)
     window.addEventListener("online", onOnline)
     if ((options.exclusive ?? true) && typeof BroadcastChannel !== "undefined") {
-      channel = new BroadcastChannel("lp-player")
+      channel = new BroadcastChannel(typeof options.exclusive === "string" ? `lp-player:${options.exclusive}` : "lp-player")
       channel.onmessage = (event: MessageEvent<string>) => event.data !== tab && wantsPlay.value && pause()
     }
     return engine

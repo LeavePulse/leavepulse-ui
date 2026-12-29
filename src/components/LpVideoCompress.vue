@@ -11,20 +11,22 @@
  * - "Shrink" encodes with `transcodeVideo` (WebCodecs, hardware where there is
  *   some) with a progress bar and a cancel; `done` hands the new MP4 back.
  *   "Upload as is" emits `skip`: the original goes, untouched.
+ * - `transcoder` replaces what reads, estimates and encodes, whole or in part
+ *   (a server, ffmpeg in WebAssembly, a desktop shell), for one compressor or
+ *   for the app with `lpConfig({ media: { transcoder } })`.
  * - A browser without a video encoder only offers `skip`, and says why.
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 
 import { useLocale } from "../composables/useLocale"
-import { useLabels } from "../composables/useLpConfig"
+import type { MediaInput } from "../composables/mediaInput"
+import { useLabels, useLpConfig } from "../composables/useLpConfig"
 import {
-  canTranscodeVideo,
   clipLength,
-  estimateTranscodedBytes,
-  probeVideo,
-  transcodeVideo,
+  transcoderOf,
   type TranscodeVideoOptions,
   type VideoInfo,
+  type VideoTranscoder,
 } from "../composables/videoTranscode"
 import { formatBytes } from "./format"
 import LpButton from "./LpButton.vue"
@@ -32,6 +34,7 @@ import LpCollapse from "./LpCollapse.vue"
 import LpProgress from "./LpProgress.vue"
 import LpSegmented from "./LpSegmented.vue"
 import LpVideoTrim from "./LpVideoTrim.vue"
+import type { StillSource } from "./videoFrames"
 import type { TimeRange } from "./videoTrim"
 import { LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
 import { joinMenus } from "./menuText"
@@ -74,6 +77,14 @@ const props = withDefaults(
     file: File
     /** The presets offered; the default set is original, 1080p, 720p, 480p and "fits 10 MB". */
     presets?: VideoCompressPreset[]
+    /** What reads, estimates and encodes; a part left out is the browser's own. */
+    transcoder?: Partial<VideoTranscoder>
+    /** What the picture plays when the browser cannot play the file itself: a proxy, the app's decoder. */
+    media?: MediaInput
+    /** The timeline's stills, as LpVideoTrim takes them. */
+    stills?: StillSource
+    /** The size of the default "fits" preset, in bytes (default 10 MB). */
+    fitBytes?: number
     /** The longest clip allowed, in seconds. */
     maxClip?: number
     disabled?: boolean
@@ -94,10 +105,17 @@ const props = withDefaults(
     /** The app's own items, below the compressor's. */
     menuItems?: ContextMenuItemDef[]
   }>(),
-  { ui: undefined, presets: undefined, maxClip: undefined, labels: () => ({}), menu: true },
+  { ui: undefined, transcoder: undefined, media: undefined, stills: undefined, fitBytes: 10 * 1024 * 1024, presets: undefined, maxClip: undefined, labels: () => ({}), menu: true },
 )
 
 const preset = defineModel<string>("preset", { default: "p720" })
+
+defineSlots<{
+  /** In place of the trimmer: another one, or nothing. `range` is the part kept, null for the whole. */
+  trim?(props: { file: File; range: TimeRange | null; setRange: (range: TimeRange | null) => void; disabled: boolean }): unknown
+  /** In place of the buttons. `shrink` does nothing while `ready` is false. */
+  actions?(props: { shrink: () => void; skip: () => void; cancel: () => void; busy: boolean; ready: boolean }): unknown
+}>()
 
 const emit = defineEmits<{
   (e: "done", file: File, info: { range: TimeRange; preset: string }): void
@@ -131,7 +149,8 @@ const text = useLabels<VideoCompressLabels>(
   () => props.labels,
 )
 
-const FIT_BYTES = 10 * 1024 * 1024
+const config = useLpConfig()
+const coder = computed(() => transcoderOf(props.transcoder ?? config.value.media?.transcoder))
 const locale = useLocale()
 const size = (bytes: number) => formatBytes(bytes, locale.value)
 
@@ -140,10 +159,9 @@ const choices = computed<VideoCompressPreset[]>(() => props.presets ?? [
   { key: "p1080", label: text.value.p1080, maxHeight: 1080 },
   { key: "p720", label: text.value.p720, maxHeight: 720 },
   { key: "p480", label: text.value.p480, maxHeight: 480 },
-  { key: "fit", label: text.value.fit.replace("{size}", size(FIT_BYTES)), maxHeight: 720, targetBytes: FIT_BYTES },
+  { key: "fit", label: text.value.fit.replace("{size}", size(props.fitBytes)), maxHeight: 720, targetBytes: props.fitBytes },
 ])
 
-const url = ref("")
 const info = shallowRef<VideoInfo | null>(null)
 const supported = ref<boolean | null>(null)
 const range = ref<TimeRange | null>(null)
@@ -152,24 +170,24 @@ const error = ref("")
 let controller: AbortController | null = null
 
 function load(file: File): void {
-  if (url.value) URL.revokeObjectURL(url.value)
-  url.value = URL.createObjectURL(file)
   info.value = null
   range.value = null
   error.value = ""
-  void probeVideo(file).then(
+  void coder.value.probe(file).then(
     (found) => { if (props.file === file) info.value = found },
     (cause: unknown) => { if (props.file === file) error.value = text.value.failed.replace("{error}", cause instanceof Error ? cause.message : String(cause)) },
   )
 }
 
 onMounted(() => {
-  void canTranscodeVideo().then((ok) => (supported.value = ok))
+  watch(coder, async (now) => {
+    const ok = await Promise.resolve(now.available()).catch(() => false)
+    if (now === coder.value) supported.value = ok
+  }, { immediate: true })
 })
 watch(() => props.file, load, { immediate: true })
 onBeforeUnmount(() => {
   controller?.abort()
-  if (url.value) URL.revokeObjectURL(url.value)
 })
 
 const chosen = computed(() => choices.value.find((p) => p.key === preset.value) ?? choices.value[0])
@@ -181,17 +199,19 @@ const options = computed<TranscodeVideoOptions>(() => ({
   videoBitrate: chosen.value?.videoBitrate ?? null,
 }))
 
-const estimate = computed(() => (info.value ? estimateTranscodedBytes(info.value, options.value) : null))
+const estimate = computed(() => (info.value ? coder.value.estimate(info.value, options.value) : null))
 
 const trimmed = computed(() => {
   const found = info.value
   return !!found && clipLength(found.duration, range.value) < found.duration - 0.05
 })
 
-const worthIt = computed(() => estimate.value !== null && (estimate.value < props.file.size * 0.95 || trimmed.value))
+const worthIt = computed(() => !!info.value && (estimate.value === null || estimate.value < props.file.size * 0.95 || trimmed.value))
 
 const estimateLine = computed(() => {
-  if (estimate.value === null) return text.value.probing
+  if (!info.value) return text.value.probing
+  // An encoder that cannot tell beforehand: nothing to say.
+  if (estimate.value === null) return ""
   if (!worthIt.value) return text.value.bigger
   return text.value.estimate.replace("{size}", size(estimate.value)).replace("{original}", size(props.file.size))
 })
@@ -199,20 +219,21 @@ const estimateLine = computed(() => {
 const busy = computed(() => progress.value !== null)
 watch(busy, (value) => emit("busy", value))
 
+const ready = computed(() => supported.value !== false && !props.disabled && worthIt.value)
 async function shrink(): Promise<void> {
-  if (busy.value || !info.value) return
+  if (busy.value || !ready.value || !info.value) return
   controller = new AbortController()
   progress.value = 0
   error.value = ""
   try {
-    const out = await transcodeVideo(props.file, {
+    const out = await coder.value.transcode(props.file, {
       ...options.value,
       onProgress: (fraction) => (progress.value = fraction),
       signal: controller.signal,
     })
     emit("done", out, { range: range.value ?? [0, info.value.duration], preset: preset.value })
   } catch (cause) {
-    if (!(cause instanceof DOMException && cause.name === "AbortError")) {
+    if (!(cause instanceof Error || cause instanceof DOMException) || cause.name !== "AbortError") {
       error.value = text.value.failed.replace("{error}", cause instanceof Error ? cause.message : String(cause))
     }
   } finally {
@@ -272,7 +293,9 @@ const ui = useUi<VideoCompressPart>(
 
 <template>
   <div :class="ui.root" data-lp-video-compress data-part="root" @contextmenu="menuHost.onContextMenu">
-    <LpVideoTrim v-model:range="range" :src="url" :max-clip="maxClip" :disabled="disabled || busy" :class="ui.trim || undefined" data-part="trim" />
+    <slot name="trim" :file="file" :range="range" :set-range="(next: TimeRange | null) => (range = next)" :disabled="disabled || busy">
+      <LpVideoTrim v-model:range="range" :src="media ?? file" :stills="stills" :max-clip="maxClip" :disabled="disabled || busy" :class="ui.trim || undefined" data-part="trim" />
+    </slot>
     <div v-if="supported !== false" :class="ui.quality" data-part="quality">
       <span :class="ui.label" data-part="label">{{ text.quality }}</span>
       <LpSegmented
@@ -296,11 +319,13 @@ const ui = useUi<VideoCompressPart>(
       </div>
     </LpCollapse>
     <div :class="ui.actions" data-part="actions">
+      <slot name="actions" :shrink="() => void shrink()" :skip="() => emit('skip')" :cancel="cancel" :busy="busy" :ready="ready">
       <LpButton v-if="busy" variant="ghost" @click="cancel">{{ text.cancel }}</LpButton>
       <template v-else>
         <LpButton variant="ghost" :disabled="disabled" @click="emit('skip')">{{ text.skip }}</LpButton>
-        <LpButton v-if="supported !== false" :disabled="disabled || !info || !worthIt" @click="shrink">{{ text.shrink }}</LpButton>
+        <LpButton v-if="supported !== false" :disabled="!ready" @click="shrink">{{ text.shrink }}</LpButton>
       </template>
+      </slot>
     </div>
     <LazyMenu v-if="menuHost.wanted.value" v-bind="menuHost.props" />
   </div>

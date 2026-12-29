@@ -167,6 +167,8 @@ const emit = defineEmits<{
 defineSlots<{
   /** Replace a cell's contents. Gets the item and its index. */
   item(props: { item: LightboxItem; index: number }): unknown
+  /** Another player for a video opened in the viewer (LpLightbox's `video`). */
+  video(props: { item: LightboxItem; index: number }): unknown
   /** Shown instead of the grid when `items` is empty. */
   empty(): unknown
 }>()
@@ -516,6 +518,8 @@ defineExpose({
       :items="openItems"
       :downloadable="downloadable"
       :rotatable="rotatable"
-    />
+    >
+      <template v-if="$slots.video" #video="shownVideo"><slot name="video" v-bind="shownVideo" /></template>
+    </LpLightbox>
   </div>
 </template>

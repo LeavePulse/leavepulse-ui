@@ -3,6 +3,8 @@
  * gallery around it can import the item shape without a component cycle.
  */
 
+import type { MediaInput } from "../composables/mediaInput"
+
 export interface LightboxItem {
   /** Full-size source. */
   src: string
@@ -31,6 +33,12 @@ export interface LightboxItem {
    * that does not say (an API route, a blob: URL).
    */
   kind?: "image" | "video"
+  /**
+   * What a video plays when its address alone will not do: a file, a stream,
+   * the app's way to open HLS. `src` stays the item's address, for its link,
+   * its download and telling it from the others.
+   */
+  media?: MediaInput
   /** A still for a video's tile and thumbnail; the video's first frame when absent. */
   poster?: string
   /** A video's length in seconds, for the badge on its tile, when known up front. */

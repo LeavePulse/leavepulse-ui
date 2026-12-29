@@ -1,5 +1,6 @@
 import type { RepeatMode } from "./playerQueue"
 import { sharedPersisted } from "./sharedPersisted"
+import type { KitStorage } from "./useLpConfig"
 
 /** What a player remembers of how it sounds. */
 export interface PlayerSettings {
@@ -17,4 +18,4 @@ const isSettings = (value: unknown): value is PlayerSettings => {
 }
 
 /** The settings under a name, one for all the players of it. */
-export const sharedSound = (name: string | false) => sharedPersisted(name, DEFAULTS, { validate: isSettings })
+export const sharedSound = (name: string | false, storage?: KitStorage) => sharedPersisted(name, DEFAULTS, { storage, validate: isSettings })

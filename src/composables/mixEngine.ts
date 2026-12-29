@@ -1,5 +1,6 @@
 import { computed, reactive, ref, shallowReactive, shallowRef, type ComputedRef, type Ref } from "vue"
 import { clamp } from "./clamp"
+import { clearMedia, openMedia, type MediaInput } from "./mediaInput"
 import type { PlayerEngine, PlayerEngineEvents, PlayerEngineFactory, PlayerErrorCause } from "./playerEngine"
 import type { PlayerPart, PlayerTrack } from "./playerQueue"
 
@@ -40,14 +41,22 @@ export interface MixPart extends PlayerPart {
 }
 
 export interface MixEngineOptions {
-  /** The address of a part when it is needed, for parts without a `src`. */
-  resolve?: (part: PlayerPart, track: PlayerTrack) => string | Promise<string>
+  /** What a part plays, when it is needed, for parts without a `src`. */
+  resolve?: (part: PlayerPart, track: PlayerTrack) => MediaInput | Promise<MediaInput>
   /** Evens out how loud the parts are (default false). */
   leveling?: boolean
   /** Seconds the others wait for a part that has nothing to play (default 5). */
   patience?: number
   /** For files of another site that allow it (CORS): lets them be louder than recorded and levelled. */
   crossOrigin?: "anonymous" | "use-credentials"
+  /** Makes an element for a part, `new Audio()` without it: here the app sets another output, or its own way to the sound. */
+  element?: () => HTMLAudioElement
+  /**
+   * Where the mix goes: a node of the app's own Web Audio graph (its effects,
+   * its meter, a recorder). Every part then goes through Web Audio, in that
+   * node's context, which stays the app's to close.
+   */
+  output?: AudioNode
 }
 
 export interface MixEngine {
@@ -110,6 +119,9 @@ interface Voice {
   lead: number
   /** The answer awaited from `resolve`, so a late one for a part that is gone is dropped. */
   asked: number
+  /** What it was given, and how to take it away. */
+  src: MediaInput | null
+  close: () => void
 }
 
 export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
@@ -138,7 +150,7 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
   /* Elements a press has unlocked are kept for the parts of the next track. */
   const spare: Pick<Voice, "el" | "node" | "unlocked">[] = []
   let events: PlayerEngineEvents | null = null
-  let context: AudioContext | null = null
+  let context: BaseAudioContext | null = null
   let squash: DynamicsCompressorNode | null = null
   let master: GainNode | null = null
   let volume = 1
@@ -179,9 +191,12 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
 
   /* Sound: the element's own volume, or a node of the graph once one is needed. */
   const reachable = (url: string) => !!options.crossOrigin || !/^https?:/.test(url) || new URL(url).origin === location.origin
+  function wake() {
+    if (context && "resume" in context && context.state !== "running") void (context as AudioContext).resume()
+  }
   function wire(voice: Voice) {
-    if (voice.node || !voice.el.src || !reachable(voice.el.src)) return
-    context ??= new AudioContext()
+    if (voice.node || !voice.src || (voice.el.src && !reachable(voice.el.src))) return
+    context ??= options.output?.context ?? new AudioContext()
     if (!squash || !master) {
       squash = context.createDynamicsCompressor()
       squash.knee.value = 12
@@ -189,14 +204,15 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
       squash.release.value = 0.2
       master = context.createGain()
       master.gain.value = volume
-      squash.connect(master).connect(context.destination)
+      squash.connect(master).connect(options.output ?? context.destination)
     }
     voice.node = context.createGain()
-    context.createMediaElementSource(voice.el).connect(voice.node).connect(squash)
-    if (wants) void context.resume()
+    const from = (context as AudioContext).createMediaElementSource(voice.el)
+    from.connect(voice.node).connect(squash)
+    if (wants) wake()
   }
   function level() {
-    const graph = leveling.value || (wants && list.value.length > MANY) || list.value.some((part) => gainOf(part) > 1)
+    const graph = !!options.output || leveling.value || (wants && list.value.length > MANY) || list.value.some((part) => gainOf(part) > 1)
     for (const voice of voices.values()) {
       if (graph) wire(voice)
       voice.el.muted = !running || !audible(voice.part.id)
@@ -215,11 +231,11 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
 
   function open(part: PlayerPart): Voice {
     const kept = spare.pop()
-    const el = kept?.el ?? new Audio()
-    const voice: Voice = { part, el, node: kept?.node ?? null, unlocked: kept?.unlocked ?? false, going: false, dry: 0, moved: -SETTLE, excused: 0, lead: 0, asked: 0 }
+    const el = kept?.el ?? (options.element?.() ?? new Audio())
+    const voice: Voice = { part, el, node: kept?.node ?? null, unlocked: kept?.unlocked ?? false, going: false, dry: 0, moved: -SETTLE, excused: 0, lead: 0, asked: 0, src: null, close: () => {} }
     el.preload = "auto"
     if (options.crossOrigin) el.crossOrigin = options.crossOrigin
-    el.onerror = () => el.getAttribute("src") && fail(voice, el.error?.code === 3 ? "decode" : el.error?.code === 4 ? "unsupported" : "load")
+    el.onerror = () => voice.src && fail(voice, el.error?.code === 3 ? "decode" : el.error?.code === 4 ? "unsupported" : "load")
     el.ondurationchange = () => {
       const length = lengthOf(voice)
       if (length) lengths.set(voice.part.id, length)
@@ -239,17 +255,27 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
   function point(voice: Voice) {
     const { part, el } = voice
     const mine = (voice.asked = ++asks)
-    const give = (url: string) => {
+    const give = (url: MediaInput) => {
       if (voice.asked !== mine) return
       if (!url) return fail(voice, "load")
-      if (el.getAttribute("src") !== url) el.src = url
+      if (voice.src !== url) {
+        voice.close()
+        voice.src = url
+        if (typeof url === "string") {
+          voice.close = () => {}
+          el.src = url
+        } else {
+          clearMedia(el)
+          voice.close = openMedia(el, url, (why) => voice.src === url && fail(voice, why))
+        }
+      }
       el.playbackRate = rate
       level()
       if (wants) beat()
     }
     const found = part.src ?? (track.value && options.resolve?.(part, track.value)) ?? ""
-    if (typeof found === "string") give(found)
-    else found.then(give, () => give(""))
+    if (found instanceof Promise) found.then(give, () => give(""))
+    else give(found)
   }
   function drop(voice: Voice) {
     const { el } = voice
@@ -259,8 +285,9 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     voice.going = false
     el.onerror = el.ondurationchange = el.oncanplay = el.onplaying = el.onseeked = el.onpause = null
     el.pause()
-    el.removeAttribute("src")
-    el.load()
+    voice.src = null
+    voice.close()
+    clearMedia(el)
     spare.push({ el, node: voice.node, unlocked: voice.unlocked })
   }
   function fail(voice: Voice, why: PlayerErrorCause) {
@@ -444,10 +471,10 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
   function start() {
     wants = true
     level()
-    if (context && context.state !== "running") void context.resume()
+    wake()
     // Everything a press may unlock, while it lasts.
     for (const voice of usable()) {
-      if (voice.unlocked || !voice.el.src) continue
+      if (voice.unlocked || !voice.src) continue
       voice.unlocked = true
       voice.el.muted = true
       voice.el.play().catch(() => {})
@@ -520,7 +547,9 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
         track.value = null
         take([])
         spare.length = 0
-        void context?.close()
+        if (context && !options.output) void (context as AudioContext).close()
+        squash?.disconnect()
+        master?.disconnect()
         context = squash = master = null
         events = null
       },
@@ -572,7 +601,7 @@ export function createMixEngine(options: MixEngineOptions = {}): MixEngine {
     retry(id) {
       const voice = voices.get(id)
       if (!voice || !failed.delete(id)) return
-      voice.el.removeAttribute("src")
+      voice.src = null
       point(voice)
     },
     setParts(one, parts) {

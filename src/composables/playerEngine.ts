@@ -7,11 +7,13 @@
  *
  * `createHtmlEngine` is the one used without a choice: two <audio> elements,
  * one playing and one holding the next track, which swap places at the seam.
+ * `htmlEngine({ element })` is the same over elements of the app's making.
  */
+import { clearMedia, openMedia, type MediaErrorCause, type MediaInput } from "./mediaInput"
 import type { PlayerTrack } from "./playerQueue"
 
 /** Why a track does not play: no answer from its address, a damaged file, a format this browser has no decoder for. */
-export type PlayerErrorCause = "load" | "decode" | "unsupported"
+export type PlayerErrorCause = MediaErrorCause
 
 /** What an engine tells the player. All times in seconds. */
 export interface PlayerEngineEvents {
@@ -35,8 +37,8 @@ export interface PlayerEngineEvents {
 
 export interface PlayerSource {
   track: PlayerTrack
-  /** The address to play: `track.src`, or what `resolve` answered. */
-  src: string
+  /** What to play: `track.src`, or what `resolve` answered; an empty string when neither says. */
+  src: MediaInput
 }
 
 export interface PlayerEngine {
@@ -57,17 +59,41 @@ export interface PlayerEngine {
 
 export type PlayerEngineFactory = (events: PlayerEngineEvents) => PlayerEngine
 
+export interface HtmlEngineOptions {
+  /**
+   * Makes the elements that sound (two: one for the next track). Here the app
+   * sets what it needs on them: `crossOrigin`, the output (`setSinkId`), a way
+   * through its own Web Audio graph.
+   */
+  element?: () => HTMLAudioElement
+}
+
+/** Plays through the browser's own <audio>, told how: `createAudioPlayer({ engine: htmlEngine({ element }) })`. */
+export function htmlEngine(options: HtmlEngineOptions = {}): PlayerEngineFactory {
+  return (events) => htmlEngineOver(options.element ?? (() => new Audio()), events)
+}
+
 /** Plays through the browser's own <audio>. */
-export const createHtmlEngine: PlayerEngineFactory = (events) => {
+export const createHtmlEngine: PlayerEngineFactory = htmlEngine()
+
+/** An element and what it was given. */
+interface Deck {
+  el: HTMLAudioElement
+  src: MediaInput | null
+  close: () => void
+}
+
+function htmlEngineOver(element: () => HTMLAudioElement, events: PlayerEngineEvents): PlayerEngine {
   let volume = 1
   let rate = 1
   let wants = false
   let startAt = 0
 
-  function make(): HTMLAudioElement {
-    const el = new Audio()
+  function make(): Deck {
+    const el = element()
+    const deck: Deck = { el, src: null, close: () => {} }
     el.preload = "auto"
-    const mine = () => el === active
+    const mine = () => deck === active
     const on = (name: string, run: () => void) => el.addEventListener(name, () => mine() && run())
     on("playing", events.playing)
     on("pause", () => !el.ended && events.paused())
@@ -86,67 +112,78 @@ export const createHtmlEngine: PlayerEngineFactory = (events) => {
     })
     on("ended", events.ended)
     on("error", () => {
-      if (!el.getAttribute("src")) return
+      if (!deck.src) return
       const code = el.error?.code
       events.error(code === 3 ? "decode" : code === 4 ? "unsupported" : "load")
     })
-    return el
+    return deck
   }
 
-  let active!: HTMLAudioElement
+  let active!: Deck
   active = make()
   let spare = make()
 
   function start() {
     wants = true
-    const el = active
+    const deck = active
     // A load that replaced this one aborts the promise; only a refusal means anything.
-    el.play().catch((error: DOMException) => el === active && error.name === "NotAllowedError" && events.blocked())
+    deck.el.play().catch((error: DOMException) => deck === active && error.name === "NotAllowedError" && events.blocked())
   }
-  function empty(el: HTMLAudioElement) {
-    el.pause()
-    if (!el.getAttribute("src")) return
-    el.removeAttribute("src")
-    el.load()
+  function empty(deck: Deck) {
+    deck.src = null
+    deck.el.pause()
+    deck.close()
+    deck.close = () => {}
+    clearMedia(deck.el)
+  }
+  function fill(deck: Deck, src: MediaInput) {
+    // An address over an address goes straight in: emptied first, a phone would forget the press that let it play.
+    if (typeof deck.src !== "string") empty(deck)
+    deck.src = src
+    if (typeof src === "string") deck.el.src = src
+    else {
+      clearMedia(deck.el)
+      deck.close = openMedia(deck.el, src, (cause) => deck === active && deck.src === src && events.error(cause))
+    }
   }
 
   return {
     load(source, { play, at }) {
       wants = play
       startAt = 0
-      if (spare.getAttribute("src") === source.src) {
+      if (source.src && spare.src === source.src) {
         const old = active
         active = spare
         spare = old
         empty(old)
-        if (!Number.isNaN(active.duration)) events.duration(active.duration)
-        if (at || active.currentTime) active.currentTime = at
+        if (!Number.isNaN(active.el.duration)) events.duration(active.el.duration)
+        if (at || active.el.currentTime) active.el.currentTime = at
       } else {
-        active.src = source.src
+        fill(active, source.src)
         startAt = at
       }
-      active.volume = volume
-      active.playbackRate = rate
+      active.el.volume = volume
+      active.el.playbackRate = rate
       if (play) start()
     },
     prepare(source) {
       if (!source) return empty(spare)
-      if (spare.getAttribute("src") !== source.src) spare.src = source.src
+      if (spare.src !== source.src) fill(spare, source.src)
     },
     play: start,
     pause() {
       wants = false
-      active.pause()
+      active.el.pause()
     },
     seek(seconds) {
-      if (active.readyState) active.currentTime = seconds
+      if (active.el.readyState) active.el.currentTime = seconds
       else startAt = seconds
     },
     setVolume(next) {
-      volume = active.volume = next
+      volume = active.el.volume = next
     },
     setRate(next) {
-      rate = active.playbackRate = next
+      rate = active.el.playbackRate = next
     },
     unload() {
       wants = false

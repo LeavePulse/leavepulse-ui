@@ -1134,6 +1134,7 @@ export const pl: KitLabels = {
     pip: "Obraz w obrazie",
     exitPip: "Zamknij tryb „obraz w obrazie”",
     captions: "Napisy",
+    live: "Na żywo",
     seek: "Przewijanie",
     failed: "Nie udało się wczytać tego wideo.",
     unsupported: "Ta przeglądarka nie odtwarza formatu tego wideo.",

@@ -9,6 +9,7 @@
  * Its length comes along with the metadata when the item did not say it.
  */
 import { computed, ref } from "vue"
+import { useMediaInput } from "../composables/mediaInput"
 import PlayGlyph from "./PlayGlyph.vue"
 import type { LightboxItem } from "./lightbox"
 import { formatClipTime } from "./videoBackdrop"
@@ -25,6 +26,8 @@ const props = defineProps<{
 const measured = ref<number | null>(null)
 const length = computed(() => props.item.duration ?? measured.value)
 const still = computed(() => props.item.poster ?? props.item.thumb)
+const el = ref<HTMLVideoElement | null>(null)
+const { address } = useMediaInput(el, () => (still.value ? undefined : (props.item.media ?? props.item.src)))
 </script>
 
 <template>
@@ -40,7 +43,8 @@ const still = computed(() => props.item.poster ?? props.item.thumb)
   />
   <video
     v-else
-    :src="`${item.src}#t=0.1`"
+    ref="el"
+    :src="address === undefined ? undefined : `${address}#t=0.1`"
     preload="metadata"
     muted
     playsinline

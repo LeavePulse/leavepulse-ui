@@ -17,6 +17,8 @@ export type VideoTrimPart = "root" | "stage" | "video" | "region" | "corner" | "
  *   requests, never downloaded whole, so an hour or a gigabyte costs what is
  *   watched. A same-origin address keeps the session cookie (no `crossorigin`
  *   is set: it would drop it), and the timeline's stills need no CORS either.
+ *   Anything else LpVideoPlayer plays works too: a file, the app's own way to
+ *   open it, another surface in the `media` slot, stills the app has (`stills`).
  * - The timeline zooms (wheel, pinch, the buttons) down to a few seconds
  *   across, so an hour-long recording still trims to the frame; when zoomed, a
  *   thin overview under it shows and moves the visible part.
@@ -30,7 +32,7 @@ export type VideoTrimPart = "root" | "stage" | "video" | "region" | "corner" | "
  * - `#actions` puts the app's buttons over the picture's top right corner (a
  *   bin, a download), with `buttonClass` to look like the editor's own.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, markRaw, ref, shallowRef, watch } from "vue"
 import { matchesCombo } from "../composables/useHotkeys"
 import { startPointerDrag } from "../composables/pointerDrag"
 import { createGesture } from "../composables/useGesture"
@@ -50,10 +52,11 @@ import VideoFlash from "./VideoFlash.vue"
 import PlayGlyph from "./PlayGlyph.vue"
 import VideoVolume from "./VideoVolume.vue"
 import { FADE, FADE_SCALE, ICON_SWAP, OVERLAY_BUTTON } from "./videoMotion"
+import { clearMedia, useMediaInput, type MediaInput, type VideoSurface } from "../composables/mediaInput"
 import { useClipboard } from "../composables/useClipboard"
 import { useToast } from "../composables/useToast"
 import { formatClipTime, widestClipTime } from "./videoBackdrop"
-import { FrameSampler, stillSpan } from "./videoFrames"
+import { FrameSampler, GivenStills, stillSpan, type StillSource } from "./videoFrames"
 import {
   adjustRegion,
   containRect,
@@ -114,7 +117,12 @@ export type VideoTrimLabels = {
 
 const props = withDefaults(
   defineProps<{
-    src: string
+    /** An address, a file, or the app's way to open something else. Left out with the `media` slot. */
+    src?: MediaInput
+    /** For a file of another site that allows it: its frames can be copied. */
+    crossorigin?: "anonymous" | "use-credentials"
+    /** Where the timeline's stills come from: a server's sheet, a decoder. Without it, a second <video> of the same source. */
+    stills?: StillSource
     poster?: string
     /** `[start, end]` in seconds; the whole video (or the first `maxClip`) when unset. */
     range?: TimeRange | null
@@ -145,8 +153,20 @@ const props = withDefaults(
      */
     ui?: UiOverrides<VideoTrimPart>
   }>(),
-  { ui: undefined, poster: undefined, range: undefined, maxClip: undefined, minClip: 0.1, region: null, frameRate: 30, labels: () => ({}) },
+  { src: undefined, crossorigin: undefined, stills: undefined, ui: undefined, poster: undefined, range: undefined, maxClip: undefined, minClip: 0.1, region: null, frameRate: 30, labels: () => ({}) },
 )
+
+defineSlots<{
+  /** Buttons over the picture's top right corner. */
+  actions?(props: { buttonClass: string }): unknown
+  /**
+   * What shows the picture instead of a <video>: `<hls-video>`, `<youtube-video>`,
+   * a canvas under a decoder of the app's. Give `use` the element, as its
+   * `ref`, or the object that answers for it (a `VideoSurface`); the controls,
+   * the keys and the menus drive that.
+   */
+  media?(props: { use: (surface: unknown) => void }): unknown
+}>()
 
 const emit = defineEmits<{
   (e: "update:range", value: TimeRange): void
@@ -236,14 +256,27 @@ const reduced = usePrefersReducedMotion()
 
 const videoEl = ref<HTMLVideoElement | null>(null)
 const samplerEl = ref<HTMLVideoElement | null>(null)
+const { address: stillsAddress } = useMediaInput(samplerEl, () => props.src)
 const stageEl = ref<HTMLElement | null>(null)
 const trackEl = ref<HTMLElement | null>(null)
 
-const media = useVideoMedia(videoEl, {
-  src: () => props.src,
+/* What shows the picture: the <video> below, or the app's own surface from the `media` slot. */
+const own = shallowRef<VideoSurface | null>(null)
+const surface = computed(() => own.value ?? videoEl.value)
+function use(given: unknown) {
+  // A component's ref is the component; its element is what plays.
+  const found = given && typeof given === "object" && "$el" in given ? given.$el : given
+  own.value = found ? markRaw(found as VideoSurface) : null
+}
+const { address, input } = useMediaInput(videoEl, () => props.src, (cause) => media.fail(cause))
+const media = useVideoMedia(surface, {
+  src: () => input.value,
+  foreign: () => !!own.value,
+  ease: () => !own.value,
   onFrame: followPlayback,
   onError: (cause) => emit("error", { cause, message: cause === "unsupported" ? text.value.unsupported : text.value.failed }),
 })
+watch(own, (now, _, done) => now && done(media.listen(now)))
 const { duration, failure, time, playing, wantsPlay, muted, size: videoSize, seek } = media
 /* Every pause the editor makes itself is for a seek, a step or a drag, where the frame must be exact: no easing. */
 const pause = () => media.pause({ instant: true })
@@ -303,7 +336,7 @@ function followPlayback() {
 /* A press that plays or pauses is answered in the middle of the picture too (VideoFlash). */
 const flash = ref<{ shows: "play" | "pause"; n: number } | null>(null)
 function togglePlay() {
-  if (!videoEl.value || off.value) return
+  if (!surface.value || off.value) return
   flash.value = { shows: wantsPlay.value ? "pause" : "play", n: (flash.value?.n ?? 0) + 1 }
   if (wantsPlay.value) {
     media.pause()
@@ -329,7 +362,7 @@ function toggleMute() {
 const frameStep = computed(() => 1 / Math.max(1, props.frameRate))
 
 /* The window the component renders in: an LpFrame's own, inside one. */
-const frameWindow = () => nodeWindow(trackEl.value ?? videoEl.value!)
+const frameWindow = () => nodeWindow(trackEl.value ?? stageEl.value!)
 
 /*
  * Positions on the timeline glide to a value set from elsewhere and follow at
@@ -525,7 +558,7 @@ const stillWidth = computed(() => {
   return Math.round(Math.min(160, Math.max(40, width && height ? (STILL_HEIGHT * width) / height : STILL_HEIGHT * (16 / 9))))
 })
 const stillSeconds = computed(() => stillSpan(span.value / Math.max(1, trackWidth.value), stillWidth.value))
-const stills = computed(() => {
+const tiles = computed(() => {
   if (!ready.value || !trackWidth.value) return []
   const step = stillSeconds.value
   const first = Math.floor(view.value.start / step)
@@ -537,10 +570,10 @@ const stills = computed(() => {
   return out
 })
 const frames = shallowRef(new Map<string, HTMLCanvasElement>())
-let sampler: FrameSampler | null = null
+let sampler: FrameSampler | GivenStills | null = null
 let stillTimer: ReturnType<typeof setTimeout> | undefined
 
-watch(stills, (list) => {
+watch(tiles, (list) => {
   clearTimeout(stillTimer)
   // Wait for a zoom or a pan to come to rest before asking for stills of a view that may be gone in a moment.
   stillTimer = setTimeout(() => {
@@ -715,20 +748,21 @@ useResizeObserver(stageEl, (_, el) => (stageSize.value = { width: (el as HTMLEle
 
 function startSampler() {
   sampler?.dispose()
-  sampler = samplerEl.value
-    ? new FrameSampler(samplerEl.value, () => ({ width: stillWidth.value, height: STILL_HEIGHT }), (key, canvas) => {
-        const still = stills.value.find((s) => s.key === key)
-        if (still) frameTimes.set(key, still.time)
-        const next = new Map(frames.value)
-        next.set(key, canvas)
-        if (next.size > 240) next.delete(next.keys().next().value as string)
-        frames.value = next
-      })
-    : null
+  const size = () => ({ width: stillWidth.value, height: STILL_HEIGHT })
+  const got = (key: string, canvas: HTMLCanvasElement) => {
+    const still = tiles.value.find((s) => s.key === key)
+    if (still) frameTimes.set(key, still.time)
+    const next = new Map(frames.value)
+    next.set(key, canvas)
+    if (next.size > 240) next.delete(next.keys().next().value as string)
+    frames.value = next
+  }
+  if (props.stills && stageEl.value) sampler = new GivenStills(props.stills, size, got, stageEl.value.ownerDocument)
+  else sampler = samplerEl.value ? new FrameSampler(samplerEl.value, size, got) : null
 }
 
 watch(
-  () => props.src,
+  [input, () => props.stills],
   () => {
     frames.value = new Map()
     void nextTick(startSampler)
@@ -740,16 +774,11 @@ onBeforeUnmount(() => {
   sampler?.dispose()
   clearTimeout(stillTimer)
   if (edgeFrame) frameWindow().cancelAnimationFrame(edgeFrame)
-  // The stills' element too: one merely detached keeps its connection open.
-  const stillsEl = samplerEl.value
-  if (stillsEl) {
-    stillsEl.removeAttribute("src")
-    stillsEl.load()
-  }
+  if (samplerEl.value) clearMedia(samplerEl.value)
 })
 
 defineExpose({
-  play: () => (videoEl.value?.paused ? togglePlay() : undefined),
+  play: () => (surface.value?.paused ? togglePlay() : undefined),
   pause,
   seek,
   /** The playhead, in seconds. */
@@ -849,10 +878,13 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
     <LpContextMenu :items="videoMenu" :title="clockTitle" always>
     <div>
     <div ref="stageEl" :class="ui.stage" data-part="stage">
+      <div v-if="$slots.media" :class="ui.video" data-part="video" @click="!regionSelect && togglePlay()"><slot name="media" :use="use" /></div>
       <video
+        v-else
         ref="videoEl"
         :class="ui.video" data-part="video"
-        :src="src"
+        :crossorigin="crossorigin"
+        :src="address"
         :poster="poster"
         preload="metadata"
         playsinline
@@ -862,9 +894,11 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
       <VideoFlash :flash="flash" />
       <!-- Stills come from a second element: seeking this one would move the picture under the person. -->
       <video
+        v-if="!stills && !$slots.media"
         ref="samplerEl"
         class="pointer-events-none absolute size-px opacity-0"
-        :src="src"
+        :crossorigin="crossorigin"
+        :src="stillsAddress"
         preload="metadata"
         muted
         playsinline
@@ -993,7 +1027,7 @@ const widestLeft = computed(() => leftOf(widestClipTime(limits.value.maxClip), w
         <div class="absolute inset-0 overflow-hidden rounded-control">
           <TransitionGroup v-bind="FADE">
             <div
-              v-for="s in stills"
+              v-for="s in tiles"
               :key="s.key"
               :ref="(el) => mountFrame(s, el as Element | null)"
               :class="[ui.still, { 'lp-trim-still-in': !reduced }]"
