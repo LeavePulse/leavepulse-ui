@@ -69,6 +69,14 @@ entry is deleted, not ticked: the commit says what changed.
   passed ten repeats: it reads the landing squash at one moment, which may be
   after it.
 
+- **LpStickyScroll `phone="pinned"` flickers when its pictures differ in
+  height.** The line that picks the step hangs under the picture, so a taller
+  picture moves the line, which picks another step, whose shorter picture moves
+  it back, several times a second for as long as the page rests there. Fix: the
+  frame keeps the greatest height it has had at this width (reset on a width
+  change), so the choice can only go one way. Until then an app gives its
+  pictures one height.
+
 - **LpPlayerVoices has rows only for those with a voice, and no menu.** A panel
   that lists a call's people draws its own rows, because some were there and
   said nothing, some voices are closed to the viewer, and a right click on a
