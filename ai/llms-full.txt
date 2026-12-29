@@ -1132,7 +1132,7 @@ Props:
 - action?: (() => unknown) — Work the click starts. While it runs the button shows `loading` and ignores further clicks; a failure is reported as an error toast with the error's details, unless the app listens to `error` itself. The state the work was for (a form, a switch) is the app's to roll back. `@click` still fires at once and says nothing of the result: `done` and `error` report how the work ended.
 - hotkey?: string — A key that presses the button: "Ctrl+S", "Shift+N", "F2". It works wherever the button is on screen and not covered by a dialog, appears in the key reference (F1) and the tooltip, and counts toward `hotkeyTip()` for people who keep clicking instead.
 - hotkeyGroup?: string — The key reference's section for `hotkey`.
-- confirm?: ConfirmPressMode — Confirm on the button itself, for a delete or a reset that a dialog would make heavy. `again`: the first press turns the label into "Confirm?" and the second within `confirmTimeout` goes through. `hold`: the press is held for `holdMs` while a fill crosses the button (Space or Enter held work too); a plain click nudges and says to hold, and the `hotkey` confirms the `again` way. Only the confirmed press reaches `@click`, `action`, a link or a form submit.
+- confirm?: ConfirmPressMode — Confirm on the button itself, for a delete or a reset that a dialog would make heavy. `again`: the first press turns the label into "Confirm?" (an icon-only button's icon into a tick) and the second within `confirmTimeout` goes through. `hold`: the press is held for `holdMs` while a fill crosses the button (Space or Enter held work too); a plain click nudges and says to hold, and the `hotkey` confirms the `again` way. Only the confirmed press reaches `@click`, `action`, a link or a form submit.
 - confirmLabel?: string — What an armed `confirm="again"` button says instead of "Confirm?": the question itself ("Buy for 350?"), so a small purchase stays inline.
 - holdMs?: number = 1000 — How long `confirm="hold"` takes, ms.
 - confirmTimeout?: number = 3000 — How long an armed `confirm` waits for the second press, ms.
@@ -7571,6 +7571,7 @@ Props:
 - modelValue?: string — The code as one string, e.g. "123456". Bind with v-model.
 - length?: number = 6 — Number of cells.
 - disabled?: boolean
+- autofocus?: boolean — Take the cursor when the field appears: a form that turned from the password to the code.
 - label?: string — The code's name, shown above the cells as LpInput's label is. Without it name the code with `aria-label` or an LpFormField.
 - hint?: string — A line under the cells: where the code was sent, how long it lives.
 - required?: boolean — Marks the label and the cells as required.

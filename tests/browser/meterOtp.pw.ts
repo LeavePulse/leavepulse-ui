@@ -150,3 +150,8 @@ test("otp under reduced motion: plain states", async ({ page }) => {
   await expect(page.getByTestId("code")).toHaveText("")
   await expect(page.locator("[data-part=caret]")).toHaveCSS("animation-name", "none")
 })
+
+test("otp: autofocus takes the cursor to the first empty cell when the field appears", async ({ page }) => {
+  await page.getByTestId("second").click()
+  await expect(page.getByTestId("second-code").locator("input:not([type=hidden])").nth(2)).toBeFocused()
+})

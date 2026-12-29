@@ -15,6 +15,7 @@ const rolled = ref(4213)
 const code = ref("")
 const status = ref<"idle" | "success" | "error">("idle")
 const done = ref("")
+const second = ref(false)
 function onComplete(value: string) {
   done.value = value
   status.value = value === "123456" ? "success" : "error"
@@ -36,5 +37,7 @@ function onComplete(value: string) {
     <p data-testid="code">{{ code }}</p>
     <p data-testid="status">{{ status }}</p>
     <button type="button" data-testid="reset" @click="status = 'idle'">reset</button>
+    <button type="button" data-testid="second" @click="second = true">second step</button>
+    <LpOtpInput v-if="second" model-value="12" autofocus aria-label="Second code" data-testid="second-code" />
   </div>
 </template>

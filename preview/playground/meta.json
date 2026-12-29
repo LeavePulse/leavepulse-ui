@@ -2450,7 +2450,7 @@
     "name": "confirm",
     "type": "ConfirmPressMode | undefined",
     "required": false,
-    "description": "Confirm on the button itself, for a delete or a reset that a dialog\nwould make heavy. `again`: the first press turns the label into\n\"Confirm?\" and the second within `confirmTimeout` goes through. `hold`:\nthe press is held for `holdMs` while a fill crosses the button (Space or\nEnter held work too); a plain click nudges and says to hold, and the\n`hotkey` confirms the `again` way. Only the confirmed press reaches\n`@click`, `action`, a link or a form submit."
+    "description": "Confirm on the button itself, for a delete or a reset that a dialog\nwould make heavy. `again`: the first press turns the label into\n\"Confirm?\" (an icon-only button's icon into a tick) and the second within `confirmTimeout` goes through. `hold`:\nthe press is held for `holdMs` while a fill crosses the button (Space or\nEnter held work too); a plain click nudges and says to hold, and the\n`hotkey` confirms the `again` way. Only the confirmed press reaches\n`@click`, `action`, a link or a form submit."
    },
    {
     "name": "confirmLabel",
@@ -14437,6 +14437,12 @@
     "name": "disabled",
     "type": "boolean | undefined",
     "required": false
+   },
+   {
+    "name": "autofocus",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "Take the cursor when the field appears: a form that turned from the password to the code."
    },
    {
     "name": "label",
