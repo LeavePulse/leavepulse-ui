@@ -37,7 +37,7 @@ import { formatNumber } from "./format"
 import { useLocale } from "../composables/useLocale"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
 import { useMergedAttrs } from "../composables/useMergedClass"
-import { PILL, PILL_ANCHOR, SLIDER_GLIDE, stretchShift, stretchTrack, useSliderDrag, useSliderWheel, useValuePill } from "./slider"
+import { PILL, KNOB, PILL_ANCHOR, stretchShift, stretchTrack, useKnobGlide, useSliderDrag, useSliderWheel, useValuePill } from "./slider"
 import { keepRightPress, LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
 import { joinMenus } from "./menuText"
 import type { UseMenuItems } from "./menuItems"
@@ -112,17 +112,17 @@ const { field, wrapper, ownAttrs } = useOwnField(() => ({ invalid: props.invalid
 const ui = useUi<RangeSliderPart>(
   "rangeSlider",
   () => ({
-    root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center lp-state data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+    root: `group/slider lp-tap relative flex h-5 w-full touch-none select-none items-center lp-state data-[disabled]:opacity-55`,
     track: RAIL_TRACK,
     fill: RAIL_FILL,
-    thumb: thumbClass,
+    thumb: `group/thumb relative ${KNOB}`,
     label: labelClass,
     pill: PILL,
   }),
   () => props.ui,
 )
 const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, () => ownAttrs())
-const { dragging, onPointerDown, stretch } = useSliderDrag({ rubber: () => props.rubber && !field.value.disabled })
+const { dragging, moved, pointed, unpoint, onPointerDown, stretch } = useSliderDrag({ rubber: () => props.rubber && !field.value.disabled })
 
 const fraction = (value: number) => (props.max > props.min ? Math.min(1, Math.max(0, (value - props.min) / (props.max - props.min))) : 0)
 const root = ref<{ $el?: Element } | null>(null)
@@ -135,11 +135,38 @@ const rtl = () => {
 }
 /* Rubber: the track scales from its far end and each thumb (and its pill) rides along by its place on it. */
 const railStyle = computed(() => stretchTrack(stretch.value, width.value))
-const shift = (index: 0 | 1) => {
-  if (!stretch.value) return undefined
+const stretched = (index: 0 | 1) => {
+  if (!stretch.value) return 0
   const f = fraction(props.modelValue[index])
-  return `${stretchShift(stretch.value, rtl() ? 1 - f : f)}px 0`
+  return stretchShift(stretch.value, rtl() ? 1 - f : f)
 }
+const shift = (index: 0 | 1) => (stretch.value ? `${stretched(index)}px 0` : undefined)
+
+/* The way over to values set from outside. */
+const glides = ([0, 1] as const).map((index) =>
+  useKnobGlide({
+    share: () => fraction(props.modelValue[index]),
+    length: () => width.value,
+    knob: () => 16,
+    direct: () => moved.value || wheel.wheeling.value,
+    view: () => {
+      const el = rootEl()
+      return el ? nodeWindow(el) : undefined
+    },
+  }),
+)
+const thumbStyle = (index: 0 | 1) => {
+  const over = glides[index]!.shift.value
+  const x = (over && rtl() ? -over : over) + stretched(index)
+  return x ? { translate: `${x}px 0` } : undefined
+}
+const fillStyle = computed((): Record<string, string> | undefined => {
+  const [low, high] = glides
+  if (!low!.shift.value && !high!.shift.value) return undefined
+  const start = `${low!.drawn.value * 100}%`
+  const end = `${(1 - high!.drawn.value) * 100}%`
+  return rtl() ? { right: start, left: end } : { left: start, right: end }
+})
 
 const wheel = useSliderWheel({
   values: () => [props.modelValue[0], props.modelValue[1]],
@@ -158,8 +185,6 @@ watch(() => [props.modelValue[0], props.modelValue[1]], () => props.valuePill &&
 const locale = useLocale()
 const reading = (value: number) => (props.format ? props.format(value) : formatNumber(value, locale.value))
 
-const thumbClass =
-  "group/thumb relative block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
 const labelClass =
   "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 translate-y-0.5 rounded-control bg-surface-raised px-1.5 py-0.5 text-[11px] whitespace-nowrap text-ink tabular-nums opacity-0 shadow-sm transition-[opacity,translate] duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] group-hover/thumb:translate-y-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:translate-y-0 group-focus-visible/thumb:opacity-100 group-active/thumb:translate-y-0 group-active/thumb:opacity-100 motion-reduce:transition-none"
 
@@ -207,12 +232,15 @@ usePaletteControl({ disabled: () => field.value.disabled })
     :data-dragging="dragging || wheel.wheeling.value || undefined"
     @pointerdown.capture="menu && keepRightPress($event)"
     @contextmenu="menuHost.onContextMenu"
+    :data-lp-pointed="pointed || undefined"
     @pointerdown="onPointerDown"
+    @keydown.capture="unpoint"
+    @focusout="unpoint"
     @wheel="wheel.onWheel"
     @update:model-value="onUpdate"
     @value-commit="onCommit"
   >
-    <SliderRail :track-class="ui.track" :fill-class="ui.fill" :style="railStyle" />
+    <SliderRail :track-class="ui.track" :fill-class="ui.fill" :fill-style="fillStyle" :style="railStyle" />
     <SliderThumb
       v-for="index in [0, 1] as const"
       :key="index"
@@ -223,7 +251,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       :aria-invalid="field.invalid || undefined"
       :class="ui.thumb"
       data-part="thumb"
-      :style="shift(index) ? { translate: shift(index) } : undefined"
+      :style="thumbStyle(index)"
     >
       <span v-if="format && !valuePill" :class="ui.label" data-part="label">{{ format(props.modelValue[index]) }}</span>
     </SliderThumb>

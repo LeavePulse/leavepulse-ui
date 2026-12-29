@@ -37,7 +37,8 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import LpSkeleton from "./LpSkeleton.vue"
-import { useStrip } from "./strip"
+import { nodeWindow } from "../composables/realm"
+import { useGlide, useStrip } from "./strip"
 import { LazyMenu, useMenuHost } from "../composables/menuHost"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { joinMenus } from "./menuItems"
@@ -159,6 +160,10 @@ const strip = useStrip({
   set: seekTo,
 })
 const { hover } = strip
+/** How far it is coloured: with the playing, and over to a place jumped to. */
+const share = () => Math.min(1, Math.max(0, progress.value / total.value))
+const drawn = useGlide(share, { width: () => width.value, direct: () => strip.dragged.value, view: () => (root.value ? nodeWindow(root.value) : undefined) })
+const played = computed(() => (drawn.value === share() ? progress.value : drawn.value * total.value))
 
 const ui = useUi<WaveformPart>(
   "waveform",
@@ -205,14 +210,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       <rect
         v-for="bar in bars"
         :key="bar.x"
-        v-memo="[bar, bar.at < progress, color, ui.bar, barWidth, barGap, height]"
+        v-memo="[bar, bar.at < played, color, ui.bar, barWidth, barGap, height]"
         :x="bar.x"
         :y="bar.level < 8 ? height / 2 - 0.5 : (height - Math.max(2, (bar.level / 255) * height)) / 2"
         :width="barWidth"
         :height="bar.level < 8 ? 1 : Math.max(2, (bar.level / 255) * height)"
         :rx="bar.level < 8 ? 0 : barWidth / 2"
-        :fill="bar.at < progress ? color : 'currentColor'"
-        :class="[ui.bar, bar.at < progress ? '' : 'text-ink/25']"
+        :fill="bar.at < played ? color : 'currentColor'"
+        :class="[ui.bar, bar.at < played ? '' : 'text-ink/25']"
         data-part="bar"
       />
     </svg>

@@ -415,3 +415,13 @@ html:has([data-lp-app-shell][data-scroll="region"]) > body {
   --lp-text-space: initial;
   --lp-text-lines: initial;
 }
+
+/*
+ * A slider taken by a pointer shows no focus ring on its knob: the knob's
+ * growing says it is held, and a ring that is there from one frame to the
+ * next reads as a flash. The first key brings it back (`pointed` in slider.ts).
+ */
+[data-lp-pointed] [role="slider"] {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}

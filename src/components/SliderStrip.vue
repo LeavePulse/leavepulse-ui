@@ -1,4 +1,6 @@
 <script lang="ts">
+import { KNOB_MOTION } from "./slider"
+
 export default { inheritAttrs: false }
 
 /** What LpSlider's `marks` are: a place, with the name of what begins there. */
@@ -11,12 +13,12 @@ export type StripPart = "track" | "buffered" | "reach" | "fill" | "mark" | "thum
 /** The strip's own classes, for its owners' part tables to start from. */
 export const STRIP: Record<StripPart | "root", string> = {
   root: "group/strip relative flex h-5 w-full touch-none items-center rounded-control outline-none any-pointer-coarse:min-h-11 not-aria-disabled:cursor-pointer",
-  track: "relative h-1 w-full overflow-hidden rounded-pill bg-ink/15 transition-[height] duration-(--duration-fast) ease-(--ease-emphasized) group-hover/strip:h-1.5 group-focus-visible/strip:h-1.5 any-pointer-coarse:h-1.5 motion-reduce:transition-none",
+  track: "relative h-1 w-full overflow-hidden rounded-pill bg-ink/15 transition-[height] duration-(--duration-medium) ease-(--ease-swell) group-hover/strip:h-1.5 group-focus-visible/strip:h-1.5 group-data-[dragging]/strip:h-1.5 any-pointer-coarse:h-1.5 motion-reduce:transition-none",
   buffered: "absolute inset-y-0 bg-ink/10 transition-[width] duration-(--duration-medium) motion-reduce:transition-none",
   reach: "absolute inset-y-0 start-0 bg-ink/10",
   fill: "absolute inset-y-0 start-0 rounded-pill bg-brand",
   mark: "absolute inset-y-0 w-0.5 -translate-x-1/2 bg-surface-raised rtl:translate-x-1/2",
-  thumb: "pointer-events-none absolute top-1/2 size-3 -translate-1/2 scale-0 rounded-full bg-brand transition-transform duration-(--duration-fast) ease-(--ease-emphasized) group-hover/strip:scale-100 group-focus-visible/strip:scale-100 group-focus-visible/strip:ring-4 group-focus-visible/strip:ring-ring any-pointer-coarse:scale-100 rtl:translate-x-1/2 motion-reduce:transition-none",
+  thumb: `pointer-events-none absolute top-1/2 size-3 -translate-1/2 scale-0 rounded-full bg-brand ${KNOB_MOTION} group-hover/strip:scale-100 group-focus-visible/strip:scale-100 group-focus-visible/strip:ring-4 group-focus-visible/strip:ring-ring any-pointer-coarse:scale-100 group-data-[dragging]/strip:scale-[1.3] rtl:translate-x-1/2`,
   hint: "pointer-events-none absolute bottom-full -mb-0.5 max-w-56 -translate-x-1/2 truncate rounded-control border border-line bg-surface-raised px-1.5 py-0.5 text-xs font-medium tabular-nums text-ink shadow-panel rtl:translate-x-1/2",
 }
 </script>
@@ -144,7 +146,7 @@ defineExpose({ el, valueAt: strip.valueAt })
         <span :class="ui.fill" :data-part="named('fill')" :style="{ width: percent(drawn) }" />
         <span v-for="mark in inner" :key="mark.value" :class="ui.mark" :data-part="named('mark')" :style="{ insetInlineStart: percent(share(mark.value)) }" />
       </div>
-      <span :class="[ui.thumb, holding ? 'scale-100' : '']" :data-part="named('thumb')" :style="{ insetInlineStart: percent(drawn) }" />
+      <span :class="ui.thumb" :data-part="named('thumb')" :style="{ insetInlineStart: percent(drawn) }" />
     </template>
     <Transition v-bind="FADE">
       <span v-if="hover !== null && !disabled" ref="hintEl" :class="ui.hint" :data-part="named('hint')" :style="{ insetInlineStart: `clamp(${half}px, ${percent(share(hover))}, calc(100% - ${half}px))` }">

@@ -54,7 +54,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { nodeWindow } from "../composables/realm"
-import { PILL, PILL_ANCHOR, SLIDER_GLIDE, SLIDER_GLIDE_UP, WAKE_BARS, WAKE_RISE, stretchShift, stretchTrack, useSliderDrag, useSliderWheel, useValuePill, useWake } from "./slider"
+import { PILL, PILL_ANCHOR, KNOB, WAKE_BARS, WAKE_RISE, stretchShift, stretchTrack, useKnobGlide, useSliderDrag, useSliderWheel, useValuePill, useWake } from "./slider"
 import { keepRightPress, LazyMenu, menuTarget, useMenuHost } from "../composables/menuHost"
 import { joinMenus } from "./menuText"
 import type { UseMenuItems } from "./menuItems"
@@ -173,7 +173,7 @@ const ui = useUi<SliderPart>(
       : props.variant === "field"
       ? {
           ...NO_STRIP,
-          root: `group/knob relative flex h-9 w-full cursor-ew-resize touch-none select-none items-center overflow-hidden rounded-control bg-surface-soft text-sm lp-state has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 ${SLIDER_GLIDE}`,
+          root: `group/knob relative flex h-9 w-full cursor-ew-resize touch-none select-none items-center overflow-hidden rounded-control bg-surface-soft text-sm lp-state has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55`,
           track: "absolute inset-0",
           fill: "absolute inset-y-0 bg-ink/[0.08] transition-colors duration-[var(--duration-fast)] group-hover/knob:bg-ink/[0.11] group-data-[dragging]/knob:bg-ink/[0.13]",
           thumb:
@@ -197,11 +197,10 @@ const ui = useUi<SliderPart>(
           }
         : {
             ...NO_STRIP,
-            root: `group/slider lp-tap relative flex touch-none select-none items-center lp-state data-[disabled]:opacity-55 ${upright.value ? `h-32 w-5 flex-col ${SLIDER_GLIDE_UP}` : `h-5 w-full ${SLIDER_GLIDE}`}`,
+            root: `group/slider lp-tap relative flex touch-none select-none items-center lp-state data-[disabled]:opacity-55 ${upright.value ? "h-32 w-5 flex-col" : "h-5 w-full"}`,
             track: upright.value ? "relative w-1.5 grow overflow-hidden rounded-pill bg-surface-soft" : RAIL_TRACK,
             fill: upright.value ? "absolute w-full rounded-pill bg-brand" : RAIL_FILL,
-            thumb:
-              "block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none transition-transform duration-[var(--duration-fast)] ease-[var(--ease-emphasized)] hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
+            thumb: KNOB,
             label: "",
             reading: "",
             bar: "",
@@ -216,16 +215,18 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(
 const locale = useLocale()
 const read = (value: number) => (props.format ? props.format(value) : formatNumber(value, locale.value))
 const reading = computed(() => read(props.modelValue))
-const { dragging, onPointerDown, stretch } = useSliderDrag({ rubber: () => props.rubber && !upright.value && !field.value.disabled })
+const { dragging, moved, pointed, unpoint, onPointerDown, stretch } = useSliderDrag({ rubber: () => props.rubber && !upright.value && !field.value.disabled })
 watch(dragging, (held) => emit("hold", held))
 
 const root = ref<{ $el?: Element } | null>(null)
 const rootEl = () => root.value?.$el ?? null
 const width = ref(0)
+const height = ref(0)
 useResizeObserver(
   rootEl,
   (_, el) => {
     width.value = (el as HTMLElement).clientWidth
+    height.value = (el as HTMLElement).clientHeight
     measureWords()
   },
   { immediate: true },
@@ -261,13 +262,15 @@ const thumbHidden = computed(() => {
 })
 
 /* Rubber: the rail's track scales from its far end and the thumb rides along; the field and wake rows stretch whole, their words held to size. */
+const rtl = () => {
+  const el = rootEl()
+  return !!el && nodeWindow(el).getComputedStyle(el).direction === "rtl"
+}
 const physical = computed(() => {
   const f = fraction(props.modelValue)
-  const el = rootEl()
-  return el && nodeWindow(el).getComputedStyle(el).direction === "rtl" ? 1 - f : f
+  return rtl() ? 1 - f : f
 })
 const railStyle = computed(() => stretchTrack(stretch.value, width.value))
-const thumbShift = computed(() => (stretch.value ? { translate: `${stretchShift(stretch.value, physical.value)}px 0` } : undefined))
 const rowStyle = computed(() => (props.variant !== "rail" ? stretchTrack(stretch.value, width.value) : undefined))
 const wordStyle = computed(() => (stretch.value && width.value ? { scale: `${1 / (1 + Math.abs(stretch.value) / width.value)} 1` } : undefined))
 
@@ -281,6 +284,31 @@ const turn = useSliderWheel({
   upright: () => upright.value,
   set: onUpdate,
   commit: onCommit,
+})
+
+/* The way over to a value set from outside, or to a place pressed away from the knob. */
+const glide = useKnobGlide({
+  share: () => fraction(props.modelValue),
+  length: () => (upright.value ? height.value : width.value),
+  knob: () => (props.variant === "field" ? FIELD_THUMB : 16),
+  direct: () => moved.value || turn.wheeling.value || props.variant === "wake" || props.variant === "seek",
+  view: () => {
+    const el = rootEl()
+    return el ? nodeWindow(el) : undefined
+  },
+})
+const thumbStyle = computed(() => {
+  const over = glide.shift.value
+  if (upright.value) return over ? { translate: `0 ${-over}px` } : undefined
+  const x = (over && rtl() ? -over : over) + (stretch.value && props.variant === "rail" ? stretchShift(stretch.value, physical.value) : 0)
+  // The field's line stands a little inward by its own class, which an inline translate takes the place of.
+  const inward = props.variant === "field" ? (rtl() ? FIELD_NUDGE : -FIELD_NUDGE) : 0
+  return x ? { translate: `${x + inward}px 0` } : undefined
+})
+const fillStyle = computed((): Record<string, string> | undefined => {
+  if (!glide.shift.value) return undefined
+  const rest = `${(1 - glide.drawn.value) * 100}%`
+  return upright.value ? { top: rest } : rtl() ? { left: rest } : { right: rest }
 })
 
 /* The value pill, on its own softer spring. */
@@ -374,7 +402,10 @@ usePaletteControl({ disabled: () => field.value.disabled })
     data-lp-slider
     @pointerdown.capture="menu && keepRightPress($event)"
     @contextmenu="menuHost.onContextMenu"
+    :data-lp-pointed="pointed || undefined"
     @pointerdown="onPointerDown"
+    @keydown.capture="unpoint"
+    @focusout="unpoint"
     @wheel="turn.onWheel"
     @update:model-value="onUpdate"
     @value-commit="onCommit"
@@ -382,7 +413,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
     <template v-if="variant === 'field'">
       <!-- The row is the track: the fill is the value, the name and the reading ride on top. -->
       <SliderTrack :class="ui.track" data-part="track">
-        <SliderRange :class="ui.fill" data-part="fill" />
+        <SliderRange :class="ui.fill" :style="fillStyle" data-part="fill" />
       </SliderTrack>
       <span ref="labelEl" :class="ui.label" :style="wordStyle" data-part="label">{{ label }}</span>
       <span ref="readingEl" :class="ui.reading" :style="wordStyle" data-part="reading">{{ reading }}</span>
@@ -393,6 +424,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-valuetext="reading"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
         :aria-invalid="field.invalid || undefined"
+        :style="thumbStyle"
         :data-hidden="thumbHidden || undefined"
         :class="ui.thumb"
         data-part="thumb"
@@ -421,7 +453,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
       />
     </template>
     <template v-else>
-      <SliderRail :style="railStyle" :track-class="ui.track" :fill-class="ui.fill" />
+      <SliderRail :style="railStyle" :track-class="ui.track" :fill-class="ui.fill" :fill-style="fillStyle" />
       <SliderThumb
         :id="field.id"
         :aria-label="ariaLabel"
@@ -429,7 +461,7 @@ usePaletteControl({ disabled: () => field.value.disabled })
         :aria-valuetext="format ? reading : undefined"
         :aria-describedby="mergeDescribedBy(rest['aria-describedby'], field.describedBy)"
         :aria-invalid="field.invalid || undefined"
-        :style="thumbShift"
+        :style="thumbStyle"
         :class="ui.thumb"
         data-part="thumb"
       />

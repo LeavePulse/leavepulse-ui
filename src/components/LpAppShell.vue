@@ -1105,6 +1105,13 @@ const BACK_TO_TOP_ABOVE_BAR: Record<NavBreakpoint, string> = {
 }
 /* Over the player's bar, when there is one. */
 const backToTopLift = computed(() => (windowScrolls.value && playerHeight.value ? { marginBottom: `${playerHeight.value}px` } : undefined))
+/* It rises into its place and sinks back; over a player that comes, it is carried up with it. */
+const BACK_TO_TOP = {
+  enterActiveClass: "transition-[opacity,scale,translate] duration-(--duration-slow) ease-(--ease-settle) motion-reduce:transition-none",
+  leaveActiveClass: "pointer-events-none transition-[opacity,scale,translate] duration-(--duration-medium) ease-(--ease-swell) motion-reduce:transition-none",
+  enterFromClass: "translate-y-3 scale-75 opacity-0",
+  leaveToClass: "translate-y-3 scale-75 opacity-0",
+} as const
 const backToTopClass = computed(() =>
   windowScrolls.value
     ? ["fixed right-6 z-(--z-sticky)", props.bottomNav && !props.bare && !navRail.value ? BACK_TO_TOP_ABOVE_BAR[props.mobileBreakpoint] : "bottom-[calc(1rem+var(--lp-safe-bottom))]"]
@@ -1404,18 +1411,20 @@ const backToTopClass = computed(() =>
             <slot />
           </Teleport>
         </LpScrollArea>
-        <LpButton
-          v-if="backToTop && scrolledFar && !bleeding"
-          :class="backToTopClass"
-          :style="backToTopLift"
-          variant="outline"
-          size="sm"
-          square
-          :aria-label="text.backToTop"
-          @click="scrollToTop"
-        >
-          <LpIcon name="lucide:arrow-up" :size="16" />
-        </LpButton>
+        <Transition v-bind="BACK_TO_TOP">
+          <LpButton
+            v-if="backToTop && scrolledFar && !bleeding"
+            :class="backToTopClass"
+            :style="backToTopLift"
+            variant="outline"
+            size="sm"
+            square
+            :aria-label="text.backToTop"
+            @click="scrollToTop"
+          >
+            <LpIcon name="lucide:arrow-up" :size="16" />
+          </LpButton>
+        </Transition>
       </main>
       <aside v-if="hasAside" v-show="!away" ref="asideEl" :inert="bare || undefined" :aria-label="text.aside" :class="ui.aside" style="grid-area: aside" data-part="aside">
         <LpScrollArea ref="asideArea" class="min-h-0 flex-1" content-class="p-4">

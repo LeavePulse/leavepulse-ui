@@ -77,6 +77,7 @@ import VideoVolume from "./VideoVolume.vue"
 import { nextSpeed, speedItems } from "./speed"
 import { formatClipTime } from "./videoBackdrop"
 import { FrameSampler, GivenStills, type StillSource } from "./videoFrames"
+import { KNOB_MOTION } from "./slider"
 import { FADE, FADE_SCALE, ICON_SWAP, OVERLAY_BUTTON } from "./videoMotion"
 
 /** Wording of the video player. `{n}` is seconds, `{time}` the playhead's time. */
@@ -687,11 +688,11 @@ const ui = useUi<VideoPlayerPart>(
     actions: "absolute inset-x-0 top-0 flex justify-end gap-0.5 bg-linear-to-b from-black/55 to-transparent px-2 pt-2 pb-8 transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
     controls: "absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/35 to-transparent px-3 pt-12 pb-2 transition-opacity duration-(--duration-medium) ease-(--ease-emphasized) motion-reduce:transition-none",
     seek: "group/seek relative flex h-4 cursor-pointer touch-none items-center outline-none pointer-coarse:h-8",
-    rail: "relative h-1 w-full overflow-hidden rounded-pill bg-white/25 pointer-coarse:h-1.5 transition-[height] duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:h-1.5 group-focus-visible/seek:h-1.5 motion-reduce:transition-none",
+    rail: "relative h-1 w-full overflow-hidden rounded-pill bg-white/25 pointer-coarse:h-1.5 transition-[height] duration-(--duration-medium) ease-(--ease-swell) group-hover/seek:h-1.5 group-focus-visible/seek:h-1.5 group-data-[dragging]/seek:h-1.5 motion-reduce:transition-none",
     buffered: "absolute inset-y-0 bg-white/35",
     hover: "absolute inset-y-0 left-0 bg-white/25",
     progress: "absolute inset-y-0 left-0 bg-white",
-    thumb: "pointer-events-none absolute top-1/2 size-3 -translate-1/2 scale-0 pointer-coarse:scale-100 rounded-full bg-white shadow transition-transform duration-(--duration-fast) ease-(--ease-emphasized) group-hover/seek:scale-100 group-focus-visible/seek:scale-100 group-focus-visible/seek:ring-2 group-focus-visible/seek:ring-ring motion-reduce:transition-none",
+    thumb: `pointer-events-none absolute top-1/2 size-3 -translate-1/2 scale-0 pointer-coarse:scale-100 rounded-full bg-white shadow ${KNOB_MOTION} group-hover/seek:scale-100 group-focus-visible/seek:scale-100 group-focus-visible/seek:ring-2 group-focus-visible/seek:ring-ring group-data-[dragging]/seek:scale-[1.3]`,
     tooltip: "pointer-events-none absolute bottom-full mb-2 flex -translate-x-1/2 flex-col items-center gap-1",
     preview: "overflow-hidden rounded-control bg-black shadow-lg ring-1 ring-white/20 [&>canvas]:size-full [&>canvas]:object-cover",
     time: "rounded-pill bg-black/70 px-2 py-0.5 text-xs tabular-nums text-white",

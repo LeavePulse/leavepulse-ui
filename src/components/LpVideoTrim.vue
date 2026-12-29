@@ -367,7 +367,7 @@ const frameWindow = () => nodeWindow(trackEl.value ?? stageEl.value!)
 /*
  * Positions on the timeline glide to a value set from elsewhere and follow at
  * once while something moves them continuously: the same split as the kit's
- * sliders (SLIDER_GLIDE), over `left` and `width` here.
+ * sliders (useKnobGlide), over `left` and `width` here.
  */
 const TRACK_GLIDE =
   "[&_[data-glide]]:transition-[left,width] [&_[data-glide]]:duration-(--duration-medium) [&_[data-glide]]:ease-(--ease-emphasized) data-[live]:[&_[data-glide]]:transition-none motion-reduce:[&_[data-glide]]:transition-none"

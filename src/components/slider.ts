@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref, type Ref } from "vue"
+import { useGlide } from "./strip"
 import { useWheelValue } from "../composables/useWheelValue"
 import { useSpring } from "../composables/useSpring"
 import { clamp } from "../composables/clamp"
@@ -6,18 +7,37 @@ import { prefersReducedMotion } from "../composables/easing"
 import { isHTMLElement, nodeWindow } from "../composables/realm"
 
 /*
- * A slider whose value is changed from outside (a reset, a preset, data
- * arriving) glides its thumb and range to the new place instead of jumping;
- * while the user drags, they follow the pointer with no delay, since an
- * eased thumb trailing the finger reads as lag. reka places both with inline
- * `left`/`right`, so the transition goes on those.
+ * A knob answers in steps that only ever grow: at rest, larger with the
+ * pointer on the slider, largest in the hand, and held so for the whole drag,
+ * wherever the pointer goes and wherever it began. Only `scale` is eased: the
+ * place comes from the glide, frame by frame, and an eased one would trail it.
  */
-export const SLIDER_GLIDE =
-  "[&_[style*=left]]:transition-[left,right] [&_[style*=left]]:duration-(--duration-medium) [&_[style*=left]]:ease-(--ease-emphasized) data-[dragging]:[&_[style*=left]]:transition-none motion-reduce:[&_[style*=left]]:transition-none"
+export const KNOB_MOTION = "transition-[scale] duration-(--duration-medium) ease-(--ease-swell) motion-reduce:transition-none"
+export const KNOB =
+  `block size-4 rounded-pill border-2 border-brand bg-surface shadow outline-none ${KNOB_MOTION} group-hover/slider:scale-[1.12] group-data-[dragging]/slider:scale-125 focus-visible:ring-2 focus-visible:ring-ring group-data-[disabled]/slider:scale-100`
 
-/** The same for a rail that stands up, which reka places by `bottom` and `top`. */
-export const SLIDER_GLIDE_UP =
-  "[&_[style*=bottom]]:transition-[bottom,top] [&_[style*=bottom]]:duration-(--duration-medium) [&_[style*=bottom]]:ease-(--ease-emphasized) data-[dragging]:[&_[style*=bottom]]:transition-none motion-reduce:[&_[style*=bottom]]:transition-none"
+/*
+ * A value changed from outside (a reset, a preset, a key, a volume set by
+ * code) carries the knob and the range over on a spring instead of jumping,
+ * and a second change on the way takes over at the speed of the first; while
+ * the hand moves they are right under it. reka places both by the value
+ * itself, so what is drawn here is only how far they still have to go: the
+ * knob is moved by it (`shift`, px) and the range ends at it (`fill`). At rest
+ * neither says anything.
+ */
+export function useKnobGlide(o: {
+  /** The value, 0 to 1. */
+  share: () => number
+  /** The track's length, px. */
+  length: () => number
+  /** The knob's own size along it: reka keeps it inside the ends by that much. */
+  knob: () => number
+  direct: () => boolean
+  view: () => Window | undefined
+}) {
+  const drawn = useGlide(o.share, { width: o.length, direct: o.direct, view: o.view })
+  return { drawn, shift: computed(() => (drawn.value - o.share()) * Math.max(0, o.length() - o.knob())) }
+}
 
 /* How far past an end the track gives, px at most, and how soon it stiffens. */
 const RUBBER_MAX = 28
@@ -38,39 +58,49 @@ export function rubberband(over: number, max = RUBBER_MAX): number {
  */
 export function useSliderDrag(options: { rubber?: () => boolean } = {}) {
   const dragging = ref(false)
+  /** The hand has moved since it took hold: a press away from the knob brings it over, a drag has it right there. */
+  const moved = ref(false)
   let view: Window | null = null
   let box: { left: number; right: number } | null = null
   let el: Element | null = null
   const spring = useSpring(0, { bounce: 50 }, () => (el ? nodeWindow(el) : undefined))
 
   const move = (event: PointerEvent) => {
+    moved.value = true
     if (!box) return
     const over = event.clientX > box.right ? event.clientX - box.right : event.clientX < box.left ? event.clientX - box.left : 0
     spring.set(rubberband(over))
   }
   const end = () => {
-    dragging.value = false
+    dragging.value = moved.value = false
     view?.removeEventListener("pointerup", end)
     view?.removeEventListener("pointercancel", end)
-    view?.removeEventListener("pointermove", move)
+    view?.removeEventListener("pointermove", move, true)
     view = null
     box = null
     if (spring.value.value !== 0) void spring.to(0)
   }
+  /** Taken by a pointer, until a key or the focus's leaving: reka focuses the knob by script, which a browser may count as the keyboard's. */
+  const pointed = ref(false)
+  function unpoint(event: Event) {
+    if (event.type === "focusout" && (event.currentTarget as Element).contains((event as FocusEvent).relatedTarget as Node | null)) return
+    pointed.value = false
+  }
   function onPointerDown(event: PointerEvent) {
-    dragging.value = true
+    dragging.value = pointed.value = true
     el = event.currentTarget as Element
     view = el.ownerDocument.defaultView
     view?.addEventListener("pointerup", end)
     view?.addEventListener("pointercancel", end)
+    // Ahead of reka's own listener, so that the first move is already known as one when its value comes.
+    view?.addEventListener("pointermove", move, true)
     if (options.rubber?.() && view && !prefersReducedMotion(view)) {
       const rect = el.getBoundingClientRect()
       box = { left: rect.left, right: rect.right }
-      view.addEventListener("pointermove", move)
     }
   }
   onBeforeUnmount(end)
-  return { dragging, onPointerDown, stretch: spring.value }
+  return { dragging, moved, pointed, unpoint, onPointerDown, stretch: spring.value }
 }
 
 /*

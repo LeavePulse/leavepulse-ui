@@ -13,11 +13,13 @@ defineProps<{
   trackClass?: string
   /** Replaces the fill's classes (a slider's `ui.fill`); unset, the rail's own. */
   fillClass?: string
+  /** Where the fill ends while it is on its way there. */
+  fillStyle?: Record<string, string>
 }>()
 </script>
 
 <template>
   <SliderTrack :class="trackClass ?? RAIL_TRACK" data-part="track">
-    <SliderRange :class="fillClass ?? RAIL_FILL" data-part="fill" />
+    <SliderRange :class="fillClass ?? RAIL_FILL" :style="fillStyle" data-part="fill" />
   </SliderTrack>
 </template>
