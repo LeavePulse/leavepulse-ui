@@ -1223,7 +1223,7 @@ export const uk: KitLabels = {
     studio: "Редактор теми",
     openStudio: "Редактор теми…",
   },
-  time: { d: "д", h: "год", m: "хв", s: "с", ms: "мс" },
+  time: { d: "\u00a0д", h: "\u00a0год", m: "\u00a0хв", s: "\u00a0с", ms: "\u00a0мс" },
   toast: { dismiss: "Закрити", copy: "Копіювати повідомлення", copied: "Скопійовано" },
   editor: {
     placeholder: "Введіть / для блоків",

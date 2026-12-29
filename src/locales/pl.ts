@@ -910,7 +910,7 @@ export const pl: KitLabels = {
     studio: "Edytor motywu",
     openStudio: "Edytor motywu…",
   },
-  time: { d: "d", h: "godz.", m: "min", s: "s", ms: "ms" },
+  time: { d: "\u00a0d", h: "\u00a0godz.", m: "\u00a0min", s: "\u00a0s", ms: "\u00a0ms" },
   toast: { dismiss: "Zamknij", copy: "Kopiuj wiadomość", copied: "Skopiowano" },
   editor: {
     placeholder: "Wpisz /, aby wstawić blok",

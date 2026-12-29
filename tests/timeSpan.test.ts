@@ -78,9 +78,13 @@ describe("formatElapsed", () => {
     expect(formatElapsed(H + 3 * M + 9 * S)).toBe("1h 3m")
     expect(formatElapsed(-1)).toBe("")
   })
+  test("a language that spaces its units keeps them on the number's line", () => {
+    expect(formatElapsed(3 * H + M, uk.time)).toBe("3\u00a0год 1\u00a0хв")
+    expect(formatElapsed(3 * H + M, ru.time)).toBe("3\u00a0ч 1\u00a0мин")
+  })
   test("the unit under a second comes from the labels, like the others", () => {
-    expect(formatElapsed(850, uk.time)).toBe("850мс")
-    expect(formatElapsed(42 * S, uk.time)).toBe("42с")
+    expect(formatElapsed(850, uk.time)).toBe("850\u00a0мс")
+    expect(formatElapsed(42 * S, uk.time)).toBe("42\u00a0с")
     expect(formatElapsed(850, { d: "d", h: "h", m: "m", s: "s" })).toBe("850ms")
     for (const pack of [uk, ru, pl, de, es]) expect(pack.time.ms).toBeTruthy()
   })

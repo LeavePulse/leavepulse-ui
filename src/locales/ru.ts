@@ -911,7 +911,7 @@ export const ru: KitLabels = {
     studio: "Редактор темы",
     openStudio: "Редактор темы…",
   },
-  time: { d: "д", h: "ч", m: "мин", s: "с", ms: "мс" },
+  time: { d: "\u00a0д", h: "\u00a0ч", m: "\u00a0мин", s: "\u00a0с", ms: "\u00a0мс" },
   toast: { dismiss: "Закрыть", copy: "Копировать сообщение", copied: "Скопировано" },
   editor: {
     placeholder: "Введите / для блоков",

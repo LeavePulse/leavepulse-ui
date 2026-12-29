@@ -907,7 +907,7 @@ export const es: KitLabels = {
     studio: "Editor de temas",
     openStudio: "Editor de temas…",
   },
-  time: { d: "d", h: "h", m: "min", s: "s", ms: "ms" },
+  time: { d: "\u00a0d", h: "\u00a0h", m: "\u00a0min", s: "\u00a0s", ms: "\u00a0ms" },
   toast: { dismiss: "Cerrar", copy: "Copiar mensaje", copied: "Copiado" },
   editor: {
     placeholder: "Escribe / para ver los bloques",

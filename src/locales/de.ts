@@ -907,7 +907,7 @@ export const de: KitLabels = {
     studio: "Design-Editor",
     openStudio: "Design-Editor …",
   },
-  time: { d: "T", h: "Std.", m: "Min.", s: "s", ms: "ms" },
+  time: { d: "\u00a0T", h: "\u00a0Std.", m: "\u00a0Min.", s: "\u00a0s", ms: "\u00a0ms" },
   toast: { dismiss: "Schließen", copy: "Nachricht kopieren", copied: "Kopiert" },
   editor: {
     placeholder: "/ für Blöcke eingeben",

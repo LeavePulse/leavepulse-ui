@@ -49,7 +49,7 @@ import GooFilter from "./GooFilter.vue"
 import LpIcon from "./LpIcon.vue"
 import LpLiveRegion from "./LpLiveRegion.vue"
 import { PinInputInput, PinInputRoot } from "reka-ui"
-import { computed, nextTick, ref, useId, watch } from "vue"
+import { computed, nextTick, onMounted, ref, useId, watch } from "vue"
 import { prefersReducedMotion } from "../composables/easing"
 import { nodeWindow } from "../composables/realm"
 import { useAnnounce } from "../composables/useAnnounce"
@@ -69,6 +69,8 @@ const props = withDefaults(
     /** Number of cells. */
     length?: number
     disabled?: boolean
+    /** Take the cursor when the field appears: a form that turned from the password to the code. */
+    autofocus?: boolean
     /** The code's name, shown above the cells as LpInput's label is. Without it name the code with `aria-label` or an LpFormField. */
     label?: string
     /** A line under the cells: where the code was sent, how long it lives. */
@@ -377,6 +379,16 @@ function drain() {
   // lands the caret back on the last cell.
   if (held) void nextTick(() => el()?.querySelector("input")?.focus())
 }
+
+/** The cursor in the first empty cell, or in the last one of a full code. */
+function focus(options?: FocusOptions) {
+  const inputs = Array.from(el()?.querySelectorAll("input") ?? [])
+  ;(inputs.find((input) => !input.value) ?? inputs.at(-1))?.focus(options)
+}
+onMounted(() => {
+  if (props.autofocus) focus()
+})
+defineExpose({ focus })
 
 const ui = useUi<OtpInputPart>(
   "otpInput",
