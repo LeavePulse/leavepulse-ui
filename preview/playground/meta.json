@@ -23060,7 +23060,7 @@
     "name": "phone",
     "type": "\"pinned\" | \"each\" | undefined",
     "required": false,
-    "description": "Below `md`, where there is no room beside the steps. `each` (default):\nevery step under its own picture, a screen's breath apart. `pinned`: one\npicture stuck to the top (under LpAppShell's header) that changes with the\nstep, and the steps' text under it with an ordinary gap.",
+    "description": "Below `md`, where there is no room beside the steps. `each` (default):\nevery step under its own picture, a screen's breath apart. `pinned`: one\npicture stuck to the top (under LpAppShell's header) that changes with the\nstep, and the steps' text under it with an ordinary gap.\nIts frame keeps the height of the tallest picture shown so far.",
     "choices": [
      "pinned",
      "each"

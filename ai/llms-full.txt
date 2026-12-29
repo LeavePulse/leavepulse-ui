@@ -12691,7 +12691,7 @@ landing page's "how it works" and a launcher's first run.
 
 Props:
 - steps: StickyStep[]
-- phone?: "pinned" | "each" — Below `md`, where there is no room beside the steps. `each` (default): every step under its own picture, a screen's breath apart. `pinned`: one picture stuck to the top (under LpAppShell's header) that changes with the step, and the steps' text under it with an ordinary gap.
+- phone?: "pinned" | "each" — Below `md`, where there is no room beside the steps. `each` (default): every step under its own picture, a screen's breath apart. `pinned`: one picture stuck to the top (under LpAppShell's header) that changes with the step, and the steps' text under it with an ordinary gap. Its frame keeps the height of the tallest picture shown so far.
 - ui?: Partial<Record<StickyScrollPart, string>> — Class overrides per part: root, steps (the list of steps), step (one step), stepMedia (the picture above a step on a phone), title, description, aside (the column beside the steps), media (the sticky frame of the picture).
 
 Events: change [step: StickyStep]
