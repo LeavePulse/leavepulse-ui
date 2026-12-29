@@ -4,7 +4,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Section",
   description:
-    "A section heading: a title, an optional line under it, actions on the right. It draws NO container. The cards below are LpCard, and the heading is only the top line inside each. That is deliberate: these headings sit inside cards in one app, inside glass panels in another, and straight on the page in a third, so owning a border would fight two of the three. `level` is the visual size and is independent of `as`, the heading element. `level=\"eyebrow\"` is the small capitals label over a group (12px, wide tracking, a 14px icon), the one place capitals belong; `count` puts a muted number after any title. The content goes after the heading, or inside it in the default slot, full width, for a section kept as one element.",
+    "A section heading: a title, an optional line under it, actions on the right. It draws NO container. The cards below are LpCard, and the heading is only the top line inside each. That is deliberate: these headings sit inside cards in one app, inside glass panels in another, and straight on the page in a third, so owning a border would fight two of the three. `level` is the visual size and is independent of `as`, the heading element. `level=\"eyebrow\"` is the small capitals label over a group (12px, wide tracking, a 14px icon), the one place capitals belong; `2xl` and `3xl` are for the sections of a site. `count` puts a muted number after any title. The content goes after the heading, or inside it in the default slot, full width, for a section kept as one element.",
   components: { LpSection, LpCard, LpButton, LpBadge, LpInput, LpLink },
   template: `<div class="flex w-[32rem] flex-col gap-4">
   <!-- Same container every time (LpCard), so what changes between these is
@@ -54,6 +54,9 @@ export default {
 
   <!-- And with no container at all, which is how a page-level heading is used. -->
   <LpSection as="h2" level="xl" title="On the page, unwrapped" />
+
+  <!-- A section of a site, a size above a panel's. -->
+  <LpSection as="h2" level="2xl" title="Everything in one place" description="A heading over a block of a landing page." />
 </div>`,
   thumb: `<LpCard class="w-72">
   <LpSection as="h3" level="sm" title="Billing" description="Invoices and your plan.">

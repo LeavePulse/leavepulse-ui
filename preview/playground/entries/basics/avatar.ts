@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 
 export default {
   name: "Avatar",
-  description: "User image with an initials fallback, in three sizes.\n\n- Shape: `shape` switches between people (circle) and things (soft/square); `ring` adds a hairline.\n- Icon: `icon` replaces the initials for things with no name worth abbreviating.\n- Menu: `menuItems` gives a right-click account menu, headed by `alt` and the picture (`menuTitle`/`menuSubtitle` override).\n- The avatar is wrapped the same way with or without items, so a menu that arrives after the first render does not remount it (the one marked \"late menu\").",
+  description: "User image with an initials fallback, in three sizes.\n\n- Shape: `shape` switches between people (circle) and things (soft/square); `ring` adds a hairline.\n- Name: `name` gives the initials and the `alt`; with `alt=\"\"` beside the written name it is not read twice.\n- A changed picture fades in over the old one.\n- Icon: `icon` replaces the initials for things with no name worth abbreviating.\n- Menu: `menuItems` gives a right-click account menu, headed by `alt` and the picture (`menuTitle`/`menuSubtitle` override).\n- The avatar is wrapped the same way with or without items, so a menu that arrives after the first render does not remount it (the one marked \"late menu\").",
   components: { LpAvatar },
   state: () => {
     const s = reactive({
@@ -31,6 +31,7 @@ export default {
   <LpAvatar size="md" :src="avatarSample" alt="THEROER" shape="square" />
   <!-- No src: the initials carry it. -->
   <LpAvatar size="md" fallback="LP" />
+  <LpAvatar size="md" name="Ada Lovelace" />
   <LpAvatar size="md" icon="lucide:globe" shape="soft" />
   <LpAvatar size="lg" alt="System Admin" :menu-items="accountMenu" menu-subtitle="admin@leavepulse.io" />
   <LpAvatar size="lg" :src="avatarSample" alt="THEROER" :menu-items="lateMenu" @mouseenter="loadMenu" />

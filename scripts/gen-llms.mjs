@@ -56,10 +56,17 @@ function readEntry(file) {
   return out
 }
 
+// Inner parts of a component are not in the catalogue: an app cannot import them.
+const exported = {}
+for (const [module, entry] of [["@leavepulse/ui", "src/index.ts"], ["@leavepulse/ui/editor", "src/editor/index.ts"]]) {
+  exported[module] = new Set(readFileSync(join(root, entry), "utf8").match(/\bLp[A-Z]\w*/g))
+}
+
 const components = {}
 for (const [dir, module] of [["src/components", "@leavepulse/ui"], ["src/editor", "@leavepulse/ui/editor"]]) {
   for (const file of readdirSync(join(root, dir)).filter((f) => /^Lp.*\.vue$/.test(f))) {
     const name = file.replace(/\.vue$/, "")
+    if (!exported[module].has(name)) continue
     const m = meta[name] ?? {}
     components[name] = {
       name,

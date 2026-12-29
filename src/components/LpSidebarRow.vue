@@ -1,6 +1,6 @@
 <script lang="ts">
 /** A sidebar row's parts, for its `ui` prop, `lpConfig({ ui: { sidebarRow } })` and `[data-part]` CSS. */
-export type SidebarRowPart = "root" | "row" | "pill" | "progress" | "icon" | "label" | "keys" | "badge" | "toggle" | "card" | "cardHeader" | "cardItem"
+export type SidebarRowPart = "root" | "row" | "pill" | "progress" | "icon" | "status" | "label" | "keys" | "badge" | "toggle" | "card" | "cardHeader" | "cardItem"
 </script>
 
 <script setup lang="ts">
@@ -19,7 +19,7 @@ import { Motion } from "motion-v"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useLocale } from "../composables/useLocale"
 import { usePillTransition } from "../composables/usePillTransition"
-import { useLinkComponent } from "../composables/useLpConfig"
+import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { mergeClass } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { useFillSelection } from "../looks/look"
@@ -31,6 +31,9 @@ import LpKeys from "./LpKeys.vue"
 import LpNumberFlow from "./LpNumberFlow.vue"
 import { waiting, type SidebarItem, type SidebarSize } from "./sidebar"
 import { resolveLink, type ResolvedLink } from "./link"
+import LpStatus from "./LpStatus.vue"
+import { TONE_COLOR } from "./meter"
+import { STATUS_LABELS, STATUS_LOOK, type StatusKind } from "./status"
 import PanelScrollbar from "./PanelScrollbar.vue"
 
 const props = withDefaults(
@@ -68,7 +71,7 @@ const props = withDefaults(
     /**
      * Classes for the row's parts: root (the box holding the row and its
      * toggle), row (the link or button), pill (the active marker), progress
-     * (the busy bar), icon, label, keys (the shortcut shown on hover), badge
+     * (the busy bar), icon, status (the light on its corner), label, keys (the shortcut shown on hover), badge
      * (the count), toggle (the expand chevron), card (the hover card's
      * content), cardHeader (its title line), cardItem (a page listed in it).
      */
@@ -168,6 +171,7 @@ const ui = useUi<SidebarRowPart>(
     pill: fill.value ? "absolute inset-0 z-0 rounded-control bg-selected" : "absolute inset-0 z-0 rounded-control bg-brand-soft",
     progress: "pointer-events-none absolute bottom-0.5 z-10 h-0.5 overflow-hidden rounded-pill bg-brand/15",
     icon: "relative z-10 shrink-0",
+    status: "absolute -bottom-0.5 -right-0.5 size-2 rounded-full ring-2 ring-surface-raised transition-[background-color] duration-(--duration-medium)",
     label: "relative z-10 min-w-0 flex-1 truncate text-left",
     keys: "pointer-events-none absolute right-2 z-10 rounded-small bg-surface-raised/90 opacity-0 transition-opacity duration-(--duration-fast) group-hover/item:opacity-100 group-focus-visible/item:opacity-100",
     badge: "relative z-10 shrink-0",
@@ -180,6 +184,10 @@ const ui = useUi<SidebarRowPart>(
   }),
   () => props.ui,
 )
+/* The state of what the row opens, in LpStatus's words and colours. */
+const stateNames = useLabels<Record<StatusKind, string>>("status", STATUS_LABELS)
+const stateWord = computed(() => (props.item.status ? (props.item.status.label ?? stateNames.value[props.item.status.state]) : ""))
+const stateColor = computed(() => (props.item.status ? TONE_COLOR[props.item.status.tone ?? STATUS_LOOK[props.item.status.state].tone] : undefined))
 const delay = computed(() => (props.compact && !props.item.preview ? 250 : props.previewDelay))
 </script>
 
@@ -205,7 +213,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
           v-bind="rowOf(item).props"
           :aria-current="active ? 'page' : undefined"
           :aria-disabled="item.disabled || undefined"
-          :aria-label="compact ? item.label : undefined"
+          :aria-label="compact ? [item.label, stateWord].filter(Boolean).join(', ') : undefined"
           data-lp-nav-row
           :data-drag-key="dragKey"
           :aria-keyshortcuts="item.hotkey"
@@ -241,12 +249,13 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
                 :class="bumped ? 'animate-pulse' : ''"
                 data-lp-ambient
               />
+              <span v-if="item.status" :class="ui.status" :style="{ backgroundColor: stateColor }" aria-hidden="true" data-part="status" />
             </span>
             <span v-else-if="compact" class="relative z-10 text-xs font-semibold uppercase">{{ initials }}</span>
             <span v-if="compact && labelled" class="relative z-10 block w-full truncate text-center leading-tight" data-part="label">{{ item.label }}</span>
             <span v-else-if="nested" class="relative z-10 size-1 shrink-0 rounded-full bg-current opacity-50" />
             <template v-if="!compact">
-              <span :class="ui.label" data-part="label">{{ item.label }}</span>
+              <span :class="ui.label" data-part="label">{{ item.label }}<span v-if="stateWord" class="sr-only">, {{ stateWord }}</span></span>
               <!-- Over the row's end and only where nothing else sits there: in
                    the flow, keys that show on hover would take the label's
                    width even while hidden. -->
@@ -294,6 +303,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
       <div v-if="item.preview" :class="ui.card" data-part="card">
         <div v-if="compact" :class="ui.cardHeader" data-part="cardHeader">
           <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+          <LpStatus v-if="item.status" :state="item.status.state" :label="item.status.label" :tone="item.status.tone" size="sm" :menu="false" />
           <LpKeys v-if="item.hotkey" :combo="item.hotkey" size="sm" />
         </div>
         <component :is="item.preview" />
@@ -301,6 +311,7 @@ const delay = computed(() => (props.compact && !props.item.preview ? 250 : props
       <div v-else :class="ui.card" data-part="card">
         <div :class="ui.cardHeader" data-part="cardHeader">
           <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+          <LpStatus v-if="item.status" :state="item.status.state" :label="item.status.label" :tone="item.status.tone" size="sm" :menu="false" />
           <LpBadge v-if="item.badge != null" tone="neutral">{{ typeof item.badge === "number" ? item.badge.toLocaleString(locale) : item.badge }}</LpBadge>
           <LpKeys v-if="item.hotkey" :combo="item.hotkey" size="sm" />
         </div>

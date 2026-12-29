@@ -201,7 +201,8 @@ const ui = useUi<StickyScrollPart>(
   () => ({
     root: pinned.value ? "flex flex-col gap-6 md:grid md:grid-cols-2 md:gap-8" : "grid gap-8 md:grid-cols-2",
     steps: `m-0 flex list-none flex-col p-0 ${pinned.value ? "gap-8 pb-[min(20svh,10rem)] md:gap-[min(30svh,16rem)] md:py-[min(20svh,10rem)]" : "gap-[min(30svh,16rem)] py-[min(20svh,10rem)]"}`,
-    step: "transition-opacity duration-[var(--duration-medium)]",
+    // Waiting steps stand back but stay readable; `opacity-*` here changes how far.
+    step: "opacity-60 transition-opacity duration-[var(--duration-medium)] aria-[current=step]:opacity-100",
     stepMedia: "mb-4 overflow-hidden rounded-card md:hidden",
     title: "m-0 text-xl font-semibold text-ink",
     description: "mt-2 text-muted",
@@ -222,7 +223,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         :data-index="i"
         @focusin="onFocusIn($event, i)"
         :aria-current="i === active ? 'step' : undefined"
-        :class="[ui.step, i === active ? 'opacity-100' : 'opacity-40']"
+        :class="ui.step"
         data-part="step"
       >
         <div v-if="!pinned" :class="ui.stepMedia" data-part="stepMedia"><slot name="media" :step="step" :index="i" /></div>

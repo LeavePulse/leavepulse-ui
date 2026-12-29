@@ -402,7 +402,7 @@ watch(
           :disabled="rows[index]!.track.unavailable"
           :menu="props.menu ? menuOf(rows[index]!, index) : undefined"
           :menu-touch="!sorts"
-          :class="[ui.row, rows[index]!.track.unavailable ? 'opacity-100! [&_[data-part=title]]:text-muted' : '']"
+          :class="[ui.row, '']"
           :ui="{ title: ui.title }"
           interactive
           @select="press(rows[index]!, index)"
@@ -431,7 +431,7 @@ watch(
             </span>
             <slot name="leading" v-bind="rowScope(rows[index]!, index)">
             <span :class="['relative block', numbered ? ui.number : '']" :data-part="numbered ? 'number' : undefined">
-              <LpCoverArt v-if="!numbered" :src="rows[index]!.track.cover" :seed="rows[index]!.track.album ?? rows[index]!.track.id" :class="[ui.cover, rows[index]!.track.unavailable ? 'opacity-45' : '']" data-part="cover" />
+              <LpCoverArt v-if="!numbered" :src="rows[index]!.track.cover" :seed="rows[index]!.track.album ?? rows[index]!.track.id" :class="[ui.cover, '']" data-part="cover" />
               <span v-else-if="!isCurrent(rows[index]!)" class="pointer-fine:group-hover/track:opacity-0">{{ index + 1 }}</span>
               <span
                 :class="mergeClass(

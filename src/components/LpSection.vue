@@ -73,6 +73,9 @@ const section = tv({
       md: { title: "text-base" },
       lg: { title: "text-lg tracking-tight" },
       xl: { title: "text-xl tracking-tight" },
+      // A site's sections: a landing page's heading over a block, not a panel's.
+      "2xl": { title: "text-2xl tracking-tight text-balance", description: "mt-2 text-base" },
+      "3xl": { title: "text-3xl tracking-tight text-balance sm:text-4xl", description: "mt-3 text-base sm:text-lg" },
       // The group label over a block of tiles or rows: the one place capitals
       // with wide tracking belong, so a page's eyebrows all read the same.
       eyebrow: { title: "text-xs font-semibold uppercase tracking-[0.08em] text-muted", description: "mt-0.5 text-xs" },
@@ -93,7 +96,8 @@ const props = withDefaults(
     /** `muted`: a quiet subheading (a group of fields inside a section). */
     tone?: SectionVariants["tone"]
     /**
-     * Visual size. Independent of `as`, see the note above. `eyebrow` is the
+     * Visual size. Independent of `as`, see the note above. `2xl` and `3xl`
+     * are for the sections of a site rather than of a panel. `eyebrow` is the
      * small capitals label over a group (12px, 0.08em tracking, a 14px icon):
      * LpStatGroup's heading, a list's group name, a settings group.
      */

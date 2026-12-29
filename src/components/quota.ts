@@ -71,7 +71,7 @@ export function quotaState(
 export function formatAmount(value: number, unit?: QuotaUnit, locale?: string): string {
   if (typeof unit === "function") return unit(value)
   if (unit === "bytes") return formatBytes(Math.max(0, value), locale)
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: value < 100 ? 1 : 0 }).format(value)
   return unit ? `${number} ${unit}` : number
 }
 

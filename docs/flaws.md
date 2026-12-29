@@ -6,11 +6,6 @@ entry is deleted, not ticked: the commit says what changed.
 
 ## Flaws
 
-- **LpTimeline's dot shows a halo on a card.** Its ring, there to break the
-  line, is painted `surface`, and on a `panel` or a tint that is another
-  colour. The line is also half a pixel left of the dot's middle (1px at 11px
-  of a 24px marker). `renderEmail` draws both right. Fix: the ring takes the
-  ground it stands on, or the line stops short of the dot.
 - **None of the kit has been tried on a real iPhone or Android.** The phone
   pass was done in emulation (Playwright's touch and mobile viewports; in
   Firefox and WebKit the page itself plays the finger, `tests/browser/touch.ts`,
@@ -42,12 +37,6 @@ entry is deleted, not ticked: the commit says what changed.
   under their labels in every frame for it. The fix is a document written with
   `<!doctype html>` before the head is mirrored, checked in Firefox too, which
   swaps the blank document on load.
-- **LpShift and LpSwap ease any change of height in the same time.** Nearly the
-  whole way is covered in about 170 ms, however long it is. Seen in an app in
-  WebKit (about 30 frames a second in that measurement): over 166 px the box
-  moves 70 to 107 px in one frame even on an empty page, which reads as a jump.
-  The duration should grow with the distance up to a ceiling, with an evener
-  curve for big changes (`useShift.ts`).
 - **Two windows opened in the same tick hide each other from assistive tech.**
   Each of the two (LpModal or LpDrawer, as a sheet too) marks everything beside
   itself `aria-hidden` as it mounts, so neither is announced and `getByRole`
@@ -56,21 +45,12 @@ entry is deleted, not ticked: the commit says what changed.
   Its content is hidden, but the frame is still there with its own name. A live
   region (`aria-live`) inside it is the likely reason: whatever hides the rest
   spares it and with it the frame around it. Not verified.
-- **LpSidebarNav is in the catalogue but is not exported.** `ai/llms.txt` lists
-  it (and LpSidebarRow, LpTabFace, LpTableFilter) beside components
-  an app can import. Either export it, or leave the inner parts out of the
-  catalogue.
-- **LpPipeline cuts a long step label.** A step's `description` wraps, its
-  `label` is `truncate` in both orientations, so a reason for a failure put
-  there loses its end.
 - **LpInsight has one action by prop.** A second button ("Not now") means the
   `secondary` or `actions` slot and an LpButton sized by hand.
 - **LpDataList draws a value as one line of text.** A second line under it, or a
   bar for a share, takes a `value` slot and the app's own layout.
 - **LpStatus has no "applying" and no "no data".** Apps make them of `starting`
   and `unknown` with a label of their own.
-- **LpAvatar takes no `name`.** The initials have to be worked out by the app and
-  passed as `fallback`, and the name again as `alt`.
 - **LpChart keeps the screen's width on paper.** It does not measure itself again
   for the sheet, so a chart wider than the paper is cut and a narrow one leaves
   the rest empty. Seen in a mockup of a printed page.
@@ -79,22 +59,8 @@ entry is deleted, not ticked: the commit says what changed.
 - **LpDataList has no icon on an item.** A `label-<key>` slot per row does it by
   hand. The same goes for a plain list with a heading over it: there is no
   component between LpDataList and LpResultList.
-- **LpStickyScroll fades a waiting step to 40 % and `ui` cannot change it.** The
-  opacity is a class beside the part's own, not in it (`LpStickyScroll.vue`), so
-  long text on a site falls below a readable contrast.
-- **LpQuota rounds fractions and always says what is left.** From 10 up
-  `formatAmount` drops the fraction (12.5 reads "13"); a `unit` function is the
-  way round it. The line under the bar has no switch.
-- **LpSection has no size for a site.** `xl` is `text-xl`, a panel's heading; a
-  landing page's section needs one or two steps above it.
 - **No numbered steps without a state.** LpStepper always has a current step. "How
   it works, 1 2 3" on a site is drawn by hand.
-- `LpObjectRow disabled` dims the whole row with `opacity-55`, words included, so
-  its second line falls under 3:1. LpTrackList undoes that for an unavailable
-  track: the picture fades, the words go to `text-muted`. The row should do so
-  itself.
-- `LpAvatar` swaps one picture for another at once; `LpCoverArt` fades from the
-  old to the new without passing through the stand-in.
 - `related` is filled on five preview pages only; the rest leave the reader
   without a way to the neighbours.
 - `nord`: `muted` on `surfaceSoft` reads 3.4:1, on `surfaceRaised` 4.0:1.
@@ -109,23 +75,8 @@ entry is deleted, not ticked: the commit says what changed.
   passed ten repeats: it reads the landing squash at one moment, which may be
   after it.
 
-- **A sidebar item cannot show a state.** Found on a hosting panel whose menu
-  lists servers: `dot` only means "something new" and is always the brand
-  colour. An item needs a state of its own, like `LpStatus` (kind, tone, word):
-  a dot on the corner of the icon in the open and the collapsed sidebar, next
-  to the count, with the word in the collapsed tooltip and for a screen reader.
-  The `sidebar-item` slot does not say whether the sidebar is collapsed either,
-  so an own item cannot follow it.
-- **`LpSidebarRow` is not exported.** Rows at the foot of a sidebar (support,
-  the next payment) are put together from `LpButton`, repeating the paddings
-  and the collapsed look.
 - **`LpLogViewer` shows all its tools or none.** `tools` should also say what
   stands in the bar and what goes under "More" (regular expression, streams).
-
-- **`LpObjectRow` with only a `#title` slot has no name.** When neither `label`
-  nor `title` is given, the pressable surface (a button, a link, or a radio in
-  `LpObjectRowGroup`) has no accessible name and nothing warns. It should be
-  named by the slot's text (aria-labelledby), or warn in development.
 
 - **LpPlayerVoices has rows only for those with a voice, and no menu.** A panel
   that lists a call's people draws its own rows, because some were there and

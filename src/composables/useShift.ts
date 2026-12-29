@@ -33,7 +33,7 @@ export type ShiftAxis = "height" | "width" | "both"
 export interface UseShiftOptions {
   /** Which dimension is content-derived. Default `"height"`. */
   axis?: MaybeRefOrGetter<ShiftAxis | undefined>
-  /** Tween length. Defaults to the kit's `--duration-fast` (160ms). */
+  /** Tween length. By default it follows the way to go: the kit's 160ms for a small change, up to 360ms for a big one. */
   duration?: MaybeRefOrGetter<number | undefined>
   /**
    * Gate: while falsy the element is left entirely alone — no observers, no
@@ -121,6 +121,15 @@ function scrolledAround(node: Element): Element[] {
 
 /** Kept in step with the `duration-fast` token the transition utilities use. */
 const TWEEN_MS = 160
+/** A longer way takes longer, up to this: 400px crossed in 160ms reads as a jump, not a move. */
+const LONGEST_MS = 360
+/** Up to this far the token's own time and curve are right. */
+const SHORT_WAY = 64
+const LONG_CURVE = "cubic-bezier(0.4, 0, 0.15, 1)"
+
+export function shiftTime(distance: number): number {
+  return Math.round(Math.min(LONGEST_MS, TWEEN_MS + Math.max(0, distance - SHORT_WAY) * 0.55))
+}
 
 /*
  * How long after a tween starts a second observer call still counts as the same
@@ -321,8 +330,15 @@ export function useShift(
     const movesWidth = wantsWidth() && (fromWidth !== 0 || wasLaidOut) && Math.abs(toWidth - fromWidth) > SUBPIXEL
     if (!movesHeight && !movesWidth) return
 
+    const way = Math.max(movesHeight ? Math.abs(toHeight - fromHeight) : 0, movesWidth ? Math.abs(toWidth - fromWidth) : 0)
+    const time = toValue(options.duration) ?? shiftTime(way)
+    const wait = prefersReducedMotion(nodeWindow(node)) ? 0 : paced(time)
+
     if (movesHeight) node.style.height = `${fromHeight}px`
     if (movesWidth) node.style.width = `${fromWidth}px`
+    // The transition utilities carry the token's time; only another one is written over them.
+    node.style.transitionDuration = time === TWEEN_MS ? "" : `${wait}ms`
+    node.style.transitionTimingFunction = way > SHORT_WAY ? LONG_CURVE : ""
     void node.offsetHeight
     if (movesHeight) node.style.height = `${toHeight}px`
     if (movesWidth) node.style.width = `${toWidth}px`
@@ -332,7 +348,6 @@ export function useShift(
     tweenStart = performance.now()
     resizing.value = true
     clearTimeout(settleTimer)
-    const wait = prefersReducedMotion(nodeWindow(node)) ? 0 : paced(toValue(options.duration) ?? TWEEN_MS)
     settleTimer = setTimeout(() => {
       inFlight = false
       resizing.value = false
@@ -344,6 +359,8 @@ export function useShift(
       // clearing it let the box spread to the window's edges.
       if (wantsHeight()) node.style.height = ""
       if (wantsWidth()) node.style.width = ""
+      node.style.transitionDuration = ""
+      node.style.transitionTimingFunction = ""
       // Re-read rather than trusting the target: the layout around may have
       // moved meanwhile, and the next tween has to start from where it sits.
       // Read after the render that drops the tween's clip, not before: the

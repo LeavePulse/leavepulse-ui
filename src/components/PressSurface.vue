@@ -13,6 +13,8 @@ withDefaults(
     /** A button surface (no link): Enter, Space and a click emit `select`. */
     pressable: boolean
     label?: string
+    /** Id of the element whose text names the surface, when there is no `label`. */
+    labelledby?: string
     /** The link opens in a new tab, with `rel="noopener noreferrer"`. */
     external?: boolean
     /** The row is the selected one; left out, the surface says nothing about it (a card). */
@@ -43,6 +45,7 @@ function onKey(event: KeyboardEvent) {
     :target="external ? '_blank' : undefined"
     :rel="external ? 'noopener noreferrer' : undefined"
     :aria-label="label"
+    :aria-labelledby="label ? undefined : labelledby"
     :aria-current="selected ? 'true' : undefined"
     data-part="link"
   />
@@ -51,6 +54,7 @@ function onKey(event: KeyboardEvent) {
     :role="radio ? 'radio' : 'button'"
     :tabindex="tabbable ? 0 : -1"
     :aria-label="label"
+    :aria-labelledby="label ? undefined : labelledby"
     :aria-pressed="radio ? undefined : selected"
     :aria-checked="radio ? !!selected : undefined"
     :aria-disabled="disabled || undefined"

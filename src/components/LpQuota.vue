@@ -81,6 +81,8 @@ const props = withDefaults(
     dangerAt?: number
     /** Hide the legend under a stacked bar, for a compact row where the tooltip of the page says enough. */
     hideLegend?: boolean
+    /** Leave out the line saying what is left, where the reading above the bar says enough. It is still spoken. */
+    hideFooter?: boolean
     /** Fill from empty when first seen. */
     animateOnMount?: boolean
     /**
@@ -103,7 +105,7 @@ const props = withDefaults(
     /** The app's actions, below Copy. Given, the quota is also a Tab stop, so Shift+F10 reaches them. */
     menuItems?: ContextMenuItemDef[]
   }>(),
-  { limit: null, warnAt: 0.8, dangerAt: 0.9, hideLegend: false, animateOnMount: true, goal: false, menu: true },
+  { limit: null, warnAt: 0.8, dangerAt: 0.9, hideLegend: false, hideFooter: false, animateOnMount: true, goal: false, menu: true },
 )
 
 const text = useLabels<QuotaLabels>(
@@ -242,6 +244,8 @@ const { host, tabindex, mark, ring } = useReadingMenu({
       :ui="ui"
     />
 
+    <LpCollapse :open="!hideFooter" class="-mt-1.5">
+    <div class="pt-1.5">
     <div
       :class="[ui.footer, (goal ? reached : state.over > 0) ? look.text : 'text-muted']"
       data-part="footer"
@@ -254,6 +258,8 @@ const { host, tabindex, mark, ring } = useReadingMenu({
       />
       <LpRollingText :value="footer" align="start" />
     </div>
+    </div>
+    </LpCollapse>
 
     <!-- The legend under a stacked bar: StackedBar's own, after the footer line. -->
     <!-- Folds away and back with `hideLegend`, taking the root's gap above it

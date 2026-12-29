@@ -280,8 +280,8 @@ const ui = useUi<PipelinePart>(
     row: "group/row flex w-full min-w-0 items-start gap-2 rounded-control text-left",
     text: vertical.value ? "flex min-w-0 flex-1 flex-col" : "flex min-w-0 shrink flex-col",
     label: vertical.value
-      ? `truncate transition-colors duration-(--duration-medium) ${props.compact ? "text-xs" : "text-sm"}`
-      : "truncate text-sm transition-colors duration-(--duration-medium)",
+      ? `[overflow-wrap:anywhere] transition-colors duration-(--duration-medium) ${props.compact ? "text-xs" : "text-sm"}`
+      : "text-sm [overflow-wrap:anywhere] transition-colors duration-(--duration-medium)",
     description: `text-xs text-muted [overflow-wrap:anywhere] ${vertical.value ? "" : "mt-0.5 max-w-56"}`,
     meta: vertical.value
       ? "flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums"

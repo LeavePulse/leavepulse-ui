@@ -7,6 +7,8 @@
 import { inject, type Component, type ComputedRef, type InjectionKey } from "vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import type { LinkTarget } from "./link"
+import type { MeterTone } from "./meter"
+import type { StatusKind } from "./status"
 
 /** One of an app's contexts in the rail header switcher (LpContextSwitcher). */
 export interface AppContext {
@@ -53,6 +55,12 @@ export interface SidebarItem {
   children?: SidebarItem[]
   /** A dot instead of a count: something new here that has no number to it. */
   dot?: boolean
+  /**
+   * What state the thing behind this row is in (a server, a bot): a light on
+   * the corner of its icon in the open and the compact sidebar, as LpStatus
+   * draws it, with the word in the compact card and for a screen reader.
+   */
+  status?: { state: StatusKind; label?: string; tone?: MeterTone }
   /**
    * The keys that open this page ("G D"), shown at the row's end on hover and
    * in the compact card. Display only: the app binds the keys.

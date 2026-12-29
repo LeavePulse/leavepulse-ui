@@ -10,7 +10,7 @@ export type AvatarPart = "root" | "image" | "fallback"
 <script setup lang="ts">
 import { AvatarFallback, AvatarImage, AvatarRoot } from "reka-ui"
 import { tv, type VariantProps } from "tailwind-variants"
-import { computed, onMounted, ref } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { ContextMenuItemDef } from "./LpContextMenu.vue"
 import { MenuWhen } from "./menuWhen"
 import LpIcon from "./LpIcon.vue"
@@ -19,7 +19,7 @@ import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 
 const avatar = tv({
-  base: "inline-flex shrink-0 select-none items-center justify-center overflow-hidden bg-surface-soft font-medium text-muted-strong",
+  base: "relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden bg-surface-soft font-medium text-muted-strong",
   variants: {
     size: {
       xs: "size-5 text-[10px]",
@@ -45,7 +45,14 @@ type AvatarVariants = VariantProps<typeof avatar>
 const props = withDefaults(
   defineProps<{
     src?: string
+    /** What the picture is of, for a screen reader. An empty string where the name stands right beside it. */
     alt?: string
+    /**
+     * Whose avatar it is: the initials and the identicon come from it. It is
+     * also the `alt`, unless that is given (`alt=""` beside the written name).
+     */
+    name?: string
+    /** Letters of the app's own in place of the initials. */
     fallback?: string
     /**
      * An icon shown while there is no picture, instead of initials. For things
@@ -106,7 +113,7 @@ const sizeStyle = computed(() =>
    so a name starting with an emoji or an astral letter is not cut in half. */
 const initials = computed(() => {
   if (props.fallback) return props.fallback
-  const words = (props.alt ?? "")
+  const words = (props.name ?? props.alt ?? "")
     .trim()
     .replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
     .split(/[\s\-_.:/]+/)
@@ -134,7 +141,7 @@ const ui = useUi<AvatarPart>(
       avatar({ size: props.pixelSize ? undefined : props.size, shape: props.shape, ring: props.ring }),
       hasMenu.value ? "outline-none focus-visible:ring-2 focus-visible:ring-ring" : "",
     ].join(" "),
-    image: "size-full object-cover animate-[fade-in_var(--duration-medium)_ease] motion-reduce:animate-none",
+    image: "relative size-full object-cover animate-[fade-in_var(--duration-medium)_ease] motion-reduce:animate-none",
     fallback: "",
   }),
   () => props.ui,
@@ -151,10 +158,39 @@ const mounted = ref(false)
 
 const identiconSeed = computed(() => {
   if (!props.identicon || props.fallback || props.icon) return ""
-  return props.identicon === true ? (props.alt ?? "").trim() : props.identicon
+  return props.identicon === true ? (props.name ?? props.alt ?? "").trim() : props.identicon
 })
 
-const menuHeading = computed(() => props.menuTitle ?? props.alt)
+const spoken = computed(() => props.alt ?? props.name)
+const menuHeading = computed(() => props.menuTitle ?? (props.alt || props.name))
+
+/*
+ * A new picture fades in over the one before it: `under` is the old one, kept
+ * until the new has loaded and arrived, so a changed avatar never flashes its
+ * initials. A picture that fails gives way to them.
+ */
+const ARRIVED_MS = 400
+let drawn: string | undefined
+let arrival: ReturnType<typeof setTimeout> | undefined
+const under = ref<string>()
+watch(
+  () => props.src,
+  (src) => {
+    clearTimeout(arrival)
+    // One changed again before it loaded keeps the last picture that was drawn.
+    under.value = src ? (drawn ?? under.value) : undefined
+    drawn = undefined
+  },
+  { flush: "sync" },
+)
+function onStatus(status: string) {
+  clearTimeout(arrival)
+  if (status === "loaded") {
+    drawn = props.src
+    if (under.value) arrival = setTimeout(() => (under.value = undefined), ARRIVED_MS)
+  } else if (status === "error") under.value = undefined
+}
+onBeforeUnmount(() => clearTimeout(arrival))
 onMounted(() => {
   mounted.value = true
 })
@@ -178,12 +214,13 @@ onMounted(() => {
       :style="sizeStyle"
       :tabindex="hasMenu ? 0 : undefined"
       :role="hasMenu ? 'img' : undefined"
-      :aria-label="hasMenu ? alt || menuHeading || initials : undefined"
+      :aria-label="hasMenu ? spoken || menuHeading || initials : undefined"
       v-bind="rest"
       data-lp-avatar
     >
-      <AvatarImage v-if="src && mounted" :src="src" :alt="alt" :class="ui.image" data-part="image" />
-      <AvatarFallback :class="[ui.fallback, identiconSeed ? 'size-full' : undefined]" data-part="fallback">
+      <img v-if="under" :src="under" alt="" aria-hidden="true" class="absolute inset-0 size-full object-cover" />
+      <AvatarImage v-if="src && mounted" :src="src" :alt="spoken" :class="ui.image" data-part="image" @loading-status-change="onStatus" />
+      <AvatarFallback v-if="!under" :class="[ui.fallback, identiconSeed ? 'size-full' : undefined]" data-part="fallback">
         <LpIdenticon v-if="identiconSeed" :seed="identiconSeed" :padding="shape === 'circle' ? 0.24 : 0.14" />
         <LpIcon v-else-if="icon && !fallback" :name="icon" :size="iconSize" />
         <template v-else>{{ initials }}</template>

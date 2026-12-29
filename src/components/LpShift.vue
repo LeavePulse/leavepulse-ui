@@ -50,7 +50,7 @@ const props = withDefaults(
      * `"height"` for a stack whose content grows, `"both"` when either can.
      */
     axis?: ShiftAxis
-    /** Tween length in ms. Defaults to the kit's `--duration-fast`. */
+    /** Tween length in ms. By default it follows the way to go: 160ms for a small change, up to 360ms for a big one. */
     duration?: number
     /**
      * Turn the easing off entirely — the wrapper stays, the box resizes

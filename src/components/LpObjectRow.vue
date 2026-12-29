@@ -44,7 +44,7 @@ export type ObjectRowPart = "root" | "leading" | "skeleton" | "chip" | "body" | 
  *     <template #actions><LpButton size="sm" variant="ghost">Revoke</LpButton></template>
  *   </LpObjectRow>
  */
-import { computed, defineComponent, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, defineComponent, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
 import { isHTMLElement } from "../composables/realm"
 import { scrollParent } from "../composables/scroll"
 import { useLinkComponent } from "../composables/useLpConfig"
@@ -171,6 +171,8 @@ const slots = defineSlots<{
 }>()
 
 const linkComponent = useLinkComponent()
+/* A row titled only through the slot is named by what the slot drew. */
+const titleId = useId()
 
 /* Without a menu the row is not wrapped at all: a context-menu root per row of a long list costs for nothing.
    The lone node is returned bare, not in a fragment, so the row has a real root: a TransitionGroup moves it and a directive lands on it. */
@@ -243,21 +245,21 @@ const ui = useUi<ObjectRowPart>(
       HEIGHT[props.size],
       props.pinned ? `sticky ${PIN_EDGES.value} z-[3] shadow-[0_0_0_1px_var(--color-line),0_4px_16px_rgb(0_0_0/0.12)]` : "",
       isSelected.value && !quiet.value ? "bg-selected" : props.pinned ? "bg-surface-raised" : link.value || pressable.value ? "hover:bg-ink/[0.04]" : "",
-      props.disabled ? "opacity-55" : "",
       props.actionsWrap ? "flex-wrap" : "",
     ].join(" "),
-    leading: "relative flex shrink-0 items-center",
+    // Out of reach is said by the picture; the words go quiet but stay readable.
+    leading: `relative flex shrink-0 items-center transition-opacity duration-(--duration-medium) motion-reduce:transition-none ${props.disabled ? "opacity-45" : ""}`,
     skeleton: `${props.size === "xs" ? "size-6" : "size-9"} ${props.icon ? "rounded-tile" : "rounded-pill"}`,
     chip: `grid ${props.size === "xs" ? "size-6" : "size-9"} place-items-center rounded-tile transition-colors duration-(--duration-medium) motion-reduce:transition-none ${chipTone.value}`,
     // The basis is what the text keeps before the actions go under it; it grows from there.
     body: `min-w-0 ${props.actionsWrap ? "flex-[1_1_min(10rem,55%)]" : "flex-1"}`,
     text: `min-w-0 ${CLAMP[props.lines]}`,
-    title: `flex min-w-0 items-center gap-2 text-sm ${props.size === "xs" ? "" : "font-medium"} transition-colors duration-(--duration-medium) motion-reduce:transition-none ${quietSelected.value ? "text-brand" : "text-ink"}`,
+    title: `flex min-w-0 items-center gap-2 text-sm ${props.size === "xs" ? "" : "font-medium"} transition-colors duration-(--duration-medium) motion-reduce:transition-none ${props.disabled ? "text-muted" : quietSelected.value ? "text-brand" : "text-ink"}`,
     meta: "relative z-[2] inline-flex min-w-0 shrink-0 items-center gap-2",
     sub: `mt-0.5 min-w-0 text-xs text-muted ${link.value || pressable.value ? "transition-colors duration-(--duration-medium) group-hover/row:text-muted-strong motion-reduce:transition-none" : ""} ${slots.sub ? "" : CLAMP[props.lines]}`,
     content: `${props.title || slots.title || props.sub || slots.sub ? "mt-1 " : ""}whitespace-pre-line break-words text-sm text-muted-strong`,
     trailing: "flex shrink-0 flex-col items-end text-right",
-    value: `text-sm font-medium tabular-nums ${props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
+    value: `text-sm font-medium tabular-nums ${props.disabled ? "text-muted" : props.valueTone ? TONES[toneOf(props.valueTone)].text : "text-ink"}`,
     valueHint: "text-xs text-muted tabular-nums",
     actions: `relative z-[2] flex items-center gap-1 ${props.actionsWrap ? "ms-auto max-w-full flex-wrap justify-end" : "shrink-0"}`,
     chevron: `flex shrink-0 items-center text-muted transition-[color,translate] duration-(--duration-fast) group-hover/row:translate-x-0.5 group-hover/row:text-ink rtl:group-hover/row:-translate-x-0.5 motion-reduce:transition-none ${slots.default ? "h-9" : ""}`,
@@ -286,6 +288,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       :link="link"
       :pressable="pressable"
       :label="label ?? title"
+      :labelledby="$slots.title ? titleId : undefined"
       :external="external"
       :selected="isSelected"
       :radio="radio"
@@ -307,7 +310,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
       </template>
       <template v-else>
         <div v-if="title || $slots.title || $slots.meta || !$slots.default" :class="ui.title" data-part="title">
-          <span :class="ui.text" data-part="text"><slot name="title">{{ title }}</slot></span>
+          <span :id="titleId" :class="ui.text" data-part="text"><slot name="title">{{ title }}</slot></span>
           <span v-if="$slots.meta" :class="ui.meta" data-part="meta" @click="metaClick"><slot name="meta" /></span>
         </div>
         <div v-if="sub || $slots.sub" :class="ui.sub" data-part="sub">

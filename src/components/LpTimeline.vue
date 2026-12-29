@@ -73,7 +73,7 @@ const ui = useUi<TimelinePart>(
     item: "relative rounded-control pb-5 outline-none last:pb-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
     line: "absolute bottom-0 start-[11px] top-[22px] w-px bg-line",
     marker: "relative z-[1] -mt-0.5 grid size-6 shrink-0 place-items-center rounded-full",
-    dot: "size-2.5 rounded-full ring-4 ring-surface",
+    dot: "size-2.5 rounded-full",
     content: "flex min-w-0 flex-1 flex-col gap-0.5",
     header: "flex flex-wrap items-baseline justify-between gap-x-3",
     title: "m-0 text-sm font-medium text-ink",
