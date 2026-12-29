@@ -211,7 +211,7 @@ export type { LogInspectorLabels, LogInspectorPart } from "./components/LpLogIns
 export { compilePattern, findIds, messageShape, structuredPayload, timeMs } from "./components/logTools"
 export type { LogExportFormat, LogId, LogIdKind, LogTimeRange, PatternError } from "./components/logTools"
 export type { LogLevel, LogLine } from "./components/LpLogViewer.vue"
-export type { LogViewerLabels, LogViewerPart } from "./components/LpLogViewer.vue"
+export type { LogTool, LogTools, LogViewerLabels, LogViewerPart } from "./components/LpLogViewer.vue"
 export { parseAnsi } from "./components/ansi"
 export type { LogColorRun } from "./components/ansi"
 export { countLevels, matchPositions, matchesTerm, ringWindow, stepMatch } from "./components/logSearch"

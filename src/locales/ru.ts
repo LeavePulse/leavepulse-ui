@@ -283,6 +283,7 @@ export const ru: KitLabels = {
     gapUnknown: "Часть строк пропущена",
     gapLoad: "Загрузить",
     hideInput: "Скрыть мои команды",
+    moreTools: "Ещё",
     inputMark: "вы",
   },
   mapPicker: {

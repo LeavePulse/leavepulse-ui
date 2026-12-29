@@ -53,8 +53,19 @@ export interface LogViewerLabels {
   gapLoad: string
   /** The toolbar toggle that hides the user's own commands. */
   hideInput: string
+  /** The button with the tools the app keeps out of the bar. */
+  moreTools: string
   /** The level column of a line the user typed. */
   inputMark: string
+}
+
+/** One of the toolbar's tools: `regex`, `group` (fold repeats), `input` (hide the user's commands), `copy`, `download`, `sources`. */
+export type LogTool = "regex" | "group" | "input" | "copy" | "download" | "sources"
+
+/** Where the tools stand: in the bar, or under one "More" button. What is in neither is not offered. */
+export interface LogTools {
+  bar?: readonly LogTool[]
+  more?: readonly LogTool[]
 }
 
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal" | "success"

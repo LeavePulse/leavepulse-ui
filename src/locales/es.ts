@@ -279,6 +279,7 @@ export const es: KitLabels = {
     gapUnknown: "Se omitieron algunas líneas",
     gapLoad: "Cargar",
     hideInput: "Ocultar mis comandos",
+    moreTools: "Más",
     inputMark: "tú",
   },
   mapPicker: {

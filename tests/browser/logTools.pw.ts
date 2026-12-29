@@ -92,3 +92,19 @@ test("a repeat count that grows fast is one badge, not a row of the old ones lea
   expect(seen).toBe(1)
   await expect(row.locator("[data-lp-badge]")).toContainText("×7")
 })
+
+test("the app says which tools stand in the bar and which wait under More", async ({ page }) => {
+  await page.getByRole("button", { name: "Fold tools" }).click()
+  await expect(page.getByRole("button", { name: "Copy selection" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Regular expression" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Download" })).toHaveCount(0)
+  await expect(page.getByRole("group", { name: "Sources" })).toHaveCount(0)
+  const more = page.getByRole("button", { name: "More" })
+  await expect(page.locator("[data-part=more-on]")).toHaveCount(0)
+  await more.click()
+  await expect(page.getByRole("menuitemcheckbox")).toHaveCount(2)
+  await page.getByRole("menuitemcheckbox", { name: "Group repeats" }).click()
+  await expect(page.locator("[data-log-row]")).toHaveCount(3)
+  // Something out of sight narrows the log, and the button says so.
+  await expect(page.locator("[data-part=more-on]")).toBeVisible()
+})

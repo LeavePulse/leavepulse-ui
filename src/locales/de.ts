@@ -279,6 +279,7 @@ export const de: KitLabels = {
     gapUnknown: "Einige Zeilen wurden übersprungen",
     gapLoad: "Laden",
     hideInput: "Meine Befehle ausblenden",
+    moreTools: "Mehr",
     inputMark: "du",
   },
   mapPicker: {

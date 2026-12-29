@@ -10,7 +10,7 @@ export type LogViewerPart =
   | "trace" | "traceToggle" | "traceBelow" | "gap" | "gapLoad" | "gapReason" | "inspector" | "jump" | "empty"
 
 // The public types live in logViewerTypes.ts; re-exported so imports from the SFC keep working.
-export type { LogLevel, LogLine, LogViewerLabels } from "./logViewerTypes"
+export type { LogLevel, LogLine, LogTool, LogTools, LogViewerLabels } from "./logViewerTypes"
 </script>
 
 <script setup lang="ts">
@@ -74,7 +74,7 @@ import { formatBytes, formatNumber } from "./format"
 import { formatLogTime as fmtTime, LOG_LEVEL_ORDER, logLevelLook as metaFor, logLineText as lineText, parseLogLine } from "./logFormat"
 import { useLogFreeze } from "./logFreeze"
 import { useLogTail } from "./logTail"
-import type { LogLevel, LogLine, LogViewerLabels } from "./logViewerTypes"
+import type { LogLevel, LogLine, LogTools, LogViewerLabels } from "./logViewerTypes"
 
 
 const props = withDefaults(
@@ -167,9 +167,11 @@ const props = withDefaults(
     /**
      * Adds to the toolbar what reading a busy stream calls for: a regular
      * expression toggle, source chips, folding repeats, and copy and download
-     * of the selection. Each is also its own model or prop.
+     * of the selection. Each is also its own model or prop. `true` puts them all
+     * in the bar; `{ bar: ['copy'], more: ['regex', 'group'] }` says which stand
+     * there, in that order, and which wait under "More".
      */
-    tools?: boolean
+    tools?: boolean | LogTools
     /** Only lines inside this span (inclusive). A line with no readable time stays. */
     timeRange?: LogTimeRange
     /**
@@ -319,6 +321,7 @@ const text = useLabels<LogViewerLabels>(
     gapUnknown: "Some lines were skipped",
     gapLoad: "Load",
     hideInput: "Hide my commands",
+    moreTools: "More",
     inputMark: "you",
   },
   () => props.labels,
@@ -875,7 +878,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       :present-levels="presentLevels"
       :level-counts="levelCounts"
       :present-sources="presentSources"
-      :tools="tools"
+      :tools="tools ?? false"
       @step="step"
       @copy="copySelection"
       @download="downloadSelection()"

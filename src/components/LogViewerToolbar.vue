@@ -2,8 +2,9 @@
 /*
  * LpLogViewer's bar above the stream: the search box with its match count and
  * steps, the level chips and, with `tools`, the pattern toggle, folding,
- * copy, download and the source chips. The viewer holds every state; the bar
- * edits it through its models.
+ * copy, download and the source chips, or the ones the app keeps there with the
+ * rest under "More". The viewer holds every state; the bar edits it through its
+ * models.
  *
  * The icons are one group, the app's own (`#actions`) among them. Where the
  * viewer is too narrow for the search and all of them, the group goes to the
@@ -11,7 +12,8 @@
  * the viewer decides, not the window's, since the lines simply wrap. When they
  * do, what moved slides from where it was and the bar's height eases.
  */
-import { ref } from "vue"
+import { computed, ref } from "vue"
+import LpDropdownMenu, { type MenuItem } from "./LpDropdownMenu.vue"
 import LpIcon from "./LpIcon.vue"
 import LpInput from "./LpInput.vue"
 import LpShift from "./LpShift.vue"
@@ -20,9 +22,9 @@ import { durationToken, easingToken, prefersReducedMotion } from "../composables
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { nodeWindow } from "../composables/useView"
 import { logLevelLook } from "./logFormat"
-import type { LogLevel, LogViewerLabels } from "./logViewerTypes"
+import type { LogLevel, LogTool, LogTools, LogViewerLabels } from "./logViewerTypes"
 
-defineProps<{
+const props = defineProps<{
   text: LogViewerLabels
   /** The term in effect, which the match count is about. */
   term: string
@@ -31,7 +33,7 @@ defineProps<{
   presentLevels: LogLevel[]
   levelCounts: Map<LogLevel, number>
   presentSources: string[]
-  tools: boolean
+  tools: boolean | LogTools
   /** Some line was typed by the user: the toggle that hides them is worth showing. */
   hasInput?: boolean
 }>()
@@ -109,6 +111,41 @@ function toggleLevel(level: LogLevel) {
     : [...levels.value, level]
 }
 
+interface Tool {
+  id: LogTool
+  label: string
+  /** The pattern toggle has none: it is written as ".*". */
+  icon?: string
+  /** A toggle's state; left out for an action. */
+  on?: boolean
+  run: () => void
+}
+const ALL: readonly LogTool[] = ["regex", "group", "input", "copy", "download", "sources"]
+const placed = computed(() => {
+  if (typeof props.tools === "boolean") return { bar: props.tools ? ALL : [], more: [] }
+  const { bar = [], more = [] } = props.tools
+  return { bar, more: more.filter((tool) => !bar.includes(tool)) }
+})
+const every = computed<Partial<Record<LogTool, Tool>>>(() => ({
+  regex: { id: "regex", label: props.text.regex, on: regex.value, run: () => (regex.value = !regex.value) },
+  group: { id: "group", label: props.text.groupRepeats, icon: "lucide:layers", on: grouped.value, run: () => (grouped.value = !grouped.value) },
+  input: props.hasInput ? { id: "input", label: props.text.hideInput, icon: "lucide:square-chevron-right", on: hideInput.value, run: () => (hideInput.value = !hideInput.value) } : undefined,
+  copy: { id: "copy", label: props.text.copySelection, icon: "lucide:copy", run: () => emit("copy") },
+  download: { id: "download", label: props.text.download, icon: "lucide:download", run: () => emit("download") },
+}))
+const toolsOf = (ids: readonly LogTool[]) => ids.flatMap((id) => every.value[id] ?? [])
+const barTools = computed(() => toolsOf(placed.value.bar))
+const moreItems = computed<MenuItem[]>(() =>
+  placed.value.more.flatMap((id): MenuItem[] => {
+    if (id === "sources") {
+      if (props.presentSources.length < 2) return []
+      return [{ label: props.text.sources, icon: "lucide:list-filter", children: props.presentSources.map((source) => ({ label: source, checked: sources.value.includes(source), onSelect: () => toggleSource(source) })) }]
+    }
+    return toolsOf([id]).map((tool) => ({ label: tool.label, icon: tool.icon ?? "lucide:regex", checked: tool.on, onSelect: tool.run }))
+  }),
+)
+const moreOn = computed(() => placed.value.more.some((id) => (id === "sources" ? sources.value.length > 0 : every.value[id]?.on)))
+
 defineExpose({ focus: () => searchEl.value?.focus() })
 </script>
 
@@ -141,21 +178,20 @@ defineExpose({ focus: () => searchEl.value?.focus() })
         <button type="button" :class="[BUTTON, 'text-muted hover:text-ink']" :aria-label="text.nextMatch" :disabled="!hasMatches" @click="emit('step', 1)">
           <LpIcon name="lucide:chevron-down" :size="14" />
         </button>
-        <template v-if="tools">
-          <button type="button" :class="[BUTTON, shade(regex), 'font-mono text-[11px]']" :aria-label="text.regex" :aria-pressed="regex" @click="regex = !regex">.*</button>
-          <button type="button" :class="[BUTTON, shade(grouped)]" :aria-label="text.groupRepeats" :aria-pressed="grouped" @click="grouped = !grouped">
-            <LpIcon name="lucide:layers" :size="14" />
-          </button>
-          <button v-if="hasInput" type="button" :class="[BUTTON, shade(hideInput)]" :aria-label="text.hideInput" :title="text.hideInput" :aria-pressed="hideInput" @click="hideInput = !hideInput">
-            <LpIcon name="lucide:square-chevron-right" :size="14" />
-          </button>
-          <button type="button" :class="[BUTTON, 'text-muted hover:text-ink']" :aria-label="text.copySelection" @click="emit('copy')">
-            <LpIcon name="lucide:copy" :size="14" />
-          </button>
-          <button type="button" :class="[BUTTON, 'text-muted hover:text-ink']" :aria-label="text.download" @click="emit('download')">
-            <LpIcon name="lucide:download" :size="14" />
+        <template v-for="tool in barTools" :key="tool.id">
+          <button type="button" :class="[BUTTON, tool.on === undefined ? 'text-muted hover:text-ink' : shade(tool.on), !tool.icon && 'font-mono text-[11px]']" :aria-label="tool.label" :title="tool.label" :aria-pressed="tool.on" @click="tool.run">
+            <LpIcon v-if="tool.icon" :name="tool.icon" :size="14" /><template v-else>.*</template>
           </button>
         </template>
+        <LpDropdownMenu v-if="moreItems.length" :items="moreItems" align="end">
+          <template #trigger>
+            <!-- Lit while something under it narrows the log: a filter nobody sees reads as lost lines. -->
+            <button type="button" :class="[BUTTON, shade(moreOn), 'relative']" :aria-label="text.moreTools" :title="text.moreTools">
+              <LpIcon name="lucide:ellipsis" :size="14" />
+              <span v-if="moreOn" class="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-brand" data-part="more-on" aria-hidden="true" />
+            </button>
+          </template>
+        </LpDropdownMenu>
         <slot name="actions" />
       </div>
 
@@ -169,12 +205,12 @@ defineExpose({ focus: () => searchEl.value?.focus() })
           :aria-pressed="levels.includes(level)"
           @click="toggleLevel(level)"
         >
-          <span class="size-1.5 rounded-full" :class="logLevelLook(level).rail" aria-hidden="true" />
+          <span class="size-1.5 rounded-full" :class="logLevelLook(level).dot" aria-hidden="true" />
           {{ level }}
           <span class="font-normal tabular-nums text-muted">{{ levelCounts.get(level) ?? 0 }}</span>
         </button>
       </div>
-      <div v-if="tools && presentSources.length > 1" role="group" :aria-label="text.sources" :class="CHIPS">
+      <div v-if="placed.bar.includes('sources') && presentSources.length > 1" role="group" :aria-label="text.sources" :class="CHIPS">
         <button
           v-for="source in presentSources"
           :key="source"

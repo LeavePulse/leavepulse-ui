@@ -596,6 +596,7 @@ export const uk: KitLabels = {
     gapUnknown: "Частину рядків пропущено",
     gapLoad: "Завантажити",
     hideInput: "Сховати мої команди",
+    moreTools: "Ще",
     inputMark: "ви",
   },
   mapPicker: {

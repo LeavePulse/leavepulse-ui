@@ -25,11 +25,13 @@ const id = ref("")
 const selection = ref<[number, number] | null>(null)
 const narrow = ref(false)
 const copied = ref("")
+const folded = ref(false)
 </script>
 
 <template>
   <main class="p-6">
     <button @click="narrow = !narrow">Toggle range</button>
+    <button @click="folded = true">Fold tools</button>
     <button @click="repeat">Repeat</button>
     <button @click="viewer?.jumpToTime(3100)">Jump</button>
     <output aria-label="Picked">{{ picked }}</output>
@@ -43,7 +45,7 @@ const copied = ref("")
       v-model:selection="selection"
       :lines="lines"
       toolbar
-      tools
+      :tools="folded ? { bar: ['copy'], more: ['regex', 'group', 'sources'] } : true"
       link-ids
       selectable
       inspector

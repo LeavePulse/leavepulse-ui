@@ -69,9 +69,6 @@ entry is deleted, not ticked: the commit says what changed.
   passed ten repeats: it reads the landing squash at one moment, which may be
   after it.
 
-- **`LpLogViewer` shows all its tools or none.** `tools` should also say what
-  stands in the bar and what goes under "More" (regular expression, streams).
-
 - **LpPlayerVoices has rows only for those with a voice, and no menu.** A panel
   that lists a call's people draws its own rows, because some were there and
   said nothing, some voices are closed to the viewer, and a right click on a

@@ -11,6 +11,8 @@ export const LOG_LEVEL_ORDER: LogLevel[] = ["trace", "debug", "info", "success",
 
 export interface LogLevelLook {
   rail: string
+  /** The dot on the level's chip: always painted, where a quiet level's rail is not. */
+  dot: string
   text: string
   chip: string
   sel: string
@@ -26,11 +28,11 @@ export interface LogLevelLook {
 // scan); trace and debug are quieter than any tone, two steps of grey.
 const toned = (tone: ToneName): LogLevelLook => {
   const look = toneLook(tone)
-  return { rail: look.bg, text: "text-ink", chip: look.text, sel: look.selection }
+  return { rail: look.bg, dot: look.bg, text: "text-ink", chip: look.text, sel: look.selection }
 }
 const levelMeta: Record<LogLevel, LogLevelLook> = {
-  trace: { rail: "bg-line-strong", text: "text-muted", chip: "text-muted", sel: TONES.neutral.selection },
-  debug: { rail: "bg-line-strong", text: "text-muted-strong", chip: "text-muted-strong", sel: "selection:bg-muted-strong/40" },
+  trace: { rail: "bg-line-strong", dot: "bg-line-strong", text: "text-muted", chip: "text-muted", sel: TONES.neutral.selection },
+  debug: { rail: "bg-line-strong", dot: "bg-line-strong", text: "text-muted-strong", chip: "text-muted-strong", sel: "selection:bg-muted-strong/40" },
   // Info is most of any log: a rail on it would be a solid bar down the
   // whole viewer (white where the brand is white), drowning the rails that
   // mean something. Its rail stays empty; warn, error and success keep theirs.

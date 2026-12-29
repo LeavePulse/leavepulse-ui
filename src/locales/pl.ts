@@ -282,6 +282,7 @@ export const pl: KitLabels = {
     gapUnknown: "Pominięto część wierszy",
     gapLoad: "Wczytaj",
     hideInput: "Ukryj moje polecenia",
+    moreTools: "Więcej",
     inputMark: "ty",
   },
   mapPicker: {

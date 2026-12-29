@@ -176,7 +176,7 @@ export default {
   />
   <p class="text-xs text-muted">Right-click a line → copy / filter by source·level / Open trace.</p>
   <p class="text-xs text-muted">With <code>toolbar</code> and <code>max-lines="12"</code>: search (Enter / Shift+Enter / F3), level chips, newest 12 lines.</p>
-  <LpLogViewer :lines="lines" toolbar tools persist="preview-logs" :max-lines="12" line-numbers height="14rem">
+  <LpLogViewer :lines="lines" :tools="{ bar: ['copy', 'download'], more: ['regex', 'group', 'input', 'sources'] }" toolbar persist="preview-logs" :max-lines="12" line-numbers height="14rem">
     <template #actions><LpButton size="xs" variant="ghost" icon="lucide:share-2" aria-label="Share the log" /></template>
   </LpLogViewer>
   <div class="mt-4 flex flex-wrap items-center gap-3">
