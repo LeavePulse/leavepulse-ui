@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { pseudoLocalize } from "../src/composables/pseudoLocale"
-import { mergeConfig } from "../src/composables/useLpConfig"
+import { createApp } from "vue"
+import { LP_CONFIG, mergeConfig, useLabels } from "../src/composables/useLpConfig"
 
 describe("pseudoLocalize", () => {
   test("accents letters, brackets the string and keeps the reading", () => {
@@ -41,6 +42,17 @@ describe("pseudoLocalize", () => {
 
   test("deterministic", () => {
     expect(pseudoLocalize("Next page")).toBe(pseudoLocalize("Next page"))
+  })
+})
+
+describe("useLabels with pseudoLocale", () => {
+  test("the labels turn once the code has loaded", async () => {
+    const app = createApp({ render: () => null })
+    app.provide(LP_CONFIG, { pseudoLocale: true })
+    const text = app.runWithContext(() => useLabels("demo", { next: "Next" }))
+    expect(text.value.next).toBe("Next")
+    for (let i = 0; i < 50 && text.value.next === "Next"; i++) await new Promise((done) => setTimeout(done, 5))
+    expect(text.value.next).toBe(pseudoLocalize("Next"))
   })
 })
 

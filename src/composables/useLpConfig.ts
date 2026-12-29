@@ -5,6 +5,7 @@ import {
   inject,
   onScopeDispose,
   provide,
+  shallowRef,
   toValue,
   type App,
   type Component,
@@ -16,7 +17,7 @@ import {
 import type { Look } from "../looks/look"
 import type { SoundConfig } from "../sound/useSound"
 import { mergeUiConfig, type UiParts } from "./useUi"
-import { pseudoLocalize, type PseudoOptions } from "./pseudoLocale"
+import type { PseudoOptions } from "./pseudoLocale"
 import type { DraftsConfig } from "./draftStorage"
 import type { NativeMenuPolicy } from "./menuRoot"
 import type { TimeConfig } from "./useTimeConfig"
@@ -59,7 +60,8 @@ export interface LpConfig {
    * screen before any translation exists: plain English left on it is text
    * that never went through the labels, and anything clipped or overflowing
    * will be in a real language too. `true` uses the defaults; an object tunes
-   * them (see `pseudoLocalize`).
+   * them (see `pseudoLocalize`). Its code loads when it is first switched on,
+   * so the labels turn a moment after the page appears.
    */
   pseudoLocale?: boolean | PseudoOptions
   /** How things are drawn: icon set, motion, default variants. See `Look` (looks/look.ts). */
@@ -242,6 +244,21 @@ export function useLpConfig(): ComputedRef<LpConfig> {
   return computed(() => toValue(config))
 }
 
+/*
+ * Every component reads its labels here, and almost no app ever turns the
+ * pseudo-locale on: its code loads on the first use instead of with each of them.
+ */
+const pseudoLocalize = shallowRef<typeof import("./pseudoLocale").pseudoLocalize>()
+let pseudoAsked = false
+function askPseudo() {
+  if (pseudoAsked) return
+  pseudoAsked = true
+  import("./pseudoLocale").then(
+    (module) => (pseudoLocalize.value = module.pseudoLocalize),
+    () => (pseudoAsked = false),
+  )
+}
+
 /**
  * The labels a component renders: its own `labels` prop over the configured
  * scope over its defaults.
@@ -256,9 +273,14 @@ export function useLabels<T extends LabelScope>(
     const labels = { ...defaults, ...config.value.labels?.[scope], ...own?.() } as T
     const pseudo = config.value.pseudoLocale
     if (!pseudo) return labels
+    const localize = pseudoLocalize.value
+    if (!localize) {
+      askPseudo()
+      return labels
+    }
     const options = pseudo === true ? undefined : pseudo
     return Object.fromEntries(
-      Object.entries(labels).map(([key, text]) => [key, typeof text === "string" ? pseudoLocalize(text, options) : text]),
+      Object.entries(labels).map(([key, text]) => [key, typeof text === "string" ? localize(text, options) : text]),
     ) as T
   })
 }

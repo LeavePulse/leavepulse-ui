@@ -37,7 +37,7 @@ const kitMerge = extendTailwindMerge({
       radius: ["control", "card", "pill", "inner", "small", "tile", "field", "field-wrap", "pill-max"],
       text: ["metric", "page"],
       shadow: ["panel"],
-      ease: ["emphasized", "travel", "settle", "spring"],
+      ease: ["emphasized", "travel", "settle", "spring", "swell"],
     },
     classGroups: {
       z: [{ z: ["sticky", "dropdown", "overlay", "modal", "popover", "tour", "toast", "tooltip"] }],
