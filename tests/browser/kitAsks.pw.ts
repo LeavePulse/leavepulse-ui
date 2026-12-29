@@ -128,6 +128,21 @@ test("drawerBelow: wide it is a modal, narrow the same content is a bottom sheet
   await expect(sheet).toBeHidden()
 })
 
+test("drawerBelow: a sheet that never opened does not report a close", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 })
+  await page.reload()
+  await sheetLoaded(page)
+  await page.waitForTimeout(300)
+  const opener = page.getByTestId("open-sheet")
+  await expect(opener).toHaveAttribute("data-said", "")
+  await opener.click()
+  const sheet = page.getByRole("dialog", { name: "Rename" })
+  await expect(sheet).toBeVisible()
+  await sheet.getByRole("button", { name: "Done" }).click()
+  await expect(sheet).toBeHidden()
+  await expect(opener).toHaveAttribute("data-said", "false")
+})
+
 test("share bar: parts add up to the bar, the legend names amount and share, hover lights one", async ({ page }) => {
   const bar = page.locator("[data-lp-share-bar]")
   await expect(bar.locator('[data-part="legend"] li')).toHaveText(["Building60 min60%", "Mining30 min30%", "AFK10 min10%"])

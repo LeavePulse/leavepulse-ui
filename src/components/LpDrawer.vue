@@ -872,6 +872,13 @@ const sheetSwipe = createGesture({
 })
 watch(() => props.open, (open) => open && (sheetPull.value = null))
 
+// A drawer mounted closed hears "closed" from its root at once. Passed on, it told the
+// app that a window it never opened was dismissed, and the app dropped what it was about to open.
+function onRootOpen(open: boolean) {
+  if (open === props.open || (!open && barPressed())) return
+  emit("update:open", open)
+}
+
 /* The sheet's handlers in the capture phase: content that stops its own pointer events cannot strand a drag. */
 const sheetHandlers = (() => {
   const h = sheetSwipe.handlers
@@ -1010,7 +1017,7 @@ const barPressed = useWindowBarPress(() => !!props.open)
     :dismissible="dismissible && !guarded"
     :handle-only="true"
     :should-scale-background="scaleBackground"
-    @update:open="(v: boolean) => { if (v || !barPressed()) emit('update:open', v) }"
+    @update:open="onRootOpen"
   >
     <DrawerPortal :to="portalTo">
       <DrawerOverlay

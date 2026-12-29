@@ -15,6 +15,7 @@ const retried = ref("")
 const picked = ref("")
 const fullOpen = ref(false)
 const sheetOpen = ref(false)
+const sheetSaid = ref<boolean[]>([])
 const state = ref("online")
 const role = ref("admin")
 const bars = [
@@ -53,8 +54,8 @@ async function retry() {
     <LpQuota data-testid="goal-under" goal label="Quests" :used="6" :limit="10" />
     <LpQuota data-testid="goal-over" goal label="Daily" :used="12" :limit="10" />
     <LpShareBar class="w-80" label="Time" :parts="[{ label: 'Building', value: 60, tone: 'brand' }, { label: 'Mining', value: 30 }, { label: 'AFK', value: 10, tone: 'neutral' }]" :format="(m) => `${m} min`" />
-    <LpButton data-testid="open-sheet" @click="sheetOpen = true">Sheet</LpButton>
-    <LpModal v-model:open="sheetOpen" title="Rename" drawer-below="sm"><p>Sheet body</p><template #footer="{ close }"><LpButton @click="close">Done</LpButton></template></LpModal>
+    <LpButton data-testid="open-sheet" :data-said="sheetSaid.join()" @click="sheetOpen = true">Sheet</LpButton>
+    <LpModal v-model:open="sheetOpen" title="Rename" drawer-below="sm" @update:open="(v: boolean) => sheetSaid.push(v)"><p>Sheet body</p><template #footer="{ close }"><LpButton @click="close">Done</LpButton></template></LpModal>
     <LpButton data-testid="open-full" @click="fullOpen = true">Full</LpButton>
     <LpSegmented v-model="state" :options="[{ value: 'online', label: 'Online', tone: 'success' }, { value: 'banned', label: 'Banned', tone: 'danger' }]" :ui="{ root: 'p-0.5' }" />
     <LpSelect v-model="role" aria-label="Role" :options="[{ value: 'admin', label: 'Admin', color: 'danger' }, { value: 'mod', label: 'Moderator', color: '#3b82f6' }]" />
