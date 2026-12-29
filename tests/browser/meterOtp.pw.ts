@@ -4,6 +4,22 @@ test.beforeEach(async ({ page }) => page.goto("/tests/browser/?scenario=meter-ot
 
 const meter = (page: import("@playwright/test").Page) => page.locator("[data-lp-context-meter]").first()
 
+/** The figure as drawn: each digit's strip is a window onto the digit it is moved to. */
+const drawn = (page: import("@playwright/test").Page, id: string) =>
+  page
+    .getByTestId(id)
+    .locator("[data-part=digit]")
+    .evaluateAll((cells) =>
+      cells
+        .map((cell) => {
+          const strip = cell.querySelector<HTMLElement>(".lp-nf__strip")
+          if (!strip) return cell.textContent ?? ""
+          const shift = Number(/translateY\((-?[\d.]+)%\)/.exec(strip.style.transform)?.[1] ?? 0)
+          return String(Math.round(-shift / 5) % 10)
+        })
+        .join(""),
+    )
+
 test("context meter: a dot per 1k tokens, each kind its own band, read as a meter", async ({ page }) => {
   const m = meter(page)
   await expect(m.locator("[data-part=dot]")).toHaveCount(200)
@@ -81,22 +97,10 @@ test("number flow under reduced motion lands on its value at mount and on every 
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.reload()
   const flow = page.getByTestId("roll")
-  // What is drawn: each digit's strip is a window onto the digit it is moved to.
-  const drawn = () =>
-    flow.locator("[data-part=digit]").evaluateAll((cells) =>
-      cells
-        .map((cell) => {
-          const strip = cell.querySelector<HTMLElement>(".lp-nf__strip")
-          if (!strip) return cell.textContent ?? ""
-          const shift = Number(/translateY\((-?[\d.]+)%\)/.exec(strip.style.transform)?.[1] ?? 0)
-          return String(Math.round(-shift / 5) % 10)
-        })
-        .join(""),
-    )
   await expect(flow.locator(".sr-only")).toHaveText("4,213")
-  await expect.poll(drawn).toBe("4,213")
+  await expect.poll(() => drawn(page, "roll")).toBe("4,213")
   await page.getByTestId("roll-bump").click()
-  await expect.poll(drawn).toBe("98,765")
+  await expect.poll(() => drawn(page, "roll")).toBe("98,765")
   await expect(flow.locator(".lp-nf__cell--pad")).toHaveCount(0)
 })
 
@@ -155,3 +159,19 @@ test("otp: autofocus takes the cursor to the first empty cell when the field app
   await page.getByTestId("second").click()
   await expect(page.getByTestId("second-code").locator("input:not([type=hidden])").nth(2)).toBeFocused()
 })
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`number flow: a fraction shown without a journey keeps its places (${motion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    await page.goto("/tests/browser/?scenario=meter-otp")
+    await expect.poll(() => drawn(page, "still")).toBe("99.72")
+    // One that counts up on arrival waits until it is in view.
+    await page.getByTestId("arrives").scrollIntoViewIfNeeded()
+    await expect.poll(() => drawn(page, "arrives")).toBe("99.72")
+    await expect.poll(() => drawn(page, "share")).toBe("90.5%")
+    await expect.poll(() => drawn(page, "share-pop")).toBe("90.5%")
+    await page.getByTestId("share-bump").click()
+    await expect.poll(() => drawn(page, "share")).toBe("7.1%")
+    await expect.poll(() => drawn(page, "share-pop")).toBe("7.1%")
+  })
+}

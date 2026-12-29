@@ -9,9 +9,9 @@ export default {
   components: { LpNumberField },
   state: () => reactive({ value: 30, watts: 10, millis: 380 }),
   template: `<div class="w-48 space-y-3">
-  <LpNumberField v-model="value" :min="0" :max="100" :step="5" size="sm" :labels="{ increase: 'Plus 5', decrease: 'Minus 5' }" />
-  <LpNumberField v-model="watts" :min="0" unit="W" />
-  <LpNumberField v-model="millis" :min="0" unit="mA" size="lg" />
+  <LpNumberField v-model="value" :min="0" :max="100" :step="5" size="sm" aria-label="Volume" :labels="{ increase: 'Plus 5', decrease: 'Minus 5' }" />
+  <LpNumberField v-model="watts" :min="0" unit="W" aria-label="Power" />
+  <LpNumberField v-model="millis" :min="0" unit="mA" size="lg" aria-label="Current" />
   <p class="text-xs text-muted">value: {{ value }}</p>
 </div>`,
   thumb: `<div class="flex w-44 flex-col gap-2">

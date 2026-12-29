@@ -7,7 +7,7 @@ export default {
   description:
     "A QR code for any text as crisp SVG, from the kit's own encoder: no canvas, no network, no dependency. Byte mode with UTF-8 (Cyrillic and emoji are fine), versions 1 to 40, levels L, M, Q and H (raised for free while the code stays the same size), the mask chosen by the standard's penalty rules.\n\n- `size` in px and `margin` (the quiet zone, in modules: 4 by default).\n- `palette`: `auto` keeps dark modules on a light ground in every theme (it swaps ink and surface under a dark theme rather than drawing a negative), `theme` keeps ink on surface as they are, `paper` is black on white.\n- `icon` or the `logo` slot puts a mark in a cleared square in the middle and raises the error correction to H.\n- `actions` adds Copy (the text) and Download (an SVG, black on white).\n- `encodeQr()` gives the module matrix, `qrSvg()` a standalone SVG string for a favicon or a print sheet.",
   components: { LpInput, LpQrCode, LpSegmented },
-  state: () => reactive({ text: "https://leavepulse.dev/invite/nevery", palette: "auto", ecc: "M" }),
+  state: () => reactive({ text: "https://leavepulse.dev/invite/harbour", palette: "auto", ecc: "M" }),
   template: `<div class="flex w-[34rem] flex-col gap-5">
   <LpInput v-model="text" placeholder="Any text: a link, a code, a Wi-Fi login" />
   <div class="flex flex-wrap items-center gap-2">

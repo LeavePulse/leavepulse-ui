@@ -22,14 +22,14 @@ export default {
   ],
   components: { LpTextarea },
   state: () => reactive({ mentions, chat: "", value: "", note: "", files: [] as File[], message: "", pictures: [] as File[], steps: "", stepShots: [] as File[] }),
-  template: `<div class="w-80">
+  template: `<div class="flex w-80 flex-col gap-6">
   <LpTextarea v-model="value" label="Billing address" hint="Street, building, apt." placeholder="Multi-line…" />
   <LpTextarea v-model="value" label="Broadcast" counter maxlength="200" placeholder="Server restarts in 5 minutes…" />
   <LpTextarea v-model="note" v-model:files="files" attachments accept="image/*" :max-files="3" counter maxlength="500" label="Bug report" hint="Paste or drop up to three screenshots." :rows="3" />
   <LpTextarea v-model="message" v-model:files="pictures" attachments attachments-place="inside" accept="image/*" label="Message" hint="The pictures sit in the field, above the text." autosize :rows="2" />
   <LpTextarea v-model="steps" v-model:files="stepShots" attachments attachments-place="inline" accept="image/*" :max-files="5" counter maxlength="1000" label="Bug report, pictures in the text" hint="Paste a screenshot where it belongs: after the step it shows." placeholder="1. Open settings…" autosize :rows="3" />
   <LpTextarea v-model="chat" :mentions="mentions" label="Message with mentions" hint="Type @ for a person or # for a channel." autosize :rows="2" />
-  <p class="mt-1 break-words font-mono text-xs text-muted">{{ JSON.stringify(steps) }} · {{ stepShots.map((f) => f.name).join(", ") || "no files" }}</p>
+  <p class="break-words font-mono text-xs text-muted">{{ JSON.stringify(steps) }} · {{ stepShots.map((f) => f.name).join(", ") || "no files" }}</p>
 </div>`,
   thumb: `<div class="w-64">
   <LpTextarea model-value="12 Long Street, apt. 4" label="Billing address" :rows="2" />

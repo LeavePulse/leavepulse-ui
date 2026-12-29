@@ -9,7 +9,7 @@ export default {
   components: { LpMcText, LpMcTextInput },
   state: () =>
     reactive({
-      legacy: "§6§lLeave§eHosting §7— §x§5§5§f§f§5§5survival §kxx§r §fis open",
+      legacy: "§6§lHarbour§eCraft §7— §x§5§5§f§f§5§5survival §kxx§r §fis open",
       amp: "&#ff5555W&#ff8855e&#ffbb55l&#ffee55c&#ccff55o&#99ff55m&#66ff55e &7to the server",
       mini: "<gradient:#5e4fa2:#f79459>Welcome</gradient>, <click:run_command:'/spawn'><green><u>click to spawn</u></green></click> <papi:player_name>",
     }),
@@ -19,5 +19,5 @@ export default {
   <LpMcTextInput v-model="mini" markup="minimessage" label="MiniMessage" :rows="2" />
   <LpMcTextInput model-value="Can't touch this" markup="legacy" label="Disabled" disabled />
 </div>`,
-  thumb: `<LpMcText class="w-80" source="§6§lLeave§eHosting §7— §aonline" markup="legacy" surface />`,
+  thumb: `<LpMcText class="w-80" source="§6§lHarbour§eCraft §7— §aonline" markup="legacy" surface />`,
 } satisfies EntryDef

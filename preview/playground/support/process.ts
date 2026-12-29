@@ -19,7 +19,7 @@ export const deploySteps = (): PipelineStep[] => [
   },
   { key: "test", label: "Tests", status: "pending", description: "412 specs" },
   { key: "lint", label: "Lint docs", status: "pending", description: "Only on docs changes" },
-  { key: "deploy", label: "Deploy", status: "pending", description: "nevery-1, nevery-2" },
+  { key: "deploy", label: "Deploy", status: "pending", description: "fra-1, fra-2" },
 ]
 
 /* Statuses as a thumb frame: the same run, one step further each time. */

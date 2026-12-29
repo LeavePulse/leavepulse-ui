@@ -300,6 +300,8 @@ function niceCeil(n: number): number {
 function stepFor(max: number): number {
   return 10 ** Math.floor(Math.log10(max / 200))
 }
+/* A row of choices only when every word is whole in it: the rail gives them about 224px in equal parts. */
+const fitsRow = (choices: string[]) => choices.length <= 4 && choices.every((v) => v.length * 7.5 + 24 <= 224 / choices.length)
 /* The reading: a big number compact (6.7B), a small one as is. */
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 })
 const plain = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
@@ -312,7 +314,7 @@ function readingOf(n: number): string {
   <!-- The stage: the component live in a quiet tray, its knobs on a rail beside it, Preview or Code on top. -->
   <!-- The tray keeps its own height and stays beside a long rail of knobs, so a knob turned far down still shows its effect. -->
   <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]" data-playground>
-    <div class="relative flex min-w-0 flex-col overflow-hidden rounded-card bg-surface-soft lg:sticky lg:top-24">
+    <div class="relative flex min-w-0 flex-col overflow-hidden rounded-card bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] lg:sticky lg:top-24">
       <div class="flex items-center justify-center p-3">
         <LpSegmented v-model="view" size="sm" :options="[{ value: 'preview', label: 'Preview' }, { value: 'code', label: 'Code' }]" aria-label="Show" />
       </div>
@@ -359,7 +361,7 @@ function readingOf(n: number): string {
         <div v-else-if="c.kind === 'choice'" class="flex flex-col gap-1 rounded-control bg-surface-soft px-3 py-2 text-sm">
           <span class="truncate text-muted-strong">{{ c.name }}</span>
           <LpSegmented
-            v-if="c.choices!.length <= 4 && c.choices!.join('').length <= 26"
+            v-if="fitsRow(c.choices!)"
             v-model="values[c.name] as string"
             size="sm"
             block

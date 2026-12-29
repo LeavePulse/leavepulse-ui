@@ -1,12 +1,16 @@
 /*
  * Example descriptions are written as plain text with a little markup: `code`
  * in backticks, a blank line between paragraphs and "- " at the start of a list
- * line. One reader for every place that shows them, so a card's one line, the
+ * line, and a ``` fence around lines of code. One reader for every place that shows them, so a card's one line, the
  * palette's preview and the component page agree on what the text says.
  */
 
+import type { CodeLang } from "../src"
+
 export type Inline = { text: string; code: boolean }[]
-export type Block = { kind: "p"; parts: Inline } | { kind: "ul"; items: Inline[] }
+export type Block = { kind: "p"; parts: Inline } | { kind: "ul"; items: Inline[] } | { kind: "code"; lang: CodeLang; code: string }
+
+const FENCE = /```(\w*)\n([\s\S]*?)\n?```/g
 
 function inline(text: string): Inline {
   return text.split(/`([^`]+)`/).map((part, i) => ({ text: part, code: i % 2 === 1 })).filter((part) => part.text)
@@ -14,7 +18,7 @@ function inline(text: string): Inline {
 
 /** The text with the markup dropped, for places that show plain words. */
 export function plain(text: string): string {
-  return text.replace(/`/g, "").replace(/\n+-\s+/g, " ").replace(/\s*\n\s*/g, " ").trim()
+  return text.replace(FENCE, "").replace(/`/g, "").replace(/\n+-\s+/g, " ").replace(/\s*\n\s*/g, " ").trim()
 }
 
 function flat(text: string): string {
@@ -40,9 +44,19 @@ export function afterLead(text: string): Inline {
 }
 
 export function blocks(text: string): Block[] {
+  // Fences first: a blank line inside one is part of the code.
+  return text.split(/(```\w*\n[\s\S]*?```)/).flatMap((part, i) => {
+    if (i % 2 === 0) return prose(part)
+    const [, lang, code = ""] = [...part.matchAll(FENCE)][0] ?? []
+    return [{ kind: "code", lang: (lang || "ts") as CodeLang, code }]
+  })
+}
+
+function prose(text: string): Block[] {
   return text
     .trim()
     .split(/\n\s*\n/)
+    .filter((chunk) => chunk.trim())
     .map((chunk): Block => {
       const lines = chunk.split("\n").map((line) => line.trim()).filter(Boolean)
       if (lines.length && lines.every((line) => line.startsWith("- "))) {

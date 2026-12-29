@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import { LpCodeBlock } from "../src"
 import { blocks } from "./prose"
 
 const props = defineProps<{ text: string }>()
@@ -15,6 +16,7 @@ const parts = computed(() => blocks(props.text))
           <template v-else>{{ part.text }}</template>
         </template>
       </p>
+      <LpCodeBlock v-else-if="block.kind === 'code'" :model-value="block.code" :lang="block.lang" copyable class="my-1 max-w-full" />
       <ul v-else class="flex list-disc flex-col gap-1 pl-5 marker:text-line-strong">
         <li v-for="(item, n) in block.items" :key="n">
           <template v-for="(part, i) in item" :key="i">

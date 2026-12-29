@@ -47,8 +47,8 @@ export default {
     </div>
     <LpLoader :active="loading" variant="dots" tone="brand" label="Loading servers">
       <ul class="flex flex-col gap-1 text-sm text-ink">
-        <li>nevery-1 · 12 containers</li>
-        <li>nevery-2 · 9 containers</li>
+        <li>fra-1 · 12 containers</li>
+        <li>fra-2 · 9 containers</li>
       </ul>
     </LpLoader>
   </div>

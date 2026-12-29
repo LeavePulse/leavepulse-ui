@@ -28,13 +28,15 @@ export interface ComponentEntry {
   thumbLoop?: { every?: number; frames: Record<string, unknown>[] }
   /** Components in scope for the template. */
   components: Record<string, Component>
-  /** Reactive state the template can bind to. */
   /**
    * `context`: the stage keeps the example around the component (a picture
    * under a glass pane, a scroller it pins to) instead of drawing the
    * component alone; the knobs still drive the component inside it.
+   * `none`: no stage, for a component that draws nothing apart from the
+   * controls around it (dots over the page's own buttons).
    */
-  stage?: "context"
+  stage?: "context" | "none"
+  /** Reactive state the template can bind to. */
   state?: () => Record<string, unknown>
 }
 

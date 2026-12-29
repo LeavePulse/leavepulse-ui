@@ -10,7 +10,7 @@ export default {
   state: () => reactive({ value: 40, pill: 60, wake: 30, bend: 0.6, volume: 64, place: 74, level: 60, lag: 50, rubber: true, parts: [{ value: 0, label: "Intro" }, { value: 60, label: "Verse" }, { value: 150, label: "Outro" }], clock: (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` }),
   template: `<div class="flex w-72 flex-col gap-8 pt-6">
   <div>
-    <LpSlider v-model="value" :min="0" :max="100" />
+    <LpSlider v-model="value" :min="0" :max="100" aria-label="Value" />
     <p class="mt-2 text-xs text-muted">value: {{ value }}</p>
   </div>
   <LpSlider v-model="pill" value-pill :lag="lag" :rubber="rubber" aria-label="With a value pill" />

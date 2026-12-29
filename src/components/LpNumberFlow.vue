@@ -143,9 +143,14 @@ const journeyDecimals = ref(0)
    endpoint, unlike the interpolated position a new leg starts from. */
 let lastTarget = props.animateOnMount ? 0 : props.value
 
-/** Snap an in-flight value to the precision the endpoints justify. */
+/*
+ * Snap an in-flight value to the precision the endpoints justify. At rest the
+ * value is an endpoint itself and keeps its own places: a figure shown without
+ * a journey (animateOnMount off, reduced motion, "pop") has set no precision,
+ * and rounding to none printed 99.72% as 100.00% and a share of 0.07 as 0%.
+ */
 const round = (v: number) => {
-  const p = journeyDecimals.value
+  const p = settled.value ? Math.max(props.decimals, decimalsOf(v)) : journeyDecimals.value
   if (p <= 0) return Math.round(v)
   const f = 10 ** p
   return Math.round(v * f) / f

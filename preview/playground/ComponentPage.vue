@@ -58,7 +58,7 @@ const importLine = computed(() => {
  * in scope is about that one, even when it links others (Textarea pointing to
  * RichEditor for pictures in the text): it keeps its knobs.
  */
-const staged = computed(() => !!lead.value && (!props.entry.related || props.entry.stage === "context" || documented.value.length === 1))
+const staged = computed(() => !!lead.value && props.entry.stage !== "none" && (!props.entry.related || props.entry.stage === "context" || documented.value.length === 1))
 const leadLine = computed(() => firstSentence(props.entry.description))
 const restOfDescription = computed(() => afterLeadText(props.entry.description))
 

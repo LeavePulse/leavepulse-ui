@@ -11,6 +11,8 @@ const parts = ref([
 const compact = () => (parts.value = parts.value.map((p) => (p.label === "Messages" ? { ...p, value: 9000 } : p)))
 const n = ref(1234)
 const rolled = ref(4213)
+const share = ref(0.9048)
+const percent = (v: number) => `${Number((v * 100).toFixed(1))}%`
 
 const code = ref("")
 const status = ref<"idle" | "success" | "error">("idle")
@@ -32,6 +34,12 @@ function onComplete(value: string) {
     <button type="button" data-testid="bump" @click="n = 1284">bump</button>
     <LpNumberFlow :value="rolled" grouped data-testid="roll" />
     <button type="button" data-testid="roll-bump" @click="rolled = 98765">roll bump</button>
+
+    <LpNumberFlow :value="99.72" :decimals="2" suffix="%" :animate-on-mount="false" data-testid="still" />
+    <LpNumberFlow :value="share" :format="percent" :animate-on-mount="false" data-testid="share" />
+    <LpNumberFlow :value="share" :format="percent" motion="pop" :animate-on-mount="false" data-testid="share-pop" />
+    <LpNumberFlow :value="99.72" :decimals="2" suffix="%" data-testid="arrives" />
+    <button type="button" data-testid="share-bump" @click="share = 0.0714">share bump</button>
 
     <LpOtpInput v-model="code" v-model:status="status" aria-label="Code" @complete="onComplete" />
     <p data-testid="code">{{ code }}</p>

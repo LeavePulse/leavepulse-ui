@@ -7,6 +7,7 @@ export default {
   description:
     "Quiet \"new\" dots over `v-hint` controls: something changed here, or the user just gained access to it. Nothing pops up by itself; the note opens when the pointer or focus reaches the control, and `read` fires when the user dismisses it or simply uses the control. At most `limit` dots show at once, most important first. The app decides what counts as new from the registry's `seen` and `used` events.",
   components: { LpHintLayer, LpButton },
+  stage: "none",
   state: () =>
     reactive({
       fresh: ["demo.activity", "demo.remind"],

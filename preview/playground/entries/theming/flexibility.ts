@@ -14,7 +14,7 @@ export default {
   },
   template: `<div class="flex w-full max-w-lg flex-col gap-4">
   <div class="flex flex-wrap items-center gap-4">
-    <LpSegmented v-model="size" size="sm" :options="['xs', 'sm', 'md', 'lg']" aria-label="Row size" />
+    <LpSegmented v-model="size" size="sm" :options="['xs', 'sm', 'md', 'lg'].map((value) => ({ value, label: value }))" aria-label="Row size" />
     <LpSwitch v-model="wrap" label="Wrap" />
     <LpSwitch v-model="narrow" label="Narrow" />
   </div>

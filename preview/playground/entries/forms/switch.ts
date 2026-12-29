@@ -43,7 +43,7 @@ export default {
   },
   template: `<div class="flex flex-col gap-6">
   <div class="flex flex-wrap items-start gap-8">
-    <LpSwitch v-model="on" />
+    <LpSwitch v-model="on" aria-label="Notifications" />
     <LpSwitch v-model="on" label="Dark mode" />
     <LpCheckbox v-model="checked" label="Remember me" />
     <LpCheckbox v-model="checked" label="Keep me signed in" description="On this device, for 30 days." class="max-w-56" />
