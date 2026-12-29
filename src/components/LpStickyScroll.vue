@@ -45,6 +45,7 @@ const props = defineProps<{
    * every step under its own picture, a screen's breath apart. `pinned`: one
    * picture stuck to the top (under LpAppShell's header) that changes with the
    * step, and the steps' text under it with an ordinary gap.
+   * Its frame keeps the height of the tallest picture shown so far.
    */
   phone?: "each" | "pinned"
   /**
@@ -161,6 +162,41 @@ function pickPinned() {
     if (step.getBoundingClientRect().top <= line) at = Number(step.dataset.index)
   activate(at)
 }
+/*
+ * The line hangs under the picture, so a picture of another height moves it:
+ * a taller one could pick the next step, whose shorter picture picked this one
+ * back, over and over for as long as the page rested there. The frame keeps
+ * the greatest height it has had at this width, so the choice only goes one way.
+ */
+const tallest = ref(0)
+let sizes: ResizeObserver | undefined
+let framed = 0
+function measureFrame() {
+  const media = mediaEl.value
+  if (!media) return
+  if (!pinnedNow(nodeWindow(media))) {
+    framed = tallest.value = 0
+    return
+  }
+  const { width, height } = media.getBoundingClientRect()
+  if (Math.abs(width - framed) > 0.5) {
+    framed = width
+    if (tallest.value) {
+      tallest.value = 0
+      return void nextTick(measureFrame)
+    }
+  }
+  if (height > tallest.value + 0.5) tallest.value = height
+  repick()
+}
+onMounted(() => {
+  const media = mediaEl.value
+  const win = media && (media.ownerDocument.defaultView ?? window)
+  if (!media || !win || !("ResizeObserver" in win)) return
+  sizes = new win.ResizeObserver(measureFrame)
+  sizes.observe(media)
+})
+onBeforeUnmount(() => sizes?.disconnect())
 function repick() {
   if (!frame) frame = requestAnimationFrame(pick)
 }
@@ -233,7 +269,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         </slot>
       </li>
     </ol>
-    <div ref="mediaEl" :class="ui.aside" data-part="aside">
+    <div ref="mediaEl" :class="ui.aside" :style="tallest ? { minHeight: `${tallest}px` } : undefined" data-part="aside">
       <!-- Pinned, the picture pushes the steps under it: one of another height eases them there. -->
       <component :is="pinned ? LpShift : 'div'" :class="ui.media" data-part="media">
         <Transition

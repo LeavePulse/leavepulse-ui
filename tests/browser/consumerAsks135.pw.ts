@@ -200,6 +200,34 @@ test("sticky scroll pinned on a phone: one picture, held at the top, changing wi
   expect(boxes[1]!.top - boxes[0]!.bottom).toBeLessThanOrEqual(40)
 })
 
+test("sticky scroll pinned on a phone: pictures of different heights do not swap back and forth at rest", async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await open(page, "sticky", "&phone&uneven")
+  const root = page.locator("[data-test=sticky]")
+  await expect(root.locator("[data-part=media]")).toContainText("Create a server")
+  const worst = await root.evaluate(async (el) => {
+    let most = 0
+    const max = document.documentElement.scrollHeight - innerHeight
+    for (let top = 0; top <= max; top += 40) {
+      const now = () => el.querySelector("[aria-current=step]")?.getAttribute("data-index")
+      window.scrollTo({ top, behavior: "instant" })
+      let last = now()
+      let changes = 0
+      const until = performance.now() + 900
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        if (now() !== last) {
+          last = now()
+          changes++
+        }
+      }
+      most = Math.max(most, changes)
+    }
+    return most
+  })
+  expect(worst).toBeLessThanOrEqual(2)
+})
+
 test("stepper: what is read after a step's name is a label", async ({ page }) => {
   await open(page, "steps")
   const items = page.locator("[data-test=stepper] [data-part=label]")

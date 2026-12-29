@@ -211,7 +211,7 @@ Object.assign(window, { asks: { headerHeight, step, current, setSystem: (first: 
 
     <template v-if="part === 'sticky'">
       <LpStickyScroll :steps="tour" data-test="sticky" :phone="params.has('phone') ? 'pinned' : undefined">
-        <template #media="{ step: s }"><div class="grid h-44 place-items-center font-semibold text-white" :style="{ background: `hsl(${hue[s.id]} 60% 40%)` }">{{ s.title }}</div></template>
+        <template #media="{ step: s }"><div class="grid h-44 place-items-center font-semibold text-white" :style="{ background: `hsl(${hue[s.id]} 60% 40%)`, height: params.has('uneven') ? `${[120, 300, 160][tour.findIndex((t) => t.id === s.id)]}px` : undefined }">{{ s.title }}</div></template>
       </LpStickyScroll>
       <div style="height: 60vh" />
     </template>
