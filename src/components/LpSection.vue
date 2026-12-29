@@ -160,7 +160,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
 <template>
   <div v-bind="rest" :class="rootClass" data-lp-section data-part="root">
-    <!-- `flex-1` matters as much as `min-w-0`: without it a long description
+    <!-- `flex-1` matters as much as the least width: without it a long description
          stretches this column across the whole row, and the actions wrap to a
          line of their own even when they would have fitted beside the title.
          With it the column takes the space that is left and shrinks first.
@@ -169,11 +169,15 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
          place. Both routinely carry something with no spaces in it (a
          hostname, a URL, a container id), and an unbreakable run pushes
          straight out through the side of whatever card the section sits in.
-         min-w-0 lets the column shrink; only this lets the text inside it give
+         The least width lets the column shrink; only this lets the text inside it give
          way. `break-words` was not enough: the title is an item of a flex row,
          and break-word leaves its minimum width at the whole run, so a hash
-         in a title widened a phone page until the browser zoomed it out. -->
-    <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+         in a title widened a phone page until the browser zoomed it out.
+
+         The least width is what sends the actions under the heading: at
+         `min-w-0` two buttons on a phone squeezed it to a letter a line
+         before anything wrapped. A description needs more room than a title. -->
+    <div :class="['flex-1 [overflow-wrap:anywhere]', hasDescription ? 'min-w-[min(100%,12rem)]' : 'min-w-[min(100%,6rem)]']">
       <div class="flex flex-wrap items-center gap-2">
         <LpIcon v-if="icon" :name="icon" :size="level === 'eyebrow' ? 14 : 16" class="shrink-0 text-muted" />
         <component :is="as" :class="ui.title" data-part="title">

@@ -128,10 +128,11 @@ const ui = useUi<PagePart>(
   () => ({
     root: `mx-auto flex w-full min-w-0 flex-col ${WIDTH[props.width]}`,
     header: "mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3",
-    heading: "min-w-0 flex-1 [overflow-wrap:anywhere]",
+    // The least width sends the actions under the heading on a phone, before they squeeze it to a word a line.
+    heading: "min-w-[min(100%,12rem)] flex-1 [overflow-wrap:anywhere]",
     title: props.size === "lg" ? "text-page font-bold tracking-tight text-ink" : "text-xl font-semibold tracking-tight text-ink",
     description: props.size === "lg" ? "mt-1.5 text-sm text-muted" : "mt-1 text-sm text-muted",
-    actions: "flex shrink-0 items-center gap-2",
+    actions: "flex max-w-full shrink-0 flex-wrap items-center gap-2",
     tabs: "mb-4 min-w-0",
     toolbar: "mb-4 min-w-0",
     columns: "flex min-w-0 flex-col gap-8 lg:flex-row lg:items-start",

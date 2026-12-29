@@ -20,7 +20,7 @@ export default {
     }),
   template: `<div class="flex flex-col gap-3">
   <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
-  <div class="grid w-full grid-cols-3 gap-3">
+  <div class="grid w-full gap-3 sm:grid-cols-3">
     <LpCard :loading="loading">Raised</LpCard>
     <LpCard variant="flat" :loading="loading">
       Flat
@@ -28,12 +28,12 @@ export default {
     </LpCard>
     <LpCard variant="flat" interactive :menu-items="cardMenu" menu-title="Project card" menu-subtitle="ger-01-p">Right-click me</LpCard>
   </div>
-  <div class="grid w-full grid-cols-3 gap-3">
+  <div class="grid w-full gap-3 sm:grid-cols-3">
     <LpCard accent="#5865F2">accent="#5865F2"</LpCard>
     <LpCard accent="var(--color-action)">accent="var(--color-action)"</LpCard>
     <LpCard accent="#eb459e" accent-width="6px" interactive>accent-width="6px"</LpCard>
   </div>
-  <div class="grid w-full grid-cols-3 gap-3">
+  <div class="grid w-full gap-3 sm:grid-cols-3">
     <LpCard label="Summer poster" @select="opened++">
       <p class="text-sm font-semibold">Summer poster</p>
       <p class="mb-3 text-xs text-muted">Opened {{ opened }} times</p>
