@@ -11181,6 +11181,11 @@
     "description": "Replace the caption block under the image."
    },
    {
+    "name": "video",
+    "type": "{ item: LightboxItem; index: number; }",
+    "description": "Another player for a video item: an embed, the app's own. Fill the box;\nit unmounts when the viewer pages on."
+   },
+   {
     "name": "actions",
     "type": "{ item: LightboxItem; index: number; }",
     "description": "Extra controls in the toolbar, before the close button."
@@ -12828,6 +12833,11 @@
     "name": "item",
     "type": "{ item: LightboxItem; index: number; }",
     "description": "Replace a cell's contents. Gets the item and its index."
+   },
+   {
+    "name": "video",
+    "type": "{ item: LightboxItem; index: number; }",
+    "description": "Another player for a video opened in the viewer (LpLightbox's `video`)."
    },
    {
     "name": "empty",
@@ -17182,14 +17192,31 @@
    },
    {
     "name": "reader",
-    "type": "\"auto\" | \"kit\" | undefined",
+    "type": "\"auto\" | \"kit\" | QrReader | undefined",
     "required": false,
     "default": "\"auto\"",
-    "description": "`auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's.",
-    "choices": [
-     "auto",
-     "kit"
-    ]
+    "description": "`auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's. A function is the app's own reader."
+   },
+   {
+    "name": "camera",
+    "type": "Unchecked<QrCamera> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The app's own picture instead of the scanner asking for the camera."
+   },
+   {
+    "name": "constraints",
+    "type": "MediaTrackConstraints | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What is asked of the camera, over the scanner's own wishes (720p, `facing`): a `deviceId`, another size."
+   },
+   {
+    "name": "detail",
+    "type": "number | undefined",
+    "required": false,
+    "default": "480",
+    "description": "The longer side a frame is scaled down to for the kit's reader, in px. More reads smaller codes and costs more."
    },
    {
     "name": "interval",
@@ -26807,7 +26834,7 @@
   "props": [
    {
     "name": "src",
-    "type": "string",
+    "type": "MediaInput",
     "required": true
    },
    {
@@ -26926,6 +26953,34 @@
     "description": "The presets offered; the default set is original, 1080p, 720p, 480p and \"fits 10 MB\"."
    },
    {
+    "name": "transcoder",
+    "type": "Partial<VideoTranscoder> | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What reads, estimates and encodes; a part left out is the browser's own."
+   },
+   {
+    "name": "media",
+    "type": "MediaInput | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "What the picture plays when the browser cannot play the file itself: a proxy, the app's decoder."
+   },
+   {
+    "name": "stills",
+    "type": "StillSource | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "The timeline's stills, as LpVideoTrim takes them."
+   },
+   {
+    "name": "fitBytes",
+    "type": "number | undefined",
+    "required": false,
+    "default": "10 * 1024 * 1024",
+    "description": "The size of the default \"fits\" preset, in bytes (default 10 MB)."
+   },
+   {
     "name": "maxClip",
     "type": "number | undefined",
     "required": false,
@@ -26988,7 +27043,18 @@
     "type": "[value: string]"
    }
   ],
-  "slots": [],
+  "slots": [
+   {
+    "name": "trim",
+    "type": "{ file: File; range: TimeRange | null; setRange: (range: TimeRange | null) => void; disabled: boolean; }",
+    "description": "In place of the trimmer: another one, or nothing. `range` is the part kept, null for the whole."
+   },
+   {
+    "name": "actions",
+    "type": "{ shrink: () => void; skip: () => void; cancel: () => void; busy: boolean; ready: boolean; }",
+    "description": "In place of the buttons. `shrink` does nothing while `ready` is false."
+   }
+  ],
   "ui": {
    "key": "videoCompress",
    "parts": [
@@ -27010,8 +27076,16 @@
   "props": [
    {
     "name": "src",
-    "type": "string",
-    "required": true
+    "type": "MediaInput | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "An address, a file, a MediaStream, or the app's way to open something else. Left out with the `media` slot."
+   },
+   {
+    "name": "live",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "It has no end: no seek bar, a \"Live\" mark. Known by itself for a MediaStream and for what the app opens; an address says it here."
    },
    {
     "name": "poster",
@@ -27072,6 +27146,57 @@
     "description": "A still of the moment under the pointer on the seek bar."
    },
    {
+    "name": "skipSeconds",
+    "type": "number | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Seconds the skip buttons and J and L move by; by the length of the clip when left out (2, 5 or 10)."
+   },
+   {
+    "name": "hideAfter",
+    "type": "number | undefined",
+    "required": false,
+    "default": "2500",
+    "description": "How long the controls stay after the last movement while it plays, in ms (default 2500)."
+   },
+   {
+    "name": "preload",
+    "type": "\"auto\" | \"none\" | \"metadata\" | undefined",
+    "required": false,
+    "default": "\"metadata\"",
+    "description": "What the <video> loads before play is pressed (default \"metadata\").",
+    "choices": [
+     "auto",
+     "none",
+     "metadata"
+    ]
+   },
+   {
+    "name": "crossorigin",
+    "type": "\"anonymous\" | \"use-credentials\" | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "For a file of another site that allows it: its captions show and its frames can be copied.",
+    "choices": [
+     "anonymous",
+     "use-credentials"
+    ]
+   },
+   {
+    "name": "stills",
+    "type": "StillSource | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Where the stills come from: a server's sheet, a decoder. Without it, a second <video> of the same source."
+   },
+   {
+    "name": "ease",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Start and stop gently, over a moment (default true; false with the `media` slot, whose surface may not like its speed changed)."
+   },
+   {
     "name": "fit",
     "type": "boolean | undefined",
     "required": false,
@@ -27113,7 +27238,7 @@
   "events": [
    {
     "name": "error",
-    "type": "[error: { cause: VideoErrorCause; message: string; }]"
+    "type": "[error: { cause: MediaErrorCause; message: string; }]"
    },
    {
     "name": "play",
@@ -27131,15 +27256,23 @@
   "slots": [
    {
     "name": "default",
-    "type": "{}"
+    "type": "any",
+    "description": "<track> and <source> elements of the <video>."
    },
    {
     "name": "actions",
-    "type": "{ buttonClass: string; }"
+    "type": "{ buttonClass: string; }",
+    "description": "Buttons over the picture's top right corner."
    },
    {
     "name": "controls",
-    "type": "{ buttonClass: string; }"
+    "type": "{ buttonClass: string; }",
+    "description": "Buttons in the bar, before the speed."
+   },
+   {
+    "name": "media",
+    "type": "{ use: (surface: unknown) => void; }",
+    "description": "What shows the picture instead of a <video>: `<hls-video>`, `<youtube-video>`,\na canvas under a decoder of the app's. Give `use` the element, as its\n`ref`, or the object that answers for it (a `VideoSurface`); the controls,\nthe keys and the menus drive that."
    }
   ],
   "ui": {
@@ -27174,8 +27307,28 @@
   "props": [
    {
     "name": "src",
-    "type": "string",
-    "required": true
+    "type": "MediaInput | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "An address, a file, or the app's way to open something else. Left out with the `media` slot."
+   },
+   {
+    "name": "crossorigin",
+    "type": "\"anonymous\" | \"use-credentials\" | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "For a file of another site that allows it: its frames can be copied.",
+    "choices": [
+     "anonymous",
+     "use-credentials"
+    ]
+   },
+   {
+    "name": "stills",
+    "type": "StillSource | undefined",
+    "required": false,
+    "default": "undefined",
+    "description": "Where the timeline's stills come from: a server's sheet, a decoder. Without it, a second <video> of the same source."
    },
    {
     "name": "poster",
@@ -27252,7 +27405,7 @@
   "events": [
    {
     "name": "error",
-    "type": "[error: { cause: VideoErrorCause; message: string; }]"
+    "type": "[error: { cause: MediaErrorCause; message: string; }]"
    },
    {
     "name": "update:range",
@@ -27270,7 +27423,13 @@
   "slots": [
    {
     "name": "actions",
-    "type": "{ buttonClass: \"text-white/85 hover:bg-white/15 hover:text-white\"; }"
+    "type": "{ buttonClass: string; }",
+    "description": "Buttons over the picture's top right corner."
+   },
+   {
+    "name": "media",
+    "type": "{ use: (surface: unknown) => void; }",
+    "description": "What shows the picture instead of a <video>: `<hls-video>`, `<youtube-video>`,\na canvas under a decoder of the app's. Give `use` the element, as its\n`ref`, or the object that answers for it (a `VideoSurface`); the controls,\nthe keys and the menus drive that."
    }
   ],
   "ui": {
@@ -27501,12 +27660,6 @@
     "required": false
    },
    {
-    "name": "labelStyle",
-    "type": "CSSProperties | undefined",
-    "required": false,
-    "description": "Label styles (CSSProperties)"
-   },
-   {
     "name": "sourceNode",
     "type": "GraphNode<any, any, string> | undefined",
     "required": false
@@ -27555,6 +27708,12 @@
     "name": "interactionWidth",
     "type": "number | undefined",
     "required": false
+   },
+   {
+    "name": "labelStyle",
+    "type": "CSSProperties | undefined",
+    "required": false,
+    "description": "Label styles (CSSProperties)"
    },
    {
     "name": "labelShowBg",

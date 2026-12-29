@@ -128,6 +128,18 @@ function rig(parts: PlayerPart[], options: MixEngineOptions = {}, at = 0) {
 }
 
 describe("several recordings as one", () => {
+  test("a part may be the app's own way to open one, on an element of the app's", async () => {
+    const said: string[] = []
+    const open: PlayerPart["src"] = (el) => ((el.src = "/a"), said.push("open"), () => void said.push("close"))
+    const element = () => (said.push("element"), new Sound() as unknown as HTMLAudioElement)
+    const { engine } = rig([part("a", 0, { src: open })], { element })
+    engine.play()
+    Sound.of("a").ready()
+    expect(Sound.of("a").heard).toBe(true)
+    engine.unload()
+    expect(said).toEqual(["element", "open", "close"])
+  })
+
   test("every part plays from its own moment on one clock, and the length is that of the last to end", async () => {
     const { engine, said, duration } = rig([part("a"), part("b", 10), part("c", 100)], {}, 12)
     engine.play()

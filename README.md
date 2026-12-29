@@ -1489,6 +1489,10 @@ button drawn as a text link for an action inside a sentence.
   and menus come along. With `fit` it sizes itself to a box (a lightbox stage, a
   card of fixed height) without upscaling past the video's own size; a height
   cap belongs on that box, not on the player.
+- Wherever a kit component plays something, it takes a `MediaInput`: an address, a
+  `Blob`, a `MediaStream`, or a function that opens the source on the element it is
+  given and returns how to let go. That is where hls.js or an app's own decoder goes,
+  once for the app with `lpConfig({ media: { open } })`. See [docs/media.md](docs/media.md).
 - `LpVideoTrim` picks a stretch (`v-model:range`, seconds) and optionally an area
   of the picture (`v-model:region`, fractions of the frame) for a server to cut
   or blur. Nothing is cut in the browser.

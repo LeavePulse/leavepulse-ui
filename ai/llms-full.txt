@@ -5808,7 +5808,7 @@ Props:
 
 Events: update:open [value: boolean]; copy [item: LightboxItem, ok: boolean]; download [item: LightboxItem]; change [index: number, item: LightboxItem]; update:index [value: number]
 
-Slots: #caption { item: LightboxItem; index: number; total: number; }; #actions { item: LightboxItem; index: number; }
+Slots: #caption { item: LightboxItem; index: number; total: number; }; #video { item: LightboxItem; index: number; }; #actions { item: LightboxItem; index: number; }
 
 Parts (`ui` prop, lpConfig({ ui: { lightbox } }), [data-part]): overlay, panel, toolbar, counter, actions, button, stage, arrow, image, video, notice, reveal, loader, footer, caption, title, description, strip, thumb, thumbImage
 
@@ -6734,7 +6734,7 @@ Props:
 
 Events: update:open [value: boolean]; select [item: LightboxItem, index: number]; reveal [item: LightboxItem]; broken [item: LightboxItem]
 
-Slots: #item { item: LightboxItem; index: number; }; #empty any
+Slots: #item { item: LightboxItem; index: number; }; #video { item: LightboxItem; index: number; }; #empty any
 
 Parts (`ui` prop, lpConfig({ ui: { mediaGallery } }), [data-part]): root, tile, image, cover, coverLabel, more, hover, icon
 
@@ -9219,6 +9219,11 @@ the kit's own decoder (qrLocate.ts) on a frame scaled down to 480 px, at most
 every `interval` ms and when the main thread is idle, alternating plain and
 negative codes, so a frame costs ~10 ms of an idle moment. No network.
 
+Both ends can be the app's: `reader` takes a function (other formats, a
+worker, a native decoder), `camera` a stream it already has or a way to open
+one. A stream it handed over is left running, one it opened for the scanner
+is stopped with it.
+
 Every way the camera can be missing is its own state with words that say
 what to do: asking (the browser's prompt is up), denied (how to allow it),
 no camera, camera busy (another app holds it), unsupported (no camera API,
@@ -9232,7 +9237,10 @@ at once. The camera stops when the scanner unmounts or the tab is hidden.
 Props:
 - paused?: boolean = false — Stop reading (and hold the picture) without letting go of the camera.
 - facing?: "environment" | "user" = "environment" — The camera to start with: the rear (`environment`) or the selfie one (`user`).
-- reader?: "auto" | "kit" = "auto" — `auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's.
+- reader?: "auto" | "kit" | QrReader = "auto" — `auto`: the browser's BarcodeDetector when it reads QR, else the kit's decoder. `kit` always uses the kit's. A function is the app's own reader.
+- camera?: Unchecked<QrCamera> = undefined — The app's own picture instead of the scanner asking for the camera.
+- constraints?: MediaTrackConstraints = undefined — What is asked of the camera, over the scanner's own wishes (720p, `facing`): a `deviceId`, another size.
+- detail?: number = 480 — The longer side a frame is scaled down to for the kit's reader, in px. More reads smaller codes and costs more.
 - interval?: number = 150 — The least time between two reads, in ms.
 - continuous?: boolean = false — Keep reading after a code: `detect` fires again for a different code, or the same one after `hold`.
 - hold?: number = 1500 — How long the lock holds on a found code before reading goes on (with `continuous`), in ms.
@@ -14779,10 +14787,10 @@ Over a plain `<video loop muted autoplay>` it adds what a backdrop needs:
 
 The second element exists only while there is a seam to blend, so a plain
 loop decodes one stream. Both play the same `src`: a URL the media element
-fetches by range, or an object URL of a file already in memory.
+fetches by range, a file, or the app's own way to open one (`MediaOpener`).
 
 Props:
-- src: string
+- src: MediaInput
 - poster?: string — Shown until the first frame decodes, and instead of motion when it is unwanted.
 - start?: number = 0 — Where the looped stretch begins, in seconds.
 - end?: number — Where it ends, in seconds; the clip's end when unset.
@@ -14844,11 +14852,18 @@ Trim and shrink a video on the person's own machine before it is uploaded.
 - "Shrink" encodes with `transcodeVideo` (WebCodecs, hardware where there is
   some) with a progress bar and a cancel; `done` hands the new MP4 back.
   "Upload as is" emits `skip`: the original goes, untouched.
+- `transcoder` replaces what reads, estimates and encodes, whole or in part
+  (a server, ffmpeg in WebAssembly, a desktop shell), for one compressor or
+  for the app with `lpConfig({ media: { transcoder } })`.
 - A browser without a video encoder only offers `skip`, and says why.
 
 Props:
 - file: File
 - presets?: VideoCompressPreset[] = undefined — The presets offered; the default set is original, 1080p, 720p, 480p and "fits 10 MB".
+- transcoder?: Partial<VideoTranscoder> = undefined — What reads, estimates and encodes; a part left out is the browser's own.
+- media?: MediaInput = undefined — What the picture plays when the browser cannot play the file itself: a proxy, the app's decoder.
+- stills?: StillSource = undefined — The timeline's stills, as LpVideoTrim takes them.
+- fitBytes?: number = 10 * 1024 * 1024 — The size of the default "fits" preset, in bytes (default 10 MB).
 - maxClip?: number = undefined — The longest clip allowed, in seconds.
 - disabled?: boolean
 - labels?: Partial<VideoCompressLabels> = {}
@@ -14858,6 +14873,8 @@ Props:
 - preset?: string = "p720"
 
 Events: done [file: File, info: { range: TimeRange; preset: string; }]; busy [value: boolean]; skip []; update:preset [value: string]
+
+Slots: #trim { file: File; range: TimeRange | null; setRange: (range: TimeRange | null) => void; disabled: boolean; }; #actions { shrink: () => void; skip: () => void; cancel: () => void; busy: boolean; ready: boolean; }
 
 Parts (`ui` prop, lpConfig({ ui: { videoCompress } }), [data-part]): root, trim, quality, label, presets, estimate, note, error, progress, progressLabel, actions
 
@@ -14911,6 +14928,11 @@ look in Chromium, Firefox and the launcher's WebKitGTK, in both themes.
   menu and on the keys.
 - It plays by range requests from its address, so a long file costs what is
   watched, and a same-origin address keeps the session cookie.
+- Nothing in it is tied to one way of playing. `src` is an address, a file, a
+  live MediaStream or the app's own way to open one (HLS, DASH, a protected
+  stream: `MediaOpener`); the `media` slot puts another element or decoder in
+  the place of the <video>; `stills` gives the pictures of the seek bar.
+  Something without an end is played live: a mark instead of the seek bar.
 - `#actions` puts the app's buttons over the picture's top right corner,
   `#controls` into the bar before the speed; both get `buttonClass` so they
   look like the player's own:
@@ -14922,7 +14944,8 @@ look in Chromium, Firefox and the launcher's WebKitGTK, in both themes.
     </template>
 
 Props:
-- src: string
+- src?: MediaInput = undefined — An address, a file, a MediaStream, or the app's way to open something else. Left out with the `media` slot.
+- live?: boolean — It has no end: no seek bar, a "Live" mark. Known by itself for a MediaStream and for what the app opens; an address says it here.
 - poster?: string = undefined
 - title?: string = undefined — Names the player for assistive tech: what the video is.
 - autoplay?: boolean — Starts on its own; a browser that refuses sound-on autoplay leaves the play button.
@@ -14932,15 +14955,21 @@ Props:
 - rates?: number[] = [0.5, 0.75, 1, 1.25, 1.5, 2] — Speeds offered in the menu.
 - remember?: boolean = true — Keep volume and speed between videos on this device; false forgets them.
 - preview?: boolean = true — A still of the moment under the pointer on the seek bar.
+- skipSeconds?: number = undefined — Seconds the skip buttons and J and L move by; by the length of the clip when left out (2, 5 or 10).
+- hideAfter?: number = 2500 — How long the controls stay after the last movement while it plays, in ms (default 2500).
+- preload?: "auto" | "none" | "metadata" = "metadata" — What the <video> loads before play is pressed (default "metadata").
+- crossorigin?: "anonymous" | "use-credentials" = undefined — For a file of another site that allows it: its captions show and its frames can be copied.
+- stills?: StillSource = undefined — Where the stills come from: a server's sheet, a decoder. Without it, a second <video> of the same source.
+- ease?: boolean = undefined — Start and stop gently, over a moment (default true; false with the `media` slot, whose surface may not like its speed changed).
 - fit?: boolean — Fit inside the box the player is given (a lightbox's stage) at the video's own proportions, as a picture with object-fit: contain does, instead of taking the full width at its own height. The parent sets the size; a portrait phone video stands tall and narrow in a wide box.
 - volumeVariant?: "row" | "slide" | "button" | "popover" = "slide" — The volume: opens in the row, stands open in it, pops up over the button, or is mute alone.
 - menuItems?: (() => ContextMenuItemDef[]) = undefined — More items for the right-click menu.
 - labels?: Partial<VideoPlayerLabels> = {}
 - ui?: Partial<Record<VideoPlayerPart, string>> — Class overrides per part: root, frame (the box sized to the video), stage (what holds the picture), video, bigPlay (the play button in the middle), spinner (the buffering loader's box), osd (the volume or speed note at the top), failure (the can't-play notice), actions (the `actions` slot's shade), controls (the bottom shade with the bar), seek (the seek strip), rail (its line), buffered, hover (the part up to the pointer), progress (the played part), thumb (the knob), tooltip (the preview over the pointer), preview (its frame), time (its time), toolbar (the button row), button (each control button, also handed to the slots as `buttonClass`), clock.
 
-Events: error [error: { cause: VideoErrorCause; message: string; }]; play []; pause []; ended []
+Events: error [error: { cause: MediaErrorCause; message: string; }]; play []; pause []; ended []
 
-Slots: #default; #actions { buttonClass: string; }; #controls { buttonClass: string; }
+Slots: #default any; #actions { buttonClass: string; }; #controls { buttonClass: string; }; #media { use: (surface: unknown) => void; }
 
 Parts (`ui` prop, lpConfig({ ui: { videoPlayer } }), [data-part]): root, frame, stage, video, bigPlay, spinner, osd, failure, actions, controls, seek, rail, buffered, hover, progress, thumb, tooltip, preview, time, toolbar, clock, button
 
@@ -14974,6 +15003,8 @@ server to cut (ffmpeg) or blur. Nothing is cut here: the component reports
   requests, never downloaded whole, so an hour or a gigabyte costs what is
   watched. A same-origin address keeps the session cookie (no `crossorigin`
   is set: it would drop it), and the timeline's stills need no CORS either.
+  Anything else LpVideoPlayer plays works too: a file, the app's own way to
+  open it, another surface in the `media` slot, stills the app has (`stills`).
 - The timeline zooms (wheel, pinch, the buttons) down to a few seconds
   across, so an hour-long recording still trims to the frame; when zoomed, a
   thin overview under it shows and moves the visible part.
@@ -14988,7 +15019,9 @@ server to cut (ffmpeg) or blur. Nothing is cut here: the component reports
   bin, a download), with `buttonClass` to look like the editor's own.
 
 Props:
-- src: string
+- src?: MediaInput = undefined — An address, a file, or the app's way to open something else. Left out with the `media` slot.
+- crossorigin?: "anonymous" | "use-credentials" = undefined — For a file of another site that allows it: its frames can be copied.
+- stills?: StillSource = undefined — Where the timeline's stills come from: a server's sheet, a decoder. Without it, a second <video> of the same source.
 - poster?: string = undefined
 - range?: TimeRange | null = undefined — `[start, end]` in seconds; the whole video (or the first `maxClip`) when unset.
 - maxClip?: number = undefined — The longest clip allowed, in seconds (a chat's upload limit).
@@ -15001,9 +15034,9 @@ Props:
 - labels?: Partial<VideoTrimLabels> = {}
 - ui?: Partial<Record<VideoTrimPart, string>> = undefined — Class overrides per part: root, stage (the picture's frame), video, region (the drawn rectangle), corner (its resize handles), knob (the dot on each), hint (the "draw a region" line), actions (the `actions` slot's box), failure (the can't-play notice), toolbar (transport, sound and zoom), clock, ruler (the time marks), mark (one of them), track (the strip of stills), still (one frame), dim (what falls outside the clip), range (the clip's frame), handle (an end's hit area), grip (its bar), playhead (its line), playheadDot, overview (the whole-video bar while zoomed), fields (the typed times row), field (one time input), length (the clip's length), left (the time left).
 
-Events: error [error: { cause: VideoErrorCause; message: string; }]; update:range [value: TimeRange]; change [value: TimeRange]; update:region [value: FrameRegion | null]
+Events: error [error: { cause: MediaErrorCause; message: string; }]; update:range [value: TimeRange]; change [value: TimeRange]; update:region [value: FrameRegion | null]
 
-Slots: #actions { buttonClass: "text-white/85 hover:bg-white/15 hover:text-white"; }
+Slots: #actions { buttonClass: string; }; #media { use: (surface: unknown) => void; }
 
 Parts (`ui` prop, lpConfig({ ui: { videoTrim } }), [data-part]): root, stage, video, region, corner, knob, hint, actions, failure, toolbar, clock, ruler, mark, track, still, range, handle, grip, playhead, playheadDot, overview, fields, field, length, left, dim
 
@@ -15100,7 +15133,6 @@ Props:
 - events?: EdgeEventsOn<object> — contextual and custom events of edge
 - targetPosition?: Position
 - sourcePosition?: Position
-- labelStyle?: CSSProperties — Label styles (CSSProperties)
 - sourceNode?: GraphNode<any, any, string>
 - targetNode?: GraphNode<any, any, string>
 - sourceHandleId?: string
@@ -15111,6 +15143,7 @@ Props:
 - markerEnd?: string
 - curvature?: number
 - interactionWidth?: number
+- labelStyle?: CSSProperties — Label styles (CSSProperties)
 - labelShowBg?: boolean = true — Show label bg
 - labelBgStyle?: CSSProperties — Label Bg styles (CSSProperties)
 - labelBgPadding?: [number, number] — Label Bg padding
