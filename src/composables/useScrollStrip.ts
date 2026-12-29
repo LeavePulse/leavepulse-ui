@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue"
 import { prefersReducedMotion } from "./easing"
+import { onFontsLoaded } from "./fontsLoaded"
 import { momentumDistance, wheelPixels } from "./gesture"
 import { isHTMLElement, nodeWindow } from "./realm"
 import { scrollToElement } from "./scroll"
@@ -216,6 +217,12 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
     if (!box || toValue(options.wheel) === false || e.ctrlKey || e.defaultPrevented) return
     if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) {
       letGo()
+      // WebKit does not scroll a row that lets the pointer through to what is under its padding.
+      if (nodeWindow(box).getComputedStyle(box).pointerEvents !== "none") return
+      const before = box.scrollLeft
+      stopEase()
+      box.scrollLeft += wheelPixels(e.deltaX, e.deltaMode, box.clientWidth)
+      if (box.scrollLeft !== before) e.preventDefault()
       return
     }
     const max = maxScroll(box)
@@ -277,7 +284,14 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
     (box, _, onCleanup) => {
       if (!box) return
       const win = nodeWindow(box)
-      const resize = new win.ResizeObserver(measure)
+      // The items can grow after the fonts said they were done, so their width is watched as well.
+      let content = box.scrollWidth
+      const resize = new win.ResizeObserver(() => {
+        measure()
+        if (box.scrollWidth === content) return
+        content = box.scrollWidth
+        if (kept) keep()
+      })
       const observeAll = () => {
         resize.disconnect()
         resize.observe(box)
@@ -290,7 +304,7 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
       observeAll()
       mutations.observe(box, { childList: true })
       let waiting = 0
-      const onFonts = () => {
+      const keep = () => {
         win.cancelAnimationFrame(waiting)
         // A frame later: the row's owner may set widths of its own from the new font first.
         waiting = win.requestAnimationFrame(() => {
@@ -298,8 +312,7 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
           if (kept) reveal(kept.item, { smooth: false, block: kept.block })
         })
       }
-      const { fonts } = win.document
-      fonts?.addEventListener("loadingdone", onFonts)
+      const stopFonts = onFontsLoaded(win, keep)
       box.addEventListener("scroll", measure, { passive: true })
       box.addEventListener("pointerdown", letGo, { passive: true })
       box.addEventListener("pointerenter", measure)
@@ -313,7 +326,7 @@ export function useScrollStrip(target: MaybeRefOrGetter<HTMLElement | null | und
         resize.disconnect()
         mutations.disconnect()
         win.cancelAnimationFrame(waiting)
-        fonts?.removeEventListener("loadingdone", onFonts)
+        stopFonts()
         box.removeEventListener("scroll", measure)
         box.removeEventListener("pointerdown", letGo)
         box.removeEventListener("pointerenter", measure)

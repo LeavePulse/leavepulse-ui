@@ -71,6 +71,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, w
 import { easingToken, durationToken, prefersReducedMotion } from "../composables/easing"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { resolveLink } from "./link"
+import { onFontsLoaded } from "../composables/fontsLoaded"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import { useMediaQuery, usePhoneLandscape } from "../composables/useMediaQuery"
 import { useScrollMemory } from "../composables/scrollMemory"
@@ -702,12 +703,11 @@ function measureCrumbs() {
   crumbFloor.value = Math.ceil(Math.min(need, header.clientWidth * 0.6))
 }
 useResizeObserver(headerEl, measureCrumbs)
-let crumbFonts: FontFaceSet | null = null
+let stopFonts = () => {}
 onMounted(() => {
-  crumbFonts = headerEl.value ? nodeWindow(headerEl.value).document.fonts ?? null : null
-  crumbFonts?.addEventListener("loadingdone", measureCrumbs)
+  if (headerEl.value) stopFonts = onFontsLoaded(nodeWindow(headerEl.value), measureCrumbs)
 })
-onBeforeUnmount(() => crumbFonts?.removeEventListener("loadingdone", measureCrumbs))
+onBeforeUnmount(() => stopFonts())
 watch(() => props.breadcrumbs?.map((c) => c.label).join("\u0000"), () => {
   if (typeof window !== "undefined") void nextTick(() => requestAnimationFrame(measureCrumbs))
 }, { immediate: true, flush: "post" })

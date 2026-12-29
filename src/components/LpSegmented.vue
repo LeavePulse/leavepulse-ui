@@ -48,6 +48,7 @@ import { Motion } from "motion-v"
 import { ToggleGroupItem, ToggleGroupRoot } from "reka-ui"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue"
 import { textGrowth } from "../composables/textGrowth"
+import { onFontsLoaded } from "../composables/fontsLoaded"
 import { useResizeObserver } from "../composables/useResizeObserver"
 import LpScrollStrip from "./LpScrollStrip.vue"
 import { useOwnField, mergeDescribedBy } from "../composables/useField"
@@ -387,16 +388,14 @@ function revealOn(smooth: boolean) {
 watch(() => props.modelValue, () => void nextTick(() => revealOn(true)))
 watch(() => [props.options.map((o) => `${o.value}|${o.label ?? ""}|${o.icon ?? ""}`).join(","), props.size], () => void nextTick(measureFloors))
 /* A web font that arrives after mount widens the labels the floors were measured from. */
-let fonts: FontFaceSet | null = null
-const onFonts = () => measureFloors()
+let stopFonts = () => {}
 onMounted(() => {
   measureFloors()
   requestAnimationFrame(() => revealOn(false))
   const row = strip.value?.scroller
-  fonts = row ? nodeWindow(row).document.fonts ?? null : null
-  fonts?.addEventListener("loadingdone", onFonts)
+  if (row) stopFonts = onFontsLoaded(nodeWindow(row), () => measureFloors())
 })
-onBeforeUnmount(() => fonts?.removeEventListener("loadingdone", onFonts))
+onBeforeUnmount(() => stopFonts())
 useResizeObserver(() => strip.value?.scroller, () => {
   measureFloors()
   revealOn(false)
