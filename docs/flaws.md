@@ -83,6 +83,13 @@ entry is deleted, not ticked: the commit says what changed.
   row offers its file. Fix: rows of the app's own beside the parts (a name, its
   `spans`, a note in place of the buttons) and `menu` items by the part.
 
+- **LpAppShell's selected menu item can stand under the fade.** At a height of
+  900 px the lower items of a long menu are cut by the fade above the footer,
+  and the page opened from one of them does not bring its item into the clear.
+
+- **No picker for days of the week.** LpSegmented `multiple` with seven days
+  runs past 390 px in languages with longer day names (Spanish, English).
+
 ## Ideas
 
 - **A list of backup codes.** After two-factor is turned on every app draws the

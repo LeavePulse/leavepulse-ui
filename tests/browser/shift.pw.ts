@@ -191,3 +191,32 @@ test("the shell's header actions keep their row; the eased box takes the layout 
   expect(tops.length).toBeGreaterThan(1)
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8)
 })
+
+for (const body of ["", "&fill"]) for (const way of ["shorter", "taller"]) {
+  test(`a window${body ? " its body fills" : ""} that gets ${way} arrives in its time @timing`, async ({ page }) => {
+    await page.goto(`/tests/browser/?scenario=shift-modal${body}`)
+    const panel = page.getByRole("dialog")
+    await expect(panel).toBeVisible()
+    await page.waitForTimeout(600)
+    const next = panel.getByRole("button", { name: "Next" })
+    if (way === "taller") {
+      await next.click()
+      await page.waitForTimeout(1500)
+    }
+    const path = await panel.evaluate(async (node) => {
+      const heights = [{ at: 0, height: (node as HTMLElement).offsetHeight }]
+      ;[...node.querySelectorAll("button")].find((b) => b.textContent === "Next")!.click()
+      const start = performance.now()
+      while (performance.now() - start < 1600) {
+        await new Promise(requestAnimationFrame)
+        heights.push({ at: performance.now() - start, height: (node as HTMLElement).offsetHeight })
+      }
+      return heights
+    })
+    const from = path[0].height
+    const to = path.at(-1)!.height
+    expect(Math.abs(to - from)).toBeGreaterThan(100)
+    const arrived = path.find((step) => Math.abs(step.height - to) <= 2)!
+    expect(arrived.at).toBeLessThan(600)
+  })
+}

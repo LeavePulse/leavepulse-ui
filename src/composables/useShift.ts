@@ -169,6 +169,8 @@ export function useShift(
   let waited = false
   /** When the in-flight tween started, to tell a duplicate from a follow-up. */
   let tweenStart = 0
+  /** The move in flight, both ends, so a retune that finds the same end can carry it on. */
+  let move: { fromHeight: number; fromWidth: number; toHeight: number; toWidth: number; movesHeight: boolean; movesWidth: boolean } | undefined
   /**
    * Scrolling lists inside the box, found through their scroll events.
    * Measuring lifts the height cap, and for that one reflow a scrolling list
@@ -220,6 +222,23 @@ export function useShift(
     })
   }
 
+  function sizeTransitions(node: HTMLElement): CSSTransition[] {
+    if (typeof node.getAnimations !== "function") return []
+    return node.getAnimations().filter((a): a is CSSTransition => {
+      const property = (a as CSSTransition).transitionProperty
+      return property === "height" || property === "width"
+    })
+  }
+
+  /** Writes the old size, lays out, writes the new one: a transition needs both ends. */
+  function pin(node: HTMLElement, m: NonNullable<typeof move>) {
+    if (m.movesHeight) node.style.height = `${m.fromHeight}px`
+    if (m.movesWidth) node.style.width = `${m.fromWidth}px`
+    void node.offsetHeight
+    if (m.movesHeight) node.style.height = `${m.toHeight}px`
+    if (m.movesWidth) node.style.width = `${m.toWidth}px`
+  }
+
   /*
    * The size is driven imperatively rather than through a style binding. By the
    * time replacement content is in the DOM the box has already reflowed to its
@@ -247,11 +266,14 @@ export function useShift(
      *   tween instead: start from where the box is painted right now and ease
      *   on to the new figure.
      */
+    let played: number | undefined
     if (inFlight) {
       // Content past the size being eased to is new, however soon it came: a
       // section that drew itself a frame after it was mounted was dropped here,
       // and the box went on to the size it had without it.
       if (performance.now() - tweenStart < RETARGET_AFTER_MS && !outgrown(node)) return
+      const time = sizeTransitions(node)[0]?.currentTime
+      if (typeof time === "number") played = time
       const live = node.getBoundingClientRect()
       lastHeight = Math.round(live.height)
       lastWidth = Math.round(live.width)
@@ -303,6 +325,22 @@ export function useShift(
       }, RETARGET_AFTER_MS)
       return
     }
+    /*
+     * The end has not moved, so this is still the same move: a body that fills
+     * its panel is resized by the tween itself and reports every frame of it.
+     * Starting over each time begins the curve's slow start again, and the box
+     * crept two pixels a frame without arriving. Measuring has dropped the
+     * transition, so it is put back with both its ends and taken to the moment
+     * it had reached.
+     */
+    if (inFlight && move && played !== undefined && Math.abs(toHeight - move.toHeight) <= SUBPIXEL && Math.abs(toWidth - move.toWidth) <= SUBPIXEL) {
+      pin(node, move)
+      for (const transition of sizeTransitions(node)) transition.currentTime = played
+      restoreScroll(tops)
+      lastHeight = move.toHeight
+      lastWidth = move.toWidth
+      return
+    }
     restoreScroll(tops)
     lastHeight = toHeight
     lastWidth = toWidth
@@ -334,14 +372,11 @@ export function useShift(
     const time = toValue(options.duration) ?? shiftTime(way)
     const wait = prefersReducedMotion(nodeWindow(node)) ? 0 : paced(time)
 
-    if (movesHeight) node.style.height = `${fromHeight}px`
-    if (movesWidth) node.style.width = `${fromWidth}px`
     // The transition utilities carry the token's time; only another one is written over them.
     node.style.transitionDuration = time === TWEEN_MS ? "" : `${wait}ms`
     node.style.transitionTimingFunction = way > SHORT_WAY ? LONG_CURVE : ""
-    void node.offsetHeight
-    if (movesHeight) node.style.height = `${toHeight}px`
-    if (movesWidth) node.style.width = `${toWidth}px`
+    move = { fromHeight, fromWidth, toHeight, toWidth, movesHeight, movesWidth }
+    pin(node, move)
     restoreScroll(tops)
 
     inFlight = true
@@ -350,6 +385,7 @@ export function useShift(
     clearTimeout(settleTimer)
     settleTimer = setTimeout(() => {
       inFlight = false
+      move = undefined
       resizing.value = false
       // Released once the box has arrived. A size left pinned in pixels stops
       // being a starting point and becomes a cap: content that grows afterwards
@@ -396,6 +432,7 @@ export function useShift(
     lastWidth = 0
     laidOut = false
     inFlight = false
+    move = undefined
   }
 
   // Keyed off the element AND the gate: a portalled box remounts on every open,

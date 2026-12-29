@@ -62,6 +62,8 @@ const props = withDefaults(
   { variant: "list", orientation: "vertical", ui: undefined },
 )
 const model = defineModel<string[]>({ default: () => [] })
+// A form that has not loaded yet holds null or nothing: that is no box ticked, not a crash.
+const picked = computed<string[]>(() => model.value ?? [])
 
 const { field, wrapper, ownAttrs } = useOwnField(() => ({ error: props.error, invalid: props.invalid, disabled: props.disabled }))
 // The boxes are the group's, not each a control of the LpFormField around it.
@@ -73,13 +75,13 @@ const menu = computed<ContextMenuItemDef[]>(() =>
   props.disabled
     ? []
     : [
-        { label: labels.value.selectAll, icon: "lucide:check-check", disabled: pickable.value.every((v) => model.value.includes(v)), onSelect: () => (model.value = props.options.map((o) => o.value).filter((v) => pickable.value.includes(v) || model.value.includes(v))) },
-        { label: labels.value.clear, icon: "lucide:x", disabled: !model.value.length, onSelect: () => (model.value = props.options.filter((o) => o.disabled && model.value.includes(o.value)).map((o) => o.value)) },
+        { label: labels.value.selectAll, icon: "lucide:check-check", disabled: pickable.value.every((v) => picked.value.includes(v)), onSelect: () => (model.value = props.options.map((o) => o.value).filter((v) => pickable.value.includes(v) || picked.value.includes(v))) },
+        { label: labels.value.clear, icon: "lucide:x", disabled: !picked.value.length, onSelect: () => (model.value = props.options.filter((o) => o.disabled && picked.value.includes(o.value)).map((o) => o.value)) },
       ],
 )
 
 function toggle(value: string, on: boolean) {
-  const set = new Set(model.value)
+  const set = new Set(picked.value)
   if (on) set.add(value)
   else set.delete(value)
   model.value = props.options.map((o) => o.value).filter((v) => set.has(v))
@@ -122,7 +124,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root, ()
       <LpCheckbox
         v-for="(opt, i) in options"
         :key="opt.value"
-        :model-value="model.includes(opt.value)"
+        :model-value="picked.includes(opt.value)"
         :disabled="opt.disabled || field.disabled"
         :description="opt.description"
         :ui="variant === 'cards' ? { control: FIRST_LINE.control } : undefined"
