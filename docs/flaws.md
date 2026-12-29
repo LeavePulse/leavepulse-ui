@@ -152,3 +152,8 @@ entry is deleted, not ticked: the commit says what changed.
   on a phone a row of Esc, Tab, Ctrl and arrows above the keyboard and no
   autocorrect; connecting, lost, retry and read-only; output reachable for a
   screen reader. Look at an existing engine before writing one.
+- **`LpSecretField` cannot fetch its value when it is revealed.** It needs the
+  secret up front, so a page that asks the server for a password only on
+  request has to put its own button into the `actions` slot. Wanted: an async
+  source called on reveal and on copy, with the waiting and failed states and
+  a way to forget the value when it is hidden again.
