@@ -8931,7 +8931,7 @@
     "name": "ui",
     "type": "Partial<Record<FormFieldPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the field's parts: root, label, control, hint, error."
+    "description": "Classes for the field's parts: root, label, control, message (the box the hint or the error eases in), hint, error."
    }
   ],
   "events": [],
@@ -8963,6 +8963,7 @@
     "root",
     "label",
     "control",
+    "message",
     "hint",
     "error"
    ]

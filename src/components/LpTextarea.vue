@@ -33,7 +33,7 @@ export type TextareaLabels = {
 import { nodeWindow } from "../composables/realm"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { computed, nextTick, onMounted, ref, useAttrs, useId, watch } from "vue"
-import { wrapsItself, useField, fieldWrapperBinds, useFieldControl, mergeDescribedBy } from "../composables/useField"
+import { useWrapped, useField, fieldWrapperBinds, useFieldControl, mergeDescribedBy } from "../composables/useField"
 import { useGivenClass } from "../composables/classMarks"
 import { mergeClass } from "../composables/useMergedClass"
 import FieldWrapper from "./FieldWrapper.vue"
@@ -180,7 +180,7 @@ defineSlots<{
 const files = defineModel<File[]>("files", { default: () => [] })
 
 const outerFieldOf = useField()
-const hasField = computed(() => wrapsItself(props, outerFieldOf))
+const { wrapped: hasField, kept: keepsField } = useWrapped(() => props, outerFieldOf)
 // `inline`: the files in the text itself, drawn by an editor field (TextareaInline).
 const inline = computed(() => !!props.attachments && props.attachmentsPlace === "inline")
 
@@ -371,7 +371,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
 
 <template>
   <FieldWrapper
-    v-bind="fieldWrapperBinds(hasField, field, $props, attrs)"
+    v-bind="fieldWrapperBinds(hasField, field, $props, attrs, keepsField)"
   >
     <textarea
       v-if="!attachments"

@@ -5,7 +5,7 @@
 export default { inheritAttrs: false }
 
 /** The field's parts, for its `ui` prop, `lpConfig({ ui: { formField } })` and `[data-part]` CSS. */
-export type FormFieldPart = "root" | "label" | "control" | "hint" | "error"
+export type FormFieldPart = "root" | "label" | "control" | "message" | "hint" | "error"
 </script>
 
 <script setup lang="ts">
@@ -43,7 +43,7 @@ const props = withDefaults(
      * column's width is `--lp-field-label` (12rem).
      */
     layout?: "stacked" | "horizontal"
-    /** Classes for the field's parts: root, label, control, hint, error. */
+    /** Classes for the field's parts: root, label, control, message (the box the hint or the error eases in), hint, error. */
     ui?: UiOverrides<FormFieldPart>
   }>(),
   { layout: "stacked" },
@@ -92,6 +92,7 @@ const ui = useUi<FormFieldPart>(
     // Beside the control, the label lines up with the control's text, not its top edge.
     label: ["text-sm font-medium text-ink", horizontal.value ? "sm:pt-2" : ""].join(" "),
     control: "relative",
+    message: "",
     hint: "pt-1.5 text-xs text-muted transition-opacity duration-fast",
     error: "pt-1.5 text-xs text-danger transition-opacity duration-fast",
   }),
@@ -159,7 +160,7 @@ function focusControl() {
          applies to the wrapper whether or not it holds a message, which would
          leave every message-less field a row taller than before — and would be
          a step the easing could not cover, since it exists even at height 0. -->
-    <LpShift axis="height">
+    <LpShift axis="height" :class="ui.message" data-part="message">
       <p
         v-if="error"
         :id="messageId"

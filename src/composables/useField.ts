@@ -1,4 +1,4 @@
-import { computed, inject, onScopeDispose, provide, useAttrs, useId, type ComputedRef, type InjectionKey } from "vue"
+import { computed, getCurrentInstance, inject, onScopeDispose, provide, useAttrs, useId, type ComputedRef, type InjectionKey } from "vue"
 import type { FieldNoticeOptions } from "./useFieldNotice"
 import { isElement } from "./useView"
 
@@ -171,9 +171,10 @@ export function fieldWrapperBinds(
   field: { id?: string },
   props: { label?: string; hint?: string; error?: string; required?: boolean },
   attrs: Record<string, unknown>,
+  kept = false,
 ) {
   const { label, hint, error, required } = props
-  return { wrapped, id: field.id, label, hint, error, required, class: attrs.class, style: attrs.style }
+  return { wrapped, kept, id: field.id, label, hint, error, required, class: attrs.class, style: attrs.style }
 }
 
 /**
@@ -192,6 +193,28 @@ export function wrapsItself(
 }
 
 /**
+ * `wrapsItself` for a control as it lives. An error alone comes and goes while
+ * the person types, and swapping the wrapper around the control for each one
+ * made the control anew: it lost the focus, and the message cut in. A control
+ * that was given `error`, set or not, therefore keeps one LpFormField from the
+ * start (`kept`), without a box of its own until there is something to draw,
+ * and with one from then on. Call from setup.
+ */
+export function useWrapped(
+  own: () => { label?: string; hint?: string; error?: string },
+  outer: ComputedRef<FieldContext> | null,
+): { wrapped: ComputedRef<boolean>; kept: boolean } {
+  const kept = !outer && "error" in (getCurrentInstance()?.vnode.props ?? {})
+  let drawn = false
+  const wrapped = computed(() => {
+    const now = wrapsItself(own(), outer)
+    if (now && kept) drawn = true
+    return now || drawn
+  })
+  return { wrapped, kept }
+}
+
+/**
  * A control that takes `label`, `hint` and `error` the way LpInput does: given
  * any of them it wraps itself in LpFormField (FieldWrapper, bound to
  * `wrapper`), an error marks it invalid, and the consumer's class and style lay
@@ -206,7 +229,7 @@ export function useOwnField(
 ) {
   const attrs = useAttrs()
   const outer = useField()
-  const wrapped = computed(() => wrapsItself(state(), outer))
+  const { wrapped, kept } = useWrapped(state, outer)
   const field = useFieldControl(() => {
     const own = state()
     return {
@@ -219,7 +242,7 @@ export function useOwnField(
       disabled: own.disabled,
     }
   })
-  const wrapper = computed(() => fieldWrapperBinds(wrapped.value, field.value, state(), attrs))
+  const wrapper = computed(() => fieldWrapperBinds(wrapped.value, field.value, state(), attrs, kept))
   /* The attributes for the control itself: all of them, less the class and style the wrapper takes. */
   const controlAttrs = computed(() => {
     if (!wrapped.value) return attrs

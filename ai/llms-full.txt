@@ -4444,11 +4444,11 @@ Props:
 - invalid?: boolean
 - disabled?: boolean
 - layout?: "horizontal" | "stacked" = "stacked" — `stacked`: the label above the control (the default). `horizontal`: the label in a column beside it, the settings-page form, from `sm` up; the column's width is `--lp-field-label` (12rem).
-- ui?: Partial<Record<FormFieldPart, string>> — Classes for the field's parts: root, label, control, hint, error.
+- ui?: Partial<Record<FormFieldPart, string>> — Classes for the field's parts: root, label, control, message (the box the hint or the error eases in), hint, error.
 
 Slots: #label; #label-end; #default { id: string; describedBy: string | undefined; }; #error { error: string; }; #hint
 
-Parts (`ui` prop, lpConfig({ ui: { formField } }), [data-part]): root, label, control, hint, error
+Parts (`ui` prop, lpConfig({ ui: { formField } }), [data-part]): root, label, control, message, hint, error
 
 Example (FormField):
 ```vue

@@ -15,7 +15,7 @@ import { CONTROL_SIZE } from "./controlSize"
 import { usePaletteControl, type PaletteControlOptions } from "../composables/usePaletteCommands"
 import { tv, type VariantProps } from "tailwind-variants"
 import { computed, ref, useAttrs, useId, useSlots } from "vue"
-import { fieldWrapperBinds, isAttrOn, mergeDescribedBy, useField, useFieldControl, wrapsItself } from "../composables/useField"
+import { fieldWrapperBinds, isAttrOn, mergeDescribedBy, useField, useFieldControl, useWrapped } from "../composables/useField"
 import { useLabels } from "../composables/useLpConfig"
 import { useInputFilter } from "../composables/useInputFilter"
 import { DEFAULT_MASK_TOKENS, useInputMask, type MaskSpec, type MaskTokens } from "../composables/useInputMask"
@@ -202,7 +202,7 @@ const givenClass = useGivenClass()
 const hasLeading = computed(() => !!slots.leading || !!props.icon)
 const hasTrailing = computed(() => !!slots.trailing || showClear.value)
 const outerFieldOf = useField()
-const hasField = computed(() => wrapsItself(props, outerFieldOf))
+const { wrapped: hasField, kept: keepsField } = useWrapped(() => props, outerFieldOf)
 const field = useFieldControl(() => ({
   wrapped: hasField.value,
   hasMessage: !!props.error || !!props.hint,
@@ -279,7 +279,7 @@ usePaletteControl({ label: () => props.label, disabled: () => field.value.disabl
 
 <template>
   <FieldWrapper
-    v-bind="fieldWrapperBinds(hasField, field, $props, attrs)"
+    v-bind="fieldWrapperBinds(hasField, field, $props, attrs, keepsField)"
   >
     <!-- The menu on the whole shell, so a right-click on its icon or padding opens it too. -->
     <div

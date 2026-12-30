@@ -45,7 +45,7 @@ import {
   TagsInputRoot,
 } from "reka-ui"
 import { computed, nextTick, ref, useAttrs, useId, watch } from "vue"
-import { wrapsItself, fieldWrapperBinds, fieldMessageId, useField, useFieldControl, mergeDescribedBy } from "../composables/useField"
+import { useWrapped, fieldWrapperBinds, fieldMessageId, useField, useFieldControl, mergeDescribedBy } from "../composables/useField"
 import { prefersReducedMotion } from "../composables/easing"
 import { useFieldNotice, type FieldNoticeOptions } from "../composables/useFieldNotice"
 import { useShift } from "../composables/useShift"
@@ -168,7 +168,7 @@ const text = useLabels<TagsInputLabels>(
 const attrs = useAttrs()
 const givenClass = useGivenClass()
 const outerFieldOf = useField()
-const hasField = computed(() => wrapsItself(props, outerFieldOf))
+const { wrapped: hasField, kept: keepsField } = useWrapped(() => props, outerFieldOf)
 /*
  * Notes go to the field that frames the control, which fades its own hint out
  * under them: this component's own LpFormField when it has a label or hint,
@@ -554,7 +554,7 @@ const ui = useUi<TagsInputPart>(
 
 <template>
   <FieldWrapper
-    v-bind="fieldWrapperBinds(hasField, field, $props, attrs)"
+    v-bind="fieldWrapperBinds(hasField, field, $props, attrs, keepsField)"
     :ref="bindField"
   >
     <LpContextMenu :items="menuList" :title="menuTitle" :touch="false" no-hint>
