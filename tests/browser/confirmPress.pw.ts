@@ -51,6 +51,51 @@ test.describe("confirm=hold", () => {
     await expect(log(page)).toHaveText("")
   })
 
+  test("a short press says to hold where the eye is, a hold takes the words away", async ({ page }) => {
+    const button = page.getByRole("button", { name: "Remove" })
+    const tip = page.locator("[data-lp-hold-tip]")
+    await expect(tip).toHaveCount(0)
+    await button.click()
+    await expect(tip).toHaveText("Press and hold to confirm")
+    await expect(tip).toBeVisible()
+    const near = await Promise.all([tip.boundingBox(), button.boundingBox()])
+    expect(near[0]!.x).toBeGreaterThanOrEqual(0)
+    expect(Math.min(Math.abs(near[0]!.y + near[0]!.height - near[1]!.y), Math.abs(near[0]!.y - near[1]!.y - near[1]!.height))).toBeLessThan(14)
+    await page.mouse.down()
+    await expect(tip).toHaveCount(0)
+    await expect(log(page)).toHaveText("hold", { timeout: 2000 })
+    await page.mouse.up()
+  })
+
+  test("in a dialog the words stand over it, and the dialog stays", async ({ page }) => {
+    await page.getByRole("button", { name: "Hold in a dialog" }).click()
+    await page.getByRole("button", { name: "Erase", exact: true }).click()
+    const tip = page.locator("[data-lp-hold-tip]")
+    await expect(tip).toBeVisible()
+    const above = await tip.evaluate((el) => {
+      const z = (node: Element | null) => { let top = 0; for (; node; node = node.parentElement) top = Math.max(top, Number(getComputedStyle(node).zIndex) || 0); return top }
+      return z(el) > z(document.querySelector('[role="alertdialog"], [role="dialog"]'))
+    })
+    expect(above).toBe(true)
+    await expect(page.getByText("They cannot be brought back.")).toBeVisible()
+    await expect(log(page)).toHaveText("")
+  })
+
+  test("a press elsewhere takes the words away", async ({ page }) => {
+    await page.getByRole("button", { name: "Remove" }).click()
+    await expect(page.locator("[data-lp-hold-tip]")).toBeVisible()
+    await page.mouse.click(600, 20)
+    await expect(page.locator("[data-lp-hold-tip]")).toHaveCount(0, { timeout: 1200 })
+  })
+
+  test("the words go on their own", async ({ page }) => {
+    await page.getByRole("button", { name: "Remove" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(page.locator("[data-lp-hold-tip]")).toBeVisible()
+    await expect(page.locator("[data-lp-hold-tip]")).toHaveCount(0, { timeout: 5000 })
+    await expect(log(page)).toHaveText("")
+  })
+
   test("holding the pointer for holdMs goes through once", async ({ page }) => {
     const button = page.getByRole("button", { name: "Remove" })
     await button.hover()

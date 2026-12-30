@@ -27,7 +27,7 @@ import { isElement, isHTMLElement, usePortalTarget } from "../composables/useVie
 import { useOptionalPaletteAction } from "../composables/paletteAction"
 import type { PaletteControlOptions } from "../composables/usePaletteCommands"
 import { tv, type VariantProps } from "tailwind-variants"
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, useSlots, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, useSlots, watch, mergeProps, type Component, type ComponentPublicInstance } from "vue"
 import { HINT_SIGNALS, noteHotkeyTarget, reportHintUse } from "../composables/hintSignals"
 import { appleModifierLabel, parseCombo, useAppleKeyboard, useHotkeys } from "../composables/useHotkeys"
 import { useLabels, useLinkComponent, useLpConfig } from "../composables/useLpConfig"
@@ -241,7 +241,7 @@ const props = withDefaults(
      * would make heavy. `again`: the first press turns the label into
      * "Confirm?" (an icon-only button's icon into a tick) and the second within `confirmTimeout` goes through. `hold`:
      * the press is held for `holdMs` while a fill crosses the button (Space or
-     * Enter held work too); a plain click nudges and says to hold, and the
+     * Enter held work too); a plain click nudges and says to hold in a small bubble over the button, and the
      * `hotkey` confirms the `again` way. Only the confirmed press reaches
      * `@click`, `action`, a link or a form submit.
      */
@@ -469,11 +469,23 @@ const mounted = ref(false)
 const portalTo = usePortalTarget()
 onMounted(() => (mounted.value = true))
 const confirmHint = ref("")
+const HoldTip = defineAsyncComponent(() => import("./HoldTip.vue"))
+const HOLD_TIP_MS = 2600
+const tipWanted = ref(false)
+const tipOpen = ref(false)
+let tipTimer = 0
 watch(armed, (on) => (confirmHint.value = on ? [props.confirmLabel, labels.value.confirmAgain].filter(Boolean).join(". ") : ""))
 watch(confirmPress.nudged, () => {
   confirmHint.value = ""
   requestAnimationFrame(() => (confirmHint.value = labels.value.confirmHold))
+  if (props.confirm !== "hold") return
+  // Seen as well as heard: the title needs a hover, which a finger does not have.
+  tipWanted.value = tipOpen.value = true
+  window.clearTimeout(tipTimer)
+  tipTimer = window.setTimeout(() => (tipOpen.value = false), HOLD_TIP_MS)
 })
+watch(confirmState, (state) => state !== "idle" && (tipOpen.value = false))
+onBeforeUnmount(() => window.clearTimeout(tipTimer))
 const holdFill = computed(() => {
   const state = confirmState.value
   const filling = state === "holding" || state === "done"
@@ -597,6 +609,7 @@ useOptionalPaletteAction({ label: () => typeof attrs["aria-label"] === "string" 
     <Teleport v-if="confirm && mounted" :to="portalTo">
       <LpLiveRegion :text="confirmHint" />
     </Teleport>
+    <HoldTip v-if="tipWanted" :open="tipOpen" :anchor="rootEl" :text="labels.confirmHold" @close="tipOpen = false" />
     <span
       v-if="busy"
       class="pointer-events-none absolute inset-0 flex items-center justify-center animate-[fade-in_var(--duration-fast)_var(--ease-emphasized)] motion-reduce:animate-none"

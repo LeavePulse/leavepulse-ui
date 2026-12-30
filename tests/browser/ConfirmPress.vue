@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpButton, LpConfirmHost, LpSlideConfirm, confirm } from "../../src"
+import { LpButton, LpConfirmDialog, LpConfirmHost, LpSlideConfirm, confirm } from "../../src"
 
 const log = ref<string[]>([])
+const erase = ref(false)
 const fails = new URLSearchParams(location.search).has("fail")
 const wipe = () =>
   new Promise((resolve, reject) => setTimeout(() => (fails ? reject(new Error("no")) : resolve("ok")), 150))
@@ -22,6 +23,8 @@ const destroy = async () => {
       </LpSlideConfirm>
     </div>
     <LpButton variant="danger" @click="destroy">Destroy database</LpButton>
+    <LpButton variant="outline" @click="erase = true">Hold in a dialog</LpButton>
+    <LpConfirmDialog v-model:open="erase" title="Erase the backups?" description="They cannot be brought back." danger hold confirm-label="Erase" @confirm="log.push('erased')" />
     <LpConfirmHost />
     <p data-testid="log">{{ log.join(",") }}</p>
   </div>
