@@ -480,7 +480,7 @@ const ui = useUi<DrawerPart>(
     title: "text-base font-semibold text-ink",
     description: "text-sm text-muted",
     actions: "flex shrink-0 flex-wrap items-center justify-end gap-2",
-    close: "group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    close: "group relative flex shrink-0 items-center rounded-inner p-1 any-pointer-coarse:after:absolute any-pointer-coarse:after:-inset-[9px] any-pointer-coarse:after:content-[''] text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
     body: `min-w-0 ${padClass.value}`,
     footer: "flex justify-end gap-2 px-5 pb-5 pt-4",
   }),

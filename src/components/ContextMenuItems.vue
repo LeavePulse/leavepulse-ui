@@ -183,7 +183,7 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
       ]"
       data-part="item"
       :disabled="item.disabled || !!item.disabledReason"
-      :aria-describedby="item.disabledReason ? `${uid}-why-${i}` : undefined"
+      :aria-describedby="item.disabledReason || item.description ? `${uid}-why-${i}` : undefined"
       @select="item.onSelect?.()"
     >
       <!-- #item draws a plain row's content; the row (its role, keys, select) stays the menu's. -->
@@ -196,10 +196,14 @@ const SWATCH = `size-[15px] shrink-0 rounded-full ring-1 ring-inset ring-ink/20 
         </span>
         <span :id="`${uid}-why-${i}`" class="text-xs text-muted" :class="item.icon && 'ps-[23px]'" data-part="reason">{{ item.disabledReason }}</span>
       </span>
-      <span v-else class="flex items-center gap-2">
+      <span v-else class="flex min-w-0 items-center gap-2">
         <span v-if="item.swatch" :class="SWATCH" :style="{ background: item.swatch }" />
         <LpIcon v-else-if="item.icon" :name="item.icon" :size="15" :class="ICON" />
-        <span :style="item.labelStyle">{{ item.label }}</span>
+        <span v-if="item.description" class="flex min-w-0 flex-col">
+          <span :style="item.labelStyle">{{ item.label }}</span>
+          <span :id="`${uid}-why-${i}`" class="text-xs text-muted" data-part="description">{{ item.description }}</span>
+        </span>
+        <span v-else :style="item.labelStyle">{{ item.label }}</span>
       </span>
       <MenuShortcut v-if="item.shortcut" :combo="item.shortcut" />
       </slot>

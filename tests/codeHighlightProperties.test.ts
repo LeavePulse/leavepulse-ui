@@ -1,12 +1,14 @@
 import { expect, test } from "bun:test"
 import { tokenizeLine, tokenizeLines, tokenizeProperties, type Token } from "../src/components/codeHighlight"
 
-const COMMENT = "text-muted italic"
-const KEY = "text-muted-strong"
-const VALUE = "text-action"
-const PUNCT = "text-muted"
-const ESCAPE = "text-brand"
-const NUMBER = "text-accent"
+const colour = (kind: string, fallback: string) => `text-[color:var(--lp-code-${kind},var(--color-${fallback}))]`
+const COMMENT = `${colour("comment", "muted")} italic`
+const KEY = colour("property", "muted-strong")
+const VALUE = colour("string", "action")
+const PUNCT = colour("punct", "muted")
+const ESCAPE = colour("keyword", "brand")
+const NUMBER = colour("number", "accent")
+const FLAG = colour("boolean", "accent")
 
 const pairs = (tokens: Token[]) => tokens.map((t) => [t.text, t.cls])
 const one = (line: string) => pairs(tokenizeProperties([line])[0]!)
@@ -25,7 +27,7 @@ test("key=value, key: value and key value", () => {
 })
 
 test("a value that is all a flag or a number takes that colour", () => {
-  expect(one("online-mode=true")).toEqual([["online-mode", KEY], ["=", PUNCT], ["true", NUMBER]])
+  expect(one("online-mode=true")).toEqual([["online-mode", KEY], ["=", PUNCT], ["true", FLAG]])
   expect(one("server-port=25565")).toEqual([["server-port", KEY], ["=", PUNCT], ["25565", NUMBER]])
   expect(one("motd=true story")).toEqual([["motd", KEY], ["=", PUNCT], ["true story", VALUE]])
 })

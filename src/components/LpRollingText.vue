@@ -227,6 +227,14 @@ const style = computed(() => ({
   transition-delay: var(--lp-roll-delay, 0ms);
 }
 
+/*
+ * One character or a piece between two: while the column's width follows it, a
+ * tight place cut it to "…", and a figure read "3…%" halfway through a change.
+ */
+.lp-roll__item--pre {
+  text-overflow: clip;
+}
+
 /* The outgoing copy leaves the flow so the incoming one keeps the baseline. */
 .lp-roll-up-leave-active,
 .lp-roll-down-leave-active,

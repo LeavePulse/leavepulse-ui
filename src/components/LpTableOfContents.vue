@@ -74,10 +74,16 @@ const props = withDefaults(
      * browser's own menu. Words: scope "menu".
      */
     menu?: boolean
+    /**
+     * A click writes the section into the address (`#id`), so the page can be
+     * shared or reloaded at it. False leaves the address alone: for an app
+     * whose router lives in the hash, or a rail inside a dialog.
+     */
+    hash?: boolean
     /** The app's own items, below the section's: a list, or a function of the section. */
     menuItems?: MenuExtras<TocLink>
   }>(),
-  { offset: 96, hoverFollow: true, menu: true },
+  { offset: 96, hoverFollow: true, menu: true, hash: true },
 )
 
 /* Loaded on the first right-click; the section is the link carrying the click. */
@@ -253,7 +259,7 @@ function onClick(id: string, ev: MouseEvent) {
   scrollToElement(el, { block: "start", behavior: "smooth", margin: scrollMarginTop(el) })
   // Keep the router's own state: replacing it with null broke scroll
   // restoration and back/forward bookkeeping in vue-router apps.
-  history.replaceState(history.state, "", `#${id}`)
+  if (props.hash) history.replaceState(history.state, "", `#${id}`)
 }
 
 onMounted(setup)

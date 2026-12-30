@@ -61,16 +61,18 @@ export interface Token {
   cls: string
 }
 
-// Token colours (kit semantic tokens). Kept muted so code reads calmly.
+// Token colours. Each has a variable of its own (`--lp-code-string`, …), so an
+// app whose `action` means "running" can keep that green out of its files;
+// unset, the theme's semantic colours are used, muted so code reads calmly.
 const C = {
-  comment: "text-muted italic",
-  string: "text-action",
-  number: "text-accent",
-  keyword: "text-brand",
-  boolean: "text-accent",
-  property: "text-muted-strong",
-  func: "text-brand",
-  punct: "text-muted",
+  comment: "text-[color:var(--lp-code-comment,var(--color-muted))] italic",
+  string: "text-[color:var(--lp-code-string,var(--color-action))]",
+  number: "text-[color:var(--lp-code-number,var(--color-accent))]",
+  keyword: "text-[color:var(--lp-code-keyword,var(--color-brand))]",
+  boolean: "text-[color:var(--lp-code-boolean,var(--color-accent))]",
+  property: "text-[color:var(--lp-code-property,var(--color-muted-strong))]",
+  func: "text-[color:var(--lp-code-func,var(--color-brand))]",
+  punct: "text-[color:var(--lp-code-punct,var(--color-muted))]",
 }
 
 const KEYWORDS = new Set([

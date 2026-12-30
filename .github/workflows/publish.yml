@@ -61,25 +61,22 @@ jobs:
         run: |
           deadline=$(( $(date +%s) + 3600 ))
           while :; do
-            run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci --commit "$GITHUB_SHA" --json status,conclusion --jq 'first // empty')"
-            if [ -z "$run" ]; then
+            # One commit may be pushed to two branches and tested twice: any
+            # run that passed is enough, and only all of them failing stops it.
+            states="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci --commit "$GITHUB_SHA" --json status,conclusion --jq '.[] | if .status == "completed" then .conclusion else "pending" end')"
+            if [ -z "$states" ]; then
               if [ "$(date +%s)" -gt $(( deadline - 3300 )) ]; then
                 echo "skip=false" >> "$GITHUB_OUTPUT"
                 echo "No ci run for ${GITHUB_SHA}: full test run here." >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               fi
-            else
-              status="$(jq -r .status <<<"$run")"
-              conclusion="$(jq -r .conclusion <<<"$run")"
-              if [ "$status" = "completed" ]; then
-                if [ "$conclusion" = "success" ]; then
-                  echo "skip=true" >> "$GITHUB_OUTPUT"
-                  echo "Tests skipped: ci passed on ${GITHUB_SHA}." >> "$GITHUB_STEP_SUMMARY"
-                  exit 0
-                fi
-                echo "ci on ${GITHUB_SHA} ended with ${conclusion}: not publishing." >&2
-                exit 1
-              fi
+            elif grep -qx success <<<"$states"; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Tests skipped: ci passed on ${GITHUB_SHA}." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            elif ! grep -qx pending <<<"$states"; then
+              echo "ci on ${GITHUB_SHA} ended with ${states//$'\n'/, }: not publishing." >&2
+              exit 1
             fi
             if [ "$(date +%s)" -gt "$deadline" ]; then
               echo "ci on ${GITHUB_SHA} did not finish within an hour." >&2

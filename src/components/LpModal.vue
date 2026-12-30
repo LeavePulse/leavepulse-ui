@@ -337,7 +337,7 @@ const ui = useUi<ModalPart>(
     title: "text-base font-semibold text-ink",
     description: "text-sm text-muted",
     actions: "flex shrink-0 flex-wrap items-center justify-end gap-2",
-    close: "group flex shrink-0 items-center rounded-inner p-1 text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+    close: "group relative flex shrink-0 items-center rounded-inner p-1 any-pointer-coarse:after:absolute any-pointer-coarse:after:-inset-[9px] any-pointer-coarse:after:content-[''] text-muted outline-none transition-colors duration-[var(--duration-fast)] hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
     body: `text-sm text-ink/90 ${bodyPad.value}`,
     footer: "flex shrink-0 justify-end gap-2 p-5 pt-4",
     aside: "flex min-h-0 shrink-0 flex-col",

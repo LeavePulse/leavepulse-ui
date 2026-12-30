@@ -81,6 +81,17 @@ entry is deleted, not ticked: the commit says what changed.
 
 - **No picker for days of the week.** LpSegmented `multiple` with seven days
   runs past 390 px in languages with longer day names (Spanish, English).
+- **LpSwitch has one size.** A calm page with 44 px rows and 18 px text (a
+  mockup of a hosting panel) had to scale it by hand; it wants an `lg`, as
+  LpButton and LpSegmented have.
+- **LpSegmented cannot show a colour on an option.** Picking an object's colour
+  among a few needs a swatch, as a menu item's `swatch`.
+- **No helper turns one colour into a readable pair.** An app that gives every
+  object its colour (a server, a branch) needs a fill and an ink for light and
+  for dark, both at 4.5:1; each app mixes its own. The theme editor already
+  measures contrast, so the function belongs next to it.
+- **LpCommandPalette rows cannot carry a colour sample**, and its built-in
+  sections cannot be switched off one by one.
 
 ## Ideas
 

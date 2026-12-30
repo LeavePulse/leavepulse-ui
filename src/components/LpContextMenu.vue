@@ -35,6 +35,12 @@ export interface ContextMenuItemDef {
   danger?: boolean
   disabled?: boolean
   /**
+   * A quieter second line under the label: a server's state, a plan's price,
+   * what the action does. It describes the item to a screen reader, and gives
+   * way to `disabledReason` when that is set. For plain items.
+   */
+  description?: string
+  /**
    * Why the item cannot be chosen now ("The server is already running"):
    * it turns the item off and is written under its label in a muted line,
    * which stays readable while the label dims, and describes the item.
