@@ -72,9 +72,11 @@ test("slider: a sideways swipe (or Shift + wheel) moves it on hover, by whole st
   await thumb.focus()
   await thumb.hover()
   const now = Number(await value.textContent())
+  // Not zero for certain: Playwright scrolls on its own to reach a knob still gliding.
+  const at = await page.evaluate(() => scrollY)
   await page.mouse.wheel(0, -100)
   await expect(value).toHaveText(String(now - 5))
-  expect(await page.evaluate(() => scrollY)).toBe(0)
+  expect(await page.evaluate(() => scrollY)).toBe(at)
 })
 
 test("range slider: the focused thumb steps, else the one under the pointer; neither passes the other", async ({ page }) => {
