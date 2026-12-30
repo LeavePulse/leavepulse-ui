@@ -60,6 +60,14 @@ test("the page's toolbar, the row count and Export share one line above the tabl
   expect(b.x).toBeGreaterThan(a.x + a.width)
 })
 
+test("the count stays silent until the first rows are here", async ({ page }) => {
+  await page.goto(open("count"))
+  await expect(page.getByRole("button", { name: "Bring the rows" })).toBeVisible()
+  await expect(page.getByText(/^Rows:/)).toHaveCount(0)
+  await page.getByRole("button", { name: "Bring the rows" }).click()
+  await expect(page.getByText("Rows: 3")).toBeVisible()
+})
+
 test("a table that loses rows to a filter eases its height instead of snapping", async ({ page }) => {
   await page.goto(open("shrink"))
   await expect(page.locator("tbody tr")).toHaveCount(3)

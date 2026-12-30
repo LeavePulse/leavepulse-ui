@@ -56,6 +56,7 @@ const cutMany: Row[] = Array.from({ length: 1000 }, (_, i) => ({ id: i, name: lo
 const cutWidths = ref<Record<string, number>>({})
 const many: Row[] = Array.from({ length: 5000 }, (_, i) => ({ id: i, name: `row ${i}`, site: "x", load: i }))
 
+const arrived = ref(false)
 const edits = ref<TableCellEdit<Row>[]>([])
 const editable = ref(base.map((row) => ({ ...row })))
 const editColumns: TableColumn<Row>[] = [
@@ -137,6 +138,10 @@ const token = ref<TableSelectionToken | null>(null)
     <LpTable v-else-if="part === 'toolbar'" :columns="columns" :rows="base" row-key="id" exportable summary aria-label="With toolbar">
       <template #toolbar><input aria-label="Page search" placeholder="search"></template>
     </LpTable>
+    <template v-else-if="part === 'count'">
+      <button type="button" @click="arrived = true">Bring the rows</button>
+      <LpTable :columns="columns" :rows="arrived ? base : []" :loading="!arrived" row-key="id" summary aria-label="Counted" />
+    </template>
     <LpTable v-else-if="part === 'expand'" :columns="columns" :rows="base" row-key="id" :expandable="(row) => row.id !== 2" aria-label="Expanding">
       <template #expanded="{ row }"><p>Details of {{ row.name }}</p></template>
     </LpTable>

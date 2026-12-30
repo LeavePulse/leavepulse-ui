@@ -1700,6 +1700,9 @@ const statusText = computed(() => {
 
 const countText = computed(() => {
   const t = text.value
+  // Nothing has come yet: "0 rows" would be read as an answer. The space keeps
+  // the bar's height for the number that follows.
+  if (busy.value && !(props.load ? total.value : props.rows.length)) return "\u00a0"
   if (props.load) return t.rowsTotal.replace("{total}", String(total.value))
   if (displayRows.value.length !== props.rows.length) {
     return t.rowCount.replace("{shown}", String(displayRows.value.length)).replace("{total}", String(props.rows.length))
