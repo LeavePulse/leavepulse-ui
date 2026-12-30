@@ -12,12 +12,18 @@ const hour = (h: number) => day + h * HOUR
 export default {
   name: "Time Lanes",
   description:
-    "Rows on one time axis: what each machine, room or person is taken by, was, and will be.\n\n- The window: `from` and `to`, or `around` now and moving with it, or what the items take up. The marks are round times in the app's zone, as many as fit.\n- An item: `look` (`bar`, `line` for what is over, `plan` for what is expected, `blocked`), `tone`, `progress` (`\"time\"` fills by the clock). Without an `end` it is still going and grows.\n- Items that overlap stand one under another and the lane grows by them.\n- `v-model:active` lights the same item in a list beside it, both ways. `@select` makes items buttons, `href` and `to` links; arrows walk them.\n- By its own width the names stand beside the lanes or over them.",
+    "Rows on one time axis: what each machine, room or person is taken by, was, and will be.\n\n- The window: `from` and `to`, or `around` now and moving with it, or what the items take up. The marks are round times in the app's zone, as many as fit.\n- An item: `look` (`bar`, `line` for what is over, `plan` for what is expected, `blocked`), `tone`, `progress` (`\"time\"` fills by the clock). Without an `end` it is still going and grows.\n- Items that overlap stand one under another and the lane grows by them.\n- `v-model:active` lights the same item in a list beside it, both ways. `@select` makes items buttons, `href` and `to` links; arrows walk them.\n- `itemMenu` and `laneMenu` are the right-click menus of an item and of the rest of its lane; a long press and Shift+F10 open them too.\n- By its own width the names stand beside the lanes or over them.",
   components: { LpTimeLanes, LpSegmented, LpSwitch, LpButton },
   state: () =>
     reactive({
       active: null as string | null,
       picked: "",
+      itemMenu(item: { label: string }) {
+        return [{ label: "Move to another room", icon: "lucide:move", onSelect: () => (this.picked = `${item.label}, to be moved`) }, { label: "Cancel", icon: "lucide:x", danger: true, onSelect: () => (this.picked = `${item.label}, cancelled`) }]
+      },
+      laneMenu(lane: { label: string }) {
+        return [{ label: "Book it", icon: "lucide:calendar-plus", onSelect: () => (this.picked = `${lane.label}, a new booking`) }]
+      },
       compact: false,
       loading: false,
       around: [-50 * MIN, 40 * MIN],
@@ -56,7 +62,7 @@ export default {
     <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
   </div>
   <LpTimeLanes v-model:active="active" label="Machines" :lanes="runners" :around="around" :density="compact ? 'compact' : 'comfortable'" :loading="loading" />
-  <LpTimeLanes label="Rooms" :lanes="rooms" :from="from" :to="to" gridlines name-width="9rem" :density="compact ? 'compact' : 'comfortable'" :loading="loading" @select="(item) => (picked = item.label)" />
+  <LpTimeLanes label="Rooms" :lanes="rooms" :from="from" :to="to" gridlines name-width="9rem" :density="compact ? 'compact' : 'comfortable'" :loading="loading" :item-menu="itemMenu" :lane-menu="laneMenu" @select="(item) => (picked = item.label)" />
   <p class="text-sm text-muted">Picked: {{ picked || "nothing yet" }}</p>
 </div>`,
   thumbState: false,

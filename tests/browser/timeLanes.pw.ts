@@ -116,3 +116,27 @@ test("an item with no end fades out past the present, and never past the lane", 
     expect(wide).toBeLessThanOrEqual(rest! + 1)
   }
 })
+
+test("the right-click reaches the item, the rest of its lane, and the keyboard's focused item", async ({ page }) => {
+  await open(page)
+  const menu = page.getByRole("menu")
+  const pick = async (label: string) => {
+    await menu.getByRole("menuitem", { name: label }).click()
+    await expect(menu).toHaveCount(0)
+  }
+  await item(page, "run").click({ button: "right" })
+  await expect(menu).toContainText("Full test run")
+  await expect(menu).toContainText("14:20")
+  await pick("Stop")
+  await expect(page.getByTestId("picked")).toHaveText("stop run")
+  // The lane's name, its empty track, and an item with nothing of its own all speak of the lane.
+  for (const [at, lane] of [[page.getByText("Free", { exact: true }), "free"], [page.locator("[data-lane=free] [data-part=track]"), "free"], [item(page, "block"), "shut"]] as const) {
+    await at.click({ button: "right" })
+    await pick("Take it")
+    await expect(page.getByTestId("picked")).toHaveText(`take ${lane}`)
+  }
+  await item(page, "run").focus()
+  await page.keyboard.press("Shift+F10")
+  await pick("Stop")
+  await expect(page.getByTestId("picked")).toHaveText("stop run")
+})

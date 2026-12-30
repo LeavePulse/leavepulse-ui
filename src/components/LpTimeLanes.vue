@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { LinkTarget } from "./link"
+import type { TableRowMenuResult } from "./tableRowMenu"
 import type { ToneName } from "./tone"
 
 // The root class is merged with the consumer's (useMergedAttrs).
@@ -70,10 +71,14 @@ export type TimeLanesLabels = {
  * - One Tab stop: the arrows walk the items of a lane, up and down go to the
  *   nearest one of the next. `v-model:active` is the item under the pointer or
  *   the focus, so a list beside it can light the same one, and be lit by it.
+ * - `itemMenu` and `laneMenu` are the right-click (long-press, Shift+F10) menus
+ *   of an item and of the rest of its lane. A lane with nothing on it has no
+ *   Tab stop: give its menu a button in `#actions` too.
  * - By its own width: the names beside the lanes, or over them.
  */
 import { computed, ref, useSlots, watchEffect } from "vue"
 import { nodeWindow } from "../composables/realm"
+import { LazyMenu, useMenuHost } from "../composables/menuHost"
 import { useLabels, useLinkComponent } from "../composables/useLpConfig"
 import { useLocale } from "../composables/useLocale"
 import { useMergedAttrs } from "../composables/useMergedClass"
@@ -82,10 +87,12 @@ import { useResizeObserver } from "../composables/useResizeObserver"
 import { intlHourCycle, useTimeConfig } from "../composables/useTimeConfig"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import { resolveLink } from "./link"
+import { resolveRowMenu } from "./tableRowMenu"
 import LpIcon from "./LpIcon.vue"
 import LpShift from "./LpShift.vue"
 import LpSkeleton from "./LpSkeleton.vue"
 import LpTooltip from "./LpTooltip.vue"
+import { joinMenus } from "./menuText"
 import { axisMarks, axisStep, itemSpan, stackItems } from "./timeLanes"
 import { toEpoch } from "./timeSpan"
 import { toneColor } from "./tone"
@@ -117,6 +124,10 @@ const props = withDefaults(
     labels?: Partial<TimeLanesLabels>
     /** Listening makes the items buttons (a prop, so the lanes can tell someone listens). */
     onSelect?: (item: TimeLaneItem, lane: TimeLane) => void
+    /** An item's right-click menu: its items, or `{ title, subtitle, icon, items }`; headed by the item's name. A linked item gets the link's own ones first. */
+    itemMenu?: (item: TimeLaneItem, lane: TimeLane) => TableRowMenuResult
+    /** The right-click menu of the lane: its name, the free stretch of its track, and an item `itemMenu` says nothing of. */
+    laneMenu?: (lane: TimeLane) => TableRowMenuResult
     /** Classes for the parts: root, axis, mark (a time on it), now (the present time on it), lanes, lane, name (the cell beside the track), label, note, track, gridline, nowLine, item, fill (the done part of a bar), itemLabel, tip, empty. */
     ui?: UiOverrides<TimeLanesPart>
   }>(),
@@ -252,6 +263,24 @@ function onKeydown(event: KeyboardEvent, id: string | number) {
   stop.value = next.item.id
   for (const el of root.value?.querySelectorAll<HTMLElement>("[data-item]") ?? []) if (el.dataset.item === String(next.item.id)) return el.focus()
 }
+/* Asked on the right-click itself; with nothing to offer it is left to the browser. */
+const linked = (item: TimeLaneItem) => item.href != null || item.to != null
+const menus = useMenuHost<{ el: Element; item?: TimeLaneItem; lane: TimeLane }>(
+  (event) => {
+    const el = event.target as Element
+    const lane = props.lanes.find((one) => String(one.id) === el.closest<HTMLElement>("[data-lane]")?.dataset.lane)
+    if (!lane) return null
+    const hit = el.closest<HTMLElement>("[data-item]")
+    const item = hit && lane.items.find((one) => String(one.id) === hit.dataset.item)
+    if (item && (linked(item) || resolveRowMenu(props.itemMenu?.(item, lane)).items.length)) return { el: hit, item, lane }
+    return resolveRowMenu(props.laneMenu?.(lane)).items.length ? { el, lane } : null
+  },
+  (items, { el, item, lane }) => {
+    const menu = resolveRowMenu(item ? props.itemMenu?.(item, lane) : props.laneMenu?.(lane))
+    return { title: (item ?? lane).label, subtitle: item && rangeText(item), ...menu, items: item && linked(item) ? joinMenus(items.anchorItems(el), menu.items) : menu.items }
+  },
+)
+
 const leave = (id: string | number) => active.value === id && (active.value = null)
 
 const ui = useUi<TimeLanesPart>(
@@ -302,8 +331,8 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <span class="flex items-center" :style="{ height: `${heightOf(1)}px` }"><LpSkeleton :style="{ height: `${size.item}px`, marginInlineStart: `${(n * 23) % 40}%`, width: `${26 + ((n * 17) % 30)}%` }" /></span>
             </li>
           </ul>
-          <ul v-else :class="ui.lanes" data-part="lanes">
-            <li v-for="{ lane, items, count } in rows" :key="lane.id" :class="ui.lane" data-part="lane">
+          <ul v-else :class="ui.lanes" :data-lp-menu-host="itemMenu || laneMenu ? '' : undefined" data-part="lanes" @contextmenu="menus.onContextMenu">
+            <li v-for="{ lane, items, count } in rows" :key="lane.id" :class="ui.lane" :data-lane="lane.id" data-part="lane">
               <div :class="ui.name" data-part="name">
                 <slot name="name" :lane="lane">
                   <LpIcon v-if="lane.icon" :name="lane.icon" class="size-4 shrink-0" :style="{ color: lane.tone ? toneColor(lane.tone) : undefined }" />
@@ -359,6 +388,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
           </ul>
         </template>
       </LpShift>
+      <LazyMenu v-if="menus.wanted.value" v-bind="menus.props" />
     </div>
   </div>
 </template>

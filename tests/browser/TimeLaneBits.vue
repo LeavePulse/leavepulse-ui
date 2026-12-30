@@ -26,6 +26,8 @@ const lanes = ref<TimeLane[]>([
   { id: "shut", label: "Laptop", note: "Taken by you", tone: "neutral", items: [{ id: "block", label: "Taken by you", start: at(-18), end: at(90), look: "blocked", tone: "neutral" }] },
 ])
 const pick = (item: TimeLaneItem, lane: TimeLane) => (picked.value = `${lane.id}/${item.id}`)
+const itemMenu = (item: TimeLaneItem) => (item.look === "blocked" ? [] : [{ label: "Stop", onSelect: () => (picked.value = `stop ${item.id}`) }])
+const laneMenu = (lane: TimeLane) => [{ label: "Take it", onSelect: () => (picked.value = `take ${lane.id}`) }]
 const DAY = 24 * HOUR
 const rota: TimeLane[] = [
   { id: 1, label: "Mia", icon: "lucide:user", items: [{ id: "m1", label: "On call", start: Date.UTC(2026, 11, 21), end: Date.UTC(2026, 11, 28), tone: "brand" }] },
@@ -37,7 +39,7 @@ Object.assign(window, { lanes, active, loading })
 <template>
   <LpConfigProvider :config="{ time: { timeZone: 'UTC', hourCycle: 24, locale: 'en-GB' } }">
     <main class="flex min-h-screen flex-col gap-10 bg-surface p-6 text-ink" :dir="query.has('rtl') ? 'rtl' : undefined">
-      <LpTimeLanes v-model:active="active" data-testid="jobs" label="Machines" :lanes="lanes" :now="now" :around="[-50 * MIN, 40 * MIN]" :loading="loading" @select="pick" />
+      <LpTimeLanes v-model:active="active" data-testid="jobs" label="Machines" :lanes="lanes" :now="now" :around="[-50 * MIN, 40 * MIN]" :loading="loading" :item-menu="itemMenu" :lane-menu="laneMenu" @select="pick" />
       <LpTimeLanes data-testid="rota" label="Rota" :lanes="rota" :now="now" :from="Date.UTC(2026, 11, 20)" :to="Date.UTC(2026, 11, 20) + 16 * DAY" gridlines density="compact" name-width="7rem" />
       <LpTimeLanes data-testid="none" :lanes="[]" />
       <p data-testid="picked">{{ picked }}</p>
