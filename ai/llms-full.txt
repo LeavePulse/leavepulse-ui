@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.146.1
+# @leavepulse/ui 0.147.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -9221,6 +9221,8 @@ it goes on, a colleague's approval, a step of a setup.
   `error` under them says it was not taken.
 - `v-model:open` folds one that waits its turn to its title, so of a list of
   questions one is read at a time.
+- `number-keys` answers with 1 to 9, the key drawn on each option. Of several
+  open ones the keys go to the one with the focus, else to the first.
 - `layout="inline"` lays the options in a row, for a chat.
 
 Props:
@@ -9228,6 +9230,7 @@ Props:
 - description?: string — What there is to know before answering.
 - options?: readonly QuestionOption[] = []
 - custom?: boolean — An answer in words is taken too.
+- numberKeys?: string | boolean — 1 to 9 choose an option, and each shows its key where there is a keyboard. A string names them in LpShortcutsDialog, under that heading.
 - layout?: "inline" | "stack" = "stack" — `stack` (default): one under another, with room to explain each. `inline`: in a row, for a chat.
 - surface?: "inset" | "card" | "plain" = "card" — `card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface.
 - busy?: boolean — The answer is on its way.
@@ -9237,7 +9240,7 @@ Props:
 - changeable?: boolean = true — Whether an answer given can be changed.
 - beforeChange?: (() => boolean | void | Promise<boolean | void>) — Asked before it is: false, or a promise of it, keeps the answer.
 - labels?: Partial<QuestionLabels>
-- ui?: Partial<Record<QuestionPart, string>> — Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron.
+- ui?: Partial<Record<QuestionPart, string>> — Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, key (the number on an option), own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron.
 - modelValue?: string | null = null — The answer: an option's value, or the words. Null while there is none.
 - open?: boolean = true — False folds it to its title while it is not answered; a press opens it.
 
@@ -9245,12 +9248,12 @@ Events: update:modelValue [value: string | null]; update:open [value: boolean]; 
 
 Slots: #header any; #default any; #footer any; #option { option: QuestionOption; }
 
-Parts (`ui` prop, lpConfig({ ui: { question } }), [data-part]): root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, own, field, error, footer, answered, check, asked, answer, status, folded, chevron
+Parts (`ui` prop, lpConfig({ ui: { question } }), [data-part]): root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, key, own, field, error, footer, answered, check, asked, answer, status, folded, chevron
 
 Example (Question):
 ```vue
 <div class="flex w-full max-w-xl flex-col gap-6">
-  <LpQuestion v-model="keep" title="How long should backups be kept?" description="They are made every night. The disk has 40 GB left." :options="terms" custom :busy="busy" :status="status" @answer="send">
+  <LpQuestion v-model="keep" title="How long should backups be kept?" description="They are made every night. The disk has 40 GB left." :options="terms" custom number-keys :busy="busy" :status="status" @answer="send">
     <template #header>Asked by the backup job, 12 minutes ago</template>
   </LpQuestion>
   <LpQuestion v-model="day" title="When shall I move the meeting to?" :options="days" layout="inline" surface="plain" custom />
