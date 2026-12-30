@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.145.0
+# @leavepulse/ui 0.146.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -20,7 +20,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpButtonGroup: Buttons joined into one control. Inner corners square off, neighbours share one border line, and the hovered or focused one rises so its ring is whole. `orientation="vertical"` stacks them; it is a gr
 - LpCard: Surface container in raised, flat or ghost.
 - LpChecklist: A short list of things to do, ticked off as they are done: getting started with a new server, a release's steps.
-- LpCodeBlock: Code with lightweight, theme-aware highlighting (zero-dep tokenizer; ts, js, json, bash, python, rust, yaml, toml, properties). Line numbers, wrap, copy, language label. locked=true is read-only; lock
+- LpCodeBlock: Code with lightweight, theme-aware highlighting (zero-dep tokenizer; ts, js, json, bash, python, rust, yaml, toml, properties). Line numbers, wrap, copy, language label. Token colours can be given apa
 - LpCopyButton: The kit's one copy button: the two pages of its icon slide together and fold away as a tick draws itself in, and come apart again after; the tip says Copy then Copied, and a refused clipboard is a sta
 - LpDeviceFrame: A screenshot or a live view in a device's frame, for landing pages and docs: `browser` (with `url` in its address bar), `phone`, or a desktop `window` (with `title`). The frame uses the theme's tokens
 - LpDivider: Separator rule and inline links. The `reveal` variant sweeps an underline in from the left. `revealOn: group` hands that trigger to an ancestor marked `group`, for a link inside a row or card that is 

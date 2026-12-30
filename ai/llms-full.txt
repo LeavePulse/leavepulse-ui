@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.145.0
+# @leavepulse/ui 0.146.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -13172,6 +13172,7 @@ Props:
 - hoverFollow?: boolean = true — The bar glides under the hovered link and springs back on leave (the default), as in LpTabs. False pins it to the section in view: calmer for a rail beside the text, which the pointer crosses on its way to scroll.
 - ui?: Partial<Record<TableOfContentsPart, string>> — Class overrides per part: root (the nav), title (the heading above the list), list (the rail), item (one row), link, indicator (the bar beside the lit link).
 - menu?: boolean = true — The right-click menu (also Shift+F10 / the menu key on a link), headed by the section: Scroll to, Copy link to section. False leaves the browser's own menu. Words: scope "menu".
+- hash?: boolean = true — A click writes the section into the address (`#id`), so the page can be shared or reloaded at it. False leaves the address alone: for an app whose router lives in the hash, or a rail inside a dialog.
 - menuItems?: MenuExtras<TocLink> — The app's own items, below the section's: a list, or a function of the section.
 
 Parts (`ui` prop, lpConfig({ ui: { tableOfContents } }), [data-part]): root, title, list, item, link, indicator
@@ -13712,7 +13713,7 @@ Props:
 - cycleThemes?: (string | TokenSet)[] — Themes the LEFT-click cycles through — names from `themes`, or TokenSets. Defaults to the full list (cycle everything). Pass two, e.g. `:cycle-themes="['Dark', 'Light']"`, for a quick dark/light toggle while the right-click menu still offers every theme.
 - variant?: "icon" | "pill" | "swatch" = "swatch" — Trigger style: - "swatch" (default): a round chip previewing the theme's surface and brand. - "icon": a sun/moon icon following the active theme's mode. - "pill": the chip and the theme name in a rounded pill.
 - showLabel?: boolean — Show the active theme's name next to the trigger (forced on for "pill").
-- default?: string | TokenSet — Default theme applied on mount when nothing is cached yet — the theme NAME (must be in `themes`) or a TokenSet. Lets a consuming app pick its default declaratively (<LpThemeSwitcher :default="'Violet'">) with no separate bootstrap plugin; a previously saved choice still wins over it.
+- default?: string | TokenSet — Default theme applied on mount when nothing is cached yet — the theme NAME (must be in `themes`) or a TokenSet. Lets a consuming app pick its default declaratively (<LpThemeSwitcher :default="'Violet'">) with no separate bootstrap plugin; a previously saved choice still wins over it. `"system"` (with `system`) starts by following the OS.
 - transition?: boolean = true — Animate theme changes with the circular reveal. On by default.
 - size?: "md" | "sm" | "lg" = "md"
 - aria-label?: string
@@ -13939,6 +13940,8 @@ Props:
 - label?: string — Names the whole for a screen reader.
 - labels?: Partial<TimeLanesLabels>
 - onSelect?: ((item: TimeLaneItem, lane: TimeLane) => void) — Listening makes the items buttons (a prop, so the lanes can tell someone listens).
+- itemMenu?: ((item: TimeLaneItem, lane: TimeLane) => TableRowMenuResult) — An item's right-click menu: its items, or `{ title, subtitle, icon, items }`; headed by the item's name. A linked item gets the link's own ones first.
+- laneMenu?: ((lane: TimeLane) => TableRowMenuResult) — The right-click menu of the lane: its name, the free stretch of its track, and an item `itemMenu` says nothing of.
 - ui?: Partial<Record<TimeLanesPart, string>> — Classes for the parts: root, axis, mark (a time on it), now (the present time on it), lanes, lane, name (the cell beside the track), label, note, track, gridline, nowLine, item, fill (the done part of a bar), itemLabel, tip, empty.
 - active?: string | number | null = null — The id of the item under the pointer or the focus; set it to light one from outside.
 
