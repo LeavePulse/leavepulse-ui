@@ -256,7 +256,7 @@ const ui = useUi<CommandPalettePart>(
   () => ({
     dialog: "lp-cmd-dialog fixed left-1/2 top-[max(12vh,calc(var(--lp-window-top)+1rem))] flex max-h-[min(76dvh,calc(100dvh-var(--lp-window-top)-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-card border border-line shadow-panel outline-none",
     search: "relative flex shrink-0 items-center gap-2.5 border-b border-line px-4",
-    input: "lp-entry h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted",
+    input: "lp-entry h-12 min-w-24 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted",
     list: "p-2",
     group: "px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted",
     item: "",
@@ -1288,13 +1288,13 @@ const guardOutside = useOutsideGuard({ windowBar: true })
             v-for="(step, i) in trail"
             :key="step.id"
             type="button"
-            class="flex shrink-0 items-center gap-1.5 rounded-inner bg-brand-soft px-2 py-1 text-xs font-medium text-brand transition-opacity hover:opacity-80"
-            :title="text.back"
+            class="flex min-w-10 max-w-[60%] items-center gap-1.5 rounded-inner bg-brand-soft px-2 py-1 text-xs font-medium text-brand transition-opacity hover:opacity-80"
+            :title="`${modeChipLabel(step)}\n${text.back}`"
             @click="popTo(i)"
           >
-            <LpIcon v-if="step.icon" :name="step.icon" :size="13" />
-            {{ modeChipLabel(step) }}
-            <LpIcon name="lucide:x" :size="12" class="opacity-60" />
+            <LpIcon v-if="step.icon" :name="step.icon" :size="13" class="shrink-0" />
+            <span class="truncate">{{ modeChipLabel(step) }}</span>
+            <LpIcon name="lucide:x" :size="12" class="shrink-0 opacity-60" />
           </button>
 
           <input
