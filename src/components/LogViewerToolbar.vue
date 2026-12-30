@@ -206,7 +206,7 @@ defineExpose({ focus: () => searchEl.value?.focus() })
           @click="toggleLevel(level)"
         >
           <span class="size-1.5 rounded-full" :class="logLevelLook(level).dot" aria-hidden="true" />
-          {{ level }}
+          {{ text[level] ?? level }}
           <span class="font-normal tabular-nums text-muted">{{ levelCounts.get(level) ?? 0 }}</span>
         </button>
       </div>

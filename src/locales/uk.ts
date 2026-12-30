@@ -32,6 +32,8 @@ import type { EmojiPickerLabels } from "../components/LpEmojiPicker.vue"
 import type { WaveformLabels } from "../components/LpWaveform.vue"
 import type { LikeButtonLabels } from "../components/LpLikeButton.vue"
 import type { ImageAccordionLabels } from "../components/LpImageAccordion.vue"
+import type { QuestionLabels } from "../components/LpQuestion.vue"
+import type { TimeLanesLabels } from "../components/LpTimeLanes.vue"
 import type { TimeScrubberLabels } from "../components/LpTimeScrubber.vue"
 import type { ContextMeterLabels } from "../components/LpContextMeter.vue"
 import type { OtpInputLabels } from "../components/LpOtpInput.vue"
@@ -191,6 +193,8 @@ export type KitLabels = {
   emojiPicker: FullLabels<EmojiPickerLabels>
   waveform: FullLabels<WaveformLabels>
   imageAccordion: FullLabels<ImageAccordionLabels>
+  question: FullLabels<QuestionLabels>
+  timeLanes: FullLabels<TimeLanesLabels>
   timeScrubber: FullLabels<TimeScrubberLabels>
   contextMeter: FullLabels<ContextMeterLabels>
   otpInput: FullLabels<OtpInputLabels>
@@ -390,6 +394,8 @@ export const uk: KitLabels = {
     keep: "Редагувати далі",
   },
   imageAccordion: { openImage: "Відкрити зображення в новій вкладці", copyAddress: "Копіювати адресу зображення" },
+  question: { own: "Відповісти своїми словами", placeholder: "Ваша відповідь", send: "Відповісти", cancel: "Скасувати", change: "Змінити" },
+  timeLanes: { empty: "Тут поки що нічого немає", loading: "Завантаження", since: "з {time}" },
   timeScrubber: { name: "Час", now: "Зараз", roundHour: "Округлити до години", hourEarlier: "На годину раніше", hourLater: "На годину пізніше" },
   contextMeter: { title: "Контекст", of: "з {limit} токенів", reading: "{used} з {limit} токенів ({percent})", copy: "Копіювати розподіл" },
   otpInput: { verified: "Підтверджено", rejected: "Невірний код", cell: "символ {n} з {total}" },
@@ -597,6 +603,13 @@ export const uk: KitLabels = {
     gapLoad: "Завантажити",
     hideInput: "Сховати мої команди",
     moreTools: "Ще",
+    trace: "трасування",
+    debug: "налагодження",
+    info: "відомості",
+    warn: "увага",
+    error: "помилка",
+    fatal: "аварія",
+    success: "успіх",
     inputMark: "ви",
   },
   mapPicker: {

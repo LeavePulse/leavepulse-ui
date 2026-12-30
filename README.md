@@ -704,7 +704,7 @@ from the comment that opens the component.
 
 <!-- catalogue:start -->
 
-254 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
+256 components. The preview (`bun run dev`) shows each one live, with its props, events and slots.
 
 <details>
 <summary><b>Basics</b> (50)</summary>
@@ -818,7 +818,7 @@ from the comment that opens the component.
 </details>
 
 <details>
-<summary><b>Data</b> (48)</summary>
+<summary><b>Data</b> (50)</summary>
 
 - `LpActivityLine`: A hairline along the edge of a card, table or page that says "something is happening here": a sweep while the length of the work is unknown, a fill once it is, a quick run to the end and a fade whe…
 - `LpBarList`: A ranking as bars: top players by playtime, plugins by tick time, worlds by disk, mods by size.
@@ -852,6 +852,7 @@ from the comment that opens the component.
 - `LpPipeline`: A run of jobs and the state each one is in: a deploy, a CI workflow, a server being provisioned.
 - `LpProgress`: One determinate value, drawn as a bar or as a ring.
 - `LpPullToRefresh`: Pull a list down from its top to load what is new: a feed, an inbox, a list of servers, on a phone above all.
+- `LpQuestion`: A question that waits for one answer: an assistant that has to know before it goes on, a colleague's approval, a step of a setup.
 - `LpQuota`: "Used of limit": storage, seats, API calls.
 - `LpRatingSummary`: Ratings at a glance: the average large, the stars under it, how many ratings it is of, and a bar for each score from the top down, so a 4.2 made of fives and ones reads differently from a 4.2 made…
 - `LpResultList`: Search results to browse and pick from: a search field, the app's filters, a count, the results as a list or a grid, and more of them on demand.
@@ -865,6 +866,7 @@ from the comment that opens the component.
 - `LpStepMark`: The state of one job as a round glyph: hollow while it waits, spinning while it runs, a tick, a cross, a dash for skipped, a slash for cancelled.
 - `LpSwipeDeck`: One decision at a time, from a stack of cards: triage alerts, review suggestions, sort an import, onboarding "is this you?".
 - `LpTable`: A data table: sorting, column filters, selection, row menus, a toolbar with the page's controls, export and paging.
+- `LpTimeLanes`: Rows on one time axis: what each machine, room or person is taken by, was, and will be.
 - `LpTimeline`: What happened, in order: a server's restarts and deploys, an audit log, a backup history, the launcher's patch notes.
 - `LpUptimeBar`: Uptime over a period as a row of slices, each coloured by the state it was in.
 - `LpWaveform`: A sound as bars, as a voice message shows it: loud moments tall, silence a flat line, the part played in colour and the rest muted.

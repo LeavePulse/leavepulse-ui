@@ -57,6 +57,14 @@ export interface LogViewerLabels {
   moreTools: string
   /** The level column of a line the user typed. */
   inputMark: string
+  /** The levels' names on the toolbar's chips. */
+  trace: string
+  debug: string
+  info: string
+  warn: string
+  error: string
+  fatal: string
+  success: string
 }
 
 /** One of the toolbar's tools: `regex`, `group` (fold repeats), `input` (hide the user's commands), `copy`, `download`, `sources`. */

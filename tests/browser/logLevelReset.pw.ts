@@ -32,3 +32,19 @@ test("a console with one level and no filter still draws no chips", async ({ pag
   await expect(log).toContainText("Server tick 0")
   await expect(log.getByRole("group", { name: "Levels" })).toHaveCount(0)
 })
+
+test("with `max-height` it is as tall as its lines, then scrolls to the last", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=log-level-reset")
+  const log = page.locator("[data-test=short]")
+  await expect(log.getByRole("button", { name: /Broken/ })).toBeVisible()
+  const height = async () => (await log.boundingBox())!.height
+  const few = await height()
+  expect(few).toBeLessThan(140)
+  await page.evaluate(() => {
+    const short = (window as unknown as { short: { value: { message: string }[] } }).short
+    short.value = [...short.value, ...Array.from({ length: 60 }, (_, i) => ({ message: `Line ${i}` }))]
+  })
+  await expect(log.getByText("Line 59", { exact: true })).toBeInViewport()
+  await expect.poll(height).toBeGreaterThan(few + 80)
+  expect(await height()).toBeLessThan(270)
+})

@@ -6145,6 +6145,7 @@ Props:
 - compact?: boolean — Collapse consecutive identical lines into one, badged with a ×N count.
 - tail?: boolean = true — Pin to the bottom as new lines arrive (until the user scrolls up).
 - height?: "fill" | (string & {}) = "20rem" — Fixed height. Anything CSS-valid; defaults to a comfortable terminal. `"fill"` takes the parent's height instead: the viewer grows as a flex child (`flex-1 min-h-0`, and `h-full` for a parent with a set height) and scrolls inside, so a console tab fills the window without a computed height. The parent needs a height of its own: a flex column that is itself sized, or a definite height.
+- maxHeight?: string — As tall as its lines, up to this (any CSS length), in place of `height`: for a short log that should not hold an empty box open.
 - emptyLabel?: string
 - frozenLabel?: string — Shown while the stream is held. Defaulted in English; apps with i18n pass their own.
 - loadingOlder?: boolean — When true, a "loading older…" row is shown pinned at the top — set it while fetching a previous page in response to `reach-top`, clear it when done.
@@ -9198,6 +9199,62 @@ Example (QrScanner):
     <LpQrCode value="https://leavepulse.dev/ui" palette="paper" :size="200" />
     A code to scan
   </div>
+</div>
+```
+
+## LpQuestion
+
+import { LpQuestion } from "@leavepulse/ui"
+
+Section: Data
+
+A question that waits for one answer: an assistant that has to know before
+it goes on, a colleague's approval, a step of a setup.
+
+  <LpQuestion v-model="answer" title="How long to keep the copies?" :options="terms" custom @answer="send" />
+
+- A press on an option is the answer, with no button after it. `custom`
+  adds a way to answer in words; with no options it is the only one.
+- Answered, it folds to one line with the answer and a way to change it.
+  `beforeChange` can ask first, and refuse: someone may have acted on it.
+- `busy` keeps the options as they were and spins on the one pressed;
+  `error` under them says it was not taken.
+- `v-model:open` folds one that waits its turn to its title, so of a list of
+  questions one is read at a time.
+- `layout="inline"` lays the options in a row, for a chat.
+
+Props:
+- title: string — The question itself.
+- description?: string — What there is to know before answering.
+- options?: readonly QuestionOption[] = []
+- custom?: boolean — An answer in words is taken too.
+- layout?: "inline" | "stack" = "stack" — `stack` (default): one under another, with room to explain each. `inline`: in a row, for a chat.
+- surface?: "inset" | "card" | "plain" = "card" — `card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface.
+- busy?: boolean — The answer is on its way.
+- error?: string — Why it was not taken.
+- disabled?: boolean — It can be seen, not answered.
+- status?: string — Under the answer once given: "Sent", "Read".
+- changeable?: boolean = true — Whether an answer given can be changed.
+- beforeChange?: (() => boolean | void | Promise<boolean | void>) — Asked before it is: false, or a promise of it, keeps the answer.
+- labels?: Partial<QuestionLabels>
+- ui?: Partial<Record<QuestionPart, string>> — Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron.
+- modelValue?: string | null = null — The answer: an option's value, or the words. Null while there is none.
+- open?: boolean = true — False folds it to its title while it is not answered; a press opens it.
+
+Events: update:modelValue [value: string | null]; update:open [value: boolean]; change []; answer [value: string, own: boolean]
+
+Slots: #header any; #default any; #footer any; #option { option: QuestionOption; }
+
+Parts (`ui` prop, lpConfig({ ui: { question } }), [data-part]): root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, own, field, error, footer, answered, check, asked, answer, status, folded, chevron
+
+Example (Question):
+```vue
+<div class="flex w-full max-w-xl flex-col gap-6">
+  <LpQuestion v-model="keep" title="How long should backups be kept?" description="They are made every night. The disk has 40 GB left." :options="terms" custom :busy="busy" :status="status" @answer="send">
+    <template #header>Asked by the backup job, 12 minutes ago</template>
+  </LpQuestion>
+  <LpQuestion v-model="day" title="When shall I move the meeting to?" :options="days" layout="inline" surface="plain" custom />
+  <LpQuestion v-model="name" title="What should the new section be called?" custom surface="inset" />
 </div>
 ```
 
@@ -13840,6 +13897,64 @@ Example (TimeField):
   <LpTimeField v-model="at" class="w-32" size="sm" />
   <LpTimeField v-model="twelve" :hour-cycle="12" locale="en-US" />
   <p class="text-xs text-muted">value: {{ at || "—" }} · {{ twelve || "—" }}</p>
+</div>
+```
+
+## LpTimeLanes
+
+import { LpTimeLanes } from "@leavepulse/ui"
+
+Section: Data
+
+Rows on one time axis: what each machine, room or person is taken by, was,
+and will be. A schedule of jobs, bookings, shifts, on-call hours, rollouts.
+
+  <LpTimeLanes :lanes="machines" :around="[-50 * MIN, 40 * MIN]" />
+  <LpTimeLanes :lanes="rooms" :from="morning" :to="evening" gridlines @select="open" />
+
+- The window is `from` and `to`, or `around` now and moving with it. With
+  neither it is what the items take up. The marks are round times in the
+  app's zone, as many as there is room for.
+- Items that overlap stand one under another and the lane grows by them.
+- One Tab stop: the arrows walk the items of a lane, up and down go to the
+  nearest one of the next. `v-model:active` is the item under the pointer or
+  the focus, so a list beside it can light the same one, and be lit by it.
+- By its own width: the names beside the lanes, or over them.
+
+Props:
+- lanes: TimeLane[]
+- from?: string | number | Date — The left edge of the window.
+- to?: string | number | Date — The right edge of the window.
+- around?: [number, number] — A window that moves with the time instead: ms before now (negative) and after it.
+- now?: string | number | boolean | Date = true — The line at the present moment; a time of the app's own (the server's, a recording's) in place of the clock; false for none.
+- gridlines?: boolean — A faint line down the lanes at each mark of the axis.
+- density?: "compact" | "comfortable" = "comfortable" — `compact` packs many lanes.
+- nameWidth?: string — The names' column when they stand beside the lanes, any CSS width.
+- loading?: boolean — The lanes are on their way.
+- skeletonLanes?: number = 3 — Rows drawn while loading with no lanes yet.
+- locale?: string
+- label?: string — Names the whole for a screen reader.
+- labels?: Partial<TimeLanesLabels>
+- onSelect?: ((item: TimeLaneItem, lane: TimeLane) => void) — Listening makes the items buttons (a prop, so the lanes can tell someone listens).
+- ui?: Partial<Record<TimeLanesPart, string>> — Classes for the parts: root, axis, mark (a time on it), now (the present time on it), lanes, lane, name (the cell beside the track), label, note, track, gridline, nowLine, item, fill (the done part of a bar), itemLabel, tip, empty.
+- active?: string | number | null = null — The id of the item under the pointer or the focus; set it to light one from outside.
+
+Events: update:active [value: string | number | null]
+
+Slots: #name { lane: TimeLane; }; #actions { lane: TimeLane; }; #item { item: TimeLaneItem; lane: TimeLane; progress: number | null; now: number; }; #tip { item: TimeLaneItem; lane: TimeLane; range: string; }; #empty any
+
+Parts (`ui` prop, lpConfig({ ui: { timeLanes } }), [data-part]): root, axis, mark, now, lanes, lane, name, label, note, track, gridline, nowLine, item, fill, itemLabel, tip, empty
+
+Example (Time Lanes):
+```vue
+<div class="flex w-full max-w-4xl flex-col gap-10">
+  <div class="flex flex-wrap items-center gap-6">
+    <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="compact" /> Compact</label>
+    <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
+  </div>
+  <LpTimeLanes v-model:active="active" label="Machines" :lanes="runners" :around="around" :density="compact ? 'compact' : 'comfortable'" :loading="loading" />
+  <LpTimeLanes label="Rooms" :lanes="rooms" :from="from" :to="to" gridlines name-width="9rem" :density="compact ? 'compact' : 'comfortable'" :loading="loading" @select="(item) => (picked = item.label)" />
+  <p class="text-sm text-muted">Picked: {{ picked || "nothing yet" }}</p>
 </div>
 ```
 

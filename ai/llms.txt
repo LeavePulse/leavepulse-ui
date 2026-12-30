@@ -133,6 +133,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpPipeline: A run of jobs and the state each is in: pending, running, success, failed, skipped, cancelled.
 - LpProgress: One value as a bar, a ring or a monospace ascii bar — same data, same tones. `variant="ring"` for KPI dials, where a percentage should read at a glance; `variant="ascii"` for terminal-styled pages, fi
 - LpPullToRefresh: Pull a list down from its top to load what is new, on a phone above all. Switch the preview to a phone width (or open it on one) to pull.
+- LpQuestion: A question that waits for one answer: an assistant that has to know before it goes on, an approval, a step of a setup.
 - LpQuota: "Used of limit": a label, a reading in its unit, a bar, and what is left.
 - LpRatingSummary: Ratings at a glance: the average large with its change against the previous period (`delta`), the stars, how many ratings it is of, and a bar for each score from the top down, so a 4.2 made of fives a
 - LpResultList: Search results to browse and pick from: a search field, the app's filters (`#filters`), a count, the results as a list or a grid, and more on demand. What a result looks like is the app's (`#item`; Lp
@@ -144,6 +145,7 @@ Full reference: llms-full.txt beside this file. MCP server: `npx -y -p @leavepul
 - LpStatGroup: Metric tiles under one eyebrow heading. Every LpStat inside is a `tile` (the inset fill, 12px label with its icon, 28px figure in the UI font with tabular digits, the delta under it, then the hint) un
 - LpSwipeDeck: One decision at a time from a stack of cards: triage alerts, review suggestions, sort an import.
 - LpTable: Data-driven table: typed columns, a row key, cell slots and an empty state, with sorting, selection, filters and a row menu built in.
+- LpTimeLanes: Rows on one time axis: what each machine, room or person is taken by, was, and will be.
 - LpTimeline: What happened, in order: a server's restarts and deploys, an audit log, backups, a launcher's patch notes.
 - LpUptimeBar: Status-page uptime scale.
 - LpWaveform: A sound as bars, as a voice message shows it: loud moments tall, silence a flat line, the played part in colour and the rest muted. Rows on one `timeline` show who spoke when.

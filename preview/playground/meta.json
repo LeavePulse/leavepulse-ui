@@ -11813,6 +11813,12 @@
     "description": "Fixed height. Anything CSS-valid; defaults to a comfortable terminal.\n`\"fill\"` takes the parent's height instead: the viewer grows as a flex\nchild (`flex-1 min-h-0`, and `h-full` for a parent with a set height)\nand scrolls inside, so a console tab fills the window without a\ncomputed height. The parent needs a height of its own: a flex column\nthat is itself sized, or a definite height."
    },
    {
+    "name": "maxHeight",
+    "type": "string | undefined",
+    "required": false,
+    "description": "As tall as its lines, up to this (any CSS length), in place of `height`:\nfor a short log that should not hold an empty box open."
+   },
+   {
     "name": "emptyLabel",
     "type": "string | undefined",
     "required": false
@@ -17309,6 +17315,186 @@
     "control",
     "state",
     "manual"
+   ]
+  }
+ },
+ "LpQuestion": {
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true,
+    "description": "The question itself."
+   },
+   {
+    "name": "description",
+    "type": "string | undefined",
+    "required": false,
+    "description": "What there is to know before answering."
+   },
+   {
+    "name": "options",
+    "type": "readonly QuestionOption[] | undefined",
+    "required": false,
+    "default": "[]"
+   },
+   {
+    "name": "custom",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "An answer in words is taken too."
+   },
+   {
+    "name": "layout",
+    "type": "\"inline\" | \"stack\" | undefined",
+    "required": false,
+    "default": "\"stack\"",
+    "description": "`stack` (default): one under another, with room to explain each. `inline`: in a row, for a chat.",
+    "choices": [
+     "inline",
+     "stack"
+    ]
+   },
+   {
+    "name": "surface",
+    "type": "\"inset\" | \"card\" | \"plain\" | undefined",
+    "required": false,
+    "default": "\"card\"",
+    "description": "`card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface.",
+    "choices": [
+     "inset",
+     "card",
+     "plain"
+    ]
+   },
+   {
+    "name": "busy",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The answer is on its way."
+   },
+   {
+    "name": "error",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Why it was not taken."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "It can be seen, not answered."
+   },
+   {
+    "name": "status",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Under the answer once given: \"Sent\", \"Read\"."
+   },
+   {
+    "name": "changeable",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "Whether an answer given can be changed."
+   },
+   {
+    "name": "beforeChange",
+    "type": "(() => boolean | void | Promise<boolean | void>) | undefined",
+    "required": false,
+    "description": "Asked before it is: false, or a promise of it, keeps the answer."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<QuestionLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<QuestionPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron."
+   },
+   {
+    "name": "modelValue",
+    "type": "string | null | undefined",
+    "required": false,
+    "default": "null",
+    "description": "The answer: an option's value, or the words. Null while there is none."
+   },
+   {
+    "name": "open",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "False folds it to its title while it is not answered; a press opens it."
+   }
+  ],
+  "events": [
+   {
+    "name": "update:modelValue",
+    "type": "[value: string | null]"
+   },
+   {
+    "name": "update:open",
+    "type": "[value: boolean]"
+   },
+   {
+    "name": "change",
+    "type": "[]"
+   },
+   {
+    "name": "answer",
+    "type": "[value: string, own: boolean]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "header",
+    "type": "any",
+    "description": "Over the question, and under it when folded: who asks, when."
+   },
+   {
+    "name": "default",
+    "type": "any",
+    "description": "Between the question and its answers: a picture, a diff."
+   },
+   {
+    "name": "footer",
+    "type": "any",
+    "description": "Under the answers."
+   },
+   {
+    "name": "option",
+    "type": "{ option: QuestionOption; }",
+    "description": "What an option holds in place of its label and description."
+   }
+  ],
+  "ui": {
+   "key": "question",
+   "parts": [
+    "root",
+    "body",
+    "header",
+    "title",
+    "description",
+    "options",
+    "option",
+    "optionText",
+    "optionLabel",
+    "optionDescription",
+    "arrow",
+    "own",
+    "field",
+    "error",
+    "footer",
+    "answered",
+    "check",
+    "asked",
+    "answer",
+    "status",
+    "folded",
+    "chevron"
    ]
   }
  },
@@ -25466,6 +25652,165 @@
     "icon",
     "segment",
     "literal"
+   ]
+  }
+ },
+ "LpTimeLanes": {
+  "props": [
+   {
+    "name": "lanes",
+    "type": "TimeLane[]",
+    "required": true
+   },
+   {
+    "name": "from",
+    "type": "string | number | Date | undefined",
+    "required": false,
+    "description": "The left edge of the window."
+   },
+   {
+    "name": "to",
+    "type": "string | number | Date | undefined",
+    "required": false,
+    "description": "The right edge of the window."
+   },
+   {
+    "name": "around",
+    "type": "[number, number] | undefined",
+    "required": false,
+    "description": "A window that moves with the time instead: ms before now (negative) and after it."
+   },
+   {
+    "name": "now",
+    "type": "string | number | boolean | Date | undefined",
+    "required": false,
+    "default": "true",
+    "description": "The line at the present moment; a time of the app's own (the server's, a recording's) in place of the clock; false for none."
+   },
+   {
+    "name": "gridlines",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "A faint line down the lanes at each mark of the axis."
+   },
+   {
+    "name": "density",
+    "type": "\"compact\" | \"comfortable\" | undefined",
+    "required": false,
+    "default": "\"comfortable\"",
+    "description": "`compact` packs many lanes.",
+    "choices": [
+     "compact",
+     "comfortable"
+    ]
+   },
+   {
+    "name": "nameWidth",
+    "type": "string | undefined",
+    "required": false,
+    "description": "The names' column when they stand beside the lanes, any CSS width."
+   },
+   {
+    "name": "loading",
+    "type": "boolean | undefined",
+    "required": false,
+    "description": "The lanes are on their way."
+   },
+   {
+    "name": "skeletonLanes",
+    "type": "number | undefined",
+    "required": false,
+    "default": "3",
+    "description": "Rows drawn while loading with no lanes yet."
+   },
+   {
+    "name": "locale",
+    "type": "string | undefined",
+    "required": false
+   },
+   {
+    "name": "label",
+    "type": "string | undefined",
+    "required": false,
+    "description": "Names the whole for a screen reader."
+   },
+   {
+    "name": "labels",
+    "type": "Partial<TimeLanesLabels> | undefined",
+    "required": false
+   },
+   {
+    "name": "onSelect",
+    "type": "((item: TimeLaneItem, lane: TimeLane) => void) | undefined",
+    "required": false,
+    "description": "Listening makes the items buttons (a prop, so the lanes can tell someone listens)."
+   },
+   {
+    "name": "ui",
+    "type": "Partial<Record<TimeLanesPart, string>> | undefined",
+    "required": false,
+    "description": "Classes for the parts: root, axis, mark (a time on it), now (the present time on it), lanes, lane, name (the cell beside the track), label, note, track, gridline, nowLine, item, fill (the done part of a bar), itemLabel, tip, empty."
+   },
+   {
+    "name": "active",
+    "type": "string | number | null | undefined",
+    "required": false,
+    "default": "null",
+    "description": "The id of the item under the pointer or the focus; set it to light one from outside."
+   }
+  ],
+  "events": [
+   {
+    "name": "update:active",
+    "type": "[value: string | number | null]"
+   }
+  ],
+  "slots": [
+   {
+    "name": "name",
+    "type": "{ lane: TimeLane; }",
+    "description": "In place of a lane's name and note."
+   },
+   {
+    "name": "actions",
+    "type": "{ lane: TimeLane; }",
+    "description": "At the end of a lane's name: a button, a badge."
+   },
+   {
+    "name": "item",
+    "type": "{ item: TimeLaneItem; lane: TimeLane; progress: number | null; now: number; }",
+    "description": "What a bar holds in place of its name. `progress` is 0..1, or null."
+   },
+   {
+    "name": "tip",
+    "type": "{ item: TimeLaneItem; lane: TimeLane; range: string; }",
+    "description": "What the tip says in place of the name, the time and the note."
+   },
+   {
+    "name": "empty",
+    "type": "any"
+   }
+  ],
+  "ui": {
+   "key": "timeLanes",
+   "parts": [
+    "root",
+    "axis",
+    "mark",
+    "now",
+    "lanes",
+    "lane",
+    "name",
+    "label",
+    "note",
+    "track",
+    "gridline",
+    "nowLine",
+    "item",
+    "fill",
+    "itemLabel",
+    "tip",
+    "empty"
    ]
   }
  },

@@ -110,6 +110,11 @@ const props = withDefaults(
      * that is itself sized, or a definite height.
      */
     height?: "fill" | (string & {})
+    /**
+     * As tall as its lines, up to this (any CSS length), in place of `height`:
+     * for a short log that should not hold an empty box open.
+     */
+    maxHeight?: string
     emptyLabel?: string
     /** Shown while the stream is held. Defaulted in English; apps with i18n
      *  pass their own. */
@@ -323,6 +328,13 @@ const text = useLabels<LogViewerLabels>(
     hideInput: "Hide my commands",
     moreTools: "More",
     inputMark: "you",
+    trace: "trace",
+    debug: "debug",
+    info: "info",
+    warn: "warn",
+    error: "error",
+    fatal: "fatal",
+    success: "success",
   },
   () => props.labels,
 )
@@ -619,7 +631,7 @@ function menuFor(line: LogLine, index: number): ContextMenuItemDef[] {
   }
   if (line.level) {
     items.push({
-      label: text.value.filterLevel.replace("{level}", line.level),
+      label: text.value.filterLevel.replace("{level}", text.value[line.level] ?? line.level),
       icon: "lucide:filter",
       separatorBefore: !line.source,
       onSelect: () => {
@@ -895,7 +907,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() =>
       instant
       :content-class="wrap ? '' : 'min-w-max'"
       :class="fill ? 'min-h-0 flex-1' : undefined"
-      :style="fill ? undefined : { height }"
+      :style="fill ? undefined : maxHeight ? { maxHeight } : { height }"
       @scroll="onScroll"
     >
       <LpEmptyState

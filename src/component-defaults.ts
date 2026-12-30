@@ -164,6 +164,7 @@ export interface ComponentDefaults {
   pullToRefresh?: Defaults<typeof import("./components/LpPullToRefresh.vue").default>
   qrCode?: Defaults<typeof import("./components/LpQrCode.vue").default>
   qrScanner?: Defaults<typeof import("./components/LpQrScanner.vue").default>
+  question?: Defaults<typeof import("./components/LpQuestion.vue").default>
   quota?: Defaults<typeof import("./components/LpQuota.vue").default>
   radialMenu?: Defaults<typeof import("./components/LpRadialMenu.vue").default>
   radio?: Defaults<typeof import("./components/LpRadio.vue").default>
@@ -239,6 +240,7 @@ export interface ComponentDefaults {
   thinkingTrace?: Defaults<typeof import("./components/LpThinkingTrace.vue").default>
   tilt?: Defaults<typeof import("./components/LpTilt.vue").default>
   timeField?: Defaults<typeof import("./components/LpTimeField.vue").default>
+  timeLanes?: Defaults<typeof import("./components/LpTimeLanes.vue").default>
   timeScrubber?: Defaults<typeof import("./components/LpTimeScrubber.vue").default>
   timeline?: Defaults<typeof import("./components/LpTimeline.vue").default>
   toaster?: Defaults<typeof import("./components/LpToaster.vue").default>
