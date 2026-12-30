@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "TableOfContents",
   description:
-    "On-this-page rail with scroll-spy: nested heading links, an indicator that slides to the section in view, and smooth-scroll on click. The indicator follows the hovered link as in Tabs; `:hover-follow=\"false\"` pins it to the section in view (the toggle).",
+    "On-this-page rail with scroll-spy: nested heading links, an indicator that slides to the section in view, and smooth-scroll on click. The indicator follows the hovered link as in Tabs; `:hover-follow=\"false\"` pins it to the section in view (the toggle). A click writes the section into the address; `:hash=\"false\"` leaves it alone, for an app whose router lives in the hash.",
   components: { LpTableOfContents, LpSwitch },
   state: () =>
     reactive({

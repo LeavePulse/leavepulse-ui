@@ -24228,6 +24228,13 @@
     "description": "The right-click menu (also Shift+F10 / the menu key on a link), headed\nby the section: Scroll to, Copy link to section. False leaves the\nbrowser's own menu. Words: scope \"menu\"."
    },
    {
+    "name": "hash",
+    "type": "boolean | undefined",
+    "required": false,
+    "default": "true",
+    "description": "A click writes the section into the address (`#id`), so the page can be\nshared or reloaded at it. False leaves the address alone: for an app\nwhose router lives in the hash, or a rail inside a dialog."
+   },
+   {
     "name": "menuItems",
     "type": "MenuExtras<TocLink> | undefined",
     "required": false,
@@ -25304,7 +25311,7 @@
     "name": "default",
     "type": "string | TokenSet | undefined",
     "required": false,
-    "description": "Default theme applied on mount when nothing is cached yet — the theme NAME\n(must be in `themes`) or a TokenSet. Lets a consuming app pick its default\ndeclaratively (<LpThemeSwitcher :default=\"'Violet'\">) with no separate\nbootstrap plugin; a previously saved choice still wins over it."
+    "description": "Default theme applied on mount when nothing is cached yet — the theme NAME\n(must be in `themes`) or a TokenSet. Lets a consuming app pick its default\ndeclaratively (<LpThemeSwitcher :default=\"'Violet'\">) with no separate\nbootstrap plugin; a previously saved choice still wins over it.\n`\"system\"` (with `system`) starts by following the OS."
    },
    {
     "name": "transition",
@@ -25745,6 +25752,18 @@
     "type": "((item: TimeLaneItem, lane: TimeLane) => void) | undefined",
     "required": false,
     "description": "Listening makes the items buttons (a prop, so the lanes can tell someone listens)."
+   },
+   {
+    "name": "itemMenu",
+    "type": "((item: TimeLaneItem, lane: TimeLane) => TableRowMenuResult) | undefined",
+    "required": false,
+    "description": "An item's right-click menu: its items, or `{ title, subtitle, icon, items }`; headed by the item's name. A linked item gets the link's own ones first."
+   },
+   {
+    "name": "laneMenu",
+    "type": "((lane: TimeLane) => TableRowMenuResult) | undefined",
+    "required": false,
+    "description": "The right-click menu of the lane: its name, the free stretch of its track, and an item `itemMenu` says nothing of."
    },
    {
     "name": "ui",
