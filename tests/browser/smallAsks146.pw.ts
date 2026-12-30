@@ -37,6 +37,8 @@ test("a rolling character is never cut to an ellipsis", async ({ page }) => {
   const seen = await page.getByTestId("roll").evaluate((el) => [...el.querySelectorAll(".lp-roll__item--pre")].map((x) => getComputedStyle(x).textOverflow))
   expect(seen.length).toBeGreaterThan(0)
   expect(new Set(seen)).toEqual(new Set(["clip"]))
+  // Words that do not fit still say so.
+  await expect.poll(() => page.getByTestId("roll-words").locator(".lp-roll__item").last().evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis")
 })
 
 test("a table of contents writes the section into the address, unless told not to", async ({ page }) => {

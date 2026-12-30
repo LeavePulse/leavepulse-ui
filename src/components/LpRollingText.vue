@@ -163,7 +163,7 @@ const style = computed(() => ({
         :style="{ '--lp-roll-delay': `${col.delay}ms` }"
       >
         <Transition :name="name" :css="duration > 0" :appear="ready">
-          <span :key="col.ch" :class="[ui.text, 'lp-roll__item--pre']" data-part="text">{{ col.ch }}</span>
+          <span :key="col.ch" :class="[ui.text, 'lp-roll__item--pre lp-roll__item--whole']" data-part="text">{{ col.ch }}</span>
         </Transition>
       </span>
     </template>
@@ -171,7 +171,7 @@ const style = computed(() => ({
       <span v-if="parts.head" class="whitespace-pre">{{ parts.head }}</span>
       <span :class="ui.column" data-part="column">
         <Transition :name="name" :css="duration > 0">
-          <span :key="midKey" :class="[ui.text, 'lp-roll__item--pre']" data-part="text">{{ parts.mid }}</span>
+          <span :key="midKey" :class="[ui.text, 'lp-roll__item--pre', !/\p{L}/u.test(parts.mid) && 'lp-roll__item--whole']" data-part="text">{{ parts.mid }}</span>
         </Transition>
       </span>
       <span v-if="parts.tail" class="whitespace-pre">{{ parts.tail }}</span>
@@ -228,10 +228,11 @@ const style = computed(() => ({
 }
 
 /*
- * One character or a piece between two: while the column's width follows it, a
+ * One character, or a piece of a figure: while the column's width follows it, a
  * tight place cut it to "…", and a figure read "3…%" halfway through a change.
+ * Words still end in an ellipsis where they do not fit.
  */
-.lp-roll__item--pre {
+.lp-roll__item--whole {
   text-overflow: clip;
 }
 

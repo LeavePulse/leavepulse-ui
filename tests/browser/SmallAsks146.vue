@@ -23,6 +23,7 @@ const items = [
     <div data-testid="code-plain"><LpCodeBlock lang="properties" model-value="motd=Survival" /></div>
     <LpButton @click="load = 100">Load</LpButton>
     <div data-testid="roll" style="width: 2.2ch"><LpRollingText :value="`${load}%`" :stagger="30" /></div>
+    <div data-testid="roll-words" style="width: 6rem"><LpRollingText :value="load === 38 ? 'Page one with a long name' : 'Page two with a long name'" /></div>
     <div data-testid="toc-hash"><LpTableOfContents :links="[{ id: 'one', text: 'One' }]" /></div>
     <div data-testid="toc-quiet"><LpTableOfContents :links="[{ id: 'two', text: 'Two' }]" :hash="false" /></div>
     <h2 id="one">One</h2>
