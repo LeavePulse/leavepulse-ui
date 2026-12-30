@@ -112,3 +112,16 @@ entry is deleted, not ticked: the commit says what changed.
   on a phone a row of Esc, Tab, Ctrl and arrows above the keyboard and no
   autocorrect; connecting, lost, retry and read-only; output reachable for a
   screen reader. Look at an existing engine before writing one.
+- **A settings row.** Every app lays out the same line by hand: a name with a
+  quiet explanation on the left, a control on the right, under it on a phone;
+  several of them in a section with a title and hairlines between. LpConfigForm
+  does it only for a schema, and its toggles stand left of the column the other
+  fields share.
+- **Tiles to choose a theme by eye.** LpThemeSwitcher names the themes; a
+  settings page wants small pictures of a window in each theme's own colours,
+  "as in the system" split in two, and one press.
+- **A strip of figures with a chart under it.** Four numbers in a row where the
+  one pressed decides what the chart below draws.
+- **A place of its own for the theme row in LpCommandPalette.** The switcher's
+  commands come under their own heading, before or after everything else; an app
+  that has a group of actions wants the row in that group.
