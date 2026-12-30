@@ -52,6 +52,8 @@ export interface ThemeStudioOptions {
    * two (names from `themes`), with the tuning kept on top of either.
    */
   system?: { light: string; dark: string }
+  /** Where a first visit and Reset start: a theme's name, or "system". Unset: the theme on the page. */
+  start?: string
 }
 
 export interface ThemeStudio {
@@ -92,7 +94,7 @@ export function useThemeStudio(options: ThemeStudioOptions = {}): PreviewableThe
   let entry = studios.get(key)
   if (!entry) {
     const config = shallowRef<Omit<ThemeStudioOptions, "storageKey">>({})
-    entry = { config, studio: create(key, config) }
+    entry = { config, studio: create(key, config, options.start) }
     studios.set(key, entry)
   }
   const { themes, system } = entry.config.value
@@ -102,7 +104,7 @@ export function useThemeStudio(options: ThemeStudioOptions = {}): PreviewableThe
   return entry.studio
 }
 
-function create(key: string, config: Ref<Omit<ThemeStudioOptions, "storageKey">>): PreviewableThemeStudio {
+function create(key: string, config: Ref<Omit<ThemeStudioOptions, "storageKey">>, start?: string): PreviewableThemeStudio {
   const themes = computed(() => (config.value.themes?.length ? config.value.themes : Object.values(presets)))
   const system = computed(() => {
     const pair = config.value.system
@@ -118,7 +120,7 @@ function create(key: string, config: Ref<Omit<ThemeStudioOptions, "storageKey">>
   if (getCurrentScope()) onScopeDispose(() => scheme?.removeEventListener("change", onScheme))
   const engine = useTheme()
   const defaults = (): StudioState => ({
-    theme: engine.currentName.value || themes.value[0]?.name || "",
+    theme: start || engine.currentName.value || themes.value[0]?.name || "",
     brand: null,
     corners: "default",
     size: "default",
@@ -139,7 +141,8 @@ function create(key: string, config: Ref<Omit<ThemeStudioOptions, "storageKey">>
   }
   const theme = computed(() => build(state.value))
 
-  if (state.value.theme !== initial.theme || state.value.brand || state.value.corners !== "default" || state.value.size !== "default") {
+  const worn = engine.currentName.value || (start ? "" : initial.theme)
+  if (typeof document !== "undefined" && (state.value.theme !== worn || state.value.brand || state.value.corners !== "default" || state.value.size !== "default")) {
     engine.apply(theme.value)
   }
 

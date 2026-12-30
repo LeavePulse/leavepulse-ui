@@ -37,3 +37,25 @@ for (const order of [["Light", "Dark"], ["Light", "Dark", "Light"], ["Light", "N
     expect(ended).toEqual({ worn: last, mode: ended.wornMode, wornMode: ended.wornMode, stored: last, current: last })
   })
 }
+
+// Following the OS, the first click must show the other look, not repeat this one.
+for (const studio of ["0", "1"]) {
+  for (const scheme of ["dark", "light"] as const) {
+    test(`a first visit follows a ${scheme} system and one click changes the look, studio ${studio}`, async ({ page }) => {
+      const other = scheme === "dark" ? "light" : "dark"
+      const mode = () => page.evaluate(() => document.documentElement.dataset.themeMode)
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.goto(`/tests/browser/?scenario=theme-start&studio=${studio}`)
+      await expect.poll(mode).toBe(scheme)
+      await page.emulateMedia({ colorScheme: other })
+      await expect.poll(mode).toBe(other)
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect.poll(mode).toBe(scheme)
+      await page.locator("[data-lp-theme-trigger]").click()
+      await expect.poll(mode).toBe(other)
+      await page.waitForTimeout(700)
+      await page.reload()
+      await expect.poll(mode).toBe(other)
+    })
+  }
+}

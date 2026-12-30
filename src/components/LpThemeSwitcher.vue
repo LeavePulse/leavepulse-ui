@@ -69,6 +69,7 @@ const props = withDefaults(
      * (must be in `themes`) or a TokenSet. Lets a consuming app pick its default
      * declaratively (<LpThemeSwitcher :default="'Violet'">) with no separate
      * bootstrap plugin; a previously saved choice still wins over it.
+     * `"system"` (with `system`) starts by following the OS.
      */
     default?: string | TokenSet
     /** Animate theme changes with the circular reveal. On by default. */
@@ -119,8 +120,9 @@ const systemNames = () => {
   const name = (t: string | TokenSet) => (typeof t === "string" ? t : t.name)
   return pair ? { light: name(pair.light), dark: name(pair.dark) } : undefined
 }
+const startName = () => (typeof props.default === "string" ? props.default : props.default?.name)
 const tuner = props.studio
-  ? useThemeStudio({ themes: props.themes, storageKey: props.studioKey, system: systemNames() })
+  ? useThemeStudio({ themes: props.themes, storageKey: props.studioKey, system: systemNames(), start: startName() })
   : null
 const studioOpen = ref(false)
 const portalTo = usePortalTarget()
@@ -172,7 +174,11 @@ const activeName = computed(
 // on a first visit / cleared storage. Resolving a name goes through the offered
 // list, so <LpThemeSwitcher :default="'Violet'"> just works.
 onMounted(() => {
-  if (props.default == null) return
+  if (props.default == null || tuner) return
+  if (props.default === STUDIO_SYSTEM) {
+    if (!theme.currentName.value) followSystem()
+    return
+  }
   const fallback =
     typeof props.default === "string"
       ? list.value.find((t) => t.name === props.default)
@@ -238,7 +244,10 @@ const cycleList = computed<TokenSet[]>(() => {
 function cycle(ev: MouseEvent) {
   const arr = cycleList.value
   if (!arr.length) return
-  const i = arr.findIndex((t) => t.name === activeName.value)
+  // Following the OS the name is none of the list's: go on from the theme on
+  // the page, or the first click on a dark system picked Dark and showed nothing.
+  const at = (name: string) => arr.findIndex((t) => t.name === name)
+  const i = at(activeName.value) < 0 ? at(theme.currentName.value) : at(activeName.value)
   const next = arr[(i + 1) % arr.length]
   if (next) applyTheme(next, ev)
 }
