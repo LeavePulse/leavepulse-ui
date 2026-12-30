@@ -180,6 +180,10 @@ NoMenu.props = ["items", "title", "titleIcon"]
  * must reach a row not mounted yet: End, a reveal. Only the first
  * ANIMATED_ROWS rise in; past them a row is below the fold before it would be
  * seen, and a thousand running animations are a cost every frame.
+ *
+ * A folder shut before it was full keeps the rows it has: the ones still to come
+ * used to mount all at once into the branch folding away. Opened again on the
+ * way, it goes on from there; once folded away it starts over.
  */
 const FIRST_ROWS = 40
 const MIN_FIRST_ROWS = 4
@@ -190,7 +194,7 @@ const ANIMATED_ROWS = 24
 const renderAll = inject(FILE_TREE_RENDER_ALL, ref(0))
 const viewRows = inject(FILE_TREE_VIEW_ROWS, () => undefined)
 const rowEl = ref<HTMLElement | null>(null)
-const limit = ref(Number.POSITIVE_INFINITY)
+const limit = ref(0)
 let growFrame = 0
 let growWindow: Window | null = null
 let batch = FIRST_BATCH
@@ -226,18 +230,24 @@ watch(
   (open) => {
     staggered = new Map(open ? children.value.slice(0, ANIMATED_ROWS).map((child, i) => [child.id, ROW_STYLES[i]!]) : [])
     stopGrowing()
+    if (!open) return
     growWindow = typeof window === "undefined" ? null : window
-    if (!open || children.value.length <= FIRST_ROWS || !growWindow) {
+    if (children.value.length <= FIRST_ROWS || !growWindow) {
       limit.value = Number.POSITIVE_INFINITY
       return
     }
-    limit.value = clamp((viewRows(rowEl.value) ?? FIRST_ROWS) + 1, MIN_FIRST_ROWS, FIRST_ROWS)
+    limit.value = Math.max(limit.value, clamp((viewRows(rowEl.value) ?? FIRST_ROWS) + 1, MIN_FIRST_ROWS, FIRST_ROWS))
+    if (limit.value >= children.value.length) return
     batch = FIRST_BATCH
     growFrame = growWindow.requestAnimationFrame(grow)
   },
   { immediate: true },
 )
+function foldedAway() {
+  if (!isOpen.value) limit.value = 0
+}
 watch(renderAll, () => {
+  if (!isOpen.value) return
   stopGrowing()
   limit.value = Number.POSITIVE_INFINITY
 })
@@ -583,7 +593,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 
     <!-- The branch folds open and shut (LpCollapse); a toggle mid-way reverses
          from where it is. Rows inside stagger themselves in. -->
-    <LpCollapse v-if="!flat && isDir" :open="isOpen && hasChildren">
+    <LpCollapse v-if="!flat && isDir" :open="isOpen && hasChildren" @closed="foldedAway">
       <!-- The guide hangs under this folder's chevron for the branch's length.
            It brightens for the branch holding the selection, and for the
            innermost branch under the pointer (not every one around it). -->

@@ -35,3 +35,35 @@ test("a press in a big open folder draws only the rows it changes", async ({ pag
   await expect(page.getByRole("treeitem")).toHaveCount(2)
   expect(await drawn()).toBeLessThan(16)
 })
+
+test("a big folder shut while it is still filling mounts no more rows, and fills again when opened", async ({ page }) => {
+  await page.goto("/tests/browser/?scenario=big-folder")
+  await expect(page.getByRole("treeitem", { name: "packs", exact: true })).toBeVisible()
+  const seen = await page.evaluate(async () => {
+    const row = [...document.querySelectorAll<HTMLElement>("[role=treeitem]")].find((el) => el.textContent?.trim().startsWith("packs"))!
+    const count = () => document.querySelectorAll("[role=treeitem]").length
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
+    row.click()
+    await frame()
+    await frame()
+    const before = count()
+    row.click()
+    let most = 0
+    for (let i = 0; i < 5; i++) {
+      await frame()
+      most = Math.max(most, count())
+    }
+    // Turned back on the way: the rows it has stay, and the rest follow.
+    row.click()
+    await frame()
+    return { before, most, back: count() }
+  })
+  expect(seen.before).toBeLessThan(223)
+  expect(seen.most).toBeLessThanOrEqual(seen.before)
+  expect(seen.back).toBeGreaterThanOrEqual(seen.before)
+  await expect(page.getByRole("treeitem")).toHaveCount(223)
+  await page.getByRole("treeitem", { name: "packs", exact: true }).click()
+  await expect(page.getByRole("treeitem")).toHaveCount(2)
+  await page.getByRole("treeitem", { name: "packs", exact: true }).click()
+  await expect(page.getByRole("treeitem")).toHaveCount(223)
+})
