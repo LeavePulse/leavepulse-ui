@@ -252,6 +252,32 @@ const shownChildren = computed(() => (limit.value >= children.value.length ? chi
  */
 const handedDown = computed(() => Object.values(props))
 
+/*
+ * What a row with nothing open under it is drawn from. The sets and ids above
+ * are the whole tree's: a folder opening, the focus moving a row or a tick
+ * changed them for every row, and each one there rendered again. Folding a
+ * folder of two hundred files stood still for most of a second in Firefox. Such a row
+ * takes from them only what is said of itself; an open folder hands them on,
+ * so it goes by all of them. Opening one changes its key, so what it hands on
+ * is never an old set.
+ */
+const WHOLE_TREE = new Set<string>([
+  "node", "expanded", "loading", "selectedId", "focusedId", "checked", "stats", "selectedIds",
+  "activeBranchId", "dropTargetId", "renamingId", "renameValue", "renameError", "setSize", "posInSet",
+] satisfies (keyof typeof props)[])
+const sharedLook = computed(() => Object.entries(props).filter(([name]) => !WHOLE_TREE.has(name)).map(([, value]) => value))
+function drawnFrom(child: FileNode): unknown[] {
+  const { id } = child
+  if (child.children && props.expanded.has(id)) return [child, staggered.get(id), handedDown.value]
+  const renaming = props.renamingId === id
+  return [
+    child, staggered.get(id), ...sharedLook.value,
+    props.expanded.has(id), props.loading.has(id), props.selectedId === id, props.selectedIds?.has(id), props.focusedId === id,
+    props.stats.get(id), props.dropTargetId === id,
+    renaming, renaming ? props.renameValue : "", renaming ? props.renameError : "",
+  ]
+}
+
 const stat = computed(() => props.stats.get(props.node.id))
 
 const checkState = computed(() =>
@@ -578,7 +604,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <LpFileTreeNode
           v-for="child in shownChildren"
           :key="child.id"
-          v-memo="[child, staggered.get(child.id), handedDown]"
+          v-memo="drawnFrom(child)"
           :style="staggered.get(child.id)"
           :class="staggered.has(child.id) ? 'animate-[tree-row-in_var(--duration-medium)_var(--ease-emphasized)_both] [animation-delay:var(--row-delay)] motion-reduce:animate-none' : ''"
           :node="child"
