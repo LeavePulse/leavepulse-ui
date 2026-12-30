@@ -1,4 +1,4 @@
-import { computed, inject, onBeforeUnmount, provide, ref, watch, type ComputedRef, type InjectionKey, type Ref } from "vue"
+import { computed, inject, nextTick, onBeforeUnmount, provide, ref, watch, type ComputedRef, type InjectionKey, type Ref } from "vue"
 import { prefersReducedMotion } from "./easing"
 import { isHTMLElement, nodeWindow } from "./realm"
 import { useSpring } from "./useSpring"
@@ -68,17 +68,37 @@ function cut(panel: HTMLElement | null | undefined) {
 /* Panels being handed over. One that opens again meanwhile leaves the set, and its successor no longer hides it. */
 const held = new WeakSet<HTMLElement>()
 
+/*
+ * The exit is stopped on the animation itself, not by the panel's inline
+ * style: reka writes `animation` there on every render, and the shorthand
+ * takes a delay or a play state set beside it away.
+ */
+const playing = (panel: HTMLElement) => panel.getAnimations?.() ?? []
+const resume = (list: Animation[]) => list.forEach((a) => a.playState === "paused" && a.play())
+
 /* A panel being handed over: held as it is (its exit frozen) until its successor is placed. */
 function hold(panel: HTMLElement) {
   held.add(panel)
-  panel.style.animationPlayState = "paused"
+  const stop = () => held.has(panel) && playing(panel).forEach((a) => a.pause())
+  stop()
+  // Closed a moment ago by its successor, it has yet to render its exit.
+  void nextTick(stop)
 }
 
 /* Its successor is placed: gone, and its exit runs on unseen so the panel still unmounts. */
 function release(panel: HTMLElement) {
   if (!held.delete(panel)) return
   cut(panel)
-  panel.style.removeProperty("animation-play-state")
+  resume(playing(panel))
+}
+
+/* A panel that closes waits a beat: a neighbour opening in that time takes it over, and the tip travels without a flicker. */
+function linger(panel: HTMLElement, win: Window) {
+  void nextTick(() => {
+    const list = playing(panel)
+    list.forEach((a) => a.pause())
+    win.setTimeout(() => held.has(panel) || resume(list), GRACE_MS)
+  })
 }
 
 export interface Travel {
@@ -165,9 +185,14 @@ export function useTravel(options: {
       offset.value = from
       moving.value = true
       pending.value = false
-      // Same frame: the new one shows where the old one stood as the old one goes.
-      handOver()
       p.set(1)
+      void nextTick(() => {
+        if (id !== run) return
+        // It is moving, not appearing: its entrance is over before it is seen (reka drops our `animation: none`).
+        playing(el as HTMLElement).forEach((a) => a.finish())
+        // Same frame: the new one shows where the old one stood as the old one goes.
+        handOver()
+      })
       void p.to(0).then(() => {
         if (id === run) moving.value = false
       })
@@ -179,12 +204,8 @@ export function useTravel(options: {
     if (open) {
       // The same element again (reopened during its exit): seen again.
       options.panel()?.style.removeProperty("visibility")
-      options.panel()?.style.removeProperty("animation-delay")
       const self = options.panel()
-      if (self) {
-        held.delete(self)
-        self.style.removeProperty("animation-play-state")
-      }
+      if (self) held.delete(self)
       handOver()
       if (!on()) return
       let source: DOMRect | null = null
@@ -218,8 +239,7 @@ export function useTravel(options: {
     const el = options.panel()
     if (el) {
       lane.last = { rect: el.getBoundingClientRect(), at: now(), panel: el }
-      // Its exit waits a beat: a neighbour opening in that time cuts it, and the tip travels without a flicker.
-      if (on() && !prefersReducedMotion(nodeWindow(el))) el.style.animationDelay = `${GRACE_MS}ms`
+      if (on() && !prefersReducedMotion(nodeWindow(el))) linger(el, nodeWindow(el))
     }
   })
 

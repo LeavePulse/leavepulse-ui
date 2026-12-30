@@ -719,7 +719,11 @@ const guardOutside = useOutsideGuard()
 /* The dashes fade in and the block settles up a few pixels. */
 .lp-dropzone {
   --rise: 6px;
-  animation: rise-in var(--duration-slow) var(--ease-settle) both;
+  /*
+   * `backwards`, not `both`: an entrance that stays filled after its end keeps
+   * hold of the opacity, and the fade of `disabled` cut in one frame.
+   */
+  animation: rise-in var(--duration-slow) var(--ease-settle) backwards;
 }
 
 .lp-dropzone--waiting {

@@ -109,3 +109,29 @@ test("running along the faces switches the card without closing: no second delay
   const card = (await page.getByTestId("card-Grace").locator("xpath=ancestor::*[@data-state][1]").boundingBox())!
   expect(Math.abs(card.x + card.width / 2 - (grace.x + grace.width / 2))).toBeLessThan(40)
 })
+
+test("the pointer resting in the gap for a moment does not make the tip blink", async ({ page }) => {
+  const bold = await centre(page, "Bold")
+  const italic = await centre(page, "Italic")
+  await page.mouse.move(bold.x, bold.y)
+  await expect(tip(page, "Bold")).toBeVisible()
+  await page.waitForTimeout(400)
+  // On every frame, how plainly the plainest tip is seen.
+  const seen = page.evaluate(async () => {
+    const out: number[] = []
+    const since = performance.now()
+    while (performance.now() - since < 700) {
+      await new Promise(requestAnimationFrame)
+      const tips = [...document.querySelectorAll<HTMLElement>(".lp-tip-glide")]
+      out.push(Math.max(0, ...tips.map((e) => (getComputedStyle(e).visibility === "hidden" ? 0 : Number(getComputedStyle(e).opacity)))))
+    }
+    return out
+  })
+  const edge = (await page.getByRole("button", { name: "Bold", exact: true }).boundingBox())!
+  await page.mouse.move(edge.x + edge.width + 2, bold.y)
+  await page.waitForTimeout(30)
+  await page.mouse.move(italic.x, italic.y)
+  expect(Math.min(...(await seen))).toBeGreaterThan(0.98)
+  await expect(tip(page, "Italic")).toBeVisible()
+  await expect(tip(page, "Bold")).toHaveCount(0)
+})

@@ -460,17 +460,16 @@ const shownWedges = useTween(() => wedges.value, mixWedges, {
  */
 const figureChars = ref(0)
 watch(
-  () => ({ percent: props.showPercent, figures: arcs.value.map((a) => [a.key, props.showPercent ? a.fraction : a.value] as const) }),
-  ({ percent, figures: next }, previous) => {
-    const text = percent ? pct : fmt
-    // A switch between shares and values is not a journey: a share read as a
-    // value (or the reverse) passed through figures neither end shows, and
-    // the column took the width of "120000%".
-    const before = new Map(previous?.percent === percent ? previous.figures : [])
+  () => arcs.value.map((a) => [a.key, a.value, a.fraction] as const),
+  (next, previous) => {
+    const before = new Map((previous ?? []).map((a) => [a[0], a]))
     let widest = 0
-    for (const [key, to] of next) {
-      const from = before.get(key) ?? to
-      for (let k = 0; k <= 8; k++) widest = Math.max(widest, text(lerp(from, to, k / 8)).length)
+    for (const to of next) {
+      const from = before.get(to[0]) ?? to
+      // Room for the figure both ways, so that switching between shares and
+      // values moves nothing beside it.
+      for (let k = 0; k <= 8; k++)
+        widest = Math.max(widest, fmt(lerp(from[1], to[1], k / 8)).length, pct(lerp(from[2], to[2], k / 8)).length)
     }
     figureChars.value = widest
   },

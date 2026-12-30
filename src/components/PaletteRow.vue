@@ -145,7 +145,7 @@ const image = computed(() => imageOf(props.command))
 /* Each result eases in; honours reduced motion. */
 .lp-cmd-item {
   --rise: 3px;
-  animation: rise-in 140ms ease-out both;
+  animation: rise-in 140ms ease-out backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-cmd-item {
