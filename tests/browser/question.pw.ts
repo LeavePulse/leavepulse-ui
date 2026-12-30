@@ -77,3 +77,38 @@ test("folded, it is its title; a press opens it on the first answer", async ({ p
   await page.keyboard.press("Enter")
   await expect(q.locator("[data-part=answer]")).toHaveText("Today")
 })
+
+test("number keys: each option shows its key, on any layout, and a closed one keeps its number", async ({ page }) => {
+  await open(page, "&keys")
+  const q = page.getByTestId("q")
+  await expect(q.locator("[data-part=option] [data-lp-keys]")).toHaveText(["1", "2", "3"])
+  await expect(q.locator("[data-part=option]").nth(1)).toHaveAttribute("aria-keyshortcuts", "2")
+  await page.keyboard.press("3")
+  await page.keyboard.press("Shift+Digit2")
+  await expect(q.locator("[data-part=option]")).toHaveCount(3)
+  // A French layout: the key printed "é" sits where 2 is.
+  await page.evaluate(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "é", code: "Digit2", bubbles: true })))
+  await expect(q.locator("[data-part=answer]")).toHaveText("30 days")
+  expect(await said(page)).toEqual(["30|false"])
+})
+
+test("number keys leave a field alone, and go to the question with the focus", async ({ page }) => {
+  await open(page, "&keys")
+  const q = page.getByTestId("q"), inline = page.getByTestId("inline")
+  await q.getByRole("button", { name: "Answer in your own words" }).click()
+  await page.keyboard.type("2")
+  await expect(q.getByRole("textbox")).toHaveValue("2")
+  await inline.getByRole("button", { name: /^When shall I/ }).click()
+  await page.keyboard.press("3")
+  await expect(inline.locator("[data-part=answer]")).toHaveText("On Monday")
+  await expect(q.locator("[data-part=option]")).toHaveCount(3)
+  await page.keyboard.press("1")
+  await expect(q.locator("[data-part=answer]")).toHaveText("14 days")
+})
+
+test("without number keys nothing shows and nothing answers", async ({ page }) => {
+  await open(page)
+  await page.keyboard.press("1")
+  await expect(page.locator("[data-lp-keys]")).toHaveCount(0)
+  await expect(page.getByTestId("q").locator("[data-part=option]")).toHaveCount(3)
+})

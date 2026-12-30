@@ -17346,6 +17346,12 @@
     "description": "An answer in words is taken too."
    },
    {
+    "name": "numberKeys",
+    "type": "string | boolean | undefined",
+    "required": false,
+    "description": "1 to 9 choose an option, and each shows its key where there is a keyboard. A string names them in LpShortcutsDialog, under that heading."
+   },
+   {
     "name": "layout",
     "type": "\"inline\" | \"stack\" | undefined",
     "required": false,
@@ -17414,7 +17420,7 @@
     "name": "ui",
     "type": "Partial<Record<QuestionPart, string>> | undefined",
     "required": false,
-    "description": "Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron."
+    "description": "Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, key (the number on an option), own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron."
    },
    {
     "name": "modelValue",
@@ -17485,6 +17491,7 @@
     "optionLabel",
     "optionDescription",
     "arrow",
+    "key",
     "own",
     "field",
     "error",

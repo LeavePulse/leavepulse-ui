@@ -5,7 +5,7 @@ import type { EntryDef } from "../shared"
 export default {
   name: "Question",
   description:
-    "A question that waits for one answer: an assistant that has to know before it goes on, an approval, a step of a setup.\n\n- A press on an option is the answer, with no button after it. `suggested` makes one stand out, `badge` tags it.\n- `custom` adds an answer in words (Ctrl+Enter sends, Escape goes back); with no options it is the only way.\n- Answered, it folds to one line with the answer, a `status` under it and a way to change it. `beforeChange` can ask first, and refuse.\n- `busy` spins on the option pressed, `error` says it was not taken.\n- `v-model:open` folds one that waits its turn, so of a list one is read at a time.\n- `layout=\"inline\"` puts the options in a row, for a chat; `surface` is `card`, `inset` or `plain`.",
+    "A question that waits for one answer: an assistant that has to know before it goes on, an approval, a step of a setup.\n\n- A press on an option is the answer, with no button after it. `suggested` makes one stand out, `badge` tags it.\n- `custom` adds an answer in words (Ctrl+Enter sends, Escape goes back); with no options it is the only way.\n- Answered, it folds to one line with the answer, a `status` under it and a way to change it. `beforeChange` can ask first, and refuse.\n- `busy` spins on the option pressed, `error` says it was not taken.\n- `v-model:open` folds one that waits its turn, so of a list one is read at a time.\n- `number-keys` answers with 1 to 9 and draws the key on each option.\n- `layout=\"inline\"` puts the options in a row, for a chat; `surface` is `card`, `inset` or `plain`.",
   components: { LpQuestion },
   state: () => {
     const s = reactive({
@@ -29,7 +29,7 @@ export default {
     return s
   },
   template: `<div class="flex w-full max-w-xl flex-col gap-6">
-  <LpQuestion v-model="keep" title="How long should backups be kept?" description="They are made every night. The disk has 40 GB left." :options="terms" custom :busy="busy" :status="status" @answer="send">
+  <LpQuestion v-model="keep" title="How long should backups be kept?" description="They are made every night. The disk has 40 GB left." :options="terms" custom number-keys :busy="busy" :status="status" @answer="send">
     <template #header>Asked by the backup job, 12 minutes ago</template>
   </LpQuestion>
   <LpQuestion v-model="day" title="When shall I move the meeting to?" :options="days" layout="inline" surface="plain" custom />

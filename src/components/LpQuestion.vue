@@ -5,7 +5,7 @@ import type { LpOptionBase, OptionBadge } from "./options"
 export default { inheritAttrs: false }
 
 /** The question's parts, for its `ui` prop, `lpConfig({ ui: { question } })` and `[data-part]` CSS. */
-export type QuestionPart = "root" | "body" | "header" | "title" | "description" | "options" | "option" | "optionText" | "optionLabel" | "optionDescription" | "arrow" | "own" | "field" | "error" | "footer" | "answered" | "check" | "asked" | "answer" | "status" | "folded" | "chevron"
+export type QuestionPart = "root" | "body" | "header" | "title" | "description" | "options" | "option" | "optionText" | "optionLabel" | "optionDescription" | "arrow" | "key" | "own" | "field" | "error" | "footer" | "answered" | "check" | "asked" | "answer" | "status" | "folded" | "chevron"
 
 /** One answer to choose. */
 export interface QuestionOption extends LpOptionBase<string> {
@@ -42,15 +42,19 @@ export type QuestionLabels = {
  *   `error` under them says it was not taken.
  * - `v-model:open` folds one that waits its turn to its title, so of a list of
  *   questions one is read at a time.
+ * - `number-keys` answers with 1 to 9, the key drawn on each option. Of several
+ *   open ones the keys go to the one with the focus, else to the first.
  * - `layout="inline"` lays the options in a row, for a chat.
  */
 import { computed, nextTick, ref, useId, watch } from "vue"
+import { useHotkeys, type HotkeyBinding } from "../composables/useHotkeys"
 import { useLabels } from "../composables/useLpConfig"
 import { useMergedAttrs } from "../composables/useMergedClass"
 import { useUi, type UiOverrides } from "../composables/useUi"
 import LpBadge from "./LpBadge.vue"
 import LpButton from "./LpButton.vue"
 import LpIcon from "./LpIcon.vue"
+import LpKeys from "./LpKeys.vue"
 import LpLoader from "./LpLoader.vue"
 import LpShift from "./LpShift.vue"
 import LpTextarea from "./LpTextarea.vue"
@@ -65,6 +69,8 @@ const props = withDefaults(
     options?: readonly QuestionOption[]
     /** An answer in words is taken too. */
     custom?: boolean
+    /** 1 to 9 choose an option, and each shows its key where there is a keyboard. A string names them in LpShortcutsDialog, under that heading. */
+    numberKeys?: boolean | string
     /** `stack` (default): one under another, with room to explain each. `inline`: in a row, for a chat. */
     layout?: "stack" | "inline"
     /** `card` (default): on the raised surface. `inset`: on the inset fill, inside a card. `plain`: no surface. */
@@ -82,7 +88,7 @@ const props = withDefaults(
     /** Asked before it is: false, or a promise of it, keeps the answer. */
     beforeChange?: () => boolean | void | Promise<boolean | void>
     labels?: Partial<QuestionLabels>
-    /** Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron. */
+    /** Classes for the parts: root, body, header, title, description, options, option, optionText, optionLabel, optionDescription, arrow, key (the number on an option), own (the button to answer in words), field, error, footer, answered (the folded line), check, asked (the question on it), answer, status, folded (an unanswered one closed by `open`), chevron. */
     ui?: UiOverrides<QuestionPart>
   }>(),
   { layout: "stack", surface: "card", changeable: true, options: () => [] },
@@ -156,6 +162,26 @@ async function change() {
   model.value = null
   emit("change")
 }
+/* The keys are the first nine places, a closed option keeping its own: a number never moves to another answer. */
+const numbered = computed(() => (props.numberKeys ? props.options.slice(0, 9) : []))
+const mine = () => {
+  const all = [...(root.value?.ownerDocument.querySelectorAll<HTMLElement>("[data-lp-question][data-numbered]") ?? [])]
+  const held = all.find((el) => el.contains(el.ownerDocument.activeElement))
+  return (held ?? all.find((el) => el.getClientRects().length)) === root.value
+}
+useHotkeys(() =>
+  answered.value || !open.value
+    ? []
+    : numbered.value.map<HotkeyBinding>((option, i) => ({
+        key: `${i + 1}`,
+        code: `Digit${i + 1}`,
+        repeat: false,
+        when: (event) => !event.shiftKey && !event.altKey && !locked.value && !option.disabled && mine(),
+        help: typeof props.numberKeys === "string" ? { group: props.numberKeys, label: option.label } : undefined,
+        handler: () => give(option.value, false),
+      })),
+)
+
 function onFieldKey(event: KeyboardEvent) {
   if (event.isComposing) return
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) give(words.value.trim(), true)
@@ -185,6 +211,7 @@ const ui = useUi<QuestionPart>(
     optionLabel: props.layout === "inline" ? "flex flex-wrap items-center gap-2 text-sm font-medium" : "flex flex-wrap items-center gap-2 text-[0.95rem] font-semibold leading-snug",
     optionDescription: "mt-0.5 text-sm opacity-80",
     arrow: "size-4 shrink-0 opacity-0 transition-[opacity,translate] duration-(--duration-medium) group-enabled/option:group-hover/option:translate-x-0.5 group-enabled/option:group-hover/option:opacity-100 group-focus-visible/option:opacity-100 rtl:-scale-x-100 motion-reduce:transition-none",
+    key: "shrink-0 text-current pointer-coarse:hidden",
     own: "",
     field: "mt-4 flex flex-col items-start gap-3",
     error: "m-0 mt-3 text-sm text-[color-mix(in_oklab,var(--color-danger)_60%,var(--color-ink))]",
@@ -203,7 +230,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 </script>
 
 <template>
-  <div ref="root" :class="[rootClass, '@container']" role="group" :aria-labelledby="`${uid}-q`" :aria-busy="busy || undefined" :data-answered="answered ? '' : undefined" data-lp-question data-part="root" v-bind="rest">
+  <div ref="root" :class="[rootClass, '@container']" role="group" :aria-labelledby="`${uid}-q`" :aria-busy="busy || undefined" :data-answered="answered ? '' : undefined" :data-numbered="numbered.length && open && !answered && !disabled ? '' : undefined" data-lp-question data-part="root" v-bind="rest">
     <LpShift>
       <div v-if="answered" :class="ui.answered" tabindex="-1" data-part="answered">
         <LpIcon name="lucide:check" :class="ui.check" data-part="check" />
@@ -228,13 +255,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
         <div v-if="$slots.default" class="mt-3"><slot /></div>
         <div v-if="options.length" :class="ui.options" data-part="options">
           <button
-            v-for="option in options"
+            v-for="(option, i) in options"
             :key="option.value"
             type="button"
             :class="ui.option"
             :disabled="locked || option.disabled"
             :data-suggested="option.suggested ? '' : undefined"
             :data-off="disabled || option.disabled || (busy && pressed !== option.value) ? '' : undefined"
+            :aria-keyshortcuts="i < numbered.length ? `${i + 1}` : undefined"
             data-part="option"
             @click="give(option.value, false)"
           >
@@ -247,6 +275,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               </span>
             </slot>
             <LpLoader v-if="busy && pressed === option.value" size="sm" class="shrink-0" />
+            <LpKeys v-else-if="i < numbered.length" :combo="`${i + 1}`" :class="ui.key" :ui="{ key: 'border-current/30! bg-transparent! text-current! opacity-75' }" aria-hidden="true" data-part="key" />
             <LpIcon v-else-if="layout === 'stack'" name="lucide:arrow-right" :class="ui.arrow" data-part="arrow" />
           </button>
         </div>
