@@ -33,6 +33,8 @@ export type BottomNavPart = "bar" | "item" | "marker"
  */
 import { Motion } from "motion-v"
 import { computed, ref, useId } from "vue"
+import { nodeWindow } from "../composables/realm"
+import { useFoot } from "../composables/foot"
 import { useBarLabels } from "../composables/useBarLabels"
 import { useJellyPill, usePillMode, type PillMode } from "../composables/useJellyPill"
 import { usePillTransition } from "../composables/usePillTransition"
@@ -154,6 +156,11 @@ const { class: barClass, attrs: rest } = useMergedAttrs(() => ui.value.bar)
 
 const MORE = "lp:more"
 const navRef = ref<HTMLElement | null>(null)
+/* Toasts stand above the bar, where it lies along the window's own foot. */
+useFoot(
+  () => navRef.value,
+  (el) => !vertical.value && el.getBoundingClientRect().bottom >= nodeWindow(el).innerHeight - 1,
+)
 const barLabels = useBarLabels(() => navRef.value, {
   content: () => [props.items.map((item) => item.label).join("\n"), props.more, text.value.more, jelly.value],
   expand: () => jelly.value,

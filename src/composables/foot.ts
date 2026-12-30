@@ -3,7 +3,7 @@ import { nodeWindow } from "./realm"
 
 /*
  * What stands at the foot of the window and must stay in reach: a player's
- * buttons. The toaster asks and stands above it. (`--lp-shell-bottom` says as
+ * buttons, a phone's bottom bar. The toaster asks and stands above it. (`--lp-shell-bottom` says as
  * much to what is inside LpAppShell; toasts are outside it.)
  */
 interface Foot {
