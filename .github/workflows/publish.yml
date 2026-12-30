@@ -59,13 +59,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          deadline=$(( $(date +%s) + 3600 ))
+          deadline=$(( $(date +%s) + 7200 ))
           while :; do
             # One commit may be pushed to two branches and tested twice: any
             # run that passed is enough, and only all of them failing stops it.
             states="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci --commit "$GITHUB_SHA" --json status,conclusion --jq '.[] | if .status == "completed" then .conclusion else "pending" end')"
             if [ -z "$states" ]; then
-              if [ "$(date +%s)" -gt $(( deadline - 3300 )) ]; then
+              if [ "$(date +%s)" -gt $(( deadline - 6900 )) ]; then
                 echo "skip=false" >> "$GITHUB_OUTPUT"
                 echo "No ci run for ${GITHUB_SHA}: full test run here." >> "$GITHUB_STEP_SUMMARY"
                 exit 0
@@ -79,7 +79,7 @@ jobs:
               exit 1
             fi
             if [ "$(date +%s)" -gt "$deadline" ]; then
-              echo "ci on ${GITHUB_SHA} did not finish within an hour." >&2
+              echo "ci on ${GITHUB_SHA} did not finish within two hours." >&2
               exit 1
             fi
             sleep 30
