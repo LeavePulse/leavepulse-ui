@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.144.4
+# @leavepulse/ui 0.145.0
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -13919,6 +13919,9 @@ and will be. A schedule of jobs, bookings, shifts, on-call hours, rollouts.
 - One Tab stop: the arrows walk the items of a lane, up and down go to the
   nearest one of the next. `v-model:active` is the item under the pointer or
   the focus, so a list beside it can light the same one, and be lit by it.
+- `itemMenu` and `laneMenu` are the right-click (long-press, Shift+F10) menus
+  of an item and of the rest of its lane. A lane with nothing on it has no
+  Tab stop: give its menu a button in `#actions` too.
 - By its own width: the names beside the lanes, or over them.
 
 Props:
@@ -13953,7 +13956,7 @@ Example (Time Lanes):
     <label class="flex items-center gap-2 text-sm text-muted"><LpSwitch v-model="loading" /> Loading</label>
   </div>
   <LpTimeLanes v-model:active="active" label="Machines" :lanes="runners" :around="around" :density="compact ? 'compact' : 'comfortable'" :loading="loading" />
-  <LpTimeLanes label="Rooms" :lanes="rooms" :from="from" :to="to" gridlines name-width="9rem" :density="compact ? 'compact' : 'comfortable'" :loading="loading" @select="(item) => (picked = item.label)" />
+  <LpTimeLanes label="Rooms" :lanes="rooms" :from="from" :to="to" gridlines name-width="9rem" :density="compact ? 'compact' : 'comfortable'" :loading="loading" :item-menu="itemMenu" :lane-menu="laneMenu" @select="(item) => (picked = item.label)" />
   <p class="text-sm text-muted">Picked: {{ picked || "nothing yet" }}</p>
 </div>
 ```
