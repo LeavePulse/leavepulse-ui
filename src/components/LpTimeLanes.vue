@@ -13,7 +13,7 @@ export interface TimeLaneItem {
   id: string | number
   label: string
   start: Date | string | number
-  /** When it ends, or should. Without it the item is still going and grows with the time. Equal to `start`, it is a moment. */
+  /** When it ends, or should. Without it the item is still going: it grows with the time and fades out past the present, since nobody knows where it stops. Equal to `start`, it is a moment. */
   end?: Date | string | number | null
   /** What else to say of it, in its tip. */
   note?: string
@@ -319,7 +319,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
               <div :class="ui.track" :style="{ height: `${heightOf(count)}px` }" data-part="track">
                 <template v-if="gridlines"><span v-for="mark in marks" :key="mark.moment" :class="ui.gridline" :style="{ insetInlineStart: `${mark.x}%` }" data-part="gridline" /></template>
                 <TransitionGroup enter-from-class="opacity-0" leave-to-class="opacity-0">
-                  <span v-for="bar in items" :key="bar.item.id" class="lp-lanes-place absolute min-w-1" :style="{ insetInlineStart: `${bar.left}%`, width: `${bar.span}%`, top: `${size.pad + bar.row * (size.item + size.gap)}px`, height: `${size.item}px`, '--c': bar.color }"><LpTooltip follow-cursor :delay="120">
+                  <span v-for="bar in items" :key="bar.item.id" class="lp-lanes-place absolute min-w-1" :style="{ insetInlineStart: `${bar.left}%`, width: `${bar.span}%`, top: `${size.pad + bar.row * (size.item + size.gap)}px`, height: `${size.item}px`, '--c': bar.color, '--rest': bar.open ? `${Math.max(0, Math.round((1 - (bar.left + bar.span) / 100) * width))}px` : undefined }"><LpTooltip follow-cursor :delay="120">
                     <template #content>
                       <span :class="ui.tip" data-part="tip"><slot name="tip" :item="bar.item" :lane="lane" :range="rangeText(bar.item)"><span class="font-medium">{{ bar.item.label }}</span><span class="tabular-nums opacity-75">{{ rangeText(bar.item) }}</span><span v-if="bar.item.note" class="opacity-75">{{ bar.item.note }}</span></slot></span>
                     </template>
@@ -336,6 +336,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
                       :data-active="active === bar.item.id ? '' : undefined"
                       :data-cut-start="bar.cutStart ? '' : undefined"
                       :data-cut-end="bar.cutEnd || bar.open ? '' : undefined"
+                      :data-open="bar.open && !bar.cutEnd ? '' : undefined"
                       data-part="item"
                       @click="onSelect?.(bar.item, lane)"
                       @pointerenter="active = bar.item.id"
@@ -374,6 +375,14 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
 .lp-lanes-item[data-look="line"][data-active] .lp-lanes-shape { background: var(--c); }
 .lp-lanes-item[data-look="plan"] .lp-lanes-shape { inset-block: calc(50% - 1px) auto; height: 0; border-radius: 0; border-top: 2px dashed color-mix(in oklab, var(--c) 65%, transparent); background: none; }
 .lp-lanes-item[data-look="plan"][data-active] .lp-lanes-shape { border-color: var(--c); }
-.lp-lanes-item[data-look="blocked"] .lp-lanes-shape { background: repeating-linear-gradient(-45deg, color-mix(in oklab, var(--c) 45%, transparent) 0 1.5px, transparent 1.5px 8px); }
+/* A drawn tile, not a repeating gradient: Firefox drew two strokes of that across a long bar. */
+.lp-lanes-item[data-look="blocked"] { --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cpath d='M-1 12 12-1M-2 2 2-2M9 13l4-4' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E"); }
+.lp-lanes-item[data-look="blocked"] .lp-lanes-shape { background: color-mix(in oklab, var(--c) 45%, transparent); -webkit-mask: var(--hatch); mask: var(--hatch); }
+/* Still going, and nobody said until when: cut square at the present it looked finished. */
+.lp-lanes-item[data-open]:is([data-look="bar"], [data-look="blocked"])::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: min(4rem, var(--rest)); pointer-events: none; background: color-mix(in oklab, var(--c) 18%, transparent); -webkit-mask-image: linear-gradient(to right, #000, transparent); mask-image: linear-gradient(to right, #000, transparent); transition: background-color var(--duration-fast); }
+.lp-lanes-item[data-open][data-look="bar"][data-active]::after { background: color-mix(in oklab, var(--c) 30%, transparent); }
+.lp-lanes-item[data-open][data-look="blocked"]::after { background: color-mix(in oklab, var(--c) 45%, transparent); -webkit-mask-image: var(--hatch), linear-gradient(to right, #000, transparent); mask-image: var(--hatch), linear-gradient(to right, #000, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+[dir="rtl"] .lp-lanes-item[data-open][data-look="bar"]::after { -webkit-mask-image: linear-gradient(to left, #000, transparent); mask-image: linear-gradient(to left, #000, transparent); }
+[dir="rtl"] .lp-lanes-item[data-open][data-look="blocked"]::after { -webkit-mask-image: var(--hatch), linear-gradient(to left, #000, transparent); mask-image: var(--hatch), linear-gradient(to left, #000, transparent); }
 @media (prefers-reduced-motion: reduce) { .lp-lanes-place, .lp-lanes-shape { transition: none; } }
 </style>

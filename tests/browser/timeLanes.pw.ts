@@ -94,3 +94,25 @@ test("narrow, the names stand over the lanes and nothing sticks out", async ({ p
   expect(track.y).toBeGreaterThanOrEqual(name.y + name.height - 1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
+
+test("an item with no end fades out past the present, and never past the lane", async ({ page }) => {
+  for (const query of ["", "&rtl"]) {
+    await open(page, query)
+    const tail = await item(page, "open").evaluate((el) => {
+      const style = getComputedStyle(el, "::after")
+      return { width: parseFloat(style.width), mask: style.maskImage || style.webkitMaskImage }
+    })
+    expect(tail.width).toBeGreaterThan(40)
+    expect(tail.mask).toContain("gradient")
+    expect(await item(page, "run").evaluate((el) => getComputedStyle(el, "::after").content)).toMatch(/none|normal/)
+    await page.evaluate(() => {
+      const last = lanes.value[2]!
+      last.items = [{ id: "edge", label: "At the edge", start: Date.UTC(2026, 11, 30, 14, 0) }]
+    })
+    const [rest, wide] = await item(page, "edge").evaluate((el) => {
+      const lane = el.closest("[data-part=track]")!.getBoundingClientRect(), own = el.getBoundingClientRect(), rtl = getComputedStyle(el).direction === "rtl"
+      return [rtl ? own.left - lane.left : lane.right - own.right, parseFloat(getComputedStyle(el, "::after").width)]
+    })
+    expect(wide).toBeLessThanOrEqual(rest! + 1)
+  }
+})
