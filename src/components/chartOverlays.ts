@@ -47,6 +47,8 @@ export interface ChartOverlayOptions {
 const MARK_GAP = 4
 /** A marker label's width at the 11px label size, near enough to keep two apart. */
 const labelWidth = (label: string): number => label.length * 6.2
+/** Height of the row the marker labels stand in, from the top of the plot. */
+const LABEL_ROW = 14
 /** A label's colour where the app gave none: the line's own is a hairline's, far too faint for words. */
 const LABEL = "var(--color-muted-strong)"
 
@@ -79,12 +81,13 @@ export function useChartOverlays(options: ChartOverlayOptions) {
    * label takes its room in the order the markers are given, so the first
    * keeps its words and a later one that would overlap keeps only its line
    * (its label stays as the line's hover title). A label that would run
-   * past the plot's end is drawn to the left of its line instead.
+   * past the plot's end is drawn to the left of its line instead. A line
+   * that would cross another marker's words starts under them.
    */
   const markerMarks = computed(() => {
     const taken: [number, number][] = []
     const end = box.value.width - box.value.right
-    return options.markers().flatMap((m, i) => {
+    const marks = options.markers().flatMap((m, i) => {
       const index = slotOf(view.value, markerIndex(m.at, fullLabels.value, fullCount.value))
       if (index < 0 || width.value <= 0) return []
       const x = xAt(index, count.value, box.value, banded.value)
@@ -99,6 +102,7 @@ export function useChartOverlays(options: ChartOverlayOptions) {
       }
       return [{ key: i, x, label: m.label, shown, flip, color: m.color ?? "var(--color-line-strong)", text: m.color ?? LABEL }]
     })
+    return marks.map((m) => ({ ...m, drop: taken.some(([a, b]) => m.x > a - 1 && m.x < b + 1) ? LABEL_ROW : 0 }))
   })
 
   /* A source point's x, held to the plot when the window has left it behind. */

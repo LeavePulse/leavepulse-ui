@@ -1097,7 +1097,7 @@ const { class: rootClass, attrs: rest } = useMergedAttrs(() => ui.value.root)
             <line
               :x1="m.x"
               :x2="m.x"
-              :y1="box.top"
+              :y1="box.top + m.drop"
               :y2="box.top + plotHeight(box)"
               :stroke="m.color"
               stroke-width="1"

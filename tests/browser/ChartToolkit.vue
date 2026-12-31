@@ -50,6 +50,7 @@ const csvLines = ref(0)
         :markers="[
           { at: 1, label: 'Crashed' },
           { at: 1, label: 'Stopped by someone' },
+          { at: shortLabels.length - 2 },
           { at: shortLabels.length - 1, label: 'Restarted at the end' },
         ]"
       />

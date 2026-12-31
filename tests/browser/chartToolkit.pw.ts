@@ -90,11 +90,14 @@ test("marker labels that would overlap keep the first's words; the rest keep the
   await page.goto(visit)
   const chart = page.locator("[data-test=crowded]")
   const marks = chart.locator("[data-part-marker]")
-  await expect(marks).toHaveCount(3)
+  await expect(marks).toHaveCount(4)
   await expect(chart.locator('[data-part="markLabel"]')).toHaveText(["Crashed", "Restarted at the end"])
   await expect(marks.nth(1).locator("title")).toHaveText("Stopped by someone")
   // The last label is drawn to the left of its line, so it stays on the plot.
   const svg = await chart.locator("svg").first().boundingBox()
   const last = await chart.locator('[data-part="markLabel"]').last().boundingBox()
   expect(last!.x + last!.width).toBeLessThanOrEqual(svg!.x + svg!.width + 1)
+  // A line that would cross those words starts under them.
+  const top = async (i: number) => Number(await marks.nth(i).locator("line").getAttribute("y1"))
+  expect(await top(2)).toBeGreaterThan(await top(3))
 })
