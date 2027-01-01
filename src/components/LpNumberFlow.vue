@@ -40,7 +40,7 @@ export type NumberFlowPart = "root" | "prefix" | "track" | "digit" | "suffix"
  * that jumps (a token count after a compaction, a price tick) rather than one
  * that travels.
  */
-import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { easeOut, flightFraction, prefersReducedMotion } from "../composables/easing"
 import { useLocale } from "../composables/useLocale"
 import { decimalMark } from "./format"
@@ -159,36 +159,62 @@ const round = (v: number) => {
 /* Which way the last pop went: digits rise from below when the number grew. */
 const popDir = ref<"up" | "down">("up")
 
+/*
+ * Whether the wheels are turning. A turned wheel is a layer moved by a fraction
+ * of a pixel, and browsers round every such layer on its own: "43" settled with
+ * its 4 a pixel below its 3. So wheels are only for the roll, and a resting
+ * digit is a plain glyph on the row's own line.
+ */
+const rolling = ref(false)
+const track = ref<HTMLElement | null>(null)
+let spin = 0
+
+/* The value has landed; the wheels are still coasting onto their digits. */
+const restWheels = async () => {
+  const mine = ++spin
+  await nextTick()
+  const strips = track.value?.querySelectorAll<HTMLElement>(".lp-nf__strip") ?? []
+  // A turn cut short (hidden, moved elsewhere) rejects, and is just as over.
+  await Promise.allSettled([...strips].flatMap((strip) => strip.getAnimations?.() ?? []).map((a) => a.finished))
+  if (mine === spin) rolling.value = false
+}
+
+const land = (to: number, turn: boolean) => {
+  displayed.value = to
+  lastTarget = to
+  settled.value = true
+  padTo.value = 0
+  rolling.value = turn
+  if (turn) void restWheels()
+  else spin++
+}
+
 const travel = (to: number) => {
   stop()
   const from = displayed.value
-  if (from === to) return
+  if (from === to) {
+    // Called back before it had moved: the flight is over, and its padding with it.
+    if (!settled.value) land(to, !prefersReducedMotion())
+    return
+  }
 
   if (props.motion === "pop") {
     popDir.value = props.trend === "auto" ? (to >= from ? "up" : "down") : props.trend
-    displayed.value = to
-    lastTarget = to
-    settled.value = true
-    padTo.value = 0
+    land(to, false)
     return
   }
 
   // Infinity and NaN (a rate divided by zero) have no digits to roll through.
   if (!Number.isFinite(to) || !Number.isFinite(from)) {
-    displayed.value = to
-    lastTarget = to
-    settled.value = true
-    padTo.value = 0
+    land(to, false)
     return
   }
 
   // No travel: land at once, and settle, or the row stays dressed for a roll
-  // (padding, the strip mid-way) that will never come.
+  // (padding, the strip mid-way) that will never come. With no duration the
+  // value is moved from outside (a gauge) and its wheels still turn after it.
   if (prefersReducedMotion() || props.duration <= 0) {
-    displayed.value = to
-    lastTarget = to
-    settled.value = true
-    padTo.value = 0
+    land(to, !prefersReducedMotion())
     return
   }
 
@@ -226,6 +252,8 @@ const travel = (to: number) => {
   )
   lastTarget = to
   settled.value = false
+  spin++
+  rolling.value = true
 
   const started = performance.now()
   const step = (now: number) => {
@@ -243,10 +271,8 @@ const travel = (to: number) => {
     if (t < 1) frame = requestAnimationFrame(step)
     else {
       // Land exactly: an eased fraction never quite reaches 1.
-      displayed.value = to
-      settled.value = true
-      padTo.value = 0
       frame = 0
+      land(to, true)
     }
   }
   frame = requestAnimationFrame(step)
@@ -276,7 +302,10 @@ const { el: revealAnchor, target } = useRevealedValue(() => props.value, {
  * a figure animating on mount stayed at 0 for good.
  */
 watch(target, travel, { immediate: true })
-onBeforeUnmount(stop)
+onBeforeUnmount(() => {
+  stop()
+  spin++
+})
 
 /*
  * The app's locale (reka's ConfigProvider) when the counter has none of its
@@ -474,7 +503,7 @@ const ui = useUi<NumberFlowPart>(
 <template>
   <span
     ref="revealAnchor"
-    :class="[ui.root, popping && ['lp-nf--pop', `lp-nf--pop-${popDir}`]]"
+    :class="[ui.root, rolling && 'lp-nf--rolling', popping && ['lp-nf--pop', `lp-nf--pop-${popDir}`]]"
     data-lp-number-flow
     data-part="root"
   >
@@ -483,7 +512,7 @@ const ui = useUi<NumberFlowPart>(
          as a suffix printed "12.8ms". -->
     <span v-if="prefix" aria-hidden="true" :class="ui.prefix" data-part="prefix">{{ prefix }}</span>
 
-    <span :class="ui.track" aria-hidden="true" data-part="track">
+    <span ref="track" :class="ui.track" aria-hidden="true" data-part="track">
       <TransitionGroup name="lp-nf-cell" @before-leave="pinLeaving">
         <span
           v-for="cell in cells"
@@ -501,6 +530,7 @@ const ui = useUi<NumberFlowPart>(
             >
               <span v-for="(d, i) in STRIP" :key="i" class="lp-nf__digit">{{ d }}</span>
             </span>
+            <span class="lp-nf__rest">{{ cell.digit }}</span>
             <!-- Reserves the column's width without being visible: the strip is
                  absolutely positioned and would otherwise collapse the cell. -->
             <span class="lp-nf__ghost">0</span>
@@ -582,7 +612,24 @@ const ui = useUi<NumberFlowPart>(
      drifts back, so a column reads as a mechanism coming to rest. */
   transition: transform var(--lp-nf-spin, var(--duration-slow, 320ms))
     var(--ease-settle);
+  visibility: hidden;
+}
+
+/* The digit at rest: no transform, so every column is painted on one line. */
+.lp-nf__rest {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Inherited, not `visible`: a wheel must not show through a hidden parent. */
+.lp-nf--rolling .lp-nf__strip {
+  visibility: inherit;
   will-change: transform;
+}
+
+.lp-nf--rolling .lp-nf__rest {
+  visibility: hidden;
 }
 
 /* Each strip entry is exactly one line box tall, so translating by -N × 5%
