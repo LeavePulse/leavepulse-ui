@@ -1,4 +1,4 @@
-# @leavepulse/ui 0.147.2
+# @leavepulse/ui 0.147.3
 
 > A Vue 3 component kit (Tailwind v4, reka-ui) for app panels and launchers: forms, data, logs, overlays, motion, theming and sounds. Every component takes `class` (merged, the consumer wins) and most take a `ui` prop of per-part classes (`data-part` names them); app-wide defaults go in `lpConfig({ ui, labels, look, sound })`. Mount `<LpApp>` at the root for toasts, confirm() and useOverlay().
 
@@ -1867,7 +1867,8 @@ it, and room for its actions, status and the assistant's reasoning.
 - The text is Markdown (LpMarkdown, `streaming` passed on) unless `plain`;
   the default slot draws the body yourself. Files show as LpFileChips.
 - `continued` (the same author's next turn) drops the avatar and the name,
-  keeping the column, so a run of turns reads as one.
+  keeping their column when `author` or `#avatar` is given, as on the run's
+  first turn, so a run of turns reads as one.
 - `#trace` sits above the body (LpThinkingTrace), `#status` under it ("Sent",
   "Failed, retry"), `#actions` in a row under the turn, shown on hover and
   focus for finished turns and always on touch; `#avatar`, `#name` and
