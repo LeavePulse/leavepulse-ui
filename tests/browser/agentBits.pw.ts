@@ -127,3 +127,10 @@ test("ghost input: the rest shows greyed, Tab takes it, Ctrl+→ a word, Escape 
   await input.press("Tab")
   await expect(page.getByTestId("query")).toHaveText("roll")
 })
+
+test("chat: a continued turn lines up with the run's first, with an avatar and without one", async ({ page }) => {
+  const left = async (text: string) => (await page.getByTestId("turns").getByText(text, { exact: true }).boundingBox())!.x
+  expect(await left("Two")).toBe(await left("One"))
+  expect(await left("Four")).toBe(await left("Three"))
+  expect(await left("Three")).toBeGreaterThan(await left("One"))
+})

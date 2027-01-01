@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { LpAgentStatus, LpChatComposer, LpGhostInput, type AgentState, type ChatMessageDraft } from "../../src"
+import { LpAgentStatus, LpChatComposer, LpChatMessage, LpGhostInput, type AgentState, type ChatMessageDraft } from "../../src"
 
 const state = ref<AgentState>("thinking")
 const draft = ref("")
@@ -39,5 +39,11 @@ const suggest = (text: string) => COMMON.find((c) => c.startsWith(text.toLowerCa
     <p data-testid="stopped">{{ stopped }}</p>
     <LpGhostInput v-model="query" :suggest="suggest" :debounce="0" label="Command" @accept="(t) => taken.push(t)" />
     <p data-testid="query">{{ query }}</p>
+    <section data-testid="turns">
+      <LpChatMessage plain text="One" />
+      <LpChatMessage plain text="Two" continued />
+      <LpChatMessage plain text="Three" :author="{ name: 'Mira' }" />
+      <LpChatMessage plain text="Four" :author="{ name: 'Mira' }" continued />
+    </section>
   </div>
 </template>

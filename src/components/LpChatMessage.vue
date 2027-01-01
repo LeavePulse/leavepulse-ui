@@ -36,7 +36,8 @@ export interface ChatAuthor {
  * - The text is Markdown (LpMarkdown, `streaming` passed on) unless `plain`;
  *   the default slot draws the body yourself. Files show as LpFileChips.
  * - `continued` (the same author's next turn) drops the avatar and the name,
- *   keeping the column, so a run of turns reads as one.
+ *   keeping their column when `author` or `#avatar` is given, as on the run's
+ *   first turn, so a run of turns reads as one.
  * - `#trace` sits above the body (LpThinkingTrace), `#status` under it ("Sent",
  *   "Failed, retry"), `#actions` in a row under the turn, shown on hover and
  *   focus for finished turns and always on touch; `#avatar`, `#name` and
@@ -140,7 +141,7 @@ const label = computed(() => [mine.value ? undefined : props.author?.name, clock
     data-lp-chat-message
     data-part="root"
   >
-    <div v-if="showAvatar || (continued && !mine && side !== 'assistant')" :class="[ui.avatar, 'w-7']" data-part="avatar" :aria-hidden="continued ? 'true' : undefined">
+    <div v-if="showAvatar" :class="[ui.avatar, 'w-7']" data-part="avatar" :aria-hidden="continued ? 'true' : undefined">
       <template v-if="!continued">
         <slot name="avatar" :author="author">
           <LpAvatar v-if="author" :src="author.avatar" :alt="author.name" :icon="author.icon" size="sm" />
